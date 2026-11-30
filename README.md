@@ -1,0 +1,265 @@
+# Champions of Krynn Modern Port
+
+`cok-modern` modernizes the Pascal game source in SSI's *Champions of Krynn*
+into C#. The immediate goal is a faithful, testable engine with idiomatic,
+maintainable modern architecture—not a visual redesign or a literal
+line-by-line translation.
+
+## Repository contents and boundaries
+
+- `archive/` contains previous reverse-engineering work, notes, tools, and
+  evidence that may be useful when reconstructing behavior. Treat this
+  directory as read-only; do not edit it. Useful evidence or tools may be
+  copied into the root `evidence/` or `tools/` directory and maintained there.
+- `origin source/` contains the game source code being used as the reference
+  for modernization. Treat this directory as read-only; do not edit it.
+- `original content/` contains original game files and content. Treat this
+  directory as read-only, and do not copy any of its contents into the modern
+  project or elsewhere without asking first.
+
+The Pascal code in `origin source/` is the reference source for the
+modernization. Read and use it to understand and port behavior, but keep it
+unchanged. New implementation belongs in the modern C# project and should
+express the same behavior using idiomatic C# types and boundaries rather than
+copying the original Pascal/DOS architecture.
+
+## Recommended language
+
+### C# — recommended primary implementation language
+
+C# is the best default choice for this port:
+
+- It maps naturally to the game's records, flags, linked lists, dispatch
+  tables, menus, and state machines.
+- It provides strong tooling, debugging, testing, and cross-platform support.
+- Its binary primitives support deterministic, explicitly sized record and
+  asset decoders.
+- It supports a clean separation between a platform-independent engine and
+  desktop, web, or graphics front ends.
+- It is more approachable for a long-term preservation project than C or
+  C++, while retaining enough control for exact DOS data layouts.
+
+Use .NET 10 and design the core as a platform-independent class
+library. Add a separate presentation project for the user interface; do not
+put rendering concerns in game-rule code.
+
+## Development container
+
+The devcontainer provides .NET 10, C# tooling, DOSBox-X, and the host utilities
+required by the Pascal reconstruction's `build.sh`.
+
+The historical Pascal build also requires exact copies of Turbo Pascal 6.0,
+Turbo Assembler 1.0, and Microsoft EXEPACK 4.06. These tools are not
+redistributed by this project. Before running the historical build, place
+them in the `drive_c` layout described by
+`origin source/champions-of-krynn/README.md`; do not commit or copy these files
+elsewhere in the repository. Once supplied, run:
+
+```sh
+cd "origin source/champions-of-krynn"
+./build.sh
+```
+
+`build.sh` creates generated output and logs inside the Pascal project and
+verifies the outputs against the expected SHA-256 hashes. Keep the reference
+Pascal, batch, and assembly source files unchanged.
+
+### Alternatives
+
+- **C++** is appropriate if exact memory behavior, maximum renderer
+  performance, or reuse of low-level Gold Box tools becomes more important
+  than maintainability. It increases pointer, lifetime, and portability risk.
+- **Rust** offers strong memory safety and reproducible binary parsing, but its
+  ownership model would make a direct port of the globally mutable,
+  pointer-heavy state more expensive. Consider it for parsers or isolated
+  tooling rather than the first engine implementation.
+- **TypeScript** is useful for a browser viewer, save editor, visual debugger,
+  or companion application. It is less suitable as the sole language for the
+  complete engine because precise binary I/O and large, stateful simulations
+  are clearer in C#.
+- **Free Pascal** would be the lowest-friction mechanical translation, but it
+  would preserve too much of the original architecture and constrain the
+  modernization goal.
+
+## Proposed architecture
+
+Keep these projects independent:
+
+```text
+cok-modern/
+  docs/                       Findings, assumptions, format notes
+  evidence/                   Active evidence copied or derived from research
+  tools/                      Active reusable research and development tools
+  fixtures/                   Synthetic, non-proprietary test vectors
+  src/
+    Cok.Core/                 Deterministic game state and rules
+    Cok.Formats/              Save, archive, map, and script readers/writers
+    Cok.Emulation/             DOS-compatible I/O and behavior where needed
+    Cok.App/                  Desktop presentation and input
+  tests/
+    Cok.Core.Tests/
+    Cok.Formats.Tests/
+```
+
+Architectural rules:
+
+- Core rules must not depend on graphics, audio, files, or the UI framework.
+- Preserve byte layouts only at format boundaries. Use named modern types
+  internally rather than unions, absolute offsets, and implicit packing.
+- Represent original limits explicitly with `checked` arithmetic, integer
+  widths, validation, and documented overflow behavior.
+- Inject randomness and the clock so scenarios can be replayed deterministically.
+- Treat ECL scripts and original game data as external inputs supplied by the
+  user from a legitimately owned copy.
+- Record each inferred behavior with its reproducible evidence, confidence,
+  assumptions, and remaining unknowns.
+
+## Conversion checklist
+
+### 0. Scope and legal boundaries
+
+- [ ] Confirm the project is a Pascal-to-C# modernization that preserves game
+      behavior while not redistributing original game assets.
+- [ ] Keep `original content/`, extracted proprietary content, and original
+      executables outside the distributable project.
+- [ ] Decide which original release is the first compatibility target;
+      recommend v1.2 to match the reconstructed reference's default branch.
+- [ ] Define support for DOS save files, character files, DAX archives, GEO
+      maps, and ECL scripts.
+- [ ] Decide whether visual fidelity or behavior fidelity is the initial
+      milestone.
+
+### 1. Reference baseline
+
+- [ ] Build the reconstructed reference with its documented exact toolchain
+      and record `START.EXE` and `GAME.OVR` hashes.
+- [ ] Create a behavior catalog from the source reconstruction and
+      controlled DOSBox-X observations. Maintain active notes in root-level
+      `evidence/`, not in `archive/`.
+- [ ] Create a module map: boot, UI, character, camp, magic, exploration,
+      ECL, combat, post-combat, save/load, graphics, audio, and I/O.
+- [ ] Identify global-state ownership and replaceable dependencies for each
+      module.
+- [ ] Preserve original defects separately from implementation goals; decide
+      per behavior whether the port must reproduce, warn about, or repair it.
+
+### 2. Data and parser foundations
+
+- [ ] Create synthetic, non-proprietary fixtures for every binary parser.
+- [ ] Implement bounded readers for little-endian integers, fixed strings,
+  flags, bit fields, run-length data, arrays, and resource archives.
+- [ ] Document and validate character, item, effect, map, and combat record
+      layouts.
+- [ ] Add round-trip tests without relying on proprietary fixture data.
+- [ ] Verify malformed lengths, truncated input, invalid IDs, and unsupported
+      versions fail with explicit errors.
+- [ ] Define a neutral asset format or runtime adapter for user-supplied
+      original resources.
+
+### 3. Engine foundations
+
+- [ ] Create `Cok.Core` with no UI or file-system dependencies.
+- [ ] Model party members, inventories, effects, clocks, zones, maps, and
+      combatants with named immutable or mutation-controlled types.
+- [ ] Replace shared global state incrementally with owned sessions and
+      services.
+- [ ] Port identifiers from the `C_*` include units into typed enums and
+      constants.
+- [ ] Introduce injectable random-number, timer, input, audio, and save
+      interfaces.
+- [ ] Add event messages or return results for commands instead of drawing
+      directly to a screen.
+
+### 4. Observable pilot: camp
+
+Use `camp.pas` as the first gameplay slice because it exercises character
+state, menus, spells, rest, healing, saving, and copy-protection state without
+requiring the full renderer or combat engine.
+
+- [ ] Specify camp commands: Cast, Memorize, Scribe, Display, Rest, Fix,
+      Alter, Save, and Exit.
+- [ ] Port spell-slot calculation and preparation-time rules.
+- [ ] Port pending memorization and scribing semantics.
+- [ ] Port party ordering, dropping, difficulty, speed, icon, and display
+      options.
+- [ ] Port healing calculations and rest interruption through injected
+      services.
+- [ ] Isolate original copy-protection checks behind an optional compatibility
+      component.
+- [ ] Reproduce and label known camp defects rather than silently correcting
+      them during the first compatibility pass.
+- [ ] Add deterministic state-transition tests for every camp command and
+      every documented edge case.
+
+### 5. Core game systems
+
+- [ ] Character generation, progression, classes, races, saving throws, and
+      derived statistics
+- [ ] Inventory, money, equipment, weight, shops, temples, and treasure
+- [ ] Spell definitions, targeting, effects, dispatch, and duration
+- [ ] Overland/dungeon exploration, doors, barriers, maps, and automapping
+- [ ] ECL/GBVM operand decoding, opcodes, control flow, entry points, and
+      script-to-engine callbacks
+- [ ] Combat setup, initiative, movement, pathing, actions, AI, damage,
+      effects, morale, and post-combat cleanup
+- [ ] Save/load compatibility and version migration
+- [ ] Input, sound, timing, animation, and event scheduling
+
+### 6. Presentation layer
+
+- [ ] Select the first renderer after the core can run headless; consider
+      SDL-based rendering or Avalonia/Skia for a native desktop shell.
+- [ ] Implement an abstract text screen and menu model before a retro renderer.
+- [ ] Support keyboard first, then mouse and optional gamepad/joystick.
+- [ ] Keep original resolution/color emulation switchable from a modern UI.
+- [ ] Load user-supplied original artwork and fonts through validated adapters;
+      never include those assets in this repository.
+- [ ] Add optional scaling, screenshots, accessibility controls, and input
+      remapping without changing core behavior.
+
+### 7. Compatibility and verification
+
+- [ ] Add scenario tests derived from controlled observations and synthetic
+      vectors.
+- [ ] Compare state transitions between DOSBox-X and `cok-modern` for camp,
+      exploration, combat, and ECL scenarios.
+- [ ] Compare parser output before and after refactors with normalized state
+      dumps.
+- [ ] Record reproducible commands, tool versions, source offsets, and expected
+      results for every evidence-backed rule.
+- [ ] Test save-file compatibility against disposable user-owned copies.
+- [ ] Run tests on Windows, Linux, and macOS.
+
+### 8. Milestones
+
+- [ ] **M0: Loader** — open and validate supported user-supplied formats.
+- [ ] **M1: Headless rules** — create/load a party and advance deterministic
+      state.
+- [ ] **M2: Camp** — complete the camp flow with no game renderer.
+- [ ] **M3: Exploration** — render a map and run a small supported ECL scenario.
+- [ ] **M4: Combat** — resolve one reproducible encounter end to end.
+- [ ] **M5: Compatibility** — load a supported saved game and complete a
+      representative play session.
+- [ ] **M6: Modern UI** — add configurable rendering, input, audio, and
+      accessibility without changing engine semantics.
+
+## Evidence standard
+
+For each reverse-engineering or compatibility task, record:
+
+1. The observed behavior or format.
+2. Supporting file offsets, byte patterns, disassembly, source locations, or a
+   reproducible test.
+3. Unknown, conflicting, or unverified evidence.
+4. Confidence and assumptions.
+5. The smallest next experiment or implementation.
+6. The reusable notes, scripts, and synthetic fixtures needed to reproduce it.
+7. Any new or completed checklist item.
+
+## First recommended implementation
+
+Start with a C# solution containing `Cok.Formats`, `Cok.Core`, and their test
+projects. Before writing a renderer, implement typed character/item records,
+deterministic random behavior, and the `camp.pas` state transitions. This
+creates a testable compatibility boundary while avoiding premature
+reproduction of the original global-state architecture.

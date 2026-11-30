@@ -1,0 +1,33 @@
+// For format details, see https://aka.ms/devcontainer.json.
+{
+	"name": "Champions of Krynn modernization",
+	"build": {
+		"dockerfile": "Dockerfile"
+	},
+	"features": {},
+	"containerEnv": {
+		"DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+		"DOTNET_NOLOGO": "1"
+	},
+	"remoteUser": "vscode",
+	"mounts": [
+		"source=${localWorkspaceFolderBasename}-rea-home,target=/home/vscode,type=volume"
+	],
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-dotnettools.csharp",
+				"ms-dotnettools.csdevkit",
+				"alefragnani.pascal",
+				"ms-vscode.hexeditor",
+				"Ollama.ollama"
+			],
+			"settings": {
+				"files.exclude": {
+					"**/bin": true,
+					"**/obj": true
+				}
+			}
+		}
+	}
+}

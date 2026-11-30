@@ -1,0 +1,17 @@
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ChampionsOfKrynn.Formats.deps.json
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ChampionsOfKrynn.Formats.dll
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ChampionsOfKrynn.Formats.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ChampionsOfKrynn.Core.dll
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ModernGoldBox.Formats.dll
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ModernGoldBox.Formats.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/bin/Debug/net10.0/ChampionsOfKrynn.Core.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.csproj.AssemblyReference.cache
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.GeneratedMSBuildEditorConfig.editorconfig
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.AssemblyInfoInputs.cache
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.AssemblyInfo.cs
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.csproj.CoreCompileInputs.cache
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/Champion.47DAA360.Up2Date
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.dll
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/refint/ChampionsOfKrynn.Formats.dll
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ref/ChampionsOfKrynn.Formats.dll

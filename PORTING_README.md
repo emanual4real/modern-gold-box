@@ -1,0 +1,348 @@
+# Pascal-to-C# Porting Guide
+
+This guide turns the project roadmap in [README.md](./README.md) into a
+step-by-step workflow for porting the Pascal implementation to C#.
+
+The goal is behavioral compatibility with an idiomatic, testable .NET 10
+design. Do not mechanically translate every Pascal global, procedure, union,
+pointer operation, or screen write into C#.
+
+## Rules that apply to every step
+
+- Read `origin source/`; never edit or reformat it.
+- Treat `archive/` as read-only research material, not as proof or a finished
+  implementation.
+- Inspect `original content/` read-only. Never add original content, decoded
+  assets, or save-file contents to the repository.
+- Use synthetic, non-proprietary fixtures for ordinary automated tests.
+- Record observations separately from interpretations. State confidence,
+  assumptions, evidence, and remaining unknowns.
+- Keep game rules independent of graphics, audio, timing, DOS, and file-system
+  concerns.
+- Preserve known Pascal defects during compatibility work. Document a defect
+  before fixing it or making a corrected mode optional.
+- Port one coherent slice at a time. A slice is complete only when it has
+  focused tests and reproducible compatibility evidence.
+
+## Step 1: Establish the compatibility target
+
+Treat `origin source/champions-of-krynn/` as the source being replaced. The
+C# implementation will be built and tested as a new program; there is no
+requirement to reproduce the original executable bytes.
+
+1. Adopt DOS **v1.2** as the initial target because the reference project’s
+   `main` branch contains that reconstruction.
+2. Record the source revision used for the port, plus the location of the main
+   program, included units, and build configuration.
+3. Set up the .NET 10 solution in `ModernGoldBox/` so the current C# projects
+   can build and run.
+4. Define how the source behavior will be tested:
+   - Prefer automated C# tests driven by synthetic inputs.
+   - When a behavior can be run from the Pascal source, capture a small,
+     reproducible scenario and compare normalized C# results with it.
+   - When the historical toolchain or DOS runtime cannot execute the behavior
+     here, document the exact scenario and ask the user to perform acceptance
+     testing.
+5. Create a short acceptance checklist for the first slice. Each item must name
+   the input, the user-visible action, the expected state or result, and the
+   source location that supports it.
+6. Separate test-blocking unknowns from implementation unknowns. A porting
+   slice may proceed from source evidence while acceptance testing remains
+   pending, but it is not complete until that test passes or the difference is
+   documented and resolved.
+7. List the first slice as character/item records and camp behavior. Defer
+   presentation, full exploration, ECL, and combat until their headless
+   foundations exist.
+
+If a runtime comparison is possible, record the command, scenario, and
+normalized result—not a requirement for matching executable files. If it is
+not possible, mark the test **requires user acceptance** and provide the user
+with exact steps that do not require modifying reference or original content.
+
+**Done when:** the source revision is recorded, the C# solution builds, the
+first acceptance scenarios are written, and every scenario is assigned either
+an automated/reproducible test path or a user-acceptance path.
+
+## Step 2: Inventory the Pascal program
+
+1. Create a table for every `.pas` unit and included constant file.
+2. For each unit, record:
+   - its responsibility;
+   - imported units and shared globals;
+   - records and enumerated values;
+   - externally visible commands;
+   - file, video, sound, input, timer, and DOS side effects;
+   - the intended C# project and owning type.
+3. Mark units as shared infrastructure, game-specific rules, format handling,
+   emulation, presentation, or non-essential research support.
+4. Identify the entry point and build a high-level call graph.
+5. Group tightly coupled units into porting slices.
+
+Suggested initial groups:
+
+- Constants and types: `types.pas`, `gdconsts.pas`, `gdvars.pas`, and the
+  `c_*.pas` includes.
+- Format and save boundaries: `daxio.pas`, `saveload.pas`, and record
+  definitions used by those files.
+- Character and item rules: `chargen.pas`, `charhlp.pas`, `classcal.pas`,
+  `magic.pas`, `money.pas`, and `effhndlr.pas`.
+- Camp: `camp.pas`, `fixmain.pas`, and `viewchar.pas`.
+- Exploration: `explore.pas`, `mapcurs.pas`, `maptiles.pas`, `mapview.pas`,
+  `view3d.pas`, and `pathing.pas`.
+- Combat: `combat.pas`, `cbtacts.pas`, `cbtmap.pas`, `combatst.pas`,
+  `combatai.pas`, and `postcbt.pas`.
+- Script execution: `eclvm.pas`, `eclmenu.pas`, and ECL constants.
+- UI and platform services: menu, text, graphics, input, timing, and sound
+  units.
+
+**Done when:** every Pascal source file has an owner, a purpose, a dependency
+list, and a planned C# destination.
+
+## Step 3: Confirm the C# architecture
+
+Use the existing solution in `ModernGoldBox/` and preserve these dependency
+directions:
+
+```text
+App -> Presentation -> Engine/Core
+                    -> Formats
+                    -> Emulation (only when explicitly required)
+```
+
+1. Keep reusable engine rules free of UI, file-system, DOS, and rendering
+   dependencies.
+2. Keep *Champions of Krynn*-specific records and rules separate from reusable
+   Gold Box infrastructure.
+3. Keep parsers and writers in format projects. Preserve byte layout only at
+   these boundaries.
+4. Place optional DOS-compatible behavior in the emulation project.
+5. Put each project’s focused tests in the corresponding test project.
+6. Replace Pascal global state with owned session state and injected services.
+
+Recommended services include:
+
+- random-number generation;
+- clock and timing;
+- input;
+- persistence;
+- audio;
+- platform capabilities;
+- optional compatibility or copy-protection behavior.
+
+**Done when:** a dependency review shows that core state transitions can run
+headlessly and deterministically.
+
+## Step 4: Port shared constants and domain types
+
+1. Replace Pascal integer aliases and magic values with named C# types,
+   enums, and constants.
+2. Convert shared records into named classes or records.
+3. Replace unions, absolute offsets, packed arrays, and implicit memory layout
+   with explicit semantic properties.
+4. Define legal ranges and original width limits.
+5. Use checked arithmetic at compatibility-sensitive calculations.
+6. Keep serialization DTOs separate from engine state.
+7. Add tests for valid boundaries, invalid values, and enum mappings.
+
+Do not add a `[StructLayout]` attribute merely because the Pascal source used a
+packed record. Use it only when a byte-level external format requires it.
+
+**Done when:** domain types compile independently, expose clear invariants, and
+do not depend on presentation or DOS concepts.
+
+## Step 5: Build bounded binary primitives
+
+1. Implement little-endian readers and writers.
+2. Support fixed-length strings, Pascal strings, bit fields, arrays, and
+   run-length or archive-specific encodings as required.
+3. Reject truncated data, invalid lengths, unsupported versions, invalid IDs,
+   and out-of-range values with explicit exceptions or result errors.
+4. Bound every read and allocation from untrusted data.
+5. Never overwrite an input file.
+6. Refuse output paths inside `origin source/` and `original content/`.
+7. Build synthetic fixtures for round-trip and malformed-input tests.
+
+**Done when:** every primitive has success, boundary, truncation, and
+out-of-range tests and no test requires a proprietary file.
+
+## Step 6: Port the first observable format slice
+
+Start with character and item records because they unblock rules, camp, and
+save/load work.
+
+1. Document each field’s observed width and meaning with a source location.
+2. Mark unknown fields as preserved bytes or opaque data; do not guess.
+3. Read a synthetic record into a C# DTO.
+4. Convert the DTO into a validated domain type.
+5. Convert back and verify a round trip for every established field. Preserve
+   opaque or unknown bytes, and require byte identity only where byte-level
+   format compatibility is explicitly part of the supported contract.
+6. Add malformed-length and invalid-ID tests.
+7. If original-data validation is needed, use a disposable copy and record only
+   hashes, normalized metadata, and test results.
+
+**Done when:** the supported record can be read, validated, written safely, and
+round-tripped using synthetic data.
+
+## Step 7: Implement deterministic engine commands
+
+For each Pascal procedure or behavior slice:
+
+1. List its inputs, outputs, state changes, and side effects.
+2. Separate the pure rule from menu, drawing, sound, timing, and I/O.
+3. Define a command object and a result or event type.
+4. Execute the rule against an owned game-session state.
+5. Inject random, clock, input, and persistence dependencies.
+6. Translate original ordering and off-by-one behavior exactly.
+7. Add tests for normal, boundary, invalid, and known-defect cases.
+
+Example:
+
+```text
+Pascal procedure
+  + state from globals
+  + direct menu/drawing calls
+  + file/timer/random side effects
+
+C# transition
+  command + explicit session state + injected services
+  -> result + domain events + controlled state mutation
+```
+
+**Done when:** the rule can be exercised without a renderer and produces the
+same state transition for the same seed and inputs.
+
+## Step 8: Complete the camp pilot
+
+Port `camp.pas` before the renderer or combat engine.
+
+1. Specify the Cast, Memorize, Scribe, Display, Rest, Fix, Alter, Save, and
+   Exit commands.
+2. Port party ordering and character-selection semantics.
+3. Port spell-slot, memorization, and scribing calculations.
+4. Port healing, rest, time advancement, and interruption behavior.
+5. Port options, dropping characters, and save flow.
+6. Represent menu choices as abstract requests rather than display calls.
+7. Isolate copy-protection behavior behind the compatibility layer.
+8. Add deterministic state-transition tests for every command and edge case.
+9. Label and test known defects instead of silently correcting them.
+
+**Done when:** an entire camp session can run in tests and through a simple
+text/console adapter without graphics, audio, or DOSBox.
+
+## Step 9: Port core systems in dependency order
+
+Port the next systems only when their prerequisites are complete:
+
+1. Character generation, progression, derived statistics, and saving throws.
+2. Inventory, equipment, items, encumbrance, money, shops, and temples.
+3. Effects, spells, targeting, duration, and dispatch.
+4. Time, party state, overland movement, and dungeon exploration.
+5. Maps, doors, barriers, triggers, visibility, and automapping.
+6. ECL/GBVM bytecode decoding, stack/operands, control flow, and callbacks.
+7. Combat setup, initiative, movement, pathing, actions, AI, damage, morale,
+   and post-combat.
+8. Save/load coordination, version checks, and migration.
+
+For each system:
+
+- port the smallest end-to-end scenario first;
+- preserve source ordering and state-transition timing;
+- add focused unit tests before broad integration tests;
+- compare normalized results with controlled reference observations.
+
+**Done when:** each system has a headless end-to-end scenario, not merely
+translated helper methods.
+
+## Step 10: Define and replace platform services
+
+Once a game rule requires platform behavior:
+
+1. Define an interface at the engine boundary.
+2. Move DOS, file, timer, input, sound, or video details into an adapter.
+3. Provide an in-memory or deterministic test implementation.
+4. Provide a production implementation in the appropriate emulation or
+   presentation project.
+5. Ensure game code requests actions; it does not perform rendering directly.
+
+Do not mix assembly/DOS compatibility emulation into normal rule code. Keep it
+isolated and label its role as compatibility support.
+
+**Done when:** the same scenario can run with test adapters and production
+adapters without changing engine rules.
+
+## Step 11: Add presentation after headless behavior works
+
+1. Implement an abstract screen and menu model.
+2. Add a minimal text or diagnostic front end.
+3. Add keyboard input before mouse or gamepad support.
+4. Implement the first renderer for camp and exploration.
+5. Add switchable original-resolution and modern rendering modes.
+6. Load user-supplied artwork and fonts through validated adapters.
+7. Add audio, animation scheduling, scaling, screenshots, remapping, and
+   accessibility controls.
+8. Keep all rendering and input choices outside rule calculations.
+
+**Done when:** presentation changes can be tested or replaced without changing
+game-state test results.
+
+## Step 12: Verify compatibility continuously
+
+Run the smallest relevant checks for every change:
+
+```sh
+dotnet build ModernGoldBox/ModernGoldBox.slnx
+dotnet test ModernGoldBox/tests/<changed-test-project> \
+  --no-restore
+```
+
+Before completing a slice:
+
+1. Run all tests for affected projects.
+2. Verify synthetic parser round trips and malformed inputs.
+3. Reproduce the same seed, command sequence, and normalized result in the
+   Pascal reference and C# port.
+4. Compare state dumps or events rather than screen captures where possible.
+5. Test save compatibility only with disposable copies of user-owned files.
+6. Record source locations, commands, expected results, tool versions,
+   assumptions, and unresolved differences.
+7. Broaden to the full solution only after focused validation passes.
+
+## Step 13: Track evidence and close a porting slice
+
+For every behavior or format slice, update active documentation with:
+
+1. what was observed;
+2. the Pascal source locations;
+3. runtime evidence, if available;
+4. synthetic fixtures and focused tests;
+5. conflicting or missing evidence;
+6. confidence and supported release/version;
+7. known defects preserved by the port;
+8. intentional deviations and the reason for each;
+9. the smallest remaining follow-up.
+
+A slice is closed only when:
+
+- the C# behavior has clear ownership;
+- all relevant tests pass;
+- parser writes are safe and bounded;
+- source and runtime evidence are reproducible;
+- unknown data is preserved rather than invented;
+- remaining questions are recorded explicitly.
+
+## Completion milestones
+
+- [ ] **M0: Baseline** — reference build, release target, module map, and
+      evidence process established.
+- [ ] **M1: Types and formats** — character/item records and bounded parsers
+      round-trip synthetic fixtures.
+- [ ] **M2: Camp** — complete camp behavior runs headlessly and deterministically.
+- [ ] **M3: Exploration** — one map and supported ECL scenario run end to end.
+- [ ] **M4: Combat** — one reproducible encounter resolves from setup through
+      post-combat.
+- [ ] **M5: Save compatibility** — a supported disposable save can be loaded
+      and advanced.
+- [ ] **M6: Presentation** — complete input, rendering, audio, and accessible
+      modern UI options without changing engine behavior.
+

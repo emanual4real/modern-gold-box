@@ -1,0 +1,11 @@
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/bin/Debug/net10.0/ModernGoldBox.Engine.deps.json
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/bin/Debug/net10.0/ModernGoldBox.Engine.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/bin/Debug/net10.0/ModernGoldBox.Engine.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.GeneratedMSBuildEditorConfig.editorconfig
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.AssemblyInfoInputs.cache
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.AssemblyInfo.cs
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.csproj.CoreCompileInputs.cache
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/refint/ModernGoldBox.Engine.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Engine/obj/Debug/net10.0/ref/ModernGoldBox.Engine.dll

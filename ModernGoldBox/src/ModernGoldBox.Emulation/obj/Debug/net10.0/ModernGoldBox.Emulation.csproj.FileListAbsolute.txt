@@ -1,0 +1,15 @@
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/bin/Debug/net10.0/ModernGoldBox.Emulation.deps.json
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/bin/Debug/net10.0/ModernGoldBox.Emulation.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/bin/Debug/net10.0/ModernGoldBox.Emulation.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/bin/Debug/net10.0/ModernGoldBox.Engine.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/bin/Debug/net10.0/ModernGoldBox.Engine.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.csproj.AssemblyReference.cache
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.GeneratedMSBuildEditorConfig.editorconfig
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.AssemblyInfoInputs.cache
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.AssemblyInfo.cs
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.csproj.CoreCompileInputs.cache
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGo.9D169B6E.Up2Date
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/refint/ModernGoldBox.Emulation.dll
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.pdb
+/workspaces/cok-modern/ModernGoldBox/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ref/ModernGoldBox.Emulation.dll
