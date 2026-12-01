@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Exploration;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Formats.Scripting;
 
@@ -34,6 +35,23 @@ public sealed class ExplorationMoveCommandService
     {
         search.ToggleSearch();
         return search.IsSearching;
+    }
+
+    public ExplorationAreaResult ToggleAutomap(
+        bool currentAutomap,
+        bool areaLocked,
+        string comparisonArgument,
+        string comparisonValue)
+    {
+        if (!ExplorationAreaPolicy.CanToggleAutomap(
+            areaLocked,
+            comparisonArgument,
+            comparisonValue))
+        {
+            return new(false, currentAutomap);
+        }
+
+        return new(true, !currentAutomap);
     }
 
     public ExplorationLookResult Look(EclScript script)

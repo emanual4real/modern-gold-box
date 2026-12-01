@@ -306,6 +306,38 @@ public sealed class GeoMapCodecTests
     }
 
     [Fact]
+    public void AutomapToggleHonorsLockedArea()
+    {
+        var service = new ExplorationMoveCommandService(
+            new ExplorationMapState(
+                new GeoMap(
+                    new byte[256],
+                    new byte[256],
+                    new byte[256],
+                    new byte[256]),
+                0,
+                0,
+                MapFacing.North),
+            new GameClock());
+
+        var denied = service.ToggleAutomap(
+            currentAutomap: false,
+            areaLocked: true,
+            "wrong",
+            "key");
+        var allowed = service.ToggleAutomap(
+            currentAutomap: false,
+            areaLocked: true,
+            "key",
+            "key");
+
+        Assert.False(denied.Allowed);
+        Assert.False(denied.AutomapEnabled);
+        Assert.True(allowed.Allowed);
+        Assert.True(allowed.AutomapEnabled);
+    }
+
+    [Fact]
     public void DoorServiceReturnsLockedDoorDecision()
     {
         var walls = new byte[GeoMapCodec.PlaneLength];
