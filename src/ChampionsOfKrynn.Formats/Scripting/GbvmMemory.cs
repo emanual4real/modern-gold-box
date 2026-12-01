@@ -17,9 +17,16 @@ public sealed class GbvmMemory
     private readonly ushort[] zone1 = new ushort[Zone1Top - Zone1Base + 1];
     private readonly ushort[] zone2 = new ushort[Zone2Top - Zone2Base + 1];
     private readonly byte[] zone3 = new byte[Zone3Top - Zone3Base + 1];
+    private readonly Dictionary<ushort, ushort> specialRegisters = [];
 
-    public ushort ReadWord(ushort address) =>
-        GetBank(address) switch
+    public ushort ReadWord(ushort address)
+    {
+        if (IsSpecialReadAddress(address))
+        {
+            return specialRegisters.GetValueOrDefault(address);
+        }
+
+        return GetBank(address) switch
         {
             GbvmBank.Zone0 => zone0[address - Zone0Base],
             GbvmBank.Zone1 => zone1[address - Zone1Base],
@@ -27,9 +34,15 @@ public sealed class GbvmMemory
             GbvmBank.Script => zone3[address - Zone3Base],
             _ => throw AddressError(address),
         };
+    }
 
     public void WriteWord(ushort address, ushort value)
     {
+        if (TryWriteSpecial(address, value))
+        {
+            return;
+        }
+
         switch (GetBank(address))
         {
             case GbvmBank.Zone0:
@@ -191,5 +204,44 @@ public sealed class GbvmMemory
         }
 
         return (ushort)address;
+    }
+
+    private static bool IsSpecialReadAddress(ushort address) =>
+        address is
+            0x00B1 or
+            0x00FB or
+            0x00FC or
+            0x033D or
+            0x035F or
+            0xC04B or
+            0xC04C or
+            0xC04D or
+            0xC04E or
+            0xC04F or
+            0xC059;
+
+    private bool TryWriteSpecial(ushort address, ushort value)
+    {
+        if (address is not
+            (0x00FB or
+             0x00FC or
+             0x00B1 or
+             0x03DE or
+             0x00B8 or
+             0x00B9 or
+             0xC04B or
+             0xC04C or
+             0xC04D or
+             0xC059 or
+             0xC05F or
+             0xD022))
+        {
+            return false;
+        }
+
+        specialRegisters[address] = address == 0xC04D
+            ? (ushort)(value % 4)
+            : value;
+        return true;
     }
 }

@@ -83,4 +83,26 @@ public sealed class GbvmMemoryTests
             () => memory.WriteString(0x4B00, "\u0100"));
         Assert.Equal(0, memory.ReadWord(0x4B00));
     }
+
+    [Fact]
+    public void SupportsSourceDefinedPseudoRegisters()
+    {
+        var memory = new GbvmMemory();
+
+        Assert.Equal(0, memory.ReadWord(0xC04F));
+        memory.WriteWord(0xC04B, 12);
+        memory.WriteWord(0xC04D, 5);
+
+        Assert.Equal(12, memory.ReadWord(0xC04B));
+        Assert.Equal(1, memory.ReadWord(0xC04D));
+    }
+
+    [Fact]
+    public void RejectsUnmappedPseudoRegisters()
+    {
+        var memory = new GbvmMemory();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => memory.ReadWord(0xC050));
+    }
 }

@@ -60,7 +60,26 @@ It does not extract, print, or retain decoded proprietary payloads. Run it
 against the `GAME/COK` directory from a user-owned copy.
 
 The current owned-copy validation covers 15 archives: all 22 ECL scripts and
-unique entry instructions, 15 GEO entries, 88 monster character records,
+4,551 statically reachable instructions across 49 opcodes, 15 GEO entries, 88 monster character records,
 44 monster effect entries, and 35 monster item entries. The first production
 pass found and corrected raw numeric ECL entry operands, opaque monster-item
 name fields, and the omitted class IDs 1, 11, 12, and 13.
+
+The bounded execution pass starts all distinct production entry points with
+zeroed named state, executes pure opcodes, and stops at the first external event.
+All 110 paths reached 54 stops or 56 callback boundaries after 970 instructions,
+with no pure VM failures. It maps the source pseudo-registers at `0xC04B`–`0xC05F`
+without guessing unrelated addresses.
+
+## Script 57 combat comparison
+
+The modern normalized trace reaches ECL `COMBAT` at script address `0x8354`
+after loading groups 2×ID 10, 4×ID 4, and 6×ID 31. The dedicated original
+runtime trace enters opcode `$24` with script index `0x8354` (`33620`) and
+advances to `0x8355` on handler entry. It opens `DUNGCOM.DAX` and
+`RANDCOM.DAX` during the combat call and returns through the handler.
+
+This supports parity at the ECL dispatch/resource boundary. It does not yet
+prove battle-state or timing parity: the debugger perturbs timing, its sampled
+VGA screens are not a complete playback trace, and file-open attempts do not
+prove which payload bytes produced each visible state.
