@@ -49,6 +49,9 @@ blocks. It does not read original game files or execute engine callbacks yet.
   without re-sorting, and applies the same two-sided barrier transition.
 - `ExplorationMapState` now separates edge-probing movement (`LeaveMap` plus
   clamping) from actual 3D movement (16×16 wrap, wall/event refresh).
+- Overland movement clamps to 38×15, retains previous coordinates, and reports
+  the 12-hour clock advance. 3D movement advances one minute, or ten minutes
+  while searching.
 
 ## Evidence
 

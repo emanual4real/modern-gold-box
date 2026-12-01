@@ -210,6 +210,33 @@ public sealed class GeoMapCodecTests
         Assert.Equal(1, mapState.GetBarrierType());
     }
 
+    [Fact]
+    public void MoveServiceAdvancesMinuteOrTenMinuteUnit()
+    {
+        var map = new GeoMap(
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength]);
+        var mapState = new ExplorationMapState(
+            map,
+            1,
+            1,
+            MapFacing.South);
+        var clock = new GameClock();
+        var service = new ExplorationMoveCommandService(
+            mapState,
+            clock);
+
+        var normal = service.MoveForward(searching: false);
+        var searching = service.MoveForward(searching: true);
+
+        Assert.True(normal.Moved);
+        Assert.True(searching.Moved);
+        Assert.Equal(1, clock[GameClockUnit.Minute]);
+        Assert.Equal(1, clock[GameClockUnit.TenMinutes]);
+    }
+
     private static byte[] CreateDaxArchive(byte id, byte[] payload)
     {
         var stored = new List<byte>();
