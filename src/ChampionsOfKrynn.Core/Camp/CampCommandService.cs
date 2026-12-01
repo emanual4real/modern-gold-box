@@ -28,13 +28,15 @@ public sealed class CampCommandService
     public CampCommandResult MoveUp(CampSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return new(session.Party.MoveCurrentUp(), Message: "Moved character up.");
+        var moved = session.Party.MoveCurrentUp();
+        return new(moved, Message: moved ? "Moved character up." : "Party order is unchanged.");
     }
 
     public CampCommandResult MoveDown(CampSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return new(session.Party.MoveCurrentDown(), Message: "Moved character down.");
+        var moved = session.Party.MoveCurrentDown();
+        return new(moved, Message: moved ? "Moved character down." : "Party order is unchanged.");
     }
 
     public CampCommandResult DropCurrent(CampSession session)
@@ -51,11 +53,14 @@ public sealed class CampCommandService
     public CampCommandResult RegisterSave(CampSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
+        var requiresChallenge = session.RegisterSave();
         return new(
-            true,
-            RequiresCopyProtectionChallenge: session.RegisterSave(),
-            Request: new(CampCommand.Save),
-            Message: "Save requested.");
+            !requiresChallenge,
+            RequiresCopyProtectionChallenge: requiresChallenge,
+            Request: requiresChallenge ? null : new(CampCommand.Save),
+            Message: requiresChallenge
+                ? "Compatibility challenge is unavailable; save canceled."
+                : "Save requested.");
     }
 
     private static CampCommandResult Exit(CampSession session)

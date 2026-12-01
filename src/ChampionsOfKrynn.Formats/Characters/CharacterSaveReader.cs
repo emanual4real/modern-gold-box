@@ -12,6 +12,7 @@ public sealed class CharacterSaveReader
     private readonly CharacterRecordCodec characterCodec = new();
     private readonly ItemCollectionCodec itemCodec = new();
     private readonly EffectCollectionCodec effectCodec = new();
+    private readonly ModernCharacterSaveCodec modernCodec = new();
 
     public IReadOnlyList<string> Discover(string directory)
     {
@@ -63,6 +64,19 @@ public sealed class CharacterSaveReader
             effectCodec.Read(effectBytes),
             id,
             itemIdFactory);
+    }
+
+    public ModernCharacterSaveState? ReadModernState(string directory, string fileStem)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileStem);
+        if (!string.Equals(Path.GetFileName(fileStem), fileStem, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("A save file stem cannot contain directory components.", nameof(fileStem));
+        }
+
+        var path = FindFile(Path.GetFullPath(directory), fileStem, ".cok");
+        return path is null ? null : modernCodec.Read(ReadOptionalCollection(path));
     }
 
     private static byte[] ReadExact(string path, int expectedLength)

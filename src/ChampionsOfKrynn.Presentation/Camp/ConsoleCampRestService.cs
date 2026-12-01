@@ -13,12 +13,12 @@ public sealed class ConsoleCampRestService : ICampRestService
         this.output = output ?? throw new ArgumentNullException(nameof(output));
     }
 
-    public bool Rest(int minutes)
+    public CampRestOutcome Rest(int minutes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         if (minutes == 0)
         {
-            return false;
+            return new(0, false);
         }
 
         while (true)
@@ -30,17 +30,35 @@ public sealed class ConsoleCampRestService : ICampRestService
             if (response.Trim().Equals("y", StringComparison.OrdinalIgnoreCase) ||
                 response.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase))
             {
-                return true;
+                return new(ReadElapsedMinutes(minutes), true);
             }
 
             if (string.IsNullOrWhiteSpace(response) ||
                 response.Trim().Equals("n", StringComparison.OrdinalIgnoreCase) ||
                 response.Trim().Equals("no", StringComparison.OrdinalIgnoreCase))
             {
-                return false;
+                return new(minutes, false);
             }
 
             output.WriteLine("Enter yes or no.");
+        }
+    }
+
+    private int ReadElapsedMinutes(int plannedMinutes)
+    {
+        while (true)
+        {
+            output.Write($"Minutes completed before interruption (0-{plannedMinutes}): ");
+            var response = input.ReadLine()
+                ?? throw new IOException("Cannot determine elapsed rest time because input ended.");
+            if (int.TryParse(response.Trim(), out var elapsed) &&
+                elapsed >= 0 &&
+                elapsed <= plannedMinutes)
+            {
+                return elapsed;
+            }
+
+            output.WriteLine($"Enter a number from 0 to {plannedMinutes}.");
         }
     }
 }

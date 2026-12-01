@@ -78,6 +78,7 @@ public sealed class ConsoleCampPresentationTests
         Assert.Contains("Long sword [equipped]", output);
         Assert.Contains("Known spells: 7", output);
         Assert.Contains("Memorized spells: 7 (pending)", output);
+        Assert.Contains("Active effects: <No Spell Effects>", output);
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public sealed class ConsoleCampPresentationTests
         using var reader = new StringReader(string.Empty);
         using var writer = new StringWriter();
 
-        new ConsoleCampPresentation(reader, writer).WriteRestResult(new(255, false));
+        new ConsoleCampPresentation(reader, writer).WriteRestResult(new(255, false, 255, []));
 
         Assert.Contains("completed 255 minutes of rest", writer.ToString());
     }
@@ -115,9 +116,9 @@ public sealed class ConsoleCampPresentationTests
         using var reader = new StringReader(string.Empty);
         using var writer = new StringWriter();
 
-        new ConsoleCampPresentation(reader, writer).WriteRestResult(new(360, true));
+        new ConsoleCampPresentation(reader, writer).WriteRestResult(new(360, true, 20, []));
 
-        Assert.Contains("interrupted during the planned 360-minute rest", writer.ToString());
+        Assert.Contains("interrupted after 20 of the planned 360 minutes", writer.ToString());
     }
 
     [Fact]
@@ -395,6 +396,61 @@ public sealed class ConsoleCampPresentationTests
             .WriteCastResult(CampCastResult.Success(new(3), 8, 5));
 
         Assert.Contains("restored 5 hit points", writer.ToString());
+    }
+
+    [Fact]
+    public void WritesVisibleActiveEffectNames()
+    {
+        var character = CreateCharacter(1, "Caster");
+        character.AddEffect(new(KnownEffectIds.Poisoned, 10, 1, 0));
+        character.AddEffect(new(new(119), 10, 1, 0));
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteCharacter(character);
+
+        Assert.Contains("Active effects: Poisoned", writer.ToString());
+        Assert.DoesNotContain("119", writer.ToString());
+    }
+
+    [Fact]
+    public void WarnsWhenExpiredEffectNeedsHandler()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteExpiredEffects(
+            [new(new(1), KnownEffectIds.Poisoned, 1, 1)]);
+
+        var output = writer.ToString();
+        Assert.Contains("Poisoned has expired", output);
+        Assert.Contains("removal handler is not implemented", output);
+    }
+
+    [Fact]
+    public void DoesNotWarnForAppliedRemovalHandler()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteExpiredEffects(
+            [new(new(1), KnownEffectIds.SlowPoison, 1, 1, true)]);
+
+        Assert.DoesNotContain("not implemented", writer.ToString());
+    }
+
+    [Fact]
+    public void WritesNaturalHealing()
+    {
+        var character = CreateCharacter(1, "Caster");
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteNaturalHealing(
+            [new(character.Identity.Id, 1)],
+            new Party([character]));
+
+        Assert.Contains("Caster recovered 1 hit points during rest", writer.ToString());
     }
 
     [Fact]

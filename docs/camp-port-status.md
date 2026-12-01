@@ -6,9 +6,8 @@ This document tracks the headless port of
 `origin source/champions-of-krynn/src/camp.pas` and closely required
 `gametime.pas` behavior.
 
-UI, rendering, direct save-file writes, copy-protection text, and original
-device timing remain outside Core. Core emits requests/results for those
-adapters.
+UI and original device timing remain adapter concerns. A console presentation
+and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 
 ## Completed behavior
 
@@ -25,6 +24,7 @@ adapters.
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Implemented | Slots, bonus path, unknown spell, empty slot, sorting |
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Implemented | Known/pending checks, slot access, first matching scroll |
 | `RestForSpellPrep` rule portion | `CampRestCommand` | Implemented | Longest party duration and interruption |
+| Spell preparation completion | `CampRestCommand` / `CampSpellPreparation` | Implemented | Resumable elapsed minutes, scribe-then-memorize completion |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
 | `CampDropMenu` rule portion | `CampCommandService.DropCurrent` | Implemented | Last-member quit request |
 | `CampDifficultyMenu` rule portion | `CampOptions` | Implemented | Valid difficulty values |
@@ -32,19 +32,26 @@ adapters.
 | Pictures/animation toggles | `CampOptions` | Implemented | Independent toggles |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
 | `CampFixMenu` rule portion | `CampFixCommand` | Implemented | Cure rolls, slot healing, rest, interruption, party order |
+| `NoncombatCastMenu` cure subset | `CampCastCommand` | Implemented | Cure light/serious/critical, target healing, slot consumption |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Implemented | Active lifecycle, request dispatch, exit cleanup |
+| Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Implemented | Round trip, malformed lengths, bounded reads, no overwrite, protected paths |
+| Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
+| Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Implemented | Command selection, party order, drop, options, save/load, cast, rest |
+| Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
+| Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
+| Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved, timed effects decremented/removed, Slow Poison and periodic poison handlers implemented |
+| Natural rest healing | `CampSession.AdvanceTime` | Implemented | One HP per 24 hours for eligible conscious members, with carry across interrupted rests |
 
 ## Requests emitted to outer layers
 
 The Core command dispatcher does not perform:
 
 - screen drawing or menus;
-- file writes;
 - process exit;
-- copy-protection prompting;
-- timer/input polling;
+- copy-protection question text;
+- rendering-device timing;
 - portrait/audio reload;
-- actual save serialization.
+- spell effects outside the implemented camp cure slice.
 
 It emits `CampRequest` values for View, Cast, Memorize, Scribe, Rest, Fix,
 Alter, Save, and Exit. The caller must also honor the explicit
@@ -62,32 +69,30 @@ Alter, Save, and Exit. The caller must also honor the explicit
 | Fix reduces rest by `healingMinutes div missingHitPoints`, which can divide by zero only in a path already guarded by missing HP > 0. | Guarded. Re-evaluate if normalized compatibility tests expose a difference. | Safe equivalent |
 | Sort puts empty slots first by treating masked ID 0 as sortable. | Reproduced. | Preserved |
 | Level-0 memorized pending spells count as level 1, while level-0 scribed pending spells do not receive that adjustment. | Reproduced. | Preserved |
-| Every tenth camp save requests copy-protection validation. | Cadence reproduced; challenge content/prompt deferred. | Partially implemented |
+| Every tenth camp save requests copy-protection validation. | Cadence reproduced; without an optional verifier, the save now fails closed and is canceled. | Safely implemented |
 
 ## Remaining camp work
 
 - [ ] Add an optional copy-protection challenge policy and its exact question
       generation.
-- [ ] Add a game-clock/effect-aging implementation for the full `CampRest`
-      five-minute loop.
-- [ ] Port spell/effect completion during rest, including scroll scribing and
-      known-spell updates.
-- [ ] Port noncombat Cast target/effect dispatch.
+- [ ] Implement the remaining `OnRemove` effect handlers before claiming full
+      effect aging.
+- [ ] Port additional noncombat Cast target/effect dispatch beyond healing.
 - [ ] Decide and test whether the documented Fix-loop defects must be
       preserved for compatibility.
 - [ ] Map active-effects display labels and spell names.
-- [ ] Implement the save adapter and `SAVGAMx.DAT` coordination.
-- [ ] Add a console or presentation adapter over `CampRequest`.
+- [ ] Implement party-level `SAVGAMx.DAT` coordination.
 - [ ] Add user acceptance scenarios for observable camp messages and timing.
 
 ## Verification
 
-- Headless Core camp tests: 62 passing.
-- Item/character/save-format tests: 20 passing.
-- Binary primitive tests: 3 passing.
+- Headless Core camp tests: 132 passing.
+- Item/character/save-format tests: 31 passing.
+- Engine/binary primitive tests: 8 passing.
 - Full solution build: 0 warnings, 0 errors.
 
-The headless rules are executable and deterministic. M2 is not yet complete
-because Cast, full rest-time/effect processing, save coordination, and the
-presentation adapter remain pending.
+The headless camp flow and console adapter are executable and deterministic.
+M2 remains incomplete because effect-removal handlers, complete spell-effect
+dispatch, copy-protection compatibility, and party-level save coordination
+remain pending.
 

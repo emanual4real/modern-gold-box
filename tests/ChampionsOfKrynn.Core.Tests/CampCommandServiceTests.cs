@@ -16,8 +16,12 @@ public sealed class CampCommandServiceTests
             Assert.False(service.RegisterSave(session).RequiresCopyProtectionChallenge);
         }
 
-        Assert.True(service.RegisterSave(session).RequiresCopyProtectionChallenge);
-        Assert.False(service.RegisterSave(session).RequiresCopyProtectionChallenge);
+        var challenged = service.RegisterSave(session);
+        Assert.True(challenged.RequiresCopyProtectionChallenge);
+        Assert.False(challenged.Succeeded);
+        Assert.Null(challenged.Request);
+        Assert.Contains("canceled", challenged.Message);
+        Assert.True(service.RegisterSave(session).Request is not null);
     }
 
     [Fact]
@@ -29,6 +33,17 @@ public sealed class CampCommandServiceTests
 
         Assert.False(result.Succeeded);
         Assert.True(result.RequiresQuitConfirmation);
+    }
+
+    [Fact]
+    public void SingleCharacterMoveReportsNoChange()
+    {
+        var session = new CampSession(new Party([CreateCharacter()]));
+
+        var result = new CampCommandService().MoveUp(session);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("unchanged", result.Message);
     }
 
     private static Character CreateCharacter() =>

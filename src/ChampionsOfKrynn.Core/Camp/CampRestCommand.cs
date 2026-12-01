@@ -23,6 +23,13 @@ public sealed class CampRestCommand
             minutes = Math.Max(minutes, preparation.CalculateMinutes(member));
         }
 
-        return new(minutes, rest.Rest(minutes));
+        var outcome = rest.Rest(minutes);
+        var completions = new List<CampSpellCompletion>();
+        foreach (var member in party.Members)
+        {
+            completions.AddRange(preparation.Advance(member, outcome.ElapsedMinutes));
+        }
+
+        return new(minutes, outcome.Interrupted, outcome.ElapsedMinutes, completions);
     }
 }

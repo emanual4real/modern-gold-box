@@ -57,7 +57,8 @@ public sealed class CampSpellPreparation
         }
 
         character.Spells.SpellPreparation = checked((short)baseHours);
-        return checked(baseHours * 60 + memorizedLevels * 15 + scribedLevels * 15);
+        var total = checked(baseHours * 60 + memorizedLevels * 15 + scribedLevels * 15);
+        return Math.Max(0, total - character.Spells.SpellPreparationElapsedMinutes);
 
         void AddScribed(ScrollSpell spell)
         {
@@ -80,5 +81,19 @@ public sealed class CampSpellPreparation
         }
 
         return spell.Level;
+    }
+
+    public IReadOnlyList<CampSpellCompletion> Advance(Character character, int elapsedMinutes)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(elapsedMinutes);
+        var remaining = CalculateMinutes(character);
+        character.Spells.SpellPreparationElapsedMinutes += Math.Min(elapsedMinutes, remaining);
+        if (elapsedMinutes < remaining)
+        {
+            return [];
+        }
+
+        return CampSpellActivities.CompleteParty([character]);
     }
 }

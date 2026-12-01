@@ -295,3 +295,4 @@
 /workspaces/modern-gold-box/tests/ModernGoldBox.Engine.Tests/bin/Debug/net10.0/CoverletSourceRootsMapping_ModernGoldBox.Engine.Tests
 /workspaces/modern-gold-box/tests/ModernGoldBox.Engine.Tests/bin/Debug/net10.0/ModernGoldBox.Engine.dll
 /workspaces/modern-gold-box/tests/ModernGoldBox.Engine.Tests/bin/Debug/net10.0/ModernGoldBox.Engine.pdb
+/workspaces/modern-gold-box/tests/ModernGoldBox.Engine.Tests/obj/Debug/net10.0/ModernGoldBox.Engine.Tests.sourcelink.json

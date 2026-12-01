@@ -307,3 +307,4 @@
 /workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ChampionsOfKrynn.Formats.pdb
 /workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Formats.pdb
 /workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Presentation.pdb
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/obj/Debug/net10.0/ChampionsOfKrynn.Core.Tests.sourcelink.json

@@ -97,6 +97,26 @@ public sealed class CharacterSaveReaderTests
             new CharacterSaveReader().Read(".", "../hero", new(1), _ => new(1)));
     }
 
+    [Fact]
+    public void RejectsMalformedModernSidecar()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"cok-load-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "hero.cok"), """{"Version":99}""");
+
+            var error = Assert.Throws<InvalidDataException>(
+                () => new CharacterSaveReader().ReadModernState(directory, "hero"));
+
+            Assert.Contains("version", error.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Save test", Race.Human, CharacterClass.Fighter, 0, 0),

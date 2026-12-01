@@ -43,3 +43,4 @@
 /workspaces/modern-gold-box/src/ModernGoldBox.Presentation/obj/Debug/net10.0/refint/ModernGoldBox.Presentation.dll
 /workspaces/modern-gold-box/src/ModernGoldBox.Presentation/obj/Debug/net10.0/ModernGoldBox.Presentation.pdb
 /workspaces/modern-gold-box/src/ModernGoldBox.Presentation/obj/Debug/net10.0/ref/ModernGoldBox.Presentation.dll
+/workspaces/modern-gold-box/src/ModernGoldBox.Presentation/obj/Debug/net10.0/ModernGoldBox.Presentation.sourcelink.json

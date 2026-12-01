@@ -53,3 +53,4 @@
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/refint/ChampionsOfKrynn.Formats.dll
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.pdb
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ref/ChampionsOfKrynn.Formats.dll
+/workspaces/modern-gold-box/src/ChampionsOfKrynn.Formats/obj/Debug/net10.0/ChampionsOfKrynn.Formats.sourcelink.json

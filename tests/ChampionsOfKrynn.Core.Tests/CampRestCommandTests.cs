@@ -37,6 +37,23 @@ public sealed class CampRestCommandTests
         Assert.True(result.Interrupted);
     }
 
+    [Fact]
+    public void InterruptedRestPersistsElapsedPreparation()
+    {
+        var character = CreateCharacter(1);
+        character.Spells.SetMemorized(0, new(1), true);
+        var rest = new RecordingRestService { Interrupted = true, ElapsedMinutes = 100 };
+
+        var result = new CampRestCommand(
+            new CampSpellPreparation([new(new(1), 1)]),
+            rest).Execute(new Party([character]));
+
+        Assert.Equal(100, result.ElapsedMinutes);
+        Assert.Equal(100, character.Spells.SpellPreparationElapsedMinutes);
+        Assert.True(character.Spells.Memorized[0]!.Pending);
+        Assert.Empty(result.Completions);
+    }
+
     private static Character CreateCharacter(int id) =>
         new(
             new CharacterIdentity(new(id), $"Character {id}", Race.Human, CharacterClass.Fighter, 0, 0),
@@ -47,11 +64,12 @@ public sealed class CampRestCommandTests
     {
         public int Minutes { get; private set; }
         public bool Interrupted { get; init; }
+        public int? ElapsedMinutes { get; init; }
 
-        public bool Rest(int minutes)
+        public CampRestOutcome Rest(int minutes)
         {
             Minutes = minutes;
-            return Interrupted;
+            return new(ElapsedMinutes ?? (Interrupted ? 0 : minutes), Interrupted);
         }
     }
 }

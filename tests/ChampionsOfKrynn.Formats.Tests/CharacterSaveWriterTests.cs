@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Magic;
@@ -86,6 +87,81 @@ public sealed class CharacterSaveWriterTests
             if (Directory.Exists(protectedRoot))
             {
                 Directory.Delete(protectedRoot, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void WritesModernSessionSidecarWithoutChangingLegacyRecordSize()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"cok-save-{Guid.NewGuid():N}");
+        try
+        {
+            var session = new CampSession(new Party([CreateCharacter()]));
+            session.Clock.Advance(ModernGoldBox.Engine.GameClockUnit.Minute, 75);
+            session.AdvanceTime(100);
+            session.Party.Current!.Spells.SetPreparationElapsedMinutes(25);
+
+            var files = new CharacterSaveWriter().Write(
+                session,
+                Path.Combine(directory, "modern"));
+
+            Assert.True(File.Exists(files.Modern));
+            Assert.Equal(CharacterRecordCodec.SerializedLength, new FileInfo(files.Character).Length);
+            var state = new CharacterSaveReader().ReadModernState(directory, "modern");
+            Assert.NotNull(state);
+            Assert.Equal(1, state.Version);
+            Assert.Equal(5, state.Clock[1]);
+            Assert.Equal(5, state.Clock[2]);
+            Assert.Equal(2, state.Clock[3]);
+            Assert.Equal(100, state.NaturalHealingElapsedMinutes);
+            Assert.Equal(25, state.SpellPreparationElapsedMinutes[1]);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void RestoresModernSessionSidecarState()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"cok-save-{Guid.NewGuid():N}");
+        try
+        {
+            var original = new CampSession(new Party([CreateCharacter()]));
+            original.Clock.Advance(ModernGoldBox.Engine.GameClockUnit.Hour, 3);
+            original.AdvanceTime(100);
+            original.RegisterSave();
+            original.Party.Current!.Spells.SetPreparationElapsedMinutes(30);
+            new CharacterSaveWriter().Write(original, Path.Combine(directory, "modern"));
+            var reader = new CharacterSaveReader();
+            var state = reader.ReadModernState(directory, "modern");
+            Assert.NotNull(state);
+            var restored = new CampSession(
+                new Party([reader.Read(directory, "modern", new(1), _ => new(1))]));
+
+            restored.RestoreModernState(
+                state.Clock,
+                state.NaturalHealingElapsedMinutes,
+                state.SaveCountSinceChallenge,
+                state.SpellPreparationElapsedMinutes);
+
+            Assert.Equal(100, restored.NaturalHealingElapsedMinutes);
+            Assert.Equal(1, restored.SaveCountSinceChallenge);
+            Assert.Equal(4, restored.Clock[ModernGoldBox.Engine.GameClockUnit.Hour]);
+            Assert.Equal(
+                30,
+                restored.Party.Current!.Spells.SpellPreparationElapsedMinutes);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
             }
         }
     }

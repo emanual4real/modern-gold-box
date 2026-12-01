@@ -43,3 +43,4 @@
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Core/obj/Debug/net10.0/refint/ChampionsOfKrynn.Core.dll
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Core/obj/Debug/net10.0/ChampionsOfKrynn.Core.pdb
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Core/obj/Debug/net10.0/ref/ChampionsOfKrynn.Core.dll
+/workspaces/modern-gold-box/src/ChampionsOfKrynn.Core/obj/Debug/net10.0/ChampionsOfKrynn.Core.sourcelink.json

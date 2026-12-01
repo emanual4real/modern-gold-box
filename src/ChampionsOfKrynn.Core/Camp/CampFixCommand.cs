@@ -25,9 +25,10 @@ public sealed class CampFixCommand
 
         var healing = RollMemorizedCures(party);
         var restTime = ComputeFixRestTime(party, missing);
-        if (rest.Rest(restTime))
+        var restOutcome = rest.Rest(restTime);
+        if (restOutcome.Interrupted)
         {
-            return new(missing, healing, 0, restTime, true);
+            return new(missing, healing, 0, restTime, true, restOutcome.ElapsedMinutes);
         }
 
         healing += RollCureSlots(party, out var lightSlots, out var seriousSlots, out var criticalSlots);
@@ -139,7 +140,7 @@ public sealed class CampFixCommand
             healing -= amount;
         }
 
-        return new(missing, applied + healing, applied, restMinutes, interrupted);
+        return new(missing, applied + healing, applied, restMinutes, interrupted, restMinutes);
     }
 
     private int Roll(int count, int sides)

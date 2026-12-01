@@ -27,7 +27,7 @@ public sealed class CharacterIdentity
     public byte KnightOrder { get; init; }
     public sbyte Deity { get; set; }
     public byte RobeOrder { get; init; }
-    public ushort Age { get; init; }
+    public ushort Age { get; set; }
     public byte Npc { get; init; }
     public byte CreatureId { get; init; }
     public byte CharacterType { get; init; }

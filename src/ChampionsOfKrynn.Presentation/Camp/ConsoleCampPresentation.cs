@@ -93,6 +93,7 @@ public sealed class ConsoleCampPresentation
             $"jewelry {character.Money.Jewelry}");
         WriteInventory(character);
         WriteSpells(character);
+        WriteEffects(character);
     }
 
     public void WriteRestResult(CampRestResult result)
@@ -100,7 +101,9 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(result);
         if (result.Interrupted)
         {
-            output.WriteLine($"Rest interrupted during the planned {result.Minutes}-minute rest.");
+            output.WriteLine(
+                $"Rest interrupted after {result.ElapsedMinutes} of the planned " +
+                $"{result.Minutes} minutes.");
         }
         else if (result.Minutes == 0)
         {
@@ -259,6 +262,41 @@ public sealed class ConsoleCampPresentation
         output.WriteLine(
             $"Restored {result.HealingApplied} hit points after {result.RestMinutes} minutes " +
             $"({result.HealingRolled} rolled for {result.MissingHitPoints} missing).");
+    }
+
+    public void WriteExpiredEffects(IReadOnlyList<AgedEffect> expiredEffects)
+    {
+        ArgumentNullException.ThrowIfNull(expiredEffects);
+        foreach (var effect in expiredEffects)
+        {
+            var name = KnownEffectNames.Get(effect.Id) ?? $"effect {effect.Id.Value}";
+            output.WriteLine($"{name} has expired.");
+            if (effect.DamageApplied > 0)
+            {
+                output.WriteLine($"The effect dealt {effect.DamageApplied} damage.");
+            }
+
+            if (effect.OnRemove != 0 && !effect.HandlerApplied)
+            {
+                output.WriteLine(
+                    "Warning: the effect-removal handler is not implemented; removal side effects are pending.");
+            }
+        }
+    }
+
+    public void WriteNaturalHealing(
+        IReadOnlyList<NaturalHealing> healing,
+        Party party)
+    {
+        ArgumentNullException.ThrowIfNull(healing);
+        ArgumentNullException.ThrowIfNull(party);
+        foreach (var result in healing)
+        {
+            var member = party.Members.Single(
+                character => character.Identity.Id == result.Character);
+            output.WriteLine(
+                $"{member.Identity.Name} recovered {result.HitPointsRestored} hit points during rest.");
+        }
     }
 
     public void EditAlterMenu(CampSession session, CampCommandService commands)
@@ -427,11 +465,6 @@ public sealed class ConsoleCampPresentation
         output.WriteLine(message);
     }
 
-    public void WriteUnsupportedRequest(CampRequest request)
-    {
-        output.WriteLine($"{request.Command} is represented in Core but is not connected to an adapter yet.");
-    }
-
     private void WriteInventory(Character character)
     {
         output.WriteLine("Inventory:");
@@ -463,6 +496,16 @@ public sealed class ConsoleCampPresentation
 
         output.WriteLine($"Known spells: {(known.Length == 0 ? "(none)" : string.Join(", ", known))}");
         output.WriteLine($"Memorized spells: {(memorized.Length == 0 ? "(none)" : string.Join(", ", memorized))}");
+    }
+
+    private void WriteEffects(Character character)
+    {
+        var effects = character.Effects
+            .Select(effect => KnownEffectNames.Get(effect.Id))
+            .Where(name => name is not null)
+            .ToArray();
+        output.WriteLine(
+            $"Active effects: {(effects.Length == 0 ? "<No Spell Effects>" : string.Join(", ", effects))}");
     }
 
     private static string FormatAbility(AbilityScore score) =>

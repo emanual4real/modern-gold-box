@@ -31,3 +31,4 @@
 /workspaces/modern-gold-box/src/ModernGoldBox.Engine/obj/Debug/net10.0/refint/ModernGoldBox.Engine.dll
 /workspaces/modern-gold-box/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.pdb
 /workspaces/modern-gold-box/src/ModernGoldBox.Engine/obj/Debug/net10.0/ref/ModernGoldBox.Engine.dll
+/workspaces/modern-gold-box/src/ModernGoldBox.Engine/obj/Debug/net10.0/ModernGoldBox.Engine.sourcelink.json

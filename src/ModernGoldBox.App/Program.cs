@@ -10,6 +10,7 @@ var saveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
 var saveReader = new CharacterSaveReader();
 Character character;
 var selectedSave = presentation.ReadLoadFileStem(saveReader.Discover(saveDirectory));
+ModernCharacterSaveState? modernSaveState = null;
 if (selectedSave is null)
 {
     character = new Character(
@@ -26,6 +27,7 @@ else
             selectedSave,
             new(1),
             index => new(1 + index));
+        modernSaveState = saveReader.ReadModernState(saveDirectory, selectedSave);
         presentation.WriteMessage($"Loaded {character.Identity.Name} from {selectedSave}.");
     }
     catch (Exception exception) when (
@@ -53,6 +55,14 @@ var saveWriter = new CharacterSaveWriter(
 ]);
 
 session.Enter();
+if (modernSaveState is not null)
+{
+    session.RestoreModernState(
+        modernSaveState.Clock,
+        modernSaveState.NaturalHealingElapsedMinutes,
+        modernSaveState.SaveCountSinceChallenge,
+        modernSaveState.SpellPreparationElapsedMinutes);
+}
 Console.WriteLine("The party makes camp...");
 
 while (session.IsActive)
@@ -86,13 +96,11 @@ while (session.IsActive)
     else if (result.Request?.Command is CampCommand.Rest)
     {
         var restResult = restCommand.Execute(session.Party);
+        var timeAdvance = session.AdvanceTime(restResult.ElapsedMinutes);
         presentation.WriteRestResult(restResult);
-        if (!restResult.Interrupted)
-        {
-            presentation.WriteSpellCompletions(
-                CampSpellActivities.CompleteParty(session.Party.Members),
-                session.Party);
-        }
+        presentation.WriteExpiredEffects(timeAdvance.ExpiredEffects);
+        presentation.WriteSpellCompletions(restResult.Completions, session.Party);
+        presentation.WriteNaturalHealing(timeAdvance.NaturalHealing, session.Party);
     }
     else if (result.Request?.Command is CampCommand.Memorize && session.Party.Current is not null)
     {
@@ -134,7 +142,11 @@ while (session.IsActive)
     }
     else if (result.Request?.Command is CampCommand.Fix)
     {
-        presentation.WriteFixResult(fixCommand.Execute(session.Party));
+        var fixResult = fixCommand.Execute(session.Party);
+        var timeAdvance = session.AdvanceTime(fixResult.ElapsedMinutes);
+        presentation.WriteFixResult(fixResult);
+        presentation.WriteExpiredEffects(timeAdvance.ExpiredEffects);
+        presentation.WriteNaturalHealing(timeAdvance.NaturalHealing, session.Party);
     }
     else if (result.Request?.Command is CampCommand.Alter)
     {
@@ -148,7 +160,7 @@ while (session.IsActive)
             try
             {
                 var files = saveWriter.Write(
-                    session.Party.Current,
+                    session,
                     Path.Combine(saveDirectory, stem));
                 presentation.WriteMessage(
                     $"Saved {session.Party.Current.Identity.Name} to {Path.GetDirectoryName(files.Character)}.");
@@ -158,10 +170,5 @@ while (session.IsActive)
                 presentation.WriteMessage($"Save failed: {exception.Message}");
             }
         }
-    }
-    else if (result.Request is not null &&
-        result.Request.Command is not CampCommand.Save and not CampCommand.Exit)
-    {
-        presentation.WriteUnsupportedRequest(result.Request);
     }
 }

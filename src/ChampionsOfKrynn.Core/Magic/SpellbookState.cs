@@ -8,6 +8,7 @@ public sealed class SpellbookState
     public IReadOnlyList<MemorizedSpell?> Memorized => memorized;
     public IReadOnlyList<bool> Known => known;
     public short SpellPreparation { get; set; }
+    public int SpellPreparationElapsedMinutes { get; internal set; }
 
     public void SetMemorized(int slot, SpellId? spell, bool pending = false)
     {
@@ -33,6 +34,12 @@ public sealed class SpellbookState
         }
 
         known[spell.Value - 1] = value;
+    }
+
+    public void SetPreparationElapsedMinutes(int minutes)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(minutes);
+        SpellPreparationElapsedMinutes = minutes;
     }
 
     public bool RemoveMemorized(SpellId spell)

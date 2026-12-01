@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Magic;
 
@@ -11,6 +12,7 @@ public sealed class CharacterSaveWriter
     private readonly CharacterRecordCodec characterCodec = new();
     private readonly ItemCollectionCodec itemCodec = new();
     private readonly EffectCollectionCodec effectCodec = new();
+    private readonly ModernCharacterSaveCodec modernCodec = new();
 
     public CharacterSaveWriter(IEnumerable<string>? protectedRoots = null)
     {
@@ -62,6 +64,40 @@ public sealed class CharacterSaveWriter
         }
 
         return files;
+    }
+
+    public CharacterSaveFiles Write(CampSession session, string fileStem, bool overwrite = false)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.Party.Current is null)
+        {
+            throw new InvalidOperationException("A save requires a selected character.");
+        }
+
+        var fullStem = Path.GetFullPath(fileStem);
+        var modernPath = fullStem + ".cok";
+        if (!overwrite && File.Exists(modernPath))
+        {
+            throw new IOException("The modern save sidecar already exists; overwriting was not requested.");
+        }
+
+        var state = new ModernCharacterSaveState(
+            ModernCharacterSaveCodec.CurrentVersion,
+            session.Clock.Snapshot(),
+            session.NaturalHealingElapsedMinutes,
+            session.SaveCountSinceChallenge,
+            session.Party.Members.ToDictionary(
+                member => (int)member.Identity.Id.Value,
+                member => member.Spells.SpellPreparationElapsedMinutes));
+        var modernPayload = modernCodec.Write(state);
+        var legacyFiles = Write(session.Party.Current, fileStem, overwrite);
+        using var stream = new FileStream(
+            modernPath,
+            overwrite ? FileMode.Create : FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None);
+        stream.Write(modernPayload);
+        return legacyFiles with { Modern = modernPath };
     }
 
     private static bool IsWithin(string path, string directory)

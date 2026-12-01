@@ -43,3 +43,4 @@
 /workspaces/modern-gold-box/src/ModernGoldBox.Emulation/obj/Debug/net10.0/refint/ModernGoldBox.Emulation.dll
 /workspaces/modern-gold-box/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.pdb
 /workspaces/modern-gold-box/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ref/ModernGoldBox.Emulation.dll
+/workspaces/modern-gold-box/src/ModernGoldBox.Emulation/obj/Debug/net10.0/ModernGoldBox.Emulation.sourcelink.json

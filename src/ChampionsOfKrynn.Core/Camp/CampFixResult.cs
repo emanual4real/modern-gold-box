@@ -5,4 +5,5 @@ public sealed record CampFixResult(
     int HealingRolled,
     int HealingApplied,
     int RestMinutes,
-    bool Interrupted);
+    bool Interrupted,
+    int ElapsedMinutes = 0);

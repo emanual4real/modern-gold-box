@@ -21,3 +21,4 @@
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Presentation/obj/Debug/net10.0/refint/ChampionsOfKrynn.Presentation.dll
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Presentation/obj/Debug/net10.0/ChampionsOfKrynn.Presentation.pdb
 /workspaces/modern-gold-box/src/ChampionsOfKrynn.Presentation/obj/Debug/net10.0/ref/ChampionsOfKrynn.Presentation.dll
+/workspaces/modern-gold-box/src/ChampionsOfKrynn.Presentation/obj/Debug/net10.0/ChampionsOfKrynn.Presentation.sourcelink.json

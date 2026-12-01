@@ -56,4 +56,49 @@ public sealed class Character
         ArgumentNullException.ThrowIfNull(effect);
         effects.Add(effect);
     }
+
+    public IReadOnlyList<AgedEffect> AdvanceEffects(int minutes)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(minutes);
+        var expired = new List<AgedEffect>();
+        for (var index = effects.Count - 1; index >= 0; index--)
+        {
+            var effect = effects[index];
+            if (effect.Duration == 0)
+            {
+                continue;
+            }
+
+            if (effect.Duration <= minutes)
+            {
+                expired.Add(new(Identity.Id, effect.Id, effect.Strength, effect.OnRemove));
+                effects.RemoveAt(index);
+            }
+            else
+            {
+                effects[index] = effect with
+                {
+                    Duration = checked((ushort)(effect.Duration - minutes)),
+                };
+            }
+        }
+
+        expired.Reverse();
+        return expired;
+    }
+
+    public bool RemoveEffect(EffectId id)
+    {
+        var index = effects.FindIndex(effect => effect.Id == id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        effects.RemoveAt(index);
+        return true;
+    }
+
+    public bool HasEffect(EffectId id) =>
+        effects.Any(effect => effect.Id == id);
 }

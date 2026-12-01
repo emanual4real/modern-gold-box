@@ -38,6 +38,23 @@ public sealed class CampFixCommandTests
         Assert.True(result.Interrupted);
         Assert.Equal(0, result.HealingApplied);
         Assert.Equal(5, member.CurrentHitPoints);
+        Assert.Equal(0, result.ElapsedMinutes);
+    }
+
+    [Fact]
+    public void InterruptedRestReportsElapsedTime()
+    {
+        var member = CreateCharacter(1, 10, 5);
+        member.Spells.SetMemorized(0, new(3));
+        var rest = new RecordingRestService
+        {
+            Interrupted = true,
+            ElapsedMinutes = 30,
+        };
+
+        var result = new CampFixCommand(new FixedRandom(8), rest).Execute(new Party([member]));
+
+        Assert.Equal(30, result.ElapsedMinutes);
     }
 
     [Fact]
@@ -87,11 +104,12 @@ public sealed class CampFixCommandTests
     {
         public int? Minutes { get; private set; }
         public bool Interrupted { get; init; }
+        public int ElapsedMinutes { get; init; }
 
-        public bool Rest(int minutes)
+        public CampRestOutcome Rest(int minutes)
         {
             Minutes = minutes;
-            return Interrupted;
+            return new(Interrupted ? ElapsedMinutes : minutes, Interrupted);
         }
     }
 }
