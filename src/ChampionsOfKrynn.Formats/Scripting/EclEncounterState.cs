@@ -14,6 +14,8 @@ public sealed class EclEncounterState
     public byte SetupPicture { get; private set; }
     public byte RequestedDistance { get; private set; }
     public byte Distance { get; private set; }
+    public byte PartySurpriseModifier { get; private set; }
+    public byte EnemySurpriseModifier { get; private set; }
 
     public void LoadMonster(
         byte creatureId,
@@ -60,6 +62,14 @@ public sealed class EclEncounterState
         }
     }
 
+    public void SetSurpriseModifiers(
+        byte partyModifier,
+        byte enemyModifier)
+    {
+        PartySurpriseModifier = partyModifier;
+        EnemySurpriseModifier = enemyModifier;
+    }
+
     public void Clear()
     {
         monsters.Clear();
@@ -68,5 +78,7 @@ public sealed class EclEncounterState
         MonsterPicture = 0;
         SetupPicture = 0;
         RequestedDistance = 0;
+        PartySurpriseModifier = 0;
+        EnemySurpriseModifier = 0;
     }
 }

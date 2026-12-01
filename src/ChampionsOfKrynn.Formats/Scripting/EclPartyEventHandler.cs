@@ -9,15 +9,18 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     private readonly Party party;
     private readonly IEclCreatureCatalog? catalog;
     private readonly IEclEventHandler? next;
+    private readonly EclEncounterState? encounter;
 
     public EclPartyEventHandler(
         Party party,
         IEclCreatureCatalog? catalog = null,
-        IEclEventHandler? next = null)
+        IEclEventHandler? next = null,
+        EclEncounterState? encounter = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.catalog = catalog;
         this.next = next;
+        this.encounter = encounter;
     }
 
     public EclEventResponse? Handle(
@@ -43,11 +46,17 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 return null;
             case EclEventKind.PartySurprise:
                 var surprise = RequireValues(eclEvent, 2);
+                var partyModifier = party.HasRanger()
+                    ? (byte)1
+                    : (byte)0;
                 session.Memory.WriteWord(
                     RequireWord(surprise[0], eclEvent.Kind),
-                    party.HasRanger() ? (ushort)1 : (ushort)0);
+                    partyModifier);
                 session.Memory.WriteWord(
                     RequireWord(surprise[1], eclEvent.Kind),
+                    0);
+                encounter?.SetSurpriseModifiers(
+                    partyModifier,
                     0);
                 return null;
             case EclEventKind.FindItem:

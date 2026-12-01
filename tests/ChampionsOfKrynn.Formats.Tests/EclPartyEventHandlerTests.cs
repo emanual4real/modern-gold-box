@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -123,10 +124,48 @@ public sealed class EclPartyEventHandlerTests
         Assert.Equal(0, session.Memory.ReadWord(0x4B03));
     }
 
+    [Fact]
+    public void PartySurpriseModifierFlowsThroughGbvmIntoSurprise()
+    {
+        var party = new Party(
+        [
+            CreateCharacter(1, CharacterClass.Ranger),
+        ]);
+        var encounter = new EclEncounterState();
+        var handler = new EclPartyEventHandler(
+            party,
+            encounter: encounter);
+        var session = CreateSessionWithCode(
+        [
+            0x23,
+            1, 0x00, 0x4B,
+            0, 3,
+            0, 1,
+            1, 0x01, 0x4B,
+        ]);
+        handler.Handle(
+            new(
+                EclEventKind.PartySurprise,
+                Values: [0x4B00, 0x4B01]),
+            session);
+
+        var surprise = new EclVirtualMachine(
+            new FixedRandom(1)).Execute(session);
+
+        Assert.Equal(1, encounter.PartySurpriseModifier);
+        Assert.Equal((ushort)2, surprise.Event?.Value);
+    }
+
     private static EclSession CreateSession() =>
         new(new EclScript(
             [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
             new byte[20],
+            0));
+
+    private static EclSession CreateSessionWithCode(byte[] code) =>
+        new(new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+            code,
             0));
 
     private static Character CreateCharacter(
@@ -142,4 +181,10 @@ public sealed class EclPartyEventHandlerTests
                 0),
             new(),
             new());
+
+    private sealed class FixedRandom(int value) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
 }
