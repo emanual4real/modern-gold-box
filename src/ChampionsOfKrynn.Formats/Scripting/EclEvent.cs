@@ -7,4 +7,5 @@ public sealed record EclEvent(
     int? MaximumLength = null,
     string? Text = null,
     IReadOnlyList<string>? Options = null,
-    bool Clear = false);
+    bool Clear = false,
+    IReadOnlyList<ushort>? Values = null);

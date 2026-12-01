@@ -3,6 +3,8 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 public enum EclEventKind
 {
     Approach,
+    LoadMonster,
+    SetupMonster,
     Picture,
     InputNumber,
     InputString,
@@ -16,4 +18,11 @@ public enum EclEventKind
     Delay,
     ClearBox,
     DumpCharacter,
+    LoadFiles,
+    LoadPieces,
+    RefreshMap,
+    MoveForward,
+    RefreshWall,
+    AdvancePictureFrame,
+    SoundEffect,
 }

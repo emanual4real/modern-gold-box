@@ -334,6 +334,51 @@ public sealed class EclVirtualMachineTests
         Assert.Contains("two string operands", error.Message);
     }
 
+    [Theory]
+    [InlineData(0x0B, EclEventKind.LoadMonster)]
+    [InlineData(0x0C, EclEventKind.SetupMonster)]
+    [InlineData(0x21, EclEventKind.LoadFiles)]
+    [InlineData(0x37, EclEventKind.LoadPieces)]
+    public void EmitsResolvedMapAndMonsterSetupValues(
+        byte opcode,
+        EclEventKind kind)
+    {
+        var session = CreateSession(
+        [
+            opcode,
+            0, 1,
+            0, 2,
+            0, 3,
+        ]);
+
+        var result = new EclVirtualMachine(
+            new FixedRandom(1)).Execute(session);
+
+        Assert.Equal(kind, result.Event?.Kind);
+        Assert.Equal(new ushort[] { 1, 2, 3 }, result.Event?.Values);
+    }
+
+    [Theory]
+    [InlineData(0x10, 0x2E, EclEventKind.RefreshMap)]
+    [InlineData(0x03, 0xB2, EclEventKind.SoundEffect)]
+    [InlineData(0x1E, 0xC0, EclEventKind.MoveForward)]
+    [InlineData(0x18, 0xC0, EclEventKind.RefreshWall)]
+    public void CallMapsKnownEngineAddressToEvent(
+        byte low,
+        byte high,
+        EclEventKind kind)
+    {
+        var session = CreateSession(
+        [
+            0x2D, 2, low, high,
+        ]);
+
+        var result = new EclVirtualMachine(
+            new FixedRandom(1)).Execute(session);
+
+        Assert.Equal(kind, result.Event?.Kind);
+    }
+
     private static EclSession CreateSession(byte[] instructions)
     {
         const int headerLength = 20;

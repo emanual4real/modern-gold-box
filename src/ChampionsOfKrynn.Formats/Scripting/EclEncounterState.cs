@@ -1,0 +1,72 @@
+using ChampionsOfKrynn.Formats.Maps;
+
+namespace ChampionsOfKrynn.Formats.Scripting;
+
+public sealed class EclEncounterState
+{
+    private readonly List<EclMonsterGroup> monsters = [];
+
+    public const int MaximumCreatures = 63;
+
+    public IReadOnlyList<EclMonsterGroup> Monsters => monsters;
+    public int CreatureCount { get; private set; }
+    public byte MonsterPicture { get; private set; }
+    public byte SetupPicture { get; private set; }
+    public byte RequestedDistance { get; private set; }
+    public byte Distance { get; private set; }
+
+    public void LoadMonster(
+        byte creatureId,
+        byte requestedCount,
+        byte combatPictureId)
+    {
+        var remaining = MaximumCreatures - CreatureCount;
+        if (remaining <= 0)
+        {
+            return;
+        }
+
+        var count = (byte)Math.Min(
+            Math.Max(requestedCount, (byte)1),
+            remaining);
+        monsters.Add(new(creatureId, count, combatPictureId));
+        CreatureCount += count;
+    }
+
+    public void SetupMonster(
+        byte monsterPicture,
+        byte requestedDistance,
+        byte setupPicture,
+        ExplorationMapState? mapState,
+        bool view3d)
+    {
+        MonsterPicture = monsterPicture;
+        RequestedDistance = requestedDistance;
+        SetupPicture = setupPicture;
+        var maximum = view3d
+            ? mapState?.MaximumOpenDistance() ??
+                throw new ArgumentNullException(
+                    nameof(mapState),
+                    "A 3D encounter setup requires map state.")
+            : 2;
+        Distance = (byte)Math.Min(requestedDistance, maximum);
+    }
+
+    public void Approach()
+    {
+        if (Distance > 0)
+        {
+            Distance--;
+        }
+    }
+
+    public void Clear()
+    {
+        monsters.Clear();
+        CreatureCount = 0;
+        Distance = 0;
+        MonsterPicture = 0;
+        SetupPicture = 0;
+        RequestedDistance = 0;
+    }
+}

@@ -1,4 +1,5 @@
 using ModernGoldBox.Engine;
+using ChampionsOfKrynn.Formats.Maps;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -7,16 +8,19 @@ public sealed class EclScriptCoordinator
     private readonly EclVirtualMachine virtualMachine;
     private readonly GameClock clock;
     private readonly IEclEventHandler? eventHandler;
+    private readonly ExplorationMapState? mapState;
 
     public EclScriptCoordinator(
         EclVirtualMachine virtualMachine,
         GameClock clock,
-        IEclEventHandler? eventHandler = null)
+        IEclEventHandler? eventHandler = null,
+        ExplorationMapState? mapState = null)
     {
         this.virtualMachine = virtualMachine ??
             throw new ArgumentNullException(nameof(virtualMachine));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.eventHandler = eventHandler;
+        this.mapState = mapState;
     }
 
     public EclExecutionResult ExecuteNext(EclSession session)
@@ -70,15 +74,50 @@ public sealed class EclScriptCoordinator
 
         if (result.Event is not null)
         {
-            if (eventHandler is null)
+            var handled = ApplyMapEvent(result.Event);
+            if (eventHandler is null && !handled)
             {
                 throw new InvalidOperationException(
                     $"No ECL event handler is configured for {result.Event.Kind}.");
             }
 
-            var response = eventHandler.Handle(result.Event, session);
-            ApplyResponse(result.Event, response, session);
+            if (eventHandler is not null)
+            {
+                var response = eventHandler.Handle(result.Event, session);
+                ApplyResponse(result.Event, response, session);
+            }
         }
+    }
+
+    private bool ApplyMapEvent(EclEvent eclEvent)
+    {
+        if (eclEvent.Kind is not
+            (EclEventKind.MoveForward or
+             EclEventKind.RefreshMap or
+             EclEventKind.RefreshWall))
+        {
+            return false;
+        }
+
+        if (mapState is null)
+        {
+            return false;
+        }
+
+        switch (eclEvent.Kind)
+        {
+            case EclEventKind.MoveForward:
+                mapState.MoveForward();
+                break;
+            case EclEventKind.RefreshMap:
+                mapState.RefreshCell();
+                break;
+            case EclEventKind.RefreshWall:
+                mapState.SetFacing(mapState.Facing);
+                break;
+        }
+
+        return true;
     }
 
     private static void ApplyResponse(

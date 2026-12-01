@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
+using ChampionsOfKrynn.Formats.Maps;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -144,6 +145,90 @@ public sealed class EclScriptCoordinatorTests
 
         Assert.Equal(1, session.Memory.ReadWord(0x4B00));
         Assert.Equal(2, result.Event?.Options?.Count);
+    }
+
+    [Fact]
+    public void CoordinatorMovesOwnedExplorationState()
+    {
+        var map = new GeoMap(
+            new byte[256],
+            new byte[256],
+            new byte[256],
+            new byte[256]);
+        var state = new ExplorationMapState(
+            map,
+            0,
+            0,
+            MapFacing.North);
+        var session = CreateSession([0x2D, 2, 0x1E, 0xC0]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            mapState: state);
+
+        coordinator.ExecuteNext(session);
+
+        Assert.Equal(15, state.Y);
+    }
+
+    [Fact]
+    public void EncounterHandlerCapsMonsterCountAndApproaches()
+    {
+        var encounter = new EclEncounterState();
+        var handler = new EclEncounterEventHandler(encounter, view3d: false);
+        var session = CreateSession(
+        [
+            0x0B, 0, 7, 0, 200, 0, 3,
+            0x0C, 0, 5, 0, 9, 0, 6,
+            0x0D,
+            0x0D,
+        ]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler);
+
+        coordinator.ExecuteNext(session);
+        coordinator.ExecuteNext(session);
+        coordinator.ExecuteNext(session);
+        coordinator.ExecuteNext(session);
+
+        var monster = Assert.Single(encounter.Monsters);
+        Assert.Equal(63, encounter.CreatureCount);
+        Assert.Equal(63, monster.Count);
+        Assert.Equal(0, encounter.Distance);
+    }
+
+    [Fact]
+    public void EncounterSetupUsesOpenMapDistance()
+    {
+        var walls = new byte[256];
+        walls[15 * 16] = 0xF0;
+        var map = new ExplorationMapState(
+            new GeoMap(
+                walls,
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            0,
+            0,
+            MapFacing.North);
+        var encounter = new EclEncounterState();
+        var handler = new EclEncounterEventHandler(
+            encounter,
+            view3d: true,
+            mapState: map);
+        var session = CreateSession([0x0C, 0, 5, 0, 9, 0, 6]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler);
+
+        coordinator.ExecuteNext(session);
+
+        Assert.Equal(1, map.MaximumOpenDistance());
+        Assert.Equal(1, encounter.Distance);
+        Assert.Equal(9, encounter.RequestedDistance);
     }
 
     private static EclSession CreateSession(byte[] instructions)

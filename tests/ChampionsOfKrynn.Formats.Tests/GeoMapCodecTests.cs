@@ -58,6 +58,39 @@ public sealed class GeoMapCodecTests
         Assert.Contains("1026", error.Message);
     }
 
+    [Fact]
+    public void ExplorationStateWrapsMovementAndReadsCardinalWalls()
+    {
+        var northEast = new byte[GeoMapCodec.PlaneLength];
+        var southWest = new byte[GeoMapCodec.PlaneLength];
+        var events = new byte[GeoMapCodec.PlaneLength];
+        var barriers = new byte[GeoMapCodec.PlaneLength];
+        northEast[15] = 0xB2;
+        southWest[15] = 0xD4;
+        events[255] = 9;
+        barriers[15] = 0xE4;
+        var map = new GeoMap(
+            northEast,
+            southWest,
+            events,
+            barriers);
+        var state = new ExplorationMapState(
+            map,
+            15,
+            0,
+            MapFacing.North);
+
+        Assert.Equal(11, state.WallAhead);
+        Assert.Equal(2, state.GetWallType(MapFacing.East));
+        Assert.Equal(13, state.GetWallType(MapFacing.South));
+        Assert.Equal(4, state.GetWallType(MapFacing.West));
+        Assert.Equal(0, state.GetBarrierType(MapFacing.North));
+        Assert.Equal(3, state.GetBarrierType(MapFacing.West));
+        state.MoveForward();
+        Assert.Equal(15, state.Y);
+        Assert.Equal(9, state.Event);
+    }
+
     private static byte[] CreateDaxArchive(byte id, byte[] payload)
     {
         var stored = new List<byte>();

@@ -36,6 +36,8 @@ public sealed class EclVirtualMachine
             0x07 => Arithmetic(instruction, session, 0x07),
             0x08 => Random(instruction, session),
             0x09 => Save(instruction, session),
+            0x0B => LoadMonster(instruction, session),
+            0x0C => SetupMonster(instruction, session),
             0x0D => Event(instruction, EclEventKind.Approach),
             0x0E => Picture(instruction, session),
             0x0F => Input(instruction, EclEventKind.InputNumber),
@@ -52,16 +54,19 @@ public sealed class EclVirtualMachine
             0x1A => Conditional(session, instruction, 4),
             0x1B => Conditional(session, instruction, 5),
             0x1C => Event(instruction, EclEventKind.ClearMonsters),
+            0x21 => LoadFiles(instruction, session, pieces: false),
             0x25 => ComputedJump(instruction, session, gosub: false),
             0x26 => ComputedJump(instruction, session, gosub: true),
             0x2A => GetTable(instruction, session),
             0x2B => Menu(instruction, session, vertical: false),
+            0x2D => Call(instruction, session),
             0x2F => AndOr(instruction, session, and: true),
             0x30 => AndOr(instruction, session, and: false),
             0x31 => Event(instruction, EclEventKind.SpriteOff),
             0x33 => Event(instruction, EclEventKind.PrintReturn),
             0x34 => Clock(instruction, session),
             0x35 => SaveTable(instruction, session),
+            0x37 => LoadFiles(instruction, session, pieces: true),
             0x39 => SelectCharacter(instruction, session),
             0x3A => Event(instruction, EclEventKind.Delay),
             0x3D => Event(instruction, EclEventKind.ClearBox),
@@ -332,6 +337,72 @@ public sealed class EclVirtualMachine
             maximumLength: kind == EclEventKind.InputString ? 40 : null);
     }
 
+    private EclExecutionResult LoadMonster(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        return ValuesEvent(
+            instruction,
+            session,
+            EclEventKind.LoadMonster,
+            3);
+    }
+
+    private EclExecutionResult SetupMonster(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        return ValuesEvent(
+            instruction,
+            session,
+            EclEventKind.SetupMonster,
+            3);
+    }
+
+    private EclExecutionResult LoadFiles(
+        EclInstruction instruction,
+        EclSession session,
+        bool pieces)
+    {
+        return ValuesEvent(
+            instruction,
+            session,
+            pieces ? EclEventKind.LoadPieces : EclEventKind.LoadFiles,
+            3);
+    }
+
+    private EclExecutionResult ValuesEvent(
+        EclInstruction instruction,
+        EclSession session,
+        EclEventKind kind,
+        int count)
+    {
+        RequireCount(instruction, count);
+        var values = instruction.Operands
+            .Select(operand => ResolveOperand(session, operand))
+            .ToArray();
+        return Event(instruction, kind, values: values);
+    }
+
+    private EclExecutionResult Call(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 1);
+        var address = RequireWord(instruction, 0);
+        var kind = (ushort)(address - 0x7FFF) switch
+        {
+            0xAE11 => EclEventKind.RefreshMap,
+            0x3204 => EclEventKind.SoundEffect,
+            0x401F => EclEventKind.MoveForward,
+            0x4019 => EclEventKind.RefreshWall,
+            0xE804 => EclEventKind.AdvancePictureFrame,
+            _ => throw new NotSupportedException(
+                $"ECL call address 0x{address:X4} is not implemented."),
+        };
+        return Event(instruction, kind);
+    }
+
     private EclExecutionResult Print(
         EclInstruction instruction,
         EclSession session,
@@ -508,13 +579,23 @@ public sealed class EclVirtualMachine
         int? maximumLength = null,
         string? text = null,
         IReadOnlyList<string>? options = null,
-        bool clear = false)
+        bool clear = false,
+        IReadOnlyList<ushort>? values = null)
     {
         var expectedCount = kind switch
         {
             EclEventKind.Picture => 1,
             EclEventKind.InputNumber or EclEventKind.InputString => 2,
             EclEventKind.Print or EclEventKind.SelectCharacter => 1,
+            EclEventKind.LoadMonster or
+            EclEventKind.SetupMonster or
+            EclEventKind.LoadFiles or
+            EclEventKind.LoadPieces => 3,
+            EclEventKind.RefreshMap or
+            EclEventKind.MoveForward or
+            EclEventKind.RefreshWall or
+            EclEventKind.AdvancePictureFrame or
+            EclEventKind.SoundEffect => 1,
             EclEventKind.VerticalMenu or EclEventKind.HorizontalMenu =>
                 instruction.Operands.Count,
             _ => 0,
@@ -530,7 +611,8 @@ public sealed class EclVirtualMachine
                 maximumLength,
                 text,
                 options,
-                clear));
+                clear,
+                values));
     }
 
     private static void RequireCountAtLeast(
