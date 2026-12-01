@@ -51,3 +51,16 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - `types.pas`: five ECL entry points and four 16x16 GEO planes.
 
 All current tests use synthetic, non-proprietary vectors.
+
+## Production validation
+
+`tools/ModernGoldBox.Validation` reads supported original DAX archives
+read-only and reports hashes, archive entry counts, and parse/shape outcomes.
+It does not extract, print, or retain decoded proprietary payloads. Run it
+against the `GAME/COK` directory from a user-owned copy.
+
+The current owned-copy validation covers 15 archives: all 22 ECL scripts and
+unique entry instructions, 15 GEO entries, 88 monster character records,
+44 monster effect entries, and 35 monster item entries. The first production
+pass found and corrected raw numeric ECL entry operands, opaque monster-item
+name fields, and the omitted class IDs 1, 11, 12, and 13.

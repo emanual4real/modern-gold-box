@@ -43,6 +43,21 @@ public sealed class EclScriptCodecTests
     }
 
     [Fact]
+    public void AcceptsWordAddressShapedEntryOperandsWithoutDereferencing()
+    {
+        var payload = CreateScript();
+        for (var index = 0; index < 5; index++)
+        {
+            payload[3 + index * 4] = 1;
+        }
+
+        var script = new EclScriptCodec().Read(payload);
+
+        Assert.Equal(0x8014, script.EntryPoints[0]);
+        Assert.Equal(0x8014, script.EntryPoints[4]);
+    }
+
+    [Fact]
     public void DecodesVariableStringOperand()
     {
         var payload = CreateScript();

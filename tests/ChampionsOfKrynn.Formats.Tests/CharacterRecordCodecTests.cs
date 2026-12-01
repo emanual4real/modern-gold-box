@@ -171,6 +171,25 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(2, loaded.SpellSlots.Get(1, 3));
     }
 
+    [Theory]
+    [InlineData(1, CharacterClass.Druid)]
+    [InlineData(11, CharacterClass.ClericMage)]
+    [InlineData(12, CharacterClass.ClericThief)]
+    [InlineData(13, CharacterClass.FighterMage)]
+    public void MapsAllDocumentedClassValues(
+        byte raw,
+        CharacterClass expected)
+    {
+        var data = CreateSample();
+        data[91] = raw;
+
+        var character = new CharacterRecordMapper().ToDomain(
+            new CharacterRecordCodec().Read(data),
+            new(1));
+
+        Assert.Equal(expected, character.Identity.CharacterClass);
+    }
+
     private static byte[] CreateSample()
     {
         var data = new byte[CharacterRecordCodec.SerializedLength];

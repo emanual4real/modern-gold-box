@@ -11,7 +11,7 @@ public sealed class DaxEclCreatureCatalog : IEclCreatureCatalog
 {
     private readonly DaxArchiveCodec archiveCodec = new();
     private readonly CharacterRecordCodec characterCodec = new();
-    private readonly ItemCollectionCodec itemCodec = new();
+    private readonly MonsterItemCollectionCodec itemCodec = new();
     private readonly EffectCollectionCodec effectCodec = new();
     private readonly CharacterSaveMapper mapper = new();
     private readonly DaxArchive characters;

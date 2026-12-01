@@ -71,6 +71,22 @@ public sealed class DaxEclCreatureCatalogTests
         Assert.Contains("409", error.Message);
     }
 
+    [Fact]
+    public void MonsterItemDecoderIgnoresOpaqueNameBytes()
+    {
+        var raw = new byte[ItemRecordCodec.SerializedLength];
+        raw[0] = 0xFF;
+        raw[46] = KnownItemTypes.Hoopak.Value;
+        raw[57] = 1;
+        var codec = new MonsterItemCollectionCodec();
+
+        var record = Assert.Single(codec.Read(raw));
+
+        Assert.Equal("Monster item 1", record.Name.Value);
+        Assert.Equal(KnownItemTypes.Hoopak, record.ItemType);
+        Assert.Equal(1, record.Quantity);
+    }
+
     private static Character CreateCharacter()
     {
         var character = new Character(

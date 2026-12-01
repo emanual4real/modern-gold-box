@@ -52,10 +52,13 @@ public sealed class EclScriptCodec
         for (var index = 0; index < entries.Length; index++)
         {
             var operand = ReadHeaderOperand(code, ref position);
-            if (operand.Kind != EclOperandKind.WordLiteral)
+            if (operand.Kind is not
+                (EclOperandKind.WordAddress or
+                 EclOperandKind.WordLiteral or
+                 EclOperandKind.ByteAddress))
             {
                 throw new InvalidDataException(
-                    $"ECL entry point {index + 1} must be a literal word.");
+                    $"ECL entry point {index + 1} must be a word-sized numeric operand.");
             }
 
             entries[index] = operand.Value;
