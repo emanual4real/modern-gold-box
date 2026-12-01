@@ -58,8 +58,14 @@ public sealed class DaxArchiveCodec
     public DaxEntry GetEntry(DaxArchive archive, byte id)
     {
         ArgumentNullException.ThrowIfNull(archive);
-        return archive.Entries.FirstOrDefault(entry => entry.Id == id) ??
+        return TryGetEntry(archive, id) ??
             throw new KeyNotFoundException($"DAX entry {id} was not found.");
+    }
+
+    public DaxEntry? TryGetEntry(DaxArchive archive, byte id)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        return archive.Entries.FirstOrDefault(entry => entry.Id == id);
     }
 
     private static byte[] Decompress(
