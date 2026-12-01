@@ -1,0 +1,17 @@
+{
+  "Version": 1,
+  "Clock": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "NaturalHealingElapsedMinutes": 0,
+  "SaveCountSinceChallenge": 1,
+  "SpellPreparationElapsedMinutes": {
+    "1": 0
+  }
+}

@@ -47,7 +47,7 @@ public sealed class CampCastCommand
                 26 => CastSlowPoison(target, spell),
                 37 => RemoveEffects(target, spell, KnownEffectIds.Blind),
                 39 => CastCureDisease(target, spell),
-                43 or 89 or 104 => RemoveEffects(target, spell, KnownEffectIds.Cursed),
+                43 or 89 or 104 => CastRemoveCurse(target, spell),
                 67 => CastNeutralizePoison(target, spell),
                 71 => CampCastResult.Success(spell, 0),
                 _ => CampCastResult.Failure(
@@ -156,6 +156,23 @@ public sealed class CampCastCommand
         target.InPlay = true;
         target.Status = CreatureStatus.Okay;
         return CampCastResult.Success(spell, removed, targetRestored: true);
+    }
+
+    private static CampCastResult CastRemoveCurse(Character target, SpellId spell)
+    {
+        if (target.RemoveEffect(KnownEffectIds.Cursed))
+        {
+            return CampCastResult.Success(spell, 1);
+        }
+
+        var cursedItem = target.Inventory.FirstOrDefault(item => item.Cursed);
+        if (cursedItem is null)
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        cursedItem.Equipped = false;
+        return CampCastResult.Success(spell, 0, itemsUnequipped: 1);
     }
 
     private static CampCastResult RemoveEffects(

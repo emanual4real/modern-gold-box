@@ -73,6 +73,21 @@ public sealed class CampFixCommandTests
     }
 
     [Fact]
+    public void UnconsciousMemberDoesNotRepeatPreviousMembersHealingEstimate()
+    {
+        var caster = CreateCharacter(1, 10, 1);
+        caster.SpellSlots.Set(0, 4, 1);
+        var unconscious = CreateCharacter(2, 10, 1);
+        unconscious.Status = CreatureStatus.Unconscious;
+
+        var result = new CampFixCommand(new FixedRandom(8), new RecordingRestService())
+            .Execute(new Party([caster, unconscious]));
+
+        Assert.Equal(18, result.MissingHitPoints);
+        Assert.Equal(420, result.RestMinutes);
+    }
+
+    [Fact]
     public void HealthyPartyDoesNotRest()
     {
         var rest = new RecordingRestService();

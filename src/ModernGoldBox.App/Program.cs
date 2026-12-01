@@ -8,27 +8,15 @@ using ModernGoldBox.Engine;
 var presentation = new ConsoleCampPresentation(Console.In, Console.Out);
 var saveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
 var saveReader = new CharacterSaveReader();
-Character character;
-var selectedSave = presentation.ReadLoadFileStem(saveReader.Discover(saveDirectory));
-ModernCharacterSaveState? modernSaveState = null;
-if (selectedSave is null)
-{
-    character = new Character(
-        new CharacterIdentity(new(1), "Demo character", Race.Human, CharacterClass.Fighter, 0, 0),
-        new AbilityScores(),
-        new SpellbookState());
-}
-else
+var partySaveReader = new PartySaveReader();
+CampSession session;
+var selectedPartySlot = presentation.ReadPartyLoadSlot(partySaveReader.Discover(saveDirectory));
+if (selectedPartySlot is not null)
 {
     try
     {
-        character = saveReader.Read(
-            saveDirectory,
-            selectedSave,
-            new(1),
-            index => new(1 + index));
-        modernSaveState = saveReader.ReadModernState(saveDirectory, selectedSave);
-        presentation.WriteMessage($"Loaded {character.Identity.Name} from {selectedSave}.");
+        session = partySaveReader.Read(saveDirectory, selectedPartySlot.Value);
+        presentation.WriteMessage($"Loaded party save {selectedPartySlot.Value}.");
     }
     catch (Exception exception) when (
         exception is IOException or InvalidDataException or EndOfStreamException)
@@ -37,9 +25,49 @@ else
         return;
     }
 }
+else
+{
+    Character character;
+    var selectedSave = presentation.ReadLoadFileStem(saveReader.Discover(saveDirectory));
+    ModernCharacterSaveState? modernSaveState = null;
+    if (selectedSave is null)
+    {
+        character = new Character(
+            new CharacterIdentity(new(1), "Demo character", Race.Human, CharacterClass.Fighter, 0, 0),
+            new AbilityScores(),
+            new SpellbookState());
+    }
+    else
+    {
+        try
+        {
+            character = saveReader.Read(
+                saveDirectory,
+                selectedSave,
+                new(1),
+                index => new(1 + index));
+            modernSaveState = saveReader.ReadModernState(saveDirectory, selectedSave);
+            presentation.WriteMessage($"Loaded {character.Identity.Name} from {selectedSave}.");
+        }
+        catch (Exception exception) when (
+            exception is IOException or InvalidDataException or EndOfStreamException)
+        {
+            presentation.WriteMessage($"Load failed: {exception.Message}");
+            return;
+        }
+    }
 
-var party = new Party([character]);
-var session = new CampSession(party);
+    session = new CampSession(new Party([character]));
+    if (modernSaveState is not null)
+    {
+        session.RestoreModernState(
+            modernSaveState.Clock,
+            modernSaveState.NaturalHealingElapsedMinutes,
+            modernSaveState.SaveCountSinceChallenge,
+            modernSaveState.SpellPreparationElapsedMinutes);
+    }
+}
+
 var commands = new CampCommandService();
 var rest = new ConsoleCampRestService(Console.In, Console.Out);
 var spellDefinitions = KnownSpellDefinitions.All.ToDictionary(definition => definition.Id);
@@ -48,21 +76,13 @@ var memorizeCommand = new CampMemorizeCommand(KnownSpellDefinitions.All);
 var scribeCommand = new CampScribeCommand(KnownSpellDefinitions.All);
 var fixCommand = new CampFixCommand(new SystemRandom(), rest);
 var castCommand = new CampCastCommand(new SystemRandom());
-var saveWriter = new CharacterSaveWriter(
+var partySaveWriter = new PartySaveWriter(
 [
     Path.Combine(Environment.CurrentDirectory, "origin source"),
     Path.Combine(Environment.CurrentDirectory, "original content"),
 ]);
 
 session.Enter();
-if (modernSaveState is not null)
-{
-    session.RestoreModernState(
-        modernSaveState.Clock,
-        modernSaveState.NaturalHealingElapsedMinutes,
-        modernSaveState.SaveCountSinceChallenge,
-        modernSaveState.SpellPreparationElapsedMinutes);
-}
 Console.WriteLine("The party makes camp...");
 
 while (session.IsActive)
@@ -154,16 +174,17 @@ while (session.IsActive)
     }
     else if (result.Request?.Command is CampCommand.Save && session.Party.Current is not null)
     {
-        var stem = presentation.ReadSaveFileStem();
-        if (stem is not null)
+        var slot = presentation.ReadPartySaveSlot();
+        if (slot is not null)
         {
             try
             {
-                var files = saveWriter.Write(
+                var files = partySaveWriter.Write(
                     session,
-                    Path.Combine(saveDirectory, stem));
+                    saveDirectory,
+                    slot.Value);
                 presentation.WriteMessage(
-                    $"Saved {session.Party.Current.Identity.Name} to {Path.GetDirectoryName(files.Character)}.");
+                    $"Saved party to {Path.GetFileName(files.Manifest)}.");
             }
             catch (IOException exception)
             {

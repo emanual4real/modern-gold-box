@@ -9,6 +9,7 @@
       "ChampionsOfKrynn.Formats.Tests/1.0.0": {
         "dependencies": {
           "ChampionsOfKrynn.Formats": "1.0.0",
+          "ChampionsOfKrynn.Presentation": "1.0.0",
           "Microsoft.NET.Test.Sdk": "17.14.1",
           "xunit": "2.9.3"
         },
@@ -354,6 +355,19 @@
           }
         }
       },
+      "ChampionsOfKrynn.Presentation/1.0.0": {
+        "dependencies": {
+          "ChampionsOfKrynn.Core": "1.0.0",
+          "ChampionsOfKrynn.Formats": "1.0.0",
+          "ModernGoldBox.Presentation": "1.0.0"
+        },
+        "runtime": {
+          "ChampionsOfKrynn.Presentation.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
       "ModernGoldBox.Engine/1.0.0": {
         "runtime": {
           "ModernGoldBox.Engine.dll": {
@@ -368,6 +382,17 @@
         },
         "runtime": {
           "ModernGoldBox.Formats.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "ModernGoldBox.Presentation/1.0.0": {
+        "dependencies": {
+          "ModernGoldBox.Engine": "1.0.0"
+        },
+        "runtime": {
+          "ModernGoldBox.Presentation.dll": {
             "assemblyVersion": "1.0.0.0",
             "fileVersion": "1.0.0.0"
           }
@@ -468,12 +493,22 @@
       "serviceable": false,
       "sha512": ""
     },
+    "ChampionsOfKrynn.Presentation/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
     "ModernGoldBox.Engine/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
     },
     "ModernGoldBox.Formats/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ModernGoldBox.Presentation/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

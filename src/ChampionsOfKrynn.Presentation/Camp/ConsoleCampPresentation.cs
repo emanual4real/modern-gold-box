@@ -230,8 +230,12 @@ public sealed class ConsoleCampPresentation
         }
 
         var restored = result.TargetRestored ? " The target is active again." : string.Empty;
+        var itemText = result.ItemsUnequipped > 0
+            ? $" Unequipped {result.ItemsUnequipped} cursed item(s)."
+            : string.Empty;
         output.WriteLine(
-            $"Cast spell {result.Spell.Value}: removed {result.EffectsRemoved} effect(s).{restored}");
+            $"Cast spell {result.Spell.Value}: removed {result.EffectsRemoved} effect(s)."
+            + $"{itemText}{restored}");
     }
 
     public void WriteSpellActivityResult(
@@ -433,6 +437,61 @@ public sealed class ConsoleCampPresentation
         }
     }
 
+    public char? ReadPartySaveSlot()
+    {
+        while (true)
+        {
+            output.Write("Save slot A-J, or Enter to cancel: ");
+            var response = input.ReadLine();
+            if (response is null || string.IsNullOrWhiteSpace(response))
+            {
+                return null;
+            }
+
+            var normalized = response.Trim().ToUpperInvariant();
+            if (normalized.Length == 1 && normalized[0] is >= 'A' and <= 'J')
+            {
+                return normalized[0];
+            }
+
+            output.WriteLine("Choose a save slot from A through J.");
+        }
+    }
+
+    public char? ReadPartyLoadSlot(IReadOnlyList<char> slots)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        if (slots.Count == 0)
+        {
+            return null;
+        }
+
+        output.WriteLine("Saved games:");
+        for (var index = 0; index < slots.Count; index++)
+        {
+            output.WriteLine($"  {index + 1}: {slots[index]}");
+        }
+
+        while (true)
+        {
+            output.Write("Load number, or Enter for a new game: ");
+            var response = input.ReadLine();
+            if (response is null || string.IsNullOrWhiteSpace(response))
+            {
+                return null;
+            }
+
+            if (int.TryParse(response.Trim(), out var selected) &&
+                selected >= 1 &&
+                selected <= slots.Count)
+            {
+                return slots[selected - 1];
+            }
+
+            output.WriteLine("Choose a listed saved game.");
+        }
+    }
+
     public string? ReadLoadFileStem(IReadOnlyList<string> fileStems)
     {
         ArgumentNullException.ThrowIfNull(fileStems);
@@ -495,11 +554,12 @@ public sealed class ConsoleCampPresentation
         var known = character.Spells.Known
             .Select((value, index) => (value, id: index + 1))
             .Where(entry => entry.value)
-            .Select(entry => entry.id)
+            .Select(entry => FormatSpell(new(checked((byte)entry.id))))
             .ToArray();
         var memorized = character.Spells.Memorized
             .Where(spell => spell is not null)
-            .Select(spell => $"{spell!.Spell.Value}{(spell.Pending ? " (pending)" : string.Empty)}")
+            .Select(spell =>
+                $"{FormatSpell(spell!.Spell)}{(spell.Pending ? " (pending)" : string.Empty)}")
             .ToArray();
 
         output.WriteLine($"Known spells: {(known.Length == 0 ? "(none)" : string.Join(", ", known))}");
@@ -518,6 +578,11 @@ public sealed class ConsoleCampPresentation
 
     private static string FormatAbility(AbilityScore score) =>
         score.Base == score.Current ? score.Current.ToString() : $"{score.Current}/{score.Base}";
+
+    private static string FormatSpell(SpellId spell) =>
+        KnownSpellNames.Get(spell) is { } name
+            ? $"{spell.Value} ({name})"
+            : spell.Value.ToString();
 
     private void WriteParty(Party party)
     {

@@ -76,8 +76,10 @@ public sealed class ConsoleCampPresentationTests
         Assert.Contains("STR: 16/18", output);
         Assert.Contains("INT: 13", output);
         Assert.Contains("Long sword [equipped]", output);
-        Assert.Contains("Known spells: 7", output);
-        Assert.Contains("Memorized spells: 7 (pending)", output);
+        Assert.Contains("Known spells: 7 (Protection from Good)", output);
+        Assert.Contains(
+            "Memorized spells: 7 (Protection from Good) (pending)",
+            output);
         Assert.Contains("Active effects: <No Spell Effects>", output);
     }
 
@@ -269,6 +271,32 @@ public sealed class ConsoleCampPresentationTests
 
         Assert.Equal("safe", stem);
         Assert.Contains("Invalid file name", writer.ToString());
+    }
+
+    [Fact]
+    public void ReadsAndNormalizesPartySaveSlot()
+    {
+        using var reader = new StringReader("k\nA\n");
+        using var writer = new StringWriter();
+
+        var slot = new ConsoleCampPresentation(reader, writer).ReadPartySaveSlot();
+
+        Assert.Equal('A', slot);
+        Assert.Contains("A through J", writer.ToString());
+    }
+
+    [Fact]
+    public void SelectsPartySaveByNumber()
+    {
+        using var reader = new StringReader("2\n");
+        using var writer = new StringWriter();
+
+        var slot = new ConsoleCampPresentation(reader, writer)
+            .ReadPartyLoadSlot(['A', 'D']);
+
+        Assert.Equal('D', slot);
+        Assert.Contains("1: A", writer.ToString());
+        Assert.Contains("2: D", writer.ToString());
     }
 
     [Fact]

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ModernGoldBox.Emulation")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c503db23e1fc34285f3c5443e63490e6790e503b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+abb9093f06834ca7cafffe00bdd29429cdaf67e3")]
 [assembly: System.Reflection.AssemblyProductAttribute("ModernGoldBox.Emulation")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ModernGoldBox.Emulation")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

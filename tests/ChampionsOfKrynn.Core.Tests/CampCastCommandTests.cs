@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -230,6 +231,45 @@ public sealed class CampCastCommandTests
         Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
     }
 
+    [Fact]
+    public void RemoveCurseUnequipsFirstCursedItemWhenNoCurseEffectExists()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(43));
+        var target = CreateCharacter(2);
+        var first = CreateCursedItem(1);
+        var second = CreateCursedItem(2);
+        target.AddItem(first);
+        target.AddItem(second);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(43));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, result.EffectsRemoved);
+        Assert.Equal(1, result.ItemsUnequipped);
+        Assert.False(first.Equipped);
+        Assert.True(second.Equipped);
+    }
+
+    [Fact]
+    public void RemoveCursePrefersActiveCurseEffectOverCursedItem()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(43));
+        var target = CreateCharacter(2);
+        var cursedItem = CreateCursedItem(1);
+        target.AddItem(cursedItem);
+        target.AddEffect(new(KnownEffectIds.Cursed, 0, 1, 0));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(43));
+
+        Assert.Equal(1, result.EffectsRemoved);
+        Assert.Equal(0, result.ItemsUnequipped);
+        Assert.True(cursedItem.Equipped);
+    }
+
     private static Character CreateCharacter(int id) =>
         new(
             new CharacterIdentity(new(id), $"Character {id}", Race.Human, CharacterClass.Cleric, 0, 0),
@@ -237,6 +277,17 @@ public sealed class CampCastCommandTests
             new())
         {
             MaximumHitPoints = 10,
+        };
+
+    private static Item CreateCursedItem(int id) =>
+        new(
+            new(id),
+            $"Cursed item {id}",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Cursed = true,
+            Equipped = true,
         };
 
     private sealed class FixedRandom(int value) : IRandom
