@@ -35,6 +35,24 @@ public sealed class SpellbookState
         known[spell.Value - 1] = value;
     }
 
+    public bool RemoveMemorized(SpellId spell)
+    {
+        for (var index = 0; index < memorized.Length; index++)
+        {
+            if (memorized[index] is not { Pending: false } current ||
+                current.Spell != spell)
+            {
+                continue;
+            }
+
+            memorized[index] = null;
+            SortMemorized();
+            return true;
+        }
+
+        return false;
+    }
+
     public void SortMemorized()
     {
         for (var left = 0; left < memorized.Length - 1; left++)

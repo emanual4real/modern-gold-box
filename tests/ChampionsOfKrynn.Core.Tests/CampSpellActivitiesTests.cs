@@ -68,6 +68,59 @@ public sealed class CampSpellActivitiesTests
         Assert.IsType<StandardItemData>(character.Inventory[0].Variant);
     }
 
+    [Fact]
+    public void CompletePartyScribesBeforeMemorizingAndConsumesScroll()
+    {
+        var character = CreateCharacter();
+        character.Spells.SetMemorized(0, new(3), pending: true);
+        character.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(new(new(1), true), new(new(0), false), new(new(0), false))));
+        character.Spells.SpellPreparation = 4;
+
+        var completed = CampSpellActivities.CompleteParty([character]);
+
+        Assert.Equal(
+            [new SpellId(1), new SpellId(3)],
+            completed.Select(result => result.Spell));
+        Assert.True(completed[0].Scribed);
+        Assert.True(character.Spells.Known[0]);
+        Assert.Empty(character.Inventory);
+        Assert.False(character.Spells.Memorized[0]!.Pending);
+        Assert.Equal(0, character.Spells.SpellPreparation);
+    }
+
+    [Fact]
+    public void CompletePartyPreservesUnfinishedScrollEntries()
+    {
+        var character = CreateCharacter();
+        character.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(new(new(1), true), new(new(2), false), new(new(0), false))));
+
+        CampSpellActivities.CompleteParty([character]);
+
+        var scroll = Assert.IsType<ScrollData>(Assert.Single(character.Inventory).Variant);
+        Assert.Equal(new SpellId(0), scroll.First.Spell);
+        Assert.Equal(new SpellId(2), scroll.Second.Spell);
+    }
+
+    [Fact]
+    public void CompletePartyLeavesExistingReadyMemorizationUntouched()
+    {
+        var character = CreateCharacter();
+        character.Spells.SetMemorized(0, new(3));
+
+        var completed = CampSpellActivities.CompleteParty([character]);
+
+        Assert.Empty(completed);
+        Assert.False(character.Spells.Memorized[0]!.Pending);
+    }
+
     private static Character CreateCharacter()
     {
         var identity = new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Cleric, 0, 0);

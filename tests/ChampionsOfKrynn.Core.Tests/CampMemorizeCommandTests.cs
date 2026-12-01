@@ -56,6 +56,17 @@ public sealed class CampMemorizeCommandTests
         Assert.Contains("Unknown spell", result.FailureReason);
     }
 
+    [Fact]
+    public void RejectsCampUnsupportedSpellDefinition()
+    {
+        var command = new CampMemorizeCommand([new SpellDefinition(new(36), 7, 4)]);
+
+        var result = command.Execute(CreateCharacter(), new(36));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("cannot be memorized", result.FailureReason);
+    }
+
     private static Character CreateCharacter()
     {
         var identity = new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Fighter, 0, 0);

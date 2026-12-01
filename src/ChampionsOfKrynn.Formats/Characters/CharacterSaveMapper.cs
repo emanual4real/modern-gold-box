@@ -10,6 +10,22 @@ public sealed class CharacterSaveMapper
     private readonly CharacterRecordMapper characterMapper = new();
     private readonly ItemRecordMapper itemMapper = new();
 
+    public CharacterSaveRecords ToRecords(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var characterRecord = characterMapper.ToRecord(character);
+        var itemRecords = character.Inventory.Select(item => itemMapper.ToRecord(item)).ToArray();
+        var effectRecords = character.Effects
+            .Select(effect => new EffectRecordDto(
+                effect.Id,
+                effect.Duration,
+                effect.Strength,
+                effect.OnRemove,
+                new byte[4]))
+            .ToArray();
+        return new(characterRecord, itemRecords, effectRecords);
+    }
+
     public Character ToDomain(
         CharacterRecordDto characterRecord,
         IReadOnlyList<ItemRecordDto> itemRecords,

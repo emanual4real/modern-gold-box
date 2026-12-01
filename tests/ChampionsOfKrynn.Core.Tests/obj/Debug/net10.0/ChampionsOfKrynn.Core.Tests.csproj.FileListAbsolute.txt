@@ -299,3 +299,11 @@
 /workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Engine.dll
 /workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ChampionsOfKrynn.Core.pdb
 /workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Engine.pdb
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ChampionsOfKrynn.Formats.dll
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ChampionsOfKrynn.Presentation.dll
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Formats.dll
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Presentation.dll
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ChampionsOfKrynn.Presentation.pdb
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ChampionsOfKrynn.Formats.pdb
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Formats.pdb
+/workspaces/modern-gold-box/tests/ChampionsOfKrynn.Core.Tests/bin/Debug/net10.0/ModernGoldBox.Presentation.pdb

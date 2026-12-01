@@ -43,4 +43,69 @@ public static class CampSpellActivities
             ResetScribe(character);
         }
     }
+
+    public static IReadOnlyList<CampSpellCompletion> CompleteParty(IEnumerable<Character> party)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        var completed = new List<CampSpellCompletion>();
+        foreach (var character in party)
+        {
+            CompleteScribe(character, completed);
+            CompleteMemorize(character, completed);
+            character.Spells.SpellPreparation = 0;
+        }
+
+        return completed;
+    }
+
+    private static void CompleteScribe(
+        Character character,
+        ICollection<CampSpellCompletion> completed)
+    {
+        foreach (var item in character.Inventory.ToArray())
+        {
+            if (item.Variant is not ScrollData scroll)
+            {
+                continue;
+            }
+
+            var first = CompleteScrollSpell(scroll.First);
+            var second = CompleteScrollSpell(scroll.Second);
+            var third = CompleteScrollSpell(scroll.Third);
+            item.ReplaceVariant(new ScrollData(first, second, third));
+            if (first.Spell.Value == 0 && second.Spell.Value == 0 && third.Spell.Value == 0)
+            {
+                character.RemoveItem(item.Id);
+            }
+        }
+
+        ScrollSpell CompleteScrollSpell(ScrollSpell scrollSpell)
+        {
+            if (!scrollSpell.Pending || scrollSpell.Spell.Value is < 1 or > 107)
+            {
+                return scrollSpell;
+            }
+
+            character.Spells.SetKnown(scrollSpell.Spell, true);
+            completed.Add(new(character.Identity.Id, scrollSpell.Spell, true));
+            return new(new(0), false);
+        }
+    }
+
+    private static void CompleteMemorize(
+        Character character,
+        ICollection<CampSpellCompletion> completed)
+    {
+        for (var slot = 0; slot < character.Spells.Memorized.Count; slot++)
+        {
+            var memorized = character.Spells.Memorized[slot];
+            if (memorized is not { Pending: true })
+            {
+                continue;
+            }
+
+            character.Spells.SetMemorized(slot, memorized.Spell);
+            completed.Add(new(character.Identity.Id, memorized.Spell, false));
+        }
+    }
 }

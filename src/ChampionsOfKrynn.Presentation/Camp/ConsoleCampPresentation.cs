@@ -1,4 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
 
@@ -42,6 +45,7 @@ public sealed class ConsoleCampPresentation
 
     public void WriteResult(CampCommandResult result)
     {
+        ArgumentNullException.ThrowIfNull(result);
         if (!result.Succeeded)
         {
             output.WriteLine($"Camp command failed: {result.Message ?? "No reason supplied."}");
@@ -62,8 +66,589 @@ public sealed class ConsoleCampPresentation
         }
     }
 
+    public void WriteCharacter(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        output.WriteLine();
+        output.WriteLine(character.Identity.Name);
+        output.WriteLine(
+            $"{character.Identity.Race} {character.Identity.CharacterClass} | Status: {character.Status}");
+        output.WriteLine(
+            $"HP: {character.CurrentHitPoints}/{character.MaximumHitPoints} | " +
+            $"AC: {character.Progression.BaseArmorClass} | " +
+            $"THAC0: {character.Progression.BaseThac0} | " +
+            $"XP: {character.Progression.Experience:N0}");
+        output.WriteLine(
+            $"STR: {FormatAbility(character.Abilities[Ability.Strength])}  " +
+            $"INT: {FormatAbility(character.Abilities[Ability.Intelligence])}  " +
+            $"WIS: {FormatAbility(character.Abilities[Ability.Wisdom])}  " +
+            $"DEX: {FormatAbility(character.Abilities[Ability.Dexterity])}  " +
+            $"CON: {FormatAbility(character.Abilities[Ability.Constitution])}  " +
+            $"CHA: {FormatAbility(character.Abilities[Ability.Charisma])}");
+        output.WriteLine(
+            $"Money: {character.Money.Platinum} pp, {character.Money.Steel} sp*, " +
+            $"{character.Money.Silver} sp, {character.Money.Bronze} bp, " +
+            $"{character.Money.Copper} cp; gems {character.Money.Gems}; " +
+            $"jewelry {character.Money.Jewelry}");
+        WriteInventory(character);
+        WriteSpells(character);
+    }
+
+    public void WriteRestResult(CampRestResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.Interrupted)
+        {
+            output.WriteLine($"Rest interrupted during the planned {result.Minutes}-minute rest.");
+        }
+        else if (result.Minutes == 0)
+        {
+            output.WriteLine("The party has no pending spell preparation to rest for.");
+        }
+        else
+        {
+            output.WriteLine($"The party completed {result.Minutes} minutes of rest.");
+        }
+    }
+
+    public void WriteSpellCompletions(
+        IReadOnlyList<CampSpellCompletion> completions,
+        Party party)
+    {
+        ArgumentNullException.ThrowIfNull(completions);
+        ArgumentNullException.ThrowIfNull(party);
+        foreach (var completion in completions)
+        {
+            var name = party.Members
+                .Single(member => member.Identity.Id == completion.Character)
+                .Identity.Name;
+            var activity = completion.Scribed ? "scribed" : "memorized";
+            output.WriteLine($"{name} has {activity} spell {completion.Spell.Value}.");
+        }
+    }
+
+    public SpellId? ReadMemorizeSpell(
+        Character character,
+        IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(definitions);
+        var available = definitions.Values
+            .Where(definition =>
+                definition.Id.Value is > 0 &&
+                character.Spells.Known[definition.Id.Value - 1])
+            .Select(definition => definition.Id)
+            .ToArray();
+        return ReadSpellSelection("memorize", available, definitions);
+    }
+
+    public SpellId? ReadScribeSpell(
+        Character character,
+        IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(definitions);
+        var available = character.Inventory
+            .Select(item => item.Variant)
+            .OfType<ScrollData>()
+            .SelectMany(scroll => new[] { scroll.First, scroll.Second, scroll.Third })
+            .Where(scroll => scroll.Spell.Value is > 0 && definitions.ContainsKey(scroll.Spell))
+            .Select(scroll => scroll.Spell)
+            .Distinct()
+            .ToArray();
+        return ReadSpellSelection("scribe", available, definitions);
+    }
+
+    public SpellId? ReadCastSpell(
+        Character caster,
+        IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(definitions);
+        var available = caster.Spells.Memorized
+            .Where(slot => slot is { Pending: false })
+            .Select(slot => slot!.Spell)
+            .Distinct()
+            .Where(definitions.ContainsKey)
+            .ToArray();
+        return ReadSpellSelection("cast", available, definitions);
+    }
+
+    public Character? ReadCastTarget(Party party)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        if (party.Members.Count == 0)
+        {
+            return null;
+        }
+
+        output.WriteLine("Target:");
+        for (var index = 0; index < party.Members.Count; index++)
+        {
+            output.WriteLine($"  {index + 1}: {party.Members[index].Identity.Name}");
+        }
+
+        while (true)
+        {
+            output.Write("Target number, or Enter to cancel: ");
+            var response = input.ReadLine();
+            if (response is null || string.IsNullOrWhiteSpace(response))
+            {
+                return null;
+            }
+
+            if (int.TryParse(response.Trim(), out var selected) &&
+                selected >= 1 &&
+                selected <= party.Members.Count)
+            {
+                return party.Members[selected - 1];
+            }
+
+            output.WriteLine("Choose a party member.");
+        }
+    }
+
+    public void WriteCastResult(CampCastResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (!result.Succeeded)
+        {
+            output.WriteLine($"Cannot cast spell {result.Spell.Value}: {result.FailureReason}");
+            return;
+        }
+
+        output.WriteLine(
+            $"Cast spell {result.Spell.Value}: restored {result.HealingApplied} hit points " +
+            $"({result.HealingRolled} rolled).");
+    }
+
+    public void WriteSpellActivityResult(
+        string activity,
+        bool succeeded,
+        string? failureReason = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(activity);
+        if (succeeded)
+        {
+            output.WriteLine($"Spell queued for {activity}.");
+        }
+        else
+        {
+            output.WriteLine($"Cannot {activity} that spell: {failureReason ?? "Unknown failure."}");
+        }
+    }
+
+    public void WriteFixResult(CampFixResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.MissingHitPoints == 0)
+        {
+            output.WriteLine("The party is already at full hit points.");
+            return;
+        }
+
+        if (result.Interrupted)
+        {
+            output.WriteLine(
+                $"Healing was interrupted after planning {result.RestMinutes} minutes of rest; " +
+                "no hit points were restored.");
+            return;
+        }
+
+        output.WriteLine(
+            $"Restored {result.HealingApplied} hit points after {result.RestMinutes} minutes " +
+            $"({result.HealingRolled} rolled for {result.MissingHitPoints} missing).");
+    }
+
+    public void EditAlterMenu(CampSession session, CampCommandService commands)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(commands);
+        while (session.IsActive)
+        {
+            var options = session.Options;
+            output.WriteLine();
+            WriteParty(session.Party);
+            output.WriteLine(
+                $"Alter: Difficulty {options.Difficulty}; Delay {options.GameDelay}; " +
+                $"Pictures {(options.PicturesEnabled ? "On" : "Off")}; " +
+                $"Animations {(options.AnimationsEnabled ? "On" : "Off")}");
+            output.WriteLine(
+                "[L]evel [C]hoose [O]rder [D]rop [F]aster [S]lower " +
+                "[P]ictures [A]nimations [E]xit");
+            output.Write("Option: ");
+            var choice = input.ReadLine();
+            if (choice is null || choice.Trim().Equals("E", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            switch (choice.Trim().ToUpperInvariant())
+            {
+                case "L":
+                    ReadDifficulty(options);
+                    break;
+                case "C":
+                    SelectCurrentMember(session.Party);
+                    break;
+                case "O":
+                    EditPartyOrder(session, commands);
+                    break;
+                case "D":
+                    DropCurrentMember(session, commands);
+                    break;
+                case "F":
+                    options.SpeedUp();
+                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    break;
+                case "S":
+                    options.SlowDown();
+                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    break;
+                case "P":
+                    output.WriteLine($"Pictures are now {(options.TogglePictures() ? "on" : "off")}.");
+                    break;
+                case "A":
+                    output.WriteLine($"Animations are now {(options.ToggleAnimations() ? "on" : "off")}.");
+                    break;
+                default:
+                    output.WriteLine("Unknown alter option.");
+                    break;
+            }
+        }
+    }
+
+    public void EditOptions(CampOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        while (true)
+        {
+            output.WriteLine();
+            output.WriteLine(
+                $"Alter: Difficulty {options.Difficulty}; Delay {options.GameDelay}; " +
+                $"Pictures {(options.PicturesEnabled ? "On" : "Off")}; " +
+                $"Animations {(options.AnimationsEnabled ? "On" : "Off")}");
+            output.WriteLine("[L]evel [F]aster [S]lower [P]ictures [A]nimations [E]xit");
+            output.Write("Option: ");
+            var choice = input.ReadLine();
+            if (choice is null || choice.Trim().Equals("E", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            switch (choice.Trim().ToUpperInvariant())
+            {
+                case "L":
+                    ReadDifficulty(options);
+                    break;
+                case "F":
+                    options.SpeedUp();
+                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    break;
+                case "S":
+                    options.SlowDown();
+                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    break;
+                case "P":
+                    output.WriteLine($"Pictures are now {(options.TogglePictures() ? "on" : "off")}.");
+                    break;
+                case "A":
+                    output.WriteLine($"Animations are now {(options.ToggleAnimations() ? "on" : "off")}.");
+                    break;
+                default:
+                    output.WriteLine("Unknown alter option.");
+                    break;
+            }
+        }
+    }
+
+    public string? ReadSaveFileStem()
+    {
+        while (true)
+        {
+            output.Write("Save file name (1-8 letters, digits, '-' or '_'), or Enter to cancel: ");
+            var response = input.ReadLine();
+            if (response is null || string.IsNullOrWhiteSpace(response))
+            {
+                return null;
+            }
+
+            var stem = response.Trim();
+            if (stem.Length <= 8 &&
+                stem.All(character =>
+                    char.IsAsciiLetterOrDigit(character) ||
+                    character is '-' or '_'))
+            {
+                return stem;
+            }
+
+            output.WriteLine("Invalid file name.");
+        }
+    }
+
+    public string? ReadLoadFileStem(IReadOnlyList<string> fileStems)
+    {
+        ArgumentNullException.ThrowIfNull(fileStems);
+        if (fileStems.Count == 0)
+        {
+            return null;
+        }
+
+        output.WriteLine("Saved characters:");
+        for (var index = 0; index < fileStems.Count; index++)
+        {
+            output.WriteLine($"  {index + 1}: {fileStems[index]}");
+        }
+
+        while (true)
+        {
+            output.Write("Load number, or Enter for a new character: ");
+            var response = input.ReadLine();
+            if (response is null || string.IsNullOrWhiteSpace(response))
+            {
+                return null;
+            }
+
+            if (int.TryParse(response.Trim(), out var selected) &&
+                selected >= 1 &&
+                selected <= fileStems.Count)
+            {
+                return fileStems[selected - 1];
+            }
+
+            output.WriteLine("Choose a listed save.");
+        }
+    }
+
+    public void WriteMessage(string message)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        output.WriteLine(message);
+    }
+
     public void WriteUnsupportedRequest(CampRequest request)
     {
         output.WriteLine($"{request.Command} is represented in Core but is not connected to an adapter yet.");
+    }
+
+    private void WriteInventory(Character character)
+    {
+        output.WriteLine("Inventory:");
+        if (character.Inventory.Count == 0)
+        {
+            output.WriteLine("  (empty)");
+            return;
+        }
+
+        foreach (var item in character.Inventory)
+        {
+            var quantity = item.Quantity > 1 ? $" x{item.Quantity}" : string.Empty;
+            var equipped = item.Equipped ? " [equipped]" : string.Empty;
+            output.WriteLine($"  {item.Name}{quantity}{equipped}");
+        }
+    }
+
+    private void WriteSpells(Character character)
+    {
+        var known = character.Spells.Known
+            .Select((value, index) => (value, id: index + 1))
+            .Where(entry => entry.value)
+            .Select(entry => entry.id)
+            .ToArray();
+        var memorized = character.Spells.Memorized
+            .Where(spell => spell is not null)
+            .Select(spell => $"{spell!.Spell.Value}{(spell.Pending ? " (pending)" : string.Empty)}")
+            .ToArray();
+
+        output.WriteLine($"Known spells: {(known.Length == 0 ? "(none)" : string.Join(", ", known))}");
+        output.WriteLine($"Memorized spells: {(memorized.Length == 0 ? "(none)" : string.Join(", ", memorized))}");
+    }
+
+    private static string FormatAbility(AbilityScore score) =>
+        score.Base == score.Current ? score.Current.ToString() : $"{score.Current}/{score.Base}";
+
+    private void WriteParty(Party party)
+    {
+        output.WriteLine("Party:");
+        for (var index = 0; index < party.Members.Count; index++)
+        {
+            var member = party.Members[index];
+            var current = ReferenceEquals(member, party.Current) ? " [selected]" : string.Empty;
+            output.WriteLine($"  {index + 1}: {member.Identity.Name}{current}");
+        }
+    }
+
+    private void SelectCurrentMember(Party party)
+    {
+        var selected = ReadCastTarget(party);
+        if (selected is not null)
+        {
+            party.Select(selected.Identity.Id);
+            output.WriteLine($"{selected.Identity.Name} is selected.");
+        }
+    }
+
+    private void EditPartyOrder(CampSession session, CampCommandService commands)
+    {
+        while (true)
+        {
+            WriteParty(session.Party);
+            output.WriteLine("[U]p [D]own [C]hoose [E]xit");
+            output.Write("Order: ");
+            var choice = input.ReadLine();
+            if (choice is null || choice.Trim().Equals("E", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var result = choice.Trim().ToUpperInvariant() switch
+            {
+                "U" => commands.MoveUp(session),
+                "D" => commands.MoveDown(session),
+                _ => null,
+            };
+            if (choice.Trim().Equals("C", StringComparison.OrdinalIgnoreCase))
+            {
+                SelectCurrentMember(session.Party);
+            }
+            else if (result is not null)
+            {
+                WriteResult(result);
+            }
+            else
+            {
+                output.WriteLine("Unknown party-order option.");
+            }
+        }
+    }
+
+    private void DropCurrentMember(CampSession session, CampCommandService commands)
+    {
+        var current = session.Party.Current;
+        if (current is null)
+        {
+            output.WriteLine("There is no selected party member.");
+            return;
+        }
+
+        if (session.Party.Members.Count == 1)
+        {
+            var quit = ConfirmYesNo($"Quit the game after dropping {current.Identity.Name}?");
+            if (quit)
+            {
+                var result = commands.DropCurrent(session);
+                WriteResult(result);
+                session.Exit();
+            }
+
+            return;
+        }
+
+        if (!ConfirmYesNo($"Drop {current.Identity.Name} from the party?"))
+        {
+            output.WriteLine("The character remains in the party.");
+            return;
+        }
+
+        WriteResult(commands.DropCurrent(session));
+    }
+
+    private bool ConfirmYesNo(string prompt)
+    {
+        while (true)
+        {
+            output.Write($"{prompt} [y/N]: ");
+            var response = input.ReadLine();
+            if (response is null || string.IsNullOrWhiteSpace(response) ||
+                response.Trim().Equals("n", StringComparison.OrdinalIgnoreCase) ||
+                response.Trim().Equals("no", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (response.Trim().Equals("y", StringComparison.OrdinalIgnoreCase) ||
+                response.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            output.WriteLine("Enter yes or no.");
+        }
+    }
+
+    private void ReadDifficulty(CampOptions options)
+    {
+        while (true)
+        {
+            output.Write(
+                "Difficulty [1] Novice [2] Standard [3] Veteran " +
+                "[4] Adventurer [5] Champion: ");
+            var response = input.ReadLine();
+            if (response is null || response.Length == 0)
+            {
+                return;
+            }
+
+            if (byte.TryParse(response.Trim(), out var value) &&
+                value is >= (byte)Difficulty.Novice and <= (byte)Difficulty.Champion)
+            {
+                options.SetDifficulty((Difficulty)value);
+                output.WriteLine($"Difficulty is now {options.Difficulty}.");
+                return;
+            }
+
+            output.WriteLine("Choose a difficulty from 1 to 5.");
+        }
+    }
+
+    private SpellId? ReadSpellSelection(
+        string activity,
+        IReadOnlyList<SpellId> available,
+        IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
+    {
+        if (available.Count == 0)
+        {
+            output.WriteLine($"No spells are available to {activity}.");
+            return null;
+        }
+
+        output.WriteLine();
+        output.WriteLine($"Spells available to {activity}:");
+        foreach (var id in available)
+        {
+            var definition = definitions[id];
+            var name = string.IsNullOrEmpty(definition.Name) ? "Unnamed spell" : definition.Name;
+            output.WriteLine($"  {id.Value}: {name} (level {definition.Level})");
+        }
+
+        while (true)
+        {
+            output.Write("Spell ID, or 0 to cancel: ");
+            var response = input.ReadLine();
+            if (response is null)
+            {
+                return null;
+            }
+
+            if (!byte.TryParse(response.Trim(), out var value))
+            {
+                output.WriteLine("Enter a numeric spell ID.");
+                continue;
+            }
+
+            if (value == 0)
+            {
+                return null;
+            }
+
+            var selected = new SpellId(value);
+            if (available.Contains(selected))
+            {
+                return selected;
+            }
+
+            output.WriteLine("That spell is not available.");
+        }
     }
 }

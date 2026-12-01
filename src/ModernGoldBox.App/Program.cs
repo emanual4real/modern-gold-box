@@ -1,18 +1,56 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
+using ModernGoldBox.Engine;
 
-var party = new Party(
-[
-    new Character(
+var presentation = new ConsoleCampPresentation(Console.In, Console.Out);
+var saveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
+var saveReader = new CharacterSaveReader();
+Character character;
+var selectedSave = presentation.ReadLoadFileStem(saveReader.Discover(saveDirectory));
+if (selectedSave is null)
+{
+    character = new Character(
         new CharacterIdentity(new(1), "Demo character", Race.Human, CharacterClass.Fighter, 0, 0),
         new AbilityScores(),
-        new SpellbookState()),
-]);
+        new SpellbookState());
+}
+else
+{
+    try
+    {
+        character = saveReader.Read(
+            saveDirectory,
+            selectedSave,
+            new(1),
+            index => new(1 + index));
+        presentation.WriteMessage($"Loaded {character.Identity.Name} from {selectedSave}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or InvalidDataException or EndOfStreamException)
+    {
+        presentation.WriteMessage($"Load failed: {exception.Message}");
+        return;
+    }
+}
+
+var party = new Party([character]);
 var session = new CampSession(party);
 var commands = new CampCommandService();
-var presentation = new ConsoleCampPresentation(Console.In, Console.Out);
+var rest = new ConsoleCampRestService(Console.In, Console.Out);
+var spellDefinitions = KnownSpellDefinitions.All.ToDictionary(definition => definition.Id);
+var restCommand = new CampRestCommand(new CampSpellPreparation(KnownSpellDefinitions.All), rest);
+var memorizeCommand = new CampMemorizeCommand(KnownSpellDefinitions.All);
+var scribeCommand = new CampScribeCommand(KnownSpellDefinitions.All);
+var fixCommand = new CampFixCommand(new SystemRandom(), rest);
+var castCommand = new CampCastCommand(new SystemRandom());
+var saveWriter = new CharacterSaveWriter(
+[
+    Path.Combine(Environment.CurrentDirectory, "origin source"),
+    Path.Combine(Environment.CurrentDirectory, "original content"),
+]);
 
 session.Enter();
 Console.WriteLine("The party makes camp...");
@@ -28,7 +66,101 @@ while (session.IsActive)
 
     var result = commands.Execute(session, command.Value);
     presentation.WriteResult(result);
-    if (result.Request is not null && result.Request.Command is not CampCommand.Save and not CampCommand.Exit)
+    if (result.Request?.Command is CampCommand.View && session.Party.Current is not null)
+    {
+        presentation.WriteCharacter(session.Party.Current);
+    }
+    else if (result.Request?.Command is CampCommand.Cast && session.Party.Current is not null)
+    {
+        var spell = presentation.ReadCastSpell(session.Party.Current, spellDefinitions);
+        if (spell is not null)
+        {
+            var target = presentation.ReadCastTarget(session.Party);
+            if (target is not null)
+            {
+                presentation.WriteCastResult(
+                    castCommand.Execute(session.Party.Current, target, spell.Value));
+            }
+        }
+    }
+    else if (result.Request?.Command is CampCommand.Rest)
+    {
+        var restResult = restCommand.Execute(session.Party);
+        presentation.WriteRestResult(restResult);
+        if (!restResult.Interrupted)
+        {
+            presentation.WriteSpellCompletions(
+                CampSpellActivities.CompleteParty(session.Party.Members),
+                session.Party);
+        }
+    }
+    else if (result.Request?.Command is CampCommand.Memorize && session.Party.Current is not null)
+    {
+        var policy = SpellActivityPolicy.Check(session.Party.Current, SpellActivity.Memorize);
+        if (!policy.Allowed)
+        {
+            presentation.WriteMessage($"Cannot memorize: {policy.FailureReason}.");
+            continue;
+        }
+
+        var spell = presentation.ReadMemorizeSpell(session.Party.Current, spellDefinitions);
+        if (spell is not null)
+        {
+            var memorizeResult = memorizeCommand.Execute(session.Party.Current, spell.Value);
+            presentation.WriteSpellActivityResult(
+                "memorization",
+                memorizeResult.Succeeded,
+                memorizeResult.FailureReason);
+        }
+    }
+    else if (result.Request?.Command is CampCommand.Scribe && session.Party.Current is not null)
+    {
+        var policy = SpellActivityPolicy.Check(session.Party.Current, SpellActivity.Scribe);
+        if (!policy.Allowed)
+        {
+            presentation.WriteMessage($"Cannot scribe: {policy.FailureReason}.");
+            continue;
+        }
+
+        var spell = presentation.ReadScribeSpell(session.Party.Current, spellDefinitions);
+        if (spell is not null)
+        {
+            var scribeResult = scribeCommand.Execute(session.Party.Current, spell.Value);
+            presentation.WriteSpellActivityResult(
+                "scribing",
+                scribeResult.Succeeded,
+                scribeResult.FailureReason);
+        }
+    }
+    else if (result.Request?.Command is CampCommand.Fix)
+    {
+        presentation.WriteFixResult(fixCommand.Execute(session.Party));
+    }
+    else if (result.Request?.Command is CampCommand.Alter)
+    {
+        presentation.EditAlterMenu(session, commands);
+    }
+    else if (result.Request?.Command is CampCommand.Save && session.Party.Current is not null)
+    {
+        var stem = presentation.ReadSaveFileStem();
+        if (stem is not null)
+        {
+            try
+            {
+                var files = saveWriter.Write(
+                    session.Party.Current,
+                    Path.Combine(saveDirectory, stem));
+                presentation.WriteMessage(
+                    $"Saved {session.Party.Current.Identity.Name} to {Path.GetDirectoryName(files.Character)}.");
+            }
+            catch (IOException exception)
+            {
+                presentation.WriteMessage($"Save failed: {exception.Message}");
+            }
+        }
+    }
+    else if (result.Request is not null &&
+        result.Request.Command is not CampCommand.Save and not CampCommand.Exit)
     {
         presentation.WriteUnsupportedRequest(result.Request);
     }

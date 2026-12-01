@@ -40,6 +40,17 @@ public sealed class Character
         inventory.Add(item);
     }
 
+    public bool RemoveItem(ItemId id)
+    {
+        var item = inventory.SingleOrDefault(item => item.Id == id);
+        if (item is null)
+        {
+            return false;
+        }
+
+        return inventory.Remove(item);
+    }
+
     public void AddEffect(ActiveEffect effect)
     {
         ArgumentNullException.ThrowIfNull(effect);

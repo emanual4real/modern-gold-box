@@ -23,6 +23,18 @@ public sealed class CampMemorizeCommand
             return CampMemorizeResult.Failure($"Unknown spell ID {spellId.Value}.");
         }
 
+        if (definition.CastClass == 2)
+        {
+            if (definition.Level != 0)
+            {
+                return CampMemorizeResult.Failure("Invalid special-spell definition.");
+            }
+        }
+        else if (definition.CastClass >= 4 || definition.Level is < 1 or > 5)
+        {
+            return CampMemorizeResult.Failure("That spell cannot be memorized in camp.");
+        }
+
         var availability = slots.Calculate(character, definition.Level, definition.CastClass);
         var canUseBonus = definition.CastClass == 3 && useMagicUserBonus;
         if (availability.Remaining == 0 && !canUseBonus)

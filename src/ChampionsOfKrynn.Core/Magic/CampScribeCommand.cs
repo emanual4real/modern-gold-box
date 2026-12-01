@@ -39,7 +39,8 @@ public sealed class CampScribeCommand
             }
         }
 
-        if (definition.Level is < 1 or > 5 ||
+        if (definition.CastClass == 2 ||
+            definition.Level is < 1 or > 5 ||
             definition.CastClass >= 4 ||
             character.SpellSlots.Get(definition.CastClass, definition.Level) == 0)
         {

@@ -1,4 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Presentation.Camp;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -26,4 +29,397 @@ public sealed class ConsoleCampPresentationTests
 
         Assert.Null(new ConsoleCampPresentation(reader, writer).ReadCommand());
     }
+
+    [Fact]
+    public void WritesCurrentCharacterDetails()
+    {
+        var abilities = new AbilityScores();
+        abilities[Ability.Strength] = new(18, 16);
+        abilities[Ability.Intelligence] = new(13, 13);
+        var spells = new SpellbookState();
+        spells.SetKnown(new(7), true);
+        spells.SetMemorized(0, new(7), pending: true);
+        var character = new Character(
+            new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Fighter, 0, 0),
+            abilities,
+            spells)
+        {
+            CurrentHitPoints = 12,
+            MaximumHitPoints = 20,
+            Progression = new()
+            {
+                BaseArmorClass = 4,
+                BaseThac0 = 18,
+                Experience = 1_500,
+            },
+            Money = new(100, 25, 10, 5, 2, 3, 1),
+        };
+        character.AddItem(
+            new Item(
+                new(1),
+                "Long sword",
+                new(1),
+                new StandardItemData(0, new(0), 0))
+            {
+                Equipped = true,
+                Quantity = 1,
+            });
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteCharacter(character);
+
+        var output = writer.ToString();
+        Assert.Contains("Test character", output);
+        Assert.Contains("Human Fighter", output);
+        Assert.Contains("HP: 12/20", output);
+        Assert.Contains("STR: 16/18", output);
+        Assert.Contains("INT: 13", output);
+        Assert.Contains("Long sword [equipped]", output);
+        Assert.Contains("Known spells: 7", output);
+        Assert.Contains("Memorized spells: 7 (pending)", output);
+    }
+
+    [Fact]
+    public void WritesEmptyInventoryAndSpellbookLabels()
+    {
+        var character = new Character(
+            new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteCharacter(character);
+
+        var output = writer.ToString();
+        Assert.Contains("Inventory:\n  (empty)", output);
+        Assert.Contains("Known spells: (none)", output);
+        Assert.Contains("Memorized spells: (none)", output);
+    }
+
+    [Fact]
+    public void WritesCompletedRestResult()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteRestResult(new(255, false));
+
+        Assert.Contains("completed 255 minutes of rest", writer.ToString());
+    }
+
+    [Fact]
+    public void WritesInterruptedRestResult()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteRestResult(new(360, true));
+
+        Assert.Contains("interrupted during the planned 360-minute rest", writer.ToString());
+    }
+
+    [Fact]
+    public void SelectsKnownSpellForMemorization()
+    {
+        var spells = new SpellbookState();
+        spells.SetKnown(new(1), true);
+        var character = new Character(
+            new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Cleric, 0, 0),
+            new(),
+            spells);
+        using var reader = new StringReader("1\n");
+        using var writer = new StringWriter();
+        var presentation = new ConsoleCampPresentation(reader, writer);
+
+        var selected = presentation.ReadMemorizeSpell(
+            character,
+            KnownSpellDefinitions.All.ToDictionary(definition => definition.Id));
+
+        Assert.Equal(new SpellId(1), selected);
+        Assert.Contains("1: Bless", writer.ToString());
+    }
+
+    [Fact]
+    public void SelectsSpellFromInventoryScrollForScribing()
+    {
+        var character = new Character(
+            new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Cleric, 0, 0),
+            new(),
+            new());
+        character.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(new(new(1), false), new(new(0), false), new(new(0), false))));
+        using var reader = new StringReader("1\n");
+        using var writer = new StringWriter();
+        var presentation = new ConsoleCampPresentation(reader, writer);
+
+        var selected = presentation.ReadScribeSpell(
+            character,
+            KnownSpellDefinitions.All.ToDictionary(definition => definition.Id));
+
+        Assert.Equal(new SpellId(1), selected);
+        Assert.Contains("1: Bless", writer.ToString());
+    }
+
+    [Fact]
+    public void WritesAppliedFixResult()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteFixResult(new(9, 16, 9, 85, false));
+
+        Assert.Contains("Restored 9 hit points after 85 minutes", writer.ToString());
+    }
+
+    [Fact]
+    public void WritesInterruptedFixResult()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteFixResult(new(5, 8, 0, 60, true));
+
+        var output = writer.ToString();
+        Assert.Contains("interrupted", output);
+        Assert.Contains("no hit points were restored", output);
+    }
+
+    [Fact]
+    public void WritesHealthyPartyFixResult()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteFixResult(new(0, 0, 0, 0, false));
+
+        Assert.Contains("already at full hit points", writer.ToString());
+    }
+
+    [Fact]
+    public void EditsAllCampOptions()
+    {
+        using var reader = new StringReader("f\ns\np\na\nl\n5\ne\n");
+        using var writer = new StringWriter();
+        var options = new CampOptions();
+
+        new ConsoleCampPresentation(reader, writer).EditOptions(options);
+
+        Assert.Equal(Difficulty.Champion, options.Difficulty);
+        Assert.Equal(1, options.GameDelay);
+        Assert.False(options.PicturesEnabled);
+        Assert.False(options.AnimationsEnabled);
+        var output = writer.ToString();
+        Assert.Contains("Game delay is now 1", output);
+        Assert.Contains("Pictures are now off", output);
+        Assert.Contains("Animations are now off", output);
+    }
+
+    [Fact]
+    public void SpeedOptionsRemainClamped()
+    {
+        using var reader = new StringReader("f\ne\n");
+        using var writer = new StringWriter();
+        var options = new CampOptions();
+
+        new ConsoleCampPresentation(reader, writer).EditOptions(options);
+
+        Assert.Equal(0, options.GameDelay);
+    }
+
+    [Fact]
+    public void DifficultySelectionRetriesInvalidInput()
+    {
+        using var reader = new StringReader("l\n9\n2\ne\n");
+        using var writer = new StringWriter();
+        var options = new CampOptions();
+
+        new ConsoleCampPresentation(reader, writer).EditOptions(options);
+
+        Assert.Equal(Difficulty.Standard, options.Difficulty);
+        Assert.Contains("Choose a difficulty from 1 to 5", writer.ToString());
+    }
+
+    [Theory]
+    [InlineData("save1", "save1")]
+    [InlineData("save-fil", "save-fil")]
+    [InlineData("SAVE_A", "SAVE_A")]
+    public void ReadsValidSaveStem(string input, string expected)
+    {
+        using var reader = new StringReader(input + "\n");
+        using var writer = new StringWriter();
+
+        var stem = new ConsoleCampPresentation(reader, writer).ReadSaveFileStem();
+
+        Assert.Equal(expected, stem);
+    }
+
+    [Fact]
+    public void RetriesInvalidSaveStem()
+    {
+        using var reader = new StringReader("../bad\nsafe\n");
+        using var writer = new StringWriter();
+
+        var stem = new ConsoleCampPresentation(reader, writer).ReadSaveFileStem();
+
+        Assert.Equal("safe", stem);
+        Assert.Contains("Invalid file name", writer.ToString());
+    }
+
+    [Fact]
+    public void SelectsDiscoveredSaveByNumber()
+    {
+        using var reader = new StringReader("2\n");
+        using var writer = new StringWriter();
+
+        var stem = new ConsoleCampPresentation(reader, writer)
+            .ReadLoadFileStem(["first", "second"]);
+
+        Assert.Equal("second", stem);
+        Assert.Contains("1: first", writer.ToString());
+        Assert.Contains("2: second", writer.ToString());
+    }
+
+    [Fact]
+    public void BlankSelectionStartsNewCharacter()
+    {
+        using var reader = new StringReader("\n");
+        using var writer = new StringWriter();
+
+        var stem = new ConsoleCampPresentation(reader, writer).ReadLoadFileStem(["first"]);
+
+        Assert.Null(stem);
+    }
+
+    [Fact]
+    public void AlterMenuSelectsAndReordersPartyMember()
+    {
+        var party = new Party([CreateCharacter(1, "First"), CreateCharacter(2, "Second")]);
+        var session = new CampSession(party);
+        session.Enter();
+        using var reader = new StringReader("c\n2\no\nu\ne\ne\n");
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer)
+            .EditAlterMenu(session, new CampCommandService());
+
+        Assert.Equal(2, party.Current!.Identity.Id.Value);
+        Assert.Equal([2, 1], party.Members.Select(member => member.Identity.Id.Value));
+    }
+
+    [Fact]
+    public void AlterMenuDropsConfirmedPartyMember()
+    {
+        var party = new Party([CreateCharacter(1, "First"), CreateCharacter(2, "Second")]);
+        var session = new CampSession(party);
+        session.Enter();
+        using var reader = new StringReader("d\ny\ne\n");
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer)
+            .EditAlterMenu(session, new CampCommandService());
+
+        Assert.Single(party.Members);
+        Assert.Equal(2, party.Current!.Identity.Id.Value);
+        Assert.Contains("Dropped character from party", writer.ToString());
+    }
+
+    [Fact]
+    public void AlterMenuConfirmsQuitBeforeDroppingLastMember()
+    {
+        var session = new CampSession(new Party([CreateCharacter(1, "Only")]));
+        session.Enter();
+        using var reader = new StringReader("d\ny\n");
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer)
+            .EditAlterMenu(session, new CampCommandService());
+
+        Assert.False(session.IsActive);
+        Assert.Single(session.Party.Members);
+        Assert.Contains("Cannot drop the last party member", writer.ToString());
+    }
+
+    [Fact]
+    public void SelectsOnlyReadyMemorizedSpellForCasting()
+    {
+        var character = new Character(
+            new CharacterIdentity(new(1), "Caster", Race.Human, CharacterClass.Cleric, 0, 0),
+            new(),
+            new());
+        character.Spells.SetMemorized(0, new(3));
+        character.Spells.SetMemorized(1, new(58), pending: true);
+        using var reader = new StringReader("3\n");
+        using var writer = new StringWriter();
+
+        var spell = new ConsoleCampPresentation(reader, writer).ReadCastSpell(
+            character,
+            KnownSpellDefinitions.All.ToDictionary(definition => definition.Id));
+
+        Assert.Equal(new SpellId(3), spell);
+        Assert.Contains("3: Cure Light Wounds", writer.ToString());
+        Assert.DoesNotContain("58: Cure Serious Wounds", writer.ToString());
+    }
+
+    [Fact]
+    public void SelectsPartyCastTarget()
+    {
+        var first = new Character(
+            new CharacterIdentity(new(1), "First", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        var second = new Character(
+            new CharacterIdentity(new(2), "Second", Race.Human, CharacterClass.Cleric, 0, 0),
+            new(),
+            new());
+        using var reader = new StringReader("2\n");
+        using var writer = new StringWriter();
+
+        var target = new ConsoleCampPresentation(reader, writer)
+            .ReadCastTarget(new Party([first, second]));
+
+        Assert.Same(second, target);
+    }
+
+    [Fact]
+    public void WritesCastHealingResult()
+    {
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer)
+            .WriteCastResult(CampCastResult.Success(new(3), 8, 5));
+
+        Assert.Contains("restored 5 hit points", writer.ToString());
+    }
+
+    [Fact]
+    public void WritesSpellPreparationCompletions()
+    {
+        var character = CreateCharacter(1, "Caster");
+        var party = new Party([character]);
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteSpellCompletions(
+            [
+                new(character.Identity.Id, new(1), true),
+                new(character.Identity.Id, new(3), false),
+            ],
+            party);
+
+        var output = writer.ToString();
+        Assert.Contains("Caster has scribed spell 1", output);
+        Assert.Contains("Caster has memorized spell 3", output);
+    }
+
+    private static Character CreateCharacter(int id, string name) =>
+        new(
+            new CharacterIdentity(new(id), name, Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
 }
