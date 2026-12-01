@@ -46,6 +46,7 @@ public sealed class CombatantState
     public byte TurnUses { get; set; }
     public byte FlankSpread { get; set; }
     public bool Fleeing { get; set; }
+    public byte UndeadLevel { get; set; }
     public byte ArtificialIntelligenceStance { get; set; }
     public byte FrontArmorClass =>
         checked((byte)Math.Clamp(
@@ -103,6 +104,19 @@ public sealed class CombatantState
         Turned = false;
     }
 
+    public bool TryGuard()
+    {
+        if (!CombatActionPolicy.CanGuard(this))
+        {
+            return false;
+        }
+
+        Initiative = 0;
+        Movement = 0;
+        Guarding = true;
+        return true;
+    }
+
     public void SetPrimaryWeapon(CombatWeaponProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -117,11 +131,16 @@ public sealed class CombatantState
         return attacksRemaining[phase - 1];
     }
 
-    public void ResetAttacks(int round)
+    public void ResetAttacks(
+        int round,
+        byte? primaryHalfAttackRate = null,
+        byte? secondaryHalfAttackRate = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
-        attacksRemaining[0] = AttacksFromRate(PrimaryHalfAttackRate, round);
-        attacksRemaining[1] = AttacksFromRate(SecondaryHalfAttackRate, round);
+        attacksRemaining[0] = AttacksFromRate(primaryHalfAttackRate ?? PrimaryHalfAttackRate, round);
+        attacksRemaining[1] = AttacksFromRate(
+            secondaryHalfAttackRate ?? SecondaryHalfAttackRate,
+            round);
     }
 
     public bool ConsumeAttack(int phase)

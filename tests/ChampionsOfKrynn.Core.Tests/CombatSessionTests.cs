@@ -190,6 +190,77 @@ public sealed class CombatSessionTests
         Assert.Equal(1, combatant.GetAttacksRemaining(2));
     }
 
+    [Fact]
+    public void HasteDoesNotCompoundAcrossRounds()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.PrimaryHalfAttackRate = 2;
+        combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 1, 0));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+
+        session.BeginRound();
+        Assert.Equal(2, combatant.GetAttacksRemaining(1));
+        while (session.AdvanceTurn())
+        {
+        }
+        session.EndRound();
+        session.BeginRound();
+
+        Assert.Equal(2, combatant.GetAttacksRemaining(1));
+        Assert.Equal(48, combatant.Movement);
+    }
+
+    [Fact]
+    public void EndRoundAgesTimedEffectsOneMinute()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.AddEffect(new(new(21), 1, 1, 0));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.Empty(combatant.Character.Effects);
+        Assert.Equal(new EffectId(21), Assert.Single(result.ExpiredEffects).Id);
+    }
+
+    [Fact]
+    public void ActionPolicyBlocksHelplessAndSilencedActions()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Movement = 10;
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+        combatant.Character.AddEffect(new(new(31), 0, 1, 0));
+
+        Assert.True(CombatActionPolicy.IsHelpless(combatant));
+        Assert.False(CombatActionPolicy.CanMove(combatant));
+        Assert.False(CombatActionPolicy.CanAttack(combatant));
+        Assert.False(CombatActionPolicy.CanCast(combatant));
+        Assert.False(CombatActionPolicy.CanUseItem(combatant));
+
+        combatant.Character.RemoveEffect(new(31));
+        combatant.Character.AddEffect(new(new(21), 0, 1, 0));
+        Assert.True(CombatActionPolicy.CanMove(combatant));
+        Assert.False(CombatActionPolicy.CanCast(combatant));
+        Assert.False(CombatActionPolicy.CanUseItem(combatant));
+    }
+
+    [Fact]
+    public void TurnedCombatantCannotGuard()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Turned = true;
+
+        Assert.False(combatant.TryGuard());
+        Assert.False(combatant.Guarding);
+    }
+
     [Theory]
     [InlineData(1, 0, 1, 1, CombatFacing.South)]
     [InlineData(1, 1, 1, 0, CombatFacing.North)]

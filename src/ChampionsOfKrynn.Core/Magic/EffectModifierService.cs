@@ -37,6 +37,84 @@ public sealed class EffectModifierService
                 ConstitutionSaveBonus(character),
             118 when kind == EffectModifierKind.AttackRoll => -2,
             119 when kind == EffectModifierKind.AttackRoll => -1,
+            10 when kind == EffectModifierKind.ColdDamage => -999,
+            20 when kind == EffectModifierKind.FireDamage => -999,
+            10 when kind == EffectModifierKind.ColdSave => 3,
+            20 when kind == EffectModifierKind.FireSave => 3,
+            50 when kind == EffectModifierKind.FireDamage => 999,
+            54 when kind == EffectModifierKind.ColdDamage => 999,
+            61 when kind == EffectModifierKind.FireDamage => -999,
+            61 when kind == EffectModifierKind.FireSave => 4,
+            _ => 0,
+        };
+
+    public int ModifyDamage(
+        Character character,
+        int damage,
+        int diceCount,
+        DamageElement element,
+        bool saved)
+    {
+        var modifierKind = element switch
+        {
+            DamageElement.Fire => EffectModifierKind.FireDamage,
+            DamageElement.Cold => EffectModifierKind.ColdDamage,
+            _ => (EffectModifierKind?)null,
+        };
+        if (modifierKind is null)
+        {
+            return damage;
+        }
+
+        foreach (var effect in character.Effects)
+        {
+            var modifier = GetModifier(effect.Id, modifierKind.Value, character, null);
+            if (modifier < 0)
+            {
+                damage = effect.Id.Value == 61
+                    ? Math.Max(diceCount, damage - diceCount * 2)
+                    : damage / 2;
+            }
+            else if (modifier > 0 && !saved)
+            {
+                damage *= 2;
+            }
+        }
+
+        return damage;
+    }
+
+    public int ModifyRate(Character character, int rate, EffectModifierKind kind)
+    {
+        if (kind is not (EffectModifierKind.MovementRate or EffectModifierKind.AttackRate))
+        {
+            throw new ArgumentException("Rate modifiers require movement or attack rate.", nameof(kind));
+        }
+
+        var hasteCount = character.Effects.Count(effect => effect.Id == KnownEffectIds.Hasted);
+        var slowCount = character.Effects.Count(effect => effect.Id == KnownEffectIds.Slowed);
+        for (var index = 0; index < hasteCount; index++)
+        {
+            rate *= 2;
+        }
+
+        for (var index = 0; index < slowCount; index++)
+        {
+            rate /= 2;
+        }
+
+        return Math.Max(0, rate);
+    }
+
+    public int GetElementalSaveModifier(Character character, DamageElement element) =>
+        element switch
+        {
+            DamageElement.Fire => GetModifier(
+                character,
+                EffectModifierKind.FireSave),
+            DamageElement.Cold => GetModifier(
+                character,
+                EffectModifierKind.ColdSave),
             _ => 0,
         };
 

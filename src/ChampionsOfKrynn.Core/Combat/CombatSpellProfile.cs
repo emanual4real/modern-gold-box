@@ -16,7 +16,8 @@ public sealed record CombatSpellProfile(
     byte EffectStrength = 0,
     byte OnRemove = 0,
     int? SaveType = null,
-    bool SaveNegates = false)
+    bool SaveNegates = false,
+    DamageElement Element = DamageElement.None)
 {
     public int InitiativeDelay => CastTime / 3;
 }

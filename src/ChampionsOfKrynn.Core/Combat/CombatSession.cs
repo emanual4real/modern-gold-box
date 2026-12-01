@@ -12,6 +12,7 @@ public sealed class CombatSession
     private readonly List<CombatantState> order = [];
     private readonly ICombatArenaMap? arenaMap;
     private readonly IRandom random;
+    private readonly EffectModifierService effectModifiers = new();
     private int currentIndex;
 
     public CombatSession(
@@ -76,6 +77,7 @@ public sealed class CombatSession
 
         Round++;
         order.Clear();
+        var expiredEffects = new List<AgedEffect>();
         foreach (var combatant in combatants)
         {
             ResetForRound(combatant, surpriseMask);
@@ -131,9 +133,11 @@ public sealed class CombatSession
                 "The round cannot end before all combatants have acted.");
         }
 
+        var expiredEffects = new List<AgedEffect>();
         foreach (var combatant in combatants)
         {
             combatant.EndRound();
+            expiredEffects.AddRange(combatant.Character.AdvanceEffects(1));
         }
 
         var players = CountInPlay(CombatSide.Player);
@@ -147,7 +151,7 @@ public sealed class CombatSession
                     : Round >= RoundLimit
                         ? CombatOutcome.RoundLimit
                         : CombatOutcome.Continuing;
-        return new(outcome, Round, players, enemies);
+        return new(outcome, Round, players, enemies, expiredEffects);
     }
 
     public bool CanTarget(
@@ -198,6 +202,11 @@ public sealed class CombatSession
     public bool TryMove(CharacterId id, CombatPosition destination)
     {
         var combatant = Find(id);
+        if (!combatant.IsInPlay || CombatActionPolicy.IsHelpless(combatant))
+        {
+            return false;
+        }
+
         var terrainCost = arenaMap is null ? 1 : arenaMap.GetMovementCost(destination);
         var movementCost = StepCost(combatant.Position, destination, terrainCost);
         var adjacent = Math.Abs(destination.X - combatant.Position.X) <= 1 &&
@@ -390,10 +399,28 @@ public sealed class CombatSession
         combatant.ItemUseAllowed = true;
         combatant.MadeAttack = false;
         combatant.AttackPhase = 2;
-        combatant.ResetAttacks(Round);
         combatant.Guarding = false;
         combatant.Movement =
             CombatantState.CalculateRoundMovement(combatant.Character.Progression.MovementBase);
+        combatant.Movement = checked((byte)Math.Min(
+            byte.MaxValue,
+            effectModifiers.ModifyRate(
+                combatant.Character,
+                combatant.Movement,
+                EffectModifierKind.MovementRate)));
+        var primaryRate = checked((byte)Math.Min(
+            byte.MaxValue,
+            effectModifiers.ModifyRate(
+                combatant.Character,
+                combatant.PrimaryHalfAttackRate,
+                EffectModifierKind.AttackRate)));
+        var secondaryRate = checked((byte)Math.Min(
+            byte.MaxValue,
+            effectModifiers.ModifyRate(
+                combatant.Character,
+                combatant.SecondaryHalfAttackRate,
+                EffectModifierKind.AttackRate)));
+        combatant.ResetAttacks(Round, primaryRate, secondaryRate);
         combatant.Target = null;
         combatant.FlankCount = 0;
         combatant.FlankSpread = 0;

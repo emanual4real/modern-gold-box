@@ -26,6 +26,11 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("Only the current combatant can cast.");
         }
 
+        if (!CombatActionPolicy.CanCast(caster))
+        {
+            throw new InvalidOperationException("The combatant cannot cast right now.");
+        }
+
         var policy = SpellActivityPolicy.Check(caster.Character, SpellActivity.Cast);
         if (!policy.Allowed)
         {

@@ -9,6 +9,7 @@ public sealed class CombatSpellEffectDispatcher
     private readonly CombatSpellCatalog catalog;
     private readonly SavingThrowService savingThrows;
     private readonly IRandom random;
+    private readonly EffectModifierService effects = new();
     private readonly IReadOnlyDictionary<EffectId, Action<CombatantState, CombatSpellProfile>> handlers =
         new Dictionary<EffectId, Action<CombatantState, CombatSpellProfile>>
         {
@@ -49,7 +50,13 @@ public sealed class CombatSpellEffectDispatcher
         SavingThrowResult? save = null;
         if (profile.SaveType is { } saveType)
         {
-            save = savingThrows.Roll(target.Character, saveType);
+            save = savingThrows.Roll(
+                target.Character,
+                saveType,
+                (sbyte)Math.Clamp(
+                    effects.GetElementalSaveModifier(target.Character, profile.Element),
+                    sbyte.MinValue,
+                    sbyte.MaxValue));
             if (save.Saved && profile.SaveNegates)
             {
                 return new(cast, save, 0, 0, null);
@@ -62,7 +69,16 @@ public sealed class CombatSpellEffectDispatcher
         {
             CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
             CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled),
-            CombatSpellEffectKind.Damage => DispatchDamage(cast, target, save, rolled),
+            CombatSpellEffectKind.Damage => DispatchDamage(
+                cast,
+                target,
+                save,
+                effects.ModifyDamage(
+                    target.Character,
+                    rolled,
+                    profile.DiceCount,
+                    profile.Element,
+                    save is { Saved: true })),
             CombatSpellEffectKind.AddEffect => DispatchEffect(cast, target, save, profile),
             _ => throw new InvalidOperationException("Unsupported combat spell effect kind."),
         };

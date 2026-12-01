@@ -53,6 +53,52 @@ public sealed class EffectModifierServiceTests
             service.GetModifier(character, EffectModifierKind.SavingThrow, 1));
     }
 
+    [Fact]
+    public void HasteAndSlowModifyRatesDeterministically()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.Hasted, 0, 1, 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(
+            24,
+            service.ModifyRate(character, 12, EffectModifierKind.MovementRate));
+        character.AddEffect(new(KnownEffectIds.Slowed, 0, 1, 0));
+        Assert.Equal(
+            12,
+            service.ModifyRate(character, 12, EffectModifierKind.MovementRate));
+    }
+
+    [Fact]
+    public void ElementalResistanceAndVulnerabilityTransformDamage()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(new(20), 0, 1, 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(
+            4,
+            service.ModifyDamage(
+                character,
+                8,
+                1,
+                DamageElement.Fire,
+                saved: false));
+        Assert.Equal(
+            3,
+            service.GetElementalSaveModifier(character, DamageElement.Fire));
+
+        character.AddEffect(new(new(50), 0, 1, 0));
+        Assert.Equal(
+            8,
+            service.ModifyDamage(
+                character,
+                8,
+                1,
+                DamageElement.Fire,
+                saved: false));
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, 0),

@@ -328,6 +328,10 @@ public sealed class CombatAttackCommand
         {
             throw new InvalidOperationException("Only the current combatant can attack.");
         }
+        if (!CombatActionPolicy.CanAttack(attacker))
+        {
+            throw new InvalidOperationException("The combatant is in no condition to attack.");
+        }
 
         if (session.CanTarget(
                 attacker.Character.Identity.Id,

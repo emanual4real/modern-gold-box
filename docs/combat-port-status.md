@@ -27,7 +27,9 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Combat spell queue | `CombatSpellCommand` | Implemented | Memorized/combat/range checks, cast-time initiative delay, order reorder, completion, damage interruption |
 | Saving throws and spell effects | `SavingThrowService` / `CombatSpellEffectDispatcher` | Partial | Natural 1/20, persisted save tables/bonus, healing/damage/timed-effect dispatch, save-negation |
 | Safe effect handlers | `CombatSpellEffectDispatcher` | Partial | Explicit registry for portable timed/status/poison handlers; unknown IDs fail clearly |
-| Active effect modifiers | `EffectModifierService` | Partial | Attack roll, front/rear AC, saving throw, and weapon-damage modifier hooks; elemental callbacks deferred |
+| Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability |
+| Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
+| Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented, injected table | Highest-level targeting, turn/destroy, affected counts, movement comparison, tie roll, Running status |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
@@ -35,6 +37,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 ## Deferred
 
 - Combat AI, morale, and encounter/ECL policy.
+- Actual turn-undead 12x13 production table and deity/ClassCal level mapping.
 - Terrain clouds, acid pools, and line-of-sight clearance.
 - Thrown-item cleanup and weapon-specific ammunition item selection.
 - Full active-effect dispatch, effect vetoes, damage modifiers, and handlers
