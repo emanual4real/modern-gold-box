@@ -374,6 +374,31 @@ public sealed class GeoMapCodecTests
         Assert.False(decision.DoorOptions?.Knock);
     }
 
+    [Fact]
+    public void TurnsRefreshWallAhead()
+    {
+        var northEast = new byte[256];
+        var southWest = new byte[256];
+        northEast[0] = 0xA3;
+        southWest[0] = 0xC5;
+        var state = new ExplorationMapState(
+            new GeoMap(
+                northEast,
+                southWest,
+                new byte[256],
+                new byte[256]),
+            0,
+            0,
+            MapFacing.North);
+
+        Assert.Equal(MapFacing.West, state.TurnLeft());
+        Assert.Equal(5, state.WallAhead);
+        Assert.Equal(MapFacing.East, state.TurnAround());
+        Assert.Equal(3, state.WallAhead);
+        Assert.Equal(MapFacing.South, state.TurnRight());
+        Assert.Equal(12, state.WallAhead);
+    }
+
     private static byte[] CreateDaxArchive(byte id, byte[] payload)
     {
         var stored = new List<byte>();

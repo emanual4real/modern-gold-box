@@ -31,6 +31,21 @@ public sealed class ExplorationMapState
         WallAhead = GetWallType();
     }
 
+    public MapFacing TurnLeft()
+    {
+        return Turn(-2);
+    }
+
+    public MapFacing TurnRight()
+    {
+        return Turn(2);
+    }
+
+    public MapFacing TurnAround()
+    {
+        return Turn(4);
+    }
+
     public ExplorationMoveResult TryMoveForward()
     {
         LeaveMap = false;
@@ -178,6 +193,13 @@ public sealed class ExplorationMapState
 
     private static int WrapCoordinate(int coordinate) =>
         (coordinate & 15);
+
+    private MapFacing Turn(int steps)
+    {
+        Facing = (MapFacing)((((int)Facing + steps) & 7));
+        WallAhead = GetWallType();
+        return Facing;
+    }
 
     private static (int X, int Y) Step(
         int x,
