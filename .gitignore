@@ -1,3 +1,31 @@
 origin source/
 original content/
 archive/
+
+# .NET build and IDE output
+**/bin/
+**/obj/
+TestResults/
+artifacts/
+.vs/
+.idea/
+*.user
+*.suo
+
+# Test, coverage, and tracing output
+*.trx
+coverage/
+coverage.*
+*.dmp
+*.log
+
+# Python tooling caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment and editor state
+.env
+.env.*
+!.env.example
+.DS_Store

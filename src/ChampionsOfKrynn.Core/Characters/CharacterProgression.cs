@@ -10,7 +10,7 @@ public sealed class CharacterProgression
     public byte LevelBucket { get; set; }
     public byte BaseThac0 { get; init; }
     public sbyte HighestLevel { get; init; }
-    public sbyte DualClassThreshold { get; init; }
+    public sbyte DualClassThreshold { get; set; }
     public byte DrainedLevels { get; init; }
     public byte DrainedHitPoints { get; init; }
     public byte MovementBase { get; init; }

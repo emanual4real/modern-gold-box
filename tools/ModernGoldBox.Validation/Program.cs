@@ -180,7 +180,14 @@ static void ValidateEntry(
             throw new InvalidDataException("Invalid monster character length.");
         }
 
-        _ = characterMapper.ToDomain(record, new(entry.Id));
+        var character = characterMapper.ToDomain(record, new(entry.Id));
+        if (fileName.StartsWith("MON2", StringComparison.OrdinalIgnoreCase) &&
+            entry.Id is 60 or 61 or 62 or 10 or 4 or 31)
+        {
+            EclProductionRoster.Validate(
+                entry.Id,
+                character.CurrentHitPoints);
+        }
         return;
     }
 
@@ -269,6 +276,30 @@ static string FormatResult(EclExecutionResult result)
     return parts.Count == 0
         ? string.Empty
         : " " + string.Join(' ', parts);
+}
+
+static class EclProductionRoster
+{
+    private static readonly IReadOnlyDictionary<byte, byte> ExpectedHp =
+        new Dictionary<byte, byte>
+        {
+            [60] = 75,
+            [61] = 40,
+            [62] = 48,
+            [10] = 36,
+            [4] = 18,
+            [31] = 9,
+        };
+
+    public static void Validate(byte id, byte hitPoints)
+    {
+        if (ExpectedHp.TryGetValue(id, out var expected) &&
+            hitPoints != expected)
+        {
+            throw new InvalidDataException(
+                $"MON2 creature {id} HP {hitPoints} differs from production demo baseline {expected}.");
+        }
+    }
 }
 
 sealed class EclTraceTotals

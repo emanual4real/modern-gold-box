@@ -39,6 +39,12 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - Renderer-facing GEO wall/event interpretation.
 - Party surprise modifier ownership and damage semantics beyond event emission
   remain deferred.
+- Thief-skill recalculation is now Core-owned from `classcal.pas` and
+  `gdconsts.pas`, including level, race, Dexterity, earlier-class activation,
+  equipped special 11/2 behavior, and bounded 0..255 output.
+- Exploration commands now include source-driven Pick Lock and Bash Door
+  checks; both return deterministic rolls/results so map mutation remains an
+  explicit outer-layer responsibility.
 
 ## Evidence
 
@@ -78,8 +84,27 @@ after loading groups 2×ID 10, 4×ID 4, and 6×ID 31. The dedicated original
 runtime trace enters opcode `$24` with script index `0x8354` (`33620`) and
 advances to `0x8355` on handler entry. It opens `DUNGCOM.DAX` and
 `RANDCOM.DAX` during the combat call and returns through the handler.
+An active mechanics probe snapshots the 409-byte character list and bounded
+`TCombatRec` fields only; its active `tools/summarize_demo_mechanics.py`
+extractor omits names, VGA data, payload bytes, and hashes from summaries.
 
 This supports parity at the ECL dispatch/resource boundary. It does not yet
 prove battle-state or timing parity: the debugger perturbs timing, its sampled
 VGA screens are not a complete playback trace, and file-open attempts do not
 prove which payload bytes produced each visible state.
+
+The fast-start mechanics probe, which skips title waits through BIOS injection,
+captured 15 combatants at the original battle call: three party members and
+twelve enemies. A later sampled state had eight in play, one Dead record, six
+Gone records, and aggregate HP reduced from 361 to 218. The original starting
+party HP values were 75, 48, and 40; enemy groups matched the ECL IDs and had
+the expected 36, 18, and 9 HP distributions. The samples establish real
+mechanics execution and state transitions, not a turn-for-turn replay.
+
+A BPM write-watch run narrowed one original damage sequence to creature 60
+(class 7): HP `75→73→67`, with both mutations occurring at the same observed
+combat instruction `2F6A:25CF`. Another run differs because the Demo battle
+uses random decisions, so the result is evidence for genuine HP mutation at
+that instruction, not a deterministic expected transcript. The active probe
+is [trace_cok_demo_24_mechanics.py](/workspaces/modern-gold-box/tools/trace_cok_demo_24_mechanics.py);
+its summaries omit code, names, payloads, and VGA data.
