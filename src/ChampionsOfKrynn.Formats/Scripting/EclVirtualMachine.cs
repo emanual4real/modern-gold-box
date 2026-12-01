@@ -71,6 +71,11 @@ public sealed class EclVirtualMachine
         };
     }
 
+    private static bool IsString(EclOperand operand) =>
+        operand.Kind is
+            EclOperandKind.InlineString or
+            EclOperandKind.StringAddress;
+
     public ushort ResolveOperand(
         EclSession session,
         EclOperand operand)
@@ -135,6 +140,29 @@ public sealed class EclVirtualMachine
         EclSession session)
     {
         RequireCount(instruction, 2);
+        var leftIsString = IsString(instruction.Operands[0]);
+        var rightIsString = IsString(instruction.Operands[1]);
+        if (leftIsString || rightIsString)
+        {
+            if (!leftIsString || !rightIsString)
+            {
+                throw new InvalidDataException(
+                    "ECL string comparison requires two string operands.");
+            }
+
+            var comparisonResult = StringComparer.Ordinal.Compare(
+                ResolveString(session, instruction.Operands[0]),
+                ResolveString(session, instruction.Operands[1]));
+            SetComparison(
+                comparisonResult == 0,
+                comparisonResult != 0,
+                comparisonResult < 0,
+                comparisonResult > 0,
+                comparisonResult <= 0,
+                comparisonResult >= 0);
+            return new(instruction, false);
+        }
+
         SetComparison(
             ResolveOperand(session, instruction.Operands[0]),
             ResolveOperand(session, instruction.Operands[1]));
@@ -417,12 +445,29 @@ public sealed class EclVirtualMachine
 
     private void SetComparison(int left, int right)
     {
-        comparison[0] = left == right;
-        comparison[1] = left != right;
-        comparison[2] = left < right;
-        comparison[3] = left > right;
-        comparison[4] = left <= right;
-        comparison[5] = left >= right;
+        SetComparison(
+            left == right,
+            left != right,
+            left < right,
+            left > right,
+            left <= right,
+            left >= right);
+    }
+
+    private void SetComparison(
+        bool equal,
+        bool notEqual,
+        bool less,
+        bool greater,
+        bool lessOrEqual,
+        bool greaterOrEqual)
+    {
+        comparison[0] = equal;
+        comparison[1] = notEqual;
+        comparison[2] = less;
+        comparison[3] = greater;
+        comparison[4] = lessOrEqual;
+        comparison[5] = greaterOrEqual;
     }
 
     private static ushort RequireWord(

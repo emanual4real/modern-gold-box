@@ -10,16 +10,17 @@ blocks. It does not read original game files or execute engine callbacks yet.
 | Format | C# owner | Status | Boundaries |
 |---|---|---|---|
 | ECL payload prefix/header | `EclScriptCodec` | Implemented | Two-byte discarded prefix, Zone-3 7680-byte bound, five literal-word entry points |
+| DAX resource extraction | `DaxArchiveCodec` / `DaxEclScriptCodec` / `DaxGeoMapCodec` | Implemented for observed layout | 9-byte directory records, bounded RLE decoding, first duplicate ID, ECL and GEO entry extraction |
 | Fixed, string, and computed-count operands | `EclScriptCodec.Decode` | Implemented | Fixed-arity opcode table, packed inline strings, addressed GBVM strings, runtime-count ON GOTO/ON GOSUB and menu lists |
 | GBVM state/session | `GbvmMemory` / `EclRunState` / `EclSession` | Implemented | Raw banks 0-3, byte Zone 3, entry-point IP, bounded return stack, decoded stepping |
 | Core ECL opcodes | `EclVirtualMachine` | Implemented, partial | EXIT, GOTO, GOSUB/RETURN, numeric COMPARE, arithmetic, RANDOM, SAVE, numeric/string input, PRINT, menus, WHO, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
 | ECL callback boundary | `EclExecutionResult.Event` | Implemented | Emits structured approach, picture, clear, line, delay, and character requests without depending on UI or owned game services |
 | ECL execution coordinator | `EclScriptCoordinator` | Implemented | Advances owned `GameClock`, routes events through `IEclEventHandler`, and bounds total instruction count |
-| GEO maps | `GeoMapCodec` | Implemented | Four 16x16 byte planes, exact-length round trip |
+| GEO maps | `GeoMapCodec` / `DaxGeoMapCodec` | Implemented | Four 16x16 byte planes, exact-length round trip, DAX 2-byte payload-prefix skip |
 
 ## Deferred
 
-- DAX directory and resource extraction into the script/map codecs.
+- DAX map/resource extraction beyond ECL and GEO.
 - String comparison and the Zone-1 current-character-name mapping.
 - Consuming ECL menu, input, and presentation events in application UI.
 - Remaining ECL opcodes and engine callbacks.

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -166,6 +167,24 @@ public sealed class EclScriptCodecTests
         Assert.Equal("NO", instruction.Operands[3].Text);
     }
 
+    [Fact]
+    public void ReadsEclPayloadFromDaxEntry()
+    {
+        var scriptPayload = CreateScript();
+        var stored = new byte[scriptPayload.Length + 1];
+        stored[0] = (byte)(scriptPayload.Length - 1);
+        scriptPayload.CopyTo(stored, 1);
+        var archive = CreateDaxArchive(
+            57,
+            checked((ushort)scriptPayload.Length),
+            stored);
+
+        var script = new DaxEclScriptCodec().Read(archive, 57);
+
+        Assert.Equal(0x8014, script.EntryPoints[0]);
+        Assert.Equal(EclScriptCodec.ZoneBase + 20, script.EntryPoints[4]);
+    }
+
     private static byte[] PackGameCharacters(string text)
     {
         var values = text.Select(character =>
@@ -188,6 +207,23 @@ public sealed class EclScriptCodecTests
         }
 
         return bytes;
+    }
+
+    private static byte[] CreateDaxArchive(
+        byte id,
+        ushort decodedSize,
+        byte[] stored)
+    {
+        var data = new byte[11 + stored.Length];
+        Span<byte> bytes = data;
+        var writer = new LittleEndianWriter(bytes);
+        writer.WriteUInt16(DaxArchiveCodec.EntrySize);
+        writer.WriteByte(id);
+        writer.WriteUInt32(0);
+        writer.WriteUInt16(decodedSize);
+        writer.WriteUInt16((ushort)stored.Length);
+        stored.CopyTo(data, 11);
+        return data;
     }
 
     private static byte[] CreateScript()

@@ -297,6 +297,43 @@ public sealed class EclVirtualMachineTests
         Assert.Equal(clear, result.Event?.Clear);
     }
 
+    [Fact]
+    public void CompareUsesOrdinalStringOrdering()
+    {
+        var session = CreateSession(
+        [
+            0x03,
+            0x80, 1, 0x04,
+            0x80, 1, 0x08,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        machine.Execute(session);
+
+        Assert.False(machine.ComparisonFlags[0]);
+        Assert.True(machine.ComparisonFlags[1]);
+        Assert.True(machine.ComparisonFlags[2]);
+        Assert.True(machine.ComparisonFlags[4]);
+        Assert.False(machine.ComparisonFlags[3]);
+        Assert.False(machine.ComparisonFlags[5]);
+    }
+
+    [Fact]
+    public void CompareRejectsMixedStringAndNumericOperands()
+    {
+        var session = CreateSession(
+        [
+            0x03,
+            0x80, 0,
+            0, 1,
+        ]);
+
+        var error = Assert.Throws<InvalidDataException>(
+            () => new EclVirtualMachine(new FixedRandom(1)).Execute(session));
+
+        Assert.Contains("two string operands", error.Message);
+    }
+
     private static EclSession CreateSession(byte[] instructions)
     {
         const int headerLength = 20;
