@@ -47,4 +47,21 @@ public sealed class ExplorationMoveCommandService
             search.IsSearching,
             search.IsLookPending);
     }
+
+    public EclSession StartSearch(EclScript script)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        return new(script, EclEntryPoint.SearchLocation);
+    }
+
+    public ExplorationSearchRunResult CompleteSearch(
+        EclCoordinatorResult scriptResult)
+    {
+        ArgumentNullException.ThrowIfNull(scriptResult);
+        search.CompleteLook();
+        return new(
+            scriptResult,
+            search.IsSearching,
+            search.IsLookPending);
+    }
 }

@@ -56,7 +56,8 @@ blocks. It does not read original game files or execute engine callbacks yet.
   door decisions, including current/active-former thief eligibility and
   non-pending Knock availability.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
-  starting an `EclSession` at the named search entry point.
+  starting an `EclSession` at the named search entry point. Completion clears
+  only the Look-pending bit and preserves active search.
 
 ## Evidence
 

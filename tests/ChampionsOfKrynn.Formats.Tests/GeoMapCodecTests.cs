@@ -274,6 +274,38 @@ public sealed class GeoMapCodecTests
     }
 
     [Fact]
+    public void SearchRunStartsSearchEntryAndClearsLookFlag()
+    {
+        var search = new ExplorationSearchState();
+        search.BeginLook();
+        var mapState = new ExplorationMapState(
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            0,
+            0,
+            MapFacing.North);
+        var service = new ExplorationMoveCommandService(
+            mapState,
+            new GameClock(),
+            search);
+        var script = new EclScript(
+            [0x8010, 0x8020, 0x8030, 0x8040, 0x8050],
+            new byte[0x100],
+            20);
+
+        var session = service.StartSearch(script);
+        var result = service.CompleteSearch(
+            new(0, true, []));
+
+        Assert.Equal(0x8050, session.State.InstructionPointer);
+        Assert.True(result.Script.Stopped);
+        Assert.False(result.LookPending);
+    }
+
+    [Fact]
     public void DoorServiceReturnsLockedDoorDecision()
     {
         var walls = new byte[GeoMapCodec.PlaneLength];
