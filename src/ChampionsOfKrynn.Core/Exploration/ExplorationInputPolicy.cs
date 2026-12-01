@@ -2,6 +2,35 @@ namespace ChampionsOfKrynn.Core.Exploration;
 
 public static class ExplorationInputPolicy
 {
+    public static Exploration3DInputResult Resolve3D(
+        ExplorationMenuState state,
+        ExplorationInput input)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!state.HandlesMovementInput)
+        {
+            return new(false);
+        }
+
+        if (input == ExplorationInput.Exit)
+        {
+            state.ExitMovementMode();
+            return new(false);
+        }
+
+        var action = input switch
+        {
+            ExplorationInput.Up => Exploration3DInputAction.MoveForward,
+            ExplorationInput.Down => Exploration3DInputAction.TurnAround,
+            ExplorationInput.Left => Exploration3DInputAction.TurnLeft,
+            ExplorationInput.Right => Exploration3DInputAction.TurnRight,
+            _ => (Exploration3DInputAction?)null,
+        };
+        return action is null
+            ? new(false)
+            : new(true, action);
+    }
+
     public static ExplorationInputResult ResolveOverland(
         ExplorationMenuState state,
         ExplorationInput input)

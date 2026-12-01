@@ -41,7 +41,12 @@ public sealed class ExplorationLoopCoordinator
         if (decision.Disposition is
             MovementDisposition.Locked)
         {
-            return new(decision);
+            return new(
+                decision,
+                MovementLock: ExplorationMovementPolicy.IsMoveLock(
+                    movementLock)
+                    ? (byte)0
+                    : movementLock);
         }
 
         DoorActionResult? door = null;
@@ -50,7 +55,7 @@ public sealed class ExplorationLoopCoordinator
         {
             if (doorAction is null)
             {
-                return new(decision);
+                return new(decision, MovementLock: movementLock);
             }
 
             door = doorAction switch
@@ -69,7 +74,10 @@ public sealed class ExplorationLoopCoordinator
             };
             if (!door.Opened)
             {
-                return new(decision, Door: door);
+                return new(
+                    decision,
+                    Door: door,
+                    MovementLock: movementLock);
             }
         }
 
@@ -82,6 +90,26 @@ public sealed class ExplorationLoopCoordinator
             movement.CompleteSearch(search);
         }
 
-        return new(decision, move, door, search);
+        return new(
+            decision,
+            move,
+            door,
+            search,
+            movementLock);
+    }
+
+    public (byte MovementLock, ExplorationInputResult Input)
+        ResolveOverland(
+            byte movementLock,
+            ExplorationInput input)
+    {
+        if (ExplorationMovementPolicy.IsMoveLock(movementLock))
+        {
+            return (0, new(false, false));
+        }
+
+        return (
+            movementLock,
+            movement.MoveOverland(input));
     }
 }

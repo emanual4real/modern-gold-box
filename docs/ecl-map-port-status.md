@@ -54,7 +54,12 @@ blocks. It does not read original game files or execute engine callbacks yet.
   while searching.
 - Movement resolution now separates movement lock, open movement, and locked
   door decisions, including current/active-former thief eligibility and
-  non-pending Knock availability.
+  non-pending Knock availability. A lock value of 255 cancels one movement
+  request and is returned as zero for the next request.
+- The movement-menu command layer translates 3D arrow input into forward,
+  reverse, left-turn, and right-turn actions. Overland directions use the
+  eight-arrow-key directions and carry the resulting position and 12-hour
+  clock advance back to the caller.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.

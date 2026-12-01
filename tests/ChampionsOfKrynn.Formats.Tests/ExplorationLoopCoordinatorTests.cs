@@ -9,6 +9,55 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class ExplorationLoopCoordinatorTests
 {
     [Fact]
+    public void ThreeDimensionalDirectionsMoveOrTurnAndFinishMenu()
+    {
+        var mapState = CreateMapState(barrier: 1);
+        var clock = new GameClock();
+        var movement = new ExplorationMoveCommandService(
+            mapState,
+            clock);
+        movement.Enter3DMovementMode();
+
+        var turned = movement.Move3D(
+            ExplorationInput.Right,
+            searching: false);
+        Assert.True(turned.Input.Finished);
+        Assert.Equal(MapFacing.East, mapState.Facing);
+        Assert.Null(turned.Move);
+
+        var moved = movement.Move3D(
+            ExplorationInput.Up,
+            searching: false);
+        Assert.True(moved.Input.Finished);
+        Assert.NotNull(moved.Move);
+        Assert.True(moved.Move?.Moved);
+        Assert.Equal(1, clock[GameClockUnit.Minute]);
+    }
+
+    [Fact]
+    public void LockedThreeDimensionalMovementCancelsOnceAndResetsLock()
+    {
+        var mapState = CreateMapState(barrier: 1);
+        var coordinator = new ExplorationLoopCoordinator(
+            CreateDoorService(mapState),
+            new(mapState, new GameClock()),
+            new EclScriptCoordinator(
+                new EclVirtualMachine(new FixedRandom()),
+                new GameClock()));
+
+        var result = coordinator.Resolve(
+            new Party(),
+            movementLock: 255,
+            bashAllowed: true,
+            pickAllowed: true,
+            knockAllowed: true,
+            searching: false);
+
+        Assert.Equal(0, result.MovementLock);
+        Assert.Null(result.Move);
+    }
+
+    [Fact]
     public void OverlandInputMovesAndAdvancesTwelveHours()
     {
         var clock = new GameClock();
@@ -19,14 +68,49 @@ public sealed class ExplorationLoopCoordinatorTests
             overland: overland);
         movement.EnterOverlandMovementMode();
 
-        var result = movement.MoveOverland(
+        var coordinator = new ExplorationLoopCoordinator(
+            CreateDoorService(CreateMapState(barrier: 1)),
+            movement,
+            new EclScriptCoordinator(
+                new EclVirtualMachine(new FixedRandom()),
+                new GameClock()));
+
+        var result = coordinator.ResolveOverland(
+            movementLock: 0,
             ExplorationInput.End);
 
-        Assert.True(result.Finished);
-        Assert.True(result.MovementRequested);
-        Assert.Equal(4, overland.X);
-        Assert.Equal(6, overland.Y);
+        Assert.True(result.Input.Finished);
+        Assert.True(result.Input.MovementRequested);
+        Assert.Equal(4, result.Input.Move?.X);
+        Assert.Equal(6, result.Input.Move?.Y);
         Assert.Equal(12, clock[GameClockUnit.Hour]);
+    }
+
+    [Fact]
+    public void LockedOverlandMovementCancelsOnceAndResetsLock()
+    {
+        var overland = new OverlandMovementState(5, 5);
+        var movement = new ExplorationMoveCommandService(
+            CreateMapState(barrier: 1),
+            new GameClock(),
+            overland: overland);
+        movement.EnterOverlandMovementMode();
+        var coordinator = new ExplorationLoopCoordinator(
+            CreateDoorService(CreateMapState(barrier: 1)),
+            movement,
+            new EclScriptCoordinator(
+                new EclVirtualMachine(new FixedRandom()),
+                new GameClock()));
+
+        var result = coordinator.ResolveOverland(
+            movementLock: 255,
+            ExplorationInput.End);
+
+        Assert.Equal(0, result.MovementLock);
+        Assert.False(result.Input.Finished);
+        Assert.Null(result.Input.Move);
+        Assert.Equal(5, overland.X);
+        Assert.Equal(5, overland.Y);
     }
 
     [Fact]

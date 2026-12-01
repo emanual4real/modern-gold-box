@@ -48,6 +48,41 @@ public sealed class ExplorationMoveCommandService
         menu.EnterMovementMode();
     }
 
+    public void Enter3DMovementMode()
+    {
+        menu.EnterMovementMode();
+    }
+
+    public (Exploration3DInputResult Input, ExplorationMoveResult? Move)
+        Move3D(
+            ExplorationInput input,
+            bool searching)
+    {
+        var inputResult = ExplorationInputPolicy.Resolve3D(
+            menu,
+            input);
+        if (inputResult.Action is null)
+        {
+            return (inputResult, null);
+        }
+
+        if (inputResult.Action ==
+            Exploration3DInputAction.MoveForward)
+        {
+            return (inputResult, MoveForward(searching));
+        }
+
+        _ = inputResult.Action switch
+        {
+            Exploration3DInputAction.TurnAround => map.TurnAround(),
+            Exploration3DInputAction.TurnLeft => map.TurnLeft(),
+            Exploration3DInputAction.TurnRight => map.TurnRight(),
+            _ => throw new InvalidOperationException(
+                "Unsupported 3D exploration input action."),
+        };
+        return (inputResult, null);
+    }
+
     public ExplorationInputResult MoveOverland(ExplorationInput input)
     {
         if (overland is null)
@@ -66,7 +101,7 @@ public sealed class ExplorationMoveCommandService
 
         var move = overland.Move(facing);
         clock.Advance(GameClockUnit.Hour, move.HoursAdvanced);
-        return inputResult;
+        return inputResult with { Move = move };
     }
 
     public ExplorationAreaResult ToggleAutomap(

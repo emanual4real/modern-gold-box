@@ -7,4 +7,5 @@ public sealed record ExplorationLoopResult(
     ExplorationMovementDecision Movement,
     ExplorationMoveResult? Move = null,
     DoorActionResult? Door = null,
-    EclCoordinatorResult? Search = null);
+    EclCoordinatorResult? Search = null,
+    byte MovementLock = 0);

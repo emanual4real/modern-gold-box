@@ -4,6 +4,34 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class ExplorationInputPolicyTests
 {
+    [Theory]
+    [InlineData(
+        ExplorationInput.Up,
+        Exploration3DInputAction.MoveForward)]
+    [InlineData(
+        ExplorationInput.Down,
+        Exploration3DInputAction.TurnAround)]
+    [InlineData(
+        ExplorationInput.Left,
+        Exploration3DInputAction.TurnLeft)]
+    [InlineData(
+        ExplorationInput.Right,
+        Exploration3DInputAction.TurnRight)]
+    public void ThreeDimensionalDirectionMapsToSourceAction(
+        ExplorationInput input,
+        Exploration3DInputAction expected)
+    {
+        var state = new ExplorationMenuState();
+        state.EnterMovementMode();
+
+        var result = ExplorationInputPolicy.Resolve3D(
+            state,
+            input);
+
+        Assert.True(result.Finished);
+        Assert.Equal(expected, result.Action);
+    }
+
     [Fact]
     public void ExitReturnsToCommandMode()
     {
