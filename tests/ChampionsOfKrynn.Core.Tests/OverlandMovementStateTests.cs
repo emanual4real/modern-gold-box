@@ -39,4 +39,16 @@ public sealed class OverlandMovementStateTests
         Assert.Equal(0, state.X);
         Assert.Equal(14, state.Y);
     }
+
+    [Fact]
+    public void MovesDiagonallyOneCellPerAxis()
+    {
+        var state = new OverlandMovementState(5, 5);
+
+        var result = state.Move(OverlandFacing.SouthWest);
+
+        Assert.True(result.Moved);
+        Assert.Equal(4, result.X);
+        Assert.Equal(6, result.Y);
+    }
 }

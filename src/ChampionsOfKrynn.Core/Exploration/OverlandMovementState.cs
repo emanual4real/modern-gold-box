@@ -25,9 +25,13 @@ public sealed class OverlandMovementState
         var (deltaX, deltaY) = facing switch
         {
             OverlandFacing.North => (0, -1),
+            OverlandFacing.NorthEast => (1, -1),
             OverlandFacing.East => (1, 0),
+            OverlandFacing.SouthEast => (1, 1),
             OverlandFacing.South => (0, 1),
+            OverlandFacing.SouthWest => (-1, 1),
             OverlandFacing.West => (-1, 0),
+            OverlandFacing.NorthWest => (-1, -1),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(facing),
                 facing,
