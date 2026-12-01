@@ -36,6 +36,11 @@ public sealed class EclVirtualMachine
             0x07 => Arithmetic(instruction, session, 0x07),
             0x08 => Random(instruction, session),
             0x09 => Save(instruction, session),
+            0x0A => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.LoadCharacter,
+                1),
             0x0B => LoadMonster(instruction, session),
             0x0C => SetupMonster(instruction, session),
             0x0D => Event(instruction, EclEventKind.Approach),
@@ -54,23 +59,65 @@ public sealed class EclVirtualMachine
             0x1A => Conditional(session, instruction, 4),
             0x1B => Conditional(session, instruction, 5),
             0x1C => Event(instruction, EclEventKind.ClearMonsters),
+            0x1D => PartyAddressEvent(
+                instruction,
+                EclEventKind.PartyStrength,
+                1),
+            0x1E => CheckParty(instruction, session),
+            0x20 => NewScript(instruction, session),
             0x21 => LoadFiles(instruction, session, pieces: false),
+            0x22 => PartyAddressEvent(
+                instruction,
+                EclEventKind.PartySurprise,
+                2),
+            0x23 => Surprise(instruction, session),
+            0x24 => Event(instruction, EclEventKind.Combat),
             0x25 => ComputedJump(instruction, session, gosub: false),
             0x26 => ComputedJump(instruction, session, gosub: true),
             0x2A => GetTable(instruction, session),
             0x2B => Menu(instruction, session, vertical: false),
             0x2D => Call(instruction, session),
+            0x2E => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.Damage,
+                5),
             0x2F => AndOr(instruction, session, and: true),
             0x30 => AndOr(instruction, session, and: false),
             0x31 => Event(instruction, EclEventKind.SpriteOff),
+            0x32 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.FindItem,
+                1),
             0x33 => Event(instruction, EclEventKind.PrintReturn),
             0x34 => Clock(instruction, session),
             0x35 => SaveTable(instruction, session),
+            0x36 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.AddNpc,
+                2),
             0x37 => LoadFiles(instruction, session, pieces: true),
             0x39 => SelectCharacter(instruction, session),
             0x3A => Event(instruction, EclEventKind.Delay),
             0x3D => Event(instruction, EclEventKind.ClearBox),
             0x3E => Event(instruction, EclEventKind.DumpCharacter),
+            0x3F => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.FindSpecial,
+                1),
+            0x40 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.DestroyItems,
+                1),
+            0x41 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.AwardExperience,
+                2),
             _ => throw new NotSupportedException(
                 $"ECL opcode 0x{instruction.Opcode:X2} is not implemented."),
         };
@@ -96,6 +143,12 @@ public sealed class EclVirtualMachine
             _ => throw new NotSupportedException(
                 $"ECL operand kind 0x{(byte)operand.Kind:X2} is not resolved numerically."),
         };
+    }
+
+    public void SetComparisonResult(bool equal)
+    {
+        Array.Fill(comparison, false);
+        comparison[equal ? 0 : 1] = true;
     }
 
     private EclExecutionResult Exit(
@@ -348,6 +401,48 @@ public sealed class EclVirtualMachine
             3);
     }
 
+    private EclExecutionResult NewScript(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 1);
+        var scriptId = RequireByteOperand(session, instruction, 0);
+        session.State.Stop();
+        return new(
+            instruction,
+            true,
+            Event: new(EclEventKind.NewScript, scriptId));
+    }
+
+    private EclExecutionResult Surprise(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 4);
+        var values = instruction.Operands
+            .Select(operand => ResolveOperand(session, operand))
+            .ToArray();
+        var needA = values[3] + 2 - values[0];
+        var needB = values[1] + 2 - values[2];
+        var rollA = random.Next(1, 6);
+        var rollB = random.Next(1, 6);
+        var result = 0;
+        if (rollA <= needA)
+        {
+            result = rollB <= needB ? 3 : 1;
+        }
+
+        if (rollB <= needB)
+        {
+            result = 2;
+        }
+
+        return Event(
+            instruction,
+            EclEventKind.Surprise,
+            checked((ushort)result));
+    }
+
     private EclExecutionResult SetupMonster(
         EclInstruction instruction,
         EclSession session)
@@ -382,6 +477,37 @@ public sealed class EclVirtualMachine
             .Select(operand => ResolveOperand(session, operand))
             .ToArray();
         return Event(instruction, kind, values: values);
+    }
+
+    private EclExecutionResult PartyAddressEvent(
+        EclInstruction instruction,
+        EclEventKind kind,
+        int count)
+    {
+        RequireCount(instruction, count);
+        var addresses = Enumerable.Range(0, count)
+            .Select(index => RequireWord(instruction, index))
+            .ToArray();
+        return Event(instruction, kind, values: addresses);
+    }
+
+    private EclExecutionResult CheckParty(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 6);
+        var attribute = instruction.Operands[0].Kind ==
+            EclOperandKind.WordAddress
+            ? instruction.Operands[0].Value
+            : ResolveOperand(session, instruction.Operands[0]);
+        var effect = ResolveOperand(session, instruction.Operands[1]);
+        var addresses = Enumerable.Range(2, 4)
+            .Select(index => RequireWord(instruction, index))
+            .ToArray();
+        return Event(
+            instruction,
+            EclEventKind.CheckParty,
+            values: [attribute, effect, .. addresses]);
     }
 
     private EclExecutionResult Call(
@@ -591,6 +717,17 @@ public sealed class EclVirtualMachine
             EclEventKind.SetupMonster or
             EclEventKind.LoadFiles or
             EclEventKind.LoadPieces => 3,
+            EclEventKind.PartyStrength => 1,
+            EclEventKind.CheckParty => 6,
+            EclEventKind.PartySurprise => 2,
+            EclEventKind.LoadCharacter or
+            EclEventKind.FindItem or
+            EclEventKind.FindSpecial or
+            EclEventKind.DestroyItems => 1,
+            EclEventKind.AddNpc or
+            EclEventKind.AwardExperience => 2,
+            EclEventKind.Damage => 5,
+            EclEventKind.Surprise => 4,
             EclEventKind.RefreshMap or
             EclEventKind.MoveForward or
             EclEventKind.RefreshWall or

@@ -47,6 +47,18 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             case EclEventKind.ClearMonsters:
                 state.Clear();
                 return null;
+            case EclEventKind.Combat:
+                var response = next?.Handle(eclEvent, session) ??
+                    throw new InvalidOperationException(
+                        "No ECL event handler is configured for Combat.");
+                if (response.CombatOutcome is null)
+                {
+                    throw new InvalidOperationException(
+                        "ECL combat requires a combat outcome response.");
+                }
+
+                state.Clear();
+                return response;
             default:
                 return next?.Handle(eclEvent, session) ??
                     throw new InvalidOperationException(

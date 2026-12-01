@@ -28,11 +28,13 @@ public sealed class CharacterIdentity
     public sbyte Deity { get; set; }
     public byte RobeOrder { get; init; }
     public ushort Age { get; set; }
-    public byte Npc { get; init; }
+    public byte Npc { get; private set; }
     public byte CreatureId { get; init; }
     public byte CharacterType { get; init; }
 
     public void Rename(string name) => Name = ValidateName(name);
+
+    public void SetNpc(byte value) => Npc = value;
 
     private static string ValidateName(string name)
     {

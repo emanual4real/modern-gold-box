@@ -71,19 +71,19 @@ public sealed class CombatMoralePolicyTests
         Assert.False(combatant.IsInPlay);
     }
 
-    private static CombatantState CreateCombatant(byte npc = 128) =>
-        new(
+    private static CombatantState CreateCombatant(byte npc = 128)
+    {
+        var identity = new CharacterIdentity(
+            new(1),
+            "Morale",
+            Race.Human,
+            CharacterClass.Fighter,
+            0,
+            0);
+        identity.SetNpc(npc);
+        return new(
             new Character(
-                new CharacterIdentity(
-                    new(1),
-                    "Morale",
-                    Race.Human,
-                    CharacterClass.Fighter,
-                    0,
-                    0)
-                {
-                    Npc = npc,
-                },
+                identity,
                 new(),
                 new())
             {
@@ -94,4 +94,5 @@ public sealed class CombatMoralePolicyTests
             CombatSide.Enemy,
             new(1, 1),
             false);
+    }
 }

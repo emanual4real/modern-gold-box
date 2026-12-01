@@ -24,10 +24,10 @@ public sealed class CharacterRecordMapper
             Deity = record.Deity,
             RobeOrder = record.RobeOrder,
             Age = record.Age,
-            Npc = record.Npc,
             CreatureId = record.CreatureId,
             CharacterType = record.CharacterType,
         };
+        identity.SetNpc(record.Npc);
         var abilities = ReadAbilities(record);
         var spells = ReadSpells(record);
         var character = new Character(identity, abilities, spells)
@@ -39,7 +39,9 @@ public sealed class CharacterRecordMapper
             Progression = ReadProgression(record),
             Appearance = ReadAppearance(record),
         };
+        ReadRuntimeState(record, character.Runtime);
         ReadSavingThrows(record, character.SavingThrows);
+        ReadSpellSlots(record, character.SpellSlots);
 
         return character;
     }
@@ -64,6 +66,8 @@ public sealed class CharacterRecordMapper
         record.WriteByte(266, unchecked((byte)character.Identity.Alignment));
         record.WriteByte(392, (byte)character.Status);
         record.WriteByte(407, character.CurrentHitPoints);
+        WriteRuntimeState(record, character.Runtime);
+        WriteSpellSlots(record, character.SpellSlots);
         record.WriteByte(98, character.MaximumHitPoints);
         WriteAbilities(record, character.Abilities);
         WriteSpells(record, character.Spells);
@@ -184,6 +188,8 @@ public sealed class CharacterRecordMapper
         var progression = new CharacterProgression
         {
             BaseExceptionalStrength = record.ReadByte(29),
+            ExceptionalStrength = record.ReadByte(28),
+            LevelBucket = record.LevelBucket,
             BaseThac0 = record.BaseThac0,
             HighestLevel = record.HighestLevel,
             DualClassThreshold = record.DualClassThreshold,
@@ -201,6 +207,9 @@ public sealed class CharacterRecordMapper
         for (var index = 0; index < 8; index++)
         {
             progression.SetClassLevel(index, unchecked((sbyte)record.ReadByte(249 + index)));
+            progression.SetEarlierClassLevel(
+                index,
+                unchecked((sbyte)record.ReadByte(257 + index)));
         }
 
         return progression;
@@ -209,6 +218,8 @@ public sealed class CharacterRecordMapper
     private static void WriteProgression(CharacterRecordDto record, CharacterProgression progression)
     {
         record.WriteByte(29, progression.BaseExceptionalStrength);
+        record.WriteByte(28, progression.ExceptionalStrength);
+        record.WriteByte(95, progression.LevelBucket);
         record.WriteByte(89, progression.BaseThac0);
         record.WriteByte(213, progression.MovementBase);
         record.WriteByte(214, unchecked((byte)progression.HighestLevel));
@@ -223,12 +234,144 @@ public sealed class CharacterRecordMapper
         record.WriteByte(306, progression.ExperienceBonusPerHitPoint);
 
         Span<byte> levels = stackalloc byte[8];
+        Span<byte> earlierLevels = stackalloc byte[8];
         for (var index = 0; index < levels.Length; index++)
         {
             levels[index] = unchecked((byte)progression.ClassLevels[index]);
+            earlierLevels[index] = unchecked((byte)progression.EarlierClassLevels[index]);
         }
 
         record.WriteBytes(249, levels);
+        record.WriteBytes(257, earlierLevels);
+    }
+
+    private static void ReadRuntimeState(
+        CharacterRecordDto record,
+        CharacterRuntimeState state)
+    {
+        state.LevelUndead = record.LevelUndead;
+        state.AttackLevel = record.AttackLevel;
+        state.Modified = record.Modified;
+        state.Attacks = record.ReadByte(267);
+        state.SecondaryAttacks = record.ReadByte(268);
+        for (var index = 0; index < 2; index++)
+        {
+            state.SetUnarmedProfile(
+                index,
+                record.ReadByte(269 + index),
+                record.ReadByte(271 + index),
+                unchecked((sbyte)record.ReadByte(273 + index)));
+            state.SetCurrentProfile(
+                index,
+                record.ReadByte(399 + index),
+                record.ReadByte(401 + index),
+                record.ReadByte(403 + index),
+                unchecked((sbyte)record.ReadByte(405 + index)));
+        }
+
+        state.ClassMask = record.ReadByte(282);
+        state.HandsEquipped = record.ReadByte(379);
+        state.SaveBonus = unchecked((sbyte)record.ReadByte(380));
+        state.Encumbrance = record.ReadUInt16(381);
+        state.MagicResistance = record.ReadByte(391);
+        state.TargetFlags = record.ReadByte(320);
+        state.ItemCount = record.ReadByte(322);
+        state.Hostile = record.Hostile;
+        state.QuickFight = record.QuickFight;
+        state.AdjustedThac0 = record.AdjustedThac0;
+        state.FrontArmorClass = record.FrontArmorClass;
+        state.RearArmorClass = record.RearArmorClass;
+        state.CurrentMovement = record.CurrentMovement;
+        for (var index = 0; index < 8; index++)
+        {
+            state.SetThiefSkill(
+                index,
+                record.ThiefSkills.Span[index]);
+        }
+    }
+
+    private static void WriteRuntimeState(
+        CharacterRecordDto record,
+        CharacterRuntimeState state)
+    {
+        record.WriteByte(218, unchecked((byte)state.LevelUndead));
+        record.WriteByte(206, state.AttackLevel);
+        record.WriteBytes(
+            219,
+            state.ThiefSkills.Select(value => value).ToArray());
+        record.WriteByte(232, state.Modified);
+        record.WriteByte(267, state.Attacks);
+        record.WriteByte(268, state.SecondaryAttacks);
+        for (var index = 0; index < 2; index++)
+        {
+            record.WriteByte(
+                269 + index,
+                state.UnarmedRolls[index]);
+            record.WriteByte(
+                271 + index,
+                state.UnarmedDice[index]);
+            record.WriteByte(
+                273 + index,
+                unchecked((byte)state.UnarmedModifiers[index]));
+            record.WriteByte(
+                399 + index,
+                state.CurrentAttacks[index]);
+            record.WriteByte(
+                401 + index,
+                state.CurrentRolls[index]);
+            record.WriteByte(
+                403 + index,
+                state.CurrentDice[index]);
+            record.WriteByte(
+                405 + index,
+                unchecked((byte)state.CurrentModifiers[index]));
+        }
+
+        record.WriteByte(282, state.ClassMask);
+        record.WriteByte(379, state.HandsEquipped);
+        record.WriteByte(380, unchecked((byte)state.SaveBonus));
+        record.WriteUInt16(381, state.Encumbrance);
+        record.WriteByte(391, state.MagicResistance);
+        record.WriteByte(320, state.TargetFlags);
+        record.WriteByte(322, state.ItemCount);
+        record.WriteByte(394, unchecked((byte)state.Hostile));
+        record.WriteByte(395, state.QuickFight);
+        record.WriteByte(396, state.AdjustedThac0);
+        record.WriteByte(397, state.FrontArmorClass);
+        record.WriteByte(398, state.RearArmorClass);
+        record.WriteByte(408, state.CurrentMovement);
+    }
+
+    private static void ReadSpellSlots(
+        CharacterRecordDto record,
+        SpellSlotState slots)
+    {
+        for (byte spellClass = 0; spellClass < 4; spellClass++)
+        {
+            for (byte spellLevel = 1; spellLevel <= 5; spellLevel++)
+            {
+                slots.Set(
+                    spellClass,
+                    spellLevel,
+                    record.ReadByte(
+                        284 + spellClass * 5 + spellLevel - 1));
+            }
+        }
+    }
+
+    private static void WriteSpellSlots(
+        CharacterRecordDto record,
+        SpellSlotState slots)
+    {
+        for (byte spellClass = 0; spellClass < 4; spellClass++)
+        {
+            for (byte spellLevel = 1; spellLevel <= 5; spellLevel++)
+            {
+                record.WriteByte(
+                    284 + spellClass * 5 + spellLevel - 1,
+                    slots.Get(spellClass, spellLevel));
+            }
+        }
     }
 
     private static CharacterAppearance ReadAppearance(CharacterRecordDto record)

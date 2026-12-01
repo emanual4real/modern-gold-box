@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -47,11 +48,64 @@ public sealed class PartyTests
         Assert.Single(party.Members);
     }
 
+    [Fact]
+    public void SelectsByLegacyIndexAndDestroysMatchingItems()
+    {
+        var first = CreateCharacter(1);
+        first.AddItem(new(
+            new(1),
+            "First item",
+            KnownItemTypes.Hoopak,
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+
+        Assert.True(party.TrySelectIndex(1));
+        Assert.Same(second, party.Current);
+        Assert.True(party.HasItem(KnownItemTypes.Hoopak));
+        Assert.Equal(1, party.DestroyItems(KnownItemTypes.Hoopak));
+        Assert.Empty(first.Inventory);
+    }
+
+    [Fact]
+    public void ComputesSourceBiasedStrengthAndRangerPresence()
+    {
+        var ranger = CreateCharacter(1, CharacterClass.ClericRanger);
+        ranger.CurrentHitPoints = 20;
+        ranger.Runtime.FrontArmorClass = 65;
+        ranger.Runtime.AdjustedThac0 = 44;
+        ranger.Progression.SetClassLevel(0, 3);
+        ranger.Progression.SetClassLevel(5, 2);
+        ranger.Progression.SetEarlierClassLevel(0, 1);
+        var party = new Party([ranger]);
+
+        Assert.True(party.HasRanger());
+        Assert.Equal(10, party.Strength());
+    }
+
+    [Fact]
+    public void AwardsExperienceDividedByClassCount()
+    {
+        var character = CreateCharacter(1);
+        character.Progression.SetClassLevel(0, 2);
+        character.Progression.SetClassLevel(5, 1);
+        var party = new Party([character]);
+
+        party.AwardExperience(100, partyWide: false);
+
+        Assert.Equal(50, character.Progression.Experience);
+    }
+
     private static Party CreateParty() => new([CreateCharacter(1), CreateCharacter(2), CreateCharacter(3)]);
 
-    private static Character CreateCharacter(int id) =>
+    private static Character CreateCharacter(
+        int id,
+        CharacterClass characterClass = CharacterClass.Fighter) =>
         new(
-            new CharacterIdentity(new(id), $"Character {id}", Race.Human, CharacterClass.Fighter, 0, 0),
+            new CharacterIdentity(new(id), $"Character {id}", Race.Human, characterClass, 0, 0),
             new(),
             new());
 }

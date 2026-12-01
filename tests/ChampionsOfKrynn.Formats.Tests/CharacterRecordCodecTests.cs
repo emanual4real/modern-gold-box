@@ -110,6 +110,67 @@ public sealed class CharacterRecordCodecTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new CharacterRecordMapper().ToRecord(character));
     }
 
+    [Fact]
+    public void MapperRoundTripsRuntimeCombatState()
+    {
+        var character = new Character(
+            new(
+                new(1),
+                "Runtime state",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new())
+        {
+            Progression = new()
+            {
+                BaseThac0 = 18,
+                MovementBase = 12,
+                BaseArmorClass = 50,
+                DualClassThreshold = 4,
+            },
+        };
+        character.Progression.SetClassLevel(0, 5);
+        character.Progression.SetEarlierClassLevel(1, 3);
+        character.Runtime.LevelUndead = 2;
+        character.Runtime.SetThiefSkill(3, 80);
+        character.Runtime.SetUnarmedProfile(0, 2, 8, -1);
+        character.Runtime.SetCurrentProfile(1, 3, 1, 10, 2);
+        character.Runtime.AdjustedThac0 = 17;
+        character.Runtime.FrontArmorClass = 45;
+        character.Runtime.RearArmorClass = 47;
+        character.Runtime.CurrentMovement = 9;
+        character.Runtime.Encumbrance = 300;
+        character.Runtime.AttackLevel = 4;
+        character.Progression.ExceptionalStrength = 75;
+        character.Progression.LevelBucket = 2;
+        character.SpellSlots.Set(1, 3, 2);
+        var mapper = new CharacterRecordMapper();
+
+        var loaded = mapper.ToDomain(
+            new CharacterRecordCodec().Read(
+                new CharacterRecordCodec().Write(
+                    mapper.ToRecord(character))),
+            new(2));
+
+        Assert.True(loaded.Progression.EarlierClassActive);
+        Assert.Equal(3, loaded.Progression.EarlierClassLevels[1]);
+        Assert.Equal(2, loaded.Runtime.LevelUndead);
+        Assert.Equal(80, loaded.Runtime.ThiefSkills[3]);
+        Assert.Equal(-1, loaded.Runtime.UnarmedModifiers[0]);
+        Assert.Equal(3, loaded.Runtime.CurrentAttacks[1]);
+        Assert.Equal(10, loaded.Runtime.CurrentDice[1]);
+        Assert.Equal(45, loaded.Runtime.FrontArmorClass);
+        Assert.Equal(47, loaded.Runtime.RearArmorClass);
+        Assert.Equal(300, loaded.Runtime.Encumbrance);
+        Assert.Equal(4, loaded.Runtime.AttackLevel);
+        Assert.Equal(75, loaded.Progression.ExceptionalStrength);
+        Assert.Equal(2, loaded.Progression.LevelBucket);
+        Assert.Equal(2, loaded.SpellSlots.Get(1, 3));
+    }
+
     private static byte[] CreateSample()
     {
         var data = new byte[CharacterRecordCodec.SerializedLength];

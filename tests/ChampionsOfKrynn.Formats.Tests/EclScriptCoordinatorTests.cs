@@ -172,6 +172,58 @@ public sealed class EclScriptCoordinatorTests
     }
 
     [Fact]
+    public void CoordinatorRequiresCombatOutcomeResponse()
+    {
+        var session = CreateSession([0x24]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            new ResponseHandler(new()));
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => coordinator.ExecuteNext(session));
+
+        Assert.Contains("combat outcome", error.Message);
+    }
+
+    [Fact]
+    public void CoordinatorReturnsAfterNewScriptEvent()
+    {
+        var session = CreateSession([0x20, 0, 12, 0x01, 2, 0x14, 0x80]);
+        var handler = new RecordingHandler();
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler);
+
+        var result = coordinator.Run(session);
+
+        Assert.True(result.Stopped);
+        Assert.Equal(1, result.InstructionsExecuted);
+        Assert.Equal([EclEventKind.NewScript], handler.Events);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void CoordinatorAppliesSearchResultToComparisonFlags(
+        bool found,
+        int expectedFlag)
+    {
+        var machine = new EclVirtualMachine(new FixedRandom());
+        var session = CreateSession([0x32, 0, 3]);
+        var coordinator = new EclScriptCoordinator(
+            machine,
+            new GameClock(),
+            new ResponseHandler(new(Found: found)));
+
+        coordinator.ExecuteNext(session);
+
+        Assert.True(machine.ComparisonFlags[expectedFlag]);
+        Assert.False(machine.ComparisonFlags[1 - expectedFlag]);
+    }
+
+    [Fact]
     public void EncounterHandlerCapsMonsterCountAndApproaches()
     {
         var encounter = new EclEncounterState();
@@ -231,6 +283,61 @@ public sealed class EclScriptCoordinatorTests
         Assert.Equal(9, encounter.RequestedDistance);
     }
 
+    [Fact]
+    public void ResourceHandlerLoadsMapAndPreservesSpecialPieceRules()
+    {
+        var resources = new EclResourceState();
+        var loader = new RecordingResourceLoader();
+        var handler = new EclResourceEventHandler(
+            resources,
+            loader,
+            view3d: true,
+            areaGraphics: true);
+        var session = CreateSession(
+        [
+            0x21, 0, 12, 0, 0, 0, 0,
+            0x37, 0, 7, 0, 9, 0, 127,
+        ]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler);
+
+        coordinator.ExecuteNext(session);
+        coordinator.ExecuteNext(session);
+
+        Assert.Equal((byte)12, resources.MapId);
+        Assert.NotNull(resources.Map);
+        Assert.False(resources.MovementLocked);
+        Assert.Equal([7, null, null], resources.WallSetIds);
+        Assert.Equal([((byte)12, -1)], loader.Maps);
+        Assert.Equal([((byte)7, 1)], loader.WallSets);
+    }
+
+    [Fact]
+    public void ResourceHandlerUsesWallSetZeroFor127FirstSlot()
+    {
+        var resources = new EclResourceState();
+        var loader = new RecordingResourceLoader();
+        var handler = new EclResourceEventHandler(
+            resources,
+            loader,
+            view3d: false);
+        var session = CreateSession(
+        [
+            0x37, 0, 127, 0, 9, 0, 10,
+        ]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler);
+
+        coordinator.ExecuteNext(session);
+
+        Assert.Equal(0, resources.WallSetIds[0]);
+        Assert.Equal([((byte)0, 1)], loader.WallSets);
+    }
+
     private static EclSession CreateSession(byte[] instructions)
     {
         const int headerLength = 20;
@@ -269,5 +376,24 @@ public sealed class EclScriptCoordinatorTests
             EclEvent eclEvent,
             EclSession session) =>
             response;
+    }
+
+    private sealed class RecordingResourceLoader : IEclResourceLoader
+    {
+        public List<(byte Id, int Unused)> Maps { get; } = [];
+        public List<(byte Id, int Slot)> WallSets { get; } = [];
+
+        public GeoMap LoadMap(byte id)
+        {
+            Maps.Add((id, -1));
+            return new(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]);
+        }
+
+        public void LoadWallSet(byte id, int slot) =>
+            WallSets.Add((id, slot));
     }
 }

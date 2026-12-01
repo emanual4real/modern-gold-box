@@ -1,5 +1,9 @@
+using ChampionsOfKrynn.Core.Combat;
+
 namespace ChampionsOfKrynn.Formats.Scripting;
 
 public sealed record EclEventResponse(
     ushort? Number = null,
-    string? Text = null);
+    string? Text = null,
+    CombatOutcome? CombatOutcome = null,
+    bool? Found = null);

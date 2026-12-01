@@ -1,0 +1,187 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+
+namespace ChampionsOfKrynn.Formats.Scripting;
+
+public sealed class EclPartyEventHandler : IEclEventHandler
+{
+    private readonly Party party;
+    private readonly IEclCreatureCatalog? catalog;
+    private readonly IEclEventHandler? next;
+
+    public EclPartyEventHandler(
+        Party party,
+        IEclCreatureCatalog? catalog = null,
+        IEclEventHandler? next = null)
+    {
+        this.party = party ?? throw new ArgumentNullException(nameof(party));
+        this.catalog = catalog;
+        this.next = next;
+    }
+
+    public EclEventResponse? Handle(
+        EclEvent eclEvent,
+        EclSession session)
+    {
+        ArgumentNullException.ThrowIfNull(eclEvent);
+        switch (eclEvent.Kind)
+        {
+            case EclEventKind.LoadCharacter:
+                var selection = RequireValues(eclEvent, 1)[0] & 0x7F;
+                party.TrySelectIndex(selection);
+                return null;
+            case EclEventKind.PartyStrength:
+                session.Memory.WriteWord(
+                    RequireAddress(eclEvent, 0),
+                    party.Strength());
+                return null;
+            case EclEventKind.CheckParty:
+                CheckParty(
+                    eclEvent,
+                    session);
+                return null;
+            case EclEventKind.PartySurprise:
+                var surprise = RequireValues(eclEvent, 2);
+                session.Memory.WriteWord(
+                    RequireWord(surprise[0], eclEvent.Kind),
+                    party.HasRanger() ? (ushort)1 : (ushort)0);
+                session.Memory.WriteWord(
+                    RequireWord(surprise[1], eclEvent.Kind),
+                    0);
+                return null;
+            case EclEventKind.FindItem:
+                return new(Found: party.HasItem(
+                    new(RequireByte(eclEvent, 0))));
+            case EclEventKind.FindSpecial:
+                return new(Found: party.Current is not null &&
+                    party.Current.HasEffect(
+                        new(RequireByte(eclEvent, 0))));
+            case EclEventKind.DestroyItems:
+                party.DestroyItems(new(RequireByte(eclEvent, 0)));
+                return null;
+            case EclEventKind.AwardExperience:
+                var experience = RequireValues(eclEvent, 2);
+                party.AwardExperience(
+                    RequireWord(
+                        experience[1],
+                        eclEvent.Kind),
+                    RequireByte(experience[0], eclEvent.Kind) != 0);
+                return null;
+            case EclEventKind.AddNpc:
+                var add = RequireValues(eclEvent, 2);
+                if (catalog is null)
+                {
+                    throw new InvalidOperationException(
+                        "ECL ADD NPC requires a creature catalog.");
+                }
+
+                if (party.Members.Count >= Party.MaximumMembers)
+                {
+                    return null;
+                }
+
+                var creatureId = RequireByte(
+                    add[0],
+                    eclEvent.Kind);
+                var character = catalog.Create(
+                    creatureId,
+                    party.Members.Count);
+                character.Identity.SetNpc(
+                    (byte)(RequireByte(add[1], eclEvent.Kind) / 2 | 0x80));
+                party.Add(character);
+                return null;
+            default:
+                return next?.Handle(eclEvent, session) ??
+                    throw new InvalidOperationException(
+                        $"No ECL event handler is configured for {eclEvent.Kind}.");
+        }
+    }
+
+    private static IReadOnlyList<ushort> RequireValues(
+        EclEvent eclEvent,
+        int count)
+    {
+        if (eclEvent.Values is not { Count: var actual } ||
+            actual != count)
+        {
+            throw new InvalidOperationException(
+                $"ECL event {eclEvent.Kind} requires {count} values.");
+        }
+
+        return eclEvent.Values;
+    }
+
+    private void CheckParty(
+        EclEvent eclEvent,
+        EclSession session)
+    {
+        var values = RequireValues(eclEvent, 6);
+        var attribute = values[0];
+        var addresses = values
+            .Skip(2)
+            .Select(value => RequireWord(value, eclEvent.Kind))
+            .ToArray();
+        PartyMetric? metric = null;
+        var found = false;
+        if (attribute == 0x8400)
+        {
+            found = party.HasEffect(
+                new(RequireByte(
+                    values[1],
+                    eclEvent.Kind)));
+        }
+        else
+        {
+            var offset = attribute - 0x7C00;
+            metric = offset switch
+            {
+                0x19 => party.Measure(member =>
+                    member.Abilities[Ability.Charisma].Current),
+                >= 0xA5 and <= 0xAC => party.Measure(member =>
+                    member.Runtime.GetThiefSkill(offset - 0xA5)),
+                0x9F => party.Measure(
+                    member => member.Runtime.CurrentMovement),
+                _ => null,
+            };
+        }
+
+        if (attribute == 0x8400 || metric is not null)
+        {
+            session.Memory.WriteWord(
+                addresses[0],
+                metric?.Minimum ?? 0);
+            session.Memory.WriteWord(
+                addresses[1],
+                metric?.Maximum ?? 0);
+            session.Memory.WriteWord(
+                addresses[2],
+                metric?.Average ?? 0);
+            session.Memory.WriteWord(
+                addresses[3],
+                found ? (ushort)1 : (ushort)0);
+        }
+    }
+
+    private static ushort RequireAddress(EclEvent eclEvent, int index) =>
+        RequireWord(
+            RequireValues(eclEvent, index + 1)[index],
+            eclEvent.Kind);
+
+    private static byte RequireByte(EclEvent eclEvent, int index) =>
+        RequireByte(
+            RequireValues(eclEvent, index + 1)[index],
+            eclEvent.Kind);
+
+    private static byte RequireByte(
+        ushort value,
+        EclEventKind kind) =>
+        value <= byte.MaxValue
+            ? (byte)value
+            : throw new InvalidOperationException(
+                $"ECL event {kind} value {value} is not a byte.");
+
+    private static ushort RequireWord(
+        ushort value,
+        EclEventKind kind) => value;
+}

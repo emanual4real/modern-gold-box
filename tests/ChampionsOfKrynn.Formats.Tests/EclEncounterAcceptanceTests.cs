@@ -14,14 +14,11 @@ public sealed class EclEncounterAcceptanceTests
     {
         var script = CreateScript(
         [
-            0x0B, 0, 7, 0, 2, 0, 3,
+            0x0B, 0, 7, 0, 1, 0, 3,
+            0x24,
             0x00,
         ]);
         var encounter = new EclEncounterState();
-        var coordinator = new EclScriptCoordinator(
-            new EclVirtualMachine(new FixedRandom()),
-            new GameClock(),
-            new EclEncounterEventHandler(encounter, view3d: false));
         var records = new CharacterSaveMapper().ToRecords(
             CreateMonster());
         var catalog = new DaxEclCreatureCatalog(
@@ -32,24 +29,37 @@ public sealed class EclEncounterAcceptanceTests
             ReadOnlyMemory<byte>.Empty,
             (_, index) => new(1_000 + index));
         var factory = new EclCombatEncounterFactory(catalog);
+        var combatHandler = new AcceptanceCombatHandler(
+            encounter,
+            factory);
+        var coordinator = new EclScriptCoordinator(
+            new EclVirtualMachine(new FixedRandom()),
+            new GameClock(),
+            new EclEncounterEventHandler(
+                encounter,
+                view3d: false,
+                next: combatHandler));
 
         var scriptResult = coordinator.Run(script);
-        var combatants = factory.CreateCombatants(
-            encounter,
-            [CreatePlayer()],
-            index => new(10 + index, 10));
-        var combat = new CombatSession(combatants, new FixedRandom());
 
         Assert.True(scriptResult.Stopped);
-        Assert.Equal(2, scriptResult.InstructionsExecuted);
-        Assert.Equal(3, combat.Combatants.Count);
+        Assert.Equal(3, scriptResult.InstructionsExecuted);
+        Assert.Equal(2, combatHandler.CombatantCount);
         Assert.All(
-            combat.Combatants.Where(combatant => !combatant.IsPartyMember),
+            combatHandler.Enemies,
             combatant =>
             {
                 Assert.Equal(7, combatant.Character.Identity.CreatureId);
-                Assert.Equal(25, combatant.Character.CurrentHitPoints);
+                Assert.Equal(2, combatant.Character.MaximumHitPoints);
             });
+        Assert.Equal(
+            CombatOutcome.PlayerVictory,
+            combatHandler.Outcome);
+        Assert.Empty(encounter.Monsters);
+        Assert.Equal(0, encounter.CreatureCount);
+        Assert.Contains(
+            combatHandler.Actions,
+            action => action.Attack is not null);
     }
 
     private static EclSession CreateScript(byte[] instructions)
@@ -79,8 +89,8 @@ public sealed class EclEncounterAcceptanceTests
             new(),
             new())
         {
-            CurrentHitPoints = 25,
-            MaximumHitPoints = 30,
+            CurrentHitPoints = 2,
+            MaximumHitPoints = 2,
             Progression = new()
             {
                 BaseThac0 = 15,
@@ -137,9 +147,66 @@ public sealed class EclEncounterAcceptanceTests
         return data;
     }
 
-    private sealed class FixedRandom : IRandom
+    private sealed class FixedRandom(int value = 1) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
-            minimumInclusive;
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class FlatArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+        public int GetBlockingLevel(CombatPosition position) => 0;
+        public int GetClearance(CombatPosition position) => 1;
+    }
+
+    private sealed class AcceptanceCombatHandler(
+        EclEncounterState encounter,
+        EclCombatEncounterFactory factory) : IEclEventHandler
+    {
+        public int CombatantCount { get; private set; }
+        public CombatOutcome? Outcome { get; private set; }
+        public IReadOnlyList<CombatEncounterAction> Actions { get; private set; } =
+            [];
+        public IReadOnlyList<CombatantState> Enemies { get; private set; } =
+            [];
+
+        public EclEventResponse? Handle(
+            EclEvent eclEvent,
+            EclSession session)
+        {
+            if (eclEvent.Kind != EclEventKind.Combat)
+            {
+                throw new InvalidOperationException(
+                    $"Unexpected ECL event {eclEvent.Kind}.");
+            }
+
+            var combatants = factory.CreateCombatants(
+                encounter,
+                [CreatePlayer()],
+                index => new(3 + index, 1));
+            foreach (var combatant in combatants)
+            {
+                combatant.SetPrimaryWeapon(new(2, 1, 4));
+            }
+
+            combatants[0].InitiativeModifier = 5;
+            var combat = new CombatSession(
+                combatants,
+                new FixedRandom(),
+                roundLimit: 3,
+                arenaMap: new FlatArena());
+            Enemies = combatants
+                .Where(combatant => !combatant.IsPartyMember)
+                .ToArray();
+            CombatantCount = combatants.Count;
+            var result = new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(20))).Run(
+                    combat,
+                    new(MaximumRounds: 3));
+            Outcome = result.Outcome.Outcome;
+            Actions = result.Actions;
+            return new(CombatOutcome: Outcome);
+        }
     }
 }

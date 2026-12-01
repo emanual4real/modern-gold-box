@@ -1,0 +1,145 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Scripting;
+
+namespace ChampionsOfKrynn.Formats.Tests;
+
+public sealed class EclPartyEventHandlerTests
+{
+    [Fact]
+    public void HandlesSelectionItemAndEffectQueries()
+    {
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        first.AddItem(new(
+            new(1),
+            "Hoopak",
+            KnownItemTypes.Hoopak,
+            new StandardItemData(0, new(0), 0)));
+        second.AddEffect(new(new(3), 0, 0, 0));
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [1]),
+            session);
+        var item = handler.Handle(
+            new(
+                EclEventKind.FindItem,
+                Values: [KnownItemTypes.Hoopak.Value]),
+            session);
+        party.TrySelectIndex(1);
+        var effect = handler.Handle(
+            new(
+                EclEventKind.FindSpecial,
+                Values: [3]),
+            session);
+
+        Assert.Same(second, party.Current);
+        Assert.True(item?.Found);
+        Assert.True(effect?.Found);
+    }
+
+    [Fact]
+    public void WritesStrengthAndRangerSurpriseToGbvm()
+    {
+        var ranger = CreateCharacter(
+            1,
+            CharacterClass.ClericRanger);
+        ranger.CurrentHitPoints = 20;
+        ranger.Runtime.FrontArmorClass = 65;
+        ranger.Runtime.AdjustedThac0 = 44;
+        ranger.Progression.SetClassLevel(0, 3);
+        ranger.Progression.SetClassLevel(5, 2);
+        var handler = new EclPartyEventHandler(new([ranger]));
+        var session = CreateSession();
+
+        handler.Handle(
+            new(EclEventKind.PartyStrength, Values: [0x4B00]),
+            session);
+        handler.Handle(
+            new(
+                EclEventKind.PartySurprise,
+                Values: [0x4B01, 0x4B02]),
+            session);
+
+        Assert.Equal(9, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(1, session.Memory.ReadWord(0x4B01));
+        Assert.Equal(0, session.Memory.ReadWord(0x4B02));
+    }
+
+    [Fact]
+    public void DestroysItemsAndAwardsClassDividedExperience()
+    {
+        var character = CreateCharacter(1);
+        character.Progression.SetClassLevel(0, 2);
+        character.Progression.SetClassLevel(5, 1);
+        character.AddItem(new(
+            new(1),
+            "Hoopak",
+            KnownItemTypes.Hoopak,
+            new StandardItemData(0, new(0), 0)));
+        var party = new Party([character]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+
+        handler.Handle(
+            new(
+                EclEventKind.DestroyItems,
+                Values: [KnownItemTypes.Hoopak.Value]),
+            session);
+        handler.Handle(
+            new(
+                EclEventKind.AwardExperience,
+                Values: [0, 100]),
+            session);
+
+        Assert.Empty(character.Inventory);
+        Assert.Equal(50, character.Progression.Experience);
+    }
+
+    [Fact]
+    public void CheckPartyWritesMinimumMaximumAverageAndFound()
+    {
+        var first = CreateCharacter(1);
+        first.Runtime.CurrentMovement = 6;
+        var second = CreateCharacter(2);
+        second.Runtime.CurrentMovement = 12;
+        var handler = new EclPartyEventHandler(
+            new([first, second]));
+        var session = CreateSession();
+
+        handler.Handle(
+            new(
+                EclEventKind.CheckParty,
+                Values: [0x7C9F, 0, 0x4B00, 0x4B01, 0x4B02, 0x4B03]),
+            session);
+
+        Assert.Equal(6, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(12, session.Memory.ReadWord(0x4B01));
+        Assert.Equal(9, session.Memory.ReadWord(0x4B02));
+        Assert.Equal(0, session.Memory.ReadWord(0x4B03));
+    }
+
+    private static EclSession CreateSession() =>
+        new(new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+            new byte[20],
+            0));
+
+    private static Character CreateCharacter(
+        int id,
+        CharacterClass characterClass = CharacterClass.Fighter) =>
+        new(
+            new CharacterIdentity(
+                new(id),
+                $"Member {id}",
+                Race.Human,
+                characterClass,
+                0,
+                0),
+            new(),
+            new());
+}

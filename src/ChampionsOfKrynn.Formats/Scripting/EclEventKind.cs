@@ -3,6 +3,7 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 public enum EclEventKind
 {
     Approach,
+    LoadCharacter,
     LoadMonster,
     SetupMonster,
     Picture,
@@ -12,7 +13,16 @@ public enum EclEventKind
     VerticalMenu,
     HorizontalMenu,
     SelectCharacter,
+    AddNpc,
     ClearMonsters,
+    Combat,
+    PartyStrength,
+    CheckParty,
+    PartySurprise,
+    Surprise,
+    Damage,
+    FindItem,
+    NewScript,
     SpriteOff,
     PrintReturn,
     Delay,
@@ -25,4 +35,7 @@ public enum EclEventKind
     RefreshWall,
     AdvancePictureFrame,
     SoundEffect,
+    FindSpecial,
+    DestroyItems,
+    AwardExperience,
 }

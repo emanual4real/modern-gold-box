@@ -34,6 +34,7 @@ public sealed class Character
     public CharacterAppearance Appearance { get; set; } = new();
     public SpellSlotState SpellSlots { get; set; } = new();
     public SavingThrowState SavingThrows { get; } = new();
+    public CharacterRuntimeState Runtime { get; } = new();
     public CreatureStatus Status { get; set; }
     public bool InPlay { get; set; } = true;
     public byte CurrentHitPoints { get; set; }

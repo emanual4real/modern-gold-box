@@ -1,7 +1,12 @@
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+
 namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class Party
 {
+    public const int MaximumMembers = 8;
+
     private readonly List<Character> members = [];
 
     public Party(IEnumerable<Character>? members = null)
@@ -22,6 +27,12 @@ public sealed class Party
     public void Add(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
+        if (members.Count >= MaximumMembers)
+        {
+            throw new InvalidOperationException(
+                $"The party cannot contain more than {MaximumMembers} members.");
+        }
+
         if (members.Any(member => member.Identity.Id == character.Identity.Id))
         {
             throw new InvalidOperationException($"Character {character.Identity.Id.Value} is already in the party.");
@@ -35,6 +46,34 @@ public sealed class Party
     {
         Current = members.SingleOrDefault(member => member.Identity.Id == id)
             ?? throw new InvalidOperationException($"Character {id.Value} is not in the party.");
+    }
+
+    public bool TrySelectIndex(int index)
+    {
+        if ((uint)index >= (uint)members.Count)
+        {
+            return false;
+        }
+
+        Current = members[index];
+        return true;
+    }
+
+    public bool RemoveAt(int index)
+    {
+        if ((uint)index >= (uint)members.Count)
+        {
+            return false;
+        }
+
+        if (members.Count == 1)
+        {
+            return false;
+        }
+
+        members.RemoveAt(index);
+        Current ??= members[Math.Min(index, members.Count - 1)];
+        return true;
     }
 
     public bool MoveCurrentUp()
@@ -62,6 +101,103 @@ public sealed class Party
         members.RemoveAt(index);
         Current = members[Math.Min(index, members.Count - 1)];
         return true;
+    }
+
+    public bool HasItem(ItemTypeId type) =>
+        members.Any(member =>
+            member.Inventory.Any(item => item.Type == type));
+
+    public bool HasEffect(EffectId effect) =>
+        members.Any(member => member.HasEffect(effect));
+
+    public PartyMetric Measure(Func<Character, byte> selector)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        if (members.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "Cannot measure an empty party.");
+        }
+
+        var values = members.Select(selector).ToArray();
+        return new(
+            values.Min(),
+            values.Max(),
+            checked((byte)(values.Sum(value => (int)value) / values.Length)));
+    }
+
+    public int DestroyItems(ItemTypeId type)
+    {
+        var removed = 0;
+        foreach (var member in members)
+        {
+            foreach (var item in member.Inventory
+                .Where(item => item.Type == type)
+                .ToArray())
+            {
+                item.Equipped = false;
+                if (member.RemoveItem(item.Id))
+                {
+                    removed++;
+                }
+            }
+        }
+
+        return removed;
+    }
+
+    public byte Strength()
+    {
+        var strength = 0;
+        foreach (var member in members)
+        {
+            var ac = member.Runtime.FrontArmorClass > 60
+                ? member.Runtime.FrontArmorClass - 60
+                : 0;
+            var thac0 = member.Runtime.AdjustedThac0 > 39
+                ? member.Runtime.AdjustedThac0 - 39
+                : 0;
+            var cleric = member.Progression.EffectiveLevel(0);
+            var mage = member.Progression.EffectiveLevel(5);
+            strength += checked(
+                (cleric * 4 +
+                 member.CurrentHitPoints +
+                 ac * 5 +
+                 thac0 * 5 +
+                 mage * 8) / 10);
+        }
+
+        return checked((byte)strength);
+    }
+
+    public bool HasRanger() =>
+        members.Any(member =>
+            member.Identity.CharacterClass is
+                CharacterClass.Ranger or
+                CharacterClass.ClericRanger);
+
+    public void AwardExperience(
+        int total,
+        bool partyWide)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(total);
+        var recipients = partyWide
+            ? members.Where(member => member.InPlay)
+            : Current is { InPlay: true }
+                ? [Current]
+                : [];
+        foreach (var member in recipients)
+        {
+            if (member.Progression.ClassCount <= 0)
+            {
+                throw new InvalidOperationException(
+                    $"Character {member.Identity.Id.Value} has no class levels.");
+            }
+
+            member.Progression.Experience = checked(
+                member.Progression.Experience +
+                total / member.Progression.ClassCount);
+        }
     }
 
     public void Move(int sourceIndex, int destinationIndex)

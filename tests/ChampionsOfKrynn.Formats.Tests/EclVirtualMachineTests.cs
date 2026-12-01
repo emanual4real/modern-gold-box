@@ -358,6 +358,74 @@ public sealed class EclVirtualMachineTests
         Assert.Equal(new ushort[] { 1, 2, 3 }, result.Event?.Values);
     }
 
+    [Fact]
+    public void CombatEmitsBlockingEvent()
+    {
+        var session = CreateSession([0x24]);
+
+        var result = new EclVirtualMachine(
+            new FixedRandom(1)).Execute(session);
+
+        Assert.Equal(EclEventKind.Combat, result.Event?.Kind);
+    }
+
+    [Fact]
+    public void NewScriptStopsCurrentSessionAndEmitsId()
+    {
+        var session = CreateSession([0x20, 0, 12]);
+
+        var result = new EclVirtualMachine(
+            new FixedRandom(1)).Execute(session);
+
+        Assert.True(result.Stopped);
+        Assert.True(session.State.Stopped);
+        Assert.Equal(EclEventKind.NewScript, result.Event?.Kind);
+        Assert.Equal((ushort)12, result.Event?.Value);
+    }
+
+    [Theory]
+    [InlineData(0x0A, EclEventKind.LoadCharacter, 1)]
+    [InlineData(0x2E, EclEventKind.Damage, 5)]
+    [InlineData(0x32, EclEventKind.FindItem, 1)]
+    [InlineData(0x36, EclEventKind.AddNpc, 2)]
+    [InlineData(0x3F, EclEventKind.FindSpecial, 1)]
+    [InlineData(0x40, EclEventKind.DestroyItems, 1)]
+    [InlineData(0x41, EclEventKind.AwardExperience, 2)]
+    public void EmitsCharacterAndItemOwnedEvents(
+        byte opcode,
+        EclEventKind kind,
+        int count)
+    {
+        var code = new List<byte> { opcode };
+        for (byte index = 1; index <= count; index++)
+        {
+            code.AddRange([0, index]);
+        }
+
+        var result = new EclVirtualMachine(new FixedRandom(1))
+            .Execute(CreateSession(code.ToArray()));
+
+        Assert.Equal(kind, result.Event?.Kind);
+        Assert.Equal(
+            Enumerable.Range(1, count).Select(value => (ushort)value),
+            result.Event?.Values);
+    }
+
+    [Fact]
+    public void SurprisePreservesOriginalBothSidesOverride()
+    {
+        var session = CreateSession(
+        [
+            0x23, 0, 1, 0, 3, 0, 1, 0, 3,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal(EclEventKind.Surprise, result.Event?.Kind);
+        Assert.Equal((ushort)2, result.Event?.Value);
+    }
+
     [Theory]
     [InlineData(0x10, 0x2E, EclEventKind.RefreshMap)]
     [InlineData(0x03, 0xB2, EclEventKind.SoundEffect)]

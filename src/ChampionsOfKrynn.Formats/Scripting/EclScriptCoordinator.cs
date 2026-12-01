@@ -120,7 +120,7 @@ public sealed class EclScriptCoordinator
         return true;
     }
 
-    private static void ApplyResponse(
+    private void ApplyResponse(
         EclEvent eclEvent,
         EclEventResponse? response,
         EclSession session)
@@ -129,7 +129,10 @@ public sealed class EclScriptCoordinator
             (EclEventKind.InputNumber or
              EclEventKind.InputString or
              EclEventKind.VerticalMenu or
-             EclEventKind.HorizontalMenu))
+             EclEventKind.HorizontalMenu or
+             EclEventKind.Combat or
+             EclEventKind.FindItem or
+             EclEventKind.FindSpecial))
         {
             if (response is not null)
             {
@@ -137,6 +140,32 @@ public sealed class EclScriptCoordinator
                     $"ECL event {eclEvent.Kind} does not accept a response.");
             }
 
+            return;
+        }
+
+        if (eclEvent.Kind == EclEventKind.Combat)
+        {
+            if (response is null ||
+                response.CombatOutcome is null)
+            {
+                throw new InvalidOperationException(
+                    "ECL combat requires a combat outcome response.");
+            }
+
+            return;
+        }
+
+        if (eclEvent.Kind is
+            EclEventKind.FindItem or
+            EclEventKind.FindSpecial)
+        {
+            if (response?.Found is not { } found)
+            {
+                throw new InvalidOperationException(
+                    $"ECL event {eclEvent.Kind} requires a found response.");
+            }
+
+            virtualMachine.SetComparisonResult(found);
             return;
         }
 
