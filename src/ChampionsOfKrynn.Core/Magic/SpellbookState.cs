@@ -34,4 +34,19 @@ public sealed class SpellbookState
 
         known[spell.Value - 1] = value;
     }
+
+    public void SortMemorized()
+    {
+        for (var left = 0; left < memorized.Length - 1; left++)
+        {
+            for (var right = left; right < memorized.Length; right++)
+            {
+                if ((memorized[left]?.Spell.Value ?? 0) >
+                    (memorized[right]?.Spell.Value ?? 0))
+                {
+                    (memorized[left], memorized[right]) = (memorized[right], memorized[left]);
+                }
+            }
+        }
+    }
 }

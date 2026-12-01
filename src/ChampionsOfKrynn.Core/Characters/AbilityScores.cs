@@ -2,7 +2,15 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class AbilityScores
 {
-    private readonly AbilityScore[] scores = new AbilityScore[6];
+    private readonly AbilityScore[] scores =
+    [
+        new(0, 0),
+        new(0, 0),
+        new(0, 0),
+        new(0, 0),
+        new(0, 0),
+        new(0, 0),
+    ];
 
     public AbilityScore this[Ability ability]
     {

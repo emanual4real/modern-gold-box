@@ -19,7 +19,11 @@ public sealed class Character
     public AbilityScores Abilities { get; }
     public SpellbookState Spells { get; }
     public Money Money { get; set; } = Money.Empty;
+    public CharacterProgression Progression { get; set; } = new();
+    public CharacterAppearance Appearance { get; set; } = new();
+    public SpellSlotState SpellSlots { get; set; } = new();
     public CreatureStatus Status { get; set; }
+    public bool InPlay { get; set; } = true;
     public byte CurrentHitPoints { get; set; }
     public byte MaximumHitPoints { get; set; }
     public IReadOnlyList<Item> Inventory => inventory;

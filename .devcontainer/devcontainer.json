@@ -19,8 +19,7 @@
 				"ms-dotnettools.csharp",
 				"ms-dotnettools.csdevkit",
 				"alefragnani.pascal",
-				"ms-vscode.hexeditor",
-				"Ollama.ollama"
+				"ms-vscode.hexeditor"
 			],
 			"settings": {
 				"files.exclude": {

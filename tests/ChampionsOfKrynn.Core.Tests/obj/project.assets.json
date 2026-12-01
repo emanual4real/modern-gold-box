@@ -387,6 +387,35 @@
           "bin/placeholder/ChampionsOfKrynn.Core.dll": {}
         }
       },
+      "ChampionsOfKrynn.Formats/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "ChampionsOfKrynn.Core": "1.0.0",
+          "ModernGoldBox.Formats": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/ChampionsOfKrynn.Formats.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/ChampionsOfKrynn.Formats.dll": {}
+        }
+      },
+      "ChampionsOfKrynn.Presentation/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "ChampionsOfKrynn.Core": "1.0.0",
+          "ChampionsOfKrynn.Formats": "1.0.0",
+          "ModernGoldBox.Presentation": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/ChampionsOfKrynn.Presentation.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/ChampionsOfKrynn.Presentation.dll": {}
+        }
+      },
       "ModernGoldBox.Engine/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
@@ -395,6 +424,32 @@
         },
         "runtime": {
           "bin/placeholder/ModernGoldBox.Engine.dll": {}
+        }
+      },
+      "ModernGoldBox.Formats/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "ModernGoldBox.Engine": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/ModernGoldBox.Formats.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/ModernGoldBox.Formats.dll": {}
+        }
+      },
+      "ModernGoldBox.Presentation/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "ModernGoldBox.Engine": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/ModernGoldBox.Presentation.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/ModernGoldBox.Presentation.dll": {}
         }
       }
     }
@@ -895,15 +950,36 @@
       "path": "../../src/ChampionsOfKrynn.Core/ChampionsOfKrynn.Core.csproj",
       "msbuildProject": "../../src/ChampionsOfKrynn.Core/ChampionsOfKrynn.Core.csproj"
     },
+    "ChampionsOfKrynn.Formats/1.0.0": {
+      "type": "project",
+      "path": "../../src/ChampionsOfKrynn.Formats/ChampionsOfKrynn.Formats.csproj",
+      "msbuildProject": "../../src/ChampionsOfKrynn.Formats/ChampionsOfKrynn.Formats.csproj"
+    },
+    "ChampionsOfKrynn.Presentation/1.0.0": {
+      "type": "project",
+      "path": "../../src/ChampionsOfKrynn.Presentation/ChampionsOfKrynn.Presentation.csproj",
+      "msbuildProject": "../../src/ChampionsOfKrynn.Presentation/ChampionsOfKrynn.Presentation.csproj"
+    },
     "ModernGoldBox.Engine/1.0.0": {
       "type": "project",
       "path": "../../src/ModernGoldBox.Engine/ModernGoldBox.Engine.csproj",
       "msbuildProject": "../../src/ModernGoldBox.Engine/ModernGoldBox.Engine.csproj"
+    },
+    "ModernGoldBox.Formats/1.0.0": {
+      "type": "project",
+      "path": "../../src/ModernGoldBox.Formats/ModernGoldBox.Formats.csproj",
+      "msbuildProject": "../../src/ModernGoldBox.Formats/ModernGoldBox.Formats.csproj"
+    },
+    "ModernGoldBox.Presentation/1.0.0": {
+      "type": "project",
+      "path": "../../src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj",
+      "msbuildProject": "../../src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
       "ChampionsOfKrynn.Core >= 1.0.0",
+      "ChampionsOfKrynn.Presentation >= 1.0.0",
       "Microsoft.NET.Test.Sdk >= 17.14.1",
       "coverlet.collector >= 6.0.4",
       "xunit >= 2.9.3",
@@ -937,6 +1013,9 @@
           "projectReferences": {
             "/workspaces/modern-gold-box/src/ChampionsOfKrynn.Core/ChampionsOfKrynn.Core.csproj": {
               "projectPath": "/workspaces/modern-gold-box/src/ChampionsOfKrynn.Core/ChampionsOfKrynn.Core.csproj"
+            },
+            "/workspaces/modern-gold-box/src/ChampionsOfKrynn.Presentation/ChampionsOfKrynn.Presentation.csproj": {
+              "projectPath": "/workspaces/modern-gold-box/src/ChampionsOfKrynn.Presentation/ChampionsOfKrynn.Presentation.csproj"
             }
           }
         }

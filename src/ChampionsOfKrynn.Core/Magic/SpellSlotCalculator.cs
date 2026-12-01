@@ -1,0 +1,85 @@
+using ChampionsOfKrynn.Core.Characters;
+
+namespace ChampionsOfKrynn.Core.Magic;
+
+public sealed class SpellSlotCalculator
+{
+    private readonly IReadOnlyDictionary<SpellId, SpellDefinition> spells;
+
+    public SpellSlotCalculator(IEnumerable<SpellDefinition> spells)
+    {
+        ArgumentNullException.ThrowIfNull(spells);
+        this.spells = spells.ToDictionary(spell => spell.Id);
+    }
+
+    public SpellSlotAvailability Calculate(
+        Character character,
+        byte spellLevel,
+        byte spellClass,
+        byte priorSpecialUsedSlots = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (spellClass == 2)
+        {
+            return CalculateSpecial(character, priorSpecialUsedSlots);
+        }
+
+        if (spellLevel is < 1 or > 5 || spellClass >= 4)
+        {
+            throw new ArgumentOutOfRangeException(nameof(spellLevel));
+        }
+
+        byte used = 0;
+        foreach (var slot in character.Spells.Memorized)
+        {
+            if (slot is null)
+            {
+                continue;
+            }
+
+            var definition = GetSpell(slot.Spell);
+            if (definition.Level == spellLevel && definition.CastClass == spellClass)
+            {
+                used = checked((byte)(used + 1));
+            }
+        }
+
+        var allowance = character.SpellSlots.Get(spellClass, spellLevel);
+        var remaining = used > allowance ? (byte)0 : (byte)(allowance - used);
+        return new(remaining, used);
+    }
+
+    private SpellSlotAvailability CalculateSpecial(Character character, byte priorUsedSlots)
+    {
+        if (character.Progression.ClassLevels[(int)CharacterClass.Cleric] <= 0)
+        {
+            throw new InvalidOperationException("The special list requires positive cleric levels.");
+        }
+
+        var allowance = character.Identity.Deity switch
+        {
+            4 => 3,
+            6 => 0,
+            _ => 1,
+        };
+        foreach (var slot in character.Spells.Memorized)
+        {
+            if (slot?.Spell.Value is >= 101 and <= 107)
+            {
+                allowance = Math.Max(0, allowance - 1);
+            }
+        }
+
+        return new(checked((byte)allowance), priorUsedSlots);
+    }
+
+    private SpellDefinition GetSpell(SpellId id)
+    {
+        if (!spells.TryGetValue(id, out var spell))
+        {
+            throw new InvalidOperationException($"No spell definition exists for spell ID {id.Value}.");
+        }
+
+        return spell;
+    }
+}

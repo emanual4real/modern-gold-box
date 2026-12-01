@@ -24,6 +24,13 @@ public sealed class CharacterIdentity
     public CharacterClass CharacterClass { get; }
     public sbyte Gender { get; }
     public sbyte Alignment { get; }
+    public byte KnightOrder { get; init; }
+    public sbyte Deity { get; set; }
+    public byte RobeOrder { get; init; }
+    public ushort Age { get; init; }
+    public byte Npc { get; init; }
+    public byte CreatureId { get; init; }
+    public byte CharacterType { get; init; }
 
     public void Rename(string name) => Name = ValidateName(name);
 

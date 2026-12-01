@@ -1,0 +1,90 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+
+namespace ChampionsOfKrynn.Core.Magic;
+
+public sealed class CampScribeCommand
+{
+    private readonly IReadOnlyDictionary<SpellId, SpellDefinition> definitions;
+
+    public CampScribeCommand(IEnumerable<SpellDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(definitions);
+        this.definitions = definitions.ToDictionary(definition => definition.Id);
+    }
+
+    public CampScribeResult Execute(Character character, SpellId spellId)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (!definitions.TryGetValue(spellId, out var definition))
+        {
+            return CampScribeResult.Failure($"Unknown spell ID {spellId.Value}.");
+        }
+
+        if (spellId.Value > 0 && character.Spells.Known[spellId.Value - 1])
+        {
+            return CampScribeResult.Failure("You already know that spell.");
+        }
+
+        foreach (var item in character.Inventory)
+        {
+            if (item.Variant is not ScrollData scroll)
+            {
+                continue;
+            }
+
+            if (HasPending(scroll, spellId))
+            {
+                return CampScribeResult.Failure("You are already scribing that spell.");
+            }
+        }
+
+        if (definition.Level is < 1 or > 5 ||
+            definition.CastClass >= 4 ||
+            character.SpellSlots.Get(definition.CastClass, definition.Level) == 0)
+        {
+            return CampScribeResult.Failure("You can not scribe that spell.");
+        }
+
+        foreach (var item in character.Inventory)
+        {
+            if (item.Variant is ScrollData scroll &&
+                TryMarkPending(scroll, spellId, out var updated))
+            {
+                item.ReplaceVariant(updated);
+                return CampScribeResult.Success();
+            }
+        }
+
+        return CampScribeResult.Failure("The selected scroll spell was not found.");
+    }
+
+    private static bool HasPending(ScrollData scroll, SpellId spellId) =>
+        scroll.First.Pending && scroll.First.Spell == spellId ||
+        scroll.Second.Pending && scroll.Second.Spell == spellId ||
+        scroll.Third.Pending && scroll.Third.Spell == spellId;
+
+    private static bool TryMarkPending(ScrollData scroll, SpellId spellId, out ScrollData updated)
+    {
+        if (!scroll.First.Pending && scroll.First.Spell == spellId)
+        {
+            updated = scroll with { First = scroll.First with { Pending = true } };
+            return true;
+        }
+
+        if (!scroll.Second.Pending && scroll.Second.Spell == spellId)
+        {
+            updated = scroll with { Second = scroll.Second with { Pending = true } };
+            return true;
+        }
+
+        if (!scroll.Third.Pending && scroll.Third.Spell == spellId)
+        {
+            updated = scroll with { Third = scroll.Third with { Pending = true } };
+            return true;
+        }
+
+        updated = scroll;
+        return false;
+    }
+}

@@ -19,7 +19,7 @@ public sealed class Item
     public ItemId Id { get; }
     public string Name { get; }
     public ItemTypeId Type { get; }
-    public ItemVariant Variant { get; }
+    public ItemVariant Variant { get; private set; }
     public sbyte Plus { get; init; }
     public sbyte SaveBonus { get; init; }
     public bool Equipped { get; set; }
@@ -28,4 +28,9 @@ public sealed class Item
     public ushort Weight { get; init; }
     public byte Quantity { get; init; }
     public ushort Value { get; init; }
+
+    public void ReplaceVariant(ItemVariant variant)
+    {
+        Variant = variant ?? throw new ArgumentNullException(nameof(variant));
+    }
 }

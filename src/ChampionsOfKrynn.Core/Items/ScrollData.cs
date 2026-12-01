@@ -1,5 +1,3 @@
-using ChampionsOfKrynn.Core.Magic;
-
 namespace ChampionsOfKrynn.Core.Items;
 
-public sealed record ScrollData(SpellId First, SpellId Second, SpellId Third) : ItemVariant;
+public sealed record ScrollData(ScrollSpell First, ScrollSpell Second, ScrollSpell Third) : ItemVariant;

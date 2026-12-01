@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChampionsOfKrynn.Core\ChampionsOfKrynn.Core.csproj" />
+    <ProjectReference Include="..\..\src\ChampionsOfKrynn.Presentation\ChampionsOfKrynn.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

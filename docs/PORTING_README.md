@@ -343,6 +343,9 @@ A slice is closed only when:
 - [ ] **M1: Types and formats** — character/item records and bounded parsers
       round-trip synthetic fixtures.
 - [ ] **M2: Camp** — complete camp behavior runs headlessly and deterministically.
+      Headless character/item/save and core camp transitions are implemented;
+      Cast/effect aging/save/UI compatibility remain. See
+      `camp-port-status.md`.
 - [ ] **M3: Exploration** — one map and supported ECL scenario run end to end.
 - [ ] **M4: Combat** — one reproducible encounter resolves from setup through
       post-combat.
