@@ -99,6 +99,22 @@ public sealed class PartyTests
         Assert.Equal(50, character.Progression.Experience);
     }
 
+    [Fact]
+    public void HasClassCountsActiveFormerClassOnly()
+    {
+        var character = CreateCharacter(1);
+        character.Progression.SetEarlierClassLevel(
+            (int)CharacterClass.Thief,
+            3);
+        character.Progression.SetClassLevel(2, 5);
+        character.Progression.DualClassThreshold = 4;
+        var party = new Party([character]);
+
+        Assert.True(party.HasClass((int)CharacterClass.Thief));
+        character.Progression.SetClassLevel(2, 4);
+        Assert.False(party.HasClass((int)CharacterClass.Thief));
+    }
+
     private static Party CreateParty() => new([CreateCharacter(1), CreateCharacter(2), CreateCharacter(3)]);
 
     private static Character CreateCharacter(

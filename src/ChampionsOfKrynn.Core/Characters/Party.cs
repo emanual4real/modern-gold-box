@@ -198,6 +198,19 @@ public sealed class Party
                 CharacterClass.Ranger or
                 CharacterClass.ClericRanger);
 
+    public bool HasClass(int classIndex)
+    {
+        if (classIndex is < 0 or > 7)
+        {
+            throw new ArgumentOutOfRangeException(nameof(classIndex));
+        }
+
+        return members.Any(member =>
+            member.Progression.ClassLevels[classIndex] > 0 ||
+            member.Progression.EarlierClassLevels[classIndex] > 0 &&
+                member.Progression.EarlierClassActive);
+    }
+
     public void AwardExperience(
         int total,
         bool partyWide)

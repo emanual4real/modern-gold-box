@@ -68,4 +68,20 @@ public sealed class ExplorationDoorCommandService
             result.Caster?.Value,
             []);
     }
+
+    public ExplorationMovementDecision DecideMovement(
+        Party party,
+        byte movementLock,
+        bool bashAllowed,
+        bool pickAllowed,
+        bool knockAllowed)
+    {
+        return ExplorationMovementPolicy.Decide(
+            party,
+            movementLock,
+            map.GetBarrierType(),
+            bashAllowed,
+            pickAllowed,
+            knockAllowed);
+    }
 }

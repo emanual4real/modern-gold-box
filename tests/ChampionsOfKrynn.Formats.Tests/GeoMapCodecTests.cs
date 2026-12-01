@@ -237,6 +237,43 @@ public sealed class GeoMapCodecTests
         Assert.Equal(1, clock[GameClockUnit.TenMinutes]);
     }
 
+    [Fact]
+    public void DoorServiceReturnsLockedDoorDecision()
+    {
+        var walls = new byte[GeoMapCodec.PlaneLength];
+        walls[0] = 0x10;
+        var barriers = new byte[GeoMapCodec.PlaneLength];
+        barriers[0] = 2;
+        var state = new ExplorationMapState(
+            new GeoMap(
+                walls,
+                new byte[GeoMapCodec.PlaneLength],
+                new byte[GeoMapCodec.PlaneLength],
+                barriers),
+            0,
+            0,
+            MapFacing.North);
+        var service = new ExplorationDoorCommandService(
+            new(new FixedRandom(1)),
+            new(new FixedRandom(1)),
+            new(),
+            state);
+
+        var decision = service.DecideMovement(
+            new Party(),
+            movementLock: 0,
+            bashAllowed: true,
+            pickAllowed: true,
+            knockAllowed: true);
+
+        Assert.Equal(
+            MovementDisposition.LockedDoor,
+            decision.Disposition);
+        Assert.True(decision.DoorOptions?.Bash);
+        Assert.False(decision.DoorOptions?.Pick);
+        Assert.False(decision.DoorOptions?.Knock);
+    }
+
     private static byte[] CreateDaxArchive(byte id, byte[] payload)
     {
         var stored = new List<byte>();

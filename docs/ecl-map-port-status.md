@@ -52,6 +52,9 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - Overland movement clamps to 38×15, retains previous coordinates, and reports
   the 12-hour clock advance. 3D movement advances one minute, or ten minutes
   while searching.
+- Movement resolution now separates movement lock, open movement, and locked
+  door decisions, including current/active-former thief eligibility and
+  non-pending Knock availability.
 
 ## Evidence
 
