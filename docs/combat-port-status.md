@@ -33,6 +33,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Morale | `CombatMoralePolicy` | Implemented, policy-only | PC immunity, turned flight, own/group HP checks, Bless/Curse, flee/surrender outcomes |
 | Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Implemented, minimal | Intent selection and deterministic attack/round/end text; no renderer or autonomous loop |
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
+| Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |

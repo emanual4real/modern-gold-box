@@ -41,4 +41,31 @@ public sealed class ConsoleCombatPresentationTests
         Assert.Contains("targeting 4", text);
         Assert.Contains("PlayerVictory", text);
     }
+
+    [Fact]
+    public void WritesEncounterActionLog()
+    {
+        var writer = new StringWriter();
+        var presentation = new ConsoleCombatPresentation(writer);
+        var encounter = new CombatEncounterResult(
+            new(
+                CombatOutcome.PlayerVictory,
+                1,
+                1,
+                0,
+                new Dictionary<CharacterId, IReadOnlyList<Magic.EffectId>>()),
+            [
+                new(
+                    1,
+                    new(1),
+                    new(CombatAiIntent.Move, new(2))),
+            ],
+            [new(CombatOutcome.PlayerVictory, 1, 1, 0, [])]);
+
+        presentation.WriteEncounter(encounter);
+
+        Assert.Contains("AI intent: Move targeting 2", writer.ToString());
+        Assert.Contains("Round 1", writer.ToString());
+        Assert.Contains("Combat ended: PlayerVictory", writer.ToString());
+    }
 }

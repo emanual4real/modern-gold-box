@@ -38,6 +38,42 @@ public sealed class ConsoleCombatPresentation
                 : $"AI intent: {decision.Intent}.");
     }
 
+    public void WriteEncounter(CombatEncounterResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        foreach (var action in result.Actions)
+        {
+            WriteDecision(action.Decision);
+            if (action.Attack is not null)
+            {
+                WriteAttack(action.Attack);
+            }
+
+            if (action.Movement is { Moved: true } movement)
+            {
+                foreach (var triggered in movement.Attacks)
+                {
+                    output.WriteLine(
+                        $"{triggered.Kind} attack by {triggered.Attacker.Value}: " +
+                        (triggered.Result.Hit ? "hit" : "missed") + ".");
+                }
+            }
+
+            if (action.Ranged is not null)
+            {
+                output.WriteLine(
+                    $"Ranged attack consumed {action.Ranged.AmmunitionConsumed} ammunition.");
+            }
+        }
+
+        foreach (var round in result.Rounds)
+        {
+            WriteRound(round);
+        }
+
+        WriteEnd(result.Outcome);
+    }
+
     public void WriteEnd(CombatEndResult result)
     {
         output.WriteLine(

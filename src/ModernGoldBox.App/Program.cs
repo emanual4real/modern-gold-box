@@ -1,9 +1,19 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
+using ChampionsOfKrynn.Presentation.Combat;
+using ModernGoldBox.App;
 using ModernGoldBox.Engine;
+
+if (args.Any(argument =>
+        string.Equals(argument, "--combat-demo", StringComparison.OrdinalIgnoreCase)))
+{
+    CombatDemoRunner.Run();
+    return;
+}
 
 var presentation = new ConsoleCampPresentation(Console.In, Console.Out);
 var saveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
@@ -112,6 +122,7 @@ while (session.IsActive)
                     castCommand.Execute(session.Party.Current, target, spell.Value));
             }
         }
+
     }
     else if (result.Request?.Command is CampCommand.Rest)
     {
@@ -141,6 +152,7 @@ while (session.IsActive)
                 memorizeResult.FailureReason);
         }
     }
+
     else if (result.Request?.Command is CampCommand.Scribe && session.Party.Current is not null)
     {
         var policy = SpellActivityPolicy.Check(session.Party.Current, SpellActivity.Scribe);
@@ -160,6 +172,7 @@ while (session.IsActive)
                 scribeResult.FailureReason);
         }
     }
+
     else if (result.Request?.Command is CampCommand.Fix)
     {
         var fixResult = fixCommand.Execute(session.Party);
