@@ -16,6 +16,7 @@ public sealed class EclEncounterState
     public byte Distance { get; private set; }
     public byte PartySurpriseModifier { get; private set; }
     public byte EnemySurpriseModifier { get; private set; }
+    public byte SurpriseMask { get; private set; }
 
     public void LoadMonster(
         byte creatureId,
@@ -70,6 +71,9 @@ public sealed class EclEncounterState
         EnemySurpriseModifier = enemyModifier;
     }
 
+    public void SetSurpriseMask(byte surpriseMask) =>
+        SurpriseMask = surpriseMask;
+
     public void Clear()
     {
         monsters.Clear();
@@ -80,5 +84,6 @@ public sealed class EclEncounterState
         RequestedDistance = 0;
         PartySurpriseModifier = 0;
         EnemySurpriseModifier = 0;
+        SurpriseMask = 0;
     }
 }

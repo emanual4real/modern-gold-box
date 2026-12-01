@@ -47,6 +47,16 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             case EclEventKind.ClearMonsters:
                 state.Clear();
                 return null;
+            case EclEventKind.Surprise:
+                if (eclEvent.Value is not { } surprise ||
+                    surprise > byte.MaxValue)
+                {
+                    throw new InvalidOperationException(
+                        "ECL surprise result is not a byte.");
+                }
+
+                state.SetSurpriseMask((byte)surprise);
+                return null;
             case EclEventKind.Combat:
                 var response = next?.Handle(eclEvent, session) ??
                     throw new InvalidOperationException(

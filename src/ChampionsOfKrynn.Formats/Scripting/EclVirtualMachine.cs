@@ -74,8 +74,28 @@ public sealed class EclVirtualMachine
             0x24 => Event(instruction, EclEventKind.Combat),
             0x25 => ComputedJump(instruction, session, gosub: false),
             0x26 => ComputedJump(instruction, session, gosub: true),
+            0x27 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.Treasure,
+                8),
+            0x28 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.Rob,
+                3),
+            0x29 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.EncounterMenu,
+                14),
             0x2A => GetTable(instruction, session),
             0x2B => Menu(instruction, session, vertical: false),
+            0x2C => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.Parlay,
+                6),
             0x2D => Call(instruction, session),
             0x2E => ValuesEvent(
                 instruction,
@@ -99,8 +119,15 @@ public sealed class EclVirtualMachine
                 EclEventKind.AddNpc,
                 2),
             0x37 => LoadFiles(instruction, session, pieces: true),
+            0x38 => ValuesEvent(
+                instruction,
+                session,
+                EclEventKind.ProgramMenu,
+                1),
             0x39 => SelectCharacter(instruction, session),
             0x3A => Event(instruction, EclEventKind.Delay),
+            0x3B => FindMemorizedSpell(instruction, session),
+            0x3C => Protection(instruction),
             0x3D => Event(instruction, EclEventKind.ClearBox),
             0x3E => Event(instruction, EclEventKind.DumpCharacter),
             0x3F => ValuesEvent(
@@ -149,6 +176,29 @@ public sealed class EclVirtualMachine
     {
         Array.Fill(comparison, false);
         comparison[equal ? 0 : 1] = true;
+    }
+
+    private EclExecutionResult FindMemorizedSpell(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 3);
+        return Event(
+            instruction,
+            EclEventKind.FindMemorizedSpell,
+            values:
+            [
+                ResolveOperand(session, instruction.Operands[0]),
+                RequireWord(instruction, 1),
+                RequireWord(instruction, 2),
+            ]);
+    }
+
+    private static EclExecutionResult Protection(
+        EclInstruction instruction)
+    {
+        RequireCount(instruction, 1);
+        return new(instruction, false);
     }
 
     private EclExecutionResult Exit(
@@ -727,6 +777,12 @@ public sealed class EclVirtualMachine
             EclEventKind.AddNpc or
             EclEventKind.AwardExperience => 2,
             EclEventKind.Damage => 5,
+            EclEventKind.FindMemorizedSpell => 3,
+            EclEventKind.Treasure => 8,
+            EclEventKind.ProgramMenu => 1,
+            EclEventKind.Rob => 3,
+            EclEventKind.EncounterMenu => 14,
+            EclEventKind.Parlay => 6,
             EclEventKind.Surprise => 4,
             EclEventKind.RefreshMap or
             EclEventKind.MoveForward or

@@ -44,10 +44,54 @@ public sealed class CombatSessionTests
         var session = new CombatSession([player, enemy], new FixedRandom(2));
         session.Start();
 
-        session.BeginRound(surpriseMask: 1);
+        session.BeginRound(surpriseMask: 2);
 
         Assert.Equal(0, player.Initiative);
         Assert.Equal(2, enemy.Initiative);
+    }
+
+    [Fact]
+    public void EnemySurpriseUsesSourceLowBit()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var session = new CombatSession(
+            [player, enemy],
+            new FixedRandom(2));
+        session.Start();
+
+        session.BeginRound(surpriseMask: 1);
+
+        Assert.Equal(2, player.Initiative);
+        Assert.Equal(0, enemy.Initiative);
+    }
+
+    [Fact]
+    public void InitializesCombatRuntimeFromMappedCharacterFields()
+    {
+        var character = CreateCombatant(1, new(1, 1)).Character;
+        character.Runtime.CurrentMovement = 9;
+        character.Runtime.FrontArmorClass = 45;
+        character.Runtime.RearArmorClass = 47;
+        character.Runtime.AdjustedThac0 = 14;
+        character.Runtime.Attacks = 3;
+        character.Runtime.SecondaryAttacks = 2;
+        character.Runtime.AttackLevel = 4;
+        character.Runtime.LevelUndead = 2;
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Enemy,
+            new(1, 1),
+            false);
+
+        Assert.Equal(18, combatant.Movement);
+        Assert.Equal(45, combatant.FrontArmorClass);
+        Assert.Equal(47, combatant.RearArmorClass);
+        Assert.Equal(14, combatant.EffectiveThac0);
+        Assert.Equal(3, combatant.PrimaryHalfAttackRate);
+        Assert.Equal(2, combatant.SecondaryHalfAttackRate);
+        Assert.Equal(4, combatant.SweepBudget);
+        Assert.Equal(2, combatant.UndeadLevel);
     }
 
     [Fact]

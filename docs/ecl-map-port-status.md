@@ -31,6 +31,10 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - Zone-1 current-character-name mapping.
 - Consuming ECL menu, input, and presentation events in application UI.
 - Remaining ECL opcodes and engine callbacks.
+- All dispatch-listed opcodes now decode; callback-heavy operations emit
+  events. `PROTECTION` preserves the original no-op behavior.
+- External tables/UI are required for the consumers of TREASURE, ROB,
+  ENCOUNTER, PARLAY, PROGRAM, DAMAGE, and post-combat presentation.
 - Original ECL opcode semantics, callbacks, and ECL-driven encounter setup.
 - Renderer-facing GEO wall/event interpretation.
 - Party surprise modifier ownership and damage semantics beyond event emission

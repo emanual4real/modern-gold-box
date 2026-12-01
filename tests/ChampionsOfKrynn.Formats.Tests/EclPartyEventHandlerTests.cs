@@ -156,6 +156,26 @@ public sealed class EclPartyEventHandlerTests
         Assert.Equal((ushort)2, surprise.Event?.Value);
     }
 
+    [Fact]
+    public void WritesMemorizedSpellSlotAndPartyIndex()
+    {
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        second.Spells.SetMemorized(4, new(9));
+        var handler = new EclPartyEventHandler(
+            new([first, second]));
+        var session = CreateSession();
+
+        handler.Handle(
+            new(
+                EclEventKind.FindMemorizedSpell,
+                Values: [9, 0x4B00, 0x4B01]),
+            session);
+
+        Assert.Equal(4, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(1, session.Memory.ReadWord(0x4B01));
+    }
+
     private static EclSession CreateSession() =>
         new(new EclScript(
             [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],

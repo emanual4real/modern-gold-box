@@ -203,7 +203,9 @@ public sealed class EclEncounterAcceptanceTests
             var result = new CombatEncounterCoordinator(
                 new CombatAttackCommand(new FixedRandom(20))).Run(
                     combat,
-                    new(MaximumRounds: 3));
+                    new(
+                        MaximumRounds: 3,
+                        SurpriseMask: encounter.SurpriseMask));
             Outcome = result.Outcome.Outcome;
             Actions = result.Actions;
             return new(CombatOutcome: Outcome);

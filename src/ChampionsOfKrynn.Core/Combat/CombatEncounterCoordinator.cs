@@ -50,7 +50,8 @@ public sealed class CombatEncounterCoordinator
         CombatRoundResult? finalRound = null;
         while (session.Round < options.MaximumRounds)
         {
-            session.BeginRound();
+            session.BeginRound(
+                session.Round == 0 ? options.SurpriseMask : (byte)0);
             while (session.Current is { } current)
             {
                 actions.Add(ExecuteTurn(session, current, options));
@@ -293,7 +294,9 @@ public sealed class CombatEncounterCoordinator
                 combatant.Side != actor.Side)
             .Select(combatant =>
                 CombatantState.CalculateRoundMovement(
-                    combatant.Character.Progression.MovementBase) / 2)
+                    combatant.Character.Runtime.CurrentMovement == 0
+                        ? combatant.Character.Progression.MovementBase
+                        : combatant.Character.Runtime.CurrentMovement) / 2)
             .DefaultIfEmpty()
             .Max();
 }

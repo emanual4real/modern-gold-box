@@ -350,7 +350,7 @@ public sealed class CombatAttackCommand
         int attackModifier = 0) =>
         roll == 20 ||
         roll > 1 &&
-        roll + attackModifier >= attacker.Character.Progression.BaseThac0 -
+        roll + attackModifier >= attacker.EffectiveThac0 -
             armorClass;
 
     private static int EffectiveArmorClass(

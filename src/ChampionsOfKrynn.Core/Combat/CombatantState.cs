@@ -17,8 +17,19 @@ public sealed class CombatantState
         Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
-        RearArmorClass = character.Progression.BaseArmorClass;
-        Movement = CalculateRoundMovement(character.Progression.MovementBase);
+        RearArmorClass = character.Runtime.RearArmorClass != 0
+            ? character.Runtime.RearArmorClass
+            : character.Progression.BaseArmorClass;
+        Movement = CalculateRoundMovement(
+            EffectiveMovement(character));
+        PrimaryHalfAttackRate = character.Runtime.Attacks == 0
+            ? (byte)2
+            : character.Runtime.Attacks;
+        SecondaryHalfAttackRate = character.Runtime.SecondaryAttacks;
+        SweepBudget = character.Runtime.AttackLevel;
+        UndeadLevel = character.Runtime.LevelUndead < 0
+            ? (byte)0
+            : checked((byte)character.Runtime.LevelUndead);
     }
 
     public Character Character { get; }
@@ -50,7 +61,7 @@ public sealed class CombatantState
     public byte ArtificialIntelligenceStance { get; set; }
     public byte FrontArmorClass =>
         checked((byte)Math.Clamp(
-            Character.Progression.BaseArmorClass +
+            GetFrontArmorClass() +
                 EffectModifiers.GetModifier(
                     Character,
                     EffectModifierKind.FrontArmorClass),
@@ -69,6 +80,11 @@ public sealed class CombatantState
                     EffectModifierKind.RearArmorClass),
             byte.MinValue,
             byte.MaxValue));
+
+    public int EffectiveThac0 =>
+        Character.Runtime.AdjustedThac0 == 0
+            ? Character.Progression.BaseThac0
+            : Character.Runtime.AdjustedThac0;
 
     public void MoveTo(CombatPosition position) => Position = position;
 
@@ -165,6 +181,16 @@ public sealed class CombatantState
 
     public static byte CalculateRoundMovement(byte movementBase) =>
         checked((byte)((movementBase is >= 1 and <= 96 ? movementBase : 1) * 2));
+
+    private static byte EffectiveMovement(Character character) =>
+        character.Runtime.CurrentMovement == 0
+            ? character.Progression.MovementBase
+            : character.Runtime.CurrentMovement;
+
+    private byte GetFrontArmorClass() =>
+        Character.Runtime.FrontArmorClass == 0
+            ? Character.Progression.BaseArmorClass
+            : Character.Runtime.FrontArmorClass;
 
     private static void ValidatePhase(int phase)
     {

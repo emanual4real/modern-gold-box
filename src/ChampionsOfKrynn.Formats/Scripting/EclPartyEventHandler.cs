@@ -77,6 +77,9 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                         eclEvent.Kind),
                     RequireByte(experience[0], eclEvent.Kind) != 0);
                 return null;
+            case EclEventKind.FindMemorizedSpell:
+                FindMemorizedSpell(eclEvent, session);
+                return null;
             case EclEventKind.AddNpc:
                 var add = RequireValues(eclEvent, 2);
                 if (catalog is null)
@@ -140,6 +143,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                     values[1],
                     eclEvent.Kind)));
         }
+
         else
         {
             var offset = attribute - 0x7C00;
@@ -170,6 +174,24 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 addresses[3],
                 found ? (ushort)1 : (ushort)0);
         }
+    }
+
+    private void FindMemorizedSpell(
+        EclEvent eclEvent,
+        EclSession session)
+    {
+        var values = RequireValues(eclEvent, 3);
+        var match = party.FindMemorizedSpell(
+            new(RequireByte(values[0], eclEvent.Kind)));
+        session.Memory.WriteWord(
+            RequireWord(values[1], eclEvent.Kind),
+            match?.Slot ?? 255);
+        session.Memory.WriteWord(
+            RequireWord(values[2], eclEvent.Kind),
+            match?.PartyIndex ??
+                (party.Members.Count == 0
+                    ? (ushort)0
+                    : checked((ushort)(party.Members.Count - 1))));
     }
 
     private static ushort RequireAddress(EclEvent eclEvent, int index) =>

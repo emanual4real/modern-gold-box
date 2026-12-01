@@ -110,7 +110,7 @@ public sealed class EclVirtualMachineTests
     [Fact]
     public void UnsupportedOpcodeFailsExplicitly()
     {
-        var session = CreateSession([0x3C, 0, 0]);
+        var session = CreateSession([0xFF]);
 
         Assert.Throws<NotSupportedException>(
             () => new EclVirtualMachine(new FixedRandom(1)).Execute(session));
@@ -411,6 +411,43 @@ public sealed class EclVirtualMachineTests
             result.Event?.Values);
     }
 
+    [Theory]
+    [InlineData(0x27, EclEventKind.Treasure, 8)]
+    [InlineData(0x28, EclEventKind.Rob, 3)]
+    [InlineData(0x29, EclEventKind.EncounterMenu, 14)]
+    [InlineData(0x2C, EclEventKind.Parlay, 6)]
+    [InlineData(0x38, EclEventKind.ProgramMenu, 1)]
+    public void EmitsExternalDomainEvents(
+        byte opcode,
+        EclEventKind kind,
+        int count)
+    {
+        var code = new List<byte> { opcode };
+        for (byte index = 1; index <= count; index++)
+        {
+            code.AddRange([0, index]);
+        }
+
+        var result = new EclVirtualMachine(new FixedRandom(1))
+            .Execute(CreateSession(code.ToArray()));
+
+        Assert.Equal(kind, result.Event?.Kind);
+        Assert.Equal(count, result.Event?.Values?.Count);
+    }
+
+    [Fact]
+    public void ProtectionPreservesOriginalNoOp()
+    {
+        var session = CreateSession([0x3C, 0, 7]);
+
+        var result = new EclVirtualMachine(
+            new FixedRandom(1)).Execute(session);
+
+        Assert.Equal(0x3C, result.Instruction.Opcode);
+        Assert.Null(result.Event);
+        Assert.False(result.Stopped);
+    }
+
     [Fact]
     public void SurprisePreservesOriginalBothSidesOverride()
     {
@@ -450,7 +487,7 @@ public sealed class EclVirtualMachineTests
     private static EclSession CreateSession(byte[] instructions)
     {
         const int headerLength = 20;
-        var code = new byte[0x30];
+        var code = new byte[Math.Max(0x30, headerLength + instructions.Length)];
         Array.Copy(instructions, 0, code, headerLength, instructions.Length);
         return new EclSession(
             new EclScript(

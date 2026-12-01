@@ -400,7 +400,10 @@ public sealed class CombatSession
         combatant.AttackPhase = 2;
         combatant.Guarding = false;
         combatant.Movement =
-            CombatantState.CalculateRoundMovement(combatant.Character.Progression.MovementBase);
+            CombatantState.CalculateRoundMovement(
+                combatant.Character.Runtime.CurrentMovement == 0
+                    ? combatant.Character.Progression.MovementBase
+                    : combatant.Character.Runtime.CurrentMovement);
         combatant.Movement = checked((byte)Math.Min(
             byte.MaxValue,
             effectModifiers.ModifyRate(
@@ -432,7 +435,7 @@ public sealed class CombatSession
         var initiative = Math.Max(
             1,
             random.Next(1, 6) + combatant.InitiativeModifier);
-        var surpriseBit = combatant.Side == CombatSide.Player ? 1 : 0;
+        var surpriseBit = combatant.Side == CombatSide.Player ? 2 : 1;
         if ((surpriseMask & surpriseBit) != 0)
         {
             initiative -= 6;

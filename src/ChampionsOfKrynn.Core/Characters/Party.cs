@@ -110,6 +110,28 @@ public sealed class Party
     public bool HasEffect(EffectId effect) =>
         members.Any(member => member.HasEffect(effect));
 
+    public (byte Slot, byte PartyIndex)? FindMemorizedSpell(
+        SpellId spell)
+    {
+        for (byte memberIndex = 0;
+             memberIndex < members.Count;
+             memberIndex++)
+        {
+            var memorized = members[memberIndex].Spells.Memorized;
+            for (byte slot = 0; slot < memorized.Count; slot++)
+            {
+                if (memorized[slot] is
+                    { Pending: false, Spell: var current } &&
+                    current == spell)
+                {
+                    return (slot, memberIndex);
+                }
+            }
+        }
+
+        return null;
+    }
+
     public PartyMetric Measure(Func<Character, byte> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);

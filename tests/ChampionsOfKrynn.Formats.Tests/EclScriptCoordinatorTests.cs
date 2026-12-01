@@ -252,6 +252,24 @@ public sealed class EclScriptCoordinatorTests
     }
 
     [Fact]
+    public void EncounterHandlerRecordsSurpriseMask()
+    {
+        var encounter = new EclEncounterState();
+        var handler = new EclEncounterEventHandler(
+            encounter,
+            view3d: false);
+        var session = CreateSession([0x23, 0, 1, 0, 3, 0, 1, 0, 3]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler);
+
+        coordinator.ExecuteNext(session);
+
+        Assert.Equal(2, encounter.SurpriseMask);
+    }
+
+    [Fact]
     public void EncounterSetupUsesOpenMapDistance()
     {
         var walls = new byte[256];
