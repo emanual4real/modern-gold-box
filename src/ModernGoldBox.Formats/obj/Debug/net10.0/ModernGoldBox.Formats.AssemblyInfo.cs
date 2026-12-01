@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ModernGoldBox.Formats")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3459ae0df92671cd85077e7f67ac2c2dc698ef6c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d4e474af07a1722f7f6385956565d6a69da6063d")]
 [assembly: System.Reflection.AssemblyProductAttribute("ModernGoldBox.Formats")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ModernGoldBox.Formats")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

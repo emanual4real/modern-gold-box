@@ -2,6 +2,13 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class CombatGeometry
 {
+    public static int ChebyshevDistance(
+        CombatPosition first,
+        CombatPosition second) =>
+        Math.Max(
+            Math.Abs(first.X - second.X),
+            Math.Abs(first.Y - second.Y));
+
     public static CombatFacing DirectionToward(
         CombatPosition from,
         CombatPosition to)
