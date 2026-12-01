@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -159,6 +160,211 @@ public sealed class CombatSessionTests
         Assert.DoesNotContain(new CombatPosition(1, 3), reachable);
     }
 
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(1, 2, 0)]
+    [InlineData(2, 1, 1)]
+    [InlineData(2, 2, 1)]
+    [InlineData(3, 1, 2)]
+    [InlineData(3, 2, 1)]
+    public void ConvertsHalfAttackRateUsingRoundParity(
+        byte rate,
+        int round,
+        byte expected)
+    {
+        Assert.Equal(expected, CombatantState.AttacksFromRate(rate, round));
+    }
+
+    [Fact]
+    public void BeginRoundInitializesBothAttackPhases()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.PrimaryHalfAttackRate = 3;
+        combatant.SecondaryHalfAttackRate = 1;
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+
+        session.BeginRound();
+
+        Assert.Equal(2, combatant.GetAttacksRemaining(1));
+        Assert.Equal(1, combatant.GetAttacksRemaining(2));
+    }
+
+    [Theory]
+    [InlineData(1, 0, 1, 1, CombatFacing.South)]
+    [InlineData(1, 1, 1, 0, CombatFacing.North)]
+    [InlineData(1, 1, 0, 1, CombatFacing.West)]
+    public void ResolvesCompassDirection(
+        int fromX,
+        int fromY,
+        int toX,
+        int toY,
+        CombatFacing expected)
+    {
+        Assert.Equal(
+            expected,
+            CombatGeometry.DirectionToward(new(fromX, fromY), new(toX, toY)));
+    }
+
+    [Fact]
+    public void RecordsFlankAngleAndTurnsAttackerTowardDefender()
+    {
+        var attacker = CreateCombatant(1, new(0, 0));
+        var defender = CreateCombatant(2, new(1, 0), CombatSide.Enemy);
+        defender.Facing = CombatFacing.South;
+        var session = new CombatSession([attacker, defender], new FixedRandom(1));
+
+        session.RecordAttackDirection(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id);
+
+        Assert.Equal(1, defender.FlankCount);
+        Assert.Equal(2, defender.FlankSpread);
+        Assert.Equal(CombatFacing.East, attacker.Facing);
+    }
+
+    [Fact]
+    public void FindsOpportunityAttackerOnlyWhenMoverLeavesAdjacency()
+    {
+        var mover = CreateCombatant(1, new(2, 2));
+        var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
+        enemy.Facing = CombatFacing.East;
+        enemy.Initiative = 5;
+        var session = new CombatSession([mover, enemy], new FixedRandom(1));
+
+        var leaving = session.OpportunityAttackers(mover.Character.Identity.Id, new(3, 2));
+        var movingAround = session.OpportunityAttackers(mover.Character.Identity.Id, new(2, 3));
+
+        Assert.Same(enemy, Assert.Single(leaving));
+        Assert.Empty(movingAround);
+    }
+
+    [Fact]
+    public void OpportunityAttackUsesExpandedFrontArcAfterInitiativeEnds()
+    {
+        var mover = CreateCombatant(1, new(2, 2));
+        var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
+        enemy.Facing = CombatFacing.NorthEast;
+        enemy.Initiative = 0;
+        enemy.FlankCount = 1;
+        var session = new CombatSession([mover, enemy], new FixedRandom(1));
+
+        Assert.Single(session.OpportunityAttackers(
+            mover.Character.Identity.Id,
+            new(3, 3)));
+    }
+
+    [Fact]
+    public void EndRoundReportsPlayerVictoryWhenEnemiesAreDown()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        enemy.Character.InPlay = false;
+        var session = new CombatSession([player, enemy], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.Equal(CombatOutcome.PlayerVictory, result.Outcome);
+        Assert.True(result.Complete);
+    }
+
+    [Fact]
+    public void EndRoundIncreasesDyingOverkillAndCanKill()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.Status = CreatureStatus.Dying;
+        combatant.Overkill = 9;
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        session.EndRound();
+
+        Assert.Equal(CreatureStatus.Dead, combatant.Character.Status);
+        Assert.Equal(10, combatant.Overkill);
+    }
+
+    [Fact]
+    public void EndRoundReportsRoundLimit()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var session = new CombatSession([player, enemy], new FixedRandom(1), roundLimit: 1);
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.Equal(CombatOutcome.RoundLimit, result.Outcome);
+        Assert.Equal(1, result.Round);
+    }
+
+    [Fact]
+    public void EndAndCleanupClearsOnlyTransientCombatState()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        player.QueuedSpell = new(3);
+        player.Initiative = 5;
+        player.Guarding = true;
+        player.Target = new(99);
+        player.FlankCount = 3;
+        player.Movement = 10;
+        player.Character.AddEffect(new(new(11), 0, 1, 0));
+        player.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        var session = new CombatSession([player], new FixedRandom(1));
+        session.Start();
+
+        var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        Assert.False(session.IsActive);
+        Assert.Null(player.QueuedSpell);
+        Assert.Equal(0, player.Initiative);
+        Assert.False(player.Guarding);
+        Assert.Null(player.Target);
+        Assert.Equal(0, player.FlankCount);
+        Assert.Equal(0, player.Movement);
+        Assert.Equal(CombatOutcome.PlayerVictory, result.Outcome);
+        Assert.True(player.Character.InPlay);
+        Assert.Equal(new[] { new EffectId(11) }, result.EffectsRemoved[player.Character.Identity.Id]);
+        Assert.True(player.Character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
+    [Fact]
+    public void WalkLineUsesArenaClearanceAndCanIgnoreTerrain()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        var arena = new BlockingArenaMap(new CombatPosition(2, 1));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            arenaMap: arena);
+
+        var blocked = session.WalkLine(
+            combatant.Character.Identity.Id,
+            new(4, 1),
+            4);
+        var ignored = session.WalkLine(
+            combatant.Character.Identity.Id,
+            new(4, 1),
+            4,
+            ignoreTerrain: true);
+
+        Assert.False(blocked.Reached);
+        Assert.Equal(new GridPoint(2, 1), blocked.StoppedAt);
+        Assert.True(ignored.Reached);
+    }
+
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,
@@ -205,5 +411,16 @@ public sealed class CombatSessionTests
     {
         public int? GetMovementCost(CombatPosition position) =>
             position == costly ? cost : 1;
+
+        public int GetBlockingLevel(CombatPosition position) => 0;
+        public int GetClearance(CombatPosition position) => 1;
+    }
+
+    private sealed class BlockingArenaMap(CombatPosition blocked) : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+        public int GetBlockingLevel(CombatPosition position) =>
+            position == blocked ? 2 : 0;
+        public int GetClearance(CombatPosition position) => 1;
     }
 }

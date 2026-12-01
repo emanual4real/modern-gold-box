@@ -5,6 +5,8 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatantState
 {
+    private readonly byte[] attacksRemaining = new byte[2];
+
     public CombatantState(
         Character character,
         CombatSide side,
@@ -15,6 +17,7 @@ public sealed class CombatantState
         Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
+        RearArmorClass = character.Progression.BaseArmorClass;
         Movement = CalculateRoundMovement(character.Progression.MovementBase);
     }
 
@@ -28,6 +31,9 @@ public sealed class CombatantState
     public int Initiative { get; set; }
     public int InitiativeModifier { get; set; }
     public byte AttackPhase { get; set; }
+    public byte PrimaryHalfAttackRate { get; set; } = 2;
+    public byte SecondaryHalfAttackRate { get; set; }
+    public CombatWeaponProfile? PrimaryWeapon { get; private set; }
     public byte SweepBudget { get; set; }
     public byte Movement { get; set; }
     public bool Guarding { get; set; }
@@ -41,11 +47,94 @@ public sealed class CombatantState
     public byte FlankSpread { get; set; }
     public bool Fleeing { get; set; }
     public byte ArtificialIntelligenceStance { get; set; }
+    public byte FrontArmorClass => Character.Progression.BaseArmorClass;
+    public byte RearArmorClass { get; set; }
 
     public bool IsInPlay => Character.InPlay;
 
     public void MoveTo(CombatPosition position) => Position = position;
 
+    public void EndRound()
+    {
+        if (Character.Status != CreatureStatus.Dying)
+        {
+            return;
+        }
+
+        Overkill++;
+        if (Overkill > 9)
+        {
+            Character.Status = CreatureStatus.Dead;
+        }
+    }
+
+    public void ClearTransientState()
+    {
+        QueuedSpell = null;
+        CanCast = false;
+        ItemUseAllowed = false;
+        Initiative = 0;
+        attacksRemaining[0] = 0;
+        attacksRemaining[1] = 0;
+        Movement = 0;
+        Guarding = false;
+        MadeAttack = false;
+        Target = null;
+        FlankCount = 0;
+        FlankSpread = 0;
+        Fleeing = false;
+        Turned = false;
+    }
+
+    public void SetPrimaryWeapon(CombatWeaponProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        profile.Validate();
+        PrimaryWeapon = profile;
+        PrimaryHalfAttackRate = profile.HalfAttackRate;
+    }
+
+    public byte GetAttacksRemaining(int phase)
+    {
+        ValidatePhase(phase);
+        return attacksRemaining[phase - 1];
+    }
+
+    public void ResetAttacks(int round)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
+        attacksRemaining[0] = AttacksFromRate(PrimaryHalfAttackRate, round);
+        attacksRemaining[1] = AttacksFromRate(SecondaryHalfAttackRate, round);
+    }
+
+    public bool ConsumeAttack(int phase)
+    {
+        ValidatePhase(phase);
+        var index = phase - 1;
+        if (attacksRemaining[index] == 0)
+        {
+            return false;
+        }
+
+        attacksRemaining[index]--;
+        return true;
+    }
+
+    public static byte AttacksFromRate(byte halfAttackRate, int round)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
+        var adjusted = halfAttackRate + ((round & 1) == 1 ? 1 : 0);
+        return checked((byte)(adjusted / 2));
+    }
+
     public static byte CalculateRoundMovement(byte movementBase) =>
         checked((byte)((movementBase is >= 1 and <= 96 ? movementBase : 1) * 2));
+
+    private static void ValidatePhase(int phase)
+    {
+        if (phase is < 1 or > 2)
+        {
+            throw new ArgumentOutOfRangeException(nameof(phase));
+        }
+    }
 }

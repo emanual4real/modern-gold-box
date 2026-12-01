@@ -1,0 +1,50 @@
+# Combat Port Status
+
+## Scope
+
+This document tracks the headless combat slice derived from
+`combat.pas`, `combatst.pas`, `cbtacts.pas`, `fxengine.pas`, `pathing.pas`,
+and `charhlp.pas`.
+
+The current slice owns deterministic state transitions and returns command
+results. Rendering, sound, AI policy, ECL encounter inputs, morale, terrain
+effects, and broad effect dispatch remain adapter or future-core concerns.
+
+## Completed behavior
+
+| Area | C# owner | Status | Scope |
+|---|---|---|---|
+| Combat lifecycle | `CombatSession` | Implemented | Start, initiative order, turns, rounds, side-empty/round-limit outcomes, cleanup |
+| Combatant state | `CombatantState` | Implemented | Position, side, facing, target, initiative, attacks, movement, guard, overkill, flanking |
+| Weighted pathing | `GridPathfinder` | Implemented | Eight-direction weighted paths with injected passability and occupancy |
+| Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
+| Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
+| Weapons | `CombatWeaponCatalog` | Implemented, injected | Equipment-selected profiles and explicit unarmed fallback |
+| Flanking/backstab | Combat rules | Partial | Facing, flank spread, rear AC, backstab eligibility/damage |
+| Opportunity attacks | `CombatMoveCommand` | Partial | Eligibility and execution; ranged/effect vetoes remain deferred |
+| Line walking | `GridLineWalker` / `CombatSession.WalkLine` | Implemented | Bresenham path, doubled distance, fixed-clearance blocking, range threshold, terrain-ignore mode |
+| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
+| Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
+| Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
+
+## Deferred
+
+- Combat AI, morale, and encounter/ECL policy.
+- Terrain clouds, acid pools, and line-of-sight clearance.
+- Ranged weapons, ammunition, thrown-item cleanup, and range penalties.
+- Full active-effect dispatch, effect vetoes, and damage modifiers.
+- Rendering, animation, sound, input, and message presentation.
+
+## Evidence
+
+Primary source evidence:
+
+- `combat.pas`: round order, side/round-limit completion, end-of-round dying.
+- `combatst.pas`: transient combat-record initialization.
+- `cbtacts.pas`: movement costs, attacks, flanking, opportunity/backstab rules.
+- `fxengine.pas`: attack rolls, hit/damage thresholds, and HP-zero effect list.
+- `postcbt.pas` and `gdconsts.pas`: party-member-only post-combat effect list.
+- `pathing.pas`: direction and line/terrain concepts.
+
+The encounter acceptance test is synthetic and contains no original game data.
+

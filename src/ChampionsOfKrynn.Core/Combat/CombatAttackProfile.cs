@@ -12,4 +12,7 @@ public sealed record CombatAttackProfile(
         ArgumentOutOfRangeException.ThrowIfZero(DamageDice);
         ArgumentOutOfRangeException.ThrowIfLessThan(DamageSides, 2);
     }
+
+    public CombatAttackProfile WithAttacks(byte attacks) =>
+        this with { Attacks = attacks };
 }

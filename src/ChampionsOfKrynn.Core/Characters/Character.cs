@@ -5,6 +5,17 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class Character
 {
+    private static readonly byte[] HitPointZeroEffectIds =
+    [
+        3, 11, 21, 23, 27, 30, 31, 51,
+        52, 53, 91, 106, 107, 111, 118, 119,
+    ];
+    private static readonly byte[] PostCombatEffectIds =
+    [
+        3, 11, 21, 23, 27, 35, 40, 51,
+        52, 53, 31,
+    ];
+
     private readonly List<Item> inventory = [];
     private readonly List<ActiveEffect> effects = [];
 
@@ -97,6 +108,31 @@ public sealed class Character
 
         effects.RemoveAt(index);
         return true;
+    }
+
+    public IReadOnlyList<EffectId> RemoveHitPointZeroEffects()
+    {
+        return RemoveEffects(HitPointZeroEffectIds);
+    }
+
+    public IReadOnlyList<EffectId> RemovePostCombatEffects()
+    {
+        return RemoveEffects(PostCombatEffectIds);
+    }
+
+    private IReadOnlyList<EffectId> RemoveEffects(IEnumerable<byte> effectIds)
+    {
+        var removed = new List<EffectId>();
+        foreach (var id in effectIds)
+        {
+            var effectId = new EffectId(id);
+            if (RemoveEffect(effectId))
+            {
+                removed.Add(effectId);
+            }
+        }
+
+        return removed;
     }
 
     public bool HasEffect(EffectId id) =>

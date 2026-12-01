@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -99,6 +100,34 @@ public sealed class CombatSession
         current.Initiative = TurnFinishedInitiative;
     }
 
+    public CombatRoundResult EndRound()
+    {
+        EnsureActive();
+        if (currentIndex < order.Count)
+        {
+            throw new InvalidOperationException(
+                "The round cannot end before all combatants have acted.");
+        }
+
+        foreach (var combatant in combatants)
+        {
+            combatant.EndRound();
+        }
+
+        var players = CountInPlay(CombatSide.Player);
+        var enemies = CountInPlay(CombatSide.Enemy);
+        var outcome = players == 0 && enemies == 0
+            ? CombatOutcome.Draw
+            : players == 0
+                ? CombatOutcome.PlayerDefeat
+                : enemies == 0
+                    ? CombatOutcome.PlayerVictory
+                    : Round >= RoundLimit
+                        ? CombatOutcome.RoundLimit
+                        : CombatOutcome.Continuing;
+        return new(outcome, Round, players, enemies);
+    }
+
     public bool CanTarget(
         CharacterId actor,
         CharacterId target,
@@ -126,6 +155,24 @@ public sealed class CombatSession
         return true;
     }
 
+    public void RecordAttackDirection(
+        CharacterId attacker,
+        CharacterId defender)
+    {
+        var attackerState = Find(attacker);
+        var defenderState = Find(defender);
+        var attackDirection = CombatGeometry.DirectionToward(
+            defenderState.Position,
+            attackerState.Position);
+        defenderState.FlankCount = checked((byte)(defenderState.FlankCount + 1));
+        defenderState.FlankSpread = checked((byte)(
+            (defenderState.FlankSpread +
+                CombatGeometry.FacingAngle(defenderState.Facing, attackDirection)) & 7));
+        attackerState.Facing = CombatGeometry.DirectionToward(
+            attackerState.Position,
+            defenderState.Position);
+    }
+
     public bool TryMove(CharacterId id, CombatPosition destination)
     {
         var combatant = Find(id);
@@ -147,7 +194,50 @@ public sealed class CombatSession
             ? (byte)0
             : checked((byte)(combatant.Movement - movementCost.Value));
         combatant.MoveTo(destination);
+        combatant.FlankCount = 0;
+        combatant.FlankSpread = 0;
         return true;
+    }
+
+    public IReadOnlyList<CombatantState> OpportunityAttackers(
+        CharacterId moverId,
+        CombatPosition destination)
+    {
+        var mover = Find(moverId);
+        return combatants
+            .Where(attacker =>
+                attacker != mover &&
+                attacker.IsInPlay &&
+                !attacker.Turned &&
+                !attacker.Character.HasEffect(KnownEffectIds.Helpless) &&
+                attacker.Side != mover.Side &&
+                IsAdjacent(attacker.Position, mover.Position) &&
+                !IsAdjacent(attacker.Position, destination) &&
+                (attacker.Initiative > 0 ||
+                 attacker.FlankCount == 0 ||
+                 IsWithinFrontArc(attacker.Facing, attacker.Position, mover.Position)))
+            .ToArray();
+    }
+
+    public IReadOnlyList<CombatantState> GuardAttackers(CharacterId moverId) =>
+        [.. combatants
+            .Where(attacker =>
+                attacker.Character.Identity.Id != moverId &&
+                attacker.IsInPlay &&
+                attacker.Guarding &&
+                !attacker.Character.HasEffect(KnownEffectIds.Helpless) &&
+                attacker.Side != Find(moverId).Side &&
+                IsAdjacent(attacker.Position, Find(moverId).Position))];
+
+    public CombatantState GetCombatant(CharacterId id) => Find(id);
+
+    public void ConfigurePrimaryWeapon(
+        CharacterId id,
+        CombatWeaponCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var combatant = Find(id);
+        combatant.SetPrimaryWeapon(catalog.Resolve(combatant.Character));
     }
 
     public IReadOnlyList<CombatPosition> ReachableCells(
@@ -198,6 +288,35 @@ public sealed class CombatSession
         return reachable;
     }
 
+    public GridLineResult WalkLine(
+        CharacterId actor,
+        CombatPosition destination,
+        int range,
+        bool ignoreTerrain = false)
+    {
+        if (arenaMap is null && !ignoreTerrain)
+        {
+            throw new InvalidOperationException("Line-of-sight requires an arena map.");
+        }
+
+        var start = Find(actor).Position;
+        var clearance = ignoreTerrain
+            ? int.MaxValue
+            : arenaMap!.GetClearance(start);
+        return GridLineWalker.Walk(
+            new(start.X, start.Y),
+            new(destination.X, destination.Y),
+            range,
+            clearance,
+            point =>
+                point.X is < 0 or > CombatPosition.MaximumX ||
+                point.Y is < 0 or > CombatPosition.MaximumY
+                    ? null
+                    : ignoreTerrain
+                        ? 0
+                        : arenaMap!.GetBlockingLevel(new(point.X, point.Y)));
+    }
+
     public int CountInPlay(CombatSide side) =>
         combatants.Count(combatant =>
             combatant.Side == side && combatant.IsInPlay);
@@ -210,6 +329,38 @@ public sealed class CombatSession
         currentIndex = -1;
     }
 
+    public CombatEndResult EndAndCleanup(CombatOutcome outcome)
+    {
+        EnsureActive();
+        if (outcome == CombatOutcome.Continuing)
+        {
+            throw new ArgumentException(
+                "Cleanup requires a completed combat outcome.",
+                nameof(outcome));
+        }
+
+        var effectsRemoved = new Dictionary<CharacterId, IReadOnlyList<EffectId>>();
+        foreach (var combatant in combatants)
+        {
+            if (combatant.IsPartyMember)
+            {
+                effectsRemoved[combatant.Character.Identity.Id] =
+                    combatant.Character.RemovePostCombatEffects();
+            }
+
+            combatant.ClearTransientState();
+        }
+
+        var result = new CombatEndResult(
+            outcome,
+            Round,
+            CountInPlay(CombatSide.Player),
+            CountInPlay(CombatSide.Enemy),
+            effectsRemoved);
+        End();
+        return result;
+    }
+
     private void ResetForRound(CombatantState combatant, byte surpriseMask)
     {
         combatant.QueuedSpell = null;
@@ -217,6 +368,7 @@ public sealed class CombatSession
         combatant.ItemUseAllowed = true;
         combatant.MadeAttack = false;
         combatant.AttackPhase = 2;
+        combatant.ResetAttacks(Round);
         combatant.Guarding = false;
         combatant.Movement =
             CombatantState.CalculateRoundMovement(combatant.Character.Progression.MovementBase);
@@ -286,5 +438,20 @@ public sealed class CombatSession
 
         var diagonal = from.X != to.X && from.Y != to.Y;
         return checked(terrainCost.Value * (diagonal ? 3 : 2));
+    }
+
+    private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>
+        Math.Max(
+            Math.Abs(first.X - second.X),
+            Math.Abs(first.Y - second.Y)) == 1;
+
+    private static bool IsWithinFrontArc(
+        CombatFacing facing,
+        CombatPosition from,
+        CombatPosition to)
+    {
+        var direction = CombatGeometry.DirectionToward(from, to);
+        var difference = ((byte)direction - (byte)facing + 8) & 7;
+        return difference <= 2 || difference >= 6;
     }
 }

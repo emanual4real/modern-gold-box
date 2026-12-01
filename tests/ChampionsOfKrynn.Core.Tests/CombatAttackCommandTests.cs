@@ -1,5 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -118,6 +120,10 @@ public sealed class CombatAttackCommandTests
     {
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.CurrentHitPoints = 20;
+        attacker.PrimaryHalfAttackRate = 3;
+        session.End();
+        session.Start();
+        session.BeginRound();
         var random = new SequenceRandom(20, 4, 20, 4);
 
         var result = new CombatAttackCommand(random).Execute(
@@ -165,6 +171,155 @@ public sealed class CombatAttackCommandTests
 
         Assert.Equal(0, result.DamageRolled);
         Assert.Equal(0, result.Hits);
+    }
+
+    [Fact]
+    public void AttackProfileCannotExceedAttacksRemainingInPhase()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        var random = new SequenceRandom(20, 1);
+
+        var result = new CombatAttackCommand(random).Execute(
+            session,
+            attacker,
+            defender,
+            new CombatAttackProfile(3, 1, 8));
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.Equal(0, attacker.GetAttacksRemaining(1));
+    }
+
+    [Fact]
+    public void EquippedItemSelectsConfiguredWeaponProfile()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        var weapon = new Item(
+            new(1),
+            "Synthetic sword",
+            KnownItemTypes.Hoopak,
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        };
+        attacker.Character.AddItem(weapon);
+        var catalog = new CombatWeaponCatalog(
+            [new(KnownItemTypes.Hoopak, new(3, 1, 8, 1))],
+            new(2, 1, 2));
+        session.End();
+        session.Start();
+        session.ConfigurePrimaryWeapon(attacker.Character.Identity.Id, catalog);
+        session.BeginRound();
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 4, 20, 4))
+            .ExecuteEquipped(session, attacker, defender);
+
+        Assert.Equal(2, result.AttacksAttempted);
+        Assert.Equal(10, result.DamageRolled);
+    }
+
+    [Fact]
+    public void MissingEquippedProfileUsesUnarmedFallback()
+    {
+        var (session, attacker, _) = CreateEncounter();
+        var catalog = new CombatWeaponCatalog(
+            [new(KnownItemTypes.Hoopak, new(3, 1, 8))],
+            new(1, 1, 3, 0));
+        session.ConfigurePrimaryWeapon(attacker.Character.Identity.Id, catalog);
+
+        Assert.Equal(1, attacker.PrimaryHalfAttackRate);
+        Assert.Equal(3, attacker.PrimaryWeapon!.DamageSides);
+    }
+
+    [Fact]
+    public void ExplicitRearAttackUsesRearArmorClass()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.Progression = new()
+        {
+            BaseThac0 = 15,
+            BaseArmorClass = 10,
+            MovementBase = 12,
+        };
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 12,
+            MovementBase = 12,
+        };
+        defender.RearArmorClass = 7;
+
+        var rear = new CombatAttackCommand(new FixedRandom(8)).Execute(
+            session,
+            attacker,
+            defender,
+            new CombatAttackProfile(1, 1, 2),
+            fromBehind: true);
+
+        Assert.True(rear.Hit);
+    }
+
+    [Fact]
+    public void EligibleThiefBackstabUsesRearArmorAndMultipliesDamage()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        var progression = new CharacterProgression
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 7,
+            MovementBase = 12,
+        };
+        progression.SetClassLevel(6, 1);
+        attacker.Character.Progression = progression;
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 7,
+            MovementBase = 12,
+        };
+        defender.RearArmorClass = 15;
+        defender.FlankCount = 2;
+        defender.Facing = CombatFacing.East;
+        attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
+
+        var result = new CombatAttackCommand(new SequenceRandom(9, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Backstab);
+        Assert.Equal(6, result.DamageRolled);
+    }
+
+    [Fact]
+    public void OpportunityAttackIsFreeAndRestoresPreviousTarget()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Target = new(99);
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        var command = new CombatAttackCommand(new SequenceRandom(20, 3));
+
+        var result = command.ExecuteOpportunity(session, attacker, defender);
+
+        Assert.True(result.Hit);
+        Assert.Equal(new CharacterId(99), attacker.Target);
+        Assert.False(attacker.Guarding);
+    }
+
+    [Fact]
+    public void DowningCharacterRemovesHitPointZeroEffects()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(new(11), 0, 1, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        defender.Character.CurrentHitPoints = 1;
+
+        var result = Execute(session, attacker, defender, 1, 20);
+
+        Assert.Equal(new[] { new EffectId(11) }, result.EffectsRemoved);
+        Assert.False(defender.Character.HasEffect(new(11)));
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
     }
 
     private static CombatAttackResult Execute(

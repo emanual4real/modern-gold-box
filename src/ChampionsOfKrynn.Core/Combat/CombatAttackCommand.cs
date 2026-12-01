@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -21,15 +22,46 @@ public sealed class CombatAttackCommand
         return ExecuteSingle(session, attacker, defender, damage, consumeActions: true);
     }
 
+    public CombatAttackResult ExecuteEquipped(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        var weapon = attacker.PrimaryWeapon ??
+            throw new InvalidOperationException("The combatant has no configured primary weapon.");
+        return Execute(
+            session,
+            attacker,
+            defender,
+            weapon.ToAttackProfile(attacker.GetAttacksRemaining(1)));
+    }
+
     public CombatAttackResult Execute(
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,
-        CombatAttackProfile profile)
+        CombatAttackProfile profile,
+        bool fromBehind = false)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
         ValidateAttack(session, attacker, defender);
+        while (attacker.AttackPhase > 1 &&
+            attacker.GetAttacksRemaining(attacker.AttackPhase) == 0)
+        {
+            attacker.AttackPhase--;
+        }
+
+        var profileForPhase = profile.WithAttacks(
+            Math.Min(
+                profile.Attacks,
+                attacker.GetAttacksRemaining(attacker.AttackPhase)));
+        if (profileForPhase.Attacks == 0)
+        {
+            throw new InvalidOperationException("The current attack phase has no attacks remaining.");
+        }
+
         var attacks = 0;
         var hits = 0;
         var damageRolled = 0;
@@ -37,11 +69,20 @@ public sealed class CombatAttackCommand
         var lastAttackRoll = 0;
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
-        for (var attack = 0; attack < profile.Attacks && defender.IsInPlay; attack++)
+        var backstab = IsBackstab(attacker, defender);
+        for (var attack = 0; attack < profileForPhase.Attacks && defender.IsInPlay; attack++)
         {
+            if (!attacker.ConsumeAttack(attacker.AttackPhase))
+            {
+                break;
+            }
+
             lastAttackRoll = random.Next(1, 20);
             attacks++;
-            if (!RollHits(lastAttackRoll, attacker, defender))
+            if (!RollHits(
+                lastAttackRoll,
+                attacker,
+                EffectiveArmorClass(attacker, defender, fromBehind, backstab)))
             {
                 continue;
             }
@@ -49,18 +90,38 @@ public sealed class CombatAttackCommand
             var damage = Math.Max(
                 0,
                 Roll(profile.DamageDice, profile.DamageSides) + profile.DamageModifier);
+            if (backstab)
+            {
+                damage = checked(damage * BackstabMultiplier(attacker));
+            }
+
             hits++;
             damageRolled += damage;
-            damageApplied += ApplyDamage(defender, damage);
+            var damageResult = ApplyDamage(defender, damage);
+            damageApplied += damageResult.Applied;
             defenderStatus = defender.Character.Status;
             overkill = defender.Overkill;
         }
 
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
-        attacker.Initiative = 0;
-        attacker.Movement = 0;
-        attacker.QueuedSpell = null;
+        session.RecordAttackDirection(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id);
+        if (defender.FlankCount < 2)
+        {
+            defender.Facing = CombatGeometry.DirectionToward(
+                defender.Position,
+                attacker.Position);
+        }
+
+        if (attacker.GetAttacksRemaining(1) == 0 &&
+            attacker.GetAttacksRemaining(2) == 0)
+        {
+            attacker.Initiative = 0;
+            attacker.Movement = 0;
+            attacker.QueuedSpell = null;
+        }
         return new(
             hits > 0,
             lastAttackRoll,
@@ -69,7 +130,8 @@ public sealed class CombatAttackCommand
             defenderStatus,
             overkill,
             attacks,
-            hits);
+            hits,
+            backstab);
     }
 
     private CombatAttackResult ExecuteSingle(
@@ -83,7 +145,10 @@ public sealed class CombatAttackCommand
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(damage, byte.MaxValue);
         var roll = random.Next(1, 20);
-        var hit = RollHits(roll, attacker, defender);
+        var hit = RollHits(
+            roll,
+            attacker,
+            EffectiveArmorClass(attacker, defender, fromBehind: false));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -103,17 +168,101 @@ public sealed class CombatAttackCommand
                 Hits: 0);
         }
 
-        var applied = ApplyDamage(defender, damage);
+        var damageResult = ApplyDamage(defender, damage);
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
+        session.RecordAttackDirection(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id);
         return new(
             true,
             roll,
             damage,
-            applied,
+            damageResult.Applied,
             defender.Character.Status,
             defender.Overkill,
-            Hits: 1);
+            Hits: 1,
+            Backstab: IsBackstab(attacker, defender),
+            EffectsRemoved: damageResult.EffectsRemoved);
+    }
+
+    public CombatAttackResult ExecuteOpportunity(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender) =>
+        ExecuteFreeAttack(session, attacker, defender, fromBehind: true);
+
+    public CombatAttackResult ExecuteGuard(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender) =>
+        ExecuteFreeAttack(session, attacker, defender, fromBehind: false);
+
+    private CombatAttackResult ExecuteFreeAttack(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        if (!session.CanTarget(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id))
+        {
+            throw new InvalidOperationException("The defender is not a valid free-attack target.");
+        }
+
+        var weapon = attacker.PrimaryWeapon ??
+            throw new InvalidOperationException("The combatant has no configured primary weapon.");
+        var phase = 1;
+        if (attacker.PrimaryHalfAttackRate == 0)
+        {
+            phase = 2;
+        }
+
+        attacker.AttackPhase = (byte)phase;
+        var previousTarget = attacker.Target;
+        _ = attacker.ConsumeAttack(phase);
+        var roll = random.Next(1, 20);
+        var backstab = IsBackstab(attacker, defender);
+        var hit = RollHits(
+            roll,
+            attacker,
+            EffectiveArmorClass(attacker, defender, fromBehind, backstab));
+        if (!hit)
+        {
+            attacker.Target = previousTarget;
+            attacker.Guarding = false;
+            return new(false, roll, 0, 0, defender.Character.Status, defender.Overkill);
+        }
+
+        var damage = Math.Max(
+            0,
+            Roll(weapon.DamageDice, weapon.DamageSides) + weapon.DamageModifier);
+        if (backstab)
+        {
+            damage = checked(damage * BackstabMultiplier(attacker));
+        }
+
+        var damageResult = ApplyDamage(defender, damage);
+        session.RecordAttackDirection(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id);
+        attacker.Target = previousTarget;
+        attacker.Guarding = false;
+        return new(
+            true,
+            roll,
+            damage,
+            damageResult.Applied,
+            defender.Character.Status,
+            defender.Overkill,
+            AttacksAttempted: 1,
+            Hits: 1,
+            Backstab: backstab,
+            EffectsRemoved: damageResult.EffectsRemoved);
     }
 
     private static void ValidateAttack(
@@ -141,11 +290,53 @@ public sealed class CombatAttackCommand
     private static bool RollHits(
         int roll,
         CombatantState attacker,
-        CombatantState defender) =>
+        int armorClass) =>
         roll == 20 ||
         roll > 1 &&
         roll >= attacker.Character.Progression.BaseThac0 -
-            defender.Character.Progression.BaseArmorClass;
+            armorClass;
+
+    private static int EffectiveArmorClass(
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind)
+    {
+        var isFromBehind = fromBehind ||
+            defender.FlankCount > 1 &&
+            defender.FlankSpread > 4 &&
+            CombatGeometry.DirectionToward(
+                attacker.Position,
+                defender.Position) == defender.Facing;
+        return isFromBehind ? defender.RearArmorClass : defender.FrontArmorClass;
+    }
+
+    private static int EffectiveArmorClass(
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind,
+        bool backstab) =>
+        backstab
+            ? defender.RearArmorClass - 4
+            : EffectiveArmorClass(attacker, defender, fromBehind);
+
+    private static bool IsBackstab(
+        CombatantState attacker,
+        CombatantState defender)
+    {
+        var thiefLevel = attacker.Character.Progression.ClassLevels[6];
+        var weapon = attacker.PrimaryWeapon;
+        return thiefLevel > 0 &&
+            (weapon is null || weapon.BackstabCapable) &&
+            defender.FlankCount > 1 &&
+            IsAdjacent(attacker.Position, defender.Position) &&
+            (defender.Character.Appearance.IconDimensions & 0x7f) <= 1 &&
+            CombatGeometry.DirectionToward(
+                attacker.Position,
+                defender.Position) == defender.Facing;
+    }
+
+    private static int BackstabMultiplier(CombatantState attacker) =>
+        (Math.Max(1, (int)attacker.Character.Progression.ClassLevels[6]) - 1) / 4 + 2;
 
     private int Roll(byte count, byte sides)
     {
@@ -158,7 +349,9 @@ public sealed class CombatAttackCommand
         return total;
     }
 
-    private static int ApplyDamage(CombatantState defender, int damage)
+    private static (int Applied, IReadOnlyList<EffectId> EffectsRemoved) ApplyDamage(
+        CombatantState defender,
+        int damage)
     {
         var hitPoints = defender.Character.CurrentHitPoints;
         var applied = Math.Min(hitPoints, damage);
@@ -187,6 +380,8 @@ public sealed class CombatAttackCommand
             defender.Character.InPlay = false;
             defender.Character.CurrentHitPoints = 0;
             defender.Initiative = 0;
+            var removed = defender.Character.RemoveHitPointZeroEffects();
+            return (applied, removed);
         }
         else
         {
@@ -194,7 +389,7 @@ public sealed class CombatAttackCommand
                 checked((byte)(hitPoints - applied));
         }
 
-        return applied;
+        return (applied, []);
     }
 
     private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>

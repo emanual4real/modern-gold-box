@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -10,4 +11,6 @@ public sealed record CombatAttackResult(
     CreatureStatus DefenderStatus,
     byte Overkill,
     int AttacksAttempted = 1,
-    int Hits = 0);
+    int Hits = 0,
+    bool Backstab = false,
+    IReadOnlyList<EffectId>? EffectsRemoved = null);

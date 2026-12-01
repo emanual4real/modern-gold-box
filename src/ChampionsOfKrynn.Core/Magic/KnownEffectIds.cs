@@ -18,4 +18,5 @@ public static class KnownEffectIds
     public static EffectId RenewInvisibility { get; } = new(56);
     public static EffectId Regeneration { get; } = new(62);
     public static EffectId Feebleminded { get; } = new(68);
+    public static EffectId Berserk { get; } = new(77);
 }

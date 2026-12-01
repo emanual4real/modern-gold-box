@@ -5,6 +5,48 @@ namespace ModernGoldBox.Engine.Tests;
 public sealed class GridPathfinderTests
 {
     [Fact]
+    public void LineWalkUsesDoubledCardinalAndDiagonalDistance()
+    {
+        var cardinal = GridLineWalker.Walk(new(0, 0), new(3, 0), 3, 1, _ => 0);
+        var diagonal = GridLineWalker.Walk(new(0, 0), new(2, 2), 3, 1, _ => 0);
+
+        Assert.True(cardinal.Reached);
+        Assert.Equal(6, cardinal.DoubledDistance);
+        Assert.True(diagonal.Reached);
+        Assert.Equal(6, diagonal.DoubledDistance);
+    }
+
+    [Fact]
+    public void LineWalkStopsAtBlockingTerrainAboveStartClearance()
+    {
+        var result = GridLineWalker.Walk(
+            new(0, 0),
+            new(4, 0),
+            4,
+            1,
+            point => point.X == 2 ? 2 : 0);
+
+        Assert.False(result.Reached);
+        Assert.Equal(new GridPoint(2, 0), result.StoppedAt);
+        Assert.Equal(4, result.DoubledDistance);
+    }
+
+    [Fact]
+    public void LineWalkRejectsDistancePastRangeThreshold()
+    {
+        var result = GridLineWalker.Walk(
+            new(0, 0),
+            new(3, 0),
+            1,
+            1,
+            _ => 0);
+
+        Assert.False(result.Reached);
+        Assert.Equal(new GridPoint(2, 0), result.StoppedAt);
+        Assert.Equal(4, result.DoubledDistance);
+    }
+
+    [Fact]
     public void FindsLeastCostPathAroundBlockedCell()
     {
         var start = new GridPoint(0, 0);
