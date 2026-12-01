@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 using ModernGoldBox.Engine;
@@ -235,6 +236,41 @@ public sealed class GeoMapCodecTests
         Assert.True(searching.Moved);
         Assert.Equal(1, clock[GameClockUnit.Minute]);
         Assert.Equal(1, clock[GameClockUnit.TenMinutes]);
+    }
+
+    [Fact]
+    public void SearchToggleAndLookUseSourceFlagsAndEntryPoint()
+    {
+        var search = new ExplorationSearchState();
+        var mapState = new ExplorationMapState(
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            0,
+            0,
+            MapFacing.North);
+        var clock = new GameClock();
+        var service = new ExplorationMoveCommandService(
+            mapState,
+            clock,
+            search);
+        var script = new EclScript(
+            [0x8010, 0x8020, 0x8030, 0x8040, 0x8050],
+            new byte[0x100],
+            20);
+
+        Assert.True(service.ToggleSearch());
+        var look = service.Look(script);
+
+        Assert.Equal(0x8050, look.EntryPoint);
+        Assert.True(look.SearchActive);
+        Assert.True(look.LookPending);
+        Assert.Equal(3, search.Flags);
+        Assert.Equal(1, clock[GameClockUnit.TenMinutes]);
+        search.CompleteLook();
+        Assert.Equal(1, search.Flags);
     }
 
     [Fact]

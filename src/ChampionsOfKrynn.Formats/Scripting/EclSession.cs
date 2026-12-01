@@ -4,11 +4,13 @@ public sealed class EclSession
 {
     private readonly EclScriptCodec codec = new();
 
-    public EclSession(EclScript script)
+    public EclSession(
+        EclScript script,
+        EclEntryPoint entryPoint = EclEntryPoint.SearchLocation)
     {
         Script = script ?? throw new ArgumentNullException(nameof(script));
         Memory.LoadScript(script);
-        State = new(script.EntryPoints[4]);
+        State = new(script.EntryPoints[(int)entryPoint]);
     }
 
     public EclScript Script { get; }

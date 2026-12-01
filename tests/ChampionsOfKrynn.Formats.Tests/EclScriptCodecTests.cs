@@ -87,6 +87,21 @@ public sealed class EclScriptCodecTests
     }
 
     [Fact]
+    public void SessionCanStartAtNamedSearchEntry()
+    {
+        var script = new EclScript(
+            [0x8010, 0x8020, 0x8030, 0x8040, 0x8050],
+            new byte[0x100],
+            20);
+
+        var session = new EclSession(
+            script,
+            EclEntryPoint.SearchLocation);
+
+        Assert.Equal(0x8050, session.State.InstructionPointer);
+    }
+
+    [Fact]
     public void DecodesComputedJumpListUsingResolvedCount()
     {
         var payload = CreateScript();
