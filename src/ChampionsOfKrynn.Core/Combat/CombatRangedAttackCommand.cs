@@ -1,0 +1,98 @@
+using ChampionsOfKrynn.Core.Items;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class CombatRangedAttackCommand
+{
+    private readonly CombatAttackCommand attack;
+
+    public CombatRangedAttackCommand(CombatAttackCommand attack)
+    {
+        this.attack = attack ?? throw new ArgumentNullException(nameof(attack));
+    }
+
+    public CombatRangedAttackResult Execute(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        Item? ammunition = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        if (!ReferenceEquals(session.Current, attacker))
+        {
+            throw new InvalidOperationException("Only the current combatant can attack.");
+        }
+
+        var weapon = attacker.PrimaryWeapon ??
+            throw new InvalidOperationException("The combatant has no configured primary weapon.");
+        if (!weapon.Ranged)
+        {
+            throw new InvalidOperationException("The configured primary weapon is not ranged.");
+        }
+
+        var line = session.WalkLine(
+            attacker.Character.Identity.Id,
+            defender.Position,
+            weapon.Range);
+        if (!line.Reached)
+        {
+            throw new InvalidOperationException("The target is out of range or line of sight.");
+        }
+
+        if (!session.CanTarget(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id))
+        {
+            throw new InvalidOperationException("The defender is not a valid ranged target.");
+        }
+
+        var attacksRemaining = attacker.GetAttacksRemaining(1);
+        var attackCount = weapon.ConsumesAmmunition
+            ? Math.Min(attacksRemaining, ammunition?.Quantity ?? 0)
+            : attacksRemaining;
+        if (attackCount == 0)
+        {
+            throw new InvalidOperationException("No ranged attacks or ammunition remain.");
+        }
+
+        var profile = weapon.ToAttackProfile((byte)attackCount);
+        var penalty = RangePenalty(line.DoubledDistance, weapon.Range);
+        var result = attack.ExecuteRanged(
+            session,
+            attacker,
+            defender,
+            profile,
+            penalty);
+
+        var consumed = weapon.ConsumesAmmunition ? result.AttacksAttempted : 0;
+        if (consumed > 0 &&
+            (ammunition is null || !ammunition.Consume(consumed)))
+        {
+            throw new InvalidOperationException("Ranged attack ammunition could not be consumed.");
+        }
+
+        return new(result, line.DoubledDistance, penalty, consumed);
+    }
+
+    public static int RangePenalty(int doubledDistance, byte range)
+    {
+        var distance = (doubledDistance + 1) / 2;
+        var band = (range - 1) / 3;
+        var remainder = distance - band;
+        var penalty = 0;
+        if (remainder > 0)
+        {
+            penalty += 2;
+            remainder -= band;
+        }
+
+        if (remainder > 0)
+        {
+            penalty += 3;
+        }
+
+        return penalty;
+    }
+}

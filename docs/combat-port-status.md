@@ -23,6 +23,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Flanking/backstab | Combat rules | Partial | Facing, flank spread, rear AC, backstab eligibility/damage |
 | Opportunity attacks | `CombatMoveCommand` | Partial | Eligibility and execution; ranged/effect vetoes remain deferred |
 | Line walking | `GridLineWalker` / `CombatSession.WalkLine` | Implemented | Bresenham path, doubled distance, fixed-clearance blocking, range threshold, terrain-ignore mode |
+| Ranged attacks | `CombatRangedAttackCommand` | Implemented | Line of sight/range, range bands, attack counts, and bounded ammunition consumption |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
@@ -31,7 +32,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 
 - Combat AI, morale, and encounter/ECL policy.
 - Terrain clouds, acid pools, and line-of-sight clearance.
-- Ranged weapons, ammunition, thrown-item cleanup, and range penalties.
+- Thrown-item cleanup and weapon-specific ammunition item selection.
 - Full active-effect dispatch, effect vetoes, and damage modifiers.
 - Rendering, animation, sound, input, and message presentation.
 

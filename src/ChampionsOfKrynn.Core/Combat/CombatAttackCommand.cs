@@ -44,9 +44,40 @@ public sealed class CombatAttackCommand
         CombatAttackProfile profile,
         bool fromBehind = false)
     {
+        return ExecuteInternal(
+            session,
+            attacker,
+            defender,
+            profile,
+            fromBehind,
+            armorClassPenalty: 0);
+    }
+
+    internal CombatAttackResult ExecuteRanged(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        CombatAttackProfile profile,
+        int armorClassPenalty) =>
+        ExecuteInternal(
+            session,
+            attacker,
+            defender,
+            profile,
+            fromBehind: false,
+            armorClassPenalty);
+
+    private CombatAttackResult ExecuteInternal(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        CombatAttackProfile profile,
+        bool fromBehind,
+        int armorClassPenalty)
+    {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
-        ValidateAttack(session, attacker, defender);
+        ValidateAttack(session, attacker, defender, melee: false);
         while (attacker.AttackPhase > 1 &&
             attacker.GetAttacksRemaining(attacker.AttackPhase) == 0)
         {
@@ -82,7 +113,8 @@ public sealed class CombatAttackCommand
             if (!RollHits(
                 lastAttackRoll,
                 attacker,
-                EffectiveArmorClass(attacker, defender, fromBehind, backstab)))
+                checked(EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
+                    armorClassPenalty)))
             {
                 continue;
             }
@@ -268,7 +300,8 @@ public sealed class CombatAttackCommand
     private static void ValidateAttack(
         CombatSession session,
         CombatantState attacker,
-        CombatantState defender)
+        CombatantState defender,
+        bool melee = true)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(attacker);
@@ -281,7 +314,7 @@ public sealed class CombatAttackCommand
         if (session.CanTarget(
                 attacker.Character.Identity.Id,
                 defender.Character.Identity.Id) == false ||
-            !IsAdjacent(attacker.Position, defender.Position))
+            melee && !IsAdjacent(attacker.Position, defender.Position))
         {
             throw new InvalidOperationException("The defender is not a valid melee target.");
         }

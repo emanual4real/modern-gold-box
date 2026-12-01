@@ -2,6 +2,8 @@ namespace ChampionsOfKrynn.Core.Items;
 
 public sealed class Item
 {
+    private byte quantity;
+
     public Item(ItemId id, string name, ItemTypeId type, ItemVariant variant)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -26,11 +28,27 @@ public sealed class Item
     public byte UnidentifiedMask { get; init; }
     public bool Cursed { get; init; }
     public ushort Weight { get; init; }
-    public byte Quantity { get; init; }
+    public byte Quantity
+    {
+        get => quantity;
+        init => quantity = value;
+    }
     public ushort Value { get; init; }
 
     public void ReplaceVariant(ItemVariant variant)
     {
         Variant = variant ?? throw new ArgumentNullException(nameof(variant));
+    }
+
+    public bool Consume(int quantity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(quantity);
+        if (quantity > Quantity)
+        {
+            return false;
+        }
+
+        this.quantity = checked((byte)(this.quantity - quantity));
+        return true;
     }
 }
