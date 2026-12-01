@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ModernGoldBox.Engine")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+abb9093f06834ca7cafffe00bdd29429cdaf67e3")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+789c339f4a431a636d3593f7e55ae3f3fefe0411")]
 [assembly: System.Reflection.AssemblyProductAttribute("ModernGoldBox.Engine")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ModernGoldBox.Engine")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
