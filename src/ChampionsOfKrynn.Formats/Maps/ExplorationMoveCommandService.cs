@@ -9,15 +9,21 @@ public sealed class ExplorationMoveCommandService
     private readonly ExplorationMapState map;
     private readonly GameClock clock;
     private readonly ExplorationSearchState search;
+    private readonly OverlandMovementState? overland;
+    private readonly ExplorationMenuState menu;
 
     public ExplorationMoveCommandService(
         ExplorationMapState map,
         GameClock clock,
-        ExplorationSearchState? search = null)
+        ExplorationSearchState? search = null,
+        OverlandMovementState? overland = null,
+        ExplorationMenuState? menu = null)
     {
         this.map = map ?? throw new ArgumentNullException(nameof(map));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.search = search ?? new();
+        this.overland = overland;
+        this.menu = menu ?? new();
     }
 
     public ExplorationMoveResult MoveForward(bool searching)
@@ -35,6 +41,32 @@ public sealed class ExplorationMoveCommandService
     {
         search.ToggleSearch();
         return search.IsSearching;
+    }
+
+    public void EnterOverlandMovementMode()
+    {
+        menu.EnterMovementMode();
+    }
+
+    public ExplorationInputResult MoveOverland(ExplorationInput input)
+    {
+        if (overland is null)
+        {
+            throw new InvalidOperationException(
+                "Overland movement requires overland state.");
+        }
+
+        var inputResult = ExplorationInputPolicy.ResolveOverland(
+            menu,
+            input);
+        if (inputResult.Facing is not { } facing)
+        {
+            return inputResult;
+        }
+
+        var move = overland.Move(facing);
+        clock.Advance(GameClockUnit.Hour, move.HoursAdvanced);
+        return inputResult;
     }
 
     public ExplorationAreaResult ToggleAutomap(

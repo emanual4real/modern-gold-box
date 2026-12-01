@@ -9,6 +9,27 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class ExplorationLoopCoordinatorTests
 {
     [Fact]
+    public void OverlandInputMovesAndAdvancesTwelveHours()
+    {
+        var clock = new GameClock();
+        var overland = new OverlandMovementState(5, 5);
+        var movement = new ExplorationMoveCommandService(
+            CreateMapState(barrier: 1),
+            clock,
+            overland: overland);
+        movement.EnterOverlandMovementMode();
+
+        var result = movement.MoveOverland(
+            ExplorationInput.End);
+
+        Assert.True(result.Finished);
+        Assert.True(result.MovementRequested);
+        Assert.Equal(4, overland.X);
+        Assert.Equal(6, overland.Y);
+        Assert.Equal(12, clock[GameClockUnit.Hour]);
+    }
+
+    [Fact]
     public void OpenMovementMovesAndRunsSearchScript()
     {
         var mapState = CreateMapState(barrier: 1);
