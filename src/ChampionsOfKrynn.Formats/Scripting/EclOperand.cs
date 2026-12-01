@@ -2,4 +2,5 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 
 public sealed record EclOperand(
     EclOperandKind Kind,
-    ushort Value);
+    ushort Value,
+    string? Text = null);

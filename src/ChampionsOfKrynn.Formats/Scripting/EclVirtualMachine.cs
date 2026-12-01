@@ -36,14 +36,36 @@ public sealed class EclVirtualMachine
             0x07 => Arithmetic(instruction, session, 0x07),
             0x08 => Random(instruction, session),
             0x09 => Save(instruction, session),
+            0x0D => Event(instruction, EclEventKind.Approach),
+            0x0E => Picture(instruction, session),
+            0x0F => Input(instruction, EclEventKind.InputNumber),
+            0x10 => Input(instruction, EclEventKind.InputString),
+            0x11 => Print(instruction, session, clear: false),
+            0x12 => Print(instruction, session, clear: true),
             0x13 => Return(session, instruction),
             0x14 => CompareAnd(instruction, session),
+            0x15 => Menu(instruction, session, vertical: true),
             0x16 => Conditional(session, instruction, 0),
             0x17 => Conditional(session, instruction, 1),
             0x18 => Conditional(session, instruction, 2),
             0x19 => Conditional(session, instruction, 3),
             0x1A => Conditional(session, instruction, 4),
             0x1B => Conditional(session, instruction, 5),
+            0x1C => Event(instruction, EclEventKind.ClearMonsters),
+            0x25 => ComputedJump(instruction, session, gosub: false),
+            0x26 => ComputedJump(instruction, session, gosub: true),
+            0x2A => GetTable(instruction, session),
+            0x2B => Menu(instruction, session, vertical: false),
+            0x2F => AndOr(instruction, session, and: true),
+            0x30 => AndOr(instruction, session, and: false),
+            0x31 => Event(instruction, EclEventKind.SpriteOff),
+            0x33 => Event(instruction, EclEventKind.PrintReturn),
+            0x34 => Clock(instruction, session),
+            0x35 => SaveTable(instruction, session),
+            0x39 => SelectCharacter(instruction, session),
+            0x3A => Event(instruction, EclEventKind.Delay),
+            0x3D => Event(instruction, EclEventKind.ClearBox),
+            0x3E => Event(instruction, EclEventKind.DumpCharacter),
             _ => throw new NotSupportedException(
                 $"ECL opcode 0x{instruction.Opcode:X2} is not implemented."),
         };
@@ -193,6 +215,189 @@ public sealed class EclVirtualMachine
         return new(instruction, false, true, address, value);
     }
 
+    private EclExecutionResult AndOr(
+        EclInstruction instruction,
+        EclSession session,
+        bool and)
+    {
+        RequireCount(instruction, 3);
+        var result = checked((byte)(
+            and
+                ? ResolveOperand(session, instruction.Operands[0]) &
+                  ResolveOperand(session, instruction.Operands[1])
+                : ResolveOperand(session, instruction.Operands[0]) |
+                  ResolveOperand(session, instruction.Operands[1])));
+        SetComparison(0, result);
+        var address = RequireWord(instruction, 2);
+        session.Memory.WriteWord(address, result);
+        return new(instruction, false, true, address, result);
+    }
+
+    private EclExecutionResult GetTable(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 3);
+        var address = CheckedAddress(
+            RequireWord(instruction, 0) +
+            ResolveOperand(session, instruction.Operands[1]));
+        var destination = RequireWord(instruction, 2);
+        var value = session.Memory.ReadWord(address);
+        session.Memory.WriteWord(destination, value);
+        return new(instruction, false, true, destination, value);
+    }
+
+    private EclExecutionResult SaveTable(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 3);
+        var value = ResolveOperand(session, instruction.Operands[0]);
+        var address = CheckedAddress(
+            RequireWord(instruction, 1) +
+            ResolveOperand(session, instruction.Operands[2]));
+        session.Memory.WriteWord(address, value);
+        return new(instruction, false, true, address, value);
+    }
+
+    private EclExecutionResult Clock(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 2);
+        var amount = checked((ushort)ResolveOperand(
+            session,
+            instruction.Operands[0]));
+        var unitValue = ResolveOperand(session, instruction.Operands[1]);
+        if (!Enum.IsDefined(typeof(GameClockUnit), (byte)unitValue))
+        {
+            throw new InvalidDataException(
+                $"ECL clock unit {unitValue} is invalid.");
+        }
+
+        return new(
+            instruction,
+            false,
+            ClockAmount: amount,
+            ClockUnit: (GameClockUnit)unitValue);
+    }
+
+    private EclExecutionResult Picture(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 1);
+        var pictureId = RequireByteOperand(session, instruction, 0);
+        return Event(instruction, EclEventKind.Picture, pictureId);
+    }
+
+    private EclExecutionResult Input(
+        EclInstruction instruction,
+        EclEventKind kind)
+    {
+        RequireCount(instruction, 2);
+        var address = RequireWord(instruction, 1);
+        return Event(
+            instruction,
+            kind,
+            destinationAddress: address,
+            maximumLength: kind == EclEventKind.InputString ? 40 : null);
+    }
+
+    private EclExecutionResult Print(
+        EclInstruction instruction,
+        EclSession session,
+        bool clear)
+    {
+        RequireCount(instruction, 1);
+        var operand = instruction.Operands[0];
+        var text = operand.Kind is EclOperandKind.InlineString or EclOperandKind.StringAddress
+            ? ResolveString(session, operand)
+            : ResolveOperand(session, operand).ToString();
+        return Event(
+            instruction,
+            EclEventKind.Print,
+            text: text,
+            clear: clear);
+    }
+
+    private EclExecutionResult SelectCharacter(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 1);
+        return Event(
+            instruction,
+            EclEventKind.SelectCharacter,
+            text: ResolveString(session, instruction.Operands[0]));
+    }
+
+    private EclExecutionResult Menu(
+        EclInstruction instruction,
+        EclSession session,
+        bool vertical)
+    {
+        RequireCountAtLeast(instruction, vertical ? 3 : 2);
+        var count = RequireByteOperand(
+            session,
+            instruction,
+            vertical ? 2 : 1);
+        var prefixCount = vertical ? 3 : 2;
+        RequireCount(instruction, prefixCount + count);
+        var options = instruction.Operands
+            .Skip(prefixCount)
+            .Select(operand => ResolveString(session, operand))
+            .ToArray();
+        return Event(
+            instruction,
+            vertical ? EclEventKind.VerticalMenu : EclEventKind.HorizontalMenu,
+            destinationAddress: RequireWord(instruction, 0),
+            text: vertical
+                ? ResolveString(session, instruction.Operands[1])
+                : null,
+            options: options);
+    }
+
+    private static string ResolveString(
+        EclSession session,
+        EclOperand operand)
+    {
+        return operand.Kind switch
+        {
+            EclOperandKind.InlineString =>
+                operand.Text ?? throw new InvalidDataException(
+                    "ECL inline string operand has no decoded text."),
+            EclOperandKind.StringAddress =>
+                session.Memory.ReadString(operand.Value),
+            _ => throw new InvalidDataException(
+                $"ECL operand type 0x{(byte)operand.Kind:X2} is not a string."),
+        };
+    }
+
+    private EclExecutionResult ComputedJump(
+        EclInstruction instruction,
+        EclSession session,
+        bool gosub)
+    {
+        RequireCountAtLeast(instruction, 2);
+        var selector = RequireByteOperand(session, instruction, 0);
+        var count = RequireByteOperand(session, instruction, 1);
+        RequireCount(instruction, count + 2);
+        if (selector >= count)
+        {
+            return new(instruction, false);
+        }
+
+        var target = RequireWord(instruction, selector + 2);
+        if (gosub)
+        {
+            session.State.PushReturn(session.State.InstructionPointer);
+        }
+
+        session.State.SetInstructionPointer(target);
+        return new(instruction, false);
+    }
+
     private EclExecutionResult Conditional(
         EclSession session,
         EclInstruction instruction,
@@ -224,7 +429,12 @@ public sealed class EclVirtualMachine
         EclInstruction instruction,
         int index)
     {
-        RequireCount(instruction, index + 1);
+        if (index < 0 || index >= instruction.Operands.Count)
+        {
+            throw new InvalidDataException(
+                $"ECL opcode 0x{instruction.Opcode:X2} lacks operand {index + 1}.");
+        }
+
         return instruction.Operands[index].Kind switch
         {
             EclOperandKind.WordLiteral or EclOperandKind.WordAddress =>
@@ -243,5 +453,74 @@ public sealed class EclVirtualMachine
             throw new InvalidDataException(
                 $"ECL opcode 0x{instruction.Opcode:X2} requires {count} operands.");
         }
+    }
+
+    private static EclExecutionResult Event(
+        EclInstruction instruction,
+        EclEventKind kind,
+        ushort? value = null,
+        ushort? destinationAddress = null,
+        int? maximumLength = null,
+        string? text = null,
+        IReadOnlyList<string>? options = null,
+        bool clear = false)
+    {
+        var expectedCount = kind switch
+        {
+            EclEventKind.Picture => 1,
+            EclEventKind.InputNumber or EclEventKind.InputString => 2,
+            EclEventKind.Print or EclEventKind.SelectCharacter => 1,
+            EclEventKind.VerticalMenu or EclEventKind.HorizontalMenu =>
+                instruction.Operands.Count,
+            _ => 0,
+        };
+        RequireCount(instruction, expectedCount);
+        return new(
+            instruction,
+            false,
+            Event: new(
+                kind,
+                value,
+                destinationAddress,
+                maximumLength,
+                text,
+                options,
+                clear));
+    }
+
+    private static void RequireCountAtLeast(
+        EclInstruction instruction,
+        int count)
+    {
+        if (instruction.Operands.Count < count)
+        {
+            throw new InvalidDataException(
+                $"ECL opcode 0x{instruction.Opcode:X2} requires at least {count} operands.");
+        }
+    }
+
+    private byte RequireByteOperand(
+        EclSession session,
+        EclInstruction instruction,
+        int index)
+    {
+        var value = ResolveOperand(session, instruction.Operands[index]);
+        if (value > byte.MaxValue)
+        {
+            throw new InvalidDataException(
+                $"ECL operand {index + 1} must be at most 255.");
+        }
+
+        return (byte)value;
+    }
+
+    private static ushort CheckedAddress(int address)
+    {
+        if (address is < ushort.MinValue or > ushort.MaxValue)
+        {
+            throw new OverflowException("ECL table address overflowed 16 bits.");
+        }
+
+        return (ushort)address;
     }
 }

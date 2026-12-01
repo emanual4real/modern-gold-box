@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ChampionsOfKrynn.Formats")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a80fa379da24e65706580eed38d71833a8ea2614")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5c5b44ade1a57a934d7cb66811e55ac583cad632")]
 [assembly: System.Reflection.AssemblyProductAttribute("ChampionsOfKrynn.Formats")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ChampionsOfKrynn.Formats")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

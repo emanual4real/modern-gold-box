@@ -50,4 +50,37 @@ public sealed class GbvmMemoryTests
         Assert.Equal(0x8123, state.PopReturn());
         Assert.Equal(0x8123, state.InstructionPointer);
     }
+
+    [Fact]
+    public void WritesZeroTerminatedStringAcrossWordCells()
+    {
+        var memory = new GbvmMemory();
+
+        memory.WriteString(0x4B00, "OK");
+
+        Assert.Equal('O', memory.ReadWord(0x4B00));
+        Assert.Equal('K', memory.ReadWord(0x4B01));
+        Assert.Equal(0, memory.ReadWord(0x4B02));
+    }
+
+    [Fact]
+    public void StringWriteDoesNotCrossMemoryBank()
+    {
+        var memory = new GbvmMemory();
+        memory.WriteWord(GbvmMemory.Zone0Top, 0x1234);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => memory.WriteString(GbvmMemory.Zone0Top, "A"));
+        Assert.Equal(0x1234, memory.ReadWord(GbvmMemory.Zone0Top));
+    }
+
+    [Fact]
+    public void StringWriteRejectsNonByteCharacters()
+    {
+        var memory = new GbvmMemory();
+
+        Assert.Throws<ArgumentException>(
+            () => memory.WriteString(0x4B00, "\u0100"));
+        Assert.Equal(0, memory.ReadWord(0x4B00));
+    }
 }

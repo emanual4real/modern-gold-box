@@ -42,7 +42,7 @@ public sealed class EclScriptCodecTests
     }
 
     [Fact]
-    public void RejectsVariableStringOperandExplicitly()
+    public void DecodesVariableStringOperand()
     {
         var payload = CreateScript();
         payload[22] = 1;
@@ -51,8 +51,10 @@ public sealed class EclScriptCodecTests
 
         var script = new EclScriptCodec().Read(payload);
 
-        Assert.Throws<InvalidDataException>(
-            () => new EclScriptCodec().Decode(script, 0x8014));
+        var instruction = new EclScriptCodec().Decode(script, 0x8014);
+
+        Assert.Equal(EclOperandKind.InlineString, instruction.Operands[0].Kind);
+        Assert.Equal(string.Empty, instruction.Operands[0].Text);
     }
 
     [Fact]
@@ -66,6 +68,126 @@ public sealed class EclScriptCodecTests
         Assert.Equal(0x8014, instruction.Address);
         Assert.Equal(instruction.Address + instruction.Length, session.State.InstructionPointer);
         Assert.Equal(0x03, session.Memory.ReadByte(0x8014));
+    }
+
+    [Fact]
+    public void DecodesComputedJumpListUsingResolvedCount()
+    {
+        var payload = CreateScript();
+        payload = payload[..34];
+        payload[22] = 0x25;
+        payload[23] = 0;
+        payload[24] = 1;
+        payload[25] = 1;
+        payload[26] = 0;
+        payload[27] = 0x4B;
+        payload[28] = 2;
+        payload[29] = 0x20;
+        payload[30] = 0x80;
+        payload[31] = 2;
+        payload[32] = 0x24;
+        payload[33] = 0x80;
+        var script = new EclScriptCodec().Read(payload);
+
+        var instruction = new EclScriptCodec().Decode(
+            script,
+            0x8014,
+            _ => 2);
+
+        Assert.Equal(4, instruction.Operands.Count);
+        Assert.Equal(12, instruction.Length);
+        Assert.Equal(0x8024, instruction.Operands[3].Value);
+    }
+
+    [Fact]
+    public void RejectsTruncatedComputedJumpList()
+    {
+        var payload = CreateScript()[..29];
+        payload[22] = 0x25;
+        payload[23] = 0;
+        payload[24] = 0;
+        payload[25] = 0;
+        payload[26] = 2;
+        payload[27] = 2;
+        payload[28] = 0x20;
+        var script = new EclScriptCodec().Read(payload);
+
+        Assert.Throws<EndOfStreamException>(
+            () => new EclScriptCodec().Decode(script, 0x8014));
+    }
+
+    [Fact]
+    public void DecodesPackedInlineString()
+    {
+        var payload = CreateScript();
+        var packed = PackGameCharacters("TEST");
+        var data = new byte[36];
+        payload.CopyTo(data, 0);
+        data[22] = 0x11;
+        data[23] = 0x80;
+        data[24] = (byte)packed.Length;
+        packed.CopyTo(data, 25);
+        var script = new EclScriptCodec().Read(data);
+
+        var instruction = new EclScriptCodec().Decode(script, 0x8014);
+
+        Assert.Equal("TEST", instruction.Operands[0].Text);
+        Assert.Equal(6, instruction.Length);
+    }
+
+    [Fact]
+    public void DecodesVariableHorizontalMenuOperands()
+    {
+        var first = PackGameCharacters("YES");
+        var second = PackGameCharacters("NO");
+        var payload = CreateScript();
+        var data = new byte[40];
+        payload.CopyTo(data, 0);
+        var position = 22;
+        data[position++] = 0x2B;
+        data[position++] = 2;
+        data[position++] = 0x00;
+        data[position++] = 0x4B;
+        data[position++] = 0;
+        data[position++] = 2;
+        data[position++] = 0x80;
+        data[position++] = (byte)first.Length;
+        first.CopyTo(data, position);
+        position += first.Length;
+        data[position++] = 0x80;
+        data[position++] = (byte)second.Length;
+        second.CopyTo(data, position);
+        var script = new EclScriptCodec().Read(data);
+
+        var instruction = new EclScriptCodec().Decode(script, 0x8014);
+
+        Assert.Equal(4, instruction.Operands.Count);
+        Assert.Equal("YES", instruction.Operands[2].Text);
+        Assert.Equal("NO", instruction.Operands[3].Text);
+    }
+
+    private static byte[] PackGameCharacters(string text)
+    {
+        var values = text.Select(character =>
+            character is >= 'A' and <= '_' ? character - 'A' + 1 : (int)character)
+            .ToArray();
+        var length = (values.Length * 6 + 7) / 8;
+        var bytes = new byte[length];
+        var bit = 0;
+        foreach (var value in values)
+        {
+            for (var source = 5; source >= 0; source--)
+            {
+                if ((value & (1 << source)) != 0)
+                {
+                    bytes[bit / 8] |= (byte)(1 << (7 - bit % 8));
+                }
+
+                bit++;
+            }
+        }
+
+        return bytes;
     }
 
     private static byte[] CreateScript()

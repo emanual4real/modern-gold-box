@@ -10,16 +10,18 @@ blocks. It does not read original game files or execute engine callbacks yet.
 | Format | C# owner | Status | Boundaries |
 |---|---|---|---|
 | ECL payload prefix/header | `EclScriptCodec` | Implemented | Two-byte discarded prefix, Zone-3 7680-byte bound, five literal-word entry points |
-| Fixed ECL instruction operands | `EclScriptCodec.Decode` | Implemented | Source fixed-arity opcode table, bounded operands, explicit unsupported string handling |
+| Fixed, string, and computed-count operands | `EclScriptCodec.Decode` | Implemented | Fixed-arity opcode table, packed inline strings, addressed GBVM strings, runtime-count ON GOTO/ON GOSUB and menu lists |
 | GBVM state/session | `GbvmMemory` / `EclRunState` / `EclSession` | Implemented | Raw banks 0-3, byte Zone 3, entry-point IP, bounded return stack, decoded stepping |
-| Core ECL opcodes | `EclVirtualMachine` | Implemented, partial | EXIT, GOTO, GOSUB/RETURN, COMPARE, arithmetic, RANDOM, SAVE, conditional skips |
+| Core ECL opcodes | `EclVirtualMachine` | Implemented, partial | EXIT, GOTO, GOSUB/RETURN, numeric COMPARE, arithmetic, RANDOM, SAVE, numeric/string input, PRINT, menus, WHO, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
+| ECL callback boundary | `EclExecutionResult.Event` | Implemented | Emits structured approach, picture, clear, line, delay, and character requests without depending on UI or owned game services |
+| ECL execution coordinator | `EclScriptCoordinator` | Implemented | Advances owned `GameClock`, routes events through `IEclEventHandler`, and bounds total instruction count |
 | GEO maps | `GeoMapCodec` | Implemented | Four 16x16 byte planes, exact-length round trip |
 
 ## Deferred
 
 - DAX directory and resource extraction into the script/map codecs.
-- Variable string operands and variable-count menu opcodes.
-- GBVM memory ownership and instruction execution.
+- String comparison and the Zone-1 current-character-name mapping.
+- Consuming ECL menu, input, and presentation events in application UI.
 - Remaining ECL opcodes and engine callbacks.
 - Original ECL opcode semantics, callbacks, and ECL-driven encounter setup.
 - Renderer-facing GEO wall/event interpretation.
@@ -28,6 +30,9 @@ blocks. It does not read original game files or execute engine callbacks yet.
 
 - `eclmenu.pas`: Zone-3 loading, two-byte payload skip, five entry points, and
   operand decoding.
+- `eclvm.pas`: arithmetic, comparison, computed control flow, table access, and CLOCK semantics.
+  CLOCK currently leaves time mutation to the owning engine and emits the
+  resolved amount and unit in `EclExecutionResult`.
 - `c_gbvm.pas`: Zone-3 `0x8000..0x9DFF` address range.
 - `types.pas`: five ECL entry points and four 16x16 GEO planes.
 

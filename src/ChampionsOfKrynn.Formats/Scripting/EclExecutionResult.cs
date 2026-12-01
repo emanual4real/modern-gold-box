@@ -1,3 +1,5 @@
+using ModernGoldBox.Engine;
+
 namespace ChampionsOfKrynn.Formats.Scripting;
 
 public sealed record EclExecutionResult(
@@ -5,4 +7,7 @@ public sealed record EclExecutionResult(
     bool Stopped,
     bool WroteMemory = false,
     ushort? WrittenAddress = null,
-    ushort? WrittenValue = null);
+    ushort? WrittenValue = null,
+    ushort? ClockAmount = null,
+    GameClockUnit? ClockUnit = null,
+    EclEvent? Event = null);

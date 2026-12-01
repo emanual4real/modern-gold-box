@@ -110,10 +110,191 @@ public sealed class EclVirtualMachineTests
     [Fact]
     public void UnsupportedOpcodeFailsExplicitly()
     {
-        var session = CreateSession([0x10, 0, 0]);
+        var session = CreateSession([0x3C, 0, 0]);
 
         Assert.Throws<NotSupportedException>(
             () => new EclVirtualMachine(new FixedRandom(1)).Execute(session));
+    }
+
+    [Fact]
+    public void AndOrAndStoresByteAndUpdatesComparisons()
+    {
+        var session = CreateSession(
+        [
+            0x2F, 0, 0xF0, 0, 0x0F, 2, 0x00, 0x4B,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal((ushort)0, result.WrittenValue);
+        Assert.True(machine.ComparisonFlags[0]);
+    }
+
+    [Fact]
+    public void GetAndSaveTableUseBoundedAddressAddition()
+    {
+        var session = CreateSession(
+        [
+            0x2A, 2, 0x00, 0x4B, 0, 2, 2, 0x01, 0x4B,
+            0x35, 0, 9, 2, 0x00, 0x4B, 0, 3,
+        ]);
+        session.Memory.WriteWord(0x4B02, 8);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var read = machine.Execute(session);
+        var written = machine.Execute(session);
+
+        Assert.Equal((ushort)8, read.WrittenValue);
+        Assert.Equal((ushort)9, written.WrittenValue);
+        Assert.Equal(9, session.Memory.ReadWord(0x4B03));
+    }
+
+    [Fact]
+    public void ClockEmitsAmountAndUnitWithoutMutatingMemory()
+    {
+        var session = CreateSession(
+        [
+            0x34, 0, 5, 0, 3,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal((ushort)5, result.ClockAmount);
+        Assert.Equal(ModernGoldBox.Engine.GameClockUnit.Hour, result.ClockUnit);
+    }
+
+    [Theory]
+    [InlineData(0x25)]
+    [InlineData(0x26)]
+    public void ComputedJumpUsesZeroBasedSelector(byte opcode)
+    {
+        var session = CreateSession(
+        [
+            opcode, 0, 1, 0, 2,
+            2, 0x20, 0x80,
+            2, 0x24, 0x80,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        machine.Execute(session);
+
+        Assert.Equal(0x8024, session.State.InstructionPointer);
+        Assert.Equal(opcode == 0x26 ? 1 : 0, session.State.ReturnDepth);
+    }
+
+    [Fact]
+    public void OnGosubReturnsAfterTargetList()
+    {
+        var code = new byte[0x10];
+        code[0] = 0x26;
+        code[1] = 0;
+        code[2] = 0;
+        code[3] = 0;
+        code[4] = 1;
+        code[5] = 2;
+        code[6] = 0x20;
+        code[7] = 0x80;
+        code[12] = 0x13;
+        var session = CreateSession(code);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        machine.Execute(session);
+        machine.Execute(session);
+
+        Assert.Equal(0x801C, session.State.InstructionPointer);
+        Assert.Equal(0, session.State.ReturnDepth);
+    }
+
+    [Fact]
+    public void ComputedJumpPastListContinuesAfterInstruction()
+    {
+        var session = CreateSession(
+        [
+            0x25, 0, 3, 0, 2,
+            2, 0x20, 0x80,
+            2, 0x24, 0x80,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        machine.Execute(session);
+
+        Assert.Equal(0x801F, session.State.InstructionPointer);
+        Assert.Equal(0, session.State.ReturnDepth);
+    }
+
+    [Theory]
+    [InlineData(0x0D, EclEventKind.Approach)]
+    [InlineData(0x1C, EclEventKind.ClearMonsters)]
+    [InlineData(0x31, EclEventKind.SpriteOff)]
+    [InlineData(0x33, EclEventKind.PrintReturn)]
+    [InlineData(0x3A, EclEventKind.Delay)]
+    [InlineData(0x3D, EclEventKind.ClearBox)]
+    [InlineData(0x3E, EclEventKind.DumpCharacter)]
+    public void EmitsNoOperandEvent(byte opcode, EclEventKind kind)
+    {
+        var session = CreateSession([opcode]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal(kind, result.Event?.Kind);
+        Assert.Null(result.Event?.Value);
+        Assert.False(result.Stopped);
+    }
+
+    [Fact]
+    public void PictureEmitsResolvedByteValue()
+    {
+        var session = CreateSession(
+        [
+            0x0E, 0, 121,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal(EclEventKind.Picture, result.Event?.Kind);
+        Assert.Equal((ushort)121, result.Event?.Value);
+    }
+
+    [Theory]
+    [InlineData(0x0F, EclEventKind.InputNumber, null)]
+    [InlineData(0x10, EclEventKind.InputString, 40)]
+    public void InputEmitsDestinationAndLength(
+        byte opcode,
+        EclEventKind kind,
+        int? maximumLength)
+    {
+        var session = CreateSession(
+        [
+            opcode, 0, 0, 2, 0x00, 0x4B,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal(kind, result.Event?.Kind);
+        Assert.Equal((ushort)0x4B00, result.Event?.DestinationAddress);
+        Assert.Equal(maximumLength, result.Event?.MaximumLength);
+    }
+
+    [Theory]
+    [InlineData(0x11, false)]
+    [InlineData(0x12, true)]
+    public void PrintSupportsNumericAndStringOperands(
+        byte opcode,
+        bool clear)
+    {
+        var session = CreateSession([opcode, 0, 42]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.Equal(EclEventKind.Print, result.Event?.Kind);
+        Assert.Equal("42", result.Event?.Text);
+        Assert.Equal(clear, result.Event?.Clear);
     }
 
     private static EclSession CreateSession(byte[] instructions)

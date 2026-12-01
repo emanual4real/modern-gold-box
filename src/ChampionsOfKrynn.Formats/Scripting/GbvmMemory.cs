@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace ChampionsOfKrynn.Formats.Scripting;
 
 public sealed class GbvmMemory
@@ -45,6 +47,87 @@ public sealed class GbvmMemory
             default:
                 throw AddressError(address);
         }
+    }
+
+    public void WriteString(ushort address, string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (value.Length > byte.MaxValue)
+        {
+            throw new ArgumentException(
+                "GBVM strings cannot exceed 255 characters.",
+                nameof(value));
+        }
+
+        var bank = GetBank(address);
+        var lastAddress = CheckedAddress(address + value.Length);
+        if (bank == GbvmBank.Invalid || GetBank(lastAddress) != bank)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(address),
+                address,
+                "The GBVM string crosses a memory-bank boundary.");
+        }
+
+        foreach (var character in value)
+        {
+            if (character > byte.MaxValue)
+            {
+                throw new ArgumentException(
+                    $"GBVM character 0x{(int)character:X4} is not byte-addressable.",
+                    nameof(value));
+            }
+        }
+
+        for (var index = 0; index < value.Length; index++)
+        {
+            var character = value[index];
+            WriteWord(CheckedAddress(address + index), character);
+        }
+
+        WriteWord(lastAddress, 0);
+    }
+
+    public string ReadString(ushort address, int maximumLength = byte.MaxValue)
+    {
+        if (maximumLength is < 0 or > ushort.MaxValue)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximumLength));
+        }
+
+        var bank = GetBank(address);
+        if (bank == GbvmBank.Invalid)
+        {
+            throw AddressError(address);
+        }
+
+        var text = new StringBuilder();
+        for (var index = 0; index <= maximumLength; index++)
+        {
+            var current = CheckedAddress(address + index);
+            if (GetBank(current) != bank)
+            {
+                throw new InvalidDataException(
+                    "ECL GBVM string crossed a memory-bank boundary before termination.");
+            }
+
+            var value = ReadWord(current);
+            if (value == 0)
+            {
+                return text.ToString();
+            }
+
+            if (value > byte.MaxValue)
+            {
+                throw new InvalidDataException(
+                    $"ECL GBVM string contains non-byte character 0x{value:X4}.");
+            }
+
+            text.Append((char)value);
+        }
+
+        throw new InvalidDataException(
+            $"ECL GBVM string exceeded {maximumLength} characters without termination.");
     }
 
     public byte ReadByte(ushort address)
@@ -96,4 +179,17 @@ public sealed class GbvmMemory
 
     private static ArgumentOutOfRangeException AddressError(ushort address) =>
         new(nameof(address), address, "The address is outside the GBVM memory banks.");
+
+    private static ushort CheckedAddress(int address)
+    {
+        if (address is < ushort.MinValue or > ushort.MaxValue)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(address),
+                address,
+                "The GBVM address overflowed 16 bits.");
+        }
+
+        return (ushort)address;
+    }
 }
