@@ -45,6 +45,8 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - Exploration commands now include source-driven Pick Lock and Bash Door
   checks. `ExplorationDoorCommandService` applies successful results to both
   sides of the GEO barrier, including map-edge wraparound.
+- Knock finds the first non-pending memorized spell 31, clears that slot
+  without re-sorting, and applies the same two-sided barrier transition.
 
 ## Evidence
 

@@ -150,6 +150,7 @@ public sealed class GeoMapCodecTests
         var service = new ExplorationDoorCommandService(
             new(new FixedRandom(100)),
             new(new FixedRandom(1)),
+            new(),
             mapState);
 
         var result = service.PickLock(new([member]));

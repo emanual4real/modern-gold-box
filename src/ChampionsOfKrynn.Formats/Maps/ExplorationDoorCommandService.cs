@@ -7,17 +7,21 @@ public sealed class ExplorationDoorCommandService
 {
     private readonly PickLockCommand pickLock;
     private readonly BashDoorCommand bashDoor;
+    private readonly KnockCommand knock;
     private readonly ExplorationMapState map;
 
     public ExplorationDoorCommandService(
         PickLockCommand pickLock,
         BashDoorCommand bashDoor,
+        KnockCommand knock,
         ExplorationMapState map)
     {
         this.pickLock = pickLock ??
             throw new ArgumentNullException(nameof(pickLock));
         this.bashDoor = bashDoor ??
             throw new ArgumentNullException(nameof(bashDoor));
+        this.knock = knock ??
+            throw new ArgumentNullException(nameof(knock));
         this.map = map ?? throw new ArgumentNullException(nameof(map));
     }
 
@@ -49,5 +53,19 @@ public sealed class ExplorationDoorCommandService
             result.Opened,
             result.SuccessfulCharacter?.Value,
             result.Rolls);
+    }
+
+    public DoorActionResult Knock(Party party)
+    {
+        var result = knock.Execute(party);
+        if (result.Opened)
+        {
+            map.OpenBarrierAhead();
+        }
+
+        return new(
+            result.Opened,
+            result.Caster?.Value,
+            []);
     }
 }
