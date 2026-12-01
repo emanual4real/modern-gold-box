@@ -77,7 +77,6 @@ public sealed class CombatSession
 
         Round++;
         order.Clear();
-        var expiredEffects = new List<AgedEffect>();
         foreach (var combatant in combatants)
         {
             ResetForRound(combatant, surpriseMask);
