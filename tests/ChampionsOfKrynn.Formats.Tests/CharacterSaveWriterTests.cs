@@ -42,6 +42,38 @@ public sealed class CharacterSaveWriterTests
             {
                 Directory.Delete(directory, recursive: true);
             }
+
+        }
+    }
+
+    [Fact]
+    public void RoundTripsSavingThrowState()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"cok-save-{Guid.NewGuid():N}");
+        try
+        {
+            var character = CreateCharacter();
+            character.SavingThrows.Bonus = -2;
+            character.SavingThrows.Set(0, 13);
+            character.SavingThrows.Set(4, 9);
+
+            new CharacterSaveWriter().Write(character, Path.Combine(directory, "saves"));
+            var loaded = new CharacterSaveReader().Read(
+                directory,
+                "saves",
+                new(1),
+                _ => new(1));
+
+            Assert.Equal(-2, loaded.SavingThrows.Bonus);
+            Assert.Equal(13, loaded.SavingThrows.Get(0));
+            Assert.Equal(9, loaded.SavingThrows.Get(4));
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
         }
     }
 

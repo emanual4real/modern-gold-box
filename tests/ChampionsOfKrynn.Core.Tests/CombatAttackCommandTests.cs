@@ -57,6 +57,29 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void ActiveEffectCanChangeAttackHit()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.AddEffect(new(new(118), 0, 1, 0));
+        attacker.Character.Progression = new()
+        {
+            BaseThac0 = 15,
+            BaseArmorClass = 10,
+            MovementBase = 12,
+        };
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 10,
+            MovementBase = 12,
+        };
+
+        var result = Execute(session, attacker, defender, 1, 5);
+
+        Assert.False(result.Hit);
+    }
+
+    [Fact]
     public void ExactZeroHitPointsMakesDefenderUnconscious()
     {
         var (session, attacker, defender) = CreateEncounter();

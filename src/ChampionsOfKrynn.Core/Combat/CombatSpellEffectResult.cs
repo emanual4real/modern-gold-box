@@ -1,0 +1,10 @@
+using ChampionsOfKrynn.Core.Magic;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed record CombatSpellEffectResult(
+    CombatSpellCastOutcome Cast,
+    SavingThrowResult? SavingThrow,
+    int AmountRolled,
+    int AmountApplied,
+    EffectId? EffectApplied);

@@ -47,10 +47,27 @@ public sealed class CombatantState
     public byte FlankSpread { get; set; }
     public bool Fleeing { get; set; }
     public byte ArtificialIntelligenceStance { get; set; }
-    public byte FrontArmorClass => Character.Progression.BaseArmorClass;
+    public byte FrontArmorClass =>
+        checked((byte)Math.Clamp(
+            Character.Progression.BaseArmorClass +
+                EffectModifiers.GetModifier(
+                    Character,
+                    EffectModifierKind.FrontArmorClass),
+            byte.MinValue,
+            byte.MaxValue));
     public byte RearArmorClass { get; set; }
 
     public bool IsInPlay => Character.InPlay;
+    private static EffectModifierService EffectModifiers { get; } = new();
+
+    public byte GetRearArmorClass() =>
+        checked((byte)Math.Clamp(
+            RearArmorClass +
+                EffectModifiers.GetModifier(
+                    Character,
+                    EffectModifierKind.RearArmorClass),
+            byte.MinValue,
+            byte.MaxValue));
 
     public void MoveTo(CombatPosition position) => Position = position;
 

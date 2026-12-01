@@ -1,0 +1,168 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+public sealed class CombatSpellEffectDispatcherTests
+{
+    [Fact]
+    public void DamageSpellHalvesDamageOnSuccessfulSave()
+    {
+        var profile = new CombatSpellProfile(
+            new(15),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.Damage,
+            DiceCount: 1,
+            DiceSides: 8,
+            SaveType: 0);
+        var (session, outcome) = CreateCast(profile);
+        session.GetCombatant(outcome.Target).Character.SavingThrows.Set(0, 10);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(12))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(8, result.AmountRolled);
+        Assert.Equal(4, result.AmountApplied);
+        Assert.True(result.SavingThrow!.Saved);
+    }
+
+    [Fact]
+    public void SaveNegatesConfiguredEffect()
+    {
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            SaveType: 0,
+            SaveNegates: true);
+        var (session, outcome) = CreateCast(profile);
+        session.GetCombatant(outcome.Target).Character.SavingThrows.Set(0, 1);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(20))
+            .Dispatch(session, outcome);
+
+        Assert.Null(result.EffectApplied);
+        Assert.False(session.GetCombatant(outcome.Target).Character
+            .HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
+    public void EffectlessSpellReturnsCompletedNoOp()
+    {
+        var profile = new CombatSpellProfile(new(99), 0, 6);
+        var (session, outcome) = CreateCast(profile);
+
+        Assert.NotNull(new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome));
+    }
+
+    [Fact]
+    public void SlowPoisonHandlerAddsPeriodicPoisonDamage()
+    {
+        var profile = new CombatSpellProfile(
+            new(26),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.SlowPoison,
+            EffectDuration: 3_780,
+            EffectStrength: 255,
+            OnRemove: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.SlowPoison, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.SlowPoison));
+        Assert.True(target.Character.HasEffect(KnownEffectIds.PoisonDamage));
+    }
+
+    [Fact]
+    public void UnknownEffectHandlerFailsExplicitly()
+    {
+        var profile = new CombatSpellProfile(
+            new(90),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: new(119));
+        var (session, outcome) = CreateCast(profile);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => new CombatSpellEffectDispatcher(
+                new([profile]),
+                new FixedRandom(1))
+                .Dispatch(session, outcome));
+
+        Assert.Contains("119", error.Message);
+    }
+
+    private static (CombatSession, CombatSpellCastOutcome) CreateCast(
+        CombatSpellProfile profile)
+    {
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        caster.InitiativeModifier = 5;
+        caster.Character.Spells.SetMemorized(0, profile.Spell);
+        var session = new CombatSession(
+            [caster, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        var outcome = new CombatSpellCommand(new([profile]))
+            .Begin(session, caster, target, profile.Spell);
+        return (session, outcome);
+    }
+
+    private static CombatantState CreateCombatant(
+        int id,
+        CombatPosition position,
+        CombatSide side) =>
+        new(
+            new Character(
+                new CharacterIdentity(
+                    new(id),
+                    $"Combatant {id}",
+                    Race.Human,
+                    CharacterClass.Mage,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 20,
+                MaximumHitPoints = 20,
+            },
+            side,
+            position,
+            side == CombatSide.Player);
+
+    private sealed class OpenArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+        public int GetBlockingLevel(CombatPosition position) => 0;
+        public int GetClearance(CombatPosition position) => 1;
+    }
+
+    private sealed class FixedRandom(int value) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+}

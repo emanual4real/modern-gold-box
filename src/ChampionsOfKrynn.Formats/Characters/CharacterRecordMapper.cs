@@ -39,6 +39,7 @@ public sealed class CharacterRecordMapper
             Progression = ReadProgression(record),
             Appearance = ReadAppearance(record),
         };
+        ReadSavingThrows(record, character.SavingThrows);
 
         return character;
     }
@@ -69,7 +70,32 @@ public sealed class CharacterRecordMapper
         WriteMoney(record, character.Money);
         WriteProgression(record, character.Progression);
         WriteAppearance(record, character.Appearance);
+        WriteSavingThrows(record, character.SavingThrows);
         return record;
+    }
+
+    private static void ReadSavingThrows(
+        CharacterRecordDto record,
+        SavingThrowState savingThrows)
+    {
+        for (var index = 0; index < savingThrows.Values.Count; index++)
+        {
+            savingThrows.Set(index, record.ReadByte(208 + index));
+        }
+
+        savingThrows.Bonus = unchecked((sbyte)record.ReadByte(380));
+    }
+
+    private static void WriteSavingThrows(
+        CharacterRecordDto record,
+        SavingThrowState savingThrows)
+    {
+        for (var index = 0; index < savingThrows.Values.Count; index++)
+        {
+            record.WriteByte(208 + index, savingThrows.Get(index));
+        }
+
+        record.WriteByte(380, unchecked((byte)savingThrows.Bonus));
     }
 
     private static AbilityScores ReadAbilities(CharacterRecordDto record)

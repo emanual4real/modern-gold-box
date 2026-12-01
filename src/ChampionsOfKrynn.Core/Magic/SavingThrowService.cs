@@ -1,0 +1,45 @@
+using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Magic;
+
+public sealed class SavingThrowService
+{
+    private readonly IRandom random;
+    private readonly EffectModifierService effects = new();
+
+    public SavingThrowService(IRandom random)
+    {
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
+    }
+
+    public SavingThrowResult Roll(
+        Character character,
+        int saveType,
+        sbyte modifier = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var roll = random.Next(1, 20);
+        if (roll == 1)
+        {
+            return new(false, roll, roll);
+        }
+
+        if (roll == 20)
+        {
+            return new(true, roll, roll);
+        }
+
+        var adjusted = roll +
+            character.SavingThrows.Bonus +
+            modifier +
+            effects.GetModifier(
+                character,
+                EffectModifierKind.SavingThrow,
+                saveType);
+        return new(
+            adjusted >= character.SavingThrows.Get(saveType),
+            roll,
+            adjusted);
+    }
+}

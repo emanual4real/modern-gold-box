@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ChampionsOfKrynn.Core")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+631ac849605c945bdf7d209f6ed96e6468f3cdc2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9e6327ccd52901962ffcf3679129f46376bf554b")]
 [assembly: System.Reflection.AssemblyProductAttribute("ChampionsOfKrynn.Core")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ChampionsOfKrynn.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

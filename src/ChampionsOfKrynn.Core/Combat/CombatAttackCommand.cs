@@ -6,6 +6,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatAttackCommand
 {
+    private readonly EffectModifierService effects = new();
     private readonly IRandom random;
 
     public CombatAttackCommand(IRandom random)
@@ -100,6 +101,7 @@ public sealed class CombatAttackCommand
         var lastAttackRoll = 0;
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
+        SpellId? spellInterrupted = null;
         var backstab = IsBackstab(attacker, defender);
         for (var attack = 0; attack < profileForPhase.Attacks && defender.IsInPlay; attack++)
         {
@@ -114,14 +116,21 @@ public sealed class CombatAttackCommand
                 lastAttackRoll,
                 attacker,
                 checked(EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
-                    armorClassPenalty)))
+                    armorClassPenalty),
+                effects.GetModifier(
+                    attacker.Character,
+                    EffectModifierKind.AttackRoll)))
             {
                 continue;
             }
 
             var damage = Math.Max(
                 0,
-                Roll(profile.DamageDice, profile.DamageSides) + profile.DamageModifier);
+                Roll(profile.DamageDice, profile.DamageSides) +
+                    profile.DamageModifier +
+                    effects.GetModifier(
+                        attacker.Character,
+                        EffectModifierKind.WeaponDamage));
             if (backstab)
             {
                 damage = checked(damage * BackstabMultiplier(attacker));
@@ -131,6 +140,7 @@ public sealed class CombatAttackCommand
             damageRolled += damage;
             var damageResult = ApplyDamage(defender, damage);
             damageApplied += damageResult.Applied;
+            spellInterrupted ??= damageResult.SpellInterrupted;
             defenderStatus = defender.Character.Status;
             overkill = defender.Overkill;
         }
@@ -163,7 +173,8 @@ public sealed class CombatAttackCommand
             overkill,
             attacks,
             hits,
-            backstab);
+            backstab,
+            SpellInterrupted: spellInterrupted);
     }
 
     private CombatAttackResult ExecuteSingle(
@@ -180,7 +191,10 @@ public sealed class CombatAttackCommand
         var hit = RollHits(
             roll,
             attacker,
-            EffectiveArmorClass(attacker, defender, fromBehind: false));
+            EffectiveArmorClass(attacker, defender, fromBehind: false),
+            effects.GetModifier(
+                attacker.Character,
+                EffectModifierKind.AttackRoll));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -262,7 +276,10 @@ public sealed class CombatAttackCommand
         var hit = RollHits(
             roll,
             attacker,
-            EffectiveArmorClass(attacker, defender, fromBehind, backstab));
+            EffectiveArmorClass(attacker, defender, fromBehind, backstab),
+            effects.GetModifier(
+                attacker.Character,
+                EffectModifierKind.AttackRoll));
         if (!hit)
         {
             attacker.Target = previousTarget;
@@ -294,7 +311,8 @@ public sealed class CombatAttackCommand
             AttacksAttempted: 1,
             Hits: 1,
             Backstab: backstab,
-            EffectsRemoved: damageResult.EffectsRemoved);
+            EffectsRemoved: damageResult.EffectsRemoved,
+            SpellInterrupted: damageResult.SpellInterrupted);
     }
 
     private static void ValidateAttack(
@@ -323,10 +341,11 @@ public sealed class CombatAttackCommand
     private static bool RollHits(
         int roll,
         CombatantState attacker,
-        int armorClass) =>
+        int armorClass,
+        int attackModifier = 0) =>
         roll == 20 ||
         roll > 1 &&
-        roll >= attacker.Character.Progression.BaseThac0 -
+        roll + attackModifier >= attacker.Character.Progression.BaseThac0 -
             armorClass;
 
     private static int EffectiveArmorClass(
@@ -340,7 +359,7 @@ public sealed class CombatAttackCommand
             CombatGeometry.DirectionToward(
                 attacker.Position,
                 defender.Position) == defender.Facing;
-        return isFromBehind ? defender.RearArmorClass : defender.FrontArmorClass;
+        return isFromBehind ? defender.GetRearArmorClass() : defender.FrontArmorClass;
     }
 
     private static int EffectiveArmorClass(
@@ -349,7 +368,7 @@ public sealed class CombatAttackCommand
         bool fromBehind,
         bool backstab) =>
         backstab
-            ? defender.RearArmorClass - 4
+            ? defender.GetRearArmorClass() - 4
             : EffectiveArmorClass(attacker, defender, fromBehind);
 
     private static bool IsBackstab(
@@ -382,10 +401,22 @@ public sealed class CombatAttackCommand
         return total;
     }
 
-    private static (int Applied, IReadOnlyList<EffectId> EffectsRemoved) ApplyDamage(
+    private static (
+        int Applied,
+        IReadOnlyList<EffectId> EffectsRemoved,
+        SpellId? SpellInterrupted) ApplyDamage(
         CombatantState defender,
         int damage)
     {
+        SpellId? spellInterrupted = null;
+        if (damage > 0 && defender.QueuedSpell is { } queuedSpell)
+        {
+            defender.Character.Spells.RemoveMemorized(queuedSpell);
+            defender.QueuedSpell = null;
+            defender.CanCast = false;
+            spellInterrupted = queuedSpell;
+        }
+
         var hitPoints = defender.Character.CurrentHitPoints;
         var applied = Math.Min(hitPoints, damage);
         var excess = damage - applied;
@@ -414,7 +445,7 @@ public sealed class CombatAttackCommand
             defender.Character.CurrentHitPoints = 0;
             defender.Initiative = 0;
             var removed = defender.Character.RemoveHitPointZeroEffects();
-            return (applied, removed);
+            return (applied, removed, spellInterrupted);
         }
         else
         {
@@ -422,7 +453,7 @@ public sealed class CombatAttackCommand
                 checked((byte)(hitPoints - applied));
         }
 
-        return (applied, []);
+        return (applied, [], spellInterrupted);
     }
 
     private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>

@@ -1,0 +1,147 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+public sealed class CombatSpellCommandTests
+{
+    [Fact]
+    public void ImmediateCastConsumesSpellAndEndsActions()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(3));
+        var command = CreateCommand(new(new(3), 0, 4));
+
+        var result = command.Begin(session, caster, target, new(3));
+
+        Assert.True(result.Completed);
+        Assert.False(result.Delayed);
+        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.Equal(0, caster.Initiative);
+    }
+
+    [Fact]
+    public void DelayedCastQueuesReordersAndCompletesLater()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        var command = CreateCommand(new(new(15), 6, 6));
+
+        var begun = command.Begin(session, caster, target, new(15));
+
+        Assert.True(begun.Delayed);
+        Assert.False(begun.Completed);
+        Assert.Equal(new SpellId(15), caster.QueuedSpell);
+        Assert.Equal(target.Character.Identity.Id, caster.Target);
+        Assert.Equal(4, caster.Initiative);
+
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        var completed = command.Complete(session, caster);
+
+        Assert.True(completed.Completed);
+        Assert.Null(caster.QueuedSpell);
+        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    [Fact]
+    public void RejectsCampOnlySpell()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(3));
+        var command = CreateCommand(new(new(3), 0, 4, false));
+
+        Assert.Throws<InvalidOperationException>(
+            () => command.Begin(session, caster, target, new(3)));
+    }
+
+    [Fact]
+    public void DamageInterruptsPendingCastAndConsumesSpell()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        CreateCommand(new(new(15), 6, 6))
+            .Begin(session, caster, target, new(15));
+        target.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 10,
+            MovementBase = 12,
+        };
+        target.SetPrimaryWeapon(new(2, 1, 4));
+        var attack = new CombatAttackCommand(new SequenceRandom(20, 1));
+
+        var result = attack.ExecuteOpportunity(session, target, caster);
+
+        Assert.Equal(new SpellId(15), result.SpellInterrupted);
+        Assert.Null(caster.QueuedSpell);
+        Assert.False(caster.CanCast);
+        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    private static CombatSpellCommand CreateCommand(CombatSpellProfile profile) =>
+        new(new CombatSpellCatalog([profile]));
+
+    private static (CombatSession, CombatantState, CombatantState) CreateEncounter()
+    {
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        var target = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+        caster.InitiativeModifier = 5;
+        var session = new CombatSession(
+            [caster, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        return (session, caster, target);
+    }
+
+    private static CombatantState CreateCombatant(
+        int id,
+        CombatPosition position,
+        CombatSide side) =>
+        new(
+            new Character(
+                new CharacterIdentity(
+                    new(id),
+                    $"Combatant {id}",
+                    Race.Human,
+                    CharacterClass.Mage,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 10,
+                MaximumHitPoints = 10,
+                Progression = new() { MovementBase = 12 },
+            },
+            side,
+            position,
+            side == CombatSide.Player);
+
+    private sealed class OpenArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+        public int GetBlockingLevel(CombatPosition position) => 0;
+        public int GetClearance(CombatPosition position) => 1;
+    }
+
+    private sealed class FixedRandom(int value) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class SequenceRandom(params int[] values) : IRandom
+    {
+        private int index;
+
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(values[index++], minimumInclusive, maximumInclusive);
+    }
+}

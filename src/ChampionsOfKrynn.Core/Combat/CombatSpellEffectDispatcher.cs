@@ -1,0 +1,167 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class CombatSpellEffectDispatcher
+{
+    private readonly CombatSpellCatalog catalog;
+    private readonly SavingThrowService savingThrows;
+    private readonly IRandom random;
+    private readonly IReadOnlyDictionary<EffectId, Action<CombatantState, CombatSpellProfile>> handlers =
+        new Dictionary<EffectId, Action<CombatantState, CombatSpellProfile>>
+        {
+            [KnownEffectIds.PoisonDamage] = AddEffect,
+            [KnownEffectIds.SlowPoison] = AddSlowPoison,
+            [KnownEffectIds.Invisibility] = AddEffect,
+            [KnownEffectIds.Helpless] = AddEffect,
+            [KnownEffectIds.Blind] = AddEffect,
+            [KnownEffectIds.Diseased] = AddEffect,
+            [KnownEffectIds.Cursed] = AddEffect,
+            [KnownEffectIds.Hasted] = AddEffect,
+            [KnownEffectIds.Slowed] = AddEffect,
+            [KnownEffectIds.Berserk] = AddEffect,
+        };
+
+    public CombatSpellEffectDispatcher(
+        CombatSpellCatalog catalog,
+        IRandom random)
+    {
+        this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
+        savingThrows = new(random);
+    }
+
+    public CombatSpellEffectResult Dispatch(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(cast);
+        if (!cast.Completed)
+        {
+            throw new InvalidOperationException("Only completed casts can dispatch effects.");
+        }
+
+        var target = session.GetCombatant(cast.Target);
+        var profile = catalog.Get(cast.Spell);
+        SavingThrowResult? save = null;
+        if (profile.SaveType is { } saveType)
+        {
+            save = savingThrows.Roll(target.Character, saveType);
+            if (save.Saved && profile.SaveNegates)
+            {
+                return new(cast, save, 0, 0, null);
+            }
+        }
+
+        var rolled = Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier;
+        rolled = Math.Max(0, rolled);
+        return profile.EffectKind switch
+        {
+            CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
+            CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled),
+            CombatSpellEffectKind.Damage => DispatchDamage(cast, target, save, rolled),
+            CombatSpellEffectKind.AddEffect => DispatchEffect(cast, target, save, profile),
+            _ => throw new InvalidOperationException("Unsupported combat spell effect kind."),
+        };
+    }
+
+    private static CombatSpellEffectResult DispatchHealing(
+        CombatSpellCastOutcome cast,
+        CombatantState target,
+        SavingThrowResult? save,
+        int rolled)
+    {
+        var missing = target.Character.MaximumHitPoints -
+            target.Character.CurrentHitPoints;
+        var applied = Math.Max(0, Math.Min(rolled, missing));
+        target.Character.CurrentHitPoints = checked(
+            (byte)(target.Character.CurrentHitPoints + applied));
+        return new(cast, save, rolled, applied, null);
+    }
+
+    private static CombatSpellEffectResult DispatchDamage(
+        CombatSpellCastOutcome cast,
+        CombatantState target,
+        SavingThrowResult? save,
+        int rolled)
+    {
+        var damage = save is { Saved: true } ? rolled / 2 : rolled;
+        var applied = Math.Min(damage, target.Character.CurrentHitPoints);
+        target.Character.CurrentHitPoints = checked(
+            (byte)(target.Character.CurrentHitPoints - applied));
+        if (target.Character.CurrentHitPoints == 0)
+        {
+            target.Character.Status = CreatureStatus.Unconscious;
+            target.Character.InPlay = false;
+        }
+
+        return new(cast, save, rolled, applied, null);
+    }
+
+    private CombatSpellEffectResult DispatchEffect(
+        CombatSpellCastOutcome cast,
+        CombatantState target,
+        SavingThrowResult? save,
+        CombatSpellProfile profile)
+    {
+        if (profile.Effect is not { } effect)
+        {
+            throw new InvalidOperationException("Add-effect spells require an effect ID.");
+        }
+
+        if (!handlers.TryGetValue(effect, out var handler))
+        {
+            throw new InvalidOperationException(
+                $"Combat effect handler {effect.Value} is not implemented.");
+        }
+
+        handler(target, profile);
+        return new(cast, save, 0, 1, effect);
+    }
+
+    private int Roll(byte count, byte sides)
+    {
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        ArgumentOutOfRangeException.ThrowIfZero(sides);
+        var total = 0;
+        for (var die = 0; die < count; die++)
+        {
+            total += random.Next(1, sides);
+        }
+
+        return total;
+    }
+
+    private static void AddEffect(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        target.Character.AddEffect(new(
+            profile.Effect!.Value,
+            profile.EffectDuration,
+            profile.EffectStrength,
+            profile.OnRemove));
+    }
+
+    private static void AddSlowPoison(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        AddEffect(target, profile);
+        if (!target.Character.HasEffect(KnownEffectIds.PoisonDamage))
+        {
+            target.Character.AddEffect(new(
+                KnownEffectIds.PoisonDamage,
+                10,
+                profile.EffectStrength,
+                1));
+        }
+    }
+}

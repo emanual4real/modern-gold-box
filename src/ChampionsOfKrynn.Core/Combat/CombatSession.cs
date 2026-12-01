@@ -93,6 +93,28 @@ public sealed class CombatSession
         return currentIndex < order.Count;
     }
 
+    public void ReorderCurrentAfterCastDelay()
+    {
+        var current = Current ??
+            throw new InvalidOperationException("There is no current combat turn.");
+        var insertion = currentIndex;
+        while (insertion + 1 < order.Count)
+        {
+            var next = order[insertion + 1];
+            if (next.Initiative < current.Initiative ||
+                next.Initiative == current.Initiative && random.Next(1, 2) != 1)
+            {
+                break;
+            }
+
+            order[insertion] = next;
+            insertion++;
+        }
+
+        order[insertion] = current;
+        currentIndex--;
+    }
+
     public void EndCurrentTurn()
     {
         var current = Current ??
