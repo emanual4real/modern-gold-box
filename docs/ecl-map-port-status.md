@@ -43,8 +43,8 @@ blocks. It does not read original game files or execute engine callbacks yet.
   `gdconsts.pas`, including level, race, Dexterity, earlier-class activation,
   equipped special 11/2 behavior, and bounded 0..255 output.
 - Exploration commands now include source-driven Pick Lock and Bash Door
-  checks; both return deterministic rolls/results so map mutation remains an
-  explicit outer-layer responsibility.
+  checks. `ExplorationDoorCommandService` applies successful results to both
+  sides of the GEO barrier, including map-edge wraparound.
 
 ## Evidence
 

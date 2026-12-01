@@ -16,7 +16,7 @@ public sealed class ExplorationMapState
         RefreshCell();
     }
 
-    public GeoMap Map { get; }
+    public GeoMap Map { get; private set; }
     public int X { get; private set; }
     public int Y { get; private set; }
     public MapFacing Facing { get; private set; }
@@ -47,6 +47,24 @@ public sealed class ExplorationMapState
     {
         var offset = Y * 16 + X;
         Event = Map.Events.Span[offset];
+        WallAhead = GetWallType();
+    }
+
+    public void OpenBarrierAhead()
+    {
+        var barriers = Map.Barriers.ToArray();
+        SetBarrierPassable(
+            barriers,
+            X,
+            Y,
+            Facing);
+        var (nextX, nextY) = Step(X, Y, Facing);
+        SetBarrierPassable(
+            barriers,
+            nextX,
+            nextY,
+            Opposite(Facing));
+        Map = Map with { Barriers = barriers };
         WallAhead = GetWallType();
     }
 
@@ -132,6 +150,50 @@ public sealed class ExplorationMapState
 
     private static int WrapCoordinate(int coordinate) =>
         (coordinate & 15);
+
+    private static (int X, int Y) Step(
+        int x,
+        int y,
+        MapFacing facing) =>
+        facing switch
+        {
+            MapFacing.North => (x, WrapCoordinate(y - 1)),
+            MapFacing.East => (WrapCoordinate(x + 1), y),
+            MapFacing.South => (x, WrapCoordinate(y + 1)),
+            MapFacing.West => (WrapCoordinate(x - 1), y),
+            _ => throw new InvalidOperationException(),
+        };
+
+    private static MapFacing Opposite(MapFacing facing) =>
+        facing switch
+        {
+            MapFacing.North => MapFacing.South,
+            MapFacing.East => MapFacing.West,
+            MapFacing.South => MapFacing.North,
+            MapFacing.West => MapFacing.East,
+            _ => throw new InvalidOperationException(),
+        };
+
+    private static void SetBarrierPassable(
+        byte[] barriers,
+        int x,
+        int y,
+        MapFacing facing)
+    {
+        var offset = WrapCoordinate(y) * 16 + WrapCoordinate(x);
+        barriers[offset] = facing switch
+        {
+            MapFacing.North => (byte)(
+                barriers[offset] & 0xFC | 0x01),
+            MapFacing.East => (byte)(
+                barriers[offset] & 0xF3 | 0x04),
+            MapFacing.South => (byte)(
+                barriers[offset] & 0xCF | 0x10),
+            MapFacing.West => (byte)(
+                barriers[offset] & 0x3F | 0x40),
+            _ => throw new InvalidOperationException(),
+        };
+    }
 
     private static void EnsureFacing(MapFacing facing)
     {

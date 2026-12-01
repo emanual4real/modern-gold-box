@@ -1,4 +1,7 @@
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Exploration;
+using ModernGoldBox.Engine;
 using ModernGoldBox.Formats;
 
 namespace ChampionsOfKrynn.Formats.Tests;
@@ -91,6 +94,71 @@ public sealed class GeoMapCodecTests
         Assert.Equal(9, state.Event);
     }
 
+    [Fact]
+    public void OpensBothSidesOfBarrierAhead()
+    {
+        var walls = new byte[GeoMapCodec.PlaneLength];
+        walls[0] = 0x0A;
+        var map = new GeoMap(
+            walls,
+            walls,
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength]);
+        var state = new ExplorationMapState(
+            map,
+            0,
+            0,
+            MapFacing.North);
+
+        state.OpenBarrierAhead();
+
+        Assert.Equal(1, state.GetBarrierType());
+        Assert.Equal(
+            1,
+            new ExplorationMapState(
+                state.Map,
+                0,
+                15,
+                MapFacing.South).GetBarrierType());
+    }
+
+    [Fact]
+    public void PickLockServiceOpensBarrierOnlyOnSuccess()
+    {
+        var walls = new byte[GeoMapCodec.PlaneLength];
+        walls[0] = 0x02;
+        var mapState = new ExplorationMapState(
+            new GeoMap(
+                walls,
+                walls,
+                new byte[GeoMapCodec.PlaneLength],
+                new byte[GeoMapCodec.PlaneLength]),
+            0,
+            0,
+            MapFacing.North);
+        var member = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Thief",
+                Race.Human,
+                CharacterClass.Thief,
+                0,
+                0),
+            new(),
+            new());
+        member.Runtime.SetThiefSkill(1, 100);
+        var service = new ExplorationDoorCommandService(
+            new(new FixedRandom(100)),
+            new(new FixedRandom(1)),
+            mapState);
+
+        var result = service.PickLock(new([member]));
+
+        Assert.True(result.Opened);
+        Assert.Equal(1, result.SuccessfulMemberId);
+        Assert.Equal(1, mapState.GetBarrierType());
+    }
+
     private static byte[] CreateDaxArchive(byte id, byte[] payload)
     {
         var stored = new List<byte>();
@@ -111,5 +179,13 @@ public sealed class GeoMapCodecTests
         writer.WriteUInt16(checked((ushort)stored.Count));
         stored.CopyTo(data, 11);
         return data;
+    }
+
+    private sealed class FixedRandom(int value) : IRandom
+    {
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
     }
 }
