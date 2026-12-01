@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ModernGoldBox.Presentation\ModernGoldBox.Presentation.csproj" />
+    <ProjectReference Include="..\ChampionsOfKrynn.Core\ChampionsOfKrynn.Core.csproj" />
+    <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

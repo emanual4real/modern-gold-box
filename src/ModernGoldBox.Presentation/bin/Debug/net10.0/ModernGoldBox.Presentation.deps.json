@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "ModernGoldBox.Presentation/1.0.0": {
+        "dependencies": {
+          "ModernGoldBox.Engine": "1.0.0"
+        },
+        "runtime": {
+          "ModernGoldBox.Presentation.dll": {}
+        }
+      },
+      "ModernGoldBox.Engine/1.0.0": {
+        "runtime": {
+          "ModernGoldBox.Engine.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "ModernGoldBox.Presentation/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ModernGoldBox.Engine/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

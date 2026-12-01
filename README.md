@@ -92,18 +92,25 @@ cok-modern/
   tools/                      Active reusable research and development tools
   fixtures/                   Synthetic, non-proprietary test vectors
   src/
-    Cok.Core/                 Deterministic game state and rules
-    Cok.Formats/              Save, archive, map, and script readers/writers
-    Cok.Emulation/             DOS-compatible I/O and behavior where needed
-    Cok.App/                  Desktop presentation and input
+    ModernGoldBox.Engine/             Reusable deterministic game rules
+    ModernGoldBox.Formats/            Reusable archive and format primitives
+    ModernGoldBox.Emulation/          Optional DOS/device compatibility
+    ModernGoldBox.Presentation/       Reusable rendering and input abstractions
+    ChampionsOfKrynn.Core/            Game-specific state and rules
+    ChampionsOfKrynn.Formats/         Game-specific records and formats
+    ChampionsOfKrynn.Presentation/    Game-specific screens and interaction flow
+    ModernGoldBox.App/                Application composition and lifecycle
   tests/
-    Cok.Core.Tests/
-    Cok.Formats.Tests/
+    <matching focused test projects>
 ```
 
 Architectural rules:
 
 - Core rules must not depend on graphics, audio, files, or the UI framework.
+- Reusable presentation infrastructure must not contain
+  *Champions of Krynn*-specific menus, layouts, terminology, or asset behavior.
+- Game-specific presentation belongs in `ChampionsOfKrynn.Presentation` and
+  consumes reusable presentation services rather than duplicating them.
 - Preserve byte layouts only at format boundaries. Use named modern types
   internally rather than unions, absolute offsets, and implicit packing.
 - Represent original limits explicitly with `checked` arithmetic, integer

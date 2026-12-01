@@ -48,6 +48,21 @@ When an investigation requires original files:
 
 ## Preferred implementation
 
+### C# source organization
+
+- Keep one public class, record, struct, interface, or enum per file.
+- Name each file after its contained type.
+- Keep closely related public static constant holders as individual types in
+  separate files.
+- Small private nested types may remain with their owning type when extracting
+  them would reduce clarity.
+- Keep one test class per file and name the file after the test class.
+- Organize C# projects into domain folders and matching namespaces. Each
+  namespace is an intentional boundary; do not leave domain types together at
+  the project root merely because they compile together.
+- For `ChampionsOfKrynn.Core`, place character state in `Characters`, item and
+  economy state in `Items`, and spells/effects in `Magic`.
+
 Use C# on .NET 10 for the primary implementation unless the task
 clearly calls for another language.
 

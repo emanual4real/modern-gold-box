@@ -1,0 +1,20 @@
+namespace ChampionsOfKrynn.Core.Characters;
+
+public sealed class AbilityScores
+{
+    private readonly AbilityScore[] scores = new AbilityScore[6];
+
+    public AbilityScore this[Ability ability]
+    {
+        get => scores[(int)ability];
+        set
+        {
+            if ((int)ability is < 0 or >= 6)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ability));
+            }
+
+            scores[(int)ability] = value;
+        }
+    }
+}
