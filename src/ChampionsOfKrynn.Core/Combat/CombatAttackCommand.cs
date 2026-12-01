@@ -8,6 +8,7 @@ public sealed class CombatAttackCommand
 {
     private readonly EffectModifierService effects = new();
     private readonly IRandom random;
+    internal IRandom Random => random;
 
     public CombatAttackCommand(IRandom random)
     {

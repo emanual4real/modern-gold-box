@@ -1,0 +1,7 @@
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed record CombatEncounterOptions(
+    int HostileHitPointPercent = 100,
+    int HostileMoraleBase = 0,
+    int MaximumRounds = 15,
+    bool AllowTurnUndead = false);
