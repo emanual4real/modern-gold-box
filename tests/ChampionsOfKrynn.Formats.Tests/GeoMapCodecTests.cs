@@ -95,6 +95,56 @@ public sealed class GeoMapCodecTests
     }
 
     [Fact]
+    public void TryMoveForwardClampsAtEdgeAndSignalsLeaveMap()
+    {
+        var walls = new byte[GeoMapCodec.PlaneLength];
+        walls[0] = 0xF0;
+        var barriers = new byte[GeoMapCodec.PlaneLength];
+        barriers[0] = 1;
+        var map = new GeoMap(
+            walls,
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            barriers);
+        var state = new ExplorationMapState(
+            map,
+            0,
+            0,
+            MapFacing.North);
+
+        var result = state.TryMoveForward();
+
+        Assert.False(result.Moved);
+        Assert.True(result.LeaveMap);
+        Assert.Equal(0, result.Y);
+        Assert.True(state.LeaveMap);
+    }
+
+    [Fact]
+    public void TryMoveForwardDoesNotCrossBlockedBarrier()
+    {
+        var walls = new byte[GeoMapCodec.PlaneLength];
+        walls[0] = 0x10;
+        var barriers = new byte[GeoMapCodec.PlaneLength];
+        var map = new GeoMap(
+            walls,
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            barriers);
+        var state = new ExplorationMapState(
+            map,
+            0,
+            0,
+            MapFacing.North);
+
+        var result = state.TryMoveForward();
+
+        Assert.False(result.Moved);
+        Assert.False(result.LeaveMap);
+        Assert.Equal(0, state.Y);
+    }
+
+    [Fact]
     public void OpensBothSidesOfBarrierAhead()
     {
         var walls = new byte[GeoMapCodec.PlaneLength];

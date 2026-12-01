@@ -22,6 +22,7 @@ public sealed class ExplorationMapState
     public MapFacing Facing { get; private set; }
     public byte Event { get; private set; }
     public byte WallAhead { get; private set; }
+    public bool LeaveMap { get; private set; }
 
     public void SetFacing(MapFacing facing)
     {
@@ -30,17 +31,44 @@ public sealed class ExplorationMapState
         WallAhead = GetWallType();
     }
 
-    public void MoveForward()
+    public ExplorationMoveResult TryMoveForward()
     {
-        (X, Y) = Facing switch
+        LeaveMap = false;
+        if (GetBarrierType() == 0)
         {
-            MapFacing.North => (X, WrapCoordinate(Y - 1)),
-            MapFacing.East => (WrapCoordinate(X + 1), Y),
-            MapFacing.South => (X, WrapCoordinate(Y + 1)),
-            MapFacing.West => (WrapCoordinate(X - 1), Y),
+            return new(false, false, X, Y, Event);
+        }
+
+        var (nextX, nextY) = Facing switch
+        {
+            MapFacing.North => (X, Y - 1),
+            MapFacing.East => (X + 1, Y),
+            MapFacing.South => (X, Y + 1),
+            MapFacing.West => (X - 1, Y),
             _ => throw new InvalidOperationException(),
         };
+        LeaveMap =
+            nextX is < 0 or > 15 ||
+            nextY is < 0 or > 15;
+        if (LeaveMap)
+        {
+            X = Math.Clamp(nextX, 0, 15);
+            Y = Math.Clamp(nextY, 0, 15);
+            return new(false, true, X, Y, Event);
+        }
+
+        X = nextX;
+        Y = nextY;
         RefreshCell();
+        return new(true, false, X, Y, Event);
+    }
+
+    public ExplorationMoveResult MoveForward()
+    {
+        LeaveMap = false;
+        (X, Y) = Step(X, Y, Facing);
+        RefreshCell();
+        return new(true, false, X, Y, Event);
     }
 
     public void RefreshCell()

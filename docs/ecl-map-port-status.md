@@ -47,6 +47,8 @@ blocks. It does not read original game files or execute engine callbacks yet.
   sides of the GEO barrier, including map-edge wraparound.
 - Knock finds the first non-pending memorized spell 31, clears that slot
   without re-sorting, and applies the same two-sided barrier transition.
+- `ExplorationMapState` now separates edge-probing movement (`LeaveMap` plus
+  clamping) from actual 3D movement (16×16 wrap, wall/event refresh).
 
 ## Evidence
 
