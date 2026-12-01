@@ -58,6 +58,9 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.
+- `ExplorationLoopCoordinator` resolves movement lock, door options, door
+  action, wrapped movement, clock advancement, search ECL execution, and
+  Look-state completion as one deterministic result.
 
 ## Evidence
 

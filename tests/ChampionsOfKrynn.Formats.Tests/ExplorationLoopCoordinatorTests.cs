@@ -1,0 +1,122 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Exploration;
+using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Formats.Tests;
+
+public sealed class ExplorationLoopCoordinatorTests
+{
+    [Fact]
+    public void OpenMovementMovesAndRunsSearchScript()
+    {
+        var mapState = CreateMapState(barrier: 1);
+        var move = new ExplorationMoveCommandService(
+            mapState,
+            new GameClock());
+        var doors = CreateDoorService(mapState);
+        var coordinator = new ExplorationLoopCoordinator(
+            doors,
+            move,
+            new EclScriptCoordinator(
+                new EclVirtualMachine(new FixedRandom()),
+                new GameClock()));
+        var code = new byte[21];
+        var script = new EclScript(
+            [0x8014, 0x8014, 0x8014, 0x8014, 0x8014],
+            code,
+            20);
+
+        var result = coordinator.Resolve(
+            new Party(),
+            movementLock: 0,
+            bashAllowed: true,
+            pickAllowed: true,
+            knockAllowed: true,
+            searching: false,
+            searchScript: script);
+
+        Assert.True(result.Move?.Moved);
+        Assert.True(result.Search?.Stopped);
+        Assert.Equal(15, result.Move?.Y);
+    }
+
+    [Fact]
+    public void HeldBarrierPickFailsWithoutOpeningOrMoving()
+    {
+        var mapState = CreateMapState(barrier: 3);
+        var thief = CreateThief();
+        thief.Runtime.SetThiefSkill(1, 100);
+        var coordinator = new ExplorationLoopCoordinator(
+            CreateDoorService(mapState),
+            new(
+                mapState,
+                new GameClock()),
+            new EclScriptCoordinator(
+                new EclVirtualMachine(new FixedRandom()),
+                new GameClock()));
+
+        var result = coordinator.Resolve(
+            new([thief]),
+            movementLock: 0,
+            bashAllowed: false,
+            pickAllowed: true,
+            knockAllowed: false,
+            searching: false,
+            doorAction: DoorAction.Pick);
+
+        Assert.False(result.Door?.Opened);
+        Assert.Null(result.Move);
+        Assert.Equal(3, mapState.GetBarrierType());
+    }
+
+    private static ExplorationMapState CreateMapState(byte barrier)
+    {
+        var barriers = new byte[256];
+        barriers[0] = barrier;
+        var walls = new byte[256];
+        walls[0] = 0xF0;
+        return new(
+            new GeoMap(
+                walls,
+                new byte[256],
+                new byte[256],
+                barriers),
+            0,
+            0,
+            MapFacing.North);
+    }
+
+    private static ExplorationDoorCommandService CreateDoorService(
+        ExplorationMapState state) =>
+        new(
+            new(new FixedRandom()),
+            new(new FixedRandom()),
+            new(),
+            state);
+
+    private static Character CreateThief()
+    {
+        var thief = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Thief",
+                Race.Human,
+                CharacterClass.Thief,
+                0,
+                0),
+            new(),
+            new());
+        thief.Progression.SetClassLevel(6, 1);
+        return thief;
+    }
+
+    private sealed class FixedRandom : IRandom
+    {
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            minimumInclusive;
+    }
+}
