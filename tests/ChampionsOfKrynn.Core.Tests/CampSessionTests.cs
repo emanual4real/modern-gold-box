@@ -167,6 +167,103 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void DiseaseStrengthRenewalReducesStrengthEveryHour()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(10, 10);
+        character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 7, 1));
+        var session = new CampSession(new Party([character]));
+
+        var advance = session.AdvanceTime(60);
+
+        Assert.Equal(9, character.Abilities[Ability.Strength].Current);
+        var renewed = Assert.Single(character.Effects);
+        Assert.Equal(KnownEffectIds.DiseaseStrength, renewed.Id);
+        Assert.Equal(60, renewed.Duration);
+        Assert.True(Assert.Single(advance.ExpiredEffects).HandlerApplied);
+    }
+
+    [Fact]
+    public void DiseaseStrengthAtFloorMakesCharacterHelpless()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(3, 3);
+        character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(60);
+
+        Assert.True(character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
+    public void DiseaseHitPointRenewalDamagesAndRenews()
+    {
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
+        var session = new CampSession(new Party([character]));
+
+        var advance = session.AdvanceTime(10);
+
+        Assert.Equal(4, character.CurrentHitPoints);
+        Assert.Equal(10, Assert.Single(character.Effects).Duration);
+        Assert.Equal(1, Assert.Single(advance.ExpiredEffects).DamageApplied);
+    }
+
+    [Fact]
+    public void DiseaseActivationStartsBothPeriodicEffects()
+    {
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.Abilities[Ability.Strength] = new(10, 10);
+        character.AddEffect(new(KnownEffectIds.Diseased, 1, 4, 1));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(1);
+
+        Assert.True(character.HasEffect(KnownEffectIds.DiseaseStrength));
+        Assert.True(character.HasEffect(KnownEffectIds.DiseaseHitPoints));
+        Assert.Equal(9, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(4, character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void RegenerationRenewsAndRestoresEligibleCharacter()
+    {
+        var character = CreateCharacter();
+        character.Status = CreatureStatus.Unconscious;
+        character.InPlay = false;
+        character.MaximumHitPoints = 10;
+        character.CurrentHitPoints = 9;
+        character.AddEffect(new(KnownEffectIds.Regeneration, 60, 255, 1));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(60);
+
+        Assert.Equal(10, character.CurrentHitPoints);
+        Assert.Equal(CreatureStatus.Okay, character.Status);
+        Assert.True(character.InPlay);
+        Assert.Equal(60, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
+    public void InvisibilityRenewalAddsOneMinuteInvisibleEffect()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.RenewInvisibility, 1, 1, 1));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(1);
+
+        var renewed = Assert.Single(character.Effects);
+        Assert.Equal(KnownEffectIds.Invisibility, renewed.Id);
+        Assert.Equal(1, renewed.Duration);
+        Assert.Equal(12, renewed.Strength);
+        Assert.Equal(0, renewed.OnRemove);
+    }
+
+    [Fact]
     public void RestoresOneHitPointAfterTwentyFourHours()
     {
         var character = CreateCharacter();

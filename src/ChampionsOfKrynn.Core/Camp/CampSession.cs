@@ -114,6 +114,36 @@ public sealed class CampSession
                         DamageApplied = damage,
                     };
                 }
+                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Diseased)
+                {
+                    ApplyDiseaseStrength(member, expired.Strength);
+                    ApplyDiseaseHitPoints(member, expired.Strength);
+                    yield return expired with { HandlerApplied = true };
+                }
+                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.DiseaseStrength)
+                {
+                    ApplyDiseaseStrength(member, expired.Strength);
+                    yield return expired with { HandlerApplied = true };
+                }
+                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.DiseaseHitPoints)
+                {
+                    var damage = ApplyDiseaseHitPoints(member, expired.Strength);
+                    yield return expired with
+                    {
+                        HandlerApplied = true,
+                        DamageApplied = damage,
+                    };
+                }
+                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.RenewInvisibility)
+                {
+                    member.AddEffect(new(KnownEffectIds.Invisibility, 1, 12, 0));
+                    yield return expired with { HandlerApplied = true };
+                }
+                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
+                {
+                    ApplyRegeneration(member, expired.Strength);
+                    yield return expired with { HandlerApplied = true };
+                }
                 else
                 {
                     yield return expired;
@@ -215,6 +245,72 @@ public sealed class CampSession
 
         member.CurrentHitPoints--;
         return 1;
+    }
+
+    private static void ApplyDiseaseStrength(Character member, byte strength)
+    {
+        member.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
+        var ability = member.Abilities[Ability.Strength];
+        if (ability.Current > 3)
+        {
+            member.Abilities[Ability.Strength] = ability with
+            {
+                Current = checked((byte)(ability.Current - 1)),
+            };
+        }
+        else
+        {
+            AddEffectOnce(member, new(KnownEffectIds.Helpless, 0, 255, 0));
+        }
+    }
+
+    private static int ApplyDiseaseHitPoints(Character member, byte strength)
+    {
+        member.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
+        if (member.CurrentHitPoints <= 1)
+        {
+            AddEffectOnce(member, new(KnownEffectIds.Helpless, 0, 255, 0));
+            return 0;
+        }
+
+        member.CurrentHitPoints--;
+        return 1;
+    }
+
+    private static void ApplyRegeneration(Character member, byte strength)
+    {
+        member.AddEffect(new(KnownEffectIds.Regeneration, 60, strength, 1));
+        if (member.Status is not (
+                CreatureStatus.Okay or
+                CreatureStatus.Animated or
+                CreatureStatus.Unconscious or
+                CreatureStatus.Dying) ||
+            member.CurrentHitPoints >= member.MaximumHitPoints)
+        {
+            return;
+        }
+
+        member.CurrentHitPoints = (byte)Math.Min(
+            member.MaximumHitPoints,
+            member.CurrentHitPoints + 1);
+        if (!member.InPlay && member.Status == CreatureStatus.Dying)
+        {
+            member.Status = CreatureStatus.Unconscious;
+        }
+
+        if (!member.InPlay && member.Status == CreatureStatus.Unconscious)
+        {
+            member.Status = CreatureStatus.Okay;
+            member.InPlay = true;
+        }
+    }
+
+    private static void AddEffectOnce(Character member, ActiveEffect effect)
+    {
+        if (!member.HasEffect(effect.Id))
+        {
+            member.AddEffect(effect);
+        }
     }
 
 }

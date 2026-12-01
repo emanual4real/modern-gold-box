@@ -221,9 +221,17 @@ public sealed class ConsoleCampPresentation
             return;
         }
 
+        if (result.HealingRolled > 0)
+        {
+            output.WriteLine(
+                $"Cast spell {result.Spell.Value}: restored {result.HealingApplied} hit points " +
+                $"({result.HealingRolled} rolled).");
+            return;
+        }
+
+        var restored = result.TargetRestored ? " The target is active again." : string.Empty;
         output.WriteLine(
-            $"Cast spell {result.Spell.Value}: restored {result.HealingApplied} hit points " +
-            $"({result.HealingRolled} rolled).");
+            $"Cast spell {result.Spell.Value}: removed {result.EffectsRemoved} effect(s).{restored}");
     }
 
     public void WriteSpellActivityResult(

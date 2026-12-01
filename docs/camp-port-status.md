@@ -32,14 +32,14 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Pictures/animation toggles | `CampOptions` | Implemented | Independent toggles |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
 | `CampFixMenu` rule portion | `CampFixCommand` | Implemented | Cure rolls, slot healing, rest, interruption, party order |
-| `NoncombatCastMenu` cure subset | `CampCastCommand` | Implemented | Cure light/serious/critical, target healing, slot consumption |
+| `NoncombatCastMenu` portable subset | `CampCastCommand` | Implemented | Cure Light/Serious, Cure Blindness/Disease, Slow/Neutralize Poison, Remove Curse effect subset, slot consumption |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Implemented | Active lifecycle, request dispatch, exit cleanup |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Implemented | Round trip, malformed lengths, bounded reads, no overwrite, protected paths |
 | Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
 | Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Implemented | Command selection, party order, drop, options, save/load, cast, rest |
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
 | Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
-| Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved, timed effects decremented/removed, Slow Poison and periodic poison handlers implemented |
+| Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
 | Natural rest healing | `CampSession.AdvanceTime` | Implemented | One HP per 24 hours for eligible conscious members, with carry across interrupted rests |
 
 ## Requests emitted to outer layers
@@ -67,6 +67,7 @@ Alter, Save, and Exit. The caller must also honor the explicit
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |
 | Fix's `healingMinutes` is not reset per loop/member, and unconscious members repeat prior light/serious/critical minute values. | The current implementation recomputes per conscious character with independent local values. This differs from the source's documented defect and requires acceptance review. | Not reproduced |
 | Fix reduces rest by `healingMinutes div missingHitPoints`, which can divide by zero only in a path already guarded by missing HP > 0. | Guarded. Re-evaluate if normalized compatibility tests expose a difference. | Safe equivalent |
+| Cure Critical Wounds has an empty spell handler in this release. | Consume the memorized spell and report success without changing the target. | Preserved |
 | Sort puts empty slots first by treating masked ID 0 as sortable. | Reproduced. | Preserved |
 | Level-0 memorized pending spells count as level 1, while level-0 scribed pending spells do not receive that adjustment. | Reproduced. | Preserved |
 | Every tenth camp save requests copy-protection validation. | Cadence reproduced; without an optional verifier, the save now fails closed and is canceled. | Safely implemented |
@@ -75,9 +76,10 @@ Alter, Save, and Exit. The caller must also honor the explicit
 
 - [ ] Add an optional copy-protection challenge policy and its exact question
       generation.
-- [ ] Implement the remaining `OnRemove` effect handlers before claiming full
-      effect aging.
-- [ ] Port additional noncombat Cast target/effect dispatch beyond healing.
+- [ ] Implement `OnRemove` handlers that require combat-map, item, animation, or
+      broader character-state adapters before claiming full effect aging.
+- [ ] Port noncombat Cast handlers requiring item, combat-map, animation, or
+      broader spell-caster state, including Remove Curse's cursed-item branch.
 - [ ] Decide and test whether the documented Fix-loop defects must be
       preserved for compatibility.
 - [ ] Map active-effects display labels and spell names.
@@ -86,13 +88,15 @@ Alter, Save, and Exit. The caller must also honor the explicit
 
 ## Verification
 
-- Headless Core camp tests: 132 passing.
+- Headless Core camp tests: 146 passing.
 - Item/character/save-format tests: 31 passing.
 - Engine/binary primitive tests: 8 passing.
 - Full solution build: 0 warnings, 0 errors.
 
 The headless camp flow and console adapter are executable and deterministic.
-M2 remains incomplete because effect-removal handlers, complete spell-effect
-dispatch, copy-protection compatibility, and party-level save coordination
-remain pending.
+Camp-time effect expiry now covers the portable poison, disease, regeneration,
+and invisibility-renewal behaviors. M2 remains incomplete because
+combat/map/item-dependent removal handlers, complete spell-effect dispatch,
+copy-protection compatibility, and party-level save coordination remain
+pending.
 

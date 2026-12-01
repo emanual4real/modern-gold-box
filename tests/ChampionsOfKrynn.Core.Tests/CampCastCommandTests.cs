@@ -38,6 +38,57 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
+    public void DeityFourCureSeriousAddsAThirdDie()
+    {
+        var caster = CreateCharacter(1);
+        caster.Identity.Deity = 4;
+        caster.Spells.SetMemorized(0, new(58));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 0;
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(caster, target, new(58));
+
+        Assert.Equal(7, result.HealingRolled);
+        Assert.Equal(7, result.HealingApplied);
+    }
+
+    [Fact]
+    public void CureCriticalPreservesSourceNoOpDefect()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(71));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 5;
+
+        var result = new CampCastCommand(new FixedRandom(8))
+            .Execute(caster, target, new(71));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, result.HealingRolled);
+        Assert.Equal(5, target.CurrentHitPoints);
+        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    [Fact]
+    public void HealingBringsUnconsciousOutOfPlayCharacterBack()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(3));
+        var target = CreateCharacter(2);
+        target.Status = CreatureStatus.Unconscious;
+        target.InPlay = false;
+        target.CurrentHitPoints = 5;
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(caster, target, new(3));
+
+        Assert.Equal(2, result.HealingApplied);
+        Assert.Equal(CreatureStatus.Okay, target.Status);
+        Assert.True(target.InPlay);
+    }
+
+    [Fact]
     public void PendingSpellIsNotCastable()
     {
         var caster = CreateCharacter(1);
@@ -76,6 +127,107 @@ public sealed class CampCastCommandTests
 
         Assert.False(result.Succeeded);
         Assert.Contains("no condition", result.FailureReason);
+    }
+
+    [Fact]
+    public void CureBlindnessRemovesFirstBlindEffectAndConsumesSpell()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(37));
+        var target = CreateCharacter(2);
+        target.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+        target.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(37));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, result.EffectsRemoved);
+        Assert.Single(target.Effects);
+        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    [Fact]
+    public void CureDiseaseRemovesDiseaseDamageAndHelplessEffects()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(39));
+        var target = CreateCharacter(2);
+        target.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
+        target.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 1, 1));
+        target.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(39));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(3, result.EffectsRemoved);
+        Assert.Empty(target.Effects);
+    }
+
+    [Fact]
+    public void SlowPoisonRevivesPoisonedTargetAndStartsTimers()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(26));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 0;
+        target.Status = CreatureStatus.Dead;
+        target.InPlay = false;
+        target.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(26));
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.TargetRestored);
+        Assert.Equal(1, target.CurrentHitPoints);
+        Assert.Equal(CreatureStatus.Okay, target.Status);
+        Assert.True(target.InPlay);
+        Assert.Contains(target.Effects, effect =>
+            effect.Id == KnownEffectIds.SlowPoison && effect.Duration == 3_780);
+        Assert.Contains(target.Effects, effect =>
+            effect.Id == KnownEffectIds.PoisonDamage && effect.Duration == 10);
+    }
+
+    [Fact]
+    public void NeutralizePoisonClearsAllPoisonEffectsAndRestoresTarget()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(67));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 0;
+        target.Status = CreatureStatus.Dead;
+        target.InPlay = false;
+        target.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        target.AddEffect(new(KnownEffectIds.SlowPoison, 30, 1, 1));
+        target.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 1, 1));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(67));
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.TargetRestored);
+        Assert.Equal(3, result.EffectsRemoved);
+        Assert.Equal(1, target.CurrentHitPoints);
+        Assert.Equal(CreatureStatus.Okay, target.Status);
+        Assert.True(target.InPlay);
+        Assert.Empty(target.Effects);
+    }
+
+    [Fact]
+    public void UnaffectedStatusCastStillConsumesSpell()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(43));
+        var target = CreateCharacter(2);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(43));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, result.EffectsRemoved);
+        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
     }
 
     private static Character CreateCharacter(int id) =>

@@ -29,27 +29,143 @@ public sealed class CampCastCommand
             return CampCastResult.Failure(spell, "That spell is not currently memorized.");
         }
 
+        CampCastResult result;
         var healing = spell.Value switch
         {
             3 => Roll(caster.Identity.Deity == 4 ? 2 : 1, 8),
-            58 => Roll(2, 8) + 1,
-            71 => Roll(3, 8) + 3,
+            58 => Roll(2, 8) + 1 + (caster.Identity.Deity == 4 ? Roll(1, 8) : 0),
             _ => -1,
         };
-        if (healing < 0)
+        if (healing >= 0)
         {
-            return CampCastResult.Failure(spell, "That spell's noncombat handler is not implemented.");
+            result = CastHealing(target, spell, healing);
+        }
+        else
+        {
+            result = spell.Value switch
+            {
+                26 => CastSlowPoison(target, spell),
+                37 => RemoveEffects(target, spell, KnownEffectIds.Blind),
+                39 => CastCureDisease(target, spell),
+                43 or 89 or 104 => RemoveEffects(target, spell, KnownEffectIds.Cursed),
+                67 => CastNeutralizePoison(target, spell),
+                71 => CampCastResult.Success(spell, 0),
+                _ => CampCastResult.Failure(
+                    spell,
+                    "That spell's noncombat handler is not implemented."),
+            };
         }
 
-        var missing = Math.Max(0, target.MaximumHitPoints - target.CurrentHitPoints);
-        var applied = Math.Min(missing, healing);
-        target.CurrentHitPoints = checked((byte)(target.CurrentHitPoints + applied));
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
         if (!caster.Spells.RemoveMemorized(spell))
         {
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
+        return result;
+    }
+
+    private static CampCastResult CastHealing(
+        Character target,
+        SpellId spell,
+        int healing)
+    {
+        if (target.Status is not (
+                CreatureStatus.Okay or
+                CreatureStatus.Animated or
+                CreatureStatus.Unconscious or
+                CreatureStatus.Dying) ||
+            target.CurrentHitPoints >= target.MaximumHitPoints)
+        {
+            return CampCastResult.Success(spell, healing, 0);
+        }
+
+        var missing = target.MaximumHitPoints - target.CurrentHitPoints;
+        var applied = Math.Min(missing, healing);
+        target.CurrentHitPoints = checked((byte)(target.CurrentHitPoints + applied));
+        if (!target.InPlay && target.Status == CreatureStatus.Dying)
+        {
+            target.Status = CreatureStatus.Unconscious;
+        }
+
+        if (!target.InPlay && target.Status == CreatureStatus.Unconscious)
+        {
+            target.Status = CreatureStatus.Okay;
+            target.InPlay = true;
+        }
+
         return CampCastResult.Success(spell, healing, applied);
+    }
+
+    private static CampCastResult CastSlowPoison(Character target, SpellId spell)
+    {
+        if (target.Status == CreatureStatus.Animated ||
+            !target.HasEffect(KnownEffectIds.Poisoned))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        if (target.CurrentHitPoints == 0)
+        {
+            target.CurrentHitPoints = 1;
+        }
+
+        target.Status = CreatureStatus.Okay;
+        target.InPlay = true;
+        target.RemoveEffect(KnownEffectIds.SlowPoison);
+        target.AddEffect(new(KnownEffectIds.SlowPoison, 3_780, 255, 1));
+        target.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 255, 1));
+        return CampCastResult.Success(spell, 0, targetRestored: true);
+    }
+
+    private static CampCastResult CastCureDisease(Character target, SpellId spell)
+    {
+        var removed = 0;
+        removed += target.RemoveEffect(KnownEffectIds.Diseased) ? 1 : 0;
+        if (target.RemoveEffect(KnownEffectIds.DiseaseStrength))
+        {
+            removed++;
+            removed += target.RemoveEffect(KnownEffectIds.DiseaseHitPoints) ? 1 : 0;
+            removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
+        }
+
+        return CampCastResult.Success(spell, removed);
+    }
+
+    private static CampCastResult CastNeutralizePoison(Character target, SpellId spell)
+    {
+        if (target.Status == CreatureStatus.Animated ||
+            !target.HasEffect(KnownEffectIds.Poisoned))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        var removed = 0;
+        removed += target.RemoveEffect(KnownEffectIds.Poisoned) ? 1 : 0;
+        removed += target.RemoveEffect(KnownEffectIds.SlowPoison) ? 1 : 0;
+        removed += target.RemoveEffect(KnownEffectIds.PoisonDamage) ? 1 : 0;
+        if (target.CurrentHitPoints == 0)
+        {
+            target.CurrentHitPoints = 1;
+        }
+
+        target.InPlay = true;
+        target.Status = CreatureStatus.Okay;
+        return CampCastResult.Success(spell, removed, targetRestored: true);
+    }
+
+    private static CampCastResult RemoveEffects(
+        Character target,
+        SpellId spell,
+        EffectId effect)
+    {
+        return CampCastResult.Success(
+            spell,
+            target.RemoveEffect(effect) ? 1 : 0);
     }
 
     private int Roll(int count, int sides)
