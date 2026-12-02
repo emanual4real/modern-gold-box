@@ -78,9 +78,11 @@ necessarily the change in HP when an inconsistent inactive status is in play.
 Slow Poison expiry preserves the source's dead/stoned/gone death guard and
 removes the first poison nodes with poison-damage renewal suppressed.
 When expiry kills a character, it removes the first of each source HP-zero
-effect and applies the berserk side reset. Cleanup removal callbacks, HP-zero
-condition dispatch, and downed-creature side effects remain unported; the
-expired effect is marked incomplete and the console warns.
+effect and applies the berserk side reset. Charm and Confused Berserk removal
+restore character side/NPC state during this cleanup and ordinary camp expiry.
+Other cleanup removal callbacks, HP-zero condition dispatch, and downed-creature
+side effects remain unported; the expired effect is marked incomplete and the
+console warns.
 Camp aging processes the original nodes in list
 order, runs each callback before unlinking, and preserves the source's
 second-node head revisit. `AdvanceRestTime` uses five-minute ticks and resets

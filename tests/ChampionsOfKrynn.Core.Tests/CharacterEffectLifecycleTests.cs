@@ -49,6 +49,90 @@ public sealed class CharacterEffectLifecycleTests
         Assert.Equal(expectedHostile, character.Runtime.Hostile);
     }
 
+    [Theory]
+    [InlineData(0xB3, 0, 0)]
+    [InlineData(0xB2, 0xB2, 7)]
+    public void CharmRemovalRestoresSideAndClearsPlayerNpcState(byte npc, byte expectedNpc, byte expectedQuickFight)
+    {
+        // effhndlr.pas:835-843 restores bit 6 and clears npc/quickFight only for $B3.
+        for (var strength = 0; strength <= byte.MaxValue; strength++)
+        {
+            var character = CreateCharacter();
+            character.Identity.SetNpc(npc);
+            character.Runtime.QuickFight = 7;
+            character.Runtime.Hostile = -1;
+            character.AddEffect(new(KnownEffectIds.Charm, 0, (byte)strength, 1));
+
+            character.RemoveHitPointZeroEffects();
+
+            Assert.Equal((strength & 0x40) / 64, character.Runtime.Hostile);
+            Assert.Equal(expectedNpc, character.Identity.Npc);
+            Assert.Equal(expectedQuickFight, character.Runtime.QuickFight);
+        }
+    }
+
+    [Theory]
+    [InlineData(0xB3, 0)]
+    [InlineData(0xB2, 0xB2)]
+    public void ConfusedBerserkRemovalRestoresSideByteWithoutChangingQuickFight(byte npc, byte expectedNpc)
+    {
+        // effhndlr.pas:2014-2018 assigns the entire strength byte to hostile.
+        for (var strength = 0; strength <= byte.MaxValue; strength++)
+        {
+            var character = CreateCharacter();
+            character.Identity.SetNpc(npc);
+            character.Runtime.QuickFight = 7;
+            character.AddEffect(new(KnownEffectIds.ConfusedBerserk, 0, (byte)strength, 1));
+
+            character.RemoveHitPointZeroEffects();
+
+            Assert.Equal(unchecked((sbyte)strength), character.Runtime.Hostile);
+            Assert.Equal(expectedNpc, character.Identity.Npc);
+            Assert.Equal(7, character.Runtime.QuickFight);
+        }
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(107)]
+    public void CleanupDoesNotCallSideHandlerWhenOnRemoveIsZero(byte id)
+    {
+        // fxengine.pas:286-287 calls the handler only when onRemove is nonzero.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(0xB3);
+        character.Runtime.Hostile = -1;
+        character.Runtime.QuickFight = 7;
+        character.AddEffect(new(new(id), 0, 64, 0));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(-1, character.Runtime.Hostile);
+        Assert.Equal(0xB3, character.Identity.Npc);
+        Assert.Equal(7, character.Runtime.QuickFight);
+    }
+
+    [Fact]
+    public void HitPointZeroSideCallbacksRunInSourceOrderBeforeBerserkCheck()
+    {
+        // gdconsts.pas:310-311 orders charm before confused berserk;
+        // fxengine.pas:693-695 checks npc after those callbacks.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(0xB3);
+        character.Runtime.QuickFight = 1;
+        character.AddEffect(new(KnownEffectIds.ConfusedBerserk, 0, 2, 1));
+        character.AddEffect(new(KnownEffectIds.Charm, 0, 64, 1));
+        character.AddEffect(new(KnownEffectIds.Charm, 0, 0, 1));
+        character.AddEffect(new(KnownEffectIds.Berserk, 0, 1, 0));
+
+        var removed = character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(new[] { KnownEffectIds.Charm, KnownEffectIds.ConfusedBerserk }, removed);
+        Assert.Equal(2, character.Runtime.Hostile);
+        Assert.Equal(0, character.Identity.Npc);
+        Assert.Equal(0, character.Runtime.QuickFight);
+        Assert.Equal(0, Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.Charm).Strength);
+    }
+
     [Fact]
     public void RemovesPostCombatEffectsInSourceOrder()
     {

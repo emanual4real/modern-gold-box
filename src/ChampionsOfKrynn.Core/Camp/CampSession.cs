@@ -140,6 +140,11 @@ public sealed class CampSession
                     ApplyRegeneration(member, expired.Strength);
                     return expired with { HandlerApplied = true };
                 }
+                else if (expired.OnRemove != 0 &&
+                         SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+                {
+                    return expired with { HandlerApplied = true };
+                }
                 else
                 {
                     return expired;

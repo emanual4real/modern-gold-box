@@ -13,6 +13,12 @@ Use `archive/` as read-only historical reverse-engineering material and
 evidence, not as a finished implementation or proof that a hypothesis is
 complete.
 
+## Git commits
+
+Never create a Git commit without direct, explicit permission from the
+operator for that commit. Do not treat staging or a request to continue as
+permission to commit.
+
 ## Repository boundaries
 
 - `archive/` contains prior reverse-engineering notes, tools, evidence, and

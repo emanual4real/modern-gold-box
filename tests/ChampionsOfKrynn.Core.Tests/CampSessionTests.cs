@@ -332,6 +332,46 @@ public sealed class CampSessionTests
         Assert.True(expired.HandlerIncomplete);
     }
 
+    [Fact]
+    public void SlowPoisonDeathRunsSideRemovalCallbacks()
+    {
+        // fxengine.pas:250-256, 286-287 and gdconsts.pas:310-311.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(0xB3);
+        character.Runtime.QuickFight = 1;
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 5, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Charm, 0, 64, 1));
+        character.AddEffect(new(KnownEffectIds.ConfusedBerserk, 0, 2, 1));
+
+        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+
+        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(2, character.Runtime.Hostile);
+        Assert.Equal(0, character.Identity.Npc);
+        Assert.Equal(0, character.Runtime.QuickFight);
+        Assert.True(Assert.Single(result.ExpiredEffects).HandlerIncomplete);
+    }
+
+    [Theory]
+    [InlineData(11, 64, 1)]
+    [InlineData(107, 255, -1)]
+    public void TimedSideEffectExpiryRunsRemovalHandler(byte id, byte strength, sbyte hostile)
+    {
+        // gametime.pas:130-147 and fxengine.pas:286-287 invoke before unlinking.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(0xB3);
+        character.AddEffect(new(new(id), 5, strength, 1));
+
+        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+
+        Assert.Equal(hostile, character.Runtime.Hostile);
+        Assert.Equal(0, character.Identity.Npc);
+        Assert.Empty(character.Effects);
+        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
+    }
+
     [Theory]
     [InlineData(3)]
     [InlineData(11)]

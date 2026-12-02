@@ -42,10 +42,10 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
 | Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
-| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Partial | Source list of 16 effects, one-copy removal, and berserk side reset; removal callbacks remain unported |
-| Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
+| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Partial | Source list of 16 effects, one-copy removal, Charm/Confused Berserk removal callbacks, and berserk side reset; other removal callbacks remain unported |
+| Post-combat cleanup | `Character.RemovePostCombatEffects` | Partial | Source list of 11 effects removed from party members; removal callbacks remain unported |
 | Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
-| Post-combat party resolution | `PostCombatResolver` | Implemented | Source-derived flee detection, victory/defeat checks, Running/Dying/Unconscious restoration, revive-zone behavior, abandonment/destruction removal, and post-combat cleanup |
+| Post-combat party resolution | `PostCombatResolver` | Partial | Source-derived flee detection, victory/defeat checks, Running/Dying/Unconscious restoration, revive-zone behavior, and abandonment/destruction removal; effect cleanup remains incomplete |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
 
 Status values are defined in Step 13 of
@@ -58,6 +58,14 @@ source lines and have not been re-audited against it.
 Combat was advanced before Step 9 items 1–3 were complete. The headless combat
 slice is reproducible, but it does not yet use the source systems that normally
 construct and populate its combatants:
+
+Charm and Confused Berserk removal restore the character's hostile byte and
+NPC fields, but do not change the separate immutable `CombatantState.Side` or
+rebuild combat team lists. Post-combat cleanup, other explicit `RemoveEffect`
+callers, and combat round-end effect aging do not yet dispatch these callbacks.
+`CombatSession.EndAndCleanup` removes post-combat effects before the separate
+resolver runs, whereas `postcbt.pas:180-193` tests each member's side and NPC
+before removing effects. The resolver also does not yet test hostile side.
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
@@ -76,8 +84,8 @@ tests still use synthetic policies, and a system claim that depends on their
 values must remain **Partial** until the prerequisite owners provide
 production equipment and placement data.
 
-No open defects are recorded for the reviewed pathing and post-combat
-slices. Future compatibility differences must be added here with source and
+No open defects are recorded for the reviewed pathing slice. Future
+compatibility differences must be added here with source and
 test evidence rather than hidden in the status table.
 
 ## Deferred

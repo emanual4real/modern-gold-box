@@ -516,6 +516,22 @@ public sealed class CombatAttackCommandTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Fact]
+    public void DowningCharacterRunsCharmRemovalHandler()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Identity.SetNpc(0xB3);
+        defender.Character.Runtime.QuickFight = 1;
+        defender.Character.AddEffect(new(KnownEffectIds.Charm, 0, 64, 1));
+        defender.Character.CurrentHitPoints = 1;
+
+        Execute(session, attacker, defender, 1, 20);
+
+        Assert.Equal(1, defender.Character.Runtime.Hostile);
+        Assert.Equal(0, defender.Character.Identity.Npc);
+        Assert.Equal(0, defender.Character.Runtime.QuickFight);
+    }
+
     private static CombatAttackResult Execute(
         CombatSession session,
         CombatantState attacker,

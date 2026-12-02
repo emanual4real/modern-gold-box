@@ -211,7 +211,7 @@ public sealed class Character
 
     public IReadOnlyList<EffectId> RemoveHitPointZeroEffects()
     {
-        var removed = RemoveEffects(HitPointZeroEffectIds);
+        var removed = RemoveEffects(HitPointZeroEffectIds, applySideCallbacks: true);
         if (HasEffect(KnownEffectIds.Berserk) && Identity.Npc == 0xB3)
             Runtime.Hostile = 0;
         return removed;
@@ -222,14 +222,20 @@ public sealed class Character
         return RemoveEffects(PostCombatEffectIds);
     }
 
-    private IReadOnlyList<EffectId> RemoveEffects(IEnumerable<byte> effectIds)
+    private IReadOnlyList<EffectId> RemoveEffects(
+        IEnumerable<byte> effectIds,
+        bool applySideCallbacks = false)
     {
         var removed = new List<EffectId>();
         foreach (var id in effectIds)
         {
             var effectId = new EffectId(id);
-            if (RemoveEffect(effectId))
+            var effect = effects.FirstOrDefault(candidate => candidate.Id == effectId);
+            if (effect is not null)
             {
+                if (applySideCallbacks && effect.OnRemove != 0)
+                    SideEffectRemovalHandler.TryApply(this, effect.Id, effect.Strength);
+                RemoveEffect(effectId);
                 removed.Add(effectId);
             }
         }

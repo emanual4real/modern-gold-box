@@ -2,6 +2,7 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 public static class KnownEffectIds
 {
+    public static EffectId Charm { get; } = new(11);
     public static EffectId PoisonDamage { get; } = new(15);
     public static EffectId SlowPoison { get; } = new(22);
     public static EffectId DetectInvisibility { get; } = new(24);
@@ -22,4 +23,5 @@ public static class KnownEffectIds
     public static EffectId Regeneration { get; } = new(62);
     public static EffectId Feebleminded { get; } = new(68);
     public static EffectId Berserk { get; } = new(77);
+    public static EffectId ConfusedBerserk { get; } = new(107);
 }
