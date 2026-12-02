@@ -135,11 +135,13 @@ code.
      `docs/pascal-function-implementation-tracker.md` and
      `docs/pascal-function-implementation-tracker.csv`.
    - Do not edit the generated trackers by hand; the next run overwrites them.
-   - The generator marks a routine "Implemented" when its name appears as any
-     identifier token in C#. Do not quote its percentage as port coverage, and
-     do not treat a match or a miss as evidence. Record evidence-backed status
-     in the status documents under `docs/`.
-   - Stage both generated trackers with the implementation.
+   - Update evidence-backed status in `docs/pascal-routine-mapping.csv`.
+     The mapping is the source of truth and contains the C# owner, focused
+     test, Pascal source lines, and missing/stubbed behavior.
+   - Do not infer status from a C# name. The generator never overwrites the
+     mapping and reports a new Pascal routine as **Unmapped** until its row is
+     added.
+   - Stage the mapping and both generated trackers with the implementation.
 10. Use the status values defined in Step 13 of `docs/PORTING_README.md`. Mark
     behavior **Implemented** only when the full behavior is ported and its
     tests are derived from cited Pascal lines, and **Verified** only after a

@@ -1,909 +1,909 @@
-Pascal unit,Routine,Status
-blit,ComputeMask,Not started
-blit,SrcNibble,Not started
-blit,SetVideoMode,Not started
-blit,RestoreVideoMode,Not started
-blit,LoadPic,Not started
-blit,ExpandPicFrames,Not started
-blit,BlitTileCell,Not started
-blit,BlitTileClipped,Not started
-blit,MirrorBits,Not started
-blit,MirrorPairs,Not started
-blit,MirrorNibbles,Not started
-blit,MirrorPic,Not started
-blit,GrabPic,Not started
-blit,ShowPic,Not started
-blit,FlushView,Not started
-blit,RemapPic,Not started
-blit,AllocPic,Not started
-blit,FreePic,Not started
-blit,FillPicRect,Not started
-blit,BlitCellCga,Not started
-blit,BlitCellCgaMasked,Not started
-blit,BlitClippedCga,Not started
-blit,BlitCellEga,Not started
-blit,BlitCellEgaMasked,Not started
-blit,BlitClippedEga,Not started
-blit,BlitCellTandy,Not started
-blit,BlitCellTandyMasked,Not started
-blit,BlitClippedTandy,Not started
-border,DrawWindowFrame,Not started
-border,DrawCreditsFrame,Not started
-border,DrawViewFrame,Not started
-border,DrawRowDivider,Not started
-border,DrawMemorizeFrame,Not started
-border,DrawCombatFrame,Not started
-border,DrawCharSheetFrame,Not started
-border,DrawTitleInset,Not started
-border,ClearBox,Implemented
-camp,CampMainMenu,Not started
-camp,NoncombatCastMenu,Not started
-camp,PrimeCamp,Not started
-camp,CampSpellPrepTime,Not started
-camp,RuleBookCheck,Not started
-camp,DecodeAnswer,Not started
-camp,ResetMemorize,Implemented
-camp,ResetScribe,Implemented
-camp,ResetPartySpellActivities,Not started
-camp,SpellSlotsRemaining,Not started
-camp,CanDoSpellActivity,Not started
-camp,DisplaySpellSlots,Not started
-camp,RestForSpellPrep,Not started
-camp,SortMemorizedSpells,Not started
-camp,CampMemorizeMenu,Not started
-camp,CampScribeMenu,Not started
-camp,CampDisplayMenu,Not started
-camp,AddToList,Not started
-camp,CampMagicMenu,Not started
-camp,OrderMoveUp,Not started
-camp,OrderMoveDown,Not started
-camp,PartyOrderMenu,Not started
-camp,CampDropMenu,Not started
-camp,CampDifficultyMenu,Not started
-camp,CampSpeedMenu,Not started
-camp,CampAlterMenu,Not started
-camp,CampFixMenu,Not started
-camp,CanCast,Implemented
-camp,RollMemorizedCures,Implemented
-camp,RollCureSlots,Implemented
-camp,PartyHitPointsMissing,Not started
-camp,ComputeFixTime,Not started
-camp,HealParty,Not started
-cbtacts,BeginRound,Implemented
-cbtacts,CalcCreatureMovement,Not started
-cbtacts,CombatMoveCreature,Not started
-cbtacts,AttacksOfOpportunity,Not started
-cbtacts,AttemptFlee,Not started
-cbtacts,RecalcAttacksLeft,Not started
-cbtacts,SweepAttack,Not started
-cbtacts,CanTarget,Implemented
-cbtacts,CombatTurnUndead,Not started
-cbtacts,FindTurnUndeadTarget,Not started
-cbtacts,NoteAttackDirection,Not started
-cbtacts,MakeAttack,Not started
-cbtacts,FindCureTarget,Not started
-cbtacts,SelectCombatTargets,Not started
-cbtacts,CastSpellCombat,Not started
-cbtacts,CheckAttackAlly,Not started
-cbtacts,CombatAimMenu,Not started
-cbtacts,UpdateHostileHpPercent,Not started
-cbtacts,HighestEnemyMovement,Not started
-cbtacts,AcquireTarget,Not started
-cbtacts,VictoryCheat,Not started
-cbtacts,PrimeCbtActs,Not started
-cbtacts,AttacksFromRate,Implemented
-cbtacts,IsBackstab,Implemented
-cbtacts,ApplyRangePenalty,Not started
-cbtacts,AnimateMissile,Not started
-cbtacts,CalcWeaponDamage,Not started
-cbtacts,ProcessAttackResult,Not started
-cbtacts,GuardersAttack,Not started
-cbtacts,RollAttacks,Not started
-cbtacts,SelectSpellTarget,Not started
-cbtacts,AimTargetMenu,Not started
-cbtacts,ConfirmAttackTarget,Not started
-cbtacts,ManualAimCursor,Not started
-cbtacts,BuildAimTargets,Not started
-cbtacts,AdvanceAimTarget,Not started
-cbtmap,GetIconTileDelta,Not started
-cbtmap,SetCombatPalette,Not started
-cbtmap,SetNoncombatPalette,Not started
-cbtmap,RedrawArenaCell,Not started
-cbtmap,BuildArenaArrays,Not started
-cbtmap,GetArenaContents,Not started
-cbtmap,UpdateCombatMapTile,Not started
-cbtmap,ViewCoordsValid,Not started
-cbtmap,CombatIconVisible,Not started
-cbtmap,ScrollView,Not started
-cbtmap,SetCreatureFacing,Not started
-cbtmap,CombatCellX,Not started
-cbtmap,CombatCellY,Not started
-cbtmap,GetIconSize,Not started
-cbtmap,CombatSlot,Not started
-cbtmap,ProbeDirection,Not started
-cbtmap,CreatureDowned,Not started
-cbtmap,IsValidCreatureLoc,Not started
-cbtmap,DisplayMapViewCentered,Not started
-cbtmap,PrimeCbtMap,Not started
-cbtmap,CalcGridDeltas,Not started
-cbtmap,DrawCursorCell,Not started
-cbtmap,BuildViewBuffer,Not started
-chargen,MainMenu,Not started
-chargen,RemoveCreature,Not started
-chargen,CustomizeIcon,Not started
-chargen,PrimeCharGen,Not started
-chargen,FreeCreature,Not started
-chargen,CreateCharacterMenu,Not started
-chargen,ConHpBonus,Not started
-chargen,DropCharacterMenu,Not started
-chargen,ModifyCharacterMenu,Not started
-chargen,AddCharacterMenu,Not started
-chargen,RollFirstLevelHp,Not started
-chargen,TrainingMenu,Not started
-chargen,InitStartingMoney,Not started
-chargen,AdvanceKnightOrder,Not started
-chargen,KnightPromotionMenu,Not started
-chargen,InitMouseJoystick,Not started
-chargen,CalibrateJoystickInWindow,Not started
-chargen,HpMinimum,Not started
-chargen,HpMaximum,Not started
-chargen,SetDefaultIcon,Not started
-chargen,DisplayModifyField,Not started
-chargen,ShowIconFrames,Not started
-chargen,CopyIconPics,Not started
-chargen,ClassConHpBonus,Not started
-charhlp,PrintItemString,Not started
-charhlp,DisplayParty,Not started
-charhlp,PrintHitPoints,Not started
-charhlp,PrintArmorClass,Not started
-charhlp,CombatPrintCreatureInfo,Not started
-charhlp,IsHelpless,Implemented
-charhlp,RecalcStats,Not started
-charhlp,Int32Str,Not started
-charhlp,Uint16Str,Not started
-charhlp,Uint8Str,Not started
-charhlp,DexMissileAdjust,Not started
-charhlp,StrToHitAdjust,Not started
-charhlp,StrDamageAdjust,Not started
-charhlp,WeightAllowance,Not started
-charhlp,RemoveSpell,Not started
-charhlp,RemoveItem,Implemented
-charhlp,AddItemCopy,Not started
-charhlp,PrintBottomLine,Not started
-charhlp,PrintCreatureMessage,Not started
-charhlp,ClearMessageWindow,Not started
-charhlp,DisplayCreatureName,Not started
-charhlp,CopyIconFacing,Not started
-charhlp,BuildIconFacings,Not started
-charhlp,CombatAnimateMovingIcon,Not started
-charhlp,PrintNameStringAnim,Not started
-charhlp,HasEffect,Implemented
-charhlp,InflictDamage,Not started
-charhlp,AnnounceHealStatus,Not started
-charhlp,EnemyTeam,Not started
-charhlp,CountTeams,Not started
-charhlp,CountTargets,Not started
-charhlp,CalcDistance,Not started
-charhlp,EndActions,Implemented
-charhlp,Guard,Implemented
-charhlp,GetCasterLevel,Not started
-charhlp,SelectChar,Not started
-charhlp,DisplayNoncombatInterface,Not started
-charhlp,PrintPositionAndTime,Not started
-charhlp,DisplayCombatInterface,Not started
-charhlp,HasRangedWeapon,Not started
-charhlp,HasThrowableWeapon,Not started
-charhlp,FindDamagingRangedWeapon,Not started
-charhlp,HasReadiedHoopak,Not started
-charhlp,PrimeCharHlp,Not started
-charhlp,BandageDying,Not started
-charhlp,ClassSuborderIndex,Not started
-charhlp,DirTowardTarget,Not started
-charhlp,TranslatedStrength,Not started
-charhlp,DexterityArmorAdjustment,Not started
-charhlp,WeaponAdjust,Not started
-charhlp,ArmorMoveAdjust,Not started
-charhlp,AddItemArmorAdjust,Not started
-charhlp,EncumbranceAdjust,Not started
-classcal,RecalcClassStats,Not started
-classcal,RecalcClericSlots,Not started
-classcal,RecalcSaves,Not started
-classcal,RecalcThiefSkills,Not started
-classcal,FirstEarlierClass,Not started
-classcal,FirstCurrentClass,Not started
-classcal,CurrentDualClassLevel,Implemented
-classcal,EarlierClassActive,Implemented
-classcal,PrimeClassCal,Not started
-classcal,RecalcSpellSlots,Not started
-combat,CombatMain,Not started
-combat,PrimeCombat,Not started
-combat,OrderCreatures,Not started
-combat,CreatureAction,Not started
-combat,ManualControl,Not started
-combat,CombatMenu,Not started
-combat,EndOfRound,Not started
-combat,MoveMenu,Not started
-combat,MeleeAttack,Implemented
-combat,DoneMenu,Not started
-combat,SpeedMenu,Not started
-combat,TurnOnAuto,Not started
-combat,CombatDoneCleanup,Not started
-combat,UndoMove,Not started
-combatai,CombatAiControl,Not started
-combatai,PrimeCombatAi,Not started
-combatai,TurnUndeadAi,Not started
-combatai,DecideCastSpell,Not started
-combatai,SelectItemToUse,Not started
-combatai,SelectSpellToCast,Not started
-combatai,AiCanStep,Not started
-combatai,AiMoveStep,Not started
-combatai,AiMoveAttack,Not started
-combatai,FinishRound,Not started
-combatai,CheckKeystroke,Not started
-combatai,CheckMorale,Not started
-combatai,CalcWeaponPriority,Not started
-combatai,EquipWeaponAndArmor,Not started
-combatai,AreaHitsNonEnemy,Not started
-combatst,CombatStart,Not started
-combatst,PrimeCombatSt,Not started
-combatst,PlotCell,Not started
-combatst,DecorateCell,Not started
-combatst,WallBetween,Not started
-combatst,GetWallKind,Not started
-combatst,BuildDungeonArena,Not started
-combatst,DrawFloorWestWall,Not started
-combatst,DrawNorthWall,Not started
-combatst,FillCornerNorthWest,Not started
-combatst,FillCornerNorthEast,Not started
-combatst,TerrainClassOf,Not started
-combatst,PlaceRiver,Not started
-combatst,PlotFord,Not started
-combatst,PlaceTrees,Not started
-combatst,ScatterFeatures,Not started
-combatst,ScatterOneCell,Not started
-combatst,BuildWildernessArena,Not started
-combatst,LoadCombatTileSet,Not started
-combatst,InitCreatureCombatData,Not started
-combatst,QuadFullyOff,Not started
-combatst,TryPlaceAt,Not started
-combatst,FindPlacement,Not started
-combatst,PlaceAllCreatures,Not started
-copyprot,CopyProtection,Not started
-copyprot,PrimeCopyProt,Not started
-copyprot,Decode,Implemented
-daxio,WriteChar,Not started
-daxio,WriteString,Implemented
-daxio,WriteBlock,Not started
-daxio,PromptBox,Not started
-daxio,DeleteIfPresent,Not started
-daxio,OverlayPrompt,Not started
-daxio,GetVolumeLabel,Not started
-daxio,OpenWithRetry,Not started
-daxio,FileExists,Not started
-daxio,SanitizeString,Not started
-daxio,SanitizeFileName,Not started
-daxio,DecompressDax,Not started
-daxio,OpenDax,Not started
-daxio,CloseDax,Not started
-daxio,LoadDax,Not started
-daxio,PushState,Not started
-daxio,PopState,Not started
-debug,PrintDebug,Not started
-debug,PrimeDebug,Not started
-debug,OpcodeName,Not started
-eclmenu,GetEclVar,Not started
-eclmenu,LoadEclVars,Not started
-eclmenu,EclInit,Not started
-eclmenu,LoadEclScript,Not started
-eclmenu,InitCreature,Not started
-eclmenu,MaxMonsterDist,Not started
-eclmenu,DisplayPortrait,Not started
-eclmenu,DisplayMonster,Not started
-eclmenu,CombineBytesToWord,Not started
-eclmenu,WriteGbvm,Not started
-eclmenu,ReadGbvm,Not started
-eclmenu,WriteGbvmString,Not started
-eclmenu,MenuHorizontalCharacterSelect,Not started
-eclmenu,EclVerticalMenu,Not started
-eclmenu,EclCompareStr,Not started
-eclmenu,EclCompareInt,Not started
-eclmenu,EclGosub,Not started
-eclmenu,EclMoveForward,Not started
-eclmenu,RobMoney,Not started
-eclmenu,RobItems,Not started
-eclmenu,SkipEclCmd,Not started
-eclmenu,MoveExtremes,Not started
-eclmenu,EclInflictDamage,Not started
-eclmenu,PrimeEclMenu,Not started
-eclmenu,ConvGbString,Not started
-eclmenu,DerefGbString,Not started
-eclmenu,DecodeGameCharacter,Not started
-eclmenu,GbvmZone,Not started
-eclmenu,FindCurCharIdx,Not started
-eclmenu,SpecialReadZ1,Not started
-eclmenu,SpecialWriteZ1,Not started
-eclmenu,MenuToOptions,Not started
-eclvm,GameLoop,Implemented
-eclvm,PrimeEclVm,Not started
-eclvm,EnterCamp,Implemented
-eclvm,CallEclScript,Not started
-eclvm,NewEclDone,Not started
-eclvm,DispatchEclCommand,Not started
-eclvm,EclExit,Not started
-eclvm,EclGoto,Not started
-eclvm,EclGosubCmd,Not started
-eclvm,EclCompare,Not started
-eclvm,EclArithmetic,Not started
-eclvm,EclRandom,Not started
-eclvm,EclSave,Not started
-eclvm,EclLoadCharacter,Not started
-eclvm,EclSetupMonster,Not started
-eclvm,EclLoadMonster,Not started
-eclvm,EclApproach,Not started
-eclvm,EclPicture,Not started
-eclvm,EclInputNumber,Not started
-eclvm,EclInputString,Not started
-eclvm,EclPrint,Not started
-eclvm,EclReturn,Not started
-eclvm,EclCompareAnd,Not started
-eclvm,EclIf,Not started
-eclvm,EclNewEcl,Not started
-eclvm,EclLoadFiles,Not started
-eclvm,EclAndOr,Not started
-eclvm,EclGetTable,Not started
-eclvm,EclSaveTable,Not started
-eclvm,EclVMenu,Not started
-eclvm,EclHMenu,Not started
-eclvm,EclClearMonsters,Not started
-eclvm,EclPartyStrength,Not started
-eclvm,EclCheckParty,Not started
-eclvm,Write4Gbvm,Not started
-eclvm,EclPartySurprise,Not started
-eclvm,EclSurprise,Not started
-eclvm,EclCombat,Not started
-eclvm,EclOnGoto,Not started
-eclvm,EclTreasure,Not started
-eclvm,EclRob,Not started
-eclvm,EclEncounter,Not started
-eclvm,EclParlay,Not started
-eclvm,EclFindItem,Not started
-eclvm,EclDelay,Not started
-eclvm,EclDamage,Not started
-eclvm,EclSpriteOff,Not started
-eclvm,EclClock,Not started
-eclvm,EclPrintReturn,Not started
-eclvm,EclClearBox,Not started
-eclvm,EclWho,Not started
-eclvm,EclAddNpc,Not started
-eclvm,EclSpell,Not started
-eclvm,EclCall,Not started
-eclvm,EclProgram,Not started
-eclvm,EclProtection,Not started
-eclvm,EclDump,Not started
-eclvm,EclFindSpecial,Not started
-eclvm,EclDestroyItems,Not started
-eclvm,EclAwardExperience,Not started
-effhndlr,InitEffectHandlers,Not started
-effhndlr,PrimeEffHndlr,Not started
-effhndlr,EffHelpless,Not started
-effhndlr,EffBless,Not started
-effhndlr,EffCurse,Not started
-effhndlr,EffSticksToSnakes,Not started
-effhndlr,EffSetAttackDamage,Not started
-effhndlr,EffProtEvil,Not started
-effhndlr,EffProtGood,Not started
-effhndlr,EffResistCold,Not started
-effhndlr,EffCharm,Not started
-effhndlr,EffStrengthBonus,Not started
-effhndlr,EffReviveAsMad,Not started
-effhndlr,EffFriends,Not started
-effhndlr,EffSlowPoisonHit,Not started
-effhndlr,EffReadMagic,Not started
-effhndlr,EffShield,Not started
-effhndlr,EffHalfElfResistance,Not started
-effhndlr,EffResistFire,Not started
-effhndlr,EffSilence,Not started
-effhndlr,EffSlowPoisonEnd,Not started
-effhndlr,EffSpiritualHammer,Not started
-effhndlr,EffInvisible,Not started
-effhndlr,EffDwarfHitBonus,Not started
-effhndlr,EffMirrorImage,Not started
-effhndlr,EffEnfeeble,Not started
-effhndlr,EffCoughing,Not started
-effhndlr,EffTransformOnDeath,Not started
-effhndlr,EffBlind,Not started
-effhndlr,EffDiseased,Not started
-effhndlr,EffConfusion,Not started
-effhndlr,EffBestowCurse,Not started
-effhndlr,EffBlinking,Not started
-effhndlr,EffHasted,Not started
-effhndlr,EffClearStinkingCloud,Not started
-effhndlr,EffProtNormalMissiles,Not started
-effhndlr,EffSlow,Not started
-effhndlr,EffDiseaseStrength,Not started
-effhndlr,EffDiseaseHitPoints,Not started
-effhndlr,EffDwarfGiantDefense,Not started
-effhndlr,EffImmolate,Not started
-effhndlr,EffPrayer,Not started
-effhndlr,EffFireVulnerable,Not started
-effhndlr,EffColdVulnerable,Not started
-effhndlr,EffPoisoned,Not started
-effhndlr,EffRenewInvisibility,Not started
-effhndlr,EffCombatBonus,Not started
-effhndlr,EffEndTransformation,Not started
-effhndlr,EffCancelDamage,Not started
-effhndlr,EffExplodeOnRemoval,Not started
-effhndlr,EffRingFireRes,Not started
-effhndlr,EffConRegeneration,Not started
-effhndlr,EffMinorGlobe,Not started
-effhndlr,EffPoisonAttack,Not started
-effhndlr,EffWeakPoisonAttack,Not started
-effhndlr,EffZapNearbyEnemy,Not started
-effhndlr,EffDisarmAttacker,Not started
-effhndlr,EffQueueExplosion,Not started
-effhndlr,EffParalyzingHit,Not started
-effhndlr,EffCreateAcidPool,Not started
-effhndlr,EffReflectSpell,Not started
-effhndlr,EffDragonFear,Not started
-effhndlr,EffImmuneBreath,Not started
-effhndlr,EffRandomDispelMagic,Not started
-effhndlr,EffDragonSlayer,Not started
-effhndlr,EffGateInDeadAllies,Not started
-effhndlr,EffBerserk,Not started
-effhndlr,EffEvilStench,Not started
-effhndlr,EffRemoveAcidPool,Not started
-effhndlr,EffParalyzingStrike,Not started
-effhndlr,EffFrightenAllEnemies,Not started
-effhndlr,EffStrongPoisonAttack,Not started
-effhndlr,EffSlightPoisonAttack,Not started
-effhndlr,EffGhoulPara,Not started
-effhndlr,EffDisplaced,Not started
-effhndlr,EffTaunted,Not started
-effhndlr,EffHalfPierceBash,Not started
-effhndlr,EffConSpellSave,Not started
-effhndlr,EffElfResistance,Not started
-effhndlr,EffImmuneSleepCharm,Not started
-effhndlr,EffImmuneParalysis,Not started
-effhndlr,EffImmuneCold,Not started
-effhndlr,EffImmuneParalysisPoison,Not started
-effhndlr,EffHalfSlashPierce,Not started
-effhndlr,EffHolyWater,Not started
-effhndlr,EffNoneB,Not started
-effhndlr,EffNeedMagicWeapon,Not started
-effhndlr,EffRangerDamageBonus,Not started
-effhndlr,EffEndActions,Not started
-effhndlr,EffConfusedBerserk,Not started
-effhndlr,EffLastingInvisibility,Not started
-effhndlr,EffNoneC,Not started
-effhndlr,EffRecalcLevelBucket,Not started
-effhndlr,EffFear,Not started
-effhndlr,EffZapAttacker,Not started
-effhndlr,EffGiantStrength,Not started
-effhndlr,EffDragonlance,Not started
-effhndlr,EffTypeDamageBonus,Not started
-effhndlr,EffPoisonResistance,Not started
-effhndlr,EffDisruption,Not started
-effhndlr,EffAttackPenaltyTwo,Not started
-effhndlr,EffAttackPenaltyOne,Not started
-effhndlr,EffNone,Not started
-effhndlr,EffGrantItemEffect,Not started
-effhndlr,ParalyzeTarget,Not started
-effhndlr,NullifyAttack,Not started
-effhndlr,AddEffectIfNoLock,Not started
-effhndlr,AddRollBonus,Not started
-effhndlr,AvoidMissile,Not started
-effhndlr,FindDamagingWeapon,Not started
-effhndlr,PoisonTarget,Not started
-explore,ResolveMovement,Not started
-explore,MapMainMenu,Not started
-explore,PrimeExplore,Not started
-explore,ChangeBarrierImpassable,Not started
-explore,ChangeBarrierPassable,Not started
-explore,PartyHasClass,Not started
-explore,BashDoor,Implemented
-explore,PickLock,Implemented
-explore,FindMemorizedSpell,Implemented
-explore,FindCharWithSpell,Not started
-explore,PartyCastsKnock,Not started
-explore,MoveForward,Implemented
-explore,MovePartyForward3D,Not started
-explore,MovePartyWilderness,Not started
-fxengine,KillCreature,Not started
-fxengine,CallEffectHandler,Not started
-fxengine,RemoveEffect,Implemented
-fxengine,TriggerEffectsWithCondition,Not started
-fxengine,ConsiderTerrainEffects,Not started
-fxengine,AttackRollNoAttacker,Not started
-fxengine,AttackRoll,Implemented
-fxengine,RollSavingThrow,Not started
-fxengine,RollDice,Not started
-fxengine,RollDamageDice,Not started
-fxengine,AddEffect,Implemented
-fxengine,PutOutOfPlayWithStatus,Not started
-fxengine,RemoveInvisibility,Not started
-fxengine,RemoveEffectsHp0,Not started
-fxengine,RemoveAiEffects,Not started
-fxengine,RemoveEffectWithMessage,Not started
-fxengine,AdjustForNewStrength,Not started
-fxengine,InflictNonWeaponDamage,Not started
-fxengine,AddEffectWithMessage,Not started
-fxengine,RestoreHitPoints,Not started
-fxengine,ReviveDeadCreature,Not started
-fxengine,RecalcAbility,Not started
-fxengine,YellTaunt,Not started
-fxengine,PrimeFxEngine,Not started
-fxengine,ProcessExplodingCreatures,Not started
-fxengine,TriggerEffect,Not started
-fxengine,CheckSpellResistance,Not started
-fxengine,FindCreatureAtCell,Not started
-fxengine,StrengthModifier,Not started
-fxengine,StrengthEffectToStrength,Not started
-fxengine,StrClamp,Not started
-fxengine,StatBonus,Not started
-gameboot,ReadDigit,Not started
-gameinit,InitializeGame,Not started
-gameinit,ResetGameState,Not started
-gameinit,PrimeGameInit,Not started
-gameio,ExitGame,Not started
-gameio,ReadGameKey,Not started
-gameio,InputPending,Not started
-gameio,FlushKeys,Not started
-gameio,DiscardPendingKeys,Not started
-gameio,OverlayReadWithBeep,Not started
-gameio,DumpSpells,Not started
-gameio,TranslateJoystick,Not started
-gameio,TranslateMouse,Not started
-gametime,AdvanceTime,Implemented
-gametime,CampRest,Not started
-gametime,PrimeGameTime,Not started
-gametime,ClockDisplay,Not started
-gametime,AdvanceTopJunction,Not started
-gametime,TimeOutEffects,Not started
-gametime,ValidateClock,Not started
-gametime,ValidateRestTime,Not started
-gametime,DecrementRestTime,Not started
-gametime,TwoDigitStr,Not started
-gametime,DisplayRestTime,Not started
-gametime,CampRestMenu,Not started
-gametime,CheckRestingHeal,Not started
-gametime,CheckMemorizeDone,Not started
-gametime,CheckScribeDone,Not started
-gametime,AdvanceSpellPrep,Not started
-gametime,AdvanceSpellPrepBase,Not started
-heaperr,HeapErrorHandler,Not started
-intro,Introduction,Not started
-intro,DelayOrKey,Not started
-intro,FinishIntroduction,Not started
-intro,Credits,Not started
-joystick,ProbeJoystick,Not started
-joystick,JoyZone,Not started
-joystick,JoyButton,Not started
-joystick,GetJoystick,Not started
-joystick,CalibrateJoystick,Not started
-joystick,ReadJoystick,Not started
-magic,SpellSelection,Not started
-magic,GenerateSpellList,Not started
-magic,CalcSpellRange,Not started
-magic,NoncombatCastTargetMenu,Not started
-magic,CastSpell,Implemented
-magic,ItemReadable,Not started
-magic,RemoveSpellFromScroll,Not started
-magic,PrintCastSpellMsg,Not started
-magic,SpellRemoveCurse,Not started
-magic,InitSpellFns,Not started
-magic,PrimeMagic,Not started
-magic,SpellBless,Not started
-magic,SpellCurse,Not started
-magic,SpellCureLightWounds,Not started
-magic,SpellCauseLightWounds,Not started
-magic,SpellDetection,Not started
-magic,SpellProtection,Not started
-magic,SpellResistCold,Not started
-magic,SpellBurningHands,Not started
-magic,SpellCharmPerson,Not started
-magic,SpellEnlarge,Not started
-magic,SpellReduce,Not started
-magic,SpellFriends,Not started
-magic,SpellMagicMissile,Not started
-magic,SpellShield,Not started
-magic,SpellShockingGrasp,Not started
-magic,SpellSleep,Not started
-magic,SpellHold,Not started
-magic,SpellResistFire,Not started
-magic,SpellSilence,Not started
-magic,SpellSlowPoison,Not started
-magic,SpellSnakeCharm,Not started
-magic,SpellSpiritualHammer,Not started
-magic,SpellInvisibility,Not started
-magic,SpellKnock,Not started
-magic,SpellMirrorImage,Not started
-magic,SpellRayOfEnfeeblement,Not started
-magic,SpellStinkingCloud,Not started
-magic,SpellStrength,Not started
-magic,SpellAnimateDead,Not started
-magic,SpellCureBlindness,Not started
-magic,SpellCauseBlindness,Not started
-magic,SpellCureDisease,Not started
-magic,SpellCauseDisease,Not started
-magic,SpellDispelMagic,Not started
-magic,SpellPrayer,Not started
-magic,SpellBestowCurse,Not started
-magic,SpellBlink,Not started
-magic,SpellFireball,Not started
-magic,SpellHaste,Not started
-magic,SpellLightningBolt,Not started
-magic,SpellSlow,Not started
-magic,SpellRestoration,Not started
-magic,SpellPotionOfSpeed,Not started
-magic,SpellCureSeriousWounds,Not started
-magic,SpellGiantStrength,Not started
-magic,SpellJavelinOfLightning,Not started
-magic,SpellWandOfParalyzation,Not started
-magic,SpellPotionOfHealing,Not started
-magic,SpellDustOfDisappearance,Not started
-magic,SpellWandOfMagicMissiles,Not started
-magic,SpellCauseSeriousWounds,Not started
-magic,SpellNeutralizePoison,Not started
-magic,SpellPoison,Not started
-magic,SpellSticksToSnakes,Not started
-magic,SpellCureCriticalWounds,Not started
-magic,SpellCauseCriticalWounds,Not started
-magic,SpellDispelEvil,Not started
-magic,SpellFlameStrike,Not started
-magic,SpellRaiseDead,Not started
-magic,SpellSlayLiving,Not started
-magic,SpellEntangle,Not started
-magic,SpellFaerieFire,Not started
-magic,SpellInvisibilityToAnimals,Not started
-magic,SpellCharmMonsters,Not started
-magic,SpellConfusion,Not started
-magic,SpellDimensionDoor,Not started
-magic,SpellFear,Not started
-magic,SpellFireShield,Not started
-magic,SpellFumble,Not started
-magic,SpellIceStorm,Not started
-magic,SpellMinorGlobeOfInvulnerability,Not started
-magic,SpellCloudkill,Not started
-magic,SpellConeOfCold,Not started
-magic,SpellFeeblemind,Not started
-magic,SpellImmuneBreath,Not started
-magic,SpellImmuneParalysis,Not started
-magic,SpellTurnInvisible,Not started
-magic,SpellConeBlast,Not started
-magic,SpellHealSelf,Not started
-magic,EffBlindBreathEnergyBolt,Not started
-magic,EffThrowFireball,Not started
-magic,EffBreathePoison,Not started
-magic,EffBreatheLightning,Not started
-magic,EffBreatheAcid,Not started
-magic,EffDragonBreath,Not started
-magic,SpellKnown,Not started
-magic,ClassCanCastSpell,Not started
-magic,AddScrollSpellLine,Not started
-magic,AddSpellToList,Not started
-magic,AddScrollSpells,Not started
-magic,AddAllScrollSpells,Not started
-magic,CalcSpellDuration,Not started
-magic,ResolveSpell,Not started
-magic,CollectConeTargets,Not started
-magic,ApplyEffectToTargets,Not started
-magic,CastOneSide,Not started
-magic,RemoveDiseaseEffects,Not started
-magic,SetLine,Not started
-magic,ClampCell,Not started
-magic,CollectAlong,Not started
-magic,CloudDispelled,Not started
-magic,HasteSlowLogic,Not started
-magic,LightningAttackAt,Not started
-magic,LightningPath,Not started
-mapcurs,DrawCursor,Not started
-mapcurs,RestoreCursorBackground,Not started
-mapcurs,PrimeMapCurs,Not started
-maptiles,Load24x24Set,Not started
-maptiles,Copy2DTile,Not started
-maptiles,FreeIconAnim,Not started
-maptiles,LoadIconAnim,Not started
-maptiles,DrawIconAnimSprite,Not started
-maptiles,PrimeMapTiles,Not started
-mapview,DisplayMapView,Not started
-mapview,PrimeMapView,Not started
-mapview,HorizonUpperColorOf,Not started
-mapview,HorizonLowerColorOf,Not started
-mapview,FloorColorOf,Not started
-menucore,FindListMember,Not started
-menucore,MenuHorizontal,Not started
-menucore,ClearBottomLine,Not started
-menucore,MenuVertical,Not started
-menucore,YesNoMenu,Not started
-menucore,AllocStringList,Not started
-menucore,FreeStringList,Not started
-menucore,PrimeMenuCore,Not started
-menucore,ListCount,Not started
-menucore,ParseMenu,Not started
-menucore,DisplayOption,Not started
-menucore,LastLabelBefore,Not started
-menucore,DrawPage,Not started
-menucore,FirstNonBlank,Not started
-menucore,LastNonBlank,Not started
-menucore,HighlightLine,Not started
-menucore,UnhighlightLine,Not started
-menucore,SkipLabels,Not started
-menucore,MovePage,Not started
-menucore,MoveLine,Not started
-money,CheckOverload,Not started
-money,PoolMoney,Not started
-money,ShareMoney,Not started
-money,TakeMoneyMenu,Not started
-money,ParseMoneyType,Not started
-money,InputNumberMax,Not started
-money,TradeMoney,Not started
-money,DropMoney,Not started
-money,DetermineTreasure,Not started
-money,SetCreatureCoinsInSteel,Not started
-money,SetTreasureCoinsInSteel,Not started
-money,CoinValueInSteel,Not started
-money,GenerateRandomItem,Not started
-money,AppraiseMenu,Not started
-money,PrimeMoney,Not started
-money,CarryingCapacity,Not started
-money,RemoveWeight,Not started
-money,AddWeight,Not started
-money,GiveSteel,Not started
-money,CountPoolers,Not started
-money,TakeMoney,Not started
-money,RandomBonus,Not started
-mouse,InitMouse,Not started
-mouse,ShowMouse,Not started
-mouse,HideMouse,Not started
-mouse,GetMouse,Not started
-mouse,SetMouse,Not started
-mouse,SetMouseCursor,Not started
-mouse,ResetMouse,Not started
-mouse,MouseDirection,Not started
-pathing,SignOf,Not started
-pathing,PathFind,Not started
-pathing,NextPathStep,Not started
-pathing,IsDirToward,Not started
-pathing,WalkLine,Implemented
-pathing,BuildTargetList,Not started
-pathing,PrimePathing,Not started
-pathing,SortTargets,Not started
-portrait,DisplayImageBuf,Not started
-portrait,LoadAnimation,Not started
-portrait,FreeAnimation,Not started
-portrait,DisplayPortraitBufs,Not started
-portrait,LoadPortraitBufs,Not started
-portrait,Show3DSprite,Not started
-portrait,LoadBigPic,Not started
-portrait,DisplayBigPic,Not started
-portrait,PrimePortrait,Not started
-portrait,DisplayPortraitHead,Not started
-portrait,DisplayPortraitBody,Not started
-postcbt,PostCombat,Implemented
-postcbt,PrimePostCbt,Not started
-postcbt,DetermineLootExp,Not started
-postcbt,AwardExperience,Implemented
-postcbt,DetermineCombatResults,Not started
-postcbt,PostCombatSummary,Not started
-postcbt,LootTakeItemSelection,Not started
-postcbt,LootTakeItemMenu,Not started
-postcbt,LootTakeMenu,Not started
-postcbt,LootMenu,Not started
-postcbt,PostCombatCreatureCleanup,Not started
-postcbt,NpcTreasureShare,Not started
-postcbt,BankPoolClone,Not started
-saveload,LoadCharlist,Not started
-saveload,LoadCharIconAnim,Not started
-saveload,DeleteCharacterFiles,Not started
-saveload,SaveChar,Not started
-saveload,LoadChar,Not started
-saveload,LoadCreatureData,Not started
-saveload,AddCreatureToParty,Not started
-saveload,LoadGame,Not started
-saveload,SaveGame,Not started
-saveload,AddCharToParty,Not started
-saveload,PrimeSaveLoad,Not started
-saveload,CheckSaveDir,Not started
-saveload,CStrToStr,Not started
-saveload,ScanSaveFiles,Not started
-saveload,MergeIcon,Not started
-saveload,ComputePartySaveSize,Not started
-shop,ShopMainMenu,Not started
-shop,GiveItemCopyToCreature,Not started
-shop,PrimeShop,Not started
-shop,ShopBuyItemSelection,Not started
-shop,ShopBuyMenu,Not started
-sndload,LoadMidiDriver,Not started
-sndload,ShutdownSound,Not started
-sndload,LoadSound,Not started
-sndload,PlaySound,Not started
-sndload,InstallTimer,Not started
-sndload,UninstallTimer,Not started
-sndload,DriverDispatch,Not started
-sndload,DriverCommand,Not started
-sounddrv,SoundCommand,Not started
-sounddrv,StartSound,Not started
-sounddrv,InstallSoundTimer,Not started
-sounddrv,UninstallSoundTimer,Not started
-sounddrv,ProgramSpeakerVoices,Not started
-sounddrv,ProgramTandyVoices,Not started
-sounddrv,SetVoiceByte,Not started
-sounddrv,DriverData,Not started
-sym8x8,Load8x8Set,Not started
-sym8x8,Put8x8Sym,Not started
-sym8x8,PrimeSym8x8,Not started
-temple,TempleMainMenu,Not started
-temple,PrimeTemple,Not started
-temple,ConfirmCureAnyway,Not started
-temple,ConfirmCureCost,Not started
-temple,CureBlindness,Not started
-temple,CureDisease,Not started
-temple,CureWounds,Not started
-temple,RaiseDead,Not started
-temple,NeutralizePoison,Not started
-temple,RemoveCurse,Not started
-temple,StoneToFlesh,Not started
-temple,HealMenu,Not started
-textrend,ResetEgaGc,Not started
-textrend,SetupEgaCurrentPage,Not started
-textrend,SetupEgaOtherPage,Not started
-textrend,FillRectEga,Not started
-textrend,LoadGameFont,Not started
-textrend,RenderChar,Not started
-textrend,PrintSpaces,Not started
-textrend,DisplayString,Not started
-textrend,DisplayMessageWindow,Not started
-textrend,ReadString,Implemented
-textrend,ReadNumber,Not started
-textrend,DisplayAndPause,Not started
-textrend,GetTicks,Not started
-textrend,ClearScreen,Not started
-textrend,PrintAndPause,Not started
-textrend,PauseOnly,Not started
-textrend,ClearRect,Not started
-textrend,RenderCharCga,Not started
-textrend,RenderCharEga,Not started
-textrend,RenderCharTandy,Not started
-textrend,PrintCharInWindow,Not started
-textrend,FindNewIndex,Not started
-view3d,SetView3DColors,Not started
-view3d,GetWallType,Implemented
-view3d,GetBarrierType,Implemented
-view3d,GetMapEvent,Not started
-view3d,Display3DMapView,Not started
-view3d,LoadWallSet,Implemented
-view3d,Load3DMap,Not started
-view3d,PrimeView3D,Not started
-view3d,DrawAutoMap,Not started
-view3d,DrawBackdrop,Not started
-view3d,DrawWallSlice,Not started
-view3d,Valid3DCoords,Not started
-viewchar,DisplayChar,Not started
-viewchar,PrintCombatStats,Not started
-viewchar,PrintStat,Not started
-viewchar,PrintMoney,Not started
-viewchar,ViewCharMenu,Not started
-viewchar,UseItemMenu,Not started
-viewchar,ToggleReadyItem,Not started
-viewchar,UseItem,Not started
-viewchar,CannotCarryItem,Not started
-viewchar,SelectPrevNextChar,Not started
-viewchar,CreatureCoinValueInSteel,Not started
-viewchar,SpellMenu,Not started
-viewchar,PrimeViewChar,Not started
-viewchar,PickCharacter,Not started
-viewchar,ItemTradeMenu,Not started
-viewchar,HalveItem,Not started
-viewchar,JoinItem,Not started
-viewchar,SellItem,Not started
-viewchar,IdentifyItem,Not started
-viewchar,TradeTreasureMenu,Not started
-viewchar,DropMoneyMenu,Not started
-viewchar,CanHeal,Not started
-viewchar,CanCure,Not started
-viewchar,PaladinLayOnHands,Not started
-viewchar,PaladinCureDisease,Not started
-viewchar,RightAlignField,Not started
-viewchar,CheckItemAvail,Not started
-viewchar,ViewItemDetail,Not started
-viewchar,ToggleItemEffect,Not started
+Pascal unit,Routine,Status,C# owner,Test,Pascal source lines,Notes
+blit,ComputeMask,Not started,,,origin source/champions-of-krynn/src/blit.pas:19,
+blit,SrcNibble,Not started,,,origin source/champions-of-krynn/src/blit.pas:26,
+blit,SetVideoMode,Not started,,,origin source/champions-of-krynn/src/blit.pas:31,
+blit,RestoreVideoMode,Not started,,,origin source/champions-of-krynn/src/blit.pas:35,
+blit,LoadPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:45,
+blit,ExpandPicFrames,Not started,,,origin source/champions-of-krynn/src/blit.pas:57,
+blit,BlitTileCell,Not started,,,origin source/champions-of-krynn/src/blit.pas:71,
+blit,BlitTileClipped,Not started,,,origin source/champions-of-krynn/src/blit.pas:83,
+blit,MirrorBits,Not started,,,origin source/champions-of-krynn/src/blit.pas:88,
+blit,MirrorPairs,Not started,,,origin source/champions-of-krynn/src/blit.pas:93,
+blit,MirrorNibbles,Not started,,,origin source/champions-of-krynn/src/blit.pas:98,
+blit,MirrorPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:104,
+blit,GrabPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:111,
+blit,ShowPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:119,
+blit,FlushView,Not started,,,origin source/champions-of-krynn/src/blit.pas:125,
+blit,RemapPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:137,
+blit,AllocPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:147,
+blit,FreePic,Not started,,,origin source/champions-of-krynn/src/blit.pas:152,
+blit,FillPicRect,Not started,,,origin source/champions-of-krynn/src/blit.pas:164,
+blit,BlitCellCga,Not started,,,origin source/champions-of-krynn/src/blit.pas:397,
+blit,BlitCellCgaMasked,Not started,,,origin source/champions-of-krynn/src/blit.pas:407,
+blit,BlitClippedCga,Not started,,,origin source/champions-of-krynn/src/blit.pas:420,
+blit,BlitCellEga,Not started,,,origin source/champions-of-krynn/src/blit.pas:430,
+blit,BlitCellEgaMasked,Not started,,,origin source/champions-of-krynn/src/blit.pas:440,
+blit,BlitClippedEga,Not started,,,origin source/champions-of-krynn/src/blit.pas:453,
+blit,BlitCellTandy,Not started,,,origin source/champions-of-krynn/src/blit.pas:463,
+blit,BlitCellTandyMasked,Not started,,,origin source/champions-of-krynn/src/blit.pas:473,
+blit,BlitClippedTandy,Not started,,,origin source/champions-of-krynn/src/blit.pas:486,
+border,DrawWindowFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:11,
+border,DrawCreditsFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:15,
+border,DrawViewFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:19,
+border,DrawRowDivider,Not started,,,origin source/champions-of-krynn/src/border.pas:22,
+border,DrawMemorizeFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:26,
+border,DrawCombatFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:30,
+border,DrawCharSheetFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:34,
+border,DrawTitleInset,Not started,,,origin source/champions-of-krynn/src/border.pas:37,
+border,ClearBox,Not started,,,origin source/champions-of-krynn/src/border.pas:46,
+camp,CampMainMenu,Partial,CampSession; CampCommandService,CampDispatcherTests; CampCommandServiceTests,origin source/champions-of-krynn/src/camp.pas:14,Request dispatch exists; application UI orchestration is separate.
+camp,NoncombatCastMenu,Partial,CampCastCommand; ConsoleCampPresentation,CampCastCommandTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/camp.pas:19,Only the portable camp-cure and remove-effect subset is implemented.
+camp,PrimeCamp,Not started,,,origin source/champions-of-krynn/src/camp.pas:22,
+camp,CampSpellPrepTime,Implemented,CampSpellPreparation,CampSpellPreparationTests,origin source/champions-of-krynn/src/camp.pas:52,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,RuleBookCheck,Partial,ICampCopyProtectionChallenge,CampCommandServiceTests,origin source/champions-of-krynn/src/camp.pas:98,Invocation and fail-closed behavior exist; exact rule-book questions do not.
+camp,DecodeAnswer,Not started,,,origin source/champions-of-krynn/src/camp.pas:101,
+camp,ResetMemorize,Implemented,CampSpellActivities.ResetMemorize,CampSpellActivitiesTests,origin source/champions-of-krynn/src/camp.pas:174,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,ResetScribe,Implemented,CampSpellActivities.ResetScribe,CampSpellActivitiesTests,origin source/champions-of-krynn/src/camp.pas:186,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,ResetPartySpellActivities,Implemented,CampSpellActivities.ResetParty,CampSpellActivitiesTests,origin source/champions-of-krynn/src/camp.pas:201,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,SpellSlotsRemaining,Implemented,SpellSlotCalculator,SpellSlotCalculatorTests,origin source/champions-of-krynn/src/camp.pas:221,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CanDoSpellActivity,Implemented,SpellActivityPolicy,SpellActivityPolicyTests,origin source/champions-of-krynn/src/camp.pas:258,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,DisplaySpellSlots,Not started,,,origin source/champions-of-krynn/src/camp.pas:316,
+camp,RestForSpellPrep,Implemented,CampRestCommand,CampRestCommandTests,origin source/champions-of-krynn/src/camp.pas:410,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,SortMemorizedSpells,Implemented,SpellbookState.SortMemorized,CampMemorizeCommandTests,origin source/champions-of-krynn/src/camp.pas:435,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CampMemorizeMenu,Implemented,CampMemorizeCommand,CampMemorizeCommandTests,origin source/champions-of-krynn/src/camp.pas:454,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CampScribeMenu,Implemented,CampScribeCommand,CampScribeCommandTests,origin source/champions-of-krynn/src/camp.pas:520,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CampDisplayMenu,Partial,ConsoleCampPresentation,ConsoleCampPresentationTests,origin source/champions-of-krynn/src/camp.pas:607,Console display exists; full viewchar inventory/equipment behavior remains.
+camp,AddToList,Not started,,,origin source/champions-of-krynn/src/camp.pas:627,
+camp,CampMagicMenu,Not started,,,origin source/champions-of-krynn/src/camp.pas:709,
+camp,OrderMoveUp,Implemented,Party.MoveCurrentUp,PartyTests,origin source/champions-of-krynn/src/camp.pas:734,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,OrderMoveDown,Implemented,Party.MoveCurrentDown,PartyTests,origin source/champions-of-krynn/src/camp.pas:767,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,PartyOrderMenu,Partial,Party; ConsoleCampPresentation,PartyTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/camp.pas:793,Order selection and movement are implemented in the console adapter.
+camp,CampDropMenu,Implemented,CampCommandService.DropCurrent,CampCommandServiceTests,origin source/champions-of-krynn/src/camp.pas:830,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CampDifficultyMenu,Implemented,CampOptions,CampOptionsTests,origin source/champions-of-krynn/src/camp.pas:857,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CampSpeedMenu,Implemented,CampOptions,CampOptionsTests,origin source/champions-of-krynn/src/camp.pas:884,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CampAlterMenu,Partial,ConsoleCampPresentation.EditAlterMenu,ConsoleCampPresentationTests,origin source/champions-of-krynn/src/camp.pas:916,Console alter menu exists; full original interaction is not ported.
+camp,CampFixMenu,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:969,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,CanCast,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:978,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,RollMemorizedCures,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:984,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,RollCureSlots,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1006,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,PartyHitPointsMissing,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1019,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,ComputeFixTime,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1034,Portable rule slice; presentation/device side effects remain outside the owner.
+camp,HealParty,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1089,Portable rule slice; presentation/device side effects remain outside the owner.
+cbtacts,BeginRound,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:17,
+cbtacts,CalcCreatureMovement,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:24,
+cbtacts,CombatMoveCreature,Partial,CombatMoveCommand,CombatMoveCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:32,"Movement and attacks exist; UI, sound, and full terrain adapters remain."
+cbtacts,AttacksOfOpportunity,Partial,CombatSession.OpportunityAttackers,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:42,Eligibility exists; source ranged/effect vetoes remain deferred.
+cbtacts,AttemptFlee,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:49,
+cbtacts,RecalcAttacksLeft,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:56,
+cbtacts,SweepAttack,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:64,
+cbtacts,CanTarget,Implemented,CombatSession.CanTarget,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:72,Pure combat rule is source-derived and synthetic-tested.
+cbtacts,CombatTurnUndead,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:81,
+cbtacts,FindTurnUndeadTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:89,
+cbtacts,NoteAttackDirection,Implemented,CombatSession.RecordAttackDirection,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:95,Pure combat rule is source-derived and synthetic-tested.
+cbtacts,MakeAttack,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:109,
+cbtacts,FindCureTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:118,
+cbtacts,SelectCombatTargets,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:130,
+cbtacts,CastSpellCombat,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:141,
+cbtacts,CheckAttackAlly,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:148,
+cbtacts,CombatAimMenu,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:160,
+cbtacts,UpdateHostileHpPercent,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:166,
+cbtacts,HighestEnemyMovement,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:171,
+cbtacts,AcquireTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:183,
+cbtacts,VictoryCheat,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:188,
+cbtacts,PrimeCbtActs,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:191,
+cbtacts,AttacksFromRate,Implemented,CombatantState; CombatSession.ResetForRound,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:194,Pure combat rule is source-derived and synthetic-tested.
+cbtacts,IsBackstab,Implemented,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:257,Pure combat rule is source-derived and synthetic-tested.
+cbtacts,ApplyRangePenalty,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:259,
+cbtacts,AnimateMissile,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:261,
+cbtacts,CalcWeaponDamage,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:272,
+cbtacts,ProcessAttackResult,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:299,
+cbtacts,GuardersAttack,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:370,
+cbtacts,RollAttacks,Partial,CombatAttackCommand.Execute,CombatAttackCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:773,Core hit/damage loop exists; full effects and inventory behavior remain.
+cbtacts,SelectSpellTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:1059,
+cbtacts,AimTargetMenu,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:1496,
+cbtacts,ConfirmAttackTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:1546,
+cbtacts,ManualAimCursor,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:1596,
+cbtacts,BuildAimTargets,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:1752,
+cbtacts,AdvanceAimTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:1768,
+cbtmap,GetIconTileDelta,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:15,
+cbtmap,SetCombatPalette,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:18,
+cbtmap,SetNoncombatPalette,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:21,
+cbtmap,RedrawArenaCell,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:27,
+cbtmap,BuildArenaArrays,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:31,
+cbtmap,GetArenaContents,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:38,
+cbtmap,UpdateCombatMapTile,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:45,
+cbtmap,ViewCoordsValid,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:51,
+cbtmap,CombatIconVisible,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:57,
+cbtmap,ScrollView,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:66,
+cbtmap,SetCreatureFacing,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:76,
+cbtmap,CombatCellX,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:81,
+cbtmap,CombatCellY,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:86,
+cbtmap,GetIconSize,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:91,
+cbtmap,CombatSlot,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:96,
+cbtmap,ProbeDirection,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:107,
+cbtmap,CreatureDowned,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:117,
+cbtmap,IsValidCreatureLoc,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:129,
+cbtmap,DisplayMapViewCentered,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:136,
+cbtmap,PrimeCbtMap,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:139,
+cbtmap,CalcGridDeltas,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:164,
+cbtmap,DrawCursorCell,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:186,
+cbtmap,BuildViewBuffer,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:331,
+chargen,MainMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:12,
+chargen,RemoveCreature,Not started,,,origin source/champions-of-krynn/src/chargen.pas:18,
+chargen,CustomizeIcon,Not started,,,origin source/champions-of-krynn/src/chargen.pas:23,
+chargen,PrimeCharGen,Not started,,,origin source/champions-of-krynn/src/chargen.pas:26,
+chargen,FreeCreature,Not started,,,origin source/champions-of-krynn/src/chargen.pas:58,
+chargen,CreateCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:84,
+chargen,ConHpBonus,Not started,,,origin source/champions-of-krynn/src/chargen.pas:86,
+chargen,DropCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:88,
+chargen,ModifyCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:90,
+chargen,AddCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:92,
+chargen,RollFirstLevelHp,Not started,,,origin source/champions-of-krynn/src/chargen.pas:94,
+chargen,TrainingMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:96,
+chargen,InitStartingMoney,Not started,,,origin source/champions-of-krynn/src/chargen.pas:98,
+chargen,AdvanceKnightOrder,Not started,,,origin source/champions-of-krynn/src/chargen.pas:100,
+chargen,KnightPromotionMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:102,
+chargen,InitMouseJoystick,Not started,,,origin source/champions-of-krynn/src/chargen.pas:104,
+chargen,CalibrateJoystickInWindow,Not started,,,origin source/champions-of-krynn/src/chargen.pas:106,
+chargen,HpMinimum,Not started,,,origin source/champions-of-krynn/src/chargen.pas:108,
+chargen,HpMaximum,Not started,,,origin source/champions-of-krynn/src/chargen.pas:110,
+chargen,SetDefaultIcon,Not started,,,origin source/champions-of-krynn/src/chargen.pas:112,
+chargen,DisplayModifyField,Not started,,,origin source/champions-of-krynn/src/chargen.pas:906,
+chargen,ShowIconFrames,Not started,,,origin source/champions-of-krynn/src/chargen.pas:1319,
+chargen,CopyIconPics,Not started,,,origin source/champions-of-krynn/src/chargen.pas:1334,
+chargen,ClassConHpBonus,Not started,,,origin source/champions-of-krynn/src/chargen.pas:1498,
+charhlp,PrintItemString,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:19,
+charhlp,DisplayParty,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:26,
+charhlp,PrintHitPoints,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:35,
+charhlp,PrintArmorClass,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:42,
+charhlp,CombatPrintCreatureInfo,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:47,
+charhlp,IsHelpless,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:52,
+charhlp,RecalcStats,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:63,
+charhlp,Int32Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:68,
+charhlp,Uint16Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:73,
+charhlp,Uint8Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:78,
+charhlp,DexMissileAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:84,
+charhlp,StrToHitAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:90,
+charhlp,StrDamageAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:96,
+charhlp,WeightAllowance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:102,
+charhlp,RemoveSpell,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:107,
+charhlp,RemoveItem,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:112,
+charhlp,AddItemCopy,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:117,
+charhlp,PrintBottomLine,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:121,
+charhlp,PrintCreatureMessage,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:129,
+charhlp,ClearMessageWindow,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:132,
+charhlp,DisplayCreatureName,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:139,
+charhlp,CopyIconFacing,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:146,
+charhlp,BuildIconFacings,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:151,
+charhlp,CombatAnimateMovingIcon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:163,
+charhlp,PrintNameStringAnim,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:172,
+charhlp,HasEffect,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:180,
+charhlp,InflictDamage,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:188,
+charhlp,AnnounceHealStatus,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:192,
+charhlp,EnemyTeam,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:197,
+charhlp,CountTeams,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:200,
+charhlp,CountTargets,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:207,
+charhlp,CalcDistance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:214,
+charhlp,EndActions,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:219,
+charhlp,Guard,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:224,
+charhlp,GetCasterLevel,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:234,
+charhlp,SelectChar,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:242,
+charhlp,DisplayNoncombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:247,
+charhlp,PrintPositionAndTime,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:251,
+charhlp,DisplayCombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:254,
+charhlp,HasRangedWeapon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:259,
+charhlp,HasThrowableWeapon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:264,
+charhlp,FindDamagingRangedWeapon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:272,
+charhlp,HasReadiedHoopak,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:277,
+charhlp,PrimeCharHlp,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:280,
+charhlp,BandageDying,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:286,
+charhlp,ClassSuborderIndex,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:294,
+charhlp,DirTowardTarget,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:301,
+charhlp,TranslatedStrength,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:312,
+charhlp,DexterityArmorAdjustment,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:314,
+charhlp,WeaponAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:334,
+charhlp,ArmorMoveAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:378,
+charhlp,AddItemArmorAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:402,
+charhlp,EncumbranceAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:436,
+classcal,RecalcClassStats,Not started,,,origin source/champions-of-krynn/src/classcal.pas:17,
+classcal,RecalcClericSlots,Not started,,,origin source/champions-of-krynn/src/classcal.pas:24,
+classcal,RecalcSaves,Not started,,,origin source/champions-of-krynn/src/classcal.pas:32,
+classcal,RecalcThiefSkills,Not started,,,origin source/champions-of-krynn/src/classcal.pas:42,
+classcal,FirstEarlierClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:47,
+classcal,FirstCurrentClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:52,
+classcal,CurrentDualClassLevel,Implemented,CharacterProgression.CurrentDualClassLevel,ThiefSkillCalculatorTests; CharacterRuntimeStateTests,origin source/champions-of-krynn/src/classcal.pas:57,Pure class-level selector is mapped and tested.
+classcal,EarlierClassActive,Implemented,CharacterProgression.EarlierClassActive,ThiefSkillCalculatorTests; CombatAttackCommandTests,origin source/champions-of-krynn/src/classcal.pas:63,Pure dual-class predicate is mapped and tested.
+classcal,PrimeClassCal,Not started,,,origin source/champions-of-krynn/src/classcal.pas:66,
+classcal,RecalcSpellSlots,Not started,,,origin source/champions-of-krynn/src/classcal.pas:84,
+combat,CombatMain,Partial,CombatEncounterCoordinator.Run,CombatEncounterCoordinatorTests; CombatAcceptanceScenarioTests,origin source/champions-of-krynn/src/combat.pas:12,Headless autonomous loop exists; player UI and full source driver remain.
+combat,PrimeCombat,Not started,,,origin source/champions-of-krynn/src/combat.pas:15,
+combat,OrderCreatures,Not started,,,origin source/champions-of-krynn/src/combat.pas:22,
+combat,CreatureAction,Not started,,,origin source/champions-of-krynn/src/combat.pas:24,
+combat,ManualControl,Not started,,,origin source/champions-of-krynn/src/combat.pas:26,
+combat,CombatMenu,Not started,,,origin source/champions-of-krynn/src/combat.pas:28,
+combat,EndOfRound,Not started,,,origin source/champions-of-krynn/src/combat.pas:30,
+combat,MoveMenu,Not started,,,origin source/champions-of-krynn/src/combat.pas:32,
+combat,MeleeAttack,Implemented,CombatAttackCommand.Execute,CombatAttackCommandTests,origin source/champions-of-krynn/src/combat.pas:34,Deterministic melee transition is covered.
+combat,DoneMenu,Not started,,,origin source/champions-of-krynn/src/combat.pas:36,
+combat,SpeedMenu,Not started,,,origin source/champions-of-krynn/src/combat.pas:38,
+combat,TurnOnAuto,Not started,,,origin source/champions-of-krynn/src/combat.pas:40,
+combat,CombatDoneCleanup,Not started,,,origin source/champions-of-krynn/src/combat.pas:64,
+combat,UndoMove,Not started,,,origin source/champions-of-krynn/src/combat.pas:425,
+combatai,CombatAiControl,Not started,,,origin source/champions-of-krynn/src/combatai.pas:16,
+combatai,PrimeCombatAi,Not started,,,origin source/champions-of-krynn/src/combatai.pas:19,
+combatai,TurnUndeadAi,Not started,,,origin source/champions-of-krynn/src/combatai.pas:26,
+combatai,DecideCastSpell,Not started,,,origin source/champions-of-krynn/src/combatai.pas:28,
+combatai,SelectItemToUse,Not started,,,origin source/champions-of-krynn/src/combatai.pas:30,
+combatai,SelectSpellToCast,Not started,,,origin source/champions-of-krynn/src/combatai.pas:32,
+combatai,AiCanStep,Not started,,,origin source/champions-of-krynn/src/combatai.pas:34,
+combatai,AiMoveStep,Not started,,,origin source/champions-of-krynn/src/combatai.pas:37,
+combatai,AiMoveAttack,Not started,,,origin source/champions-of-krynn/src/combatai.pas:39,
+combatai,FinishRound,Not started,,,origin source/champions-of-krynn/src/combatai.pas:41,
+combatai,CheckKeystroke,Not started,,,origin source/champions-of-krynn/src/combatai.pas:43,
+combatai,CheckMorale,Not started,,,origin source/champions-of-krynn/src/combatai.pas:45,
+combatai,CalcWeaponPriority,Not started,,,origin source/champions-of-krynn/src/combatai.pas:47,
+combatai,EquipWeaponAndArmor,Not started,,,origin source/champions-of-krynn/src/combatai.pas:49,
+combatai,AreaHitsNonEnemy,Not started,,,origin source/champions-of-krynn/src/combatai.pas:150,
+combatst,CombatStart,Not started,,,origin source/champions-of-krynn/src/combatst.pas:13,
+combatst,PrimeCombatSt,Not started,,,origin source/champions-of-krynn/src/combatst.pas:16,
+combatst,PlotCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:49,
+combatst,DecorateCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:64,
+combatst,WallBetween,Not started,,,origin source/champions-of-krynn/src/combatst.pas:110,
+combatst,GetWallKind,Not started,,,origin source/champions-of-krynn/src/combatst.pas:117,
+combatst,BuildDungeonArena,Not started,,,origin source/champions-of-krynn/src/combatst.pas:145,
+combatst,DrawFloorWestWall,Not started,,,origin source/champions-of-krynn/src/combatst.pas:153,
+combatst,DrawNorthWall,Not started,,,origin source/champions-of-krynn/src/combatst.pas:174,
+combatst,FillCornerNorthWest,Not started,,,origin source/champions-of-krynn/src/combatst.pas:193,
+combatst,FillCornerNorthEast,Not started,,,origin source/champions-of-krynn/src/combatst.pas:256,
+combatst,TerrainClassOf,Not started,,,origin source/champions-of-krynn/src/combatst.pas:355,
+combatst,PlaceRiver,Not started,,,origin source/champions-of-krynn/src/combatst.pas:363,
+combatst,PlotFord,Not started,,,origin source/champions-of-krynn/src/combatst.pas:372,
+combatst,PlaceTrees,Not started,,,origin source/champions-of-krynn/src/combatst.pas:402,
+combatst,ScatterFeatures,Not started,,,origin source/champions-of-krynn/src/combatst.pas:433,
+combatst,ScatterOneCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:440,
+combatst,BuildWildernessArena,Not started,,,origin source/champions-of-krynn/src/combatst.pas:479,
+combatst,LoadCombatTileSet,Not started,,,origin source/champions-of-krynn/src/combatst.pas:499,
+combatst,InitCreatureCombatData,Not started,,,origin source/champions-of-krynn/src/combatst.pas:519,
+combatst,QuadFullyOff,Not started,,,origin source/champions-of-krynn/src/combatst.pas:549,
+combatst,TryPlaceAt,Not started,,,origin source/champions-of-krynn/src/combatst.pas:567,
+combatst,FindPlacement,Not started,,,origin source/champions-of-krynn/src/combatst.pas:598,
+combatst,PlaceAllCreatures,Not started,,,origin source/champions-of-krynn/src/combatst.pas:721,
+copyprot,CopyProtection,Not started,,,origin source/champions-of-krynn/src/copyprot.pas:16,
+copyprot,PrimeCopyProt,Not started,,,origin source/champions-of-krynn/src/copyprot.pas:19,
+copyprot,Decode,Not started,,,origin source/champions-of-krynn/src/copyprot.pas:33,
+daxio,WriteChar,Not started,,,origin source/champions-of-krynn/src/daxio.pas:21,
+daxio,WriteString,Not started,,,origin source/champions-of-krynn/src/daxio.pas:28,
+daxio,WriteBlock,Not started,,,origin source/champions-of-krynn/src/daxio.pas:35,
+daxio,PromptBox,Not started,,,origin source/champions-of-krynn/src/daxio.pas:40,
+daxio,DeleteIfPresent,Not started,,,origin source/champions-of-krynn/src/daxio.pas:44,
+daxio,OverlayPrompt,Not started,,,origin source/champions-of-krynn/src/daxio.pas:47,
+daxio,GetVolumeLabel,Not started,,,origin source/champions-of-krynn/src/daxio.pas:53,
+daxio,OpenWithRetry,Not started,,,origin source/champions-of-krynn/src/daxio.pas:63,
+daxio,FileExists,Not started,,,origin source/champions-of-krynn/src/daxio.pas:68,
+daxio,SanitizeString,Not started,,,origin source/champions-of-krynn/src/daxio.pas:76,
+daxio,SanitizeFileName,Not started,,,origin source/champions-of-krynn/src/daxio.pas:82,
+daxio,DecompressDax,Implemented,DaxArchiveCodec,DaxArchiveCodecTests,origin source/champions-of-krynn/src/daxio.pas:90,Bounded RLE decoding is synthetic-tested.
+daxio,OpenDax,Partial,DaxArchiveCodec.Read,DaxArchiveCodecTests,origin source/champions-of-krynn/src/daxio.pas:100,In-memory parse exists; disk retry and prompt behavior do not.
+daxio,CloseDax,Not started,,,origin source/champions-of-krynn/src/daxio.pas:105,
+daxio,LoadDax,Implemented,DaxArchiveCodec.Read,DaxArchiveCodecTests,origin source/champions-of-krynn/src/daxio.pas:115,Bounded directory and entry extraction for the observed layout.
+daxio,PushState,Not started,,,origin source/champions-of-krynn/src/daxio.pas:119,
+daxio,PopState,Not started,,,origin source/champions-of-krynn/src/daxio.pas:122,
+debug,PrintDebug,Not started,,,origin source/champions-of-krynn/src/debug.pas:15,
+debug,PrimeDebug,Not started,,,origin source/champions-of-krynn/src/debug.pas:18,
+debug,OpcodeName,Not started,,,origin source/champions-of-krynn/src/debug.pas:24,
+eclmenu,GetEclVar,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:15,
+eclmenu,LoadEclVars,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:21,
+eclmenu,EclInit,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:27,
+eclmenu,LoadEclScript,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:32,
+eclmenu,InitCreature,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:39,
+eclmenu,MaxMonsterDist,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:48,
+eclmenu,DisplayPortrait,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:53,
+eclmenu,DisplayMonster,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:64,
+eclmenu,CombineBytesToWord,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:70,
+eclmenu,WriteGbvm,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:78,
+eclmenu,ReadGbvm,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:85,
+eclmenu,WriteGbvmString,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:91,
+eclmenu,MenuHorizontalCharacterSelect,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:102,
+eclmenu,EclVerticalMenu,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:121,
+eclmenu,EclCompareStr,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:129,
+eclmenu,EclCompareInt,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:134,
+eclmenu,EclGosub,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:138,
+eclmenu,EclMoveForward,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:142,
+eclmenu,RobMoney,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:147,
+eclmenu,RobItems,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:154,
+eclmenu,SkipEclCmd,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:159,
+eclmenu,MoveExtremes,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:166,
+eclmenu,EclInflictDamage,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:173,
+eclmenu,PrimeEclMenu,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:177,
+eclmenu,ConvGbString,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:188,
+eclmenu,DerefGbString,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:190,
+eclmenu,DecodeGameCharacter,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:434,
+eclmenu,GbvmZone,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:445,
+eclmenu,FindCurCharIdx,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:457,
+eclmenu,SpecialReadZ1,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:485,
+eclmenu,SpecialWriteZ1,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:578,
+eclmenu,MenuToOptions,Not started,,,origin source/champions-of-krynn/src/eclmenu.pas:922,
+eclvm,GameLoop,Partial,GameLoopSession; ExplorationDemoRunner,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:11,Demo phase shell only; not the full original lifecycle.
+eclvm,PrimeEclVm,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:16,
+eclvm,EnterCamp,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:24,
+eclvm,CallEclScript,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:26,
+eclvm,NewEclDone,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:28,
+eclvm,DispatchEclCommand,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:30,
+eclvm,EclExit,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:55,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclGoto,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:79,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclGosubCmd,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:86,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclCompare,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:94,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclArithmetic,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:116,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclRandom,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:141,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclSave,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:156,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclLoadCharacter,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:173,Zone/current-character mapping is partial.
+eclvm,EclSetupMonster,Partial,EclEncounterState.SetupMonster,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:211,Setup state exists; presentation remains.
+eclvm,EclLoadMonster,Partial,EclEncounterState.LoadMonster,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:231,Synthetic encounter group loading.
+eclvm,EclApproach,Partial,EclEncounterState.Approach,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:329,Approach state exists.
+eclvm,EclPicture,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:343,
+eclvm,EclInputNumber,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:381,
+eclvm,EclInputString,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:396,
+eclvm,EclPrint,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:412,
+eclvm,EclReturn,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:431,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclCompareAnd,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:445,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclIf,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:460,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclNewEcl,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:475,
+eclvm,EclLoadFiles,Partial,EclResourceEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:496,Injected observed loader subset.
+eclvm,EclAndOr,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:549,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclGetTable,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:568,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclSaveTable,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:586,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclVMenu,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:603,
+eclvm,EclHMenu,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:649,
+eclvm,EclClearMonsters,Partial,EclEncounterState.Clear,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:693,Clear state exists.
+eclvm,EclPartyStrength,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:716,Party strength callback exists.
+eclvm,EclCheckParty,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:753,Party query callback exists.
+eclvm,Write4Gbvm,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:770,
+eclvm,EclPartySurprise,Partial,EclPartyEventHandler; EclEncounterState,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:849,Modifier ownership is partial.
+eclvm,EclSurprise,Partial,EclEncounterState.SetSurpriseMask,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:880,Mask callback exists.
+eclvm,EclCombat,Partial,EclCombatEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:909,Library bridge still uses fixed demo placements and weapons.
+eclvm,EclOnGoto,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:1011,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclTreasure,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1042,
+eclvm,EclRob,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1203,
+eclvm,EclEncounter,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1235,
+eclvm,EclParlay,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1419,
+eclvm,EclFindItem,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:1441,Item search callback exists.
+eclvm,EclDelay,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1471,
+eclvm,EclDamage,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1484,
+eclvm,EclSpriteOff,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1578,
+eclvm,EclClock,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:1590,VM control-flow or arithmetic behavior is synthetic-tested.
+eclvm,EclPrintReturn,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1602,
+eclvm,EclClearBox,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1616,
+eclvm,EclWho,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1632,
+eclvm,EclAddNpc,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1649,
+eclvm,EclSpell,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1670,
+eclvm,EclCall,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1714,
+eclvm,EclProgram,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1790,
+eclvm,EclProtection,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1828,
+eclvm,EclDump,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1834,
+eclvm,EclFindSpecial,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:1847,Special search callback exists.
+eclvm,EclDestroyItems,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:1863,Destroy-items callback exists.
+eclvm,EclAwardExperience,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:1895,ECL XP dispatch exists; post-combat award remains separate.
+effhndlr,InitEffectHandlers,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:8,
+effhndlr,PrimeEffHndlr,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:11,
+effhndlr,EffHelpless,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:17,
+effhndlr,EffBless,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:23,
+effhndlr,EffCurse,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:29,
+effhndlr,EffSticksToSnakes,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:36,
+effhndlr,EffSetAttackDamage,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:44,
+effhndlr,EffProtEvil,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:51,
+effhndlr,EffProtGood,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:58,
+effhndlr,EffResistCold,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:64,
+effhndlr,EffCharm,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:73,
+effhndlr,EffStrengthBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:79,
+effhndlr,EffReviveAsMad,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:86,
+effhndlr,EffFriends,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:92,
+effhndlr,EffSlowPoisonHit,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:99,
+effhndlr,EffReadMagic,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:105,
+effhndlr,EffShield,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:112,
+effhndlr,EffHalfElfResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:118,
+effhndlr,EffResistFire,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:124,
+effhndlr,EffSilence,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:131,
+effhndlr,EffSlowPoisonEnd,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:138,
+effhndlr,EffSpiritualHammer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:146,
+effhndlr,EffInvisible,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:153,
+effhndlr,EffDwarfHitBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:159,
+effhndlr,EffMirrorImage,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:167,
+effhndlr,EffEnfeeble,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:173,
+effhndlr,EffCoughing,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:180,
+effhndlr,EffTransformOnDeath,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:187,
+effhndlr,EffBlind,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:193,
+effhndlr,EffDiseased,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:199,
+effhndlr,EffConfusion,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:207,
+effhndlr,EffBestowCurse,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:213,
+effhndlr,EffBlinking,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:219,
+effhndlr,EffHasted,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:225,
+effhndlr,EffClearStinkingCloud,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:232,
+effhndlr,EffProtNormalMissiles,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:238,
+effhndlr,EffSlow,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:244,
+effhndlr,EffDiseaseStrength,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:251,
+effhndlr,EffDiseaseHitPoints,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:258,
+effhndlr,EffDwarfGiantDefense,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:265,
+effhndlr,EffImmolate,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:271,
+effhndlr,EffPrayer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:278,
+effhndlr,EffFireVulnerable,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:285,
+effhndlr,EffColdVulnerable,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:292,
+effhndlr,EffPoisoned,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:298,
+effhndlr,EffRenewInvisibility,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:304,
+effhndlr,EffCombatBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:310,
+effhndlr,EffEndTransformation,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:317,
+effhndlr,EffCancelDamage,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:323,
+effhndlr,EffExplodeOnRemoval,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:330,
+effhndlr,EffRingFireRes,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:337,
+effhndlr,EffConRegeneration,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:344,
+effhndlr,EffMinorGlobe,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:350,
+effhndlr,EffPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:356,
+effhndlr,EffWeakPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:362,
+effhndlr,EffZapNearbyEnemy,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:368,
+effhndlr,EffDisarmAttacker,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:375,
+effhndlr,EffQueueExplosion,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:382,
+effhndlr,EffParalyzingHit,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:388,
+effhndlr,EffCreateAcidPool,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:395,
+effhndlr,EffReflectSpell,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:402,
+effhndlr,EffDragonFear,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:409,
+effhndlr,EffImmuneBreath,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:415,
+effhndlr,EffRandomDispelMagic,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:421,
+effhndlr,EffDragonSlayer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:428,
+effhndlr,EffGateInDeadAllies,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:436,
+effhndlr,EffBerserk,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:443,
+effhndlr,EffEvilStench,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:450,
+effhndlr,EffRemoveAcidPool,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:457,
+effhndlr,EffParalyzingStrike,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:463,
+effhndlr,EffFrightenAllEnemies,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:470,
+effhndlr,EffStrongPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:476,
+effhndlr,EffSlightPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:482,
+effhndlr,EffGhoulPara,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:489,
+effhndlr,EffDisplaced,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:496,
+effhndlr,EffTaunted,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:502,
+effhndlr,EffHalfPierceBash,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:508,
+effhndlr,EffConSpellSave,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:515,
+effhndlr,EffElfResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:521,
+effhndlr,EffImmuneSleepCharm,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:527,
+effhndlr,EffImmuneParalysis,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:533,
+effhndlr,EffImmuneCold,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:539,
+effhndlr,EffImmuneParalysisPoison,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:545,
+effhndlr,EffHalfSlashPierce,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:551,
+effhndlr,EffHolyWater,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:558,
+effhndlr,EffNoneB,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:564,
+effhndlr,EffNeedMagicWeapon,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:570,
+effhndlr,EffRangerDamageBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:577,
+effhndlr,EffEndActions,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:583,
+effhndlr,EffConfusedBerserk,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:590,
+effhndlr,EffLastingInvisibility,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:596,
+effhndlr,EffNoneC,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:602,
+effhndlr,EffRecalcLevelBucket,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:608,
+effhndlr,EffFear,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:614,
+effhndlr,EffZapAttacker,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:620,
+effhndlr,EffGiantStrength,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:626,
+effhndlr,EffDragonlance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:632,
+effhndlr,EffTypeDamageBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:638,
+effhndlr,EffPoisonResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:644,
+effhndlr,EffDisruption,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:651,
+effhndlr,EffAttackPenaltyTwo,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:657,
+effhndlr,EffAttackPenaltyOne,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:663,
+effhndlr,EffNone,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:669,
+effhndlr,EffGrantItemEffect,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:676,
+effhndlr,ParalyzeTarget,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:691,
+effhndlr,NullifyAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:710,
+effhndlr,AddEffectIfNoLock,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:724,
+effhndlr,AddRollBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:746,
+effhndlr,AvoidMissile,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1133,
+effhndlr,FindDamagingWeapon,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1135,
+effhndlr,PoisonTarget,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1412,
+explore,ResolveMovement,Partial,ExplorationLoopCoordinator.Resolve,ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:12,Door and movement rules exist; UI choices and cleanup are outside the coordinator.
+explore,MapMainMenu,Partial,ExplorationMenuPolicy; ExplorationInputPolicy,ExplorationMenuPolicyTests; ExplorationInputPolicyTests,origin source/champions-of-krynn/src/explore.pas:21,"Rendering, sound, camp, cast, and view integration remain adapter work."
+explore,PrimeExplore,Not started,,,origin source/champions-of-krynn/src/explore.pas:26,
+explore,ChangeBarrierImpassable,Not applicable,,,origin source/champions-of-krynn/src/explore.pas:53,Original routine exits before mutating and is intentionally not modeled as an operation.
+explore,ChangeBarrierPassable,Implemented,ExplorationMapState.OpenBarrierAhead,GeoMapCodecTests,origin source/champions-of-krynn/src/explore.pas:68,Pure state transition and externally observable boundary are covered synthetically.
+explore,PartyHasClass,Implemented,Party.HasClass,ExplorationMovementPolicyTests,origin source/champions-of-krynn/src/explore.pas:83,Pure state transition and externally observable boundary are covered synthetically.
+explore,BashDoor,Implemented,BashDoorCommand; ExplorationDoorCommandService,BashDoorCommandTests; ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:104,Pure state transition and externally observable boundary are covered synthetically.
+explore,PickLock,Implemented,PickLockCommand; ExplorationDoorCommandService,PickLockCommandTests; ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:160,Pure state transition and externally observable boundary are covered synthetically.
+explore,FindMemorizedSpell,Implemented,Party.FindMemorizedSpell,KnockCommandTests,origin source/champions-of-krynn/src/explore.pas:187,Pure state transition and externally observable boundary are covered synthetically.
+explore,FindCharWithSpell,Partial,Party.FindMemorizedSpell; LockedDoorPolicy,KnockCommandTests; ExplorationMovementPolicyTests,origin source/champions-of-krynn/src/explore.pas:203,Knock availability is modeled; broader source character selection is not.
+explore,PartyCastsKnock,Implemented,KnockCommand; ExplorationDoorCommandService,KnockCommandTests,origin source/champions-of-krynn/src/explore.pas:215,Pure state transition and externally observable boundary are covered synthetically.
+explore,MoveForward,Implemented,ExplorationMapState.TryMoveForward,GeoMapCodecTests,origin source/champions-of-krynn/src/explore.pas:229,Pure state transition and externally observable boundary are covered synthetically.
+explore,MovePartyForward3D,Implemented,ExplorationMoveCommandService.MoveForward,ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:264,Pure state transition and externally observable boundary are covered synthetically.
+explore,MovePartyWilderness,Implemented,OverlandMovementState.Move; ExplorationMoveCommandService.MoveOverland,OverlandMovementStateTests; ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:285,Pure state transition and externally observable boundary are covered synthetically.
+fxengine,KillCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:19,
+fxengine,CallEffectHandler,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:26,
+fxengine,RemoveEffect,Implemented,Character.RemoveEffect,CharacterEffectLifecycleTests,origin source/champions-of-krynn/src/fxengine.pas:33,One-copy removal and cleanup lists are covered.
+fxengine,TriggerEffectsWithCondition,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:41,
+fxengine,ConsiderTerrainEffects,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:50,
+fxengine,AttackRollNoAttacker,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:58,
+fxengine,AttackRoll,Partial,CombatAttackCommand.RollHits,CombatAttackCommandTests,origin source/champions-of-krynn/src/fxengine.pas:69,Natural roll/THAC0 core exists; zone/light/effect callbacks are incomplete.
+fxengine,RollSavingThrow,Partial,SavingThrowService.Roll,SavingThrowServiceTests,origin source/champions-of-krynn/src/fxengine.pas:80,Natural 1/20 and modifiers exist; robe/zone adjustment is adapter-owned.
+fxengine,RollDice,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:86,
+fxengine,RollDamageDice,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:92,
+fxengine,AddEffect,Implemented,Character.AddEffect,CharacterEffectLifecycleTests,origin source/champions-of-krynn/src/fxengine.pas:101,Named domain effect append is covered.
+fxengine,PutOutOfPlayWithStatus,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:109,
+fxengine,RemoveInvisibility,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:113,
+fxengine,RemoveEffectsHp0,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:118,
+fxengine,RemoveAiEffects,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:122,
+fxengine,RemoveEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:128,
+fxengine,AdjustForNewStrength,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:137,
+fxengine,InflictNonWeaponDamage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:151,
+fxengine,AddEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:164,
+fxengine,RestoreHitPoints,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:175,
+fxengine,ReviveDeadCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:183,
+fxengine,RecalcAbility,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:194,
+fxengine,YellTaunt,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:199,
+fxengine,PrimeFxEngine,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:202,
+fxengine,ProcessExplodingCreatures,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:207,
+fxengine,TriggerEffect,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:309,
+fxengine,CheckSpellResistance,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:348,
+fxengine,FindCreatureAtCell,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:484,
+fxengine,StrengthModifier,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:723,
+fxengine,StrengthEffectToStrength,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:735,
+fxengine,StrClamp,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:782,
+fxengine,StatBonus,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:791,
+gameboot,ReadDigit,Not started,,,origin source/champions-of-krynn/src/gameboot.pas:44,
+gameinit,InitializeGame,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:12,
+gameinit,ResetGameState,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:17,
+gameinit,PrimeGameInit,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:20,
+gameio,ExitGame,Not started,,,origin source/champions-of-krynn/src/gameio.pas:16,
+gameio,ReadGameKey,Not started,,,origin source/champions-of-krynn/src/gameio.pas:25,
+gameio,InputPending,Not started,,,origin source/champions-of-krynn/src/gameio.pas:30,
+gameio,FlushKeys,Not started,,,origin source/champions-of-krynn/src/gameio.pas:33,
+gameio,DiscardPendingKeys,Not started,,,origin source/champions-of-krynn/src/gameio.pas:36,
+gameio,OverlayReadWithBeep,Not started,,,origin source/champions-of-krynn/src/gameio.pas:42,
+gameio,DumpSpells,Not started,,,origin source/champions-of-krynn/src/gameio.pas:81,
+gameio,TranslateJoystick,Not started,,,origin source/champions-of-krynn/src/gameio.pas:100,
+gameio,TranslateMouse,Not started,,,origin source/champions-of-krynn/src/gameio.pas:120,
+gametime,AdvanceTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:17,
+gametime,CampRest,Not started,,,origin source/champions-of-krynn/src/gametime.pas:25,
+gametime,PrimeGameTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:28,
+gametime,ClockDisplay,Not started,,,origin source/champions-of-krynn/src/gametime.pas:46,
+gametime,AdvanceTopJunction,Not started,,,origin source/champions-of-krynn/src/gametime.pas:54,
+gametime,TimeOutEffects,Not started,,,origin source/champions-of-krynn/src/gametime.pas:85,
+gametime,ValidateClock,Not started,,,origin source/champions-of-krynn/src/gametime.pas:164,
+gametime,ValidateRestTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:185,
+gametime,DecrementRestTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:216,
+gametime,TwoDigitStr,Not started,,,origin source/champions-of-krynn/src/gametime.pas:244,
+gametime,DisplayRestTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:255,
+gametime,CampRestMenu,Not started,,,origin source/champions-of-krynn/src/gametime.pas:279,
+gametime,CheckRestingHeal,Not started,,,origin source/champions-of-krynn/src/gametime.pas:337,
+gametime,CheckMemorizeDone,Not started,,,origin source/champions-of-krynn/src/gametime.pas:364,
+gametime,CheckScribeDone,Not started,,,origin source/champions-of-krynn/src/gametime.pas:392,
+gametime,AdvanceSpellPrep,Not started,,,origin source/champions-of-krynn/src/gametime.pas:431,
+gametime,AdvanceSpellPrepBase,Not started,,,origin source/champions-of-krynn/src/gametime.pas:456,
+heaperr,HeapErrorHandler,Not started,,,origin source/champions-of-krynn/src/heaperr.pas:14,
+intro,Introduction,Not started,,,origin source/champions-of-krynn/src/intro.pas:12,
+intro,DelayOrKey,Not started,,,origin source/champions-of-krynn/src/intro.pas:21,
+intro,FinishIntroduction,Not started,,,origin source/champions-of-krynn/src/intro.pas:41,
+intro,Credits,Not started,,,origin source/champions-of-krynn/src/intro.pas:54,
+joystick,ProbeJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:10,
+joystick,JoyZone,Not started,,,origin source/champions-of-krynn/src/joystick.pas:16,
+joystick,JoyButton,Not started,,,origin source/champions-of-krynn/src/joystick.pas:23,
+joystick,GetJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:28,
+joystick,CalibrateJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:34,
+joystick,ReadJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:43,
+magic,SpellSelection,Not started,,,origin source/champions-of-krynn/src/magic.pas:16,
+magic,GenerateSpellList,Not started,,,origin source/champions-of-krynn/src/magic.pas:23,
+magic,CalcSpellRange,Not started,,,origin source/champions-of-krynn/src/magic.pas:29,
+magic,NoncombatCastTargetMenu,Not started,,,origin source/champions-of-krynn/src/magic.pas:37,
+magic,CastSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:49,
+magic,ItemReadable,Not started,,,origin source/champions-of-krynn/src/magic.pas:54,
+magic,RemoveSpellFromScroll,Not started,,,origin source/champions-of-krynn/src/magic.pas:61,
+magic,PrintCastSpellMsg,Not started,,,origin source/champions-of-krynn/src/magic.pas:68,
+magic,SpellRemoveCurse,Not started,,,origin source/champions-of-krynn/src/magic.pas:73,
+magic,InitSpellFns,Not started,,,origin source/champions-of-krynn/src/magic.pas:78,
+magic,PrimeMagic,Not started,,,origin source/champions-of-krynn/src/magic.pas:82,
+magic,SpellBless,Not started,,,origin source/champions-of-krynn/src/magic.pas:85,
+magic,SpellCurse,Not started,,,origin source/champions-of-krynn/src/magic.pas:88,
+magic,SpellCureLightWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:91,
+magic,SpellCauseLightWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:94,
+magic,SpellDetection,Not started,,,origin source/champions-of-krynn/src/magic.pas:97,
+magic,SpellProtection,Not started,,,origin source/champions-of-krynn/src/magic.pas:100,
+magic,SpellResistCold,Not started,,,origin source/champions-of-krynn/src/magic.pas:103,
+magic,SpellBurningHands,Not started,,,origin source/champions-of-krynn/src/magic.pas:106,
+magic,SpellCharmPerson,Not started,,,origin source/champions-of-krynn/src/magic.pas:111,
+magic,SpellEnlarge,Not started,,,origin source/champions-of-krynn/src/magic.pas:116,
+magic,SpellReduce,Not started,,,origin source/champions-of-krynn/src/magic.pas:119,
+magic,SpellFriends,Not started,,,origin source/champions-of-krynn/src/magic.pas:122,
+magic,SpellMagicMissile,Not started,,,origin source/champions-of-krynn/src/magic.pas:125,
+magic,SpellShield,Not started,,,origin source/champions-of-krynn/src/magic.pas:128,
+magic,SpellShockingGrasp,Not started,,,origin source/champions-of-krynn/src/magic.pas:131,
+magic,SpellSleep,Not started,,,origin source/champions-of-krynn/src/magic.pas:137,
+magic,SpellHold,Not started,,,origin source/champions-of-krynn/src/magic.pas:142,
+magic,SpellResistFire,Not started,,,origin source/champions-of-krynn/src/magic.pas:145,
+magic,SpellSilence,Not started,,,origin source/champions-of-krynn/src/magic.pas:148,
+magic,SpellSlowPoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:152,
+magic,SpellSnakeCharm,Not started,,,origin source/champions-of-krynn/src/magic.pas:156,
+magic,SpellSpiritualHammer,Not started,,,origin source/champions-of-krynn/src/magic.pas:160,
+magic,SpellInvisibility,Not started,,,origin source/champions-of-krynn/src/magic.pas:163,
+magic,SpellKnock,Not started,,,origin source/champions-of-krynn/src/magic.pas:166,
+magic,SpellMirrorImage,Not started,,,origin source/champions-of-krynn/src/magic.pas:169,
+magic,SpellRayOfEnfeeblement,Not started,,,origin source/champions-of-krynn/src/magic.pas:172,
+magic,SpellStinkingCloud,Not started,,,origin source/champions-of-krynn/src/magic.pas:178,
+magic,SpellStrength,Not started,,,origin source/champions-of-krynn/src/magic.pas:183,
+magic,SpellAnimateDead,Not started,,,origin source/champions-of-krynn/src/magic.pas:186,
+magic,SpellCureBlindness,Not started,,,origin source/champions-of-krynn/src/magic.pas:189,
+magic,SpellCauseBlindness,Not started,,,origin source/champions-of-krynn/src/magic.pas:192,
+magic,SpellCureDisease,Not started,,,origin source/champions-of-krynn/src/magic.pas:195,
+magic,SpellCauseDisease,Not started,,,origin source/champions-of-krynn/src/magic.pas:198,
+magic,SpellDispelMagic,Not started,,,origin source/champions-of-krynn/src/magic.pas:205,
+magic,SpellPrayer,Not started,,,origin source/champions-of-krynn/src/magic.pas:208,
+magic,SpellBestowCurse,Not started,,,origin source/champions-of-krynn/src/magic.pas:211,
+magic,SpellBlink,Not started,,,origin source/champions-of-krynn/src/magic.pas:214,
+magic,SpellFireball,Not started,,,origin source/champions-of-krynn/src/magic.pas:218,
+magic,SpellHaste,Not started,,,origin source/champions-of-krynn/src/magic.pas:221,
+magic,SpellLightningBolt,Not started,,,origin source/champions-of-krynn/src/magic.pas:225,
+magic,SpellSlow,Not started,,,origin source/champions-of-krynn/src/magic.pas:228,
+magic,SpellRestoration,Not started,,,origin source/champions-of-krynn/src/magic.pas:231,
+magic,SpellPotionOfSpeed,Not started,,,origin source/champions-of-krynn/src/magic.pas:234,
+magic,SpellCureSeriousWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:237,
+magic,SpellGiantStrength,Not started,,,origin source/champions-of-krynn/src/magic.pas:241,
+magic,SpellJavelinOfLightning,Not started,,,origin source/champions-of-krynn/src/magic.pas:245,
+magic,SpellWandOfParalyzation,Not started,,,origin source/champions-of-krynn/src/magic.pas:248,
+magic,SpellPotionOfHealing,Not started,,,origin source/champions-of-krynn/src/magic.pas:251,
+magic,SpellDustOfDisappearance,Not started,,,origin source/champions-of-krynn/src/magic.pas:254,
+magic,SpellWandOfMagicMissiles,Not started,,,origin source/champions-of-krynn/src/magic.pas:257,
+magic,SpellCauseSeriousWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:260,
+magic,SpellNeutralizePoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:264,
+magic,SpellPoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:268,
+magic,SpellSticksToSnakes,Not started,,,origin source/champions-of-krynn/src/magic.pas:272,
+magic,SpellCureCriticalWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:275,
+magic,SpellCauseCriticalWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:278,
+magic,SpellDispelEvil,Not started,,,origin source/champions-of-krynn/src/magic.pas:281,
+magic,SpellFlameStrike,Not started,,,origin source/champions-of-krynn/src/magic.pas:284,
+magic,SpellRaiseDead,Not started,,,origin source/champions-of-krynn/src/magic.pas:287,
+magic,SpellSlayLiving,Not started,,,origin source/champions-of-krynn/src/magic.pas:290,
+magic,SpellEntangle,Not started,,,origin source/champions-of-krynn/src/magic.pas:293,
+magic,SpellFaerieFire,Not started,,,origin source/champions-of-krynn/src/magic.pas:296,
+magic,SpellInvisibilityToAnimals,Not started,,,origin source/champions-of-krynn/src/magic.pas:299,
+magic,SpellCharmMonsters,Not started,,,origin source/champions-of-krynn/src/magic.pas:302,
+magic,SpellConfusion,Not started,,,origin source/champions-of-krynn/src/magic.pas:305,
+magic,SpellDimensionDoor,Not started,,,origin source/champions-of-krynn/src/magic.pas:309,
+magic,SpellFear,Not started,,,origin source/champions-of-krynn/src/magic.pas:313,
+magic,SpellFireShield,Not started,,,origin source/champions-of-krynn/src/magic.pas:317,
+magic,SpellFumble,Not started,,,origin source/champions-of-krynn/src/magic.pas:322,
+magic,SpellIceStorm,Not started,,,origin source/champions-of-krynn/src/magic.pas:325,
+magic,SpellMinorGlobeOfInvulnerability,Not started,,,origin source/champions-of-krynn/src/magic.pas:328,
+magic,SpellCloudkill,Not started,,,origin source/champions-of-krynn/src/magic.pas:331,
+magic,SpellConeOfCold,Not started,,,origin source/champions-of-krynn/src/magic.pas:334,
+magic,SpellFeeblemind,Not started,,,origin source/champions-of-krynn/src/magic.pas:337,
+magic,SpellImmuneBreath,Not started,,,origin source/champions-of-krynn/src/magic.pas:340,
+magic,SpellImmuneParalysis,Not started,,,origin source/champions-of-krynn/src/magic.pas:343,
+magic,SpellTurnInvisible,Not started,,,origin source/champions-of-krynn/src/magic.pas:346,
+magic,SpellConeBlast,Not started,,,origin source/champions-of-krynn/src/magic.pas:349,
+magic,SpellHealSelf,Not started,,,origin source/champions-of-krynn/src/magic.pas:352,
+magic,EffBlindBreathEnergyBolt,Not started,,,origin source/champions-of-krynn/src/magic.pas:361,
+magic,EffThrowFireball,Not started,,,origin source/champions-of-krynn/src/magic.pas:367,
+magic,EffBreathePoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:374,
+magic,EffBreatheLightning,Not started,,,origin source/champions-of-krynn/src/magic.pas:383,
+magic,EffBreatheAcid,Not started,,,origin source/champions-of-krynn/src/magic.pas:390,
+magic,EffDragonBreath,Not started,,,origin source/champions-of-krynn/src/magic.pas:398,
+magic,SpellKnown,Not started,,,origin source/champions-of-krynn/src/magic.pas:401,
+magic,ClassCanCastSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:403,
+magic,AddScrollSpellLine,Not started,,,origin source/champions-of-krynn/src/magic.pas:405,
+magic,AddSpellToList,Not started,,,origin source/champions-of-krynn/src/magic.pas:407,
+magic,AddScrollSpells,Not started,,,origin source/champions-of-krynn/src/magic.pas:409,
+magic,AddAllScrollSpells,Not started,,,origin source/champions-of-krynn/src/magic.pas:411,
+magic,CalcSpellDuration,Not started,,,origin source/champions-of-krynn/src/magic.pas:413,
+magic,ResolveSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:415,
+magic,CollectConeTargets,Not started,,,origin source/champions-of-krynn/src/magic.pas:417,
+magic,ApplyEffectToTargets,Not started,,,origin source/champions-of-krynn/src/magic.pas:419,
+magic,CastOneSide,Not started,,,origin source/champions-of-krynn/src/magic.pas:421,
+magic,RemoveDiseaseEffects,Not started,,,origin source/champions-of-krynn/src/magic.pas:423,
+magic,SetLine,Not started,,,origin source/champions-of-krynn/src/magic.pas:1023,
+magic,ClampCell,Not started,,,origin source/champions-of-krynn/src/magic.pas:1030,
+magic,CollectAlong,Not started,,,origin source/champions-of-krynn/src/magic.pas:1037,
+magic,CloudDispelled,Not started,,,origin source/champions-of-krynn/src/magic.pas:1618,
+magic,HasteSlowLogic,Not started,,,origin source/champions-of-krynn/src/magic.pas:1771,
+magic,LightningAttackAt,Not started,,,origin source/champions-of-krynn/src/magic.pas:1807,
+magic,LightningPath,Not started,,,origin source/champions-of-krynn/src/magic.pas:1835,
+mapcurs,DrawCursor,Not started,,,origin source/champions-of-krynn/src/mapcurs.pas:11,
+mapcurs,RestoreCursorBackground,Not started,,,origin source/champions-of-krynn/src/mapcurs.pas:14,
+mapcurs,PrimeMapCurs,Not started,,,origin source/champions-of-krynn/src/mapcurs.pas:17,
+maptiles,Load24x24Set,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:15,
+maptiles,Copy2DTile,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:23,
+maptiles,FreeIconAnim,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:27,
+maptiles,LoadIconAnim,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:36,
+maptiles,DrawIconAnimSprite,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:45,
+maptiles,PrimeMapTiles,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:48,
+mapview,DisplayMapView,Not started,,,origin source/champions-of-krynn/src/mapview.pas:12,
+mapview,PrimeMapView,Not started,,,origin source/champions-of-krynn/src/mapview.pas:16,
+mapview,HorizonUpperColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:37,
+mapview,HorizonLowerColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:49,
+mapview,FloorColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:61,
+menucore,FindListMember,Not started,,,origin source/champions-of-krynn/src/menucore.pas:14,
+menucore,MenuHorizontal,Not started,,,origin source/champions-of-krynn/src/menucore.pas:35,
+menucore,ClearBottomLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:39,
+menucore,MenuVertical,Not started,,,origin source/champions-of-krynn/src/menucore.pas:63,
+menucore,YesNoMenu,Not started,,,origin source/champions-of-krynn/src/menucore.pas:73,
+menucore,AllocStringList,Not started,,,origin source/champions-of-krynn/src/menucore.pas:79,
+menucore,FreeStringList,Not started,,,origin source/champions-of-krynn/src/menucore.pas:83,
+menucore,PrimeMenuCore,Not started,,,origin source/champions-of-krynn/src/menucore.pas:87,
+menucore,ListCount,Not started,,,origin source/champions-of-krynn/src/menucore.pas:120,
+menucore,ParseMenu,Not started,,,origin source/champions-of-krynn/src/menucore.pas:159,
+menucore,DisplayOption,Not started,,,origin source/champions-of-krynn/src/menucore.pas:184,
+menucore,LastLabelBefore,Not started,,,origin source/champions-of-krynn/src/menucore.pas:463,
+menucore,DrawPage,Not started,,,origin source/champions-of-krynn/src/menucore.pas:485,
+menucore,FirstNonBlank,Not started,,,origin source/champions-of-krynn/src/menucore.pas:515,
+menucore,LastNonBlank,Not started,,,origin source/champions-of-krynn/src/menucore.pas:528,
+menucore,HighlightLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:539,
+menucore,UnhighlightLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:552,
+menucore,SkipLabels,Not started,,,origin source/champions-of-krynn/src/menucore.pas:568,
+menucore,MovePage,Not started,,,origin source/champions-of-krynn/src/menucore.pas:594,
+menucore,MoveLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:614,
+money,CheckOverload,Not started,,,origin source/champions-of-krynn/src/money.pas:22,
+money,PoolMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:26,
+money,ShareMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:34,
+money,TakeMoneyMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:38,
+money,ParseMoneyType,Not started,,,origin source/champions-of-krynn/src/money.pas:45,
+money,InputNumberMax,Not started,,,origin source/champions-of-krynn/src/money.pas:54,
+money,TradeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:62,
+money,DropMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:69,
+money,DetermineTreasure,Not started,,,origin source/champions-of-krynn/src/money.pas:74,
+money,SetCreatureCoinsInSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:78,
+money,SetTreasureCoinsInSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:82,
+money,CoinValueInSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:87,
+money,GenerateRandomItem,Not started,,,origin source/champions-of-krynn/src/money.pas:96,
+money,AppraiseMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:103,
+money,PrimeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:106,
+money,CarryingCapacity,Not started,,,origin source/champions-of-krynn/src/money.pas:129,
+money,RemoveWeight,Not started,,,origin source/champions-of-krynn/src/money.pas:137,
+money,AddWeight,Not started,,,origin source/champions-of-krynn/src/money.pas:145,
+money,GiveSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:199,
+money,CountPoolers,Not started,,,origin source/champions-of-krynn/src/money.pas:301,
+money,TakeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:401,
+money,RandomBonus,Not started,,,origin source/champions-of-krynn/src/money.pas:538,
+mouse,InitMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:11,
+mouse,ShowMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:14,
+mouse,HideMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:17,
+mouse,GetMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:24,
+mouse,SetMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:29,
+mouse,SetMouseCursor,Not started,,,origin source/champions-of-krynn/src/mouse.pas:35,
+mouse,ResetMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:38,
+mouse,MouseDirection,Not started,,,origin source/champions-of-krynn/src/mouse.pas:49,
+pathing,SignOf,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:12,Uses Math.Sign within the mapped line-walk operation.
+pathing,PathFind,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:17,Initialization is folded into the pure walk operation.
+pathing,NextPathStep,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:23,Step logic is folded into the tested line-walk loop.
+pathing,IsDirToward,Partial,GridDirectionPolicy.IsToward,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:34,SouthWest formula differs from pathing.pas; exhaustive 50x25 coverage is missing.
+pathing,WalkLine,Implemented,GridLineWalker.Walk,GridPathfinderTests; CombatSessionTests,origin source/champions-of-krynn/src/pathing.pas:46,"Range, doubled distance, terrain clearance, and blocking are covered."
+pathing,BuildTargetList,Partial,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:58,Footprints and distance exist; source sort and tie behavior remain.
+pathing,PrimePathing,Not started,,,origin source/champions-of-krynn/src/pathing.pas:61,
+pathing,SortTargets,Partial,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:81,List.Sort comparator does not reproduce source exchange-sort tie behavior.
+portrait,DisplayImageBuf,Not started,,,origin source/champions-of-krynn/src/portrait.pas:16,
+portrait,LoadAnimation,Not started,,,origin source/champions-of-krynn/src/portrait.pas:28,
+portrait,FreeAnimation,Not started,,,origin source/champions-of-krynn/src/portrait.pas:32,
+portrait,DisplayPortraitBufs,Not started,,,origin source/champions-of-krynn/src/portrait.pas:39,
+portrait,LoadPortraitBufs,Not started,,,origin source/champions-of-krynn/src/portrait.pas:45,
+portrait,Show3DSprite,Not started,,,origin source/champions-of-krynn/src/portrait.pas:51,
+portrait,LoadBigPic,Not started,,,origin source/champions-of-krynn/src/portrait.pas:56,
+portrait,DisplayBigPic,Not started,,,origin source/champions-of-krynn/src/portrait.pas:59,
+portrait,PrimePortrait,Not started,,,origin source/champions-of-krynn/src/portrait.pas:62,
+portrait,DisplayPortraitHead,Not started,,,origin source/champions-of-krynn/src/portrait.pas:90,
+portrait,DisplayPortraitBody,Not started,,,origin source/champions-of-krynn/src/portrait.pas:99,
+postcbt,PostCombat,Partial,GameLoopSession; PostCombatResolver,UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/postcbt.pas:16,"Synthetic phase exists; summary, loot, NPC shares, and creature adapters remain."
+postcbt,PrimePostCbt,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:19,
+postcbt,DetermineLootExp,Implemented,PostCombatExperienceCalculator.CalculateLootShare,PostCombatExperienceCalculatorTests,origin source/champions-of-krynn/src/postcbt.pas:47,"Enemy XP, coins, item plus, and division are source-derived and tested."
+postcbt,AwardExperience,Implemented,PostCombatExperienceCalculator.Award,PostCombatExperienceCalculatorTests,origin source/champions-of-krynn/src/postcbt.pas:115,Prime-ability and multiclass awards are source-derived and tested.
+postcbt,DetermineCombatResults,Partial,PostCombatResolver.Resolve,PostCombatResolverTests,origin source/champions-of-krynn/src/postcbt.pas:153,"Flee derivation, membership removal, and defeat conditions differ from source."
+postcbt,PostCombatSummary,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:276,
+postcbt,LootTakeItemSelection,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:334,
+postcbt,LootTakeItemMenu,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:362,
+postcbt,LootTakeMenu,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:406,
+postcbt,LootMenu,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:443,
+postcbt,PostCombatCreatureCleanup,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:523,
+postcbt,NpcTreasureShare,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:561,
+postcbt,BankPoolClone,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:617,
+saveload,LoadCharlist,Not started,,,origin source/champions-of-krynn/src/saveload.pas:23,
+saveload,LoadCharIconAnim,Not started,,,origin source/champions-of-krynn/src/saveload.pas:29,
+saveload,DeleteCharacterFiles,Not started,,,origin source/champions-of-krynn/src/saveload.pas:33,
+saveload,SaveChar,Implemented,CharacterSaveWriter,CharacterSaveWriterTests; CharacterSaveIntegrationTests,origin source/champions-of-krynn/src/saveload.pas:40,WHO/STF/SFX round trip uses protected output paths.
+saveload,LoadChar,Implemented,CharacterSaveReader,CharacterSaveReaderTests; CharacterSaveIntegrationTests,origin source/champions-of-krynn/src/saveload.pas:48,Bounded record and companion reads are synthetic-tested.
+saveload,LoadCreatureData,Not started,,,origin source/champions-of-krynn/src/saveload.pas:54,
+saveload,AddCreatureToParty,Not started,,,origin source/champions-of-krynn/src/saveload.pas:58,
+saveload,LoadGame,Partial,PartySaveReader,PartySaveWriterTests; CampAcceptanceScenarioTests,origin source/champions-of-krynn/src/saveload.pas:66,Modern COK manifest loads; legacy SAVGAMx.DAT state is unported.
+saveload,SaveGame,Partial,PartySaveWriter,PartySaveWriterTests; CampAcceptanceScenarioTests,origin source/champions-of-krynn/src/saveload.pas:71,Modern COK manifest exists; legacy SAVGAMx.DAT state is unported.
+saveload,AddCharToParty,Not started,,,origin source/champions-of-krynn/src/saveload.pas:77,
+saveload,PrimeSaveLoad,Not started,,,origin source/champions-of-krynn/src/saveload.pas:81,
+saveload,CheckSaveDir,Not started,,,origin source/champions-of-krynn/src/saveload.pas:86,
+saveload,CStrToStr,Not started,,,origin source/champions-of-krynn/src/saveload.pas:101,
+saveload,ScanSaveFiles,Implemented,CharacterSaveReader.Discover; PartySaveReader.Discover,CharacterSaveReaderTests; PartySaveWriterTests,origin source/champions-of-krynn/src/saveload.pas:117,Discovers legacy and modern save stems.
+saveload,MergeIcon,Not started,,,origin source/champions-of-krynn/src/saveload.pas:253,
+saveload,ComputePartySaveSize,Partial,ModernPartySaveCodec,PartySaveWriterTests,origin source/champions-of-krynn/src/saveload.pas:730,Modern manifest is bounded; original DAT sizing is unclaimed.
+shop,ShopMainMenu,Not started,,,origin source/champions-of-krynn/src/shop.pas:13,
+shop,GiveItemCopyToCreature,Not started,,,origin source/champions-of-krynn/src/shop.pas:19,
+shop,PrimeShop,Not started,,,origin source/champions-of-krynn/src/shop.pas:22,
+shop,ShopBuyItemSelection,Not started,,,origin source/champions-of-krynn/src/shop.pas:53,
+shop,ShopBuyMenu,Not started,,,origin source/champions-of-krynn/src/shop.pas:131,
+sndload,LoadMidiDriver,Not started,,,origin source/champions-of-krynn/src/sndload.pas:13,
+sndload,ShutdownSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:16,
+sndload,LoadSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:22,
+sndload,PlaySound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:26,
+sndload,InstallTimer,Not started,,,origin source/champions-of-krynn/src/sndload.pas:30,
+sndload,UninstallTimer,Not started,,,origin source/champions-of-krynn/src/sndload.pas:33,
+sndload,DriverDispatch,Not started,,,origin source/champions-of-krynn/src/sndload.pas:37,
+sndload,DriverCommand,Not started,,,origin source/champions-of-krynn/src/sndload.pas:40,
+sounddrv,SoundCommand,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:14,
+sounddrv,StartSound,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:18,
+sounddrv,InstallSoundTimer,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:28,
+sounddrv,UninstallSoundTimer,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:31,
+sounddrv,ProgramSpeakerVoices,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:35,
+sounddrv,ProgramTandyVoices,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:39,
+sounddrv,SetVoiceByte,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:43,
+sounddrv,DriverData,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:46,
+sym8x8,Load8x8Set,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:13,
+sym8x8,Put8x8Sym,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:24,
+sym8x8,PrimeSym8x8,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:27,
+temple,TempleMainMenu,Not started,,,origin source/champions-of-krynn/src/temple.pas:10,
+temple,PrimeTemple,Not started,,,origin source/champions-of-krynn/src/temple.pas:13,
+temple,ConfirmCureAnyway,Not started,,,origin source/champions-of-krynn/src/temple.pas:36,
+temple,ConfirmCureCost,Not started,,,origin source/champions-of-krynn/src/temple.pas:49,
+temple,CureBlindness,Not started,,,origin source/champions-of-krynn/src/temple.pas:82,
+temple,CureDisease,Not started,,,origin source/champions-of-krynn/src/temple.pas:102,
+temple,CureWounds,Not started,,,origin source/champions-of-krynn/src/temple.pas:135,
+temple,RaiseDead,Not started,,,origin source/champions-of-krynn/src/temple.pas:193,
+temple,NeutralizePoison,Not started,,,origin source/champions-of-krynn/src/temple.pas:264,
+temple,RemoveCurse,Not started,,,origin source/champions-of-krynn/src/temple.pas:298,
+temple,StoneToFlesh,Not started,,,origin source/champions-of-krynn/src/temple.pas:330,
+temple,HealMenu,Not started,,,origin source/champions-of-krynn/src/temple.pas:355,
+textrend,ResetEgaGc,Not started,,,origin source/champions-of-krynn/src/textrend.pas:17,
+textrend,SetupEgaCurrentPage,Not started,,,origin source/champions-of-krynn/src/textrend.pas:21,
+textrend,SetupEgaOtherPage,Not started,,,origin source/champions-of-krynn/src/textrend.pas:25,
+textrend,FillRectEga,Not started,,,origin source/champions-of-krynn/src/textrend.pas:35,
+textrend,LoadGameFont,Not started,,,origin source/champions-of-krynn/src/textrend.pas:38,
+textrend,RenderChar,Not started,,,origin source/champions-of-krynn/src/textrend.pas:49,
+textrend,PrintSpaces,Not started,,,origin source/champions-of-krynn/src/textrend.pas:57,
+textrend,DisplayString,Not started,,,origin source/champions-of-krynn/src/textrend.pas:66,
+textrend,DisplayMessageWindow,Not started,,,origin source/champions-of-krynn/src/textrend.pas:82,
+textrend,ReadString,Not started,,,origin source/champions-of-krynn/src/textrend.pas:92,
+textrend,ReadNumber,Not started,,,origin source/champions-of-krynn/src/textrend.pas:100,
+textrend,DisplayAndPause,Not started,,,origin source/champions-of-krynn/src/textrend.pas:106,
+textrend,GetTicks,Not started,,,origin source/champions-of-krynn/src/textrend.pas:110,
+textrend,ClearScreen,Not started,,,origin source/champions-of-krynn/src/textrend.pas:113,
+textrend,PrintAndPause,Not started,,,origin source/champions-of-krynn/src/textrend.pas:119,
+textrend,PauseOnly,Not started,,,origin source/champions-of-krynn/src/textrend.pas:122,
+textrend,ClearRect,Not started,,,origin source/champions-of-krynn/src/textrend.pas:129,
+textrend,RenderCharCga,Not started,,,origin source/champions-of-krynn/src/textrend.pas:167,
+textrend,RenderCharEga,Not started,,,origin source/champions-of-krynn/src/textrend.pas:175,
+textrend,RenderCharTandy,Not started,,,origin source/champions-of-krynn/src/textrend.pas:183,
+textrend,PrintCharInWindow,Not started,,,origin source/champions-of-krynn/src/textrend.pas:342,
+textrend,FindNewIndex,Not started,,,origin source/champions-of-krynn/src/textrend.pas:353,
+view3d,SetView3DColors,Not started,,,origin source/champions-of-krynn/src/view3d.pas:14,
+view3d,GetWallType,Not started,,,origin source/champions-of-krynn/src/view3d.pas:22,
+view3d,GetBarrierType,Not started,,,origin source/champions-of-krynn/src/view3d.pas:30,
+view3d,GetMapEvent,Not started,,,origin source/champions-of-krynn/src/view3d.pas:37,
+view3d,Display3DMapView,Not started,,,origin source/champions-of-krynn/src/view3d.pas:45,
+view3d,LoadWallSet,Not started,,,origin source/champions-of-krynn/src/view3d.pas:56,
+view3d,Load3DMap,Not started,,,origin source/champions-of-krynn/src/view3d.pas:61,
+view3d,PrimeView3D,Not started,,,origin source/champions-of-krynn/src/view3d.pas:64,
+view3d,DrawAutoMap,Not started,,,origin source/champions-of-krynn/src/view3d.pas:87,
+view3d,DrawBackdrop,Not started,,,origin source/champions-of-krynn/src/view3d.pas:137,
+view3d,DrawWallSlice,Not started,,,origin source/champions-of-krynn/src/view3d.pas:192,
+view3d,Valid3DCoords,Not started,,,origin source/champions-of-krynn/src/view3d.pas:217,
+viewchar,DisplayChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:21,
+viewchar,PrintCombatStats,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:25,
+viewchar,PrintStat,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:32,
+viewchar,PrintMoney,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:35,
+viewchar,ViewCharMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:41,
+viewchar,UseItemMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:48,
+viewchar,ToggleReadyItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:54,
+viewchar,UseItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:62,
+viewchar,CannotCarryItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:69,
+viewchar,SelectPrevNextChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:74,
+viewchar,CreatureCoinValueInSteel,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:79,
+viewchar,SpellMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:88,
+viewchar,PrimeViewChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:92,
+viewchar,PickCharacter,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:96,
+viewchar,ItemTradeMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:101,
+viewchar,HalveItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:102,
+viewchar,JoinItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:104,
+viewchar,SellItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:106,
+viewchar,IdentifyItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:108,
+viewchar,TradeTreasureMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:110,
+viewchar,DropMoneyMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:112,
+viewchar,CanHeal,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:114,
+viewchar,CanCure,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:116,
+viewchar,PaladinLayOnHands,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:118,
+viewchar,PaladinCureDisease,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:120,
+viewchar,RightAlignField,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:243,
+viewchar,CheckItemAvail,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:392,
+viewchar,ViewItemDetail,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:414,
+viewchar,ToggleItemEffect,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:576,

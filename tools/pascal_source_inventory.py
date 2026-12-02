@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Inventory Pascal routines and match exact C# symbol names.
+"""Merge the Pascal routine inventory with a hand-maintained mapping."""
 
-This tool is read-only with respect to source archives. It produces synthetic
-tracking data under docs/ and does not inspect proprietary game content.
-"""
-
+import argparse
+import csv
+from dataclasses import dataclass
 from pathlib import Path
 import re
-from collections import defaultdict
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PASCAL_DIR = ROOT / "origin source" / "champions-of-krynn" / "src"
-C_SHARP_DIRS = [ROOT / "src", ROOT / "tools"]
+MAPPING_CSV = ROOT / "docs" / "pascal-routine-mapping.csv"
 OUTPUT_MD = ROOT / "docs" / "pascal-function-implementation-tracker.md"
 OUTPUT_CSV = ROOT / "docs" / "pascal-function-implementation-tracker.csv"
 
@@ -20,130 +18,368 @@ ROUTINE_RE = re.compile(
     r"^\s*(?:function|procedure)\s+([A-Za-z_][A-Za-z0-9_]*)",
     re.IGNORECASE | re.MULTILINE,
 )
-C_SHARP_SYMBOL_RE = re.compile(
-    r"\b[A-Za-z_][A-Za-z0-9_]*\b",
-)
+MAPPING_FIELDS = [
+    "Pascal unit",
+    "Routine",
+    "Status",
+    "C# owner",
+    "Test",
+    "Pascal source lines",
+    "Notes",
+]
+ALLOWED_STATUSES = {
+    "Not started",
+    "Investigating",
+    "Specified",
+    "Partial",
+    "Implemented",
+    "Verified",
+    "User acceptance pending",
+    "Intentionally deferred",
+    "Not applicable",
+}
+TRACKED_STATUSES = [
+    "Implemented",
+    "Verified",
+    "Partial",
+    "Specified",
+    "Investigating",
+    "Not started",
+    "User acceptance pending",
+    "Intentionally deferred",
+    "Not applicable",
+    "Unmapped",
+]
 
 
-def normalize(name: str) -> str:
-    return name.lower().replace("_", "")
+@dataclass(frozen=True)
+class Routine:
+    unit: str
+    name: str
+    location: str
 
 
-def load_csharp_symbols() -> set[str]:
-    symbols: set[str] = set()
-    for directory in C_SHARP_DIRS:
-        if not directory.exists():
-            continue
-        for path in directory.rglob("*.cs"):
-            try:
-                text = path.read_text(encoding="utf-8-sig")
-            except (UnicodeDecodeError, OSError):
-                continue
-            symbols.update(
-                normalize(match.group(0))
-                for match in C_SHARP_SYMBOL_RE.finditer(text)
-            )
-    return symbols
+@dataclass(frozen=True)
+class Mapping:
+    status: str
+    owner: str
+    test: str
+    source_lines: str
+    notes: str
 
 
-def inventory_pascal() -> dict[str, list[str]]:
-    unit_routines: dict[str, list[str]] = defaultdict(list)
+def normalize(value: str) -> str:
+    return value.lower().replace("_", "")
+
+
+def key(unit: str, routine: str) -> tuple[str, str]:
+    return normalize(unit), normalize(routine)
+
+
+def inventory_pascal() -> list[Routine]:
+    routines: list[Routine] = []
     for path in sorted(PASCAL_DIR.glob("*.pas")):
         text = path.read_text(encoding="latin-1")
-        routines = []
-        seen = set()
+        seen: set[str] = set()
         for match in ROUTINE_RE.finditer(text):
             name = match.group(1)
-            key = normalize(name)
-            if key not in seen:
-                seen.add(key)
-                routines.append(name)
-        unit_routines[path.stem] = routines
-    return dict(unit_routines)
+            name_key = normalize(name)
+            if name_key in seen:
+                continue
+            seen.add(name_key)
+            line = text.count("\n", 0, match.start()) + 1
+            routines.append(
+                Routine(
+                    path.stem,
+                    name,
+                    f"origin source/champions-of-krynn/src/"
+                    f"{path.name}:{line}",
+                )
+            )
+    return routines
+
+
+def blank_mapping(routine: Routine) -> dict[str, str]:
+    return {
+        "Pascal unit": routine.unit,
+        "Routine": routine.name,
+        "Status": "Not started",
+        "C# owner": "",
+        "Test": "",
+        "Pascal source lines": routine.location,
+        "Notes": "",
+    }
+
+
+def initialize_mapping(routines: list[Routine]) -> None:
+    if MAPPING_CSV.exists():
+        raise SystemExit(
+            f"Refusing to overwrite existing {MAPPING_CSV.relative_to(ROOT)}."
+        )
+    MAPPING_CSV.parent.mkdir(parents=True, exist_ok=True)
+    with MAPPING_CSV.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=MAPPING_FIELDS,
+            lineterminator="\n",
+        )
+        writer.writeheader()
+        writer.writerows(blank_mapping(routine) for routine in routines)
+    print(
+        f"Initialized {MAPPING_CSV.relative_to(ROOT)} "
+        f"with {len(routines)} Pascal routines."
+    )
+
+
+def load_mapping() -> dict[tuple[str, str], Mapping]:
+    if not MAPPING_CSV.exists():
+        raise SystemExit(
+            f"Missing {MAPPING_CSV.relative_to(ROOT)}. "
+            "Run with --initialize-mapping once."
+        )
+
+    with MAPPING_CSV.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames != MAPPING_FIELDS:
+            raise SystemExit(
+                "Mapping columns do not match the required schema: "
+                + ", ".join(MAPPING_FIELDS)
+            )
+
+        mappings: dict[tuple[str, str], Mapping] = {}
+        for row_number, row in enumerate(reader, start=2):
+            routine_key = key(row["Pascal unit"], row["Routine"])
+            if routine_key in mappings:
+                raise SystemExit(
+                    f"Duplicate mapping at row {row_number}: "
+                    f"{row['Pascal unit']}.{row['Routine']}"
+                )
+            status = row["Status"].strip()
+            if status not in ALLOWED_STATUSES:
+                raise SystemExit(
+                    f"Invalid status at mapping row {row_number}: {status!r}"
+                )
+            mappings[routine_key] = Mapping(
+                status=status,
+                owner=row["C# owner"].strip(),
+                test=row["Test"].strip(),
+                source_lines=row["Pascal source lines"].strip(),
+                notes=row["Notes"].strip(),
+            )
+        return mappings
+
+
+def validate_evidence(
+    routines: list[Routine],
+    mappings: dict[tuple[str, str], Mapping],
+) -> list[str]:
+    source_keys = {
+        key(routine.unit, routine.name)
+        for routine in routines
+    }
+    stale = sorted(set(mappings) - source_keys)
+    problems = [
+        f"Stale mapping: {unit}.{routine}"
+        for unit, routine in stale
+    ]
+    test_stems = {
+        path.stem
+        for path in (ROOT / "tests").rglob("*.cs")
+    }
+
+    for routine in routines:
+        mapping = mappings.get(key(routine.unit, routine.name))
+        if mapping is None:
+            continue
+        if mapping.status in {"Implemented", "Verified"}:
+            if not mapping.owner:
+                problems.append(
+                    f"{routine.unit}.{routine.name}: "
+                    f"{mapping.status} requires C# owner"
+                )
+            if not mapping.test:
+                problems.append(
+                    f"{routine.unit}.{routine.name}: "
+                    f"{mapping.status} requires test evidence"
+                )
+            for test in mapping.test.split(";"):
+                test = test.strip()
+                if test and test not in test_stems:
+                    problems.append(
+                        f"{routine.unit}.{routine.name}: "
+                        f"unknown test evidence {test!r}"
+                    )
+            if not mapping.source_lines:
+                problems.append(
+                    f"{routine.unit}.{routine.name}: "
+                    f"{mapping.status} requires Pascal source lines"
+                )
+        if mapping.status == "Partial" and not mapping.notes:
+            problems.append(
+                f"{routine.unit}.{routine.name}: "
+                "Partial requires a missing/stubbed behavior note"
+            )
+    return problems
 
 
 def escape(value: str) -> str:
     return value.replace("|", "\\|")
 
 
-def main() -> None:
-    csharp_symbols = load_csharp_symbols()
-    units = inventory_pascal()
+def create_rows(
+    routines: list[Routine],
+    mappings: dict[tuple[str, str], Mapping],
+) -> tuple[list[list[str]], int]:
+    rows: list[list[str]] = []
+    unmapped = 0
+    for routine in routines:
+        mapping = mappings.get(key(routine.unit, routine.name))
+        if mapping is None:
+            unmapped += 1
+            rows.append(
+                [
+                    routine.unit,
+                    routine.name,
+                    "Unmapped",
+                    "",
+                    "",
+                    routine.location,
+                    "No row in pascal-routine-mapping.csv.",
+                ]
+            )
+            continue
+        rows.append(
+            [
+                routine.unit,
+                routine.name,
+                mapping.status,
+                mapping.owner,
+                mapping.test,
+                mapping.source_lines or routine.location,
+                mapping.notes,
+            ]
+        )
+    return rows, unmapped
 
-    total = sum(len(routines) for routines in units.values())
-    implemented = 0
-    rows = []
-    for unit, routines in units.items():
-        for routine in routines:
-            matched = normalize(routine) in csharp_symbols
-            if matched:
-                implemented += 1
-            rows.append((unit, routine, "Implemented" if matched else "Not started"))
 
-    percent = 100 * implemented / total if total else 0
-    OUTPUT_MD.parent.mkdir(parents=True, exist_ok=True)
+def write_csv(rows: list[list[str]]) -> None:
+    with OUTPUT_CSV.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(MAPPING_FIELDS)
+        writer.writerows(rows)
+
+
+def write_markdown(rows: list[list[str]], unmapped: int) -> None:
+    status_counts = {
+        status: sum(row[2] == status for row in rows)
+        for status in TRACKED_STATUSES
+    }
+    units = sorted({row[0] for row in rows})
+    source_units = sum(1 for _ in PASCAL_DIR.glob("*.pas"))
+    implemented = status_counts["Implemented"] + status_counts["Verified"]
 
     lines = [
         "# Pascal Source Routine Implementation Tracker",
         "",
-        "This file is generated from Pascal declarations and exact C# symbol matches.",
-        "Do not treat a no-match result as proof that a routine is intentionally absent:",
-        "it may have been split, renamed, folded into a service, or left for a later slice.",
+        "This file is generated from the Pascal inventory and the hand-maintained",
+        "[routine mapping](./pascal-routine-mapping.csv). Identifier-name matching",
+        "is not used. Do not edit this file or the generated tracking CSV by hand.",
         "",
         "## Summary",
         "",
-        f"- Pascal units: {len(units)}",
-        f"- Pascal routine declarations: {total}",
-        f"- Exact C# symbol matches: {implemented}",
-        f"- Exact-match implementation percentage: {percent:.1f}%",
+        f"- Pascal units: {source_units}",
+        f"- Units with routine declarations: {len(units)}",
+        f"- Pascal routine declarations: {len(rows)}",
+        f"- Implemented or Verified mappings: {implemented}",
+        f"- Unmapped routines: {unmapped}",
         "",
-        "Regenerate:",
-        "",
-        "```sh",
-        "python3 tools/pascal_source_inventory.py",
-        "```",
-        "",
-        "The exact-name status is intentionally conservative.",
-        "Status meanings:",
-        "",
-        "- **Implemented**: the same normalized Pascal routine name appears in C#.",
-        "- **Not started**: no exact C# name match was found.",
-        "",
-        "## Unit summary",
-        "",
-        "| Pascal unit | Routines | Exact C# matches | Exact-match % |",
-        "|---|---:|---:|---:|",
+        "| Status | Routines |",
+        "|---|---:|",
     ]
-    for unit in sorted(units):
-        routines = units[unit]
-        matches = sum(
-            normalize(routine) in csharp_symbols
-            for routine in routines
+    for status in TRACKED_STATUSES:
+        lines.append(f"| {status} | {status_counts[status]} |")
+
+    lines.extend(
+        [
+            "",
+            "Regenerate:",
+            "",
+            "```sh",
+            "python3 tools/pascal_source_inventory.py",
+            "```",
+            "",
+            "Status requirements are defined in Step 13 of",
+            "[PORTING_README.md](./PORTING_README.md). A generated status is only as",
+            "good as the evidence recorded in the mapping CSV. `Unmapped` means a",
+            "Pascal routine has no source-of-truth mapping row yet.",
+            "",
+            "## Unit summary",
+            "",
+            "| Pascal unit | Routines | Implemented/Verified | Partial | Unmapped |",
+            "|---|---:|---:|---:|---:|",
+        ]
+    )
+    for unit in units:
+        unit_rows = [row for row in rows if row[0] == unit]
+        complete = sum(
+            row[2] in {"Implemented", "Verified"}
+            for row in unit_rows
         )
-        unit_percent = 100 * matches / len(routines) if routines else 0
+        partial = sum(row[2] == "Partial" for row in unit_rows)
+        missing = sum(row[2] == "Unmapped" for row in unit_rows)
         lines.append(
-            f"| `{escape(unit)}.pas` | {len(routines)} | {matches} "
-            f"| {unit_percent:.1f}% |"
+            f"| `{escape(unit)}.pas` | {len(unit_rows)} | {complete} "
+            f"| {partial} | {missing} |"
         )
 
-    lines.extend(["", "## Routine tracker", "", "| Pascal unit | Routine | Status |", "|---|---|---|"])
-    for unit, routine, status in rows:
+    lines.extend(
+        [
+            "",
+            "## Routine tracker",
+            "",
+            "| Pascal unit | Routine | Status | C# owner | Test | Pascal source lines | Notes |",
+            "|---|---|---|---|---|---|---|",
+        ]
+    )
+    for row in rows:
         lines.append(
-            f"| `{escape(unit)}.pas` | `{escape(routine)}` | {status} |"
+            "| "
+            + " | ".join(
+                f"`{escape(value)}`" if index in {0, 1, 5} and value else escape(value)
+                for index, value in enumerate(row)
+            )
+            + " |"
         )
 
     OUTPUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    import csv
-    with OUTPUT_CSV.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["Pascal unit", "Routine", "Status"])
-        writer.writerows(rows)
 
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--initialize-mapping",
+        action="store_true",
+        help="Create the hand-maintained mapping when it does not yet exist.",
+    )
+    arguments = parser.parse_args()
+
+    routines = inventory_pascal()
+    if arguments.initialize_mapping:
+        initialize_mapping(routines)
+        return
+
+    mappings = load_mapping()
+    problems = validate_evidence(routines, mappings)
+    if problems:
+        raise SystemExit("\n".join(problems))
+
+    rows, unmapped = create_rows(routines, mappings)
+    write_csv(rows)
+    write_markdown(rows, unmapped)
     print(
         f"Wrote {OUTPUT_MD.relative_to(ROOT)} and "
         f"{OUTPUT_CSV.relative_to(ROOT)} "
-        f"({implemented}/{total}, {percent:.1f}% exact matches)"
+        f"from {len(mappings)} mapping rows; {unmapped} unmapped."
     )
 
 

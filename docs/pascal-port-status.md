@@ -39,23 +39,13 @@ been re-audited against it.
 - Regeneratable tracker: [Pascal routine implementation tracker](./pascal-function-implementation-tracker.md)
 - Machine-readable CSV: [Pascal routine implementation tracker CSV](./pascal-function-implementation-tracker.csv)
 - Generator: [pascal_source_inventory.py](../tools/pascal_source_inventory.py)
+- Hand-maintained source of truth: [Pascal routine mapping](./pascal-routine-mapping.csv)
 
-The tracker is not a coverage measure. The generator marks a routine
-"Implemented" when its name appears as any identifier token in a C# file under
-`src/` or `tools/`, so it is wrong in both directions:
-
-- False matches: `eclvm.GameLoop` matches the local variable `gameLoop`;
-  `postcbt.PostCombat` and `combat.MeleeAttack` match enum members;
-  `border.ClearBox` matches an ECL event kind; `copyprot.Decode` matches
-  `EclScriptCodec.Decode`.
-- Missed ports: a routine implemented under an idiomatic C# name, or split
-  across services, is listed as "Not started".
-
-The tracker's own summary wording comes from the generator and still describes
-these as exact symbol matches. Do not edit the generated files by hand. The
-planned replacement, a hand-maintained routine mapping that the generator
-merges and never overwrites, is described in Step 13 of
-[PORTING_README.md](./PORTING_README.md).
+The mapping is the source of truth for unit, routine, status, C# owner, focused
+test, Pascal source lines, and notes. The generator does not infer
+implementation from C# identifier names and never overwrites the mapping.
+New Pascal declarations without a mapping row are reported as **Unmapped**.
+Do not edit the generated Markdown or CSV by hand.
 
 ## Milestone status
 

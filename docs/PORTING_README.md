@@ -387,27 +387,26 @@ justify **Implemented**.
 
 ### Routine tracker
 
-`tools/pascal_source_inventory.py` generates
-`pascal-function-implementation-tracker.md` and `.csv`. It marks a Pascal
-routine "Implemented" when the routine's name appears as any identifier token
-in a C# file. That is unreliable in both directions:
+`docs/pascal-routine-mapping.csv` is the source of truth for routine-level
+status. It has one row per Pascal routine with the unit, routine, status,
+C# owner, test, Pascal source lines, and notes.
 
-- a local variable, enum member, or unrelated method with the same name counts
-  as a match (`gameLoop` for `eclvm.GameLoop`, `EclScriptCodec.Decode` for
-  `copyprot.Decode`);
-- a routine ported under an idiomatic C# name counts as "Not started".
+`tools/pascal_source_inventory.py` merges that mapping with the Pascal
+declarations and writes:
 
-Until the generator is replaced:
+- `docs/pascal-function-implementation-tracker.md`; and
+- `docs/pascal-function-implementation-tracker.csv`.
 
-- do not quote its percentage as port coverage;
-- do not edit the generated files by hand, because the next run overwrites
-  them;
-- record evidence-backed status in the status documents.
+Identifier-name matching is not used. The generator never overwrites the
+hand-maintained mapping. A Pascal declaration with no mapping row appears as
+**Unmapped** in the generated tracker, and an obsolete mapping row fails
+validation.
 
-The replacement is a hand-maintained mapping with one row per Pascal routine:
-unit, routine, status, C# owner, test, Pascal source lines, and notes. The
-generator merges the Pascal inventory into that mapping, reports routines with
-no row, and never overwrites a status.
+Do not edit the two generated tracker files by hand. Make evidence/status
+changes in `pascal-routine-mapping.csv`, then regenerate. For
+**Implemented** and **Verified** mappings the generator requires a C# owner,
+a test, and Pascal source lines. **Partial** requires a note naming the
+missing or stubbed behavior.
 
 A slice is closed only when:
 
@@ -442,7 +441,7 @@ A slice is closed only when:
 
 Recorded by the 2026-12-02 process review. Remove an item when it is done.
 
-- [ ] Replace token matching in the routine tracker with the hand-maintained
+- [x] Replace token matching in the routine tracker with the hand-maintained
       mapping described in Step 13.
 - [ ] Provide a reference-compatible random generator and a repeatable
       reference harness (Step 12).
