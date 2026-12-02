@@ -105,7 +105,8 @@ public sealed class EclPartyEventHandlerTests
     public void CheckPartyWritesMinimumMaximumAverageAndFound()
     {
         var first = CreateCharacter(1);
-        first.Runtime.CurrentMovement = 6;
+        first.Progression.MovementBase = 24;
+        first.Runtime.CurrentMovement = 0;
         var second = CreateCharacter(2);
         second.Runtime.CurrentMovement = 12;
         var handler = new EclPartyEventHandler(
@@ -118,9 +119,9 @@ public sealed class EclPartyEventHandlerTests
                 Values: [0x7C9F, 0, 0x4B00, 0x4B01, 0x4B02, 0x4B03]),
             session);
 
-        Assert.Equal(6, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(0, session.Memory.ReadWord(0x4B00));
         Assert.Equal(12, session.Memory.ReadWord(0x4B01));
-        Assert.Equal(9, session.Memory.ReadWord(0x4B02));
+        Assert.Equal(6, session.Memory.ReadWord(0x4B02));
         Assert.Equal(0, session.Memory.ReadWord(0x4B03));
     }
 

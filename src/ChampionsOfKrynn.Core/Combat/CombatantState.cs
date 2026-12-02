@@ -21,9 +21,7 @@ public sealed class CombatantState
             character.Runtime.RearArmorClass ??
             character.Progression.BaseArmorClass;
         Movement = CalculateMovementRate();
-        PrimaryHalfAttackRate = character.Runtime.Attacks == 0
-            ? (byte)2
-            : character.Runtime.Attacks;
+        PrimaryHalfAttackRate = character.Runtime.Attacks ?? 2;
         SecondaryHalfAttackRate = character.Runtime.SecondaryAttacks;
         SweepBudget = character.Runtime.AttackLevel;
         UndeadLevel = character.Runtime.LevelUndead < 0
@@ -75,9 +73,8 @@ public sealed class CombatantState
             EffectModifierKind.RearArmorClass);
 
     public int EffectiveThac0 =>
-        Character.Runtime.AdjustedThac0 == 0
-            ? Character.Progression.BaseThac0
-            : Character.Runtime.AdjustedThac0;
+        Character.Runtime.AdjustedThac0 ??
+        Character.Progression.BaseThac0;
 
     public byte CalculateMovementRate(ushort partyMovementModifier = 0) =>
         CalculateRoundMovement(
@@ -187,9 +184,7 @@ public sealed class CombatantState
         useRangedWeaponRate &&
         PrimaryWeapon is { Range: > 1, Ranged: true } weapon
             ? Math.Max(weapon.HalfAttackRate, (byte)2)
-            : Character.Runtime.Attacks == 0
-                ? (byte)2
-                : Character.Runtime.Attacks;
+            : Character.Runtime.Attacks ?? 2;
 
     public byte GetAttacksRemaining(int phase)
     {
@@ -270,9 +265,8 @@ public sealed class CombatantState
         checked((byte)((movementBase is >= 1 and <= 96 ? movementBase : 1) * 2));
 
     private static byte EffectiveMovement(Character character) =>
-        character.Runtime.CurrentMovement == 0
-            ? character.Progression.MovementBase
-            : character.Runtime.CurrentMovement;
+        character.Runtime.CurrentMovement ??
+        character.Progression.MovementBase;
 
     private int GetFrontArmorClass() =>
         Character.Runtime.FrontArmorClass ??

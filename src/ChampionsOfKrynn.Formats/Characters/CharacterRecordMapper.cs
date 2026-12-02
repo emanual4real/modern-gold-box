@@ -301,7 +301,7 @@ public sealed class CharacterRecordMapper
             219,
             state.ThiefSkills.Select(value => value).ToArray());
         record.WriteByte(232, state.Modified);
-        record.WriteByte(267, state.Attacks);
+        record.WriteByte(267, state.Attacks ?? 0);
         record.WriteByte(268, state.SecondaryAttacks);
         for (var index = 0; index < 2; index++)
         {
@@ -337,7 +337,7 @@ public sealed class CharacterRecordMapper
         record.WriteByte(322, state.ItemCount);
         record.WriteByte(394, unchecked((byte)state.Hostile));
         record.WriteByte(395, state.QuickFight);
-        record.WriteByte(396, state.AdjustedThac0);
+        record.WriteByte(396, state.AdjustedThac0 ?? 0);
         if (state.FrontArmorClass is { } frontArmorClass)
         {
             record.WriteByte(397, EncodeArmorClass(frontArmorClass));
@@ -348,7 +348,7 @@ public sealed class CharacterRecordMapper
             record.WriteByte(398, EncodeArmorClass(rearArmorClass));
         }
 
-        record.WriteByte(408, state.CurrentMovement);
+        record.WriteByte(408, state.CurrentMovement ?? 0);
     }
 
     private static int DecodeArmorClass(byte storedValue) =>

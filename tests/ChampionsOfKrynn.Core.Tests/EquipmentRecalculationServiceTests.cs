@@ -24,8 +24,8 @@ public sealed class EquipmentRecalculationServiceTests
 
         Assert.Equal(-5, character.Runtime.FrontArmorClass);
         Assert.Equal(2, character.Runtime.RearArmorClass);
-        Assert.Equal(9, character.Runtime.CurrentMovement);
-        Assert.Equal(20, character.Runtime.AdjustedThac0);
+        Assert.Equal<byte?>(9, character.Runtime.CurrentMovement);
+        Assert.Equal<byte?>(20, character.Runtime.AdjustedThac0);
         Assert.Equal(1, character.Runtime.CurrentRolls[1]);
         Assert.Equal(8, character.Runtime.CurrentDice[1]);
         Assert.Equal(3, character.Runtime.AttackLevel);
@@ -87,7 +87,7 @@ public sealed class EquipmentRecalculationServiceTests
 
         service.Recalculate(character);
 
-        Assert.Equal(23, character.Runtime.AdjustedThac0);
+        Assert.Equal<byte?>(23, character.Runtime.AdjustedThac0);
         Assert.Equal(7, character.Runtime.CurrentModifiers[1]);
     }
 

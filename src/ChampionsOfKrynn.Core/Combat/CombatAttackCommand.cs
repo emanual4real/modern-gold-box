@@ -74,8 +74,7 @@ public sealed class CombatAttackCommand
                     profile.WithAttacks(1),
                     fromBehind: false,
                     armorClassPenalty: 0,
-                    endActionsWhenSpent: false,
-                    noteDirectionBeforeAttack: true)));
+                    endActionsWhenSpent: false)));
         }
 
         attacker.EndActions();
@@ -119,8 +118,7 @@ public sealed class CombatAttackCommand
         CombatAttackProfile profile,
         bool fromBehind,
         int armorClassPenalty,
-        bool endActionsWhenSpent = true,
-        bool noteDirectionBeforeAttack = false)
+        bool endActionsWhenSpent = true)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
@@ -148,19 +146,20 @@ public sealed class CombatAttackCommand
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
         SpellId? spellInterrupted = null;
-        if (noteDirectionBeforeAttack)
+        session.RecordAttackDirection(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id);
+        if (!fromBehind)
         {
-            session.RecordAttackDirection(
-                attacker.Character.Identity.Id,
-                defender.Character.Identity.Id);
-            if (defender.FlankCount < 2)
-            {
-                defender.Facing = CombatGeometry.DirectionToward(
+            defender.Facing = defender.FlankCount < 2
+                ? CombatGeometry.Opposite(CombatGeometry.DirectionToward(
                     defender.Position,
-                    attacker.Position);
-            }
+                    attacker.Position))
+                : CombatGeometry.Opposite(defender.Facing);
         }
 
+        attacker.Target = defender.Character.Identity.Id;
+        attacker.MadeAttack = true;
         var backstab = IsBackstab(attacker, defender);
         for (var attack = 0; attack < profileForPhase.Attacks && defender.IsInPlay; attack++)
         {
@@ -206,21 +205,6 @@ public sealed class CombatAttackCommand
             spellInterrupted ??= damageResult.SpellInterrupted;
             defenderStatus = defender.Character.Status;
             overkill = defender.Overkill;
-        }
-
-        attacker.Target = defender.Character.Identity.Id;
-        attacker.MadeAttack = true;
-        if (!noteDirectionBeforeAttack)
-        {
-            session.RecordAttackDirection(
-                attacker.Character.Identity.Id,
-                defender.Character.Identity.Id);
-            if (defender.FlankCount < 2)
-            {
-                defender.Facing = CombatGeometry.DirectionToward(
-                    defender.Position,
-                    attacker.Position);
-            }
         }
 
         if (endActionsWhenSpent &&
@@ -471,8 +455,8 @@ public sealed class CombatAttackCommand
         int attackModifier = 0) =>
         roll == 20 ||
         roll > 1 &&
-        roll + attackModifier >= attacker.EffectiveThac0 -
-            armorClass;
+        roll + attackModifier + attacker.EffectiveThac0 >=
+            60 - armorClass;
 
     private static int EffectiveArmorClass(
         CombatantState attacker,

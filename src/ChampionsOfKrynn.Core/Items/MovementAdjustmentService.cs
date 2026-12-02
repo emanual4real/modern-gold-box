@@ -21,26 +21,26 @@ public sealed class MovementAdjustmentService
             return;
         }
 
-        character.Runtime.CurrentMovement = item.Weight switch
+        byte movement = item.Weight switch
         {
             <= 150 => character.Progression.MovementBase,
             <= 399 => 9,
             _ => 6,
         };
         if (item.Plus != 0 &&
-            character.Runtime.CurrentMovement <= 9)
+            movement <= 9)
         {
-            character.Runtime.CurrentMovement = checked(
-                (byte)(character.Runtime.CurrentMovement + 3));
+            movement = checked((byte)(movement + 3));
         }
+
+        character.Runtime.CurrentMovement = movement;
     }
 
     public void AdjustEncumbrance(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var current = character.Runtime.CurrentMovement == 0
-            ? character.Progression.MovementBase
-            : character.Runtime.CurrentMovement;
+        var current = character.Runtime.CurrentMovement ??
+            character.Progression.MovementBase;
         character.Runtime.CurrentMovement = current;
         var excess = Math.Max(
             0L,

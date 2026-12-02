@@ -29,7 +29,7 @@ public sealed class MovementAdjustmentServiceTests
 
         service.AdjustArmor(character, armor);
 
-        Assert.Equal(expected, character.Runtime.CurrentMovement);
+        Assert.Equal<byte?>(expected, character.Runtime.CurrentMovement);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class MovementAdjustmentServiceTests
             character,
             CreateItem(2, 1000, 1));
 
-        Assert.Equal(8, character.Runtime.CurrentMovement);
+        Assert.Equal<byte?>(8, character.Runtime.CurrentMovement);
     }
 
     [Theory]
@@ -61,7 +61,7 @@ public sealed class MovementAdjustmentServiceTests
 
         service.AdjustEncumbrance(character);
 
-        Assert.Equal(expected, character.Runtime.CurrentMovement);
+        Assert.Equal<byte?>(expected, character.Runtime.CurrentMovement);
     }
 
     [Fact]
@@ -73,7 +73,19 @@ public sealed class MovementAdjustmentServiceTests
 
         service.AdjustEncumbrance(character);
 
-        Assert.Equal(6, character.Runtime.CurrentMovement);
+        Assert.Equal<byte?>(6, character.Runtime.CurrentMovement);
+    }
+
+    [Fact]
+    public void EncumbranceDoesNotReplaceExplicitZeroMovement()
+    {
+        var character = CreateCharacter();
+        character.Runtime.CurrentMovement = 0;
+        character.Runtime.Encumbrance = 513;
+
+        service.AdjustEncumbrance(character);
+
+        Assert.Equal<byte?>(0, character.Runtime.CurrentMovement);
     }
 
     private static Character CreateCharacter()

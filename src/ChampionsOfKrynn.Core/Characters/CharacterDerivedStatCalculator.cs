@@ -119,16 +119,21 @@ public sealed class CharacterDerivedStatCalculator
                     "Current class level must be between 0 and 12.");
             }
 
-            if (level <= 0)
+            if (level < 0)
+            {
+                continue;
+            }
+
+            progression.BaseThac0 = Math.Max(
+                progression.BaseThac0,
+                Thac0Table[classIndex, level]);
+            highestLevel = Math.Max(highestLevel, level);
+            if (level == 0)
             {
                 continue;
             }
 
             classMask += ClassMasks[classIndex];
-            highestLevel = Math.Max(highestLevel, level);
-            progression.BaseThac0 = Math.Max(
-                progression.BaseThac0,
-                Thac0Table[classIndex, level]);
             if (classIndex == 2 && level > 6 ||
                 classIndex == 4 && level > 7 ||
                 classIndex == 7 && level > 6)

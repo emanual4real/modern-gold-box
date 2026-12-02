@@ -251,8 +251,9 @@ public sealed class Party
                 member.Runtime.FrontArmorClass ??
                 member.Progression.BaseArmorClass;
             var ac = Math.Max(0, -frontArmorClass);
-            var thac0 = member.Runtime.AdjustedThac0 > 39
-                ? member.Runtime.AdjustedThac0 - 39
+            var thac0 = member.Runtime.AdjustedThac0 is { } adjustedThac0 &&
+                adjustedThac0 > 39
+                ? adjustedThac0 - 39
                 : 0;
             var cleric = member.Progression.EffectiveLevel(0);
             var mage = member.Progression.EffectiveLevel(5);

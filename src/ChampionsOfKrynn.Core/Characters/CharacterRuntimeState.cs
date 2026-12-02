@@ -17,7 +17,7 @@ public sealed class CharacterRuntimeState
     public sbyte LevelUndead { get; set; }
     public byte AttackLevel { get; set; }
     public byte Modified { get; set; }
-    public byte Attacks { get; set; }
+    public byte? Attacks { get; set; }
     public byte SecondaryAttacks { get; set; }
     public byte HandsEquipped { get; set; }
     public sbyte SaveBonus { get; set; }
@@ -28,10 +28,10 @@ public sealed class CharacterRuntimeState
     public byte ClassMask { get; set; }
     public sbyte Hostile { get; set; }
     public byte QuickFight { get; set; }
-    public byte AdjustedThac0 { get; set; }
+    public byte? AdjustedThac0 { get; set; }
     public int? FrontArmorClass { get; set; }
     public int? RearArmorClass { get; set; }
-    public byte CurrentMovement { get; set; }
+    public byte? CurrentMovement { get; set; }
     public IReadOnlyList<byte> ThiefSkills => thiefSkills;
     public IReadOnlyList<byte> UnarmedRolls => unarmedRolls;
     public IReadOnlyList<byte> UnarmedDice => unarmedDice;

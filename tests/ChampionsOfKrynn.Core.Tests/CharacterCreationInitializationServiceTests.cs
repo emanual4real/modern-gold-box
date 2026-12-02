@@ -139,7 +139,7 @@ public sealed class CharacterCreationInitializationServiceTests
         Assert.True(character.Progression.UsesStrength);
         Assert.Equal(12, character.Progression.MovementBase);
         Assert.Equal(42, character.Progression.BaseExceptionalStrength);
-        Assert.Equal(2, character.Runtime.Attacks);
+        Assert.Equal<byte?>(2, character.Runtime.Attacks);
         Assert.Equal(1, character.Runtime.UnarmedRolls[1]);
         Assert.Equal(2, character.Runtime.UnarmedDice[1]);
         Assert.All(

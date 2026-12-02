@@ -63,8 +63,20 @@ public sealed class CharacterDerivedStatCalculatorTests
 
         Assert.Equal(46, character.Progression.BaseThac0);
         Assert.Equal(7, character.Progression.HighestLevel);
-        Assert.Equal(3, character.Runtime.Attacks);
+        Assert.Equal<byte?>(3, character.Runtime.Attacks);
         Assert.Equal(0x08, character.Runtime.ClassMask);
+    }
+
+    [Fact]
+    public void IncludesZeroLevelThac0TableEntries()
+    {
+        var character = CreateCharacter(
+            CharacterClass.Fighter,
+            level: 0);
+
+        new CharacterDerivedStatCalculator().Recalculate(character);
+
+        Assert.Equal(40, character.Progression.BaseThac0);
     }
 
     [Fact]
@@ -80,7 +92,7 @@ public sealed class CharacterDerivedStatCalculatorTests
         new CharacterDerivedStatCalculator().Recalculate(character);
 
         Assert.Equal(46, character.Progression.BaseThac0);
-        Assert.Equal(3, character.Runtime.Attacks);
+        Assert.Equal<byte?>(3, character.Runtime.Attacks);
         Assert.Equal(0x01, character.Runtime.ClassMask);
     }
 

@@ -37,6 +37,15 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void ZeroCurrentMovementUsesSourceMinimumInsteadOfBase()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.Character.Runtime.CurrentMovement = 0;
+
+        Assert.Equal(2, combatant.CalculateMovementRate());
+    }
+
+    [Fact]
     public void PartyMovementModifierUsesSourceByteAssignment()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
@@ -63,6 +72,34 @@ public sealed class CombatantStateTests
         combatant.SetPrimaryWeapon(new(2, 1, 4));
 
         Assert.Equal(5, combatant.PrimaryHalfAttackRate);
+    }
+
+    [Fact]
+    public void UninitializedAttackRateUsesCharacterCreationDefault()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+
+        Assert.Null(combatant.Character.Runtime.Attacks);
+        Assert.Equal(2, combatant.PrimaryHalfAttackRate);
+    }
+
+    [Fact]
+    public void ExplicitZeroAttackRateIsNotReplacedByDefault()
+    {
+        var character = CreateCombatant(1, CombatSide.Player, 12).Character;
+        character.Runtime.Attacks = 0;
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Player,
+            new(1, 1),
+            true);
+
+        var session = new CombatSession([combatant], new FixedRandom());
+        session.Start();
+        session.BeginRound();
+
+        Assert.Equal(0, combatant.PrimaryHalfAttackRate);
+        Assert.Equal(0, combatant.GetAttacksRemaining(1));
     }
 
     [Fact]

@@ -139,6 +139,7 @@ public sealed class CharacterRecordCodecTests
         character.Runtime.SetUnarmedProfile(0, 2, 8, -1);
         character.Runtime.SetCurrentProfile(1, 3, 1, 10, 2);
         character.Runtime.AdjustedThac0 = 17;
+        character.Runtime.Attacks = 0;
         character.Runtime.FrontArmorClass = 0;
         character.Runtime.RearArmorClass = -5;
         character.Runtime.CurrentMovement = 9;
@@ -170,6 +171,7 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(-5, loaded.Runtime.RearArmorClass);
         Assert.Equal(300, loaded.Runtime.Encumbrance);
         Assert.Equal(4, loaded.Runtime.AttackLevel);
+        Assert.Equal<byte?>(0, loaded.Runtime.Attacks);
         Assert.Equal(75, loaded.Progression.ExceptionalStrength);
         Assert.Equal(2, loaded.Progression.LevelBucket);
         Assert.Equal(2, loaded.SpellSlots.Get(1, 3));

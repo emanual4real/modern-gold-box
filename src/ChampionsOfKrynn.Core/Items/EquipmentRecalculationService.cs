@@ -37,7 +37,8 @@ public sealed class EquipmentRecalculationService
         if (!weapons.Adjust(character))
         {
             character.Runtime.AdjustedThac0 = checked((byte)(
-                character.Runtime.AdjustedThac0 +
+                (character.Runtime.AdjustedThac0 ??
+                    character.Progression.BaseThac0) +
                 CharacterCombatAdjustments.StrengthToHit(character)));
             character.Runtime.SetCurrentProfile(
                 1,

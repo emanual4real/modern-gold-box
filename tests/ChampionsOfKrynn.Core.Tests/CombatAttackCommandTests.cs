@@ -40,7 +40,7 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         attacker.Character.Progression = new()
         {
-            BaseThac0 = 15,
+            BaseThac0 = 45,
             BaseArmorClass = 0,
             MovementBase = 12,
         };
@@ -62,7 +62,7 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         attacker.Character.Progression = new()
         {
-            BaseThac0 = 15,
+            BaseThac0 = 45,
             MovementBase = 12,
         };
         defender.Character.Progression = new()
@@ -84,7 +84,7 @@ public sealed class CombatAttackCommandTests
         attacker.Character.AddEffect(new(new(118), 0, 1, 0));
         attacker.Character.Progression = new()
         {
-            BaseThac0 = 15,
+            BaseThac0 = 45,
             BaseArmorClass = 10,
             MovementBase = 12,
         };
@@ -288,7 +288,7 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         attacker.Character.Progression = new()
         {
-            BaseThac0 = 15,
+            BaseThac0 = 45,
             BaseArmorClass = 10,
             MovementBase = 12,
         };
@@ -299,6 +299,7 @@ public sealed class CombatAttackCommandTests
             MovementBase = 12,
         };
         defender.RearArmorClass = 7;
+        defender.Facing = CombatFacing.NorthWest;
 
         var rear = new CombatAttackCommand(new FixedRandom(8)).Execute(
             session,
@@ -308,6 +309,35 @@ public sealed class CombatAttackCommandTests
             fromBehind: true);
 
         Assert.True(rear.Hit);
+        Assert.Equal(CombatFacing.NorthWest, defender.Facing);
+    }
+
+    [Fact]
+    public void ZeroAdjustedThac0IsUsedInsteadOfFallingBackToBase()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.Progression = new()
+        {
+            BaseThac0 = 40,
+            BaseArmorClass = 10,
+            MovementBase = 12,
+        };
+        attacker.Character.Runtime.AdjustedThac0 = 0;
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 30,
+            MovementBase = 12,
+        };
+
+        var result = new CombatAttackCommand(new FixedRandom(10))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 4));
+
+        Assert.False(result.Hit);
     }
 
     [Fact]
@@ -316,7 +346,7 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         var progression = new CharacterProgression
         {
-            BaseThac0 = 20,
+            BaseThac0 = 40,
             BaseArmorClass = 7,
             MovementBase = 12,
         };
@@ -324,13 +354,13 @@ public sealed class CombatAttackCommandTests
         attacker.Character.Progression = progression;
         defender.Character.Progression = new()
         {
-            BaseThac0 = 20,
+            BaseThac0 = 40,
             BaseArmorClass = 7,
             MovementBase = 12,
         };
         defender.RearArmorClass = 15;
         defender.FlankCount = 2;
-        defender.Facing = CombatFacing.East;
+        defender.Facing = CombatFacing.West;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
 
         var result = new CombatAttackCommand(new SequenceRandom(9, 3))
@@ -342,6 +372,8 @@ public sealed class CombatAttackCommandTests
 
         Assert.True(result.Backstab);
         Assert.Equal(6, result.DamageRolled);
+        Assert.Equal(3, defender.FlankCount);
+        Assert.Equal(CombatFacing.East, defender.Facing);
     }
 
     [Fact]
@@ -350,7 +382,7 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         var progression = new CharacterProgression
         {
-            BaseThac0 = 20,
+            BaseThac0 = 40,
             BaseArmorClass = 7,
             MovementBase = 12,
             DualClassThreshold = 4,
@@ -360,13 +392,13 @@ public sealed class CombatAttackCommandTests
         attacker.Character.Progression = progression;
         defender.Character.Progression = new()
         {
-            BaseThac0 = 20,
+            BaseThac0 = 40,
             BaseArmorClass = 7,
             MovementBase = 12,
         };
         defender.RearArmorClass = 15;
         defender.FlankCount = 2;
-        defender.Facing = CombatFacing.East;
+        defender.Facing = CombatFacing.West;
         attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
 
         var result = new CombatAttackCommand(new SequenceRandom(9, 3))
@@ -530,7 +562,7 @@ public sealed class CombatAttackCommandTests
                 MaximumHitPoints = 10,
                 Progression = new()
                 {
-                    BaseThac0 = 20,
+                    BaseThac0 = 40,
                     BaseArmorClass = 10,
                     MovementBase = 12,
                 },
