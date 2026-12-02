@@ -1,0 +1,55 @@
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public static class CombatSweepRules
+{
+    public static IReadOnlyList<CombatantState> SelectTargets(
+        CombatantState attacker,
+        CombatantState defender,
+        IReadOnlyList<GridTargetEntry<CombatantState>> adjacentTargets)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentNullException.ThrowIfNull(adjacentTargets);
+        var attacks = attacker.GetAttacksRemaining(1);
+        if (attacks >= attacker.SweepBudget ||
+            defender.Character.Progression.HighestLevel != 0 ||
+            CombatGeometry.ChebyshevDistance(
+                attacker.Position,
+                defender.Position) != 1)
+        {
+            return [];
+        }
+
+        var ordered = adjacentTargets
+            .Select(entry => entry.Target)
+            .ToList();
+        var defenderIndex = ordered.FindIndex(
+            target => ReferenceEquals(target, defender));
+        if (defenderIndex < 0)
+        {
+            return [];
+        }
+
+        var levelZeroCount = ordered.Count(
+            target => target.Character.Progression.HighestLevel == 0);
+        if (levelZeroCount <= attacks)
+        {
+            return [];
+        }
+
+        if (defenderIndex > 0)
+        {
+            (ordered[0], ordered[defenderIndex]) =
+                (ordered[defenderIndex], ordered[0]);
+        }
+
+        var count = Math.Min(levelZeroCount, attacker.SweepBudget);
+        return ordered
+            .Where(target =>
+                target.Character.Progression.HighestLevel == 0)
+            .Take(count)
+            .ToArray();
+    }
+}
