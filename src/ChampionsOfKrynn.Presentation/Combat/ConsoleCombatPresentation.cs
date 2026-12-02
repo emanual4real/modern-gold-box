@@ -49,6 +49,17 @@ public sealed class ConsoleCombatPresentation
                 WriteAttack(action.Attack);
             }
 
+            if (action.Sweep is { } sweep)
+            {
+                foreach (var attack in sweep.Attacks)
+                {
+                    output.Write(
+                        $"Sweep attack against " +
+                        $"{attack.Target.Character.Identity.Id.Value}: ");
+                    WriteAttack(attack.Result);
+                }
+            }
+
             if (action.Movement is { Moved: true } movement)
             {
                 foreach (var triggered in movement.Attacks)

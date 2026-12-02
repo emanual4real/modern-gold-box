@@ -73,7 +73,14 @@ public sealed class ReadiedItemQuery
     {
         ArgumentNullException.ThrowIfNull(character);
         var cached = character.Runtime.Equipped[slot];
-        return cached ?? character.Inventory.FirstOrDefault(item =>
+        if (cached is not null &&
+            cached.Equipped &&
+            character.Inventory.Contains(cached))
+        {
+            return cached;
+        }
+
+        return character.Inventory.FirstOrDefault(item =>
             item.Equipped &&
             baseItems.Require(item.Type).Slot == slot);
     }

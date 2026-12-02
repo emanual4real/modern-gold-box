@@ -179,18 +179,28 @@ public sealed class CombatantState
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
         PrimaryWeapon = profile;
-        PrimaryHalfAttackRate =
-            profile.Range > 1 && profile.Ranged
-                ? Math.Max(profile.HalfAttackRate, (byte)2)
-                : Character.Runtime.Attacks == 0
-                    ? (byte)2
-                    : Character.Runtime.Attacks;
+        PrimaryHalfAttackRate = GetPrimaryHalfAttackRate(
+            useRangedWeaponRate: true);
     }
+
+    internal byte GetPrimaryHalfAttackRate(bool useRangedWeaponRate) =>
+        useRangedWeaponRate &&
+        PrimaryWeapon is { Range: > 1, Ranged: true } weapon
+            ? Math.Max(weapon.HalfAttackRate, (byte)2)
+            : Character.Runtime.Attacks == 0
+                ? (byte)2
+                : Character.Runtime.Attacks;
 
     public byte GetAttacksRemaining(int phase)
     {
         ValidatePhase(phase);
         return attacksRemaining[phase - 1];
+    }
+
+    internal void SetAttacksRemaining(int phase, byte attacks)
+    {
+        ValidatePhase(phase);
+        attacksRemaining[phase - 1] = attacks;
     }
 
     public void ResetAttacks(

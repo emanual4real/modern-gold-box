@@ -1,0 +1,130 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+public sealed class CombatSweepAttackCommandTests
+{
+    [Fact]
+    public void ExecutesOneAttackPerSelectedWeakTargetAndEndsActions()
+    {
+        // cbtacts.pas:608-652; combat.pas:514-520.
+        var attacker = Create(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            level: 3,
+            iconDimensions: 1);
+        attacker.InitiativeModifier = 10;
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        var veteran = Create(
+            2,
+            new(1, 0),
+            CombatSide.Enemy,
+            level: 4,
+            iconDimensions: 1);
+        var firstWeak = Create(
+            3,
+            new(2, 1),
+            CombatSide.Enemy,
+            level: 0,
+            iconDimensions: 1);
+        var selectedWeak = Create(
+            4,
+            new(1, 2),
+            CombatSide.Enemy,
+            level: 0,
+            iconDimensions: 1);
+        var session = new CombatSession(
+            [attacker, veteran, firstWeak, selectedWeak],
+            new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        attacker.SweepBudget = 2;
+
+        var result = new CombatAttackCommand(new FixedRandom(20)).ExecuteSweep(
+            session,
+            attacker,
+            selectedWeak,
+            new CombatAttackProfile(1, 1, 4));
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            [selectedWeak, firstWeak],
+            result.Attacks.Select(attack => attack.Target));
+        Assert.Equal(
+            [1, 1],
+            result.Attacks.Select(attack => attack.Result.AttacksAttempted));
+        Assert.Equal(6, firstWeak.Character.CurrentHitPoints);
+        Assert.Equal(6, selectedWeak.Character.CurrentHitPoints);
+        Assert.Equal(10, veteran.Character.CurrentHitPoints);
+        Assert.Equal(1, firstWeak.FlankCount);
+        Assert.Equal(1, selectedWeak.FlankCount);
+        Assert.Equal(0, attacker.Initiative);
+        Assert.Equal(0, attacker.Movement);
+        Assert.Equal(firstWeak.Character.Identity.Id, attacker.Target);
+    }
+
+    [Fact]
+    public void AdjacentEnemyListUsesGridOrderAndExcludesAlliesAndDistantTargets()
+    {
+        var attacker = Create(1, new(2, 2), CombatSide.Player, level: 3, iconDimensions: 1);
+        var northAlly = Create(2, new(2, 1), CombatSide.Player, level: 0, iconDimensions: 1);
+        var eastEnemy = Create(3, new(3, 2), CombatSide.Enemy, level: 0, iconDimensions: 1);
+        var southEnemy = Create(4, new(2, 3), CombatSide.Enemy, level: 0, iconDimensions: 1);
+        var distantEnemy = Create(5, new(4, 2), CombatSide.Enemy, level: 0, iconDimensions: 1);
+
+        var session = new CombatSession(
+            [attacker, northAlly, eastEnemy, southEnemy, distantEnemy],
+            new FixedRandom(1));
+
+        var targets = session.GetAdjacentEnemyTargets(
+            attacker.Character.Identity.Id);
+
+        Assert.Equal(
+            [eastEnemy, southEnemy],
+            targets.Select(entry => entry.Target));
+    }
+
+    private static CombatantState Create(
+        int id,
+        CombatPosition position,
+        CombatSide side,
+        sbyte level,
+        byte iconDimensions = 0)
+    {
+        var character = new Character(
+            new(
+                new(id),
+                $"C{id}",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new())
+        {
+            Progression = new()
+            {
+                BaseThac0 = 20,
+                BaseArmorClass = 10,
+                HighestLevel = level,
+                MovementBase = 12,
+            },
+            Appearance = new()
+            {
+                IconDimensions = iconDimensions,
+            },
+            CurrentHitPoints = 10,
+            MaximumHitPoints = 10,
+        };
+        return new(character, side, position, side == CombatSide.Player);
+    }
+
+    private sealed class FixedRandom(int value) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+}

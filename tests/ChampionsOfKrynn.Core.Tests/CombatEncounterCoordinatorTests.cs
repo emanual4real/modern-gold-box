@@ -50,6 +50,55 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void AttemptsSweepBeforeOrdinaryMeleeAttack()
+    {
+        // combat.pas:514-520; cbtacts.pas:608-652.
+        var attacker = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            20,
+            iconDimensions: 1,
+            level: 3);
+        attacker.InitiativeModifier = 10;
+        attacker.Character.Runtime.AttackLevel = 2;
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        var weakTarget = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy,
+            20,
+            iconDimensions: 1);
+        var secondWeakTarget = CreateCombatant(
+            3,
+            new(1, 2),
+            CombatSide.Enemy,
+            20,
+            iconDimensions: 1);
+        var veteran = CreateCombatant(
+            4,
+            new(0, 0),
+            CombatSide.Enemy,
+            20,
+            iconDimensions: 1,
+            level: 4);
+        var session = new CombatSession(
+            [attacker, weakTarget, secondWeakTarget, veteran],
+            new FixedRandom(1));
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(20)));
+
+        var result = coordinator.Run(session, new(MaximumRounds: 1));
+
+        var action = Assert.Single(
+            result.Actions,
+            candidate => candidate.Actor == attacker.Character.Identity.Id);
+        Assert.NotNull(action.Sweep);
+        Assert.Null(action.Attack);
+        Assert.Equal(2, action.Sweep.Attacks.Count);
+    }
+
+    [Fact]
     public void RefreshesHostileHitPointPercentForMoraleFromCombatantState()
     {
         var player = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
@@ -81,7 +130,9 @@ public sealed class CombatEncounterCoordinatorTests
         int id,
         CombatPosition position,
         CombatSide side,
-        byte hitPoints) =>
+        byte hitPoints,
+        byte iconDimensions = 0,
+        sbyte level = 0) =>
         new(
             new Character(
                 new CharacterIdentity(
@@ -96,10 +147,15 @@ public sealed class CombatEncounterCoordinatorTests
             {
                 CurrentHitPoints = hitPoints,
                 MaximumHitPoints = hitPoints,
+                Appearance = new()
+                {
+                    IconDimensions = iconDimensions,
+                },
                 Progression = new()
                 {
                     BaseThac0 = 20,
                     BaseArmorClass = 10,
+                    HighestLevel = level,
                     MovementBase = 12,
                 },
             },

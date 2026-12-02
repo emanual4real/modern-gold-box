@@ -47,6 +47,20 @@ public sealed class ConsoleCombatPresentationTests
     {
         var writer = new StringWriter();
         var presentation = new ConsoleCombatPresentation(writer);
+        var target = new CombatantState(
+            new Character(
+                new CharacterIdentity(
+                    new(3),
+                    "C3",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new()),
+            CombatSide.Enemy,
+            new(3, 2),
+            isPartyMember: false);
         var encounter = new CombatEncounterResult(
             new(
                 CombatOutcome.PlayerVictory,
@@ -58,13 +72,24 @@ public sealed class ConsoleCombatPresentationTests
                 new(
                     1,
                     new(1),
-                    new(CombatAiIntent.Move, new(2))),
+                    new(CombatAiIntent.MeleeAttack, new(3)),
+                    Sweep: new(
+                    [
+                        (target, new(
+                            true,
+                            20,
+                            4,
+                            4,
+                            CreatureStatus.Okay,
+                            0)),
+                    ])),
             ],
             [new(CombatOutcome.PlayerVictory, 1, 1, 0, [])]);
 
         presentation.WriteEncounter(encounter);
 
-        Assert.Contains("AI intent: Move targeting 2", writer.ToString());
+        Assert.Contains("AI intent: MeleeAttack targeting 3", writer.ToString());
+        Assert.Contains("Sweep attack against 3: Attack hit for 4 damage", writer.ToString());
         Assert.Contains("Round 1", writer.ToString());
         Assert.Contains("Combat ended: PlayerVictory", writer.ToString());
     }

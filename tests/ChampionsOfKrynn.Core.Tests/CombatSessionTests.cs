@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -467,6 +468,129 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void BeginRoundCapsRangedAttacksByReadiedAmmunitionQuantity()
+    {
+        var baseItems = CreateRangedItemCatalog();
+        var character = CreateCombatant(1, new(1, 1)).Character;
+        character.Runtime.Attacks = 2;
+        character.AddItem(CreateRangedItem(1, 3, equipped: true));
+        character.AddItem(CreateRangedItem(2, 30, equipped: true, quantity: 1));
+        var weapon = CombatWeaponProfileFactory.Create(
+            new(3),
+            baseItems.Require(new(3)));
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        combatant.SetPrimaryWeapon(weapon);
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            readiedItemQuery: new(baseItems));
+        session.Start();
+
+        session.BeginRound();
+
+        // cbtacts.pas:566-590 caps the ranged attack count by positive ammo quantity.
+        Assert.Equal(1, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
+    public void BeginRoundUsesCharacterAttackRateWhenRangedWeaponHasNoDamagingItem()
+    {
+        var baseItems = CreateRangedItemCatalog();
+        var character = CreateCombatant(1, new(1, 1)).Character;
+        character.Runtime.Attacks = 2;
+        character.AddItem(CreateRangedItem(1, 3, equipped: true));
+        var weapon = CombatWeaponProfileFactory.Create(
+            new(3),
+            baseItems.Require(new(3)));
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        combatant.SetPrimaryWeapon(weapon);
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            readiedItemQuery: new(baseItems));
+        session.Start();
+
+        session.BeginRound();
+
+        Assert.Equal(1, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
+    public void BeginRoundUsesWeaponRateForTheSourceNoAmmunitionException()
+    {
+        var baseItems = CreateRangedItemCatalog(weaponProperties: 0x0A);
+        var character = CreateCombatant(1, new(1, 1)).Character;
+        character.Runtime.Attacks = 2;
+        character.AddItem(CreateRangedItem(1, 3, equipped: true));
+        var weapon = CombatWeaponProfileFactory.Create(
+            new(3),
+            baseItems.Require(new(3)));
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        combatant.SetPrimaryWeapon(weapon);
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            readiedItemQuery: new(baseItems));
+        session.Start();
+
+        session.BeginRound();
+
+        // charhlp.pas:1660 allows properties $0A without an ammunition item.
+        Assert.Equal(3, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
+    public void RefreshPrimaryAttackBudgetUsesNewAmmunitionAndKeepsStaleCacheOut()
+    {
+        var baseItems = CreateRangedItemCatalog();
+        var character = CreateCombatant(1, new(1, 1)).Character;
+        character.Runtime.Attacks = 2;
+        var bow = CreateRangedItem(1, 3, equipped: true);
+        var oldArrows = CreateRangedItem(2, 30, equipped: true, quantity: 3);
+        character.AddItem(bow);
+        character.AddItem(oldArrows);
+        character.Runtime.SetEquipped(0, bow);
+        character.Runtime.SetEquipped(11, oldArrows);
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        combatant.SetPrimaryWeapon(CombatWeaponProfileFactory.Create(
+            new(3),
+            baseItems.Require(new(3))));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            readiedItemQuery: new(baseItems));
+        session.Start();
+        session.BeginRound();
+        Assert.Equal(3, combatant.GetAttacksRemaining(1));
+        Assert.True(combatant.ConsumeAttack(1));
+        combatant.MadeAttack = true;
+        oldArrows.Equipped = false;
+        var newArrows = CreateRangedItem(3, 30, equipped: true, quantity: 1);
+        character.AddItem(newArrows);
+
+        // combat.pas:253-260 recalculates after view/use-item actions.
+        session.RefreshPrimaryAttackBudget(character.Identity.Id);
+
+        Assert.Equal(1, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
     public void MidRoundRecalculationCannotIncreaseSpentAttackBudget()
     {
         var combatant = CreateCombatant(1, new(1, 1));
@@ -815,6 +939,35 @@ public sealed class CombatSessionTests
         };
         return new(character, side, position, side == CombatSide.Player);
     }
+
+    private static BaseItemCatalog CreateRangedItemCatalog(
+        byte weaponProperties = 0x09) =>
+        new(
+        [
+            new(
+                new(3),
+                new(
+                    0, 1, 0, 0, 0, 6, 0, 0, 0, 1, 6, 0, 6, 0xff,
+                    weaponProperties)),
+            new(
+                new(30),
+                new(11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+        ]);
+
+    private static Item CreateRangedItem(
+        int id,
+        byte type,
+        bool equipped,
+        byte quantity = 1) =>
+        new(
+            new(id),
+            $"Synthetic item {id}",
+            new(type),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = equipped,
+            Quantity = quantity,
+        };
 
     private sealed class FixedRandom(int value) : IRandom
     {

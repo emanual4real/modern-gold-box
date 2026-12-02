@@ -160,6 +160,23 @@ public sealed class CombatEncounterCoordinator
         CombatAiDecision decision)
     {
         var target = session.GetCombatant(RequireTarget(decision));
+        if (actor.PrimaryWeapon is { } weapon)
+        {
+            var sweep = attack.ExecuteSweep(
+                session,
+                actor,
+                target,
+                weapon.ToAttackProfile(1));
+            if (sweep is not null)
+            {
+                return new(
+                    session.Round,
+                    actor.Character.Identity.Id,
+                    decision,
+                    Sweep: sweep);
+            }
+        }
+
         var result = actor.PrimaryWeapon is null
             ? attack.Execute(session, actor, target, 1)
             : attack.ExecuteEquipped(session, actor, target);

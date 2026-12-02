@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
@@ -16,6 +17,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
     private readonly Func<int, CombatPosition> enemyPosition;
     private readonly Func<CombatantState, CombatWeaponProfile> weaponProfile;
     private readonly IEclEventHandler? next;
+    private readonly ReadiedItemQuery? readiedItemQuery;
 
     public CombatEncounterResult? LastEncounter { get; private set; }
 
@@ -29,7 +31,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         Func<int, CombatPosition> enemyPosition,
         Func<CombatantState, CombatWeaponProfile> weaponProfile,
         byte roundLimit = 15,
-        IEclEventHandler? next = null)
+        IEclEventHandler? next = null,
+        ReadiedItemQuery? readiedItemQuery = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.encounter = encounter ??
@@ -49,6 +52,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         this.weaponProfile = weaponProfile ??
             throw new ArgumentNullException(nameof(weaponProfile));
         this.next = next;
+        this.readiedItemQuery = readiedItemQuery;
     }
 
     public EclEventResponse? Handle(
@@ -83,9 +87,13 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             combatants,
             random,
             roundLimit,
-            arena);
+            arena,
+            readiedItemQuery: readiedItemQuery);
         var coordinator = new CombatEncounterCoordinator(
-            new CombatAttackCommand(random));
+            new CombatAttackCommand(random),
+            ammunition: combatant =>
+                readiedItemQuery?.FindDamagingRangedWeapon(
+                    combatant.Character));
         LastEncounter = coordinator.Run(
             combat,
             new(

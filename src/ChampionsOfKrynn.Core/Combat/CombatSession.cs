@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -20,6 +21,7 @@ public sealed class CombatSession
     private readonly List<CombatantState> combatants;
     private readonly List<CombatantState> order = [];
     private readonly ICombatArenaMap? arenaMap;
+    private readonly ReadiedItemQuery? readiedItemQuery;
     private readonly IRandom random;
     private readonly EffectModifierService effectModifiers = new();
     private int currentIndex;
@@ -29,11 +31,13 @@ public sealed class CombatSession
         IRandom random,
         byte roundLimit = 15,
         ICombatArenaMap? arenaMap = null,
-        ushort partyMovementModifier = 0)
+        ushort partyMovementModifier = 0,
+        ReadiedItemQuery? readiedItemQuery = null)
     {
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.arenaMap = arenaMap;
+        this.readiedItemQuery = readiedItemQuery;
         PartyMovementModifier = partyMovementModifier;
         ArgumentOutOfRangeException.ThrowIfZero(roundLimit);
         this.combatants = combatants.ToList();
@@ -69,6 +73,29 @@ public sealed class CombatSession
         currentIndex < 0 || currentIndex >= order.Count ? null : order[currentIndex];
     public CombatTeamCounts TeamCounts =>
         CombatTeamRules.Count(combatants);
+
+    public IReadOnlyList<GridTargetEntry<CombatantState>> GetAdjacentEnemyTargets(
+        CharacterId attackerId)
+    {
+        var attacker = Find(attackerId);
+        var targets = GridTargetListBuilder.Build(
+            new(attacker.Position.X, attacker.Position.Y),
+            GetIconSize(attacker),
+            range: 1,
+            GridDirection.Any,
+            combatants
+                .Where(combatant => combatant.IsInPlay)
+                .Select(combatant =>
+                    new GridTargetCandidate<CombatantState>(
+                        combatant,
+                        new(combatant.Position.X, combatant.Position.Y),
+                        GetIconSize(combatant))),
+            point => arenaMap?.GetBlockingLevel(
+                new(point.X, point.Y)) ?? 0,
+            arenaMap?.GetClearance(attacker.Position) ?? int.MaxValue,
+            ignoreTerrain: arenaMap is null);
+        return CombatTargetListRules.CountTargets(attacker, targets);
+    }
 
     public void Start()
     {
@@ -327,6 +354,30 @@ public sealed class CombatSession
         combatant.SetPrimaryWeapon(catalog.Resolve(combatant.Character));
     }
 
+    public void RefreshPrimaryAttackBudget(CharacterId id)
+    {
+        EnsureActive();
+        if (Round == 0)
+        {
+            throw new InvalidOperationException(
+                "Primary attack budgets can only be refreshed during a round.");
+        }
+
+        var combatant = Find(id);
+        if (!ReferenceEquals(Current, combatant))
+        {
+            throw new InvalidOperationException(
+                "Only the current combatant's attack budget can be refreshed.");
+        }
+
+        var (primaryRate, ammunitionLimit) =
+            GetPrimaryAttackRate(combatant);
+        combatant.RecalculatePrimaryAttacks(
+            Round,
+            primaryRate,
+            ammunitionLimit);
+    }
+
     public IReadOnlyList<CombatPosition> ReachableCells(
         CharacterId id,
         Func<CombatPosition, int?> movementCost)
@@ -459,12 +510,8 @@ public sealed class CombatSession
         combatant.Guarding = false;
         combatant.Movement =
             combatant.CalculateMovementRate(PartyMovementModifier);
-        var primaryRate = checked((byte)Math.Min(
-            byte.MaxValue,
-            effectModifiers.ModifyRate(
-                combatant.Character,
-                combatant.PrimaryHalfAttackRate,
-                EffectModifierKind.AttackRate)));
+        var (primaryRate, ammunitionLimit) =
+            GetPrimaryAttackRate(combatant);
         var secondaryRate = checked((byte)Math.Min(
             byte.MaxValue,
             effectModifiers.ModifyRate(
@@ -472,6 +519,14 @@ public sealed class CombatSession
                 combatant.SecondaryHalfAttackRate,
                 EffectModifierKind.AttackRate)));
         combatant.ResetAttacks(Round, primaryRate, secondaryRate);
+        if (ammunitionLimit is { } limit)
+        {
+            combatant.RecalculatePrimaryAttacks(
+                Round,
+                primaryRate,
+                limit);
+        }
+
         combatant.Target = null;
         combatant.FlankCount = 0;
         combatant.FlankSpread = 0;
@@ -493,6 +548,31 @@ public sealed class CombatSession
         combatant.Initiative = initiative is < 0 or > TurnFinishedInitiative
             ? 0
             : initiative;
+    }
+
+    private (byte Rate, byte? AmmunitionLimit) GetPrimaryAttackRate(
+        CombatantState combatant)
+    {
+        var primaryHalfAttackRate = combatant.PrimaryHalfAttackRate;
+        byte? ammunitionLimit = null;
+        if (readiedItemQuery is not null &&
+            readiedItemQuery.HasRangedWeapon(combatant.Character))
+        {
+            var damagingItem = readiedItemQuery.FindDamagingRangedWeapon(
+                combatant.Character);
+            primaryHalfAttackRate = combatant.GetPrimaryHalfAttackRate(
+                useRangedWeaponRate:
+                    readiedItemQuery.CanDamageAtRange(combatant.Character));
+            ammunitionLimit = damagingItem?.Quantity;
+        }
+
+        var rate = checked((byte)Math.Min(
+            byte.MaxValue,
+            effectModifiers.ModifyRate(
+                combatant.Character,
+                primaryHalfAttackRate,
+                EffectModifierKind.AttackRate)));
+        return (rate, ammunitionLimit);
     }
 
     private bool IsInStinkingCloud(CombatantState combatant)
@@ -557,6 +637,9 @@ public sealed class CombatSession
         combatants.SingleOrDefault(combatant =>
             combatant.Character.Identity.Id == id) ??
         throw new InvalidOperationException($"Combatant {id.Value} is not in this combat.");
+
+    private static byte GetIconSize(CombatantState combatant) =>
+        (byte)(combatant.Character.Appearance.IconDimensions & 0x7f);
 
     private static int? StepCost(
         CombatPosition from,

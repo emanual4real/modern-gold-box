@@ -3,11 +3,11 @@
 ## Scope
 
 This document tracks the headless combat slice derived from
-`combat.pas`, `combatst.pas`, `cbtacts.pas`, `fxengine.pas`, `pathing.pas`,
-and `charhlp.pas`.
+`combat.pas`, `combatst.pas`, `cbtacts.pas`, `combatai.pas`, `fxengine.pas`,
+`pathing.pas`, and `charhlp.pas`.
 
 The current slice owns deterministic state transitions and returns command
-results. Rendering, sound, AI policy, ECL encounter inputs, morale, terrain
+results. Rendering, sound, full AI policy, ECL encounter inputs, morale, terrain
 effects, and broad effect dispatch remain adapter or future-core concerns.
 
 ## Completed behavior
@@ -23,7 +23,8 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Target vetoes | `CombatSession.CanTarget` | Implemented | Self-targeting bypasses eligibility/effect checks; Invisibility (effect 25) and Blink (effect 37) target vetoes; Detect Invisibility (effect 24) bypasses invisibility, and the source attacker-veto condition is a no-op |
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
-| Weapons | `CombatWeaponCatalog` | Implemented, injected | Slot-zero readied-weapon profile lookup, inventory fallback when runtime equipment is uninitialized, and explicit unarmed fallback; AI weapon swapping remains deferred |
+| Sweep attacks | `CombatSweepRules` / `CombatAttackCommand` / `CombatEncounterCoordinator` | Partial | Source-ordered adjacent enemy list and configured-weapon sweep execution before AI melee attacks; one attack per selected low-level target and action completion; manual player interaction, no-weapon profile sourcing, yell-target-specific ordering, and original sweep narration/sound remain |
+| Weapons | `CombatWeaponCatalog` / `CombatSession` / `EclCombatEventHandler` | Implemented, injected | Slot-zero readied-weapon profile lookup, source-aware round-start and explicit in-round ranged-rate/ammunition refresh, inventory fallback when runtime equipment is stale or uninitialized, and query-backed ranged ammunition; production base-item catalog provisioning and AI weapon swapping remain deferred |
 | Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, ranged-only rate-of-fire selection with the source minimum of two, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
 | Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
 | Flanking/backstab | Combat rules | Implemented | Facing, flank spread, rear AC, thief weapon eligibility, active earlier-class levels, and backstab multiplier |
@@ -61,7 +62,7 @@ construct and populate its combatants:
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
 | Character generation, progression, and complete derived-stat recalculation | Tests and demos construct `Character`/`CombatantState` directly with THAC0, AC, movement, HP, and attack fields | Original class/race generation, class progression, complete recalculation, drained levels, encumbrance, and save-table ownership |
-| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, and test/demo-owned fixed 1d4/1d8 policies | AI best-weapon/shield selection, production item definitions and complete weapon catalogs, quantities, thrown-item cleanup, ammunition selection, armor/equipment state |
+| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, optional `ReadiedItemQuery`, and test/demo-owned fixed 1d4/1d8 policies | Production base-item catalog provisioning, AI best-weapon/shield selection, quantities outside the injected query, thrown-item cleanup, and armor/equipment state |
 | Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Most effect IDs/handlers, callback ordering, `OnRemove` effects, transformations, item-backed effects, clouds/pools, and broad save/targeting interactions |
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, a synthetic flat arena, and icon-size inputs | Source creature placement, arena generation, map terrain, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
@@ -82,6 +83,8 @@ test evidence rather than hidden in the status table.
 ## Deferred
 
 - Full autonomous AI tactics, encounter setup, and ECL policy.
+- Manual player sweep interaction, original narration/sound, no-weapon attack-profile sourcing,
+  and yell-target-specific ordering for sweep target lists.
 - Encounters requiring map/ECL setup, inventory ammunition selection, and
   production turn-undead tables.
 - Autonomous AI morale consumption and zone/ECL morale-threshold ownership.
@@ -96,10 +99,14 @@ test evidence rather than hidden in the status table.
 
 Primary source evidence:
 
-- `combat.pas`: round order, side/round-limit completion, end-of-round dying.
+- `combat.pas`: round order, side/round-limit completion, end-of-round dying,
+  and attack-budget refresh after view/use-item actions.
 - `combatst.pas`: transient combat-record initialization.
-- `cbtacts.pas`: movement costs, attacks, flanking, opportunity/backstab rules,
-  and hostile HP percentage calculation.
+- `cbtacts.pas`: movement costs, attacks, sweep target selection and per-target
+  attack setup, flanking, opportunity/backstab rules, and hostile HP percentage
+  calculation.
+- `combat.pas` and `combatai.pas`: sweep-before-ordinary-attack call order for
+  player movement attacks and AI attacks.
 - `charhlp.pas`: weapon adjustment reads the equipped item in slot zero.
 - `combatst.pas` and `combat.pas`: hostile HP percentage setup and round
   refresh call sites.

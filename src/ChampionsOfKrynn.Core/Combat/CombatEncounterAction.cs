@@ -11,4 +11,5 @@ public sealed record CombatEncounterAction(
     CombatRangedAttackResult? Ranged = null,
     CombatSpellEffectResult? Spell = null,
     CombatTurnResult? TurnUndead = null,
-    CombatFleeResult? Flee = null);
+    CombatFleeResult? Flee = null,
+    CombatSweepAttackResult? Sweep = null);

@@ -39,6 +39,49 @@ public sealed class CombatAttackCommand
             weapon.ToAttackProfile(attacker.GetAttacksRemaining(1)));
     }
 
+    public CombatSweepAttackResult? ExecuteSweep(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        CombatAttackProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        profile.Validate();
+        ValidateAttack(session, attacker, defender);
+
+        var targets = CombatSweepRules.SelectTargets(
+            attacker,
+            defender,
+            session.GetAdjacentEnemyTargets(
+                attacker.Character.Identity.Id));
+        if (targets.Count == 0)
+        {
+            return null;
+        }
+
+        var attacks = new List<(CombatantState Target, CombatAttackResult Result)>(
+            targets.Count);
+        foreach (var target in targets)
+        {
+            attacker.AttackPhase = 1;
+            attacker.SetAttacksRemaining(1, 1);
+            attacks.Add((
+                target,
+                ExecuteInternal(
+                    session,
+                    attacker,
+                    target,
+                    profile.WithAttacks(1),
+                    fromBehind: false,
+                    armorClassPenalty: 0,
+                    endActionsWhenSpent: false,
+                    noteDirectionBeforeAttack: true)));
+        }
+
+        attacker.EndActions();
+        return new(attacks);
+    }
+
     public CombatAttackResult Execute(
         CombatSession session,
         CombatantState attacker,
@@ -75,7 +118,9 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         CombatAttackProfile profile,
         bool fromBehind,
-        int armorClassPenalty)
+        int armorClassPenalty,
+        bool endActionsWhenSpent = true,
+        bool noteDirectionBeforeAttack = false)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
@@ -103,6 +148,19 @@ public sealed class CombatAttackCommand
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
         SpellId? spellInterrupted = null;
+        if (noteDirectionBeforeAttack)
+        {
+            session.RecordAttackDirection(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id);
+            if (defender.FlankCount < 2)
+            {
+                defender.Facing = CombatGeometry.DirectionToward(
+                    defender.Position,
+                    attacker.Position);
+            }
+        }
+
         var backstab = IsBackstab(attacker, defender);
         for (var attack = 0; attack < profileForPhase.Attacks && defender.IsInPlay; attack++)
         {
@@ -152,17 +210,21 @@ public sealed class CombatAttackCommand
 
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
-        session.RecordAttackDirection(
-            attacker.Character.Identity.Id,
-            defender.Character.Identity.Id);
-        if (defender.FlankCount < 2)
+        if (!noteDirectionBeforeAttack)
         {
-            defender.Facing = CombatGeometry.DirectionToward(
-                defender.Position,
-                attacker.Position);
+            session.RecordAttackDirection(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id);
+            if (defender.FlankCount < 2)
+            {
+                defender.Facing = CombatGeometry.DirectionToward(
+                    defender.Position,
+                    attacker.Position);
+            }
         }
 
-        if (attacker.GetAttacksRemaining(1) == 0 &&
+        if (endActionsWhenSpent &&
+            attacker.GetAttacksRemaining(1) == 0 &&
             attacker.GetAttacksRemaining(2) == 0)
         {
             attacker.Initiative = 0;

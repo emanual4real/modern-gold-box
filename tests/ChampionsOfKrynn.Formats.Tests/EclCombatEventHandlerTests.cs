@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 
@@ -89,6 +90,67 @@ public sealed class EclCombatEventHandlerTests
             weapons,
             combatant => Assert.NotNull(
                 combatant.PrimaryWeapon));
+    }
+
+    [Fact]
+    public void ReadiedItemQuerySuppliesRangedAmmunitionToEclCombat()
+    {
+        var player = CreatePlayer();
+        var party = new Party([player]);
+        var baseItems = new BaseItemCatalog(
+        [
+            new(
+                new(3),
+                new(0, 1, 0, 0, 0, 6, 0, 0, 0, 1, 6, 0, 6, 0xff, 0x09)),
+            new(
+                new(30),
+                new(11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+        ]);
+        player.AddItem(new(
+            new(1),
+            "Synthetic bow",
+            new(3),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        var arrows = new Item(
+            new(2),
+            "Synthetic arrows",
+            new(30),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+            Quantity = 2,
+        };
+        player.AddItem(arrows);
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var handler = new EclCombatEventHandler(
+            party,
+            encounter,
+            new EclCombatEncounterFactory(new RecordingCatalog()),
+            new FlatArena(),
+            new FixedRandom(),
+            (_, _) => new(1, 1),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? CombatWeaponProfileFactory.Create(
+                    new(3),
+                    baseItems.Require(new(3)))
+                : new(2, 1, 4),
+            roundLimit: 3,
+            readiedItemQuery: new(baseItems));
+
+        _ = handler.Handle(
+            new(EclEventKind.Combat),
+            CreateSession());
+
+        var playerAction = Assert.Single(
+            handler.LastEncounter!.Actions,
+            action => action.Actor == player.Identity.Id);
+        Assert.Equal(1, playerAction.Ranged?.AmmunitionConsumed);
+        Assert.Equal(1, arrows.Quantity);
     }
 
     [Fact]
