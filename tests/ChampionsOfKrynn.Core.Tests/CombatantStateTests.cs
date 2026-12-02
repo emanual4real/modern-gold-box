@@ -55,6 +55,28 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void AttacksFromRateWrapsByteIncrementBeforeHalving()
+    {
+        Assert.Equal(0, CombatantState.AttacksFromRate(byte.MaxValue, 1));
+        Assert.Equal(127, CombatantState.AttacksFromRate(byte.MaxValue, 2));
+    }
+
+    [Fact]
+    public void HasteWrapsAttackRateBeforeRoundAttackConversion()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.PrimaryHalfAttackRate = 128;
+        combatant.Character.AddEffect(
+            new(KnownEffectIds.Hasted, 0, 1, 0));
+        var session = new CombatSession([combatant], new FixedRandom());
+
+        session.Start();
+        session.BeginRound();
+
+        Assert.Equal(0, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
     public void CombatRoundUsesPartyMovementModifierOnlyForPlayerSide()
     {
         var player = CreateCombatant(1, CombatSide.Player, 12);

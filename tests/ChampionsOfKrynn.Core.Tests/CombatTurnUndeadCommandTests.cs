@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -19,7 +20,7 @@ public sealed class CombatTurnUndeadCommandTests
         var session = CreateSession(cleric, first, second);
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(15, 2),
+            new SequenceRandom(2, 15),
             new FixedTurnTable(level => level == 3 ? (sbyte)-1 : (sbyte)10))
             .Execute(session, cleric, 5);
 
@@ -45,12 +46,50 @@ public sealed class CombatTurnUndeadCommandTests
         var session = CreateSession(cleric, high, low);
 
         var result = new CombatTurnUndeadCommand(
-            new SequenceRandom(10, 1),
+            new SequenceRandom(1, 10),
             new FixedTurnTable(level => (sbyte)(level == 3 ? 20 : 5)))
             .Execute(session, cleric, 1);
 
         Assert.Contains(low.Character.Identity.Id, result.Turned);
         Assert.True(high.IsInPlay);
+    }
+
+    [Fact]
+    public void IncrementsTurnUseBeforeSourceOrderedDiceAndEndsActions()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.Character.Progression.SetClassLevel(0, 5);
+        var session = CreateSession(cleric);
+        var random = new ObservingRandom(cleric);
+        cleric.TurnUses = byte.MaxValue;
+        cleric.CanCast = true;
+        cleric.QueuedSpell = new SpellId(1);
+        cleric.Guarding = true;
+
+        new CombatTurnUndeadCommand(
+            random,
+            new FixedTurnTable(_ => 1))
+            .Execute(session, cleric, 5);
+
+        Assert.Equal([(1, 12, (byte)0), (1, 20, (byte)0)], random.Calls);
+        Assert.Equal(0, cleric.TurnUses);
+        Assert.False(cleric.CanCast);
+        Assert.Null(cleric.QueuedSpell);
+        Assert.False(cleric.Guarding);
+        Assert.Equal(0, cleric.Movement);
+        Assert.Equal(0, cleric.Initiative);
+    }
+
+    [Fact]
+    public void CombatStartResetsTurnUseCount()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.TurnUses = 4;
+        var session = new CombatSession([cleric], new FixedRandom(1));
+
+        session.Start();
+
+        Assert.Equal(0, cleric.TurnUses);
     }
 
     private static CombatSession CreateSession(params CombatantState[] combatants)
@@ -103,5 +142,19 @@ public sealed class CombatTurnUndeadCommandTests
 
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(values[index++], minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class ObservingRandom(CombatantState cleric) : IRandom
+    {
+        public List<(int Minimum, int Maximum, byte TurnUses)> Calls { get; } = [];
+
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            Calls.Add((
+                minimumInclusive,
+                maximumInclusive,
+                cleric.TurnUses));
+            return minimumInclusive;
+        }
     }
 }

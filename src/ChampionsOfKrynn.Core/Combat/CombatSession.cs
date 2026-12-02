@@ -68,6 +68,11 @@ public sealed class CombatSession
             throw new InvalidOperationException("Combat is already active.");
         }
 
+        foreach (var combatant in combatants)
+        {
+            combatant.TurnUses = 0;
+        }
+
         IsActive = true;
         Round = 0;
     }

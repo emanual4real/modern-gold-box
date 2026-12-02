@@ -31,8 +31,9 @@ public sealed class CombatTurnUndeadCommand
             throw new InvalidOperationException("Only a current cleric can turn undead.");
         }
 
-        var roll = random.Next(1, 20);
+        cleric.TurnUses = unchecked((byte)(cleric.TurnUses + 1));
         var affectedLeft = random.Next(1, 12);
+        var roll = random.Next(1, 20);
         var affected = 0;
         var minimumLeft = 6;
         var levelCap = 13;
@@ -91,9 +92,7 @@ public sealed class CombatTurnUndeadCommand
             }
         }
 
-        cleric.TurnUses++;
-        cleric.Initiative = 0;
-        cleric.Movement = 0;
+        cleric.EndActions();
         return new(
             roll,
             affected,

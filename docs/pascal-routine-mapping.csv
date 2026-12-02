@@ -74,11 +74,11 @@ cbtacts,CalcCreatureMovement,Partial,CombatantState.CalculateMovementRate; Comba
 cbtacts,CombatMoveCreature,Partial,CombatMoveCommand,CombatMoveCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:32,"Movement and attacks exist; UI, sound, and full terrain adapters remain."
 cbtacts,AttacksOfOpportunity,Partial,CombatSession.OpportunityAttackers,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:42,Eligibility exists; source ranged/effect vetoes remain deferred.
 cbtacts,AttemptFlee,Partial,CombatFleeCommand,CombatFleeCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:49,"Escape speed comparison, tie roll, running status, and action completion use the shared movement calculation; supplying the zone modifier from exploration state and presentation messages remain."
-cbtacts,RecalcAttacksLeft,Partial,CombatantState.RecalculatePrimaryAttacks; CombatSession.ResetForRound; CombatRangedAttackCommand,CombatSessionTests; CombatRangedAttackCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:56,Attack-rate effects, odd-round conversion, spent-budget preservation, and ammunition-aware limiting are implemented; automatic readied weapon discovery remains in presentation/composition rather than Core state reset.
+cbtacts,RecalcAttacksLeft,Partial,CombatantState.RecalculatePrimaryAttacks; CombatSession.ResetForRound; CombatRangedAttackCommand,CombatSessionTests; CombatRangedAttackCommandTests; CombatantStateTests,origin source/champions-of-krynn/src/cbtacts.pas:56,Attack-rate effects including source byte wrap, odd-round conversion, spent-budget preservation, and ammunition-aware limiting are implemented; automatic readied weapon discovery remains in presentation/composition rather than Core state reset.
 cbtacts,SweepAttack,Partial,CombatSweepRules,CombatSweepRulesTests,origin source/champions-of-krynn/src/cbtacts.pas:64,Attack-budget, distance, highest-level, target-count, defender-first ordering, level-zero filtering, and sweep-budget target selection are implemented; attack execution and UI messages remain in CombatAttackCommand/Presentation.
 cbtacts,CanTarget,Implemented,CombatSession.CanTarget,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:72,Pure combat rule is source-derived and synthetic-tested.
-cbtacts,CombatTurnUndead,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:81,
-cbtacts,FindTurnUndeadTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:89,
+cbtacts,CombatTurnUndead,Partial,CombatTurnUndeadCommand,CombatTurnUndeadCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:81,"Turn-use byte increment, d12-then-d20 order, capped target iteration, turn/destruction state, and action completion are implemented; turning-level derivation, map effects, and presentation remain."
+cbtacts,FindTurnUndeadTarget,Partial,CombatTurnUndeadCommand,CombatTurnUndeadCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:89,"Highest eligible unturned undead and level-cap selection use stable session order; wiring to the source target-list adapter remains."
 cbtacts,NoteAttackDirection,Implemented,CombatSession.RecordAttackDirection,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:95,Pure combat rule is source-derived and synthetic-tested.
 cbtacts,MakeAttack,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:109,
 cbtacts,FindCureTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:118,
@@ -91,7 +91,7 @@ cbtacts,HighestEnemyMovement,Partial,CombatFleeCommand; CombatEncounterCoordinat
 cbtacts,AcquireTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:183,
 cbtacts,VictoryCheat,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:188,
 cbtacts,PrimeCbtActs,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:191,
-cbtacts,AttacksFromRate,Implemented,CombatantState; CombatSession.ResetForRound,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:194,Pure combat rule is source-derived and synthetic-tested.
+cbtacts,AttacksFromRate,Implemented,CombatantState; CombatSession.ResetForRound,CombatantStateTests; CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:194,Odd-round byte increment wraps before conversion to whole attacks.
 cbtacts,IsBackstab,Implemented,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:257,Pure combat rule is source-derived and synthetic-tested.
 cbtacts,ApplyRangePenalty,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:259,
 cbtacts,AnimateMissile,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:261,
@@ -244,7 +244,7 @@ combatai,CheckMorale,Partial,CombatMoralePolicy; CombatAiPolicy; CombatEncounter
 combatai,CalcWeaponPriority,Not started,,,origin source/champions-of-krynn/src/combatai.pas:47,
 combatai,EquipWeaponAndArmor,Not started,,,origin source/champions-of-krynn/src/combatai.pas:49,
 combatai,AreaHitsNonEnemy,Not started,,,origin source/champions-of-krynn/src/combatai.pas:150,
-combatst,CombatStart,Not started,,,origin source/champions-of-krynn/src/combatst.pas:13,
+combatst,CombatStart,Partial,CombatSession.Start,CombatTurnUndeadCommandTests,origin source/champions-of-krynn/src/combatst.pas:13,"Session activation and turn-use reset are implemented; arena placement, effect priming, and presentation setup remain."
 combatst,PrimeCombatSt,Not started,,,origin source/champions-of-krynn/src/combatst.pas:16,
 combatst,PlotCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:49,
 combatst,DecorateCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:64,

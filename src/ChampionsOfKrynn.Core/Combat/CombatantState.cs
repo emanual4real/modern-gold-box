@@ -236,7 +236,13 @@ public sealed class CombatantState
     public static byte AttacksFromRate(byte halfAttackRate, int round)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
-        var adjusted = halfAttackRate + ((round & 1) == 1 ? 1 : 0);
+        var adjusted = halfAttackRate;
+        if ((round & 1) == 1)
+        {
+            // Pascal increments the byte before halving, so 255 wraps on odd rounds.
+            adjusted = unchecked((byte)(adjusted + 1));
+        }
+
         return checked((byte)(adjusted / 2));
     }
 
