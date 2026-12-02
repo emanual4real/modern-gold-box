@@ -66,6 +66,74 @@ public sealed class CampSessionTests
         Assert.Equal(5, character.Effects[0].Duration);
     }
 
+    [Theory]
+    [InlineData(true, 5)]
+    [InlineData(false, 15)]
+    public void ExpiringSecondEffectRevisitsHeadUnlessSecondWasTail(bool hasTail, int expectedDuration)
+    {
+        // gametime.pas:123-147: removing the second node resumes at the head,
+        // except the original tail sets done before it is removed.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 25, 1, 0));
+        character.AddEffect(new(new(8), 10, 1, 0));
+        if (hasTail) character.AddEffect(new(new(19), 0, 1, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(expectedDuration, character.Effects[0].Duration);
+        Assert.Equal(new EffectId(8), Assert.Single(advance.ExpiredEffects).Id);
+    }
+
+    [Fact]
+    public void HeadCanExpireDuringSecondNodeRevisit()
+    {
+        // gametime.pas:130-147 revisits and ages the head after the second node expires.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 15, 1, 0));
+        character.AddEffect(new(new(8), 10, 1, 0));
+        character.AddEffect(new(new(19), 0, 1, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(new[] { new EffectId(8), new EffectId(5) },
+            advance.ExpiredEffects.Select(effect => effect.Id));
+        Assert.Equal(new EffectId(19), Assert.Single(character.Effects).Id);
+    }
+
+    [Fact]
+    public void AgingRemovesSpecificDuplicateEffectAndPreservesOriginalTailBoundary()
+    {
+        // gametime.pas:126-140 passes the exact node and stops at the original tail;
+        // effhndlr.pas:1064-1068,1245-1269 appends two new effects.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.Abilities[Ability.Strength] = new(10, 10);
+        character.AddEffect(new(KnownEffectIds.Diseased, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Diseased, 10, 2, 1));
+        character.AddEffect(new(new(5), 0, 1, 0));
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.Diseased && effect.Duration == 0);
+        Assert.Equal(60, Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseStrength).Duration);
+        Assert.Equal(10, Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseHitPoints).Duration);
+    }
+
+    [Fact]
+    public void RepeatedEffectInstanceIsAgedAsTwoSeparateNodes()
+    {
+        // fxengine.pas:637-658 allocates a separate node on each AddEffect call.
+        var character = CreateCharacter();
+        var effect = new ActiveEffect(new(5), 15, 1, 0);
+        character.AddEffect(effect);
+        character.AddEffect(effect);
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(2, character.Effects.Count);
+        Assert.All(character.Effects, current => Assert.Equal(5, current.Duration));
+    }
+
     [Fact]
     public void ReportsOnRemoveRequirementForExpiredEffect()
     {
@@ -153,6 +221,20 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void PoisonRenewalUsesBooleanOnRemoveFlag()
+    {
+        // effhndlr.pas:878-885 and 724-732 pass True to AddEffect,
+        // whose onRemove field is Ord(True) in fxengine.pas:651-657.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 2));
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(1, Assert.Single(character.Effects).OnRemove);
+    }
+
+    [Fact]
     public void SlowPoisonExpirySuppressesPoisonDamageRenewal()
     {
         var character = CreateCharacter();
@@ -164,6 +246,24 @@ public sealed class CampSessionTests
         session.AdvanceTime(10);
 
         Assert.Empty(character.Effects);
+    }
+
+    [Fact]
+    public void PoisonDamageBeforeSlowPoisonExpiresInSourceOrder()
+    {
+        // gametime.pas:126-140 processes nodes in list order;
+        // effhndlr.pas:877-885,923-934 damages before slow poison clears its renewal.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 10;
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(9, character.CurrentHitPoints);
+        Assert.Empty(character.Effects);
+        Assert.Equal(new[] { KnownEffectIds.PoisonDamage, KnownEffectIds.SlowPoison },
+            advance.ExpiredEffects.Select(effect => effect.Id));
     }
 
     [Fact]
@@ -262,6 +362,47 @@ public sealed class CampSessionTests
         var renewed = Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseHitPoints);
         Assert.Equal(10, renewed.Duration);
         Assert.Equal(7, renewed.Strength);
+    }
+
+    [Theory]
+    [InlineData(true, 5, 0)]
+    [InlineData(false, 4, 1)]
+    public void SimultaneousDiseaseDamageAndCancellationFollowListOrder(
+        bool diseaseFirst, byte expectedHitPoints, int expectedDamage)
+    {
+        // gametime.pas:126-140 removes one effect at a time; fxengine.pas:278-287
+        // runs its handler while the current and later nodes are still linked.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        var disease = new ActiveEffect(KnownEffectIds.DiseaseHitPoints, 10, 7, 1);
+        var cancellation = new ActiveEffect(KnownEffectIds.CancelDamage, 10, 0, 0);
+        character.AddEffect(diseaseFirst ? disease : cancellation);
+        character.AddEffect(diseaseFirst ? cancellation : disease);
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
+        Assert.Equal(expectedDamage, Assert.Single(advance.ExpiredEffects,
+            effect => effect.Id == KnownEffectIds.DiseaseHitPoints).DamageApplied);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SimultaneousHelplessAndDiseaseStrengthFollowListOrder(bool diseaseFirst, bool expectedHelpless)
+    {
+        // effhndlr.pas:1249-1254 checks for effect 31 during its own removal;
+        // gametime.pas:126-140 processes the original nodes in order.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(3, 3);
+        var disease = new ActiveEffect(KnownEffectIds.DiseaseStrength, 10, 1, 1);
+        var helpless = new ActiveEffect(KnownEffectIds.Helpless, 10, 255, 0);
+        character.AddEffect(diseaseFirst ? disease : helpless);
+        character.AddEffect(diseaseFirst ? helpless : disease);
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(expectedHelpless, character.HasEffect(KnownEffectIds.Helpless));
     }
 
     [Fact]

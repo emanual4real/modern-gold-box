@@ -72,11 +72,15 @@ suppress these callbacks as the Pascal effect lock does; camp Cure Disease
 recalculates Strength only when effect 43 was removed. Source damage-condition
 dispatch is partial: effect 59 cancels disease HP damage, and the basic
 `InflictDamage` status/in-play transition is represented. Other damage
-conditions and their ordering, combat interruption, other removal callbacks,
-and exact sequential aging when several effects expire in the same step
-remain unported. Camp currently removes all expired nodes before running
-their handlers, so an effect 59 expiring in the same step may be missed.
-These are source-derived rules, not a Pascal runtime comparison.
+conditions and their ordering, combat interruption, and other removal
+callbacks remain unported. Camp aging processes the original nodes in list
+order, runs each callback before unlinking, and preserves the source's
+second-node head revisit. Newly appended nodes wait until a later step.
+Unlike the source's `effFlags`, camp currently rechecks every member on every
+step; a source flag may stop aging renewed effects. When a callback removes
+the saved next node, the port safely skips it instead of dereferencing the
+source's potentially freed pointer. Combat uses a separate simplified aging
+path. These are source-derived rules, not a Pascal runtime comparison.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill
@@ -131,6 +135,7 @@ recording a new stand-in here.
 | Special spell allowance can remain unset without cleric levels. | Do not reproduce uninitialized state. Return explicit failure. | Intentional safety correction |
 | Scribing checks readable items for pending detection but later searches all item records when marking the selected spell. | Current command searches only `ScrollData`, avoiding accidental normal-item matches. Record as an intentional correction unless compatibility testing requires the defect. | Intentional correction |
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |
+| Effect aging can revisit the head after the second node expires, and a removal callback can free the saved next node. | Preserve the head revisit; skip a removed next node rather than dereferencing freed memory. | Partial compatibility / intentional safety correction |
 | Fix's `healingMinutes` starts uninitialized, and unconscious members repeat prior light/serious/critical minute values. | Do not reproduce the nondeterministic accumulator. Compute independent zeroed values and ignore unconscious members' cure timing. | Intentional safety correction |
 | Fix reduces rest by `healingMinutes div missingHitPoints`, which can divide by zero only in a path already guarded by missing HP > 0. | Guarded. Re-evaluate if normalized compatibility tests expose a difference. | Safe equivalent |
 | Cure Critical Wounds has an empty spell handler in this release. | Consume the memorized spell and report success without changing the target. | Preserved |

@@ -87,28 +87,19 @@ public sealed class CampSession
         var naturalHealing = ApplyNaturalHealing(healingDays);
         return new(advance, expiredEffects, naturalHealing);
 
-        IEnumerable<AgedEffect> AdvanceMemberEffects(Character member, int step)
+        IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step)
         {
-            var expiredEffects = member.AdvanceEffects(step).ToArray();
-            var slowPoisonEnded = expiredEffects.Any(effect =>
-                effect.OnRemove != 0 && effect.Id == KnownEffectIds.SlowPoison);
-            foreach (var expired in expiredEffects)
+            return member.AdvanceCampEffects(step, expired =>
             {
                 if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
                 {
                     ApplySlowPoisonEnd(member);
-                    yield return expired with { HandlerApplied = true };
+                    return expired with { HandlerApplied = true };
                 }
                 else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.PoisonDamage)
                 {
-                    if (slowPoisonEnded)
-                    {
-                        yield return expired with { HandlerApplied = true };
-                        continue;
-                    }
-
                     var damage = ApplyPoisonDamageEnd(member, expired);
-                    yield return expired with
+                    return expired with
                     {
                         HandlerApplied = true,
                         DamageApplied = damage,
@@ -120,7 +111,7 @@ public sealed class CampSession
                      expired.Id == KnownEffectIds.DiseaseHitPoints))
                 {
                     var damage = DiseaseEffectHandler.Apply(member, expired.Id, expired.Strength, effectLocked: false);
-                    yield return expired with
+                    return expired with
                     {
                         HandlerApplied = true,
                         DamageApplied = damage,
@@ -129,19 +120,18 @@ public sealed class CampSession
                 else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.RenewInvisibility)
                 {
                     member.AddEffect(new(KnownEffectIds.Invisibility, 1, 12, 0));
-                    yield return expired with { HandlerApplied = true };
+                    return expired with { HandlerApplied = true };
                 }
                 else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
                 {
                     ApplyRegeneration(member, expired.Strength);
-                    yield return expired with { HandlerApplied = true };
+                    return expired with { HandlerApplied = true };
                 }
                 else
                 {
-                    yield return expired;
+                    return expired;
                 }
-            }
-
+            });
         }
     }
 
@@ -229,7 +219,7 @@ public sealed class CampSession
             KnownEffectIds.PoisonDamage,
             10,
             expired.Strength,
-            expired.OnRemove));
+            1));
         if (member.CurrentHitPoints <= 1)
         {
             return 0;

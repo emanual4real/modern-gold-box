@@ -95,7 +95,62 @@ public sealed class Character
     public void AddEffect(ActiveEffect effect)
     {
         ArgumentNullException.ThrowIfNull(effect);
+        // Each added effect represents a distinct source list node.
+        if (effects.Any(existing => ReferenceEquals(existing, effect)))
+            effect = effect with { };
         effects.Add(effect);
+    }
+
+    internal IReadOnlyList<AgedEffect> AdvanceCampEffects(
+        int minutes,
+        Func<AgedEffect, AgedEffect> onExpire)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(minutes);
+        ArgumentNullException.ThrowIfNull(onExpire);
+        var original = effects.ToArray();
+        var expired = new List<AgedEffect>();
+        var cursor = 0;
+        while (cursor < original.Length)
+        {
+            var effect = original[cursor];
+            var index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
+            if (index < 0)
+            {
+                cursor++;
+                continue;
+            }
+
+            var wasTail = cursor == original.Length - 1;
+            if (effect.Duration == 0)
+            {
+                cursor++;
+            }
+            else if (effect.Duration > minutes)
+            {
+                var updated = effect with { Duration = checked((ushort)(effect.Duration - minutes)) };
+                effects[index] = updated;
+                original[cursor] = updated;
+                cursor++;
+            }
+            else
+            {
+                var previous = effects[index == 0 ? 0 : index - 1];
+                var aged = new AgedEffect(Identity.Id, effect.Id, effect.Strength, effect.OnRemove);
+                var result = onExpire(aged);
+                index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
+                if (index < 0)
+                    throw new InvalidOperationException("An effect handler removed the effect currently being aged.");
+                effects.RemoveAt(index);
+                expired.Add(result);
+                // TimeOutEffects revisits the head when the second node expires.
+                cursor = effects.Count > 0 && ReferenceEquals(previous, effects[0]) ? 0 : cursor + 1;
+            }
+
+            if (wasTail)
+                break;
+        }
+
+        return expired;
     }
 
     public IReadOnlyList<AgedEffect> AdvanceEffects(int minutes)
