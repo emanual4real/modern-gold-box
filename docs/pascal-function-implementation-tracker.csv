@@ -403,7 +403,7 @@ effhndlr,EffShield,Not started,,,origin source/champions-of-krynn/src/effhndlr.p
 effhndlr,EffHalfElfResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:118,
 effhndlr,EffResistFire,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:124,
 effhndlr,EffSilence,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:131,
-effhndlr,EffSlowPoisonEnd,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:138,
+effhndlr,EffSlowPoisonEnd,Partial,CampSession.AdvanceTime; CampSession.AdvanceRestTime,CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:924,"Camp expiry models the death-status guard and locked first-match poison removals. HP-zero cleanup, condition handlers, downed-creature and presentation side effects remain incomplete; no Pascal runtime comparison."
 effhndlr,EffSpiritualHammer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:146,
 effhndlr,EffInvisible,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:153,
 effhndlr,EffDwarfHitBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:159,
@@ -508,7 +508,7 @@ explore,PartyCastsKnock,Implemented,KnockCommand; ExplorationDoorCommandService,
 explore,MoveForward,Implemented,ExplorationMapState.TryMoveForward,GeoMapCodecTests,origin source/champions-of-krynn/src/explore.pas:229,Pure state transition and externally observable boundary are covered synthetically.
 explore,MovePartyForward3D,Implemented,ExplorationMoveCommandService.MoveForward,ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:264,Pure state transition and externally observable boundary are covered synthetically.
 explore,MovePartyWilderness,Implemented,OverlandMovementState.Move; ExplorationMoveCommandService.MoveOverland,OverlandMovementStateTests; ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:285,Pure state transition and externally observable boundary are covered synthetically.
-fxengine,KillCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:19,
+fxengine,KillCreature,Partial,CampSession.AdvanceTime; CampSession.AdvanceRestTime,CampSessionTests,origin source/champions-of-krynn/src/fxengine.pas:245,"Slow Poison expiry models status, HP, in-play transition and dead/stoned/gone guard. HP-zero effects, condition dispatch, creature-down handling, messages and other callers remain incomplete."
 fxengine,CallEffectHandler,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:26,
 fxengine,RemoveEffect,Partial,Character.RemoveEffect; EquipmentItemEffect,CharacterEffectLifecycleTests; EquipmentCommandTests,origin source/champions-of-krynn/src/fxengine.pas:274,First-match removal and cleanup lists are covered; general on-remove handlers and ability recalculation remain unported. Equipment effects are limited to IDs whose removal handlers are empty.
 fxengine,TriggerEffectsWithCondition,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:41,

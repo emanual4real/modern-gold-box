@@ -266,6 +266,63 @@ public sealed class CampSessionTests
         Assert.True(Assert.Single(advance.ExpiredEffects).HandlerApplied);
     }
 
+    [Theory]
+    [InlineData(CreatureStatus.Okay, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Animated, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Running, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Unconscious, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Dying, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Dead, CreatureStatus.Dead, 5, true)]
+    [InlineData(CreatureStatus.Stoned, CreatureStatus.Stoned, 5, true)]
+    [InlineData(CreatureStatus.Gone, CreatureStatus.Gone, 5, true)]
+    [InlineData(CreatureStatus.Removed, CreatureStatus.Dead, 0, false)]
+    [InlineData(CreatureStatus.Exploded, CreatureStatus.Dead, 0, false)]
+    public void SlowPoisonExpiryUsesKillCreatureStatusGuard(
+        CreatureStatus initialStatus,
+        CreatureStatus expectedStatus,
+        byte expectedHitPoints,
+        bool expectedInPlay)
+    {
+        // effhndlr.pas:924-934 removes poison even when KillCreature is a no-op;
+        // fxengine.pas:245-256 skips dead, stoned, and gone statuses.
+        var character = CreateCharacter();
+        character.Status = initialStatus;
+        character.CurrentHitPoints = 5;
+        character.InPlay = true;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 1, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(expectedStatus, character.Status);
+        Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
+        Assert.Equal(expectedInPlay, character.InPlay);
+        Assert.Empty(character.Effects);
+        Assert.True(Assert.Single(advance.ExpiredEffects).HandlerApplied);
+    }
+
+    [Fact]
+    public void SlowPoisonExpiryRemovesOnlyFirstMatchingPoisonNodes()
+    {
+        // fxengine.pas:276-283 removes the first matching node when passed nil;
+        // effhndlr.pas:928-934 locks the poison-damage removal handler.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 2, 0));
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 3, 1));
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 4, 1));
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(new byte[] { 2, 4 }, character.Effects.Select(effect => effect.Strength));
+        Assert.Equal(new[] { KnownEffectIds.Poisoned, KnownEffectIds.PoisonDamage },
+            character.Effects.Select(effect => effect.Id));
+    }
+
     [Fact]
     public void SlowPoisonExpiryDoesNothingLethalWithoutPoisonedEffect()
     {

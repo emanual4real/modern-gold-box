@@ -178,9 +178,13 @@ public sealed class CampSession
     {
         if (member.HasEffect(KnownEffectIds.Poisoned))
         {
-            member.Status = CreatureStatus.Dead;
-            member.CurrentHitPoints = 0;
-            member.InPlay = false;
+            if (member.Status is not (
+                CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone))
+            {
+                member.Status = CreatureStatus.Dead;
+                member.CurrentHitPoints = 0;
+                member.InPlay = false;
+            }
             member.RemoveEffect(KnownEffectIds.Poisoned);
         }
 

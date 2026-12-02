@@ -75,6 +75,10 @@ and the basic `InflictDamage` status/in-play transition is represented. Other
 damage conditions and their ordering, combat interruption, and other removal
 callbacks remain unported. The reported damage is the nominal one point, not
 necessarily the change in HP when an inconsistent inactive status is in play.
+Slow Poison expiry preserves the source's dead/stoned/gone death guard and
+removes the first poison nodes with poison-damage renewal suppressed.
+When expiry kills a character, the source's HP-zero effect cleanup, condition
+dispatch, and downed-creature side effects remain unported in this path.
 Camp aging processes the original nodes in list
 order, runs each callback before unlinking, and preserves the source's
 second-node head revisit. `AdvanceRestTime` uses five-minute ticks and resets
@@ -99,6 +103,8 @@ overflow are not represented as healing events. Source healing messages and
 display timing remain unported. Partial ticks accumulate elapsed minutes as an
 adapter convention; the generic `AdvanceTime` retains its earlier end-of-call
 healing and shares that carry, unlike the source's rest-only healing counter.
+The source also resets that counter on entering camp (`camp.pas:1141`); the
+modern session currently retains it across camp entry and saves.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill
