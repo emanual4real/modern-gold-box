@@ -57,6 +57,56 @@ public sealed class CombatDamageServiceTests
         Assert.NotNull(defender.Character.Spells.Memorized[1]);
     }
 
+    [Theory]
+    [InlineData(27)]
+    [InlineData(31)]
+    [InlineData(51)]
+    [InlineData(52)]
+    [InlineData(53)]
+    [InlineData(106)]
+    public void HitPointZeroRemovalEndsActionsForEnabledHandlers(byte id)
+    {
+        // fxengine.pas:286-287,687-692; effhndlr.pas:734-740,1989-1995,2148-2174,2221.
+        // charhlp.pas:1439-1445 clears initiative, spellCast, guarding and movement.
+        var defender = CreateDefender(1);
+        defender.Initiative = 9;
+        defender.Guarding = true;
+        defender.Movement = 6;
+        defender.CanCast = true;
+        defender.Character.AddEffect(new(new(id), 0, 0, 255));
+
+        var result = CombatDamageService.Apply(defender, 1);
+
+        Assert.Equal(0, defender.Initiative);
+        Assert.False(defender.Guarding);
+        Assert.Equal(0, defender.Movement);
+        Assert.True(defender.CanCast);
+        Assert.Single(result.EffectsRemoved);
+    }
+
+    [Theory]
+    [InlineData(27)]
+    [InlineData(31)]
+    [InlineData(51)]
+    [InlineData(52)]
+    [InlineData(53)]
+    [InlineData(106)]
+    public void HitPointZeroRemovalSkipsDisabledFirstHandler(byte id)
+    {
+        // fxengine.pas:280-287 removes the first matching node and tests its onRemove.
+        var defender = CreateDefender(1);
+        defender.Guarding = true;
+        defender.Movement = 6;
+        defender.Character.AddEffect(new(new(id), 0, 0, 0));
+        defender.Character.AddEffect(new(new(id), 0, 0, 1));
+
+        CombatDamageService.Apply(defender, 1);
+
+        Assert.True(defender.Guarding);
+        Assert.Equal(6, defender.Movement);
+        Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
+    }
+
     private static CombatantState CreateDefender(byte hitPoints)
     {
         var character = new Character(

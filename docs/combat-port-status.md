@@ -42,7 +42,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
 | Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
-| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Partial | Source list of 16 effects, one-copy removal, Charm/Confused Berserk removal callbacks, and berserk side reset; other removal callbacks remain unported |
+| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` / `CombatDamageService` | Partial | Source list of 16 effects, one-copy removal, Charm/Confused Berserk callbacks, combat end-actions callbacks for IDs 27/31/51/52/53/106, and berserk side reset; other removal callbacks remain unported |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Partial | Source list of 11 effects removed from party members; removal callbacks remain unported |
 | Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
 | Post-combat party resolution | `PostCombatResolver` | Partial | Source-derived flee detection, victory/defeat checks, Running/Dying/Unconscious restoration, revive-zone behavior, and abandonment/destruction removal; effect cleanup remains incomplete |
@@ -63,6 +63,9 @@ Charm and Confused Berserk removal restore the character's hostile byte and
 NPC fields, but do not change the separate immutable `CombatantState.Side` or
 rebuild combat team lists. Post-combat cleanup, other explicit `RemoveEffect`
 callers, and combat round-end effect aging do not yet dispatch these callbacks.
+The end-actions removal handlers have a combatant adapter only for HP-zero
+cleanup from `CombatDamageService`; camp death and other removal paths remain
+unconnected.
 `CombatSession.EndAndCleanup` removes post-combat effects before the separate
 resolver runs, whereas `postcbt.pas:180-193` tests each member's side and NPC
 before removing effects. The resolver also does not yet test hostile side.

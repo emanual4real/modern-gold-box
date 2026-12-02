@@ -48,7 +48,11 @@ public static class CombatDamageService
             defender.Character.CurrentHitPoints = 0;
             defender.Initiative = 0;
             var removed =
-                defender.Character.RemoveHitPointZeroEffects();
+                defender.Character.RemoveHitPointZeroEffects(effect =>
+                {
+                    if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
+                        defender.EndActions();
+                });
             return new(
                 applied,
                 removed,

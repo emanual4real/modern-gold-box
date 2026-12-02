@@ -209,9 +209,12 @@ public sealed class Character
         return true;
     }
 
-    public IReadOnlyList<EffectId> RemoveHitPointZeroEffects()
+    public IReadOnlyList<EffectId> RemoveHitPointZeroEffects() =>
+        RemoveHitPointZeroEffects(null);
+
+    internal IReadOnlyList<EffectId> RemoveHitPointZeroEffects(Action<ActiveEffect>? onRemoving)
     {
-        var removed = RemoveEffects(HitPointZeroEffectIds, applySideCallbacks: true);
+        var removed = RemoveEffects(HitPointZeroEffectIds, applySideCallbacks: true, onRemoving);
         if (HasEffect(KnownEffectIds.Berserk) && Identity.Npc == 0xB3)
             Runtime.Hostile = 0;
         return removed;
@@ -224,7 +227,8 @@ public sealed class Character
 
     private IReadOnlyList<EffectId> RemoveEffects(
         IEnumerable<byte> effectIds,
-        bool applySideCallbacks = false)
+        bool applySideCallbacks = false,
+        Action<ActiveEffect>? onRemoving = null)
     {
         var removed = new List<EffectId>();
         foreach (var id in effectIds)
@@ -233,8 +237,12 @@ public sealed class Character
             var effect = effects.FirstOrDefault(candidate => candidate.Id == effectId);
             if (effect is not null)
             {
-                if (applySideCallbacks && effect.OnRemove != 0)
-                    SideEffectRemovalHandler.TryApply(this, effect.Id, effect.Strength);
+                if (effect.OnRemove != 0)
+                {
+                    if (applySideCallbacks)
+                        SideEffectRemovalHandler.TryApply(this, effect.Id, effect.Strength);
+                    onRemoving?.Invoke(effect);
+                }
                 RemoveEffect(effectId);
                 removed.Add(effectId);
             }
