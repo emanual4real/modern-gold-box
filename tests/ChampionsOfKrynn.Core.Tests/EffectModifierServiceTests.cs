@@ -19,6 +19,44 @@ public sealed class EffectModifierServiceTests
         Assert.Equal(-1, modifier);
     }
 
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, -1)]
+    [InlineData(33, -4)]
+    [InlineData(36, -4)]
+    [InlineData(57, 2)]
+    [InlineData(118, -2)]
+    [InlineData(119, -1)]
+    public void AttackModifiersUseOnlyFirstMatchingEffect(byte id, int expected)
+    {
+        // fxengine.pas:419-422 calls TriggerEffect once per ID; 319-341 and
+        // charhlp.pas:1293-1305 find and dispatch only the first matching node.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(new(id), 0, 2, 1));
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.GetModifier(character, EffectModifierKind.AttackRoll));
+        character.RemoveEffect(new(id));
+        Assert.Equal(expected, service.GetModifier(character, EffectModifierKind.AttackRoll));
+        character.RemoveEffect(new(id));
+        Assert.Equal(0, service.GetModifier(character, EffectModifierKind.AttackRoll));
+    }
+
+    [Fact]
+    public void DistinctAttackPenaltiesBothApplyWhenDuplicated()
+    {
+        // effhndlr.pas:2099-2107 applies -2 for 118 and -1 for 119.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(119), 0, 1, 0));
+        character.AddEffect(new(new(118), 0, 1, 0));
+        character.AddEffect(new(new(119), 0, 1, 0));
+        character.AddEffect(new(new(118), 0, 1, 0));
+
+        Assert.Equal(-3, new EffectModifierService().GetModifier(
+            character, EffectModifierKind.AttackRoll));
+    }
+
     [Fact]
     public void BlindnessAppliesToBothArmorClassesAndSave()
     {

@@ -10,7 +10,10 @@ public sealed class EffectModifierService
         int? saveType = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return character.Effects.Sum(effect =>
+        IEnumerable<ActiveEffect> effects = kind == EffectModifierKind.AttackRoll
+            ? character.Effects.DistinctBy(effect => effect.Id)
+            : character.Effects;
+        return effects.Sum(effect =>
             GetModifier(effect.Id, kind, character, saveType));
     }
 

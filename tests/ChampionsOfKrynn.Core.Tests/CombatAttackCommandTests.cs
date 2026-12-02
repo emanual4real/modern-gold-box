@@ -101,6 +101,23 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DuplicateAttackPenaltyDoesNotChangeHitThresholdTwice()
+    {
+        // fxengine.pas:419,568-584 and effhndlr.pas:2099-2102:
+        // roll 7 + THAC0 45 - 2 equals 60 - AC 10 and hits.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.AddEffect(new(new(118), 0, 1, 0));
+        attacker.Character.AddEffect(new(new(118), 0, 1, 0));
+        attacker.Character.Progression = new() { BaseThac0 = 45, MovementBase = 12 };
+        defender.Character.Progression = new() { BaseArmorClass = 10, MovementBase = 12 };
+
+        var result = Execute(session, attacker, defender, 1, 7);
+
+        Assert.True(result.Hit);
+        Assert.Equal(1, result.DamageApplied);
+    }
+
+    [Fact]
     public void ExactZeroHitPointsMakesDefenderUnconscious()
     {
         var (session, attacker, defender) = CreateEncounter();

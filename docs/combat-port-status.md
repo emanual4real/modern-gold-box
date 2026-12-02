@@ -34,7 +34,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Combat spell queue | `CombatSpellCommand` | Implemented | Memorized/combat/range checks, cast-time initiative delay, order reorder, completion, damage interruption |
 | Saving throws and spell effects | `SavingThrowService` / `CombatSpellEffectDispatcher` | Partial | Natural 1/20, persisted save tables/bonus, healing/damage/timed-effect dispatch, save-negation |
 | Safe effect handlers | `CombatSpellEffectDispatcher` | Partial | Explicit registry for portable timed/status/poison handlers; unknown IDs fail clearly |
-| Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability |
+| Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability; duplicate attack IDs apply once as in the source dispatcher |
 | Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
 | Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented, injected table | Highest-level targeting, turn/destroy, affected counts, movement comparison, tie roll, Running status |
 | Morale | `CombatMoralePolicy` / `CombatSession` / `CombatEncounterCoordinator` | Implemented | PC immunity, turned flight, own/group HP checks, first-match morale effects; hostile HP percentage refreshes from live combat state at setup and round boundaries using source Word arithmetic and 5% flooring |
@@ -71,6 +71,11 @@ the source's conditional "is silenced" message, other dispatch paths, and
 the camp combat-state adapter remain unported.
 Fear removal there clears turned state and restores NPC/quick-fight fields
 for NPC `$B3`; other removal paths and application remain unported.
+Attack-roll modifiers invoke each supported effect ID once, matching the first
+node selected by `TriggerEffect`. Other modifier categories have not yet been
+audited for duplicate-node dispatch, aura effects, or full source ordering.
+Effects 118/119 also modify the original global attack-roll scratch on removal;
+that scratch state and its removal callbacks remain unmodeled.
 `CombatSession.EndAndCleanup` removes post-combat effects before the separate
 resolver runs, whereas `postcbt.pas:180-193` tests each member's side and NPC
 before removing effects. The resolver also does not yet test hostile side.
