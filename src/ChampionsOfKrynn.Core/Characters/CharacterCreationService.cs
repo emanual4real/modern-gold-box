@@ -45,6 +45,7 @@ public sealed class CharacterCreationService
         CharacterCreationInitializationService.ApplyClass(
             character,
             request.CharacterClass);
+        ResetRerolledClassLevels(character);
         CharacterCreationInitializationService.ApplyDeity(
             character,
             request.Deity);
@@ -91,5 +92,18 @@ public sealed class CharacterCreationService
         character.Progression.BaseExceptionalStrength =
             character.Progression.ExceptionalStrength;
         return character;
+    }
+
+    private static void ResetRerolledClassLevels(Character character)
+    {
+        for (var classIndex = 0;
+             classIndex < character.Progression.ClassLevels.Count;
+             classIndex++)
+        {
+            if (character.Progression.ClassLevels[classIndex] > 0)
+            {
+                character.Progression.SetClassLevel(classIndex, 1);
+            }
+        }
     }
 }
