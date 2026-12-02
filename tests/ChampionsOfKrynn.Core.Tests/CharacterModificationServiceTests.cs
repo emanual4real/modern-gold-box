@@ -60,6 +60,67 @@ public sealed class CharacterModificationServiceTests
                 character));
     }
 
+    [Fact]
+    public void AbilityAdjustmentUsesRaceAndClassLimits()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(17, 18);
+        character.Abilities[Ability.Intelligence] = new(3, 3);
+        var service = new CharacterModificationService();
+
+        Assert.Equal(
+            18,
+            service.AdjustAbility(
+                character,
+                Ability.Strength,
+                increase: true));
+        Assert.Equal(
+            3,
+            service.AdjustAbility(
+                character,
+                Ability.Intelligence,
+                increase: false));
+    }
+
+    [Fact]
+    public void StrengthAdjustmentRaisesThenLowersExceptionalStrength()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(18, 18);
+        var service = new CharacterModificationService();
+
+        service.AdjustAbility(
+            character,
+            Ability.Strength,
+            increase: true);
+        Assert.Equal(18, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(1, character.Progression.ExceptionalStrength);
+
+        service.AdjustAbility(
+            character,
+            Ability.Strength,
+            increase: false);
+        Assert.Equal(18, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(0, character.Progression.ExceptionalStrength);
+    }
+
+    [Fact]
+    public void ConstitutionAdjustmentReclampsCurrentHitPoints()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Constitution] = new(16, 16);
+        character.MaximumHitPoints = 12;
+        character.CurrentHitPoints = 12;
+
+        new CharacterModificationService().AdjustAbility(
+            character,
+            Ability.Constitution,
+            increase: false);
+
+        Assert.Equal(11, character.MaximumHitPoints);
+        Assert.Equal(11, character.CurrentHitPoints);
+    }
+
     private static Character CreateCharacter()
     {
         var character = new Character(

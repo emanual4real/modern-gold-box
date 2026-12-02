@@ -37,6 +37,66 @@ public sealed class CharacterModificationService
         return value;
     }
 
+    public byte AdjustAbility(
+        Character character,
+        Ability ability,
+        bool increase)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (!CanModify(character))
+        {
+            throw new InvalidOperationException(
+                "The character is no longer eligible for modification.");
+        }
+
+        var current = character.Abilities[ability].Current;
+        var minimum = StartingAbilityRules.Minimum(
+            character,
+            character.Identity.CharacterClass,
+            ability);
+        var maximum = StartingAbilityRules.Maximum(
+            character,
+            ability);
+        if (ability == Ability.Strength &&
+            !increase &&
+            character.Progression.ExceptionalStrength > 0)
+        {
+            character.Progression.ExceptionalStrength--;
+        }
+        else if (increase)
+        {
+            var adjusted = current + 1;
+            if (adjusted > maximum &&
+                ability == Ability.Strength &&
+                adjusted > 18 &&
+                IsMartial(character) &&
+                character.Progression.ExceptionalStrength <
+                    StartingAbilityRules.ExceptionalStrengthMaximum(
+                        character))
+            {
+                character.Progression.ExceptionalStrength++;
+            }
+
+            current = checked((byte)Math.Min(adjusted, maximum));
+        }
+        else
+        {
+            current = checked((byte)Math.Max(current - 1, minimum));
+        }
+
+        character.Abilities[ability] =
+            character.Abilities[ability] with { Current = current };
+        derivedStats.Recalculate(character);
+        if (ability == Ability.Constitution)
+        {
+            SetMaximumHitPoints(
+                character,
+                character.MaximumHitPoints);
+        }
+
+        return current;
+    }
+
     public void Finalize(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -52,4 +112,9 @@ public sealed class CharacterModificationService
         character.Progression.BaseExceptionalStrength =
             character.Progression.ExceptionalStrength;
     }
+
+    private static bool IsMartial(Character character) =>
+        character.Progression.ClassLevels[2] > 0 ||
+        character.Progression.ClassLevels[4] > 0 ||
+        character.Progression.ClassLevels[7] > 0;
 }

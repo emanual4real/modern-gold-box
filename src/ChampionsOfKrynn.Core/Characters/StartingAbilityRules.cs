@@ -79,6 +79,75 @@ public static class StartingAbilityRules
         }
     }
 
+    public static byte Minimum(
+        Character character,
+        CharacterClass characterClass,
+        Ability ability)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var race = RaceLimits[(int)character.Identity.Race];
+        var gender = character.Identity.Gender;
+        ValidateGender(gender);
+        var raceMinimum = ability switch
+        {
+            Ability.Strength => Select(race.StrengthMinimum, gender),
+            Ability.Intelligence => race.IntelligenceMinimum,
+            Ability.Wisdom => race.WisdomMinimum,
+            Ability.Dexterity => race.DexterityMinimum,
+            Ability.Constitution => race.ConstitutionMinimum,
+            Ability.Charisma => race.CharismaMinimum,
+            _ => throw new ArgumentOutOfRangeException(nameof(ability)),
+        };
+        var minimum = (byte)Math.Max(
+            raceMinimum,
+            ClassMinimums[(int)characterClass, (int)ability]);
+        if (ability == Ability.Wisdom &&
+            minimum < 13 &&
+            characterClass is
+                CharacterClass.ClericFighter or
+                CharacterClass.ClericFighterMage or
+                CharacterClass.ClericRanger or
+                CharacterClass.ClericMage or
+                CharacterClass.ClericThief)
+        {
+            minimum = 13;
+        }
+
+        return minimum;
+    }
+
+    public static byte Maximum(
+        Character character,
+        Ability ability)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var race = RaceLimits[(int)character.Identity.Race];
+        var gender = character.Identity.Gender;
+        ValidateGender(gender);
+        return ability switch
+        {
+            Ability.Strength => Select(race.StrengthMaximum, gender),
+            Ability.Intelligence => race.IntelligenceMaximum,
+            Ability.Wisdom => race.WisdomMaximum,
+            Ability.Dexterity => race.DexterityMaximum,
+            Ability.Constitution => race.ConstitutionMaximum,
+            Ability.Charisma => race.CharismaMaximum,
+            _ => throw new ArgumentOutOfRangeException(nameof(ability)),
+        };
+    }
+
+    public static byte ExceptionalStrengthMaximum(
+        Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var gender = character.Identity.Gender;
+        ValidateGender(gender);
+        return Select(
+            RaceLimits[(int)character.Identity.Race]
+                .ExceptionalStrengthMaximum,
+            gender);
+    }
+
     // SOURCE DEFECT: Pascal checks its race-menu loop variable while applying
     // racial roll modifiers, so no racial modifier is applied here.
 
@@ -219,6 +288,14 @@ public static class StartingAbilityRules
         (byte Male, byte Female) values,
         sbyte gender) =>
         gender == 0 ? values.Male : values.Female;
+
+    private static void ValidateGender(sbyte gender)
+    {
+        if (gender is < 0 or > 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(gender));
+        }
+    }
 
     private readonly record struct RaceLimit(
         (byte Male, byte Female) StrengthMinimum,
