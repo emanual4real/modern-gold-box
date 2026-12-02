@@ -14,7 +14,7 @@ public sealed class CharacterProgression
     public byte DrainedLevels { get; set; }
     public byte DrainedHitPoints { get; set; }
     public byte MovementBase { get; set; }
-    public byte BaseArmorClass { get; init; }
+    public int BaseArmorClass { get; init; }
     public bool UsesStrength { get; set; }
     public byte RolledHitPoints { get; set; }
     public int Experience { get; set; }

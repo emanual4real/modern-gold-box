@@ -4,6 +4,7 @@ namespace ChampionsOfKrynn.Core.Items;
 
 public sealed class EquipmentRecalculationService
 {
+    private const int ArmorClassOffset = 60;
     private readonly BaseItemCatalog baseItems;
     private readonly CharacterInventoryCalculator inventory;
     private readonly WeaponAdjustmentService weapons;
@@ -64,18 +65,20 @@ public sealed class EquipmentRecalculationService
         movement.AdjustEncumbrance(character);
         var bestArmor = Math.Max(
             (int)armor.Values[4],
-            character.Progression.BaseArmorClass);
-        var front = armor.Values[0] +
+            ArmorClassOffset - character.Progression.BaseArmorClass);
+        var storedFrontArmorClass = armor.Values[0] +
             armor.Values[1] +
             armor.Values[2] +
             armor.Values[3] +
             bestArmor;
-        var rear = bestArmor +
+        var storedRearArmorClass = bestArmor +
             armor.Values[2] +
             armor.Values[3] -
             2;
-        character.Runtime.FrontArmorClass = unchecked((byte)front);
-        character.Runtime.RearArmorClass = unchecked((byte)rear);
+        character.Runtime.FrontArmorClass =
+            ArmorClassOffset - storedFrontArmorClass;
+        character.Runtime.RearArmorClass =
+            ArmorClassOffset - storedRearArmorClass;
         character.Runtime.AttackLevel = CalculateAttackLevel(character);
         return equippedWeight;
     }

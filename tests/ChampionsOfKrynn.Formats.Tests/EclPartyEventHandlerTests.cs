@@ -50,7 +50,7 @@ public sealed class EclPartyEventHandlerTests
             1,
             CharacterClass.ClericRanger);
         ranger.CurrentHitPoints = 20;
-        ranger.Runtime.FrontArmorClass = 65;
+        ranger.Runtime.FrontArmorClass = -5;
         ranger.Runtime.AdjustedThac0 = 44;
         ranger.Progression.SetClassLevel(0, 3);
         ranger.Progression.SetClassLevel(5, 2);

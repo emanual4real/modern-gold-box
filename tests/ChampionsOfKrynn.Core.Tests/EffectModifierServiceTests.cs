@@ -27,14 +27,32 @@ public sealed class EffectModifierServiceTests
         var service = new EffectModifierService();
 
         Assert.Equal(
-            -4,
+            4,
             service.GetModifier(character, EffectModifierKind.FrontArmorClass));
         Assert.Equal(
-            -4,
+            4,
             service.GetModifier(character, EffectModifierKind.RearArmorClass));
         Assert.Equal(
             -4,
             service.GetModifier(character, EffectModifierKind.SavingThrow, 1));
+    }
+
+    [Fact]
+    public void CombatBonusImprovesArmorClassByTwo()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(new(57), 0, 1, 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(
+            -2,
+            service.GetModifier(character, EffectModifierKind.FrontArmorClass));
+        Assert.Equal(
+            -2,
+            service.GetModifier(character, EffectModifierKind.RearArmorClass));
+        Assert.Equal(
+            2,
+            service.GetModifier(character, EffectModifierKind.AttackRoll));
     }
 
     [Fact]

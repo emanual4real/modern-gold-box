@@ -128,7 +128,7 @@ public sealed class CharacterRecordCodecTests
             {
                 BaseThac0 = 18,
                 MovementBase = 12,
-                BaseArmorClass = 50,
+                BaseArmorClass = 10,
                 DualClassThreshold = 4,
             },
         };
@@ -139,8 +139,8 @@ public sealed class CharacterRecordCodecTests
         character.Runtime.SetUnarmedProfile(0, 2, 8, -1);
         character.Runtime.SetCurrentProfile(1, 3, 1, 10, 2);
         character.Runtime.AdjustedThac0 = 17;
-        character.Runtime.FrontArmorClass = 45;
-        character.Runtime.RearArmorClass = 47;
+        character.Runtime.FrontArmorClass = 0;
+        character.Runtime.RearArmorClass = -5;
         character.Runtime.CurrentMovement = 9;
         character.Runtime.Encumbrance = 300;
         character.Runtime.AttackLevel = 4;
@@ -149,10 +149,13 @@ public sealed class CharacterRecordCodecTests
         character.SpellSlots.Set(1, 3, 2);
         var mapper = new CharacterRecordMapper();
 
+        var encoded = mapper.ToRecord(character);
+        Assert.Equal(50, encoded.BaseArmorClass);
+        Assert.Equal(60, encoded.FrontArmorClass);
+        Assert.Equal(65, encoded.RearArmorClass);
+        var codec = new CharacterRecordCodec();
         var loaded = mapper.ToDomain(
-            new CharacterRecordCodec().Read(
-                new CharacterRecordCodec().Write(
-                    mapper.ToRecord(character))),
+            codec.Read(codec.Write(encoded)),
             new(2));
 
         Assert.True(loaded.Progression.EarlierClassActive);
@@ -162,8 +165,9 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(-1, loaded.Runtime.UnarmedModifiers[0]);
         Assert.Equal(3, loaded.Runtime.CurrentAttacks[1]);
         Assert.Equal(10, loaded.Runtime.CurrentDice[1]);
-        Assert.Equal(45, loaded.Runtime.FrontArmorClass);
-        Assert.Equal(47, loaded.Runtime.RearArmorClass);
+        Assert.Equal(10, loaded.Progression.BaseArmorClass);
+        Assert.Equal(0, loaded.Runtime.FrontArmorClass);
+        Assert.Equal(-5, loaded.Runtime.RearArmorClass);
         Assert.Equal(300, loaded.Runtime.Encumbrance);
         Assert.Equal(4, loaded.Runtime.AttackLevel);
         Assert.Equal(75, loaded.Progression.ExceptionalStrength);

@@ -29,8 +29,8 @@ public sealed class CharacterRuntimeState
     public sbyte Hostile { get; set; }
     public byte QuickFight { get; set; }
     public byte AdjustedThac0 { get; set; }
-    public byte FrontArmorClass { get; set; }
-    public byte RearArmorClass { get; set; }
+    public int? FrontArmorClass { get; set; }
+    public int? RearArmorClass { get; set; }
     public byte CurrentMovement { get; set; }
     public IReadOnlyList<byte> ThiefSkills => thiefSkills;
     public IReadOnlyList<byte> UnarmedRolls => unarmedRolls;

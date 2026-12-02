@@ -25,13 +25,13 @@ public sealed class EffectModifierService
             2 when kind == EffectModifierKind.AttackRoll => -1,
             33 when kind == EffectModifierKind.AttackRoll => -4,
             33 when kind is EffectModifierKind.FrontArmorClass or
-                EffectModifierKind.RearArmorClass => -4,
+                EffectModifierKind.RearArmorClass => 4,
             33 when kind == EffectModifierKind.SavingThrow => -4,
             36 when kind == EffectModifierKind.AttackRoll => -4,
             36 when kind == EffectModifierKind.SavingThrow => -4,
             57 when kind == EffectModifierKind.AttackRoll => 2,
             57 when kind is EffectModifierKind.FrontArmorClass or
-                EffectModifierKind.RearArmorClass => 2,
+                EffectModifierKind.RearArmorClass => -2,
             94 when kind == EffectModifierKind.SavingThrow &&
                 saveType is 0 or 2 or 4 =>
                 ConstitutionSaveBonus(character),

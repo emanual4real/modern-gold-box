@@ -57,6 +57,27 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void NegativeArmorClassRaisesTheHitThreshold()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.Progression = new()
+        {
+            BaseThac0 = 15,
+            MovementBase = 12,
+        };
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = -5,
+            MovementBase = 12,
+        };
+
+        var result = Execute(session, attacker, defender, 1, 10);
+
+        Assert.False(result.Hit);
+    }
+
+    [Fact]
     public void ActiveEffectCanChangeAttackHit()
     {
         var (session, attacker, defender) = CreateEncounter();

@@ -22,8 +22,8 @@ public sealed class EquipmentRecalculationServiceTests
 
         service.Recalculate(character);
 
-        Assert.Equal(10, character.Runtime.FrontArmorClass);
-        Assert.Equal(3, character.Runtime.RearArmorClass);
+        Assert.Equal(-5, character.Runtime.FrontArmorClass);
+        Assert.Equal(2, character.Runtime.RearArmorClass);
         Assert.Equal(9, character.Runtime.CurrentMovement);
         Assert.Equal(20, character.Runtime.AdjustedThac0);
         Assert.Equal(1, character.Runtime.CurrentRolls[1]);
@@ -47,8 +47,26 @@ public sealed class EquipmentRecalculationServiceTests
 
         service.Recalculate(character);
 
-        Assert.Equal(7, character.Runtime.FrontArmorClass);
-        Assert.Equal(5, character.Runtime.RearArmorClass);
+        Assert.Equal(0, character.Runtime.FrontArmorClass);
+        Assert.Equal(2, character.Runtime.RearArmorClass);
+    }
+
+    [Fact]
+    public void RecalculationPreservesNegativeArmorClassInsteadOfWrapping()
+    {
+        var character = CreateCharacter();
+        character.Progression = new()
+        {
+            BaseArmorClass = -5,
+            MovementBase = 12,
+        };
+        character.Abilities[Ability.Dexterity] = new(3, 3);
+        var service = CreateService();
+
+        service.Recalculate(character);
+
+        Assert.Equal(-1, character.Runtime.FrontArmorClass);
+        Assert.Equal(-3, character.Runtime.RearArmorClass);
     }
 
     [Fact]

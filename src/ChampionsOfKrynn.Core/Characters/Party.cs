@@ -247,9 +247,10 @@ public sealed class Party
         var strength = 0;
         foreach (var member in members)
         {
-            var ac = member.Runtime.FrontArmorClass > 60
-                ? member.Runtime.FrontArmorClass - 60
-                : 0;
+            var frontArmorClass =
+                member.Runtime.FrontArmorClass ??
+                member.Progression.BaseArmorClass;
+            var ac = Math.Max(0, -frontArmorClass);
             var thac0 = member.Runtime.AdjustedThac0 > 39
                 ? member.Runtime.AdjustedThac0 - 39
                 : 0;

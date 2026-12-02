@@ -82,6 +82,42 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void ReadyingRangedWeaponUsesSourceMinimumRateOfFire()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+
+        combatant.SetPrimaryWeapon(new(
+            1,
+            1,
+            4,
+            Range: 6,
+            Ranged: true));
+
+        Assert.Equal(2, combatant.PrimaryHalfAttackRate);
+    }
+
+    [Fact]
+    public void RuntimeArmorClassPreservesZeroAndNegativeValues()
+    {
+        var character = CreateCombatant(1, CombatSide.Player, 12).Character;
+        character.Progression = new()
+        {
+            BaseArmorClass = 10,
+        };
+        character.Runtime.FrontArmorClass = 0;
+        character.Runtime.RearArmorClass = -2;
+        var combatant = new CombatantState(
+            character,
+            CombatSide.Player,
+            new(1, 1),
+            true);
+
+        Assert.Equal(0, combatant.FrontArmorClass);
+        Assert.Equal(-2, combatant.RearArmorClass);
+        Assert.Equal(-2, combatant.GetRearArmorClass());
+    }
+
+    [Fact]
     public void AttacksFromRateWrapsByteIncrementBeforeHalving()
     {
         Assert.Equal(0, CombatantState.AttacksFromRate(byte.MaxValue, 1));

@@ -261,9 +261,7 @@ public sealed class CombatEncounterCoordinator
         CombatantState actor,
         CombatAiDecision decision)
     {
-        actor.Initiative = 0;
-        actor.Movement = 0;
-        actor.QueuedSpell = null;
+        actor.EndActions();
         return new(session.Round, actor.Character.Identity.Id, decision);
     }
 

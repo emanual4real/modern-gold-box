@@ -58,6 +58,33 @@ public sealed class CombatMoralePolicyTests
     }
 
     [Fact]
+    public void CharmSetsMoraleToOneHundred()
+    {
+        var combatant = CreateCombatant(npc: 128);
+        combatant.Character.AddEffect(new(new(11), 0, 1, 0));
+        combatant.Character.CurrentHitPoints = 0;
+
+        var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
+
+        Assert.Equal(CombatMoraleOutcome.Holds, result.Outcome);
+        Assert.Equal(100, result.Morale);
+    }
+
+    [Fact]
+    public void DuplicateBlessEffectsOnlyApplyOnceDuringMoraleCheck()
+    {
+        var combatant = CreateCombatant(npc: 128);
+        combatant.Character.CurrentHitPoints = 90;
+        combatant.Character.AddEffect(new(new(1), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(1), 0, 1, 0));
+
+        var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
+
+        Assert.Equal(CombatMoraleOutcome.Flees, result.Outcome);
+        Assert.Equal(5, result.Morale);
+    }
+
+    [Fact]
     public void FailedMoraleSurrendersWhenSlowAndIntelligent()
     {
         var combatant = CreateCombatant(npc: 128);

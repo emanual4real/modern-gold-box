@@ -71,8 +71,8 @@ public sealed class CombatSessionTests
     {
         var character = CreateCombatant(1, new(1, 1)).Character;
         character.Runtime.CurrentMovement = 9;
-        character.Runtime.FrontArmorClass = 45;
-        character.Runtime.RearArmorClass = 47;
+        character.Runtime.FrontArmorClass = 15;
+        character.Runtime.RearArmorClass = 13;
         character.Runtime.AdjustedThac0 = 14;
         character.Runtime.Attacks = 3;
         character.Runtime.SecondaryAttacks = 2;
@@ -85,8 +85,8 @@ public sealed class CombatSessionTests
             false);
 
         Assert.Equal(18, combatant.Movement);
-        Assert.Equal(45, combatant.FrontArmorClass);
-        Assert.Equal(47, combatant.RearArmorClass);
+        Assert.Equal(15, combatant.FrontArmorClass);
+        Assert.Equal(13, combatant.RearArmorClass);
         Assert.Equal(14, combatant.EffectiveThac0);
         Assert.Equal(3, combatant.PrimaryHalfAttackRate);
         Assert.Equal(2, combatant.SecondaryHalfAttackRate);

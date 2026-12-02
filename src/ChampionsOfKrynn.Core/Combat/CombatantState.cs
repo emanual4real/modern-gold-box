@@ -17,9 +17,9 @@ public sealed class CombatantState
         Side = side;
         Position = position;
         IsPartyMember = isPartyMember;
-        RearArmorClass = character.Runtime.RearArmorClass != 0
-            ? character.Runtime.RearArmorClass
-            : character.Progression.BaseArmorClass;
+        RearArmorClass =
+            character.Runtime.RearArmorClass ??
+            character.Progression.BaseArmorClass;
         Movement = CalculateMovementRate();
         PrimaryHalfAttackRate = character.Runtime.Attacks == 0
             ? (byte)2
@@ -58,27 +58,21 @@ public sealed class CombatantState
     public bool Fleeing { get; set; }
     public byte UndeadLevel { get; set; }
     public byte ArtificialIntelligenceStance { get; set; }
-    public byte FrontArmorClass =>
-        checked((byte)Math.Clamp(
-            GetFrontArmorClass() +
-                EffectModifiers.GetModifier(
-                    Character,
-                    EffectModifierKind.FrontArmorClass),
-            byte.MinValue,
-            byte.MaxValue));
-    public byte RearArmorClass { get; set; }
+    public int FrontArmorClass =>
+        GetFrontArmorClass() +
+        EffectModifiers.GetModifier(
+            Character,
+            EffectModifierKind.FrontArmorClass);
+    public int RearArmorClass { get; set; }
 
     public bool IsInPlay => Character.InPlay;
     private static EffectModifierService EffectModifiers { get; } = new();
 
-    public byte GetRearArmorClass() =>
-        checked((byte)Math.Clamp(
-            RearArmorClass +
-                EffectModifiers.GetModifier(
-                    Character,
-                    EffectModifierKind.RearArmorClass),
-            byte.MinValue,
-            byte.MaxValue));
+    public int GetRearArmorClass() =>
+        RearArmorClass +
+        EffectModifiers.GetModifier(
+            Character,
+            EffectModifierKind.RearArmorClass);
 
     public int EffectiveThac0 =>
         Character.Runtime.AdjustedThac0 == 0
@@ -187,7 +181,7 @@ public sealed class CombatantState
         PrimaryWeapon = profile;
         PrimaryHalfAttackRate =
             profile.Range > 1 && profile.Ranged
-                ? profile.HalfAttackRate
+                ? Math.Max(profile.HalfAttackRate, (byte)2)
                 : Character.Runtime.Attacks == 0
                     ? (byte)2
                     : Character.Runtime.Attacks;
@@ -270,10 +264,9 @@ public sealed class CombatantState
             ? character.Progression.MovementBase
             : character.Runtime.CurrentMovement;
 
-    private byte GetFrontArmorClass() =>
-        Character.Runtime.FrontArmorClass == 0
-            ? Character.Progression.BaseArmorClass
-            : Character.Runtime.FrontArmorClass;
+    private int GetFrontArmorClass() =>
+        Character.Runtime.FrontArmorClass ??
+        Character.Progression.BaseArmorClass;
 
     private static void ValidatePhase(int phase)
     {

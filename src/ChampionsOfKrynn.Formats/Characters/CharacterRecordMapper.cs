@@ -6,6 +6,7 @@ namespace ChampionsOfKrynn.Formats.Characters;
 
 public sealed class CharacterRecordMapper
 {
+    private const int ArmorClassOffset = 60;
     private const byte PendingSpellFlag = 0x80;
     private const byte SpellIdMask = 0x7F;
 
@@ -196,7 +197,7 @@ public sealed class CharacterRecordMapper
             DrainedLevels = record.DrainedLevels,
             DrainedHitPoints = record.DrainedHitPoints,
             MovementBase = record.MovementBase,
-            BaseArmorClass = record.BaseArmorClass,
+            BaseArmorClass = DecodeArmorClass(record.BaseArmorClass),
             UsesStrength = record.UsesStrength != 0,
             RolledHitPoints = record.RolledHitPoints,
             Experience = record.Experience,
@@ -226,7 +227,7 @@ public sealed class CharacterRecordMapper
         record.WriteByte(215, unchecked((byte)progression.DualClassThreshold));
         record.WriteByte(216, progression.DrainedLevels);
         record.WriteByte(217, progression.DrainedHitPoints);
-        record.WriteByte(275, progression.BaseArmorClass);
+        record.WriteByte(275, EncodeArmorClass(progression.BaseArmorClass));
         record.WriteByte(276, progression.UsesStrength ? (byte)1 : (byte)0);
         record.WriteByte(283, progression.RolledHitPoints);
         WriteInt32(record, 278, progression.Experience);
@@ -279,8 +280,8 @@ public sealed class CharacterRecordMapper
         state.Hostile = record.Hostile;
         state.QuickFight = record.QuickFight;
         state.AdjustedThac0 = record.AdjustedThac0;
-        state.FrontArmorClass = record.FrontArmorClass;
-        state.RearArmorClass = record.RearArmorClass;
+        state.FrontArmorClass = DecodeArmorClass(record.FrontArmorClass);
+        state.RearArmorClass = DecodeArmorClass(record.RearArmorClass);
         state.CurrentMovement = record.CurrentMovement;
         for (var index = 0; index < 8; index++)
         {
@@ -337,10 +338,24 @@ public sealed class CharacterRecordMapper
         record.WriteByte(394, unchecked((byte)state.Hostile));
         record.WriteByte(395, state.QuickFight);
         record.WriteByte(396, state.AdjustedThac0);
-        record.WriteByte(397, state.FrontArmorClass);
-        record.WriteByte(398, state.RearArmorClass);
+        if (state.FrontArmorClass is { } frontArmorClass)
+        {
+            record.WriteByte(397, EncodeArmorClass(frontArmorClass));
+        }
+
+        if (state.RearArmorClass is { } rearArmorClass)
+        {
+            record.WriteByte(398, EncodeArmorClass(rearArmorClass));
+        }
+
         record.WriteByte(408, state.CurrentMovement);
     }
+
+    private static int DecodeArmorClass(byte storedValue) =>
+        ArmorClassOffset - storedValue;
+
+    private static byte EncodeArmorClass(int armorClass) =>
+        checked((byte)(ArmorClassOffset - armorClass));
 
     private static void ReadSpellSlots(
         CharacterRecordDto record,
