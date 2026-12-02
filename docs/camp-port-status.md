@@ -60,6 +60,27 @@ It emits `CampRequest` values for View, Cast, Memorize, Scribe, Rest, Fix,
 Alter, Save, and Exit. The caller must also honor the explicit
 `RequiresCopyProtectionChallenge` and `RequiresQuitConfirmation` flags.
 
+## Stubbed prerequisites and unverified behavior
+
+Camp was ported before the Step 9 items for complete character generation,
+inventory/economy, and effects/spells were complete. The current slice is
+therefore valid only within these explicit boundaries:
+
+| Missing prerequisite | Current stand-in | Behavior still unverified |
+|---|---|---|
+| Complete spell dispatch from `magic.pas` | `CampCastCommand` implements Cure Light/Serious, Cure Blindness/Disease, Slow/Neutralize Poison, and part of Remove Curse | Other noncombat spell handlers, item-backed Remove Curse, caster state, animation, target selection, and stat recalculation after effects |
+| Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; Scribe examines `ScrollData`; save/load preserves supported record bytes | Scroll-item edge cases, curse removal from equipped items, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
+| Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
+| Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and expiry cleanup | All `OnRemove` handlers that require combat maps, items, animation, transformations, or broader character state |
+| Legacy game state from `saveload.pas` | Versioned `.COK` sidecars/manifests own party clock, healing carry, save cadence, and preparation progress | Opaque `SAVGAMx.DAT` zone/map/runtime state and compatibility with an original playable save |
+| Rule-book copy-protection content | `ICampCopyProtectionChallenge` fail-closed invocation | Exact questions, answers, cadence observations, and the documented source defect in the 25-question selection |
+| Production presentation/device flow | Console input/output and `CampRequest` values | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
+
+These stand-ins make headless camp scenarios deterministic, but they do not
+justify claiming complete `camp.pas` or M2 behavior. Adding a new camp command
+that depends on an item above requires either porting the prerequisite or
+recording a new stand-in here.
+
 ## Known original defects and compatibility decisions
 
 | Pascal observation | Current decision | Status |

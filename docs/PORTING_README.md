@@ -288,6 +288,11 @@ Before extending exploration, ECL, or combat further, either:
 1. return to items 1–3; or
 2. record in the affected status document which prerequisite is stubbed, what
    the stub does, and which behaviors are therefore unverified.
+This deviation is recorded as of 2026-12-02 in the "Stubbed prerequisites and
+unverified behavior\" sections of `camp-port-status.md`,
+`combat-port-status.md`, and `ecl-map-port-status.md`. Those sections are the
+completion criterion for option 2; a synthetic end-to-end slice may proceed
+only within their stated boundaries.
 
 **Done when:** each system has a headless end-to-end scenario, not merely
 translated helper methods.
@@ -449,8 +454,11 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
 - [x] Provide a reference-compatible random generator and repeatable C#/Pascal
       harnesses (Step 12). The Pascal side still requires an operator-run
       comparison with Turbo Pascal 6.0 before a behavior can be **Verified**.
-- [ ] Resolve the Step 9 ordering deviation, or record the stubbed
-      prerequisites in each affected status document.
+- [x] Record the Step 9 ordering deviation and its stubbed prerequisites in
+      `camp-port-status.md`, `combat-port-status.md`, and
+      `ecl-map-port-status.md`. Returning to items 1–3 remains the recommended
+      next source-porting direction, but is not required to document the
+      existing advanced slices.
 - [ ] Reconcile the milestone checkboxes above with the status documents. They
       were last annotated during the camp slice; M3 and M4 now have synthetic
       end-to-end tests that have not been assessed against the milestone text.

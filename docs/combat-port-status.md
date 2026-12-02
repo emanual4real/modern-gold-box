@@ -49,6 +49,28 @@ Status values are defined in Step 13 of
 **Implemented** predate the requirement that test expectations cite Pascal
 source lines and have not been re-audited against it.
 
+## Stubbed prerequisites and unverified behavior
+
+Combat was advanced before Step 9 items 1–3 were complete. The headless combat
+slice is reproducible, but it does not yet use the source systems that normally
+construct and populate its combatants:
+
+| Missing prerequisite | Current stand-in | Behavior still unverified |
+|---|---|---|
+| Character generation, progression, and complete derived-stat recalculation | Tests and demos construct `Character`/`CombatantState` directly with THAC0, AC, movement, HP, and attack fields | Original class/race generation, class progression, complete recalculation, drained levels, encumbrance, and save-table ownership |
+| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, and fixed demo 1d4/1d8 weapons | Readied-weapon selection, weapon item types, large/small damage tables for production weapons, quantities, thrown-item cleanup, ammunition selection, armor/equipment state |
+| Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Most effect IDs/handlers, callback ordering, `OnRemove` effects, transformations, item-backed effects, clouds/pools, and broad save/targeting interactions |
+| Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, a synthetic flat arena, and icon-size inputs | Source creature placement, arena generation, map terrain, visibility, icon footprint occupancy, downed creatures, and view/origin state |
+| Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
+| Shops/economy and post-combat loot | `PostCombatExperienceCalculator` operates on supplied `Money` and `Item` values | Treasure generation, plus-value XP, NPC shares, pooled/bank money flow, loot menus, inventory capacity, and item ownership are not wired end to end |
+| Production tables and data catalogs | Injected turn-undead table, weapon catalog, spell catalog, and deterministic random | The 12×13 turn-undead table, deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
+| Rendering/input/sound | Console and event/result types | Manual player commands, animations, sound timing, map cursor, and visual targeting |
+
+The `EclCombatEventHandler` is scaffolding for this purpose: its fixed
+placement and weapons are not combat-port evidence. Any system claim that uses
+those values must remain **Partial** until the prerequisite owners provide
+equipment and placement data.
+
 ## Known defects
 
 Found by the 2026-12-02 process review. Each was confirmed by reading the C#

@@ -79,6 +79,27 @@ blocks. It does not read original game files or execute engine callbacks yet.
   action, wrapped movement, clock advancement, search ECL execution, and
   Look-state completion as one deterministic result.
 
+## Stubbed prerequisites and unverified behavior
+
+ECL and map integration were advanced before Step 9 items 1–3 were complete.
+The VM and selected event consumers can execute synthetic and bounded
+production slices, but the following prerequisites are still explicit:
+
+| Missing prerequisite | Current stand-in | Behavior still unverified |
+|---|---|---|
+| Character generation and progression | Party members are loaded from character saves or constructed directly; monster records are mapped from DAX catalogs | ADD CHARACTER/NPC semantics that require generation, complete progression/recalculation, current-character-name mapping, and original NPC setup |
+| Inventory and equipment | Party event handlers inspect domain `Item` records; the combat bridge ignores equipment | Source item destruction, special-item effects, shops/treasure, scroll semantics, equipped/cursed-item interactions, and production combat weapons/ammunition |
+| Complete magic/effects | A partial dispatcher and known effects exist in Core | Spell callbacks, broad effect application/removal, damage semantics, transformations, item-backed effects, and combat/map presentation side effects |
+| Resource and map ownership | Injected ECL resource loader, synthetic GEO data, and optional DAX codecs | Full DAX set loading, production area/map switching, WALLDEF/tiles/pictures, renderer state, and original resource lifetime |
+| Combat setup | `EclCombatEventHandler` creates party/enemy combatants with fixed demonstration placement and weapons | Source arena placement, equipment selection, combat-map setup, party/enemy id conflicts, and encounter UI |
+| Game/session state | `EclScriptCoordinator`, map services, camp sessions, and demo code own separate clocks/state objects | Shared clock ownership, save restoration into map/ECL state, zone variables, callback result persistence, and resume-after-combat state |
+| ECL callbacks requiring external subsystems | Events are emitted for TREASURE, ROB, ENCOUNTER, PARLAY, PROGRAM, DAMAGE, and presentation operations | Their state transitions, UI, economy, shop/temple/party effects, sound, delay, and file/program behavior |
+| Production presentation/input | Console demo and event consumers | Menus, strings, pictures, clear/delay operations, mouse/keyboard flow, renderer-facing GEO data, and original timing |
+The production opcode scan and synthetic acceptance scenarios do **not**
+remove these prerequisites. They demonstrate the bounded ECL/format slice
+only; any ECL path that reaches a stubbed callback remains **Partial** even if
+the pure VM instruction sequence executes.
+
 ## Known defects
 
 Found by the 2026-12-02 process review by reading the code. Neither has been
