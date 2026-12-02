@@ -69,6 +69,9 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - The synthetic exploration shell also runs `B` battle, transitions through
   a synthetic ECL `LOAD MONSTER`/`COMBAT` script, then transitions through
   Combat/PostCombat, prints the encounter outcome, and returns to Exploration.
+- The synthetic exploration shell discovers A-J party saves at startup, can
+  load an existing party manifest, and writes party saves from the Camp Save
+  command using `PartySaveReader`/`PartySaveWriter`.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.

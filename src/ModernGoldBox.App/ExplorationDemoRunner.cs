@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Camp;
@@ -36,7 +37,10 @@ public static class ExplorationDemoRunner
         var gameLoop = new GameLoopSession();
         gameLoop.EnterExploration();
         movementService.Enter3DMovementMode();
-        var party = CreateParty();
+        var saveDirectory = Path.Combine(
+            Environment.CurrentDirectory,
+            "saves");
+        var party = LoadPartyOrCreate(saveDirectory);
 
         Console.WriteLine("Synthetic exploration demo");
         Console.WriteLine(
@@ -256,11 +260,84 @@ public static class ExplorationDemoRunner
                 }
                 else if (result.Request?.Command is CampCommand.Save)
                 {
-                    Console.WriteLine(
-                        "Save is unavailable in the synthetic exploration demo.");
+                    var slot = presentation.ReadPartySaveSlot();
+                    if (slot is { } selectedSlot)
+                    {
+                        try
+                        {
+                            var writer = new PartySaveWriter(
+                            [
+                                Path.Combine(
+                                    Environment.CurrentDirectory,
+                                    "origin source"),
+                                Path.Combine(
+                                    Environment.CurrentDirectory,
+                                    "original content"),
+                            ]);
+                            var saveDirectory = Path.Combine(
+                                Environment.CurrentDirectory,
+                                "saves");
+                            var files = writer.Write(
+                                session,
+                                saveDirectory,
+                                selectedSlot);
+                            Console.WriteLine(
+                                $"Saved party to {Path.GetFileName(files.Manifest)}.");
+                        }
+                        catch (IOException exception)
+                        {
+                            Console.WriteLine(
+                                $"Save failed: {exception.Message}");
+                        }
+                    }
                 }
             }
         }
+
+    private static Party LoadPartyOrCreate(string saveDirectory)
+    {
+        var reader = new PartySaveReader();
+        var slots = reader.Discover(saveDirectory);
+        if (slots.Count == 0)
+        {
+            return CreateParty();
+        }
+
+        Console.WriteLine(
+            $"Saved party slots: {string.Join(", ", slots)}");
+        Console.Write(
+            "Load slot A-J, or Enter to start a new party: ");
+        var response = Console.ReadLine();
+        if (!string.IsNullOrWhiteSpace(response))
+        {
+            var slot = char.ToUpperInvariant(
+                response.Trim()[0]);
+            if (slots.Contains(slot))
+            {
+                try
+                {
+                    var session = reader.Read(saveDirectory, slot);
+                    Console.WriteLine(
+                        $"Loaded party save {slot}.");
+                    return session.Party;
+                }
+                catch (Exception exception) when (
+                    exception is IOException or
+                    InvalidDataException or
+                    EndOfStreamException)
+                {
+                    Console.WriteLine(
+                        $"Load failed: {exception.Message}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("Unknown save slot.");
+            }
+        }
+
+        return CreateParty();
+    }
 
     private static CombatEncounterResult RunSyntheticEclEncounter(
         Party party)
