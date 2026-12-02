@@ -23,6 +23,8 @@ blocks. It does not read original game files or execute engine callbacks yet.
 | ECL party consumer | `EclPartyEventHandler` | Implemented, partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, and catalog-backed ADD NPC |
 | Monster DAX catalog | `DaxEclCreatureCatalog` | Implemented with synthetic vectors | Exact 409-byte `MONxCHA`, whole-record `SPC`/`ITM`, fresh character/effect/item instances; missing optional entries are empty |
 | End-to-end encounter slice | ECL coordinator + DAX catalog + combat factory | Implemented with synthetic vectors | ECL monster group → ECL COMBAT event → mapped creatures → autonomous outcome → encounter cleanup → script continuation |
+| Reusable ECL combat bridge | `EclCombatEventHandler` | Implemented with synthetic vectors | Encounter-to-party combatant expansion, injected arena/random, autonomous outcome, and `CombatOutcome` response |
+| Unified game-loop acceptance | `UnifiedGameLoopAcceptanceTests` | Implemented with synthetic vectors | Camp → Exploration → ECL COMBAT → Combat victory → PostCombat → Exploration |
 | GEO maps | `GeoMapCodec` / `DaxGeoMapCodec` | Implemented | Four 16x16 byte planes, exact-length round trip, DAX 2-byte payload-prefix skip |
 
 ## Deferred
@@ -64,6 +66,9 @@ blocks. It does not read original game files or execute engine callbacks yet.
   Camp/Exploration loop with the real map, movement, turn, door, and console
   camp-menu services. Entering camp opens the camp command menu and Exit returns
   to exploration.
+- The synthetic exploration shell also runs `B` battle, transitions through
+  a synthetic ECL `LOAD MONSTER`/`COMBAT` script, then transitions through
+  Combat/PostCombat, prints the encounter outcome, and returns to Exploration.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.

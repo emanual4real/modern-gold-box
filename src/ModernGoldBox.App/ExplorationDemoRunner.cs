@@ -1,11 +1,13 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Camp;
+using ChampionsOfKrynn.Presentation.Combat;
 using ModernGoldBox.Engine;
 
 namespace ModernGoldBox.App;
@@ -38,7 +40,7 @@ public static class ExplorationDemoRunner
 
         Console.WriteLine("Synthetic exploration demo");
         Console.WriteLine(
-            "Commands: [W] forward, [A] left, [D] right, [X] turn around, [C] camp, [Q] quit");
+            "Commands: [W] forward, [A] left, [D] right, [X] turn around, [B] battle, [C] camp, [Q] quit");
         var movementLock = (byte)0;
         while (gameLoop.Phase is not GameLoopPhase.Ended)
         {
@@ -90,6 +92,30 @@ public static class ExplorationDemoRunner
                         gameLoop.EnterCamp();
                         RunCampMenu(party);
                         gameLoop.EnterExploration();
+                    }
+                    break;
+                case "B":
+                    if (gameLoop.Phase == GameLoopPhase.Exploration)
+                    {
+                        gameLoop.StartCombat();
+                        var combatResult = RunSyntheticEclEncounter(party);
+                        gameLoop.EnterPostCombat();
+                        var resolution = PostCombatResolver.Resolve(
+                            party,
+                            duel: false,
+                            reviveZone: false,
+                            flee: false);
+                        gameLoop.CompletePostCombat(
+                            resolution.Outcome);
+                        if (gameLoop.Phase == GameLoopPhase.Ended)
+                        {
+                            Console.WriteLine("The party was defeated.");
+                        }
+                        else
+                        {
+                            Console.WriteLine(
+                                $"Post-combat result: {resolution.Outcome}");
+                        }
                     }
                     break;
                 case "Q":
@@ -235,6 +261,107 @@ public static class ExplorationDemoRunner
                 }
             }
         }
+
+    private static CombatEncounterResult RunSyntheticEclEncounter(
+        Party party)
+    {
+        var random = new SystemRandom();
+        var encounter = new EclEncounterState();
+        var factory = new EclCombatEncounterFactory(
+            new SyntheticCreatureCatalog());
+        var combatHandler = new EclCombatEventHandler(
+            party,
+            encounter,
+            factory,
+            new FlatArena(),
+            random,
+            roundLimit: 5);
+        var encounterHandler = new EclEncounterEventHandler(
+            encounter,
+            view3d: false,
+            next: combatHandler);
+        var script = CreateSyntheticCombatScript();
+        var coordinator = new EclScriptCoordinator(
+            new EclVirtualMachine(random),
+            new GameClock(),
+            encounterHandler);
+        coordinator.Run(script);
+        var result = combatHandler.LastEncounter ??
+            throw new InvalidOperationException(
+                "The synthetic ECL encounter did not run combat.");
+        new ConsoleCombatPresentation(Console.Out)
+            .WriteEncounter(result);
+        return result;
+    }
+
+    private static EclSession CreateSyntheticCombatScript()
+    {
+        const int headerLength = 20;
+        var code = new byte[64];
+        var instructions = new byte[]
+        {
+            0x0B, 0, 7, 0, 1, 0, 3,
+            0x24,
+            0x00,
+        };
+        Array.Copy(
+            instructions,
+            0,
+            code,
+            headerLength,
+            instructions.Length);
+        return new(
+            new EclScript(
+                [0x8014, 0x8014, 0x8014, 0x8014, 0x8014],
+                code,
+                headerLength));
+    }
+
+    private sealed class SyntheticCreatureCatalog :
+        IEclCreatureCatalog
+    {
+        public Character Create(
+            byte creatureId,
+            int encounterIndex) =>
+            new(
+                new(
+                    new(1_000 + encounterIndex),
+                    "Goblin",
+                    Race.Monster,
+                    CharacterClass.Fighter,
+                    0,
+                    0)
+                {
+                    CreatureId = creatureId,
+                },
+                new(),
+                new())
+            {
+                Status = CreatureStatus.Okay,
+                CurrentHitPoints = 6,
+                MaximumHitPoints = 6,
+                Progression = new()
+                {
+                    BaseThac0 = 20,
+                    BaseArmorClass = 10,
+                    MovementBase = 12,
+                    ExperienceAward = 100,
+                    RolledHitPoints = 6,
+                },
+            };
+    }
+
+    private sealed class FlatArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(
+            CombatPosition position) => 1;
+
+        public int GetBlockingLevel(
+            CombatPosition position) => 0;
+
+        public int GetClearance(
+            CombatPosition position) => 1;
+    }
 
     private static ExplorationMapState CreateMapState()
     {
