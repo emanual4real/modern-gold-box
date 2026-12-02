@@ -427,6 +427,28 @@ A slice is closed only when:
 - unknown data is preserved rather than invented;
 - remaining questions are recorded explicitly.
 
+### Test evidence audit (2026-12-02)
+
+The test suite was reviewed for Pascal-derived expectations with priority on
+tables, formulas, fixed-width boundaries, ordering rules, and state-machine
+transitions. The routine mapping remains the index from C# tests back to
+Pascal source locations; a green assertion without that mapping is not
+compatibility evidence.
+
+The audit strengthened:
+
+- all eight overland directions;
+- every Bash/Pick barrier-strength and die boundary table entry;
+- exhaustive SouthWest target-cone comparison across the 50×25 arena;
+- Pascal target-list exchange ordering;
+- reference `RandSeed` sequence and inclusive/exclusive range translation;
+- post-combat flee, defeat, restoration, and party-removal sequencing;
+- the thief-item special 11 bonus carried from skill 2 into skills 3–8.
+
+That last case exposed a real test-design gap: prior tests checked only the
+first two thief skills, so `ThiefSkillCalculator` could reset a bonus that
+Pascal carries forward. The implementation and test were corrected together.
+
 ## Completion milestones
 
 - [ ] **M0: Baseline** — reference build, release target, module map, and
@@ -441,11 +463,11 @@ A slice is closed only when:
       Headless character/item/save and core camp transitions are implemented;
       Cast/effect aging/save/UI compatibility remain. See
       `camp-port-status.md`.
-- [ ] **M3: Exploration** — one map and supported ECL scenario run end to end.
-      Map movement and ECL encounters exist separately, and the exploration
-      demo exposes both, but no single automated scenario starts from a GEO
-      map event and runs that map's ECL encounter through exploration back to
-      exploration.
+- [x] **M3: Exploration, minimum synthetic scenario** — one map and supported
+      ECL scenario run end to end. `UnifiedGameLoopAcceptanceTests` moves onto
+      a GEO event cell, resolves its mapped ECL script, runs combat and
+      post-combat, and returns to the same map cell. This does not claim full
+      production resource loading, renderer, menu, or callback coverage.
 - [x] **M4: Combat, minimum synthetic scenario** — one reproducible encounter
       resolves from setup through post-combat.
       `UnifiedGameLoopAcceptanceTests` covers a synthetic ECL monster group,

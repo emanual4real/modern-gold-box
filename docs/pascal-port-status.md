@@ -57,7 +57,7 @@ Do not edit the generated Markdown or CSV by hand.
 - [ ] User acceptance of observable camp behavior.
 - [ ] Complete camp presentation/save/copy-protection adapters.
 - [ ] Full M2 Camp milestone.
-- [ ] M3 map-to-supported-ECL exploration milestone.
+- [x] Minimum M3 synthetic GEO-event-to-ECL-exploration milestone.
 - [x] M4 minimum synthetic setup-to-post-combat encounter milestone.
 - [ ] M5 save compatibility and shared-state advancement.
 

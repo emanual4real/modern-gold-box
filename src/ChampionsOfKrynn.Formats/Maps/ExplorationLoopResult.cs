@@ -8,4 +8,5 @@ public sealed record ExplorationLoopResult(
     ExplorationMoveResult? Move = null,
     DoorActionResult? Door = null,
     EclCoordinatorResult? Search = null,
-    byte MovementLock = 0);
+    byte MovementLock = 0,
+    EclCoordinatorResult? MapEvent = null);

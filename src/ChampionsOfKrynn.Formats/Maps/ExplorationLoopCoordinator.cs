@@ -9,17 +9,20 @@ public sealed class ExplorationLoopCoordinator
     private readonly ExplorationDoorCommandService doors;
     private readonly ExplorationMoveCommandService movement;
     private readonly EclScriptCoordinator scripts;
+    private readonly Func<byte, EclScript?> eventScript;
 
     public ExplorationLoopCoordinator(
         ExplorationDoorCommandService doors,
         ExplorationMoveCommandService movement,
-        EclScriptCoordinator scripts)
+        EclScriptCoordinator scripts,
+        Func<byte, EclScript?>? eventScript = null)
     {
         this.doors = doors ?? throw new ArgumentNullException(nameof(doors));
         this.movement = movement ??
             throw new ArgumentNullException(nameof(movement));
         this.scripts = scripts ??
             throw new ArgumentNullException(nameof(scripts));
+        this.eventScript = eventScript ?? (_ => null);
     }
 
     public ExplorationLoopResult Resolve(
@@ -90,12 +93,22 @@ public sealed class ExplorationLoopCoordinator
             movement.CompleteSearch(search);
         }
 
+        EclCoordinatorResult? mapEvent = null;
+        if (move.Event != 0 &&
+            eventScript(move.Event) is { } eventSessionScript)
+        {
+            mapEvent = scripts.Run(new(
+                eventSessionScript,
+                EclEntryPoint.First));
+        }
+
         return new(
             decision,
             move,
             door,
             search,
-            movementLock);
+            movementLock,
+            mapEvent);
     }
 
     public (byte MovementLock, ExplorationInputResult Input)

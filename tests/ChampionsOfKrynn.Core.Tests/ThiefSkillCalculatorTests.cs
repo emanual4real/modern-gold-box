@@ -55,6 +55,19 @@ public sealed class ThiefSkillCalculatorTests
     }
 
     [Fact]
+    public void EquippedSpecialElevenCarriesSkillTwoBonusToLaterSkills()
+    {
+        var character = CreateHumanThief(7, 14);
+        character.AddItem(CreateEquippedItem(11));
+
+        new ThiefSkillCalculator().Recalculate(character);
+
+        Assert.Equal(
+            new byte[] { 65, 57, 55, 60, 48, 30, 99, 40 },
+            character.Runtime.ThiefSkills);
+    }
+
+    [Fact]
     public void EquippedSpecialTwoRaisesBaseAndAllSkills()
     {
         var character = CreateHumanThief(1, 14);

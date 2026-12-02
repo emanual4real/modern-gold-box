@@ -208,7 +208,7 @@ charhlp,EncumbranceAdjust,Not started,,,origin source/champions-of-krynn/src/cha
 classcal,RecalcClassStats,Not started,,,origin source/champions-of-krynn/src/classcal.pas:17,
 classcal,RecalcClericSlots,Not started,,,origin source/champions-of-krynn/src/classcal.pas:24,
 classcal,RecalcSaves,Not started,,,origin source/champions-of-krynn/src/classcal.pas:32,
-classcal,RecalcThiefSkills,Not started,,,origin source/champions-of-krynn/src/classcal.pas:42,
+classcal,RecalcThiefSkills,Implemented,ThiefSkillCalculator,ThiefSkillCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:42,"Level/race/Dexterity tables and equipped specials are tested; the known uninitialized skill-bonus defect is intentionally normalized to zero except for source-defined carry from special 11."
 classcal,FirstEarlierClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:47,
 classcal,FirstCurrentClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:52,
 classcal,CurrentDualClassLevel,Implemented,CharacterProgression.CurrentDualClassLevel,ThiefSkillCalculatorTests; CharacterRuntimeStateTests,origin source/champions-of-krynn/src/classcal.pas:57,Pure class-level selector is mapped and tested.
@@ -494,7 +494,7 @@ effhndlr,AddRollBonus,Not started,,,origin source/champions-of-krynn/src/effhndl
 effhndlr,AvoidMissile,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1133,
 effhndlr,FindDamagingWeapon,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1135,
 effhndlr,PoisonTarget,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1412,
-explore,ResolveMovement,Partial,ExplorationLoopCoordinator.Resolve,ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:12,Door and movement rules exist; UI choices and cleanup are outside the coordinator.
+explore,ResolveMovement,Partial,ExplorationLoopCoordinator.Resolve,ExplorationLoopCoordinatorTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/explore.pas:12,Door and movement rules exist and GEO events can resolve mapped ECL; UI choices and cleanup remain outside the coordinator.
 explore,MapMainMenu,Partial,ExplorationMenuPolicy; ExplorationInputPolicy,ExplorationMenuPolicyTests; ExplorationInputPolicyTests,origin source/champions-of-krynn/src/explore.pas:21,"Rendering, sound, camp, cast, and view integration remain adapter work."
 explore,PrimeExplore,Not started,,,origin source/champions-of-krynn/src/explore.pas:26,
 explore,ChangeBarrierImpassable,Not applicable,,,origin source/champions-of-krynn/src/explore.pas:53,Original routine exits before mutating and is intentionally not modeled as an operation.

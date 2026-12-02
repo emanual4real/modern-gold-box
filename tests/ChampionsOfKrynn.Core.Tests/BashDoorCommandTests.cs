@@ -6,6 +6,74 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class BashDoorCommandTests
 {
+    [Theory]
+    [InlineData(false, 3, 0, 6, 1)]
+    [InlineData(false, 8, 0, 6, 2)]
+    [InlineData(false, 16, 0, 6, 3)]
+    [InlineData(false, 18, 0, 6, 3)]
+    [InlineData(false, 18, 50, 6, 3)]
+    [InlineData(false, 18, 51, 6, 4)]
+    [InlineData(false, 18, 99, 6, 4)]
+    [InlineData(false, 18, 100, 6, 5)]
+    [InlineData(false, 19, 0, 8, 7)]
+    [InlineData(false, 20, 0, 8, 7)]
+    [InlineData(false, 21, 0, 10, 9)]
+    [InlineData(false, 22, 0, 12, 11)]
+    [InlineData(false, 23, 0, 12, 11)]
+    [InlineData(false, 24, 0, 20, 19)]
+    [InlineData(true, 18, 91, 6, 1)]
+    [InlineData(true, 18, 100, 6, 2)]
+    [InlineData(true, 19, 0, 6, 3)]
+    [InlineData(true, 20, 0, 6, 3)]
+    [InlineData(true, 21, 0, 6, 4)]
+    [InlineData(true, 22, 0, 6, 4)]
+    [InlineData(true, 23, 0, 6, 5)]
+    [InlineData(true, 24, 0, 8, 7)]
+    public void StrengthTableSucceedsAtPascalMaximum(
+        bool heldBarrier,
+        byte strength,
+        byte exceptionalStrength,
+        int expectedSides,
+        int successfulRoll)
+    {
+        var random = new CapturingRandom(successfulRoll);
+        var command = new BashDoorCommand(random);
+
+        var result = command.Execute(
+            new(
+            [
+                CreateCharacter(
+                    1,
+                    strength,
+                    exceptionalStrength),
+            ]),
+            heldBarrier);
+
+        Assert.True(result.Opened);
+        Assert.Equal(
+            new[] { successfulRoll },
+            result.Rolls);
+        Assert.Equal(
+            expectedSides,
+            random.MaximumInclusive);
+        var failingRoll = successfulRoll + 1;
+        Assert.InRange(
+            failingRoll,
+            1,
+            expectedSides);
+        var failure = new BashDoorCommand(
+            new FixedRandom(failingRoll)).Execute(
+                new(
+                [
+                    CreateCharacter(
+                        1,
+                        strength,
+                        exceptionalStrength),
+                ]),
+                heldBarrier);
+        Assert.False(failure.Opened);
+    }
+
     [Fact]
     public void UsesExceptionalStrengthForHeldBarrier()
     {
@@ -79,5 +147,21 @@ public sealed class BashDoorCommandTests
             int minimumInclusive,
             int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class CapturingRandom(int value) : IRandom
+    {
+        public int MaximumInclusive { get; private set; }
+
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive)
+        {
+            MaximumInclusive = maximumInclusive;
+            return Math.Clamp(
+                value,
+                minimumInclusive,
+                maximumInclusive);
+        }
     }
 }

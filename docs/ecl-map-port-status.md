@@ -123,14 +123,12 @@ All current tests use synthetic, non-proprietary vectors.
 
 ## Milestone assessment
 
-**M3: Exploration** remains open. The repository now has synthetic GEO/map
-movement coverage, ECL production/synthetic execution coverage, and an
-exploration demo that can independently run a fixed ECL combat script. There is
-not yet one end-to-end automated scenario that starts from a map location or
-map event, dispatches the corresponding supported ECL script, returns to map
-exploration, and preserves the shared session/clock state. The unified
-game-loop test demonstrates phase transitions, but does not satisfy that
-map-to-ECL boundary.
+The minimum **M3: Exploration** statement is met by
+`UnifiedGameLoopAcceptanceTests`: it starts from a GEO cell, moves onto a
+mapped event byte, resolves and executes its ECL script, runs ECL combat and
+post-combat, and returns to the same map cell with the shared session clock.
+This is a synthetic vertical slice. Production resource loading, renderer/menu
+integration, shared zone state, and all callback families remain incomplete.
 
 ## Production validation
 

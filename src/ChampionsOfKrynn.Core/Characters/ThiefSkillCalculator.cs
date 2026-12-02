@@ -103,10 +103,10 @@ public sealed class ThiefSkillCalculator
                 "Thief skill recalculation requires an effective thief level from 1 to 12.");
         }
 
+        var bonus = 0;
         for (var index = 0; index < 8; index++)
         {
             var level = baseLevel;
-            var bonus = 0;
             if (hasSkill1Boost)
             {
                 if (index == 0)
