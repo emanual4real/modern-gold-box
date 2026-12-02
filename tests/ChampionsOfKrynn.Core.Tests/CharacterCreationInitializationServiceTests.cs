@@ -76,6 +76,77 @@ public sealed class CharacterCreationInitializationServiceTests
         Assert.Equal(1, character.Progression.ClassLevels[4]);
     }
 
+    [Fact]
+    public void DeityAppliesKnownSpellsAndDwarfThac0()
+    {
+        var cleric = CreateCharacter(Race.Human);
+        CharacterCreationInitializationService.ApplyClass(
+            cleric,
+            CharacterClass.Cleric);
+        cleric.Progression.BaseThac0 = 40;
+        var dwarf = CreateCharacter(Race.MountainDwarf);
+        CharacterCreationInitializationService.ApplyClass(
+            dwarf,
+            CharacterClass.Cleric);
+        dwarf.Progression.BaseThac0 = 40;
+
+        CharacterCreationInitializationService.ApplyDeity(cleric, 4);
+        CharacterCreationInitializationService.ApplyDeity(dwarf, 1);
+
+        Assert.True(cleric.Spells.Known[103]);
+        Assert.True(cleric.Spells.Known[104]);
+        Assert.True(cleric.Spells.Known[105]);
+        Assert.Equal(6, dwarf.Identity.Deity);
+        Assert.Equal(41, dwarf.Progression.BaseThac0);
+    }
+
+    [Theory]
+    [InlineData(0, 2000, 1)]
+    [InlineData(3, 2000, 1)]
+    [InlineData(1, 1500, 2)]
+    [InlineData(4, 1500, 2)]
+    public void AlignmentSetsClericExperienceAndMageRobe(
+        sbyte alignment,
+        int experience,
+        byte robeOrder)
+    {
+        var character = CreateCharacter(Race.Human);
+        CharacterCreationInitializationService.ApplyClass(
+            character,
+            CharacterClass.ClericMage);
+        character.Progression.Experience = 0;
+
+        CharacterCreationInitializationService.ApplyAlignment(
+            character,
+            alignment);
+
+        Assert.Equal(experience, character.Progression.Experience);
+        Assert.Equal(robeOrder, character.Identity.RobeOrder);
+    }
+
+    [Fact]
+    public void InitializesCombatDefaultsAndKnownSpells()
+    {
+        var character = CreateCharacter(Race.Human);
+        CharacterCreationInitializationService.ApplyClass(
+            character,
+            CharacterClass.ClericMage);
+        character.Progression.ExceptionalStrength = 42;
+
+        CharacterCreationInitializationService.InitializeCombatProfile(
+            character);
+
+        Assert.True(character.Progression.UsesStrength);
+        Assert.Equal(12, character.Progression.MovementBase);
+        Assert.Equal(42, character.Progression.BaseExceptionalStrength);
+        Assert.Equal(2, character.Runtime.Attacks);
+        Assert.Equal(1, character.Runtime.UnarmedRolls[1]);
+        Assert.Equal(2, character.Runtime.UnarmedDice[1]);
+        Assert.All(
+            new byte[] { 1, 3, 5, 6, 8, 11, 12, 15, 18, 21 },
+            spell => Assert.True(character.Spells.Known[spell - 1]));
+    }
+
     private static Character CreateCharacter(Race race) =>
         new(
             new(

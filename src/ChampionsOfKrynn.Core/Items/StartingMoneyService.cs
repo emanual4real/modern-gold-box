@@ -48,8 +48,8 @@ public sealed class StartingMoneyService
                 "Starting money requires at least one class level.");
         }
 
-        // The Pascal loop counter is 8 here, so the Knight condition is
-        // always true and all class totals take the averaging path.
+        // SOURCE DEFECT: The Pascal loop counter is 8 here, so the Knight
+        // condition is always true and all class totals use averaging.
         var steel = total / classCount * 5;
         steel += steel * 20 / 100;
         var result = character.Money with

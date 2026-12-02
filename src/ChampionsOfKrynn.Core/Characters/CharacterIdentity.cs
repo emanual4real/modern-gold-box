@@ -2,7 +2,9 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class CharacterIdentity
 {
+    private sbyte alignment;
     private byte knightOrder;
+    private byte robeOrder;
 
     public CharacterIdentity(
         CharacterId id,
@@ -25,14 +27,22 @@ public sealed class CharacterIdentity
     public Race Race { get; }
     public CharacterClass CharacterClass { get; }
     public sbyte Gender { get; }
-    public sbyte Alignment { get; }
+    public sbyte Alignment
+    {
+        get => alignment;
+        init => alignment = value;
+    }
     public byte KnightOrder
     {
         get => knightOrder;
         init => knightOrder = value;
     }
     public sbyte Deity { get; set; }
-    public byte RobeOrder { get; init; }
+    public byte RobeOrder
+    {
+        get => robeOrder;
+        init => robeOrder = value;
+    }
     public ushort Age { get; set; }
     public byte Npc { get; private set; }
     public byte CreatureId { get; init; }
@@ -43,6 +53,10 @@ public sealed class CharacterIdentity
     internal void AdvanceKnightOrder() => knightOrder++;
 
     internal void SetKnightOrder(byte value) => knightOrder = value;
+
+    internal void SetAlignment(sbyte value) => alignment = value;
+
+    internal void SetRobeOrder(byte value) => robeOrder = value;
 
     public void SetNpc(byte value) => Npc = value;
 

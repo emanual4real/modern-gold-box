@@ -6,16 +6,16 @@ public sealed class CharacterProgression
     private readonly sbyte[] earlierClassLevels = new sbyte[8];
 
     public byte ExceptionalStrength { get; set; }
-    public byte BaseExceptionalStrength { get; init; }
+    public byte BaseExceptionalStrength { get; set; }
     public byte LevelBucket { get; set; }
     public byte BaseThac0 { get; set; }
     public sbyte HighestLevel { get; set; }
     public sbyte DualClassThreshold { get; set; }
     public byte DrainedLevels { get; init; }
     public byte DrainedHitPoints { get; init; }
-    public byte MovementBase { get; init; }
+    public byte MovementBase { get; set; }
     public byte BaseArmorClass { get; init; }
-    public bool UsesStrength { get; init; }
+    public bool UsesStrength { get; set; }
     public byte RolledHitPoints { get; set; }
     public int Experience { get; set; }
     public ushort ExperienceAward { get; init; }

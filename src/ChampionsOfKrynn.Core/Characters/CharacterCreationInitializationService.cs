@@ -109,6 +109,122 @@ public static class CharacterCreationInitializationService
         }
     }
 
+    public static void ApplyDeity(
+        Character character,
+        sbyte deity)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (character.Progression.ClassLevels[0] <= 0)
+        {
+            character.Identity.Deity = 0;
+            return;
+        }
+
+        if (deity is < 1 or > 7)
+        {
+            throw new ArgumentOutOfRangeException(nameof(deity));
+        }
+
+        if (character.Identity.Race is
+                Race.MountainDwarf or
+                Race.HillDwarf)
+        {
+            deity = 6;
+        }
+
+        character.Identity.Deity = deity;
+        switch (deity)
+        {
+            case 1:
+                character.Spells.SetKnown(new(101), true);
+                break;
+            case 2:
+                character.Spells.SetKnown(new(102), true);
+                break;
+            case 3:
+                character.Spells.SetKnown(new(103), true);
+                character.Progression.BaseThac0++;
+                break;
+            case 4:
+                character.Spells.SetKnown(new(104), true);
+                character.Spells.SetKnown(new(105), true);
+                character.Spells.SetKnown(new(106), true);
+                break;
+            case 5:
+                character.Spells.SetKnown(new(107), true);
+                break;
+            case 6 when character.Identity.Race is
+                Race.MountainDwarf or Race.HillDwarf:
+                character.Progression.BaseThac0++;
+                break;
+            case 7:
+                character.Spells.SetKnown(new(106), true);
+                break;
+        }
+    }
+
+    public static void ApplyAlignment(
+        Character character,
+        sbyte alignment)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        character.Identity.SetAlignment(alignment);
+        if (alignment is 0 or 3 or 6)
+        {
+            if (character.Progression.Experience == 0 &&
+                character.Progression.ClassLevels[0] > 0)
+            {
+                character.Progression.Experience = 2000;
+            }
+
+            if (character.Progression.ClassLevels[5] > 0)
+            {
+                character.Identity.SetRobeOrder(1);
+            }
+        }
+        else if (alignment is 1 or 4 or 7)
+        {
+            if (character.Progression.Experience == 0 &&
+                character.Progression.ClassLevels[0] > 0)
+            {
+                character.Progression.Experience = 1500;
+            }
+
+            if (character.Progression.ClassLevels[5] > 0)
+            {
+                character.Identity.SetRobeOrder(2);
+            }
+        }
+    }
+
+    public static void InitializeCombatProfile(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        character.Progression.BaseExceptionalStrength =
+            character.Progression.ExceptionalStrength;
+        character.Progression.UsesStrength = true;
+        character.Progression.MovementBase = 12;
+        character.Progression.RolledHitPoints = 0;
+        character.Runtime.Attacks = 2;
+        character.Runtime.SetUnarmedProfile(1, 1, 2, 0);
+        character.Runtime.SetCurrentProfile(1, 2, 1, 2, 0);
+        if (character.Progression.ClassLevels[0] > 0)
+        {
+            foreach (byte spell in new byte[] { 1, 3, 5, 6, 8 })
+            {
+                character.Spells.SetKnown(new(spell), true);
+            }
+        }
+
+        if (character.Progression.ClassLevels[5] > 0)
+        {
+            foreach (byte spell in new byte[] { 11, 18, 12, 15, 21 })
+            {
+                character.Spells.SetKnown(new(spell), true);
+            }
+        }
+    }
+
     private static IEnumerable<byte> RaceEffects(Race race) =>
         race switch
         {
