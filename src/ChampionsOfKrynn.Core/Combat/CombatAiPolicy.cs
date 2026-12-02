@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -56,14 +57,30 @@ public sealed class CombatAiPolicy
             return new(CombatAiIntent.Done);
         }
 
-        if (canTurnUndead &&
-            session.Combatants.Any(candidate =>
+        var progression = combatant.Character.Progression;
+        var clericIndex = (int)CharacterClass.Cleric;
+        var hasClericLevel =
+            progression.ClassLevels[clericIndex] > 0 ||
+            progression.EarlierClassLevels[clericIndex] >
+                progression.DualClassThreshold;
+        var undeadCount = session.Combatants.Count(candidate =>
+            candidate.UndeadLevel > 0);
+        var turnTarget = session.Combatants
+            .Where(candidate =>
                 candidate.Side != combatant.Side &&
                 candidate.IsInPlay &&
                 candidate.UndeadLevel > 0 &&
-                !candidate.Turned))
+                !candidate.Turned)
+            .OrderByDescending(candidate => candidate.UndeadLevel)
+            .FirstOrDefault();
+        if (canTurnUndead &&
+            hasClericLevel &&
+            combatant.TurnUses < undeadCount &&
+            turnTarget is not null)
         {
-            return new(CombatAiIntent.TurnUndead, target.Character.Identity.Id);
+            return new(
+                CombatAiIntent.TurnUndead,
+                turnTarget.Character.Identity.Id);
         }
 
         if (availableSpell is not null && CombatActionPolicy.CanCast(combatant))

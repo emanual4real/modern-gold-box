@@ -92,6 +92,33 @@ public sealed class CombatTurnUndeadCommandTests
         Assert.Equal(0, cleric.TurnUses);
     }
 
+    [Fact]
+    public void FormerClericUsesActiveEarlierLevelAndDeityBonus()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.InitiativeModifier = 5;
+        cleric.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Fighter,
+            5);
+        cleric.Character.Progression.SetEarlierClassLevel(
+            (int)CharacterClass.Cleric,
+            3);
+        cleric.Character.Progression.DualClassThreshold = 2;
+        cleric.Character.Identity.Deity = 2;
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 1;
+        var session = CreateSession(cleric, undead);
+        var table = new FixedTurnTable(_ => 1);
+
+        var result = new CombatTurnUndeadCommand(
+            new SequenceRandom(1, 20),
+            table)
+            .Execute(session, cleric);
+
+        Assert.Equal(5, table.LastTurningLevel);
+        Assert.Contains(undead.Character.Identity.Id, result.Turned);
+    }
+
     private static CombatSession CreateSession(params CombatantState[] combatants)
     {
         var session = new CombatSession(combatants, new FixedRandom(1));
@@ -126,8 +153,13 @@ public sealed class CombatTurnUndeadCommandTests
 
     private sealed class FixedTurnTable(Func<int, sbyte> get) : ITurnUndeadTable
     {
-        public sbyte GetRequirement(int undeadLevel, int turningLevel) =>
-            get(undeadLevel);
+        public int LastTurningLevel { get; private set; }
+
+        public sbyte GetRequirement(int undeadLevel, int turningLevel)
+        {
+            LastTurningLevel = turningLevel;
+            return get(undeadLevel);
+        }
     }
 
     private sealed class FixedRandom(int value) : IRandom

@@ -239,10 +239,7 @@ public sealed class CombatEncounterCoordinator
             throw new InvalidOperationException("Turning undead requires a table command.");
         }
 
-        var level = Math.Max(
-            1,
-            (int)actor.Character.Progression.ClassLevels[0]);
-        var result = turnUndead.Execute(session, actor, level);
+        var result = turnUndead.Execute(session, actor);
         return new(
             session.Round,
             actor.Character.Identity.Id,

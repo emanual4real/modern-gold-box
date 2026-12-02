@@ -68,6 +68,90 @@ public sealed class CombatAiPolicyTests
         Assert.Equal(new SpellId(15), decision.Spell);
     }
 
+    [Fact]
+    public void TurnUndeadRequiresClericLevels()
+    {
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 1;
+        var session = CreateSession(actor, undead);
+
+        var decision = new CombatAiPolicy().Decide(
+            session,
+            actor,
+            100,
+            100,
+            canTurnUndead: true);
+
+        Assert.NotEqual(CombatAiIntent.TurnUndead, decision.Intent);
+    }
+
+    [Fact]
+    public void TurnUndeadRequiresUsesRemainingAgainstPresentUndead()
+    {
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        actor.Character.Progression.SetClassLevel(0, 1);
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 1;
+        var session = CreateSession(actor, undead);
+        actor.TurnUses = 1;
+
+        var decision = new CombatAiPolicy().Decide(
+            session,
+            actor,
+            100,
+            100,
+            canTurnUndead: true);
+
+        Assert.NotEqual(CombatAiIntent.TurnUndead, decision.Intent);
+    }
+
+    [Fact]
+    public void ActiveEarlierClericLevelsAllowTurnUndeadIntent()
+    {
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        actor.Character.Progression.SetClassLevel((int)CharacterClass.Fighter, 5);
+        actor.Character.Progression.SetEarlierClassLevel(
+            (int)CharacterClass.Cleric,
+            3);
+        actor.Character.Progression.DualClassThreshold = 2;
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 1;
+        var session = CreateSession(actor, undead);
+
+        var decision = new CombatAiPolicy().Decide(
+            session,
+            actor,
+            100,
+            100,
+            canTurnUndead: true);
+
+        Assert.Equal(CombatAiIntent.TurnUndead, decision.Intent);
+    }
+
+    [Fact]
+    public void TurnUndeadIntentTargetsHighestLevelUndeadInsteadOfNearestEnemy()
+    {
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        actor.Character.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
+        var nearest = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var lowUndead = CreateCombatant(3, new(5, 5), CombatSide.Enemy);
+        lowUndead.UndeadLevel = 1;
+        var highUndead = CreateCombatant(4, new(6, 6), CombatSide.Enemy);
+        highUndead.UndeadLevel = 2;
+        var session = CreateSession(actor, nearest, lowUndead, highUndead);
+
+        var decision = new CombatAiPolicy().Decide(
+            session,
+            actor,
+            100,
+            100,
+            canTurnUndead: true);
+
+        Assert.Equal(CombatAiIntent.TurnUndead, decision.Intent);
+        Assert.Equal(highUndead.Character.Identity.Id, decision.Target);
+    }
+
     private static CombatSession CreateSession(params CombatantState[] combatants)
     {
         var session = new CombatSession(combatants, new FixedRandom(1));

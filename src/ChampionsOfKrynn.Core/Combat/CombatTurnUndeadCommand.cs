@@ -18,6 +18,27 @@ public sealed class CombatTurnUndeadCommand
 
     public CombatTurnResult Execute(
         CombatSession session,
+        CombatantState cleric)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(cleric);
+        if (!HasClericLevel(cleric))
+        {
+            throw new InvalidOperationException("Only a current or active former cleric can turn undead.");
+        }
+
+        var turningLevel = (int)cleric.Character.Progression.EffectiveLevel(
+            (int)CharacterClass.Cleric);
+        if (cleric.Character.Identity.Deity == 2)
+        {
+            turningLevel += 2;
+        }
+
+        return Execute(session, cleric, turningLevel);
+    }
+
+    public CombatTurnResult Execute(
+        CombatSession session,
         CombatantState cleric,
         int turningLevel)
     {
@@ -26,9 +47,9 @@ public sealed class CombatTurnUndeadCommand
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(turningLevel);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(turningLevel, 13);
         if (!ReferenceEquals(session.Current, cleric) ||
-            cleric.Character.Progression.ClassLevels[0] <= 0)
+            !HasClericLevel(cleric))
         {
-            throw new InvalidOperationException("Only a current cleric can turn undead.");
+            throw new InvalidOperationException("Only a current or active former cleric can turn undead.");
         }
 
         cleric.TurnUses = unchecked((byte)(cleric.TurnUses + 1));
@@ -99,5 +120,14 @@ public sealed class CombatTurnUndeadCommand
             turned.Count + destroyed.Count > 0,
             turned,
             destroyed);
+    }
+
+    private static bool HasClericLevel(CombatantState cleric)
+    {
+        var progression = cleric.Character.Progression;
+        var clericIndex = (int)CharacterClass.Cleric;
+        return progression.ClassLevels[clericIndex] > 0 ||
+            progression.EarlierClassLevels[clericIndex] >
+                progression.DualClassThreshold;
     }
 }
