@@ -44,6 +44,17 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
 | Natural rest healing | `CampSession.AdvanceTime` | Implemented | One HP per 24 hours for eligible conscious members, with carry across interrupted rests |
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
+| Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
+| Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Implemented, synthetic format slice | Exact 16-byte TBaseItem layout, two-byte 129-row ITEMS file, class-mask catalog construction |
+
+`CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
+attack, class-mask, active-former-class, save, cleric-slot, and thief-skill
+portion of `classcal.pas:RecalcClassStats`, plus cleric/knight/ranger/mage
+spell-slot progression, known-spell acquisition, and uncursed item class-mask
+unreadying through an injected base-item catalog. `RecalcClassStats` is
+Implemented; production item catalog loading remains an external-data
+prerequisite. `RecalcSpellSlots` remains Partial pending broader production
+known-spell and item semantics.
 
 ## Requests emitted to outer layers
 

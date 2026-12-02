@@ -205,16 +205,16 @@ charhlp,WeaponAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.
 charhlp,ArmorMoveAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:378,
 charhlp,AddItemArmorAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:402,
 charhlp,EncumbranceAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:436,
-classcal,RecalcClassStats,Not started,,,origin source/champions-of-krynn/src/classcal.pas:17,
-classcal,RecalcClericSlots,Not started,,,origin source/champions-of-krynn/src/classcal.pas:24,
-classcal,RecalcSaves,Not started,,,origin source/champions-of-krynn/src/classcal.pas:32,
+classcal,RecalcClassStats,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:17,THAC0; highest level; attacks; class mask; spell slots; saves; active earlier classes; thief recalculation; and uncursed item class-mask unreadying are implemented. Production base-item class masks remain injected data.
+classcal,RecalcClericSlots,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:24,Cleric progression and Wisdom bonus slot rules are tested from the source table.
+classcal,RecalcSaves,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:32,All class/level save rows; Constitution/race/item bonuses; and the source terminal-class earlier-level behavior are modeled.
 classcal,RecalcThiefSkills,Implemented,ThiefSkillCalculator,ThiefSkillCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:42,Level/race/Dexterity tables and equipped specials are tested; the known uninitialized skill-bonus defect is intentionally normalized to zero except for source-defined carry from special 11.
 classcal,FirstEarlierClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:47,
 classcal,FirstCurrentClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:52,
 classcal,CurrentDualClassLevel,Implemented,CharacterProgression.CurrentDualClassLevel,ThiefSkillCalculatorTests; CharacterRuntimeStateTests,origin source/champions-of-krynn/src/classcal.pas:57,Pure class-level selector is mapped and tested.
 classcal,EarlierClassActive,Implemented,CharacterProgression.EarlierClassActive,ThiefSkillCalculatorTests; CombatAttackCommandTests,origin source/champions-of-krynn/src/classcal.pas:63,Pure dual-class predicate is mapped and tested.
 classcal,PrimeClassCal,Not started,,,origin source/champions-of-krynn/src/classcal.pas:66,
-classcal,RecalcSpellSlots,Not started,,,origin source/champions-of-krynn/src/classcal.pas:84,
+classcal,RecalcSpellSlots,Partial,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:84,Cleric; knight; ranger; and mage progression slots; known cleric/ranger spells; robe/order selection; and equipped special 0x81 doubling are modeled. Full known-spell handling for every caster and production item semantics remain.
 combat,CombatMain,Partial,CombatEncounterCoordinator.Run,CombatEncounterCoordinatorTests; CombatAcceptanceScenarioTests,origin source/champions-of-krynn/src/combat.pas:12,Headless autonomous loop exists; player UI and full source driver remain.
 combat,PrimeCombat,Not started,,,origin source/champions-of-krynn/src/combat.pas:15,
 combat,OrderCreatures,Not started,,,origin source/champions-of-krynn/src/combat.pas:22,
@@ -541,7 +541,7 @@ fxengine,StrengthEffectToStrength,Not started,,,origin source/champions-of-krynn
 fxengine,StrClamp,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:782,
 fxengine,StatBonus,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:791,
 gameboot,ReadDigit,Not started,,,origin source/champions-of-krynn/src/gameboot.pas:44,
-gameinit,InitializeGame,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:12,
+gameinit,InitializeGame,Partial,BaseItemRecordCodec; BaseItemRecordMapper,BaseItemRecordCodecTests,origin source/champions-of-krynn/src/gameinit.pas:12,The 16-byte TBaseItem stream and two-byte ITEMS header are modeled; DOS startup
 gameinit,ResetGameState,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:17,
 gameinit,PrimeGameInit,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:20,
 gameio,ExitGame,Not started,,,origin source/champions-of-krynn/src/gameio.pas:16,
@@ -730,28 +730,28 @@ menucore,UnhighlightLine,Not started,,,origin source/champions-of-krynn/src/menu
 menucore,SkipLabels,Not started,,,origin source/champions-of-krynn/src/menucore.pas:568,
 menucore,MovePage,Not started,,,origin source/champions-of-krynn/src/menucore.pas:594,
 menucore,MoveLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:614,
-money,CheckOverload,Not started,,,origin source/champions-of-krynn/src/money.pas:22,
-money,PoolMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:26,
-money,ShareMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:34,
+money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:22,Source capacity plus takable amount behavior is tested.
+money,PoolMoney,Implemented,PartyMoneyService.Pool,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:26,Collects NPC 0/0xB3 coin arrays and removes each coin's weight.
+money,ShareMoney,Implemented,PartyMoneyService.Share,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:34,Divides each coin type; grants remainders in party order; moves rejected overflow to pool remainder.
 money,TakeMoneyMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:38,
 money,ParseMoneyType,Not started,,,origin source/champions-of-krynn/src/money.pas:45,
 money,InputNumberMax,Not started,,,origin source/champions-of-krynn/src/money.pas:54,
-money,TradeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:62,
-money,DropMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:69,
-money,DetermineTreasure,Not started,,,origin source/champions-of-krynn/src/money.pas:74,
-money,SetCreatureCoinsInSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:78,
-money,SetTreasureCoinsInSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:82,
-money,CoinValueInSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:87,
+money,TradeMoney,Implemented,PartyMoneyService.Trade,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:62,Whole transfer succeeds only when receiver capacity is sufficient.
+money,DropMoney,Implemented,PartyMoneyService.Drop,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:69,Removes coin and encumbrance and optionally retains it in the current pool.
+money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure; TreasureState,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:74,Money and item presence are detected independently.
+money,SetCreatureCoinsInSteel,Partial,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:78,Produces the all-zero/steel-only coin shape; character replacement is caller-owned.
+money,SetTreasureCoinsInSteel,Partial,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:82,Produces the all-zero/steel-only pool shape; pool replacement is caller-owned.
+money,CoinValueInSteel,Implemented,MoneyRules.CoinValueInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:87,Uses source 1/5/10/25/50 weights and integer division by steel value.
 money,GenerateRandomItem,Not started,,,origin source/champions-of-krynn/src/money.pas:96,
 money,AppraiseMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:103,
 money,PrimeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:106,
-money,CarryingCapacity,Not started,,,origin source/champions-of-krynn/src/money.pas:129,
-money,RemoveWeight,Not started,,,origin source/champions-of-krynn/src/money.pas:137,
-money,AddWeight,Not started,,,origin source/champions-of-krynn/src/money.pas:145,
-money,GiveSteel,Not started,,,origin source/champions-of-krynn/src/money.pas:199,
+money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:129,Uses TranslatedStrength allowance plus 1500.
+money,RemoveWeight,Implemented,PartyMoneyService,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:137,Pool; transfer; and drop paths subtract coin weight with explicit underflow errors.
+money,AddWeight,Implemented,PartyMoneyService,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:145,Share; transfer; and take paths add coin weight with checked arithmetic.
+money,GiveSteel,Implemented,PartyMoneyService.GiveSteel,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:199,Gives takable steel and places overload overflow into the pool.
 money,CountPoolers,Not started,,,origin source/champions-of-krynn/src/money.pas:301,
-money,TakeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:401,
-money,RandomBonus,Not started,,,origin source/champions-of-krynn/src/money.pas:538,
+money,TakeMoney,Implemented,PartyMoneyService.Take,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:401,Checks requested weight before clamping quantity to the pool.
+money,RandomBonus,Implemented,MoneyRules.RandomBonus,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:538,Source d10 table returns 1 for 1..9 and 2 for 10.
 mouse,InitMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:11,
 mouse,ShowMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:14,
 mouse,HideMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:17,

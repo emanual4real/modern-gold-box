@@ -24,6 +24,7 @@ been re-audited against it.
 | `types.pas` | Character/item types and declarations needed by camp | Implemented | `ChampionsOfKrynn.Core`; all 86 declarations mapped in `step-4-types-map.md` |
 | `daxio.pas` | Bounded binary primitives and DAX directory/RLE extraction | Partial | `LittleEndianReader` / `LittleEndianWriter`; `DaxArchiveCodec` for the observed layout. Disk prompting, volume labels, and BIOS output are not ported |
 | `saveload.pas` | 409-byte character, 63-byte item, 9-byte effect, and companion collections | Implemented | `ChampionsOfKrynn.Formats`; synthetic round-trip and integration tests. Legacy `SAVGAMx.DAT` state is not ported |
+| `money.pas` | Pool/share/trade/drop/take coin state and weight | Partial | `PartyMoneyService`; deterministic overload, remainder, NPC eligibility, and transfer tests. Menus, treasure generation, appraisal, and production capacity ownership remain |
 | `camp.pas` | Headless spell prep, memorization, scribing, party order, options, rest, Fix, and request dispatch | Implemented | `ChampionsOfKrynn.Core/Camp` and `Magic`; see `camp-port-status.md` |
 | `camp.pas` | Cast effects, display labels, save coordination, clock/effect aging, and console adapter | Partial | See "Remaining camp work" in `camp-port-status.md` |
 | `explore.pas` | Doors, movement, search, automap policy, and map-menu input | Partial | `ChampionsOfKrynn.Core/Exploration` and `ChampionsOfKrynn.Formats/Maps`; see `ecl-map-port-status.md` |

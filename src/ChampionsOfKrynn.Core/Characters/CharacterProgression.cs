@@ -8,8 +8,8 @@ public sealed class CharacterProgression
     public byte ExceptionalStrength { get; set; }
     public byte BaseExceptionalStrength { get; init; }
     public byte LevelBucket { get; set; }
-    public byte BaseThac0 { get; init; }
-    public sbyte HighestLevel { get; init; }
+    public byte BaseThac0 { get; set; }
+    public sbyte HighestLevel { get; set; }
     public sbyte DualClassThreshold { get; set; }
     public byte DrainedLevels { get; init; }
     public byte DrainedHitPoints { get; init; }
