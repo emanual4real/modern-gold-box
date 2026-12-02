@@ -17,7 +17,27 @@ public sealed class PartySaveReader
             return [];
         }
 
-        var manifestSlots = Directory.EnumerateFiles(directory)
+        var legacySlots = characterReader.Discover(directory)
+            .Where(stem => stem.Length == 1)
+            .Select(stem => stem[0])
+            .Select(char.ToUpperInvariant);
+        return DiscoverModern(directory)
+            .Concat(legacySlots)
+            .Where(slot => slot is >= 'A' and <= 'J')
+            .Distinct()
+            .Order()
+            .ToArray();
+    }
+
+    public IReadOnlyList<char> DiscoverModern(string directory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        if (!Directory.Exists(directory))
+        {
+            return [];
+        }
+
+        return Directory.EnumerateFiles(directory)
             .Where(path =>
                 string.Equals(
                     Path.GetExtension(path),
@@ -28,20 +48,18 @@ public sealed class PartySaveReader
                 name is { Length: 7 } &&
                 name.StartsWith("SAVGAM", StringComparison.OrdinalIgnoreCase))
             .Select(name => name![6])
-            .Select(char.ToUpperInvariant);
-        var legacySlots = characterReader.Discover(directory)
-            .Where(stem => stem.Length == 1)
-            .Select(stem => stem[0])
-            .Select(char.ToUpperInvariant);
-        return manifestSlots
-            .Concat(legacySlots)
+            .Select(char.ToUpperInvariant)
             .Where(slot => slot is >= 'A' and <= 'J')
             .Distinct()
             .Order()
             .ToArray();
     }
 
-    public CampSession Read(string directory, char slot)
+    public CampSession Read(string directory, char slot) => Read(directory, slot, allowLegacy: true);
+
+    public CampSession ReadModern(string directory, char slot) => Read(directory, slot, allowLegacy: false);
+
+    private CampSession Read(string directory, char slot, bool allowLegacy)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         if (slot is < 'A' or > 'J')
@@ -53,16 +71,24 @@ public sealed class PartySaveReader
 
         var fullDirectory = Path.GetFullPath(directory);
         var manifestName = $"SAVGAM{slot}.COK";
-        var manifestPath = Directory.Exists(fullDirectory)
+        var matches = Directory.Exists(fullDirectory)
             ? Directory.EnumerateFiles(fullDirectory)
-                .FirstOrDefault(path =>
+                .Where(path =>
                     string.Equals(
                         Path.GetFileName(path),
                         manifestName,
                         StringComparison.OrdinalIgnoreCase))
-            : null;
+                .Take(2).ToArray()
+            : [];
+        if (matches.Length > 1)
+            throw new InvalidDataException($"Multiple files match {manifestName}.");
+        var manifestPath = matches.SingleOrDefault();
         if (manifestPath is null)
         {
+            if (!allowLegacy)
+                throw new FileNotFoundException(
+                    $"Party save slot {slot} was not found.",
+                    Path.Combine(fullDirectory, manifestName));
             var legacyStem = characterReader.Discover(fullDirectory)
                 .SingleOrDefault(stem =>
                     stem.Length == 1 &&
@@ -93,14 +119,22 @@ public sealed class PartySaveReader
             return legacySession;
         }
 
-        var length = new FileInfo(manifestPath).Length;
-        if (length > MaximumManifestLength)
+        byte[] manifest;
+        using (var stream = new FileStream(manifestPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            throw new InvalidDataException(
-                $"Party save manifest exceeds the {MaximumManifestLength}-byte limit.");
+            var length = stream.Length;
+            if (length > MaximumManifestLength)
+            {
+                throw new InvalidDataException(
+                    $"Party save manifest exceeds the {MaximumManifestLength}-byte limit.");
+            }
+            manifest = new byte[checked((int)length)];
+            stream.ReadExactly(manifest);
+            if (stream.Length != length)
+                throw new InvalidDataException("Party save manifest changed while it was read.");
         }
 
-        var state = codec.Read(File.ReadAllBytes(manifestPath));
+        var state = codec.Read(manifest);
         if (state.Slot != slot)
         {
             throw new InvalidDataException("Party save manifest slot does not match its file name.");
@@ -111,7 +145,7 @@ public sealed class PartySaveReader
                 fullDirectory,
                 reference.FileStem,
                 new(reference.CharacterId),
-                itemIndex => new(reference.CharacterId * 1_000 + itemIndex))).ToArray();
+                itemIndex => new(checked(reference.CharacterId * 1_000 + itemIndex)))).ToArray();
         var session = new CampSession(new Party(members));
         session.Party.Select(new(state.SelectedCharacterId));
         var firstSidecar = characterReader.ReadModernState(

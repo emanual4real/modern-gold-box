@@ -17,6 +17,34 @@ line-by-line translation.
   directory as read-only, and do not copy any of its contents into the modern
   project or elsewhere without asking first.
 
+  ## Console character creation
+
+  Run `dotnet run --project src/ModernGoldBox.App` from the directory where you
+  want saves stored. The main menu starts without a party. After creating and
+  confirming a character, its name determines the `.who`, `.stf`, and
+  `.sfx` filenames in `saves/` under the current directory. Filenames use the
+  first eight ASCII letters, digits, hyphens, or underscores of the name in
+  uppercase. Existing files are not overwritten. Saving through a
+  symbolic link or inside the protected source and original-content trees is
+  refused.
+
+  The saved character is also added to the current in-memory party when allowed.
+  The original instead saves and frees the newly created character. Use
+  **Add Character to Party** to select saved characters by filename; press Enter
+  to return to the main menu.
+
+  **Save Current Game** saves the current party in a modern A-J slot under
+  `saves/`, asking before replacing an existing slot. These snapshots are not
+  original DOS game saves and do not contain the original world state.
+  Use **Load Saved Game** from the empty-party main menu to restore a modern
+  slot by number or letter. The `--camp-demo` can also load these party slots.
+  **View Character** shows a read-only character sheet for a selected party
+  member; the original view screen's item, spell, and money actions are not
+  yet connected.
+  **Modify Character** lets eligible party members edit abilities, maximum hit
+  points, and name. Kept edits remain in the party; save the game or remove the
+  character to write them to disk.
+
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it
 unchanged. New implementation belongs in the modern C# project and should
@@ -276,9 +304,8 @@ compatibility boundary while avoiding premature reproduction of the original
 global-state architecture.
 
 
-```
-SDL_VIDEODRIVER=wayland dosbox-x -noconfig -noautoexec -nopromptfolder \
-  -nomenu -fastlaunch \
-  -c 'mount c "/workspaces/modern-gold-box/original content/Champions of Krynn/GAME"' \
-  -c 'c:' -c 'cd \COK' -c 'START.EXE'
-```
+The VS Code task **Run Original DOS Game** runs DOSBox-X using a verified,
+writable copy of the game under
+`~/.local/share/modern-gold-box/original-game/GAME`. The task creates this
+copy on first use and retains it, including game saves, on subsequent runs.
+The original game files remain read-only.

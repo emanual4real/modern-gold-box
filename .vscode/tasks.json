@@ -31,6 +31,16 @@
         "focus": true,
         "clear": false
       }
+    },
+    {
+      "label": "Run Original DOS Game",
+      "type": "shell",
+      "command": "python3",
+      "args": [
+        "${workspaceFolder}/tools/run_original_game.py"
+      ],
+      "isBackground": true,
+      "problemMatcher": []
     }
   ]
 }

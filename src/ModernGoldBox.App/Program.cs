@@ -28,8 +28,21 @@ if (!args.Any(argument =>
         string.Equals(argument, "--camp-demo", StringComparison.OrdinalIgnoreCase)))
 {
     var startupLoop = new GameLoopSession(GameLoopPhase.MainMenu);
-    new ConsoleMainMenu().Run(
-        startupLoop, new Party(), new SystemRandom(), Console.In, Console.Out);
+    var startupSaveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
+    var creationSaves = new CreatedCharacterSaveService(
+        startupSaveDirectory);
+    var savedCharacters = new SavedCharacterAdditionService(
+        new CharacterSaveReader(), new CharacterDerivedStatCalculator());
+    var partySaves = new PartySaveService(startupSaveDirectory);
+    var partyReader = new PartySaveReader();
+    new ConsoleMainMenu(partySaves.Save,
+        () => partyReader.DiscoverModern(startupSaveDirectory),
+        slot => partyReader.ReadModern(startupSaveDirectory, slot)).Run(
+        startupLoop, new Party(), new SystemRandom(), Console.In, Console.Out,
+        creationSaves.Save,
+        creationSaves.Delete,
+        () => savedCharacters.DiscoverSavedCharacters(startupSaveDirectory),
+        (party, stem) => savedCharacters.AddToParty(party, startupSaveDirectory, stem));
     return;
 }
 

@@ -81,14 +81,19 @@ public sealed class CharacterSaveReader
 
     private static byte[] ReadExact(string path, int expectedLength)
     {
-        var length = new FileInfo(path).Length;
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var length = stream.Length;
         if (length != expectedLength)
         {
             throw new InvalidDataException(
                 $"{Path.GetFileName(path)} must be exactly {expectedLength} bytes; found {length}.");
         }
 
-        return File.ReadAllBytes(path);
+        var data = new byte[expectedLength];
+        stream.ReadExactly(data);
+        if (stream.Length != length)
+            throw new InvalidDataException($"{Path.GetFileName(path)} changed while it was read.");
+        return data;
     }
 
     private static byte[] ReadOptionalCollection(string? path)
@@ -98,14 +103,19 @@ public sealed class CharacterSaveReader
             return [];
         }
 
-        var length = new FileInfo(path).Length;
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var length = stream.Length;
         if (length > MaximumCollectionLength)
         {
             throw new InvalidDataException(
                 $"{Path.GetFileName(path)} exceeds the {MaximumCollectionLength}-byte save limit.");
         }
 
-        return File.ReadAllBytes(path);
+        var data = new byte[checked((int)length)];
+        stream.ReadExactly(data);
+        if (stream.Length != length)
+            throw new InvalidDataException($"{Path.GetFileName(path)} changed while it was read.");
+        return data;
     }
 
     private static string? FindFile(string directory, string stem, string extension)
@@ -116,8 +126,12 @@ public sealed class CharacterSaveReader
         }
 
         var expectedName = stem + extension;
-        return Directory.EnumerateFiles(directory)
-            .FirstOrDefault(path =>
-                string.Equals(Path.GetFileName(path), expectedName, StringComparison.OrdinalIgnoreCase));
+        var matches = Directory.EnumerateFiles(directory)
+            .Where(path => string.Equals(Path.GetFileName(path), expectedName, StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+        if (matches.Length > 1)
+            throw new InvalidDataException($"Multiple files match {expectedName}.");
+        return matches.SingleOrDefault();
     }
 }

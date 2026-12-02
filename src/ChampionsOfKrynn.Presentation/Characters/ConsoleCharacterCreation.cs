@@ -86,8 +86,10 @@ public sealed class ConsoleCharacterCreation
             output.Write("Character name (1-15 characters; 0 cancels): ");
             name = input.ReadLine()?.Trim();
             if (name is null or "0") return null;
-            if (name.Length is >= 1 and <= 15) break;
-            output.WriteLine("Enter a name between 1 and 15 characters.");
+            if (name.Length is >= 1 and <= 15 &&
+                name.All(character => character <= '\u00ff' && !char.IsControl(character)) &&
+                SaveFileStem(name).Length > 0) break;
+            output.WriteLine("Enter 1-15 Latin-1 characters, including an ASCII letter, digit, '-' or '_'.");
         }
 
         var request = new CharacterCreationRequest(
@@ -102,11 +104,11 @@ public sealed class ConsoleCharacterCreation
             output.WriteLine($"  {ability}: {character.Abilities[ability].Current}");
         }
         output.WriteLine($"  Hit points: {character.CurrentHitPoints}/{character.MaximumHitPoints}");
-        output.WriteLine("Rerolling, icon customization, and saving are not yet available.");
+        output.WriteLine("Rerolling and icon customization are not yet available.");
 
         while (true)
         {
-            output.Write("Keep this character? (y/n): ");
+            output.Write($"Save {character.Identity.Name}? (y/n): ");
             var answer = input.ReadLine()?.Trim();
             if (answer is null || answer.Equals("n", StringComparison.OrdinalIgnoreCase))
                 return null;
@@ -115,6 +117,10 @@ public sealed class ConsoleCharacterCreation
             output.WriteLine("Enter y or n.");
         }
     }
+
+    internal static string SaveFileStem(string name) =>
+        new string(name.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
+            .Take(8).ToArray()).ToUpperInvariant();
 
     private static int? ReadChoice(
         TextReader input,

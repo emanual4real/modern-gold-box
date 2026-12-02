@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Presentation.Characters;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
 
@@ -179,38 +180,7 @@ public sealed class ConsoleCampPresentation
     }
 
     public Character? ReadCastTarget(Party party)
-    {
-        ArgumentNullException.ThrowIfNull(party);
-        if (party.Members.Count == 0)
-        {
-            return null;
-        }
-
-        output.WriteLine("Target:");
-        for (var index = 0; index < party.Members.Count; index++)
-        {
-            output.WriteLine($"  {index + 1}: {party.Members[index].Identity.Name}");
-        }
-
-        while (true)
-        {
-            output.Write("Target number, or Enter to cancel: ");
-            var response = input.ReadLine();
-            if (response is null || string.IsNullOrWhiteSpace(response))
-            {
-                return null;
-            }
-
-            if (int.TryParse(response.Trim(), out var selected) &&
-                selected >= 1 &&
-                selected <= party.Members.Count)
-            {
-                return party.Members[selected - 1];
-            }
-
-            output.WriteLine("Choose a party member.");
-        }
-    }
+        => ConsolePartyMemberSelection.Read(party, input, output, "Target:", "Target number, or Enter to cancel: ");
 
     public void WriteCastResult(CampCastResult result)
     {
@@ -438,93 +408,13 @@ public sealed class ConsoleCampPresentation
     }
 
     public char? ReadPartySaveSlot()
-    {
-        while (true)
-        {
-            output.Write("Save slot A-J, or Enter to cancel: ");
-            var response = input.ReadLine();
-            if (response is null || string.IsNullOrWhiteSpace(response))
-            {
-                return null;
-            }
-
-            var normalized = response.Trim().ToUpperInvariant();
-            if (normalized.Length == 1 && normalized[0] is >= 'A' and <= 'J')
-            {
-                return normalized[0];
-            }
-
-            output.WriteLine("Choose a save slot from A through J.");
-        }
-    }
+        => ConsolePartySaveSlotSelection.Read(input, output);
 
     public char? ReadPartyLoadSlot(IReadOnlyList<char> slots)
-    {
-        ArgumentNullException.ThrowIfNull(slots);
-        if (slots.Count == 0)
-        {
-            return null;
-        }
-
-        output.WriteLine("Saved games:");
-        for (var index = 0; index < slots.Count; index++)
-        {
-            output.WriteLine($"  {index + 1}: {slots[index]}");
-        }
-
-        while (true)
-        {
-            output.Write("Load number, or Enter for a new game: ");
-            var response = input.ReadLine();
-            if (response is null || string.IsNullOrWhiteSpace(response))
-            {
-                return null;
-            }
-
-            if (int.TryParse(response.Trim(), out var selected) &&
-                selected >= 1 &&
-                selected <= slots.Count)
-            {
-                return slots[selected - 1];
-            }
-
-            output.WriteLine("Choose a listed saved game.");
-        }
-    }
+        => ConsolePartyLoadSlotSelection.Read(slots, input, output, "a new game");
 
     public string? ReadLoadFileStem(IReadOnlyList<string> fileStems)
-    {
-        ArgumentNullException.ThrowIfNull(fileStems);
-        if (fileStems.Count == 0)
-        {
-            return null;
-        }
-
-        output.WriteLine("Saved characters:");
-        for (var index = 0; index < fileStems.Count; index++)
-        {
-            output.WriteLine($"  {index + 1}: {fileStems[index]}");
-        }
-
-        while (true)
-        {
-            output.Write("Load number, or Enter for a new character: ");
-            var response = input.ReadLine();
-            if (response is null || string.IsNullOrWhiteSpace(response))
-            {
-                return null;
-            }
-
-            if (int.TryParse(response.Trim(), out var selected) &&
-                selected >= 1 &&
-                selected <= fileStems.Count)
-            {
-                return fileStems[selected - 1];
-            }
-
-            output.WriteLine("Choose a listed save.");
-        }
-    }
+        => ConsoleSavedCharacterSelection.Read(fileStems, input, output, "a new character");
 
     public void WriteMessage(string message)
     {
