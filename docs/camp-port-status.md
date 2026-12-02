@@ -105,8 +105,8 @@ overflow are not represented as healing events. Source healing messages and
 display timing remain unported. Partial ticks accumulate elapsed minutes as an
 adapter convention; the generic `AdvanceTime` retains its earlier end-of-call
 healing and shares that carry, unlike the source's rest-only healing counter.
-The source also resets that counter on entering camp (`camp.pas:1141`); the
-modern session currently retains it across camp entry and saves.
+Entering camp resets the counter (`camp.pas:1141`), including carry restored
+before entry. Modern save data can still restore carry within a camp session.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill

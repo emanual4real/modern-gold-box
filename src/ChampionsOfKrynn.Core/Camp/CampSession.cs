@@ -31,6 +31,7 @@ public sealed class CampSession
             throw new InvalidOperationException("Camp is already active.");
         }
 
+        naturalHealingElapsedMinutes = 0;
         IsActive = true;
         CampSpellActivities.ResetParty(Party.Members);
     }

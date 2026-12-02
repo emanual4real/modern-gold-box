@@ -946,6 +946,52 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void EnteringCampResetsHealingCarryFromPreviousVisit()
+    {
+        // camp.pas:1141 resets healTicks on entry; gametime.pas:342-355 heals at 288 ticks.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.MaximumHitPoints = 10;
+        var session = new CampSession(new Party([character]));
+        session.Enter();
+        session.AdvanceRestTime(1_435);
+        session.Exit();
+
+        session.Enter();
+        var first = session.AdvanceRestTime(5);
+
+        Assert.Equal(5, character.CurrentHitPoints);
+        Assert.Empty(first.NaturalHealing);
+        Assert.Equal(5, session.NaturalHealingElapsedMinutes);
+        var second = session.AdvanceRestTime(1_435);
+        Assert.Equal(6, character.CurrentHitPoints);
+        Assert.Single(second.NaturalHealing);
+    }
+
+    [Fact]
+    public void EnteringActiveCampFailsWithoutResettingHealingCarry()
+    {
+        var session = new CampSession(new Party([CreateCharacter()]));
+        session.Enter();
+        session.AdvanceRestTime(1_435);
+
+        Assert.Throws<InvalidOperationException>(session.Enter);
+        Assert.Equal(1_435, session.NaturalHealingElapsedMinutes);
+    }
+
+    [Fact]
+    public void EnteringCampResetsRestoredHealingCarry()
+    {
+        // camp.pas:1141 resets healTicks regardless of prior state.
+        var session = new CampSession(new Party([CreateCharacter()]));
+        session.RestoreModernState(session.Clock.Snapshot(), 1_435, 0, new Dictionary<int, int>());
+
+        session.Enter();
+
+        Assert.Equal(0, session.NaturalHealingElapsedMinutes);
+    }
+
+    [Fact]
     public void NaturalHealingCarriesAcrossInterruptedRests()
     {
         var character = CreateCharacter();
