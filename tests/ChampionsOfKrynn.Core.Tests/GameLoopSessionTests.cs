@@ -6,6 +6,29 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class GameLoopSessionTests
 {
     [Fact]
+    public void MainMenuCanEnterAndReturnFromCharacterGeneration()
+    {
+        var session = new GameLoopSession(GameLoopPhase.MainMenu);
+
+        Assert.Equal(
+            GameLoopPhase.CharacterGeneration,
+            session.BeginCharacterCreation().Current);
+        Assert.Equal(
+            GameLoopPhase.MainMenu,
+            session.ReturnToMainMenu().Current);
+    }
+
+    [Fact]
+    public void MainMenuCanExit()
+    {
+        var session = new GameLoopSession(GameLoopPhase.MainMenu);
+
+        Assert.Equal(
+            GameLoopPhase.Ended,
+            session.Quit().Current);
+    }
+
+    [Fact]
     public void CampToExplorationToCombatPostCombatLoop()
     {
         var session = new GameLoopSession();

@@ -6,6 +6,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.App;
 using ModernGoldBox.Engine;
 
@@ -20,6 +21,15 @@ if (args.Any(argument =>
         string.Equals(argument, "--exploration-demo", StringComparison.OrdinalIgnoreCase)))
 {
     ExplorationDemoRunner.Run();
+    return;
+}
+
+if (!args.Any(argument =>
+        string.Equals(argument, "--camp-demo", StringComparison.OrdinalIgnoreCase)))
+{
+    var startupLoop = new GameLoopSession(GameLoopPhase.MainMenu);
+    new ConsoleMainMenu().Run(
+        startupLoop, new Party(), new SystemRandom(), Console.In, Console.Out);
     return;
 }
 

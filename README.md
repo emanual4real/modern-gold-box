@@ -274,3 +274,11 @@ renderer, implement typed character/item records, deterministic random
 behavior, and the `camp.pas` state transitions. This creates a testable
 compatibility boundary while avoiding premature reproduction of the original
 global-state architecture.
+
+
+```
+SDL_VIDEODRIVER=wayland dosbox-x -noconfig -noautoexec -nopromptfolder \
+  -nomenu -fastlaunch \
+  -c 'mount c "/workspaces/modern-gold-box/original content/Champions of Krynn/GAME"' \
+  -c 'c:' -c 'cd \COK' -c 'START.EXE'
+```

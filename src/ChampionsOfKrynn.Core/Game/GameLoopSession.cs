@@ -4,7 +4,31 @@ namespace ChampionsOfKrynn.Core.Game;
 
 public sealed class GameLoopSession
 {
-    public GameLoopPhase Phase { get; private set; } = GameLoopPhase.Camp;
+    public GameLoopSession(
+        GameLoopPhase initialPhase = GameLoopPhase.Camp)
+    {
+        if (!Enum.IsDefined(initialPhase) ||
+            initialPhase == GameLoopPhase.Ended)
+        {
+            throw new ArgumentOutOfRangeException(nameof(initialPhase));
+        }
+
+        Phase = initialPhase;
+    }
+
+    public GameLoopPhase Phase { get; private set; }
+
+    public GameLoopTransition BeginCharacterCreation()
+    {
+        RequirePhase(GameLoopPhase.MainMenu);
+        return TransitionTo(GameLoopPhase.CharacterGeneration);
+    }
+
+    public GameLoopTransition ReturnToMainMenu()
+    {
+        RequirePhase(GameLoopPhase.CharacterGeneration);
+        return TransitionTo(GameLoopPhase.MainMenu);
+    }
 
     public GameLoopTransition EnterExploration()
     {
@@ -17,6 +41,7 @@ public sealed class GameLoopSession
     public GameLoopTransition EnterCamp()
     {
         RequirePhase(
+            GameLoopPhase.CharacterGeneration,
             GameLoopPhase.Exploration,
             GameLoopPhase.PostCombat);
         return TransitionTo(GameLoopPhase.Camp);
