@@ -34,7 +34,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Combat spell queue | `CombatSpellCommand` | Implemented | Memorized/combat/range checks, cast-time initiative delay, order reorder, completion, damage interruption |
 | Saving throws and spell effects | `SavingThrowService` / `CombatSpellEffectDispatcher` | Partial | Natural 1/20, persisted save tables/bonus, healing/damage/timed-effect dispatch, save-negation |
 | Safe effect handlers | `CombatSpellEffectDispatcher` | Partial | Explicit registry for portable timed/status/poison handlers; unknown IDs fail clearly |
-| Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability; duplicate attack IDs apply once as in the source dispatcher |
+| Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability; supported duplicate attack and save IDs apply once as in the source dispatcher |
 | Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
 | Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented, injected table | Highest-level targeting, turn/destroy, affected counts, movement comparison, tie roll, Running status |
 | Morale | `CombatMoralePolicy` / `CombatSession` / `CombatEncounterCoordinator` | Implemented | PC immunity, turned flight, own/group HP checks, first-match morale effects; hostile HP percentage refreshes from live combat state at setup and round boundaries using source Word arithmetic and 5% flooring |
@@ -71,9 +71,12 @@ the source's conditional "is silenced" message, other dispatch paths, and
 the camp combat-state adapter remain unported.
 Fear removal there clears turned state and restores NPC/quick-fight fields
 for NPC `$B3`; other removal paths and application remain unported.
-Attack-roll modifiers and movement/attack-rate modifiers invoke each supported
-effect ID once, matching the first node selected by `TriggerEffect`. Haste
-precedes Slow and its byte multiplication wraps. The Haste handler's
+Attack-roll, saving-throw, and movement/attack-rate modifiers invoke each
+supported effect ID once, matching the first node selected by `TriggerEffect`.
+Saving throws still omit condition-12 effects such as opposite-element
+vulnerability bonuses, handler damage side effects, source byte wrap, and
+robe/zone modifiers; aura effects and runtime comparison remain outstanding.
+Haste precedes Slow and its byte multiplication wraps. The Haste handler's
 first-trigger aging, strength-bit mutation, and message remain unported.
 Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.

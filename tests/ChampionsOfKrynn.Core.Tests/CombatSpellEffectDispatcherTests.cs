@@ -32,6 +32,29 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void DuplicateFireResistanceAddsSaveBonusOnce()
+    {
+        // fxengine.pas:607-610,432-437 and effhndlr.pas:908-913: 8 + 3 = 11.
+        var profile = new CombatSpellProfile(
+            new(15),
+            0,
+            6,
+            Element: DamageElement.Fire,
+            SaveType: 0);
+        var (session, outcome) = CreateCast(profile);
+        var character = session.GetCombatant(outcome.Target).Character;
+        character.SavingThrows.Set(0, 12);
+        character.AddEffect(new(new(20), 0, 1, 0));
+        character.AddEffect(new(new(20), 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(8))
+            .Dispatch(session, outcome);
+
+        Assert.False(result.SavingThrow!.Saved);
+        Assert.Equal(11, result.SavingThrow.AdjustedRoll);
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(

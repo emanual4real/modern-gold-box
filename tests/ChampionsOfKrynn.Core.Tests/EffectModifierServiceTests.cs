@@ -109,6 +109,52 @@ public sealed class EffectModifierServiceTests
             service.GetModifier(character, EffectModifierKind.SavingThrow, 1));
     }
 
+    [Theory]
+    [InlineData(33, EffectModifierKind.SavingThrow, 0, -4)]
+    [InlineData(36, EffectModifierKind.SavingThrow, 0, -4)]
+    [InlineData(94, EffectModifierKind.SavingThrow, 0, 4)]
+    [InlineData(94, EffectModifierKind.SavingThrow, 1, 0)]
+    [InlineData(94, EffectModifierKind.SavingThrow, 2, 4)]
+    [InlineData(94, EffectModifierKind.SavingThrow, 3, 0)]
+    [InlineData(94, EffectModifierKind.SavingThrow, 4, 4)]
+    [InlineData(10, EffectModifierKind.ColdSave, 0, 3)]
+    [InlineData(20, EffectModifierKind.FireSave, 0, 3)]
+    [InlineData(61, EffectModifierKind.FireSave, 0, 4)]
+    public void SaveModifiersUseOnlyFirstMatchingEffect(
+        byte id,
+        EffectModifierKind kind,
+        int saveType,
+        int expected)
+    {
+        // fxengine.pas:319-341,432-437 dispatches each ID once;
+        // effhndlr.pas:827-832,908-913,1056-1062,1110-1114,1382-1392,1907-1920.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Constitution] = new(15, 15);
+        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(new(id), 0, 2, 1));
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.GetModifier(character, kind, saveType));
+        character.RemoveEffect(new(id));
+        Assert.Equal(expected, service.GetModifier(character, kind, saveType));
+        character.RemoveEffect(new(id));
+        Assert.Equal(0, service.GetModifier(character, kind, saveType));
+    }
+
+    [Fact]
+    public void DistinctFireSaveEffectsBothApplyWhenDuplicated()
+    {
+        // effhndlr.pas:908-913,1382-1392 adds 3 and 4 for fire.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(61), 0, 1, 0));
+        character.AddEffect(new(new(20), 0, 1, 0));
+        character.AddEffect(new(new(61), 0, 1, 0));
+        character.AddEffect(new(new(20), 0, 1, 0));
+
+        Assert.Equal(7, new EffectModifierService().GetElementalSaveModifier(
+            character, DamageElement.Fire));
+    }
+
     [Fact]
     public void HasteAndSlowModifyRatesDeterministically()
     {
