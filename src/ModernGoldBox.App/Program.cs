@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
@@ -79,6 +80,7 @@ else
 }
 
 var commands = new CampCommandService();
+var gameLoop = new GameLoopSession();
 var rest = new ConsoleCampRestService(Console.In, Console.Out);
 var spellDefinitions = KnownSpellDefinitions.All.ToDictionary(definition => definition.Id);
 var restCommand = new CampRestCommand(new CampSpellPreparation(KnownSpellDefinitions.All), rest);
@@ -106,6 +108,10 @@ while (session.IsActive)
 
     var result = commands.Execute(session, command.Value);
     presentation.WriteResult(result);
+    if (result.Request?.Command is CampCommand.Exit)
+    {
+        gameLoop.Quit();
+    }
     if (result.Request?.Command is CampCommand.View && session.Party.Current is not null)
     {
         presentation.WriteCharacter(session.Party.Current);

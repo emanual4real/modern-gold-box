@@ -1,0 +1,87 @@
+using ChampionsOfKrynn.Core.Combat;
+
+namespace ChampionsOfKrynn.Core.Game;
+
+public sealed class GameLoopSession
+{
+    public GameLoopPhase Phase { get; private set; } = GameLoopPhase.Camp;
+
+    public GameLoopTransition EnterExploration()
+    {
+        RequirePhase(
+            GameLoopPhase.Camp,
+            GameLoopPhase.PostCombat);
+        return TransitionTo(GameLoopPhase.Exploration);
+    }
+
+    public GameLoopTransition EnterCamp()
+    {
+        RequirePhase(
+            GameLoopPhase.Exploration,
+            GameLoopPhase.PostCombat);
+        return TransitionTo(GameLoopPhase.Camp);
+    }
+
+    public GameLoopTransition StartCombat()
+    {
+        RequirePhase(GameLoopPhase.Exploration);
+        return TransitionTo(GameLoopPhase.Combat);
+    }
+
+    public GameLoopTransition EnterPostCombat()
+    {
+        RequirePhase(GameLoopPhase.Combat);
+        return TransitionTo(GameLoopPhase.PostCombat);
+    }
+
+    public GameLoopTransition CompletePostCombat(
+        CombatOutcome outcome)
+    {
+        RequirePhase(GameLoopPhase.PostCombat);
+        var next = outcome switch
+        {
+            CombatOutcome.PlayerVictory or
+            CombatOutcome.Continuing or
+            CombatOutcome.Draw or
+            CombatOutcome.RoundLimit =>
+                GameLoopPhase.Exploration,
+            CombatOutcome.PlayerDefeat =>
+                GameLoopPhase.Ended,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(outcome),
+                outcome,
+                "Unknown combat outcome."),
+        };
+        return TransitionTo(next);
+    }
+
+    public GameLoopTransition Quit()
+    {
+        if (Phase == GameLoopPhase.Ended)
+        {
+            throw new InvalidOperationException(
+                "The game loop has already ended.");
+        }
+
+        return TransitionTo(GameLoopPhase.Ended);
+    }
+
+    private void RequirePhase(params GameLoopPhase[] allowed)
+    {
+        if (allowed.Contains(Phase))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"Cannot transition from {Phase} through this operation.");
+    }
+
+    private GameLoopTransition TransitionTo(
+        GameLoopPhase next)
+    {
+        var previous = Phase;
+        Phase = next;
+        return new(previous, next);
+    }
+}
