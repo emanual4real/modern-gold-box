@@ -72,7 +72,8 @@ public sealed class ReadiedItemQuery
     private Item? GetReadied(Character character, byte slot)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return character.Inventory.FirstOrDefault(item =>
+        var cached = character.Runtime.Equipped[slot];
+        return cached ?? character.Inventory.FirstOrDefault(item =>
             item.Equipped &&
             baseItems.Require(item.Type).Slot == slot);
     }

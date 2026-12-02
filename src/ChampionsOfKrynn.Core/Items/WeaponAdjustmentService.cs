@@ -78,6 +78,7 @@ public sealed class WeaponAdjustmentService
     }
 
     private Item? GetReadied(Character character, byte slot) =>
+        character.Runtime.Equipped[slot] ??
         character.Inventory.FirstOrDefault(item =>
             item.Equipped &&
             baseItems.Require(item.Type).Slot == slot);

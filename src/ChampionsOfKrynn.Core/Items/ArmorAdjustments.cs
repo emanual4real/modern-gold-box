@@ -9,6 +9,10 @@ public sealed class ArmorAdjustments
     public IReadOnlyList<sbyte> Values => values;
     public bool IsMagicBody { get; private set; }
 
+    public void SetDexterity(sbyte value) => values[0] = value;
+
+    public void ClearRing() => values[3] = 0;
+
     public void Add(
         CharacterRuntimeState runtime,
         Item item,

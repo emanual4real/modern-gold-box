@@ -70,6 +70,37 @@ public sealed class CharacterInventoryCalculatorTests
                 .Recalculate(character));
     }
 
+    [Fact]
+    public void RebuildsTwoRingAndSpecialAmmoSlots()
+    {
+        var character = CreateCharacter();
+        var ring1 = CreateItem(9, 0, 0);
+        var ring2 = CreateItem(10, 0, 0);
+        var arrows = CreateItem(30, 0, 0);
+        var quarrels = CreateItem(12, 0, 0);
+        foreach (var item in new[] { ring1, ring2, arrows, quarrels })
+        {
+            item.Equipped = true;
+            character.AddItem(item);
+        }
+
+        var calculator = new CharacterInventoryCalculator(
+            new(
+            [
+                new(new(9), Definition(0, 9)),
+                new(new(10), Definition(0, 9)),
+                new(new(30), Definition(0, 8)),
+                new(new(12), Definition(0, 8)),
+            ]));
+
+        calculator.Recalculate(character);
+
+        Assert.Same(ring1, character.Runtime.Equipped[9]);
+        Assert.Same(ring2, character.Runtime.Equipped[10]);
+        Assert.Same(arrows, character.Runtime.Equipped[11]);
+        Assert.Same(quarrels, character.Runtime.Equipped[12]);
+    }
+
     private static Character CreateCharacter() =>
         new(
             new(
@@ -96,8 +127,10 @@ public sealed class CharacterInventoryCalculatorTests
             Quantity = quantity,
         };
 
-    private static BaseItemDefinition Definition(byte hands) =>
+    private static BaseItemDefinition Definition(
+        byte hands,
+        byte slot = 0) =>
         new(
-            0, hands, 0, 0, 0, 0, 0, 0,
+            slot, hands, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0);
 }

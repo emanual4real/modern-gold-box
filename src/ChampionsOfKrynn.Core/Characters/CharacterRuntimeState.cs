@@ -1,3 +1,5 @@
+using ChampionsOfKrynn.Core.Items;
+
 namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class CharacterRuntimeState
@@ -10,6 +12,7 @@ public sealed class CharacterRuntimeState
     private readonly byte[] currentRolls = new byte[2];
     private readonly byte[] currentDice = new byte[2];
     private readonly sbyte[] currentModifiers = new sbyte[2];
+    private readonly Item?[] equipped = new Item?[13];
 
     public sbyte LevelUndead { get; set; }
     public byte AttackLevel { get; set; }
@@ -37,6 +40,22 @@ public sealed class CharacterRuntimeState
     public IReadOnlyList<byte> CurrentRolls => currentRolls;
     public IReadOnlyList<byte> CurrentDice => currentDice;
     public IReadOnlyList<sbyte> CurrentModifiers => currentModifiers;
+    public IReadOnlyList<Item?> Equipped => equipped;
+
+    public void ClearEquipped()
+    {
+        Array.Clear(equipped);
+    }
+
+    public void SetEquipped(int slot, Item? item)
+    {
+        if (slot is < 0 or >= 13)
+        {
+            throw new ArgumentOutOfRangeException(nameof(slot));
+        }
+
+        equipped[slot] = item;
+    }
 
     public byte GetThiefSkill(int index)
     {

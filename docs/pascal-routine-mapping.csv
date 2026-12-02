@@ -158,7 +158,7 @@ charhlp,PrintHitPoints,Not started,,,origin source/champions-of-krynn/src/charhl
 charhlp,PrintArmorClass,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:42,
 charhlp,CombatPrintCreatureInfo,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:47,
 charhlp,IsHelpless,Implemented,Character.IsHelpless; CombatActionPolicy,DomainModelTests; CombatSessionTests,origin source/champions-of-krynn/src/charhlp.pas:52,Uses the four source helpless effect IDs 31 and 51..53.
-charhlp,RecalcStats,Partial,CharacterInventoryCalculator; CharacterDerivedStatCalculator,CharacterInventoryCalculatorTests; CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/charhlp.pas:63,Inventory count; item/coin encumbrance; equipped weight; hands; and class-derived state are rebuilt. Equipment slot pointers and broad armor/weapon/effect adjustment remain.
+charhlp,RecalcStats,Partial,EquipmentRecalculationService; CharacterDerivedStatCalculator,EquipmentRecalculationServiceTests; CharacterInventoryCalculatorTests; CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/charhlp.pas:63,Inventory; equipped-slot references; hands; encumbrance; weapon; armor; movement; AC; and attack-level slices are rebuilt. Item effect callbacks remain deferred.
 charhlp,Int32Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:68,
 charhlp,Uint16Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:73,
 charhlp,Uint8Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:78,
@@ -186,7 +186,7 @@ charhlp,CountTargets,Not started,,,origin source/champions-of-krynn/src/charhlp.
 charhlp,CalcDistance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:214,
 charhlp,EndActions,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:219,
 charhlp,Guard,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:224,
-charhlp,GetCasterLevel,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:234,
+charhlp,GetCasterLevel,Partial,CasterLevelRules,ClassCastingRulesTests,origin source/champions-of-krynn/src/charhlp.pas:234,Spell-class, earlier-class, class 4/3 overrides, and item-use level are implemented; Mage robe zone modifier is injected.
 charhlp,SelectChar,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:242,
 charhlp,DisplayNoncombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:247,
 charhlp,PrintPositionAndTime,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:251,
@@ -197,7 +197,7 @@ charhlp,FindDamagingRangedWeapon,Implemented,ReadiedItemQuery,ReadiedItemQueryTe
 charhlp,HasReadiedHoopak,Implemented,ReadiedItemQuery.HasReadiedHoopak,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:277,
 charhlp,PrimeCharHlp,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:280,
 charhlp,BandageDying,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:286,
-charhlp,ClassSuborderIndex,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:294,
+charhlp,ClassSuborderIndex,Implemented,ClassSuborderRules,ClassCastingRulesTests,origin source/champions-of-krynn/src/charhlp.pas:294,
 charhlp,DirTowardTarget,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:301,
 charhlp,TranslatedStrength,Implemented,CharacterCombatAdjustments.TranslatedStrength,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:312,
 charhlp,DexterityArmorAdjustment,Implemented,CharacterCombatAdjustments.DexterityArmor,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:314,
