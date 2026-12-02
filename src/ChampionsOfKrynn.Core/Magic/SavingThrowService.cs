@@ -30,13 +30,14 @@ public sealed class SavingThrowService
             return new(true, roll, roll);
         }
 
-        var adjusted = roll +
+        // The source stores the total in a byte, including effect adjustments.
+        var adjusted = unchecked((byte)(roll +
             character.SavingThrows.Bonus +
             modifier +
             effects.GetModifier(
                 character,
                 EffectModifierKind.SavingThrow,
-                saveType);
+                saveType)));
         return new(
             adjusted >= character.SavingThrows.Get(saveType),
             roll,

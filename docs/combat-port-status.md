@@ -74,8 +74,10 @@ for NPC `$B3`; other removal paths and application remain unported.
 Attack-roll, saving-throw, and movement/attack-rate modifiers invoke each
 supported effect ID once, matching the first node selected by `TriggerEffect`.
 Saving throws still omit condition-12 effects such as opposite-element
-vulnerability bonuses, handler damage side effects, source byte wrap, and
-robe/zone modifiers; aura effects and runtime comparison remain outstanding.
+vulnerability bonuses, handler damage side effects, and robe/zone modifiers;
+aura effects and runtime comparison remain outstanding. For the supported
+additive modifiers, non-natural save totals wrap as a byte before comparison,
+preserving the source defect where negative totals can succeed.
 Haste precedes Slow and its byte multiplication wraps. The Haste handler's
 first-trigger aging, strength-bit mutation, and message remain unported.
 Other modifier categories have not yet been audited for duplicate-node

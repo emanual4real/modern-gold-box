@@ -53,6 +53,68 @@ public sealed class SavingThrowServiceTests
         Assert.Equal(6, result.AdjustedRoll);
     }
 
+    [Fact]
+    public void NonNaturalRollsWrapEverySignedBonusAndModifierToAByte()
+    {
+        // fxengine.pas:594-610, gdvars.pas:392 and types.pas:352.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(0, 128);
+
+        for (var roll = 2; roll < 20; roll++)
+        {
+            var service = new SavingThrowService(new FixedRandom(roll));
+            for (var bonus = (int)sbyte.MinValue; bonus <= sbyte.MaxValue; bonus++)
+            {
+                character.SavingThrows.Bonus = (sbyte)bonus;
+                for (var modifier = (int)sbyte.MinValue; modifier <= sbyte.MaxValue; modifier++)
+                {
+                    var expected = (roll + bonus + modifier + 512) % 256;
+                    var result = service.Roll(character, 0, (sbyte)modifier);
+
+                    Assert.Equal(expected, result.AdjustedRoll);
+                    Assert.Equal(expected >= 128, result.Saved);
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(2, 0, 254, true)]
+    [InlineData(4, 0, 0, false)]
+    [InlineData(19, -20, 251, true)]
+    public void BlindnessPenaltyUsesByteWrap(
+        int roll, sbyte modifier, int expected, bool saved)
+    {
+        // fxengine.pas:607-610, gdvars.pas:392, effhndlr.pas:1056-1062.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(0, 10);
+        character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+
+        var result = new SavingThrowService(new FixedRandom(roll))
+            .Roll(character, 0, modifier);
+
+        Assert.Equal(expected, result.AdjustedRoll);
+        Assert.Equal(saved, result.Saved);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(20, true)]
+    public void NaturalRollsBypassEvenExtremeModifiers(int roll, bool saved)
+    {
+        // fxengine.pas:594-598 returns before bonus and effect adjustments.
+        var character = CreateCharacter();
+        character.SavingThrows.Bonus = sbyte.MinValue;
+        character.SavingThrows.Set(0, byte.MaxValue);
+        character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+
+        var result = new SavingThrowService(new FixedRandom(roll))
+            .Roll(character, 0, sbyte.MinValue);
+
+        Assert.Equal(saved, result.Saved);
+        Assert.Equal(roll, result.AdjustedRoll);
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Saver", Race.Human, CharacterClass.Fighter, 0, 0),

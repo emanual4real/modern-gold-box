@@ -55,6 +55,32 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void WrappedSavingThrowCanNegateASpell()
+    {
+        // fxengine.pas:594-610 and effhndlr.pas:1056-1062: byte(2 - 4) = 254.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            SaveType: 0,
+            SaveNegates: true);
+        var (session, outcome) = CreateCast(profile);
+        var character = session.GetCombatant(outcome.Target).Character;
+        character.SavingThrows.Set(0, 12);
+        character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(2))
+            .Dispatch(session, outcome);
+
+        Assert.True(result.SavingThrow!.Saved);
+        Assert.Equal(254, result.SavingThrow.AdjustedRoll);
+        Assert.Null(result.EffectApplied);
+        Assert.False(character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
