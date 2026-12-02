@@ -58,6 +58,23 @@ public sealed class ItemInventoryServiceTests
     }
 
     [Fact]
+    public void AddCopyAppendsPascalRecordCopy()
+    {
+        var owner = CreateCharacter(1);
+        var item = CreateItem(3, weight: 10, quantity: 2);
+        item.Equipped = true;
+
+        var copy = service.AddCopy(owner, item);
+
+        Assert.Same(copy, owner.Inventory.Single());
+        Assert.NotSame(item, copy);
+        Assert.Equal(item.Name, copy.Name);
+        Assert.Equal(item.Weight, copy.Weight);
+        Assert.Equal(item.Quantity, copy.Quantity);
+        Assert.True(copy.Equipped);
+    }
+
+    [Fact]
     public void TransferAllocatesLocalIdWhenTargetAlreadyUsesSourceId()
     {
         var source = CreateCharacter(1);

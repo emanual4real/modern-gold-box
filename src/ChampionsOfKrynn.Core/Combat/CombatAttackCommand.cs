@@ -462,52 +462,11 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
-        SpellId? spellInterrupted = null;
-        if (damage > 0 && defender.QueuedSpell is { } queuedSpell)
-        {
-            defender.Character.Spells.RemoveMemorized(queuedSpell);
-            defender.QueuedSpell = null;
-            defender.CanCast = false;
-            spellInterrupted = queuedSpell;
-        }
-
-        var hitPoints = defender.Character.CurrentHitPoints;
-        var applied = Math.Min(hitPoints, damage);
-        var excess = damage - applied;
-        if (excess > 9 ||
-            hitPoints == damage &&
-            defender.Character.Status == CreatureStatus.Animated)
-        {
-            defender.Character.Status = CreatureStatus.Dead;
-            defender.Overkill = 0;
-        }
-        else if (excess > 0)
-        {
-            defender.Character.Status = CreatureStatus.Dying;
-            defender.Overkill = checked((byte)excess);
-        }
-        else if (hitPoints == damage)
-        {
-            defender.Character.Status = CreatureStatus.Unconscious;
-            defender.Overkill = 0;
-        }
-
-        if (defender.Character.Status is not (
-            CreatureStatus.Okay or CreatureStatus.Animated))
-        {
-            defender.Character.InPlay = false;
-            defender.Character.CurrentHitPoints = 0;
-            defender.Initiative = 0;
-            var removed = defender.Character.RemoveHitPointZeroEffects();
-            return (applied, removed, spellInterrupted);
-        }
-        else
-        {
-            defender.Character.CurrentHitPoints =
-                checked((byte)(hitPoints - applied));
-        }
-
-        return (applied, [], spellInterrupted);
+        var result = CombatDamageService.Apply(defender, damage);
+        return (
+            result.Applied,
+            result.EffectsRemoved,
+            result.SpellInterrupted);
     }
 
     private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>

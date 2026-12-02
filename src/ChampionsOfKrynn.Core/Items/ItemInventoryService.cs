@@ -26,6 +26,18 @@ public sealed class ItemInventoryService
                 MoneyRules.CarryingCapacity(character);
     }
 
+    public Item AddCopy(Character owner, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(item);
+        var copy = item.Copy(
+            AllocateItemId(owner, item.Id),
+            item.Quantity,
+            item.Equipped);
+        owner.AddItem(copy);
+        return copy;
+    }
+
     public bool TryTransfer(
         Character source,
         Character target,
@@ -52,11 +64,7 @@ public sealed class ItemInventoryService
             return true;
         }
 
-        var copy = item.Copy(
-            AllocateItemId(target, item.Id),
-            item.Quantity,
-            item.Equipped);
-        target.AddItem(copy);
+        AddCopy(target, item);
         if (!source.RemoveItem(item.Id))
         {
             throw new InvalidOperationException(

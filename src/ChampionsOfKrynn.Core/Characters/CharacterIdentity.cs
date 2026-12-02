@@ -42,6 +42,8 @@ public sealed class CharacterIdentity
 
     internal void AdvanceKnightOrder() => knightOrder++;
 
+    internal void SetKnightOrder(byte value) => knightOrder = value;
+
     public void SetNpc(byte value) => Npc = value;
 
     private static string ValidateName(string name)

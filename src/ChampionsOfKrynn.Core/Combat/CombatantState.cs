@@ -127,9 +127,23 @@ public sealed class CombatantState
             return false;
         }
 
+        return Guard();
+    }
+
+    public bool Guard()
+    {
+        EndActions();
+        Guarding = !Turned;
+        return true;
+    }
+
+    public bool EndActions()
+    {
         Initiative = 0;
+        QueuedSpell = null;
+        CanCast = false;
+        Guarding = false;
         Movement = 0;
-        Guarding = true;
         return true;
     }
 

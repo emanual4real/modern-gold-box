@@ -1,0 +1,62 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public static class CombatDamageService
+{
+    public static CombatDamageResult Apply(
+        CombatantState defender,
+        int damage)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        SpellId? spellInterrupted = null;
+        if (damage > 0 && defender.QueuedSpell is { } queuedSpell)
+        {
+            defender.Character.Spells.RemoveFirstMemorized(queuedSpell);
+            defender.QueuedSpell = null;
+            defender.CanCast = false;
+            spellInterrupted = queuedSpell;
+        }
+
+        var hitPoints = defender.Character.CurrentHitPoints;
+        var applied = Math.Min(hitPoints, damage);
+        var excess = damage - applied;
+        if (excess > 9 ||
+            hitPoints == damage &&
+            defender.Character.Status == CreatureStatus.Animated)
+        {
+            defender.Character.Status = CreatureStatus.Dead;
+            defender.Overkill = 0;
+        }
+        else if (excess > 0)
+        {
+            defender.Character.Status = CreatureStatus.Dying;
+            defender.Overkill = checked((byte)excess);
+        }
+        else if (hitPoints == damage)
+        {
+            defender.Character.Status = CreatureStatus.Unconscious;
+            defender.Overkill = 0;
+        }
+
+        if (defender.Character.Status is not (
+            CreatureStatus.Okay or CreatureStatus.Animated))
+        {
+            defender.Character.InPlay = false;
+            defender.Character.CurrentHitPoints = 0;
+            defender.Initiative = 0;
+            var removed =
+                defender.Character.RemoveHitPointZeroEffects();
+            return new(
+                applied,
+                removed,
+                spellInterrupted);
+        }
+
+        defender.Character.CurrentHitPoints =
+            checked((byte)(hitPoints - applied));
+        return new(applied, [], spellInterrupted);
+    }
+}

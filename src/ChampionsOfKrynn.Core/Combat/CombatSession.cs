@@ -55,6 +55,8 @@ public sealed class CombatSession
     public bool IsActive { get; private set; }
     public CombatantState? Current =>
         currentIndex < 0 || currentIndex >= order.Count ? null : order[currentIndex];
+    public CombatTeamCounts TeamCounts =>
+        CombatTeamRules.Count(combatants);
 
     public void Start()
     {

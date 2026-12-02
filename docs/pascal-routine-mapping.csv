@@ -133,7 +133,7 @@ chargen,RemoveCreature,Partial,Party.RemoveCurrentCreature,PartyTests,origin sou
 chargen,CustomizeIcon,Not started,,,origin source/champions-of-krynn/src/chargen.pas:23,
 chargen,PrimeCharGen,Not started,,,origin source/champions-of-krynn/src/chargen.pas:26,
 chargen,FreeCreature,Partial,Party.RemoveCurrentCreature,PartyTests,origin source/champions-of-krynn/src/chargen.pas:58,Managed references are released by roster removal; unmanaged memory and external icon freeing do not exist in the C# model.
-chargen,CreateCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:84,
+chargen,CreateCharacterMenu,Partial,CharacterCreationInitializationService; StartingMoneyService; StartingAgeRules,CharacterCreationInitializationServiceTests; StartingMoneyServiceTests; StartingAgeRulesTests,origin source/champions-of-krynn/src/chargen.pas:84,Race icon/effects, class level/experience/Knight-order, starting age, and defective starting-money arithmetic are implemented; menus, ability/HP random generation, training, and saving remain deferred.
 chargen,ConHpBonus,Implemented,CharacterHitPointRules.ConstitutionBonus,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:86,
 chargen,DropCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:88,
 chargen,ModifyCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:90,
@@ -165,10 +165,10 @@ charhlp,Uint8Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:
 charhlp,DexMissileAdjust,Implemented,CharacterCombatAdjustments.DexterityMissile,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:84,
 charhlp,StrToHitAdjust,Implemented,CharacterCombatAdjustments.StrengthToHit,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:90,
 charhlp,StrDamageAdjust,Implemented,CharacterCombatAdjustments.StrengthDamage,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:96,
-charhlp,WeightAllowance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:102,
+charhlp,WeightAllowance,Implemented,MoneyRules.WeightAllowance,MoneyRulesTests,origin source/champions-of-krynn/src/charhlp.pas:102,
 charhlp,RemoveSpell,Implemented,SpellbookState.RemoveFirstMemorized,DomainModelTests,origin source/champions-of-krynn/src/charhlp.pas:107,Clears only the first match without sorting or excluding pending slots.
 charhlp,RemoveItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/charhlp.pas:112,
-charhlp,AddItemCopy,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:117,
+charhlp,AddItemCopy,Implemented,ItemInventoryService.AddCopy,ItemInventoryServiceTests,origin source/champions-of-krynn/src/charhlp.pas:117,Appends a full domain copy with locally unique managed identity.
 charhlp,PrintBottomLine,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:121,
 charhlp,PrintCreatureMessage,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:129,
 charhlp,ClearMessageWindow,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:132,
@@ -178,14 +178,14 @@ charhlp,BuildIconFacings,Not started,,,origin source/champions-of-krynn/src/char
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:163,
 charhlp,PrintNameStringAnim,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:172,
 charhlp,HasEffect,Implemented,Character.HasEffect,DomainModelTests,origin source/champions-of-krynn/src/charhlp.pas:180,
-charhlp,InflictDamage,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:188,
+charhlp,InflictDamage,Partial,CombatDamageService,CombatDamageServiceTests; CombatAttackCommandTests,origin source/champions-of-krynn/src/charhlp.pas:188,Hit point, status, overkill, in-play, initiative, and zero-HP effect behavior are implemented; team-count integration remains in the combat session.
 charhlp,AnnounceHealStatus,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:192,
-charhlp,EnemyTeam,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:197,
-charhlp,CountTeams,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:200,
-charhlp,CountTargets,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:207,
-charhlp,CalcDistance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:214,
-charhlp,EndActions,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:219,
-charhlp,Guard,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:224,
+charhlp,EnemyTeam,Implemented,CombatTeamRules.Enemy,CombatTeamRulesTests,origin source/champions-of-krynn/src/charhlp.pas:197,
+charhlp,CountTeams,Implemented,CombatTeamRules.Count; CombatSession.TeamCounts,CombatTeamRulesTests,origin source/champions-of-krynn/src/charhlp.pas:200,Derived live from combatant InPlay state so damage transitions cannot drift from stored counters.
+charhlp,CountTargets,Partial,CombatTargetListRules; GridTargetListBuilder,CombatTargetListRulesTests; GridPathfinderTests,origin source/champions-of-krynn/src/charhlp.pas:207,Opposing-side compaction and effect-91 preferred swap are implemented; path traversal is reusable Engine infrastructure.
+charhlp,CalcDistance,Partial,CombatTargetListRules.DistanceTo; GridTargetListBuilder,CombatTargetListRulesTests; GridPathfinderTests,origin source/champions-of-krynn/src/charhlp.pas:214,Whole doubled-distance conversion and absent-target fallback are implemented; combat-session wiring remains deferred.
+charhlp,EndActions,Implemented,CombatantState.EndActions,CombatantActionStateTests,origin source/champions-of-krynn/src/charhlp.pas:219,
+charhlp,Guard,Partial,CombatantState.Guard,CombatantActionStateTests,origin source/champions-of-krynn/src/charhlp.pas:224,Ends actions and observes turned state; announcement UI remains deferred.
 charhlp,GetCasterLevel,Partial,CasterLevelRules,ClassCastingRulesTests,origin source/champions-of-krynn/src/charhlp.pas:234,Spell-class, earlier-class, class 4/3 overrides, and item-use level are implemented; Mage robe zone modifier is injected.
 charhlp,SelectChar,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:242,
 charhlp,DisplayNoncombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:247,
@@ -209,9 +209,9 @@ classcal,RecalcClassStats,Implemented,CharacterDerivedStatCalculator,CharacterDe
 classcal,RecalcClericSlots,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:24,Cleric progression and Wisdom bonus slot rules are tested from the source table.
 classcal,RecalcSaves,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:32,All class/level save rows; Constitution/race/item bonuses; and the source terminal-class earlier-level behavior are modeled.
 classcal,RecalcThiefSkills,Implemented,ThiefSkillCalculator,ThiefSkillCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:42,"Level/race/Dexterity tables and equipped specials are tested; the known uninitialized skill-bonus defect is intentionally normalized to zero except for source-defined carry from special 11."
-classcal,FirstEarlierClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:47,
-classcal,FirstCurrentClass,Not started,,,origin source/champions-of-krynn/src/classcal.pas:52,
-classcal,CurrentDualClassLevel,Implemented,CharacterProgression.CurrentDualClassLevel,ThiefSkillCalculatorTests; CharacterRuntimeStateTests,origin source/champions-of-krynn/src/classcal.pas:57,Pure class-level selector is mapped and tested.
+classcal,FirstEarlierClass,Implemented,ClassSelectionRules.FirstEarlierClass,ClassSelectionRulesTests,origin source/champions-of-krynn/src/classcal.pas:47,
+classcal,FirstCurrentClass,Implemented,ClassSelectionRules.FirstCurrentClass,ClassSelectionRulesTests,origin source/champions-of-krynn/src/classcal.pas:52,
+classcal,CurrentDualClassLevel,Implemented,ClassSelectionRules.CurrentDualClassLevel,ClassSelectionRulesTests,origin source/champions-of-krynn/src/classcal.pas:57,Human-only selection preserves the Pascal 0 sentinel for non-humans.
 classcal,EarlierClassActive,Implemented,CharacterProgression.EarlierClassActive,ThiefSkillCalculatorTests; CombatAttackCommandTests,origin source/champions-of-krynn/src/classcal.pas:63,Pure dual-class predicate is mapped and tested.
 classcal,PrimeClassCal,Not started,,,origin source/champions-of-krynn/src/classcal.pas:66,
 classcal,RecalcSpellSlots,Partial,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:84,Cleric; knight; ranger; and mage progression slots; known cleric/ranger spells; robe/order selection; and equipped special 0x81 doubling are modeled. Full known-spell handling for every caster and production item semantics remain.
