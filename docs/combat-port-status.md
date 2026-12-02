@@ -22,6 +22,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
 | Weapons | `CombatWeaponCatalog` | Implemented, injected | Equipment-selected profiles and explicit unarmed fallback |
+| Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, rate, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
 | Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
 | Flanking/backstab | Combat rules | Implemented | Facing, flank spread, rear AC, thief weapon eligibility, active earlier-class levels, and backstab multiplier |
 | Opportunity attacks | `CombatMoveCommand` | Partial | Eligibility and execution; ranged/effect vetoes remain deferred |

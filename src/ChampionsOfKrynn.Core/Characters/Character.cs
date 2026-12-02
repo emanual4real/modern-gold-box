@@ -53,6 +53,27 @@ public sealed class Character
         inventory.Add(item);
     }
 
+    public void InsertItemAfter(ItemId existingId, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        var existingIndex = inventory.FindIndex(
+            candidate => candidate.Id == existingId);
+        if (existingIndex < 0)
+        {
+            throw new ArgumentException(
+                $"Item {existingId.Value} is not in the inventory.",
+                nameof(existingId));
+        }
+
+        if (inventory.Any(existing => existing.Id == item.Id))
+        {
+            throw new InvalidOperationException(
+                $"Item {item.Id.Value} is already in the inventory.");
+        }
+
+        inventory.Insert(existingIndex + 1, item);
+    }
+
     public bool RemoveItem(ItemId id)
     {
         var item = inventory.SingleOrDefault(item => item.Id == id);

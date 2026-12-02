@@ -13,7 +13,12 @@ public sealed class ItemRecordMapper
     public Item ToDomain(ItemRecordDto record, ItemId id)
     {
         ArgumentNullException.ThrowIfNull(record);
-        var item = new Item(id, record.Name.Value, record.ItemType, MapVariant(record))
+        var item = new Item(
+            id,
+            record.Name.Value,
+            record.ItemType,
+            MapVariant(record),
+            record.NameIds.Span[0])
         {
             Plus = record.Plus,
             SaveBonus = record.SaveBonus,
@@ -33,6 +38,11 @@ public sealed class ItemRecordMapper
         ArgumentNullException.ThrowIfNull(item);
         var record = CopyPreservedFields(preservation);
         record.SetName(PascalString40.Create(item.Name));
+        record.SetNameIds(
+        [
+            item.FirstNameId,
+            .. record.NameIds.Span[1..],
+        ]);
         record.SetItemType(item.Type.Value);
         record.SetCoreData(
             item.Plus,

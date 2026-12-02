@@ -29,4 +29,21 @@ public sealed class CombatWeaponCatalog
             ? profile
             : unarmed;
     }
+
+    public static CombatWeaponCatalog FromBaseItems(
+        BaseItemCatalog baseItems,
+        IEnumerable<ItemTypeId> weaponTypes,
+        CombatWeaponProfile unarmed)
+    {
+        ArgumentNullException.ThrowIfNull(baseItems);
+        ArgumentNullException.ThrowIfNull(weaponTypes);
+        return new(
+            weaponTypes.Select(type =>
+                new KeyValuePair<ItemTypeId, CombatWeaponProfile>(
+                    type,
+                    CombatWeaponProfileFactory.Create(
+                        type,
+                        baseItems.Require(type)))),
+            unarmed);
+    }
 }

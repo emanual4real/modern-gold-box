@@ -46,6 +46,11 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Implemented, synthetic format slice | Exact 16-byte TBaseItem layout, two-byte 129-row ITEMS file, class-mask catalog construction |
+| Ready/unready item rules | `EquipmentCommand` | Partial | Source class, hand, slot, cursed, magic-order, hoopak, and item-type 12/30 checks; effect callbacks/UI remain deferred |
+| Inventory-derived state | `CharacterInventoryCalculator` | Implemented, pure slice | Item count, quantity-aware item weight, equipped weight, hands, and coin encumbrance from an injected base-item catalog |
+| Item capacity/trade/splitting/merging | `ItemInventoryService` | Partial | Pascal capacity check, character transfer, same-character reordering, linked-list-equivalent stack insertion, and 255-boundary stack joining are implemented; selection/UI remain deferred |
+| Item removal availability | `ItemInventoryService` | Partial | Unequipped and readable-scroll pending-scribe checks are implemented; confirmation/message UI remain deferred |
+| Successful item use consumption | `ItemUseService` | Partial | Last scroll-match removal and quantity/charge consumption are implemented; selection, class checks, casting, random reliability, and UI remain deferred |
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill

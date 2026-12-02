@@ -4,7 +4,12 @@ public sealed class Item
 {
     private byte quantity;
 
-    public Item(ItemId id, string name, ItemTypeId type, ItemVariant variant)
+    public Item(
+        ItemId id,
+        string name,
+        ItemTypeId type,
+        ItemVariant variant,
+        byte firstNameId = 0)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (name.Length > 40)
@@ -16,6 +21,9 @@ public sealed class Item
         Name = name;
         Type = type;
         Variant = variant ?? throw new ArgumentNullException(nameof(variant));
+        FirstNameId = variant is ScrollData scroll && firstNameId == 0
+            ? checked((byte)(99 + CountSpells(scroll)))
+            : firstNameId;
     }
 
     public ItemId Id { get; }
@@ -34,10 +42,46 @@ public sealed class Item
         init => quantity = value;
     }
     public ushort Value { get; init; }
+    public byte FirstNameId { get; private set; }
 
     public void ReplaceVariant(ItemVariant variant)
     {
         Variant = variant ?? throw new ArgumentNullException(nameof(variant));
+        if (FirstNameId == 0 && variant is ScrollData scroll)
+        {
+            FirstNameId = checked((byte)(99 + CountSpells(scroll)));
+        }
+    }
+
+    public Item Copy(ItemId id, byte quantity, bool equipped)
+    {
+        return new(
+            id,
+            Name,
+            Type,
+            Variant,
+            FirstNameId)
+        {
+            Plus = Plus,
+            SaveBonus = SaveBonus,
+            Equipped = equipped,
+            UnidentifiedMask = UnidentifiedMask,
+            Cursed = Cursed,
+            Weight = Weight,
+            Quantity = quantity,
+            Value = Value,
+        };
+    }
+
+    internal void SetQuantity(byte value)
+    {
+        quantity = value;
+    }
+
+    internal bool ConsumeScrollNameId()
+    {
+        FirstNameId = checked((byte)(FirstNameId - 1));
+        return FirstNameId < 100;
     }
 
     public bool Consume(int quantity)
@@ -50,5 +94,12 @@ public sealed class Item
 
         this.quantity = checked((byte)(this.quantity - quantity));
         return true;
+    }
+
+    private static int CountSpells(ScrollData scroll)
+    {
+        return (scroll.First.Spell.Value != 0 ? 1 : 0) +
+            (scroll.Second.Spell.Value != 0 ? 1 : 0) +
+            (scroll.Third.Spell.Value != 0 ? 1 : 0);
     }
 }

@@ -158,7 +158,7 @@ charhlp,PrintHitPoints,Not started,,,origin source/champions-of-krynn/src/charhl
 charhlp,PrintArmorClass,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:42,
 charhlp,CombatPrintCreatureInfo,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:47,
 charhlp,IsHelpless,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:52,
-charhlp,RecalcStats,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:63,
+charhlp,RecalcStats,Partial,CharacterInventoryCalculator; CharacterDerivedStatCalculator,CharacterInventoryCalculatorTests; CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/charhlp.pas:63,Inventory count; item/coin encumbrance; equipped weight; hands; and class-derived state are rebuilt. Equipment slot pointers and broad armor/weapon/effect adjustment remain.
 charhlp,Int32Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:68,
 charhlp,Uint16Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:73,
 charhlp,Uint8Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:78,
@@ -167,7 +167,7 @@ charhlp,StrToHitAdjust,Not started,,,origin source/champions-of-krynn/src/charhl
 charhlp,StrDamageAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:96,
 charhlp,WeightAllowance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:102,
 charhlp,RemoveSpell,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:107,
-charhlp,RemoveItem,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:112,
+charhlp,RemoveItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/charhlp.pas:112,
 charhlp,AddItemCopy,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:117,
 charhlp,PrintBottomLine,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:121,
 charhlp,PrintCreatureMessage,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:129,
@@ -587,7 +587,7 @@ magic,CalcSpellRange,Not started,,,origin source/champions-of-krynn/src/magic.pa
 magic,NoncombatCastTargetMenu,Not started,,,origin source/champions-of-krynn/src/magic.pas:37,
 magic,CastSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:49,
 magic,ItemReadable,Not started,,,origin source/champions-of-krynn/src/magic.pas:54,
-magic,RemoveSpellFromScroll,Not started,,,origin source/champions-of-krynn/src/magic.pas:61,
+magic,RemoveSpellFromScroll,Partial,ItemUseService,ItemUseServiceTests,origin source/champions-of-krynn/src/magic.pas:61,Last matching scroll slot removal and Pascal first-name-id exhaustion are implemented and preserved through item mapping; UI callers remain deferred.
 magic,PrintCastSpellMsg,Not started,,,origin source/champions-of-krynn/src/magic.pas:68,
 magic,SpellRemoveCurse,Not started,,,origin source/champions-of-krynn/src/magic.pas:73,
 magic,InitSpellFns,Not started,,,origin source/champions-of-krynn/src/magic.pas:78,
@@ -884,17 +884,17 @@ viewchar,PrintStat,Not started,,,origin source/champions-of-krynn/src/viewchar.p
 viewchar,PrintMoney,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:35,
 viewchar,ViewCharMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:41,
 viewchar,UseItemMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:48,
-viewchar,ToggleReadyItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:54,
-viewchar,UseItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:62,
-viewchar,CannotCarryItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:69,
+viewchar,ToggleReadyItem,Partial,EquipmentCommand,EquipmentCommandTests,origin source/champions-of-krynn/src/viewchar.pas:54,Class; hand; slot 0-9; special type 12/30; cursed; scroll-order; and hoopak rules are modeled. Item effect callbacks and UI messages remain adapter-owned.
+viewchar,UseItem,Partial,ItemUseService,ItemUseServiceTests,origin source/champions-of-krynn/src/viewchar.pas:62,Successful-use charge
+viewchar,CannotCarryItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:69,
 viewchar,SelectPrevNextChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:74,
 viewchar,CreatureCoinValueInSteel,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:79,
 viewchar,SpellMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:88,
 viewchar,PrimeViewChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:92,
 viewchar,PickCharacter,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:96,
-viewchar,ItemTradeMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:101,
-viewchar,HalveItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:102,
-viewchar,JoinItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:104,
+viewchar,ItemTradeMenu,Partial,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:101,Capacity checked copy transfer is implemented; character selection and UI remain in Presentation/App.
+viewchar,HalveItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:102,
+viewchar,JoinItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:104,
 viewchar,SellItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:106,
 viewchar,IdentifyItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:108,
 viewchar,TradeTreasureMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:110,
@@ -904,6 +904,6 @@ viewchar,CanCure,Not started,,,origin source/champions-of-krynn/src/viewchar.pas
 viewchar,PaladinLayOnHands,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:118,
 viewchar,PaladinCureDisease,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:120,
 viewchar,RightAlignField,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:243,
-viewchar,CheckItemAvail,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:392,
+viewchar,CheckItemAvail,Partial,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:392,Pure availability and pending-scribing decision are implemented; message and confirmation UI remain in Presentation/App.
 viewchar,ViewItemDetail,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:414,
 viewchar,ToggleItemEffect,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:576,
