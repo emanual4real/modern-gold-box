@@ -58,16 +58,11 @@ public sealed class TempleService
         }
 
         var characterValue = MoneyRules.CoinValueInSteel(character.Money);
+        long poolValue = 0;
         var paidFromPool = false;
-        if (characterValue >= cost)
+        if (characterValue < cost)
         {
-            character.Money = MoneyRules.CoinsInSteel(
-                character.Money,
-                unchecked((ushort)(characterValue - cost)));
-        }
-        else
-        {
-            var poolValue = MoneyRules.CoinValueInSteel(pool);
+            poolValue = MoneyRules.CoinValueInSteel(pool);
             if (poolValue < cost)
             {
                 return new(
@@ -78,11 +73,23 @@ public sealed class TempleService
                     0);
             }
 
+            paidFromPool = true;
+        }
+
+        if (service == TempleServiceKind.CureDisease)
+        {
+            foreach (var item in character.Inventory.Where(item => item.Equipped))
+                EquipmentItemEffect.ReadVariant(item);
+        }
+
+        if (paidFromPool)
             pool = MoneyRules.CoinsInSteel(
                 pool,
                 unchecked((ushort)(poolValue - cost)));
-            paidFromPool = true;
-        }
+        else
+            character.Money = MoneyRules.CoinsInSteel(
+                character.Money,
+                unchecked((ushort)(characterValue - cost)));
 
         var outcome = Apply(character, service, out var healingAmount);
         return new(outcome, pool, cost, paidFromPool, healingAmount);
@@ -104,9 +111,10 @@ public sealed class TempleService
             case TempleServiceKind.CureDisease:
                 foreach (var effect in DiseaseEffects)
                 {
-                    character.RemoveEffect(effect);
+                    DiseaseEffectHandler.Remove(character, effect, effectLocked: true);
                 }
 
+                new StrengthRecalculationService().Recalculate(character);
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.CureLightWounds:
@@ -133,7 +141,7 @@ public sealed class TempleService
                 character.RemoveEffect(KnownEffectIds.Blind);
                 foreach (var effect in DiseaseEffects)
                 {
-                    character.RemoveEffect(effect);
+                    DiseaseEffectHandler.Remove(character, effect, effectLocked: false);
                 }
 
                 character.RemoveEffect(KnownEffectIds.Feebleminded);

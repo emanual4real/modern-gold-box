@@ -114,20 +114,12 @@ public sealed class CampSession
                         DamageApplied = damage,
                     };
                 }
-                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Diseased)
+                else if (expired.OnRemove != 0 &&
+                    (expired.Id == KnownEffectIds.Diseased ||
+                     expired.Id == KnownEffectIds.DiseaseStrength ||
+                     expired.Id == KnownEffectIds.DiseaseHitPoints))
                 {
-                    ApplyDiseaseStrength(member, expired.Strength);
-                    ApplyDiseaseHitPoints(member, expired.Strength);
-                    yield return expired with { HandlerApplied = true };
-                }
-                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.DiseaseStrength)
-                {
-                    ApplyDiseaseStrength(member, expired.Strength);
-                    yield return expired with { HandlerApplied = true };
-                }
-                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.DiseaseHitPoints)
-                {
-                    var damage = ApplyDiseaseHitPoints(member, expired.Strength);
+                    var damage = DiseaseEffectHandler.Apply(member, expired.Id, expired.Strength, effectLocked: false);
                     yield return expired with
                     {
                         HandlerApplied = true,
@@ -247,36 +239,6 @@ public sealed class CampSession
         return 1;
     }
 
-    private static void ApplyDiseaseStrength(Character member, byte strength)
-    {
-        member.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
-        var ability = member.Abilities[Ability.Strength];
-        if (ability.Current > 3)
-        {
-            member.Abilities[Ability.Strength] = ability with
-            {
-                Current = checked((byte)(ability.Current - 1)),
-            };
-        }
-        else
-        {
-            AddEffectOnce(member, new(KnownEffectIds.Helpless, 0, 255, 0));
-        }
-    }
-
-    private static int ApplyDiseaseHitPoints(Character member, byte strength)
-    {
-        member.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
-        if (member.CurrentHitPoints <= 1)
-        {
-            AddEffectOnce(member, new(KnownEffectIds.Helpless, 0, 255, 0));
-            return 0;
-        }
-
-        member.CurrentHitPoints--;
-        return 1;
-    }
-
     private static void ApplyRegeneration(Character member, byte strength)
     {
         member.AddEffect(new(KnownEffectIds.Regeneration, 60, strength, 1));
@@ -302,14 +264,6 @@ public sealed class CampSession
         {
             member.Status = CreatureStatus.Okay;
             member.InPlay = true;
-        }
-    }
-
-    private static void AddEffectOnce(Character member, ActiveEffect effect)
-    {
-        if (!member.HasEffect(effect.Id))
-        {
-            member.AddEffect(effect);
         }
     }
 

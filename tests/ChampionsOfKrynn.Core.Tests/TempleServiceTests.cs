@@ -131,13 +131,21 @@ public sealed class TempleServiceTests
     }
 
     [Fact]
-    public void CureDiseaseRemovesEachSourceDiseaseEffectAndReportsMissingRecalculation()
+    public void CureDiseaseRemovesEachSourceDiseaseEffectAndRecalculatesStrength()
     {
+        // temple.pas:113-128 removes each disease effect before recalculating Strength.
+        // fxengine.pas:830-832,916-924 preserves equipped and remaining effect bonuses.
         var character = CreateCharacter();
         character.Money = MoneyRules.CoinsInSteel(500);
+        character.Abilities[Ability.Strength] = new(10, 3);
+        character.AddItem(new(new(1), "Synthetic", new(1), new StandardItemData(0, new(0), 0x83))
+        {
+            Equipped = true,
+        });
+        character.AddEffect(new(new(113), 0, 120, 0));
         foreach (var id in new byte[] { 31, 34, 43, 44, 50, 57 })
         {
-            character.AddEffect(new(new(id), 10, 1, 0));
+            character.AddEffect(new(new(id), 10, 1, 1));
         }
 
         var result = new TempleService(new FixedRandom(1)).Execute(
@@ -150,8 +158,64 @@ public sealed class TempleServiceTests
         Assert.Equal(
             TempleServiceOutcome.PartiallyApplied,
             result.Outcome);
-        Assert.Empty(character.Effects);
+        Assert.Single(character.Effects);
+        Assert.Equal(20, character.Abilities[Ability.Strength].Current);
         Assert.Equal(0, MoneyRules.CoinValueInSteel(character.Money));
+    }
+
+    [Fact]
+    public void AcceptedUnneededDiseaseCureStillRecalculatesButDeclinedCureDoesNot()
+    {
+        // temple.pas:113-128 recalculates even after accepting an unnecessary cure.
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(500);
+        character.Abilities[Ability.Strength] = new(16, 3);
+        var service = new TempleService(new FixedRandom(1));
+
+        var declined = service.Execute(character, TempleServiceKind.CureDisease, Money.Empty, true, false);
+        Assert.Equal(TempleServiceOutcome.ConfirmationRequired, declined.Outcome);
+        Assert.Equal(3, character.Abilities[Ability.Strength].Current);
+
+        var accepted = service.Execute(character, TempleServiceKind.CureDisease, Money.Empty, true, true);
+        Assert.Equal(TempleServiceOutcome.PartiallyApplied, accepted.Outcome);
+        Assert.Equal(16, character.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
+    public void DiseaseCureUsesPoolAndRestoresBaseExceptionalStrength()
+    {
+        // temple.pas:62-78,119-128; fxengine.pas:815-816,927-932.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(18, 3);
+        character.Progression.BaseExceptionalStrength = 42;
+        character.Progression.ExceptionalStrength = 0;
+        character.AddEffect(new(KnownEffectIds.DiseaseStrength, 10, 1, 0));
+        var service = new TempleService(new FixedRandom(1));
+
+        var insufficient = service.Execute(character, TempleServiceKind.CureDisease, Money.Empty, true, false);
+        Assert.Equal(TempleServiceOutcome.InsufficientFunds, insufficient.Outcome);
+        Assert.Equal(3, character.Abilities[Ability.Strength].Current);
+        Assert.True(character.HasEffect(KnownEffectIds.DiseaseStrength));
+
+        var result = service.Execute(character, TempleServiceKind.CureDisease, MoneyRules.CoinsInSteel(500), true, false);
+        Assert.True(result.PaidFromPool);
+        Assert.Equal(0, MoneyRules.CoinValueInSteel(result.Pool));
+        Assert.Equal(18, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(42, character.Progression.ExceptionalStrength);
+    }
+
+    [Fact]
+    public void DiseaseCureRejectsUnsupportedEquippedVariantBeforePaymentOrRemoval()
+    {
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(500);
+        character.AddEffect(new(KnownEffectIds.DiseaseStrength, 10, 1, 0));
+        character.AddItem(new(new(1), "Synthetic", new(1), new UnsupportedVariant()) { Equipped = true });
+
+        Assert.Throws<ArgumentException>(() => new TempleService(new FixedRandom(1)).Execute(
+            character, TempleServiceKind.CureDisease, Money.Empty, true, false));
+        Assert.Equal(500, MoneyRules.CoinValueInSteel(character.Money));
+        Assert.True(character.HasEffect(KnownEffectIds.DiseaseStrength));
     }
 
     [Fact]
@@ -185,6 +249,52 @@ public sealed class TempleServiceTests
             character.Effects,
             effect => effect.Id == KnownEffectIds.Feebleminded);
         Assert.Equal(0, MoneyRules.CoinValueInSteel(character.Money));
+    }
+
+    [Fact]
+    public void HealRunsUnlockedDiseaseRemovalHandlersInSourceOrder()
+    {
+        // temple.pas:164-181; fxengine.pas:637-658,278-297;
+        // effhndlr.pas:1064-1068,1245-1270 renew before each removal.
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(2_500);
+        character.MaximumHitPoints = 20;
+        character.CurrentHitPoints = 10;
+        character.Abilities[Ability.Strength] = new(12, 12);
+        character.AddEffect(new(KnownEffectIds.Diseased, 10, 7, 1));
+        character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 2, 1));
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 3, 1));
+
+        var result = new TempleService(new FixedRandom(2)).Execute(
+            character, TempleServiceKind.Heal, Money.Empty, true, true);
+
+        Assert.Equal(TempleServiceOutcome.PartiallyApplied, result.Outcome);
+        Assert.Equal(10, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(16, character.CurrentHitPoints);
+        Assert.Equal(
+            new[] { (43, 7, 60), (44, 7, 10), (43, 2, 60), (44, 3, 10) },
+            character.Effects.Select(effect => ((int)effect.Id.Value, (int)effect.Strength, (int)effect.Duration)));
+    }
+
+    [Fact]
+    public void HealDiseaseRemovalLeavesNewHelplessAndRenewedEffects()
+    {
+        // temple.pas:175-179 removes effect 31 before 34, 43 and 44.
+        // effhndlr.pas:1249-1269 adds helpless at the Strength/HP floors.
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(2_500);
+        character.MaximumHitPoints = 1;
+        character.CurrentHitPoints = 1;
+        character.Abilities[Ability.Strength] = new(3, 3);
+        character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+        character.AddEffect(new(KnownEffectIds.Diseased, 10, 7, 1));
+
+        new TempleService(new FixedRandom(1)).Execute(character, TempleServiceKind.Heal, Money.Empty, true, true);
+
+        Assert.Equal(1, character.CurrentHitPoints);
+        Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.Helpless);
+        Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseStrength);
+        Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseHitPoints);
     }
 
     [Fact]
@@ -410,4 +520,6 @@ public sealed class TempleServiceTests
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
     }
+
+    private sealed record UnsupportedVariant : ItemVariant;
 }

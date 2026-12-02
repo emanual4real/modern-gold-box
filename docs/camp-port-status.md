@@ -61,9 +61,19 @@ then the first active effects 38, 113, and 12 in source order. The original
 clamp can reduce Strength 19 to 18/100, and decoding effect strength zero
 wraps exceptional Strength to 255 with the source build's range checks off.
 These quirks are preserved rather than normalized; downstream combat
-adjustments may reject values outside their supported range. Other abilities,
-effect handlers, and callers such as temple treatment remain unported or
-unconnected. Tests are source-derived, not Pascal runtime comparisons.
+adjustments may reject values outside their supported range. Temple Cure
+Disease now invokes it after disease-effect removal; other abilities, effect
+handlers, and other callers remain unported or unconnected. Tests are
+source-derived, not Pascal runtime comparisons.
+
+`DiseaseEffectHandler` shares the effects 34/43/44 renewal and Strength/HP
+subset between camp aging and temple Heal. Temple and camp Cure Disease
+suppress these callbacks as the Pascal effect lock does; camp Cure Disease
+recalculates Strength only when effect 43 was removed. Source damage-condition
+dispatch, combat interruption, other removal callbacks, and exact sequential
+aging when several effects expire in the same step remain unported. Camp
+currently removes all expired nodes before running their handlers. These are
+source-derived rules, not a Pascal runtime comparison.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill

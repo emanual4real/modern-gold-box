@@ -154,6 +154,9 @@ public sealed class CampCastCommandTests
         var caster = CreateCharacter(1);
         caster.Spells.SetMemorized(0, new(39));
         var target = CreateCharacter(2);
+        // magic.pas:1575-1586 suppresses removal handlers and recalculates Strength.
+        target.Abilities[Ability.Strength] = new(16, 3);
+        target.AddEffect(new(KnownEffectIds.Diseased, 60, 1, 1));
         target.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
         target.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 1, 1));
         target.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
@@ -162,8 +165,46 @@ public sealed class CampCastCommandTests
             .Execute(caster, target, new(39));
 
         Assert.True(result.Succeeded);
-        Assert.Equal(3, result.EffectsRemoved);
+        Assert.Equal(4, result.EffectsRemoved);
         Assert.Empty(target.Effects);
+        Assert.Equal(16, target.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
+    public void CureDiseaseDoesNotRemoveOtherDiseaseEffectsWithoutStrengthEffect()
+    {
+        // magic.pas:1578-1585 guards 44/31 removal and Strength recalculation on effect 43.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(39));
+        var target = CreateCharacter(2);
+        target.Abilities[Ability.Strength] = new(16, 3);
+        target.AddEffect(new(KnownEffectIds.Diseased, 60, 1, 1));
+        target.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 1, 1));
+        target.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+
+        var result = new CampCastCommand(new FixedRandom(1)).Execute(caster, target, new(39));
+
+        Assert.Equal(1, result.EffectsRemoved);
+        Assert.Equal(3, target.Abilities[Ability.Strength].Current);
+        Assert.True(target.HasEffect(KnownEffectIds.DiseaseHitPoints));
+        Assert.True(target.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
+    public void CureDiseaseRejectsUnsupportedEquipmentWithoutRemovingEffectsOrSpell()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(39));
+        var target = CreateCharacter(2);
+        target.AddEffect(new(KnownEffectIds.Diseased, 10, 1, 1));
+        target.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
+        target.AddItem(new(new(1), "Synthetic", new(1), new UnsupportedVariant()) { Equipped = true });
+
+        Assert.Throws<ArgumentException>(() => new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(39)));
+
+        Assert.Equal(2, target.Effects.Count);
+        Assert.NotNull(caster.Spells.Memorized[0]);
     }
 
     [Fact]
@@ -289,6 +330,8 @@ public sealed class CampCastCommandTests
             Cursed = true,
             Equipped = true,
         };
+
+    private sealed record UnsupportedVariant : ItemVariant;
 
     private sealed class FixedRandom(int value) : IRandom
     {

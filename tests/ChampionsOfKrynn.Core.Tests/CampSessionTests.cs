@@ -220,12 +220,30 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.Diseased, 1, 4, 1));
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceTime(1);
+        var advance = session.AdvanceTime(1);
 
         Assert.True(character.HasEffect(KnownEffectIds.DiseaseStrength));
         Assert.True(character.HasEffect(KnownEffectIds.DiseaseHitPoints));
         Assert.Equal(9, character.Abilities[Ability.Strength].Current);
         Assert.Equal(4, character.CurrentHitPoints);
+        Assert.Equal(1, Assert.Single(advance.ExpiredEffects).DamageApplied);
+    }
+
+    [Fact]
+    public void DiseaseHitPointHandlerDoesNotDamageOutOfPlayCharacter()
+    {
+        // effhndlr.pas:1257-1269 calls InflictNonWeaponDamage;
+        // fxengine.pas:985-988 only inflicts damage when in play.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.InPlay = false;
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(5, character.CurrentHitPoints);
+        Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
+        Assert.Equal(10, Assert.Single(character.Effects).Duration);
     }
 
     [Fact]

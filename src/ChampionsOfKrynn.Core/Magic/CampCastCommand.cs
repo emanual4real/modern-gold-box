@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -124,13 +125,20 @@ public sealed class CampCastCommand
 
     private static CampCastResult CastCureDisease(Character target, SpellId spell)
     {
+        if (target.HasEffect(KnownEffectIds.DiseaseStrength))
+        {
+            foreach (var item in target.Inventory.Where(item => item.Equipped))
+                EquipmentItemEffect.ReadVariant(item);
+        }
+
         var removed = 0;
-        removed += target.RemoveEffect(KnownEffectIds.Diseased) ? 1 : 0;
-        if (target.RemoveEffect(KnownEffectIds.DiseaseStrength))
+        removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.Diseased, effectLocked: true) ? 1 : 0;
+        if (DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseStrength, effectLocked: true))
         {
             removed++;
-            removed += target.RemoveEffect(KnownEffectIds.DiseaseHitPoints) ? 1 : 0;
+            removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseHitPoints, effectLocked: true) ? 1 : 0;
             removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
+            new StrengthRecalculationService().Recalculate(target);
         }
 
         return CampCastResult.Success(spell, removed);

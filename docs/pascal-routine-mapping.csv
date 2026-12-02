@@ -412,7 +412,7 @@ effhndlr,EffEnfeeble,Not started,,,origin source/champions-of-krynn/src/effhndlr
 effhndlr,EffCoughing,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:180,
 effhndlr,EffTransformOnDeath,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:187,
 effhndlr,EffBlind,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:193,
-effhndlr,EffDiseased,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:199,
+effhndlr,EffDiseased,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1064,Delegates the source-ordered disease Strength and HP subsets; damage conditions and other caller contexts remain incomplete.
 effhndlr,EffConfusion,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:207,
 effhndlr,EffBestowCurse,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:213,
 effhndlr,EffBlinking,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:219,
@@ -420,8 +420,8 @@ effhndlr,EffHasted,Partial,EffectModifierService.ModifyRate; CombatantState.Calc
 effhndlr,EffClearStinkingCloud,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:232,
 effhndlr,EffProtNormalMissiles,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:238,
 effhndlr,EffSlow,Implemented,EffectModifierService.ModifyRate; CombatantState.CalculateRoundMovement,EffectModifierServiceTests; CombatantStateTests,origin source/champions-of-krynn/src/effhndlr.pas:244,Slow halves the movement/attack rate with the source integer shift behavior.
-effhndlr,EffDiseaseStrength,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:251,
-effhndlr,EffDiseaseHitPoints,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:258,
+effhndlr,EffDiseaseStrength,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1245,Lock-aware renewal and Strength/helpless state implemented for camp aging and temple removals; messages and other dispatch contexts remain.
+effhndlr,EffDiseaseHitPoints,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1257,Lock-aware renewal and basic HP/helpless state implemented for camp aging and temple removals; damage conditions and combat interruption remain.
 effhndlr,EffDwarfGiantDefense,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:265,
 effhndlr,EffImmolate,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:271,
 effhndlr,EffPrayer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:278,
@@ -489,7 +489,7 @@ effhndlr,EffNone,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas
 effhndlr,EffGrantItemEffect,Partial,EquipmentItemEffect; EquipmentCommand,EquipmentCommandTests; CharacterSaveIntegrationTests,origin source/champions-of-krynn/src/effhndlr.pas:2111; origin source/champions-of-krynn/src/fxengine.pas:274; origin source/champions-of-krynn/src/fxengine.pas:637,"Grant and first-match removal are implemented for effect IDs 5, 19, 24, 92, 102, and 109, whose removal handlers are empty; other effects and their callbacks are rejected."
 effhndlr,ParalyzeTarget,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:691,
 effhndlr,NullifyAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:710,
-effhndlr,AddEffectIfNoLock,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:724,
+effhndlr,AddEffectIfNoLock,Partial,DiseaseEffectHandler,TempleServiceTests; CampCastCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:724,Explicit effect lock suppresses disease renewals in supported cure paths; no general effect lock lifecycle.
 effhndlr,AddRollBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:746,
 effhndlr,AvoidMissile,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1133,
 effhndlr,FindDamagingWeapon,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1135,
@@ -529,7 +529,7 @@ fxengine,InflictNonWeaponDamage,Not started,,,origin source/champions-of-krynn/s
 fxengine,AddEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:164,
 fxengine,RestoreHitPoints,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:175,
 fxengine,ReviveDeadCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:183,
-fxengine,RecalcAbility,Partial,StrengthRecalculationService,StrengthRecalculationServiceTests,origin source/champions-of-krynn/src/fxengine.pas:765,"Only Strength is ported; other abilities and callers such as temple treatment remain unported or unconnected. Source clamp and byte-wrap quirks are preserved; no Pascal runtime comparison."
+fxengine,RecalcAbility,Partial,StrengthRecalculationService,StrengthRecalculationServiceTests; TempleServiceTests,origin source/champions-of-krynn/src/fxengine.pas:765,"Only Strength is ported; temple Cure Disease invokes it, while other abilities and callers remain unported or unconnected. Source clamp and byte-wrap quirks are preserved; no Pascal runtime comparison."
 fxengine,YellTaunt,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:199,
 fxengine,PrimeFxEngine,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:202,
 fxengine,ProcessExplodingCreatures,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:207,
@@ -623,7 +623,7 @@ magic,SpellStrength,Not started,,,origin source/champions-of-krynn/src/magic.pas
 magic,SpellAnimateDead,Not started,,,origin source/champions-of-krynn/src/magic.pas:186,
 magic,SpellCureBlindness,Not started,,,origin source/champions-of-krynn/src/magic.pas:189,
 magic,SpellCauseBlindness,Not started,,,origin source/champions-of-krynn/src/magic.pas:192,
-magic,SpellCureDisease,Not started,,,origin source/champions-of-krynn/src/magic.pas:195,
+magic,SpellCureDisease,Partial,CampCastCommand,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1589,Noncombat cure disease invokes the portable removal subset; general spell dispatch and messaging remain.
 magic,SpellCauseDisease,Not started,,,origin source/champions-of-krynn/src/magic.pas:198,
 magic,SpellDispelMagic,Not started,,,origin source/champions-of-krynn/src/magic.pas:205,
 magic,SpellPrayer,Not started,,,origin source/champions-of-krynn/src/magic.pas:208,
@@ -688,7 +688,7 @@ magic,ResolveSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:
 magic,CollectConeTargets,Not started,,,origin source/champions-of-krynn/src/magic.pas:417,
 magic,ApplyEffectToTargets,Not started,,,origin source/champions-of-krynn/src/magic.pas:419,
 magic,CastOneSide,Not started,,,origin source/champions-of-krynn/src/magic.pas:421,
-magic,RemoveDiseaseEffects,Not started,,,origin source/champions-of-krynn/src/magic.pas:423,
+magic,RemoveDiseaseEffects,Partial,CampCastCommand,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1574,Noncombat removal order and conditional Strength recalculation are ported; other effect removal handlers and general lifecycle remain incomplete.
 magic,SetLine,Not started,,,origin source/champions-of-krynn/src/magic.pas:1023,
 magic,ClampCell,Not started,,,origin source/champions-of-krynn/src/magic.pas:1030,
 magic,CollectAlong,Not started,,,origin source/champions-of-krynn/src/magic.pas:1037,
@@ -837,8 +837,8 @@ temple,PrimeTemple,Not started,,,origin source/champions-of-krynn/src/temple.pas
 temple,ConfirmCureAnyway,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:36,Confirmation is an explicit caller decision; original prompt and message presentation remain unported.
 temple,ConfirmCureCost,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:49,Source price and character-then-pool payment rules are ported; prompt text and presentation remain unported.
 temple,CureBlindness,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:82,
-temple,CureDisease,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:102,Effect removal is ported; Strength recalculation is not connected and effect-handler behavior is not ported.
-temple,CureWounds,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:135,Healing prices/dice/HP rules and Heal's direct removals are ported; disease OnRemove callback behavior is not.
+temple,CureDisease,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:102,Effect removal and subsequent Strength recalculation are ported; general effect-handler behavior remains incomplete.
+temple,CureWounds,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:135,Healing prices/dice/HP rules and disease removal callback subset are ported; damage conditions other removal callbacks and ability 1/2 recalculations remain.
 temple,RaiseDead,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:193,
 temple,NeutralizePoison,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:264,
 temple,RemoveCurse,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:298,Cursed effect removal and item unequipping are ported; special-item effect handlers and ability recalculation are not.
