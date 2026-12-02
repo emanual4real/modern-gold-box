@@ -60,6 +60,10 @@ blocks. It does not read original game files or execute engine callbacks yet.
   reverse, left-turn, and right-turn actions. Overland directions use the
   eight-arrow-key directions and carry the resulting position and 12-hour
   clock advance back to the caller.
+- A synthetic `--exploration-demo` application shell runs a phase-owned
+  Camp/Exploration loop with the real map, movement, turn, door, and console
+  camp-menu services. Entering camp opens the camp command menu and Exit returns
+  to exploration.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.

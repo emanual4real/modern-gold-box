@@ -16,6 +16,13 @@ if (args.Any(argument =>
     return;
 }
 
+if (args.Any(argument =>
+        string.Equals(argument, "--exploration-demo", StringComparison.OrdinalIgnoreCase)))
+{
+    ExplorationDemoRunner.Run();
+    return;
+}
+
 var presentation = new ConsoleCampPresentation(Console.In, Console.Out);
 var saveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
 var saveReader = new CharacterSaveReader();
