@@ -298,6 +298,25 @@ public sealed class TempleServiceTests
     }
 
     [Fact]
+    public void HealDiseaseRemovalRespectsCancelDamageEffect()
+    {
+        // temple.pas:165-179; fxengine.pas:396-403,978-988; effhndlr.pas:1350-1354.
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(2_500);
+        character.MaximumHitPoints = 20;
+        character.CurrentHitPoints = 10;
+        character.Abilities[Ability.Strength] = new(12, 12);
+        character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+        character.AddEffect(new(KnownEffectIds.Diseased, 10, 7, 1));
+
+        new TempleService(new FixedRandom(2)).Execute(character, TempleServiceKind.Heal, Money.Empty, true, true);
+
+        Assert.Equal(18, character.CurrentHitPoints);
+        Assert.Equal(10, character.Abilities[Ability.Strength].Current);
+        Assert.True(character.HasEffect(KnownEffectIds.DiseaseHitPoints));
+    }
+
+    [Fact]
     public void WoundHealingPreservesPascalByteOverflow()
     {
         var character = CreateCharacter();

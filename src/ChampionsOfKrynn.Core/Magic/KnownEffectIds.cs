@@ -18,6 +18,7 @@ public static class KnownEffectIds
     public static EffectId DiseaseHitPoints { get; } = new(44);
     public static EffectId Poisoned { get; } = new(55);
     public static EffectId RenewInvisibility { get; } = new(56);
+    public static EffectId CancelDamage { get; } = new(59);
     public static EffectId Regeneration { get; } = new(62);
     public static EffectId Feebleminded { get; } = new(68);
     public static EffectId Berserk { get; } = new(77);

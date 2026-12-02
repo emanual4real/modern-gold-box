@@ -37,9 +37,15 @@ internal static class DiseaseEffectHandler
             character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
             if (character.CurrentHitPoints <= 1)
                 AddHelpless(character);
-            else if (character.InPlay)
+            else if (!character.HasEffect(KnownEffectIds.CancelDamage) && character.InPlay)
             {
-                character.CurrentHitPoints--;
+                if (character.Status is CreatureStatus.Okay or CreatureStatus.Animated)
+                    character.CurrentHitPoints--;
+                else
+                {
+                    character.CurrentHitPoints = 0;
+                    character.InPlay = false;
+                }
                 return 1;
             }
         }

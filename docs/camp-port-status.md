@@ -70,10 +70,13 @@ source-derived, not Pascal runtime comparisons.
 subset between camp aging and temple Heal. Temple and camp Cure Disease
 suppress these callbacks as the Pascal effect lock does; camp Cure Disease
 recalculates Strength only when effect 43 was removed. Source damage-condition
-dispatch, combat interruption, other removal callbacks, and exact sequential
-aging when several effects expire in the same step remain unported. Camp
-currently removes all expired nodes before running their handlers. These are
-source-derived rules, not a Pascal runtime comparison.
+dispatch is partial: effect 59 cancels disease HP damage, and the basic
+`InflictDamage` status/in-play transition is represented. Other damage
+conditions and their ordering, combat interruption, other removal callbacks,
+and exact sequential aging when several effects expire in the same step
+remain unported. Camp currently removes all expired nodes before running
+their handlers, so an effect 59 expiring in the same step may be missed.
+These are source-derived rules, not a Pascal runtime comparison.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill

@@ -247,6 +247,76 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void DiseaseDamageIsCancelledButItsTimerIsRenewed()
+    {
+        // fxengine.pas:978-988,396-403; effhndlr.pas:1350-1354.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(5, character.CurrentHitPoints);
+        Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
+        var renewed = Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.DiseaseHitPoints);
+        Assert.Equal(10, renewed.Duration);
+        Assert.Equal(7, renewed.Strength);
+    }
+
+    [Fact]
+    public void DiseaseAtOneHitPointStillAddsHelplessWhenDamageIsCancelled()
+    {
+        // effhndlr.pas:1259-1269 adds helpless without attempting damage at HP <= 1.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 1;
+        character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(1, character.CurrentHitPoints);
+        Assert.True(character.HasEffect(KnownEffectIds.Helpless));
+        Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
+    }
+
+    [Fact]
+    public void DiseaseDamagesAnimatedCharacterWithoutChangingStatus()
+    {
+        // charhlp.pas:1316-1342 keeps an animated creature in play above zero HP.
+        var character = CreateCharacter();
+        character.Status = CreatureStatus.Animated;
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(CreatureStatus.Animated, character.Status);
+        Assert.True(character.InPlay);
+        Assert.Equal(4, character.CurrentHitPoints);
+    }
+
+    [Theory]
+    [InlineData(CreatureStatus.Unconscious)]
+    [InlineData(CreatureStatus.Dead)]
+    public void DiseaseDamagePutsInconsistentNonActiveStatusesOutOfPlay(CreatureStatus status)
+    {
+        // charhlp.pas:1310-1342 sets HP to zero and clears inPlay unless status is Okay or Animated.
+        var character = CreateCharacter();
+        character.Status = status;
+        character.CurrentHitPoints = 5;
+        character.InPlay = true;
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 2, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(status, character.Status);
+        Assert.False(character.InPlay);
+        Assert.Equal(0, character.CurrentHitPoints);
+        Assert.Equal(1, Assert.Single(advance.ExpiredEffects).DamageApplied);
+    }
+
+    [Fact]
     public void RegenerationRenewsAndRestoresEligibleCharacter()
     {
         var character = CreateCharacter();

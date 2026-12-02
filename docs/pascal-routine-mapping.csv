@@ -178,7 +178,7 @@ charhlp,BuildIconFacings,Not started,,,origin source/champions-of-krynn/src/char
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:163,
 charhlp,PrintNameStringAnim,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:172,
 charhlp,HasEffect,Implemented,Character.HasEffect,DomainModelTests,origin source/champions-of-krynn/src/charhlp.pas:180,
-charhlp,InflictDamage,Partial,CombatDamageService,CombatDamageServiceTests; CombatAttackCommandTests,origin source/champions-of-krynn/src/charhlp.pas:188,Hit point, status, overkill, in-play, initiative, and zero-HP effect behavior are implemented; team-count integration remains in the combat session.
+charhlp,InflictDamage,Partial,CombatDamageService; DiseaseEffectHandler,CombatDamageServiceTests; CombatAttackCommandTests; CampSessionTests,origin source/champions-of-krynn/src/charhlp.pas:1310,"Combat HP, status, overkill, in-play, initiative, and zero-HP effect behavior are implemented; disease damage has a limited noncombat status subset. Team-count integration remains in the combat session."
 charhlp,AnnounceHealStatus,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:192,
 charhlp,EnemyTeam,Implemented,CombatTeamRules.Enemy,CombatTeamRulesTests,origin source/champions-of-krynn/src/charhlp.pas:197,
 charhlp,CountTeams,Implemented,CombatTeamRules.Count; CombatSession.TeamCounts,CombatTeamRulesTests,origin source/champions-of-krynn/src/charhlp.pas:200,Derived live from combatant InPlay state so damage transitions cannot drift from stored counters.
@@ -421,7 +421,7 @@ effhndlr,EffClearStinkingCloud,Not started,,,origin source/champions-of-krynn/sr
 effhndlr,EffProtNormalMissiles,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:238,
 effhndlr,EffSlow,Implemented,EffectModifierService.ModifyRate; CombatantState.CalculateRoundMovement,EffectModifierServiceTests; CombatantStateTests,origin source/champions-of-krynn/src/effhndlr.pas:244,Slow halves the movement/attack rate with the source integer shift behavior.
 effhndlr,EffDiseaseStrength,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1245,Lock-aware renewal and Strength/helpless state implemented for camp aging and temple removals; messages and other dispatch contexts remain.
-effhndlr,EffDiseaseHitPoints,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1257,Lock-aware renewal and basic HP/helpless state implemented for camp aging and temple removals; damage conditions and combat interruption remain.
+effhndlr,EffDiseaseHitPoints,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1257,Lock-aware renewal and basic HP/helpless state implemented for camp aging and temple removals; effect 59 cancels damage but other conditions and combat interruption remain.
 effhndlr,EffDwarfGiantDefense,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:265,
 effhndlr,EffImmolate,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:271,
 effhndlr,EffPrayer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:278,
@@ -431,7 +431,7 @@ effhndlr,EffPoisoned,Not started,,,origin source/champions-of-krynn/src/effhndlr
 effhndlr,EffRenewInvisibility,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:304,
 effhndlr,EffCombatBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:310,
 effhndlr,EffEndTransformation,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:317,
-effhndlr,EffCancelDamage,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:323,
+effhndlr,EffCancelDamage,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1350,Disease HP damage honors effect 59; other damage paths and pending-effect nullification remain unported.
 effhndlr,EffExplodeOnRemoval,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:330,
 effhndlr,EffRingFireRes,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:337,
 effhndlr,EffConRegeneration,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:344,
@@ -525,7 +525,7 @@ fxengine,RemoveEffectsHp0,Not started,,,origin source/champions-of-krynn/src/fxe
 fxengine,RemoveAiEffects,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:122,
 fxengine,RemoveEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:128,
 fxengine,AdjustForNewStrength,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:137,
-fxengine,InflictNonWeaponDamage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:151,
+fxengine,InflictNonWeaponDamage,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/fxengine.pas:973,Disease HP damage handles effect 59 and basic in-play/status state; other condition handlers and combat behavior remain unported.
 fxengine,AddEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:164,
 fxengine,RestoreHitPoints,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:175,
 fxengine,ReviveDeadCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:183,

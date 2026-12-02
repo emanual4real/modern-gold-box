@@ -47,9 +47,10 @@ condition; those calls return `NoEffect` after payment.
 - Heal calls removal without the disease lock. Effects 34, 43 and 44 therefore
   renew and apply their Strength/HP effects before the original node is
   removed; newly appended effects can survive the subsequent first-match
-  removals. The simplified damage path does not dispatch source damage
-  conditions or combat interruption, and other removal callbacks remain
-  incomplete. Intelligence/Wisdom recalculations are also unported.
+  removals. The simplified damage path honors damage-canceling effect 59 but
+  does not dispatch other source damage conditions or combat interruption,
+  and other removal callbacks remain incomplete. Intelligence/Wisdom
+  recalculations are also unported.
 - Item-based Remove Curse stops at unequipping the first cursed item. Source
   calls the special-item handler and recalculates abilities when the item has
   a special effect; those behaviors are not connected to this path.
