@@ -20,8 +20,7 @@ public sealed class CombatantState
         RearArmorClass = character.Runtime.RearArmorClass != 0
             ? character.Runtime.RearArmorClass
             : character.Progression.BaseArmorClass;
-        Movement = CalculateRoundMovement(
-            EffectiveMovement(character));
+        Movement = CalculateMovementRate();
         PrimaryHalfAttackRate = character.Runtime.Attacks == 0
             ? (byte)2
             : character.Runtime.Attacks;
@@ -85,6 +84,31 @@ public sealed class CombatantState
         Character.Runtime.AdjustedThac0 == 0
             ? Character.Progression.BaseThac0
             : Character.Runtime.AdjustedThac0;
+
+    public byte CalculateMovementRate(ushort partyMovementModifier = 0) =>
+        CalculateRoundMovement(
+            Character,
+            Side == CombatSide.Player ? partyMovementModifier : (ushort)0);
+
+    public static byte CalculateRoundMovement(
+        Character character,
+        ushort partyMovementModifier = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        // Pascal assigns the word-sized zone sum back to a byte before range validation.
+        var movement = unchecked((byte)(
+            EffectiveMovement(character) + partyMovementModifier));
+        if (movement is < 1 or > 96)
+        {
+            movement = 1;
+        }
+
+        var halfSteps = checked((byte)(movement * 2));
+        return checked((byte)EffectModifiers.ModifyRate(
+            character,
+            halfSteps,
+            EffectModifierKind.MovementRate));
+    }
 
     public void MoveTo(CombatPosition position) => Position = position;
 

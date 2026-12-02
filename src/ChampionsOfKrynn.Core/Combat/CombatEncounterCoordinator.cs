@@ -293,10 +293,8 @@ public sealed class CombatEncounterCoordinator
                 combatant.IsInPlay &&
                 combatant.Side != actor.Side)
             .Select(combatant =>
-                CombatantState.CalculateRoundMovement(
-                    combatant.Character.Runtime.CurrentMovement == 0
-                        ? combatant.Character.Progression.MovementBase
-                        : combatant.Character.Runtime.CurrentMovement) / 2)
+                combatant.CalculateMovementRate(
+                    session.PartyMovementModifier) / 2)
             .DefaultIfEmpty()
             .Max();
 }

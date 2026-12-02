@@ -26,7 +26,8 @@ public sealed class CombatAiPolicy
             combatant,
             hostileHitPointPercent,
             hostileMoraleBase,
-            fastestEnemyMovement);
+            fastestEnemyMovement,
+            session.PartyMovementModifier);
         if (moraleResult.Outcome == CombatMoraleOutcome.Flees)
         {
             return new(CombatAiIntent.Flee);

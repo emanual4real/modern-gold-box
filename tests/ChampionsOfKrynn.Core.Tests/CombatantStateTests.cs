@@ -1,0 +1,101 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+public sealed class CombatantStateTests
+{
+    [Fact]
+    public void MovementRateUsesCurrentMovementPartyBonusAndHaste()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.Character.Runtime.CurrentMovement = 12;
+        combatant.Character.AddEffect(
+            new(KnownEffectIds.Hasted, 0, 1, 0));
+
+        var movement = combatant.CalculateMovementRate(3);
+
+        Assert.Equal(60, movement);
+    }
+
+    [Fact]
+    public void MovementRateIgnoresPartyBonusForEnemySide()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Enemy, 12);
+
+        Assert.Equal(24, combatant.CalculateMovementRate(3));
+    }
+
+    [Fact]
+    public void MovementRateNormalizesAdjustedValuesOutsideSourceRange()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+
+        Assert.Equal(2, combatant.CalculateMovementRate(85));
+    }
+
+    [Fact]
+    public void PartyMovementModifierUsesSourceByteAssignment()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+
+        Assert.Equal(24, combatant.CalculateMovementRate(256));
+    }
+
+    [Fact]
+    public void HasteUsesSourceByteWidthForMovementMultiplier()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 96);
+        combatant.Character.AddEffect(
+            new(KnownEffectIds.Hasted, 0, 1, 0));
+
+        Assert.Equal(128, combatant.CalculateMovementRate());
+    }
+
+    [Fact]
+    public void CombatRoundUsesPartyMovementModifierOnlyForPlayerSide()
+    {
+        var player = CreateCombatant(1, CombatSide.Player, 12);
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 12);
+        var session = new CombatSession(
+            [player, enemy],
+            new FixedRandom(),
+            partyMovementModifier: 3);
+
+        session.Start();
+        session.BeginRound();
+
+        Assert.Equal(30, player.Movement);
+        Assert.Equal(24, enemy.Movement);
+    }
+
+    private static CombatantState CreateCombatant(
+        int id,
+        CombatSide side,
+        byte movement) =>
+        new(
+            new Character(
+                new CharacterIdentity(
+                    new(id),
+                    $"Combatant {id}",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                Progression = new() { MovementBase = movement },
+            },
+            side,
+            new(id, 1),
+            side == CombatSide.Player);
+
+    private sealed class FixedRandom : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            minimumInclusive;
+    }
+}

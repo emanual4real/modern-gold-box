@@ -7,7 +7,8 @@ public sealed class CombatMoralePolicy
         CombatantState creature,
         int hostileHitPointPercent,
         int hostileMoraleBase,
-        int fastestEnemyMovement = 0)
+        int fastestEnemyMovement = 0,
+        ushort partyMovementModifier = 0)
     {
         ArgumentNullException.ThrowIfNull(creature);
         if (hostileHitPointPercent is < 0 or > 100)
@@ -23,12 +24,24 @@ public sealed class CombatMoralePolicy
 
         if (creature.Turned)
         {
-            return Complete(creature, CombatMoraleOutcome.Flees, 0, hostileHitPointPercent, false);
+            return Complete(
+                creature,
+                CombatMoraleOutcome.Flees,
+                0,
+                hostileHitPointPercent,
+                false,
+                partyMovementModifier: partyMovementModifier);
         }
 
         if (creature.Character.Identity.Npc <= 0x7f)
         {
-            return Complete(creature, CombatMoraleOutcome.Holds, 0, hostileHitPointPercent, false);
+            return Complete(
+                creature,
+                CombatMoraleOutcome.Holds,
+                0,
+                hostileHitPointPercent,
+                false,
+                partyMovementModifier: partyMovementModifier);
         }
 
         var morale = (creature.Character.Identity.Npc & 0x7f) * 2;
@@ -52,7 +65,8 @@ public sealed class CombatMoralePolicy
                 morale,
                 hostileHitPointPercent,
                 false,
-                ownLoss);
+                ownLoss,
+                partyMovementModifier);
         }
 
         var groupMorale = hostileHitPointPercent +
@@ -68,12 +82,12 @@ public sealed class CombatMoralePolicy
                 groupMorale,
                 hostileHitPointPercent,
                 true,
-                ownLoss);
+                ownLoss,
+                partyMovementModifier);
         }
 
         var ownMovement =
-            CombatantState.CalculateRoundMovement(
-                creature.Character.Progression.MovementBase) / 2;
+            creature.CalculateMovementRate(partyMovementModifier) / 2;
         var outcome = fastestEnemyMovement <= ownMovement / 2
             ? CombatMoraleOutcome.Flees
             : creature.Character.Abilities[Ability.Intelligence].Current > 5
@@ -85,7 +99,8 @@ public sealed class CombatMoralePolicy
             groupMorale,
             hostileHitPointPercent,
             groupCheck,
-            ownLoss);
+            ownLoss,
+            partyMovementModifier);
     }
 
     private static int GetMoraleEffectModifier(Character character)
@@ -111,7 +126,8 @@ public sealed class CombatMoralePolicy
         int morale,
         int hostileHitPointPercent,
         bool groupCheck,
-        int ownLoss = 0)
+        int ownLoss = 0,
+        ushort partyMovementModifier = 0)
     {
         creature.Fleeing = outcome == CombatMoraleOutcome.Flees;
         if (outcome == CombatMoraleOutcome.Surrenders)
@@ -123,8 +139,8 @@ public sealed class CombatMoralePolicy
         if (creature.Fleeing)
         {
             creature.Initiative = 0;
-            creature.Movement = CombatantState.CalculateRoundMovement(
-                creature.Character.Progression.MovementBase);
+            creature.Movement =
+                creature.CalculateMovementRate(partyMovementModifier);
         }
 
         return new(

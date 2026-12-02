@@ -19,11 +19,13 @@ public sealed class CombatSession
         IEnumerable<CombatantState> combatants,
         IRandom random,
         byte roundLimit = 15,
-        ICombatArenaMap? arenaMap = null)
+        ICombatArenaMap? arenaMap = null,
+        ushort partyMovementModifier = 0)
     {
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.arenaMap = arenaMap;
+        PartyMovementModifier = partyMovementModifier;
         ArgumentOutOfRangeException.ThrowIfZero(roundLimit);
         this.combatants = combatants.ToList();
         if (this.combatants.Count == 0)
@@ -51,6 +53,7 @@ public sealed class CombatSession
     public IReadOnlyList<CombatantState> Combatants => combatants;
     public IReadOnlyList<CombatantState> Order => order;
     public byte RoundLimit { get; }
+    public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
     public bool IsActive { get; private set; }
     public CombatantState? Current =>
@@ -402,16 +405,7 @@ public sealed class CombatSession
         combatant.AttackPhase = 2;
         combatant.Guarding = false;
         combatant.Movement =
-            CombatantState.CalculateRoundMovement(
-                combatant.Character.Runtime.CurrentMovement == 0
-                    ? combatant.Character.Progression.MovementBase
-                    : combatant.Character.Runtime.CurrentMovement);
-        combatant.Movement = checked((byte)Math.Min(
-            byte.MaxValue,
-            effectModifiers.ModifyRate(
-                combatant.Character,
-                combatant.Movement,
-                EffectModifierKind.MovementRate)));
+            combatant.CalculateMovementRate(PartyMovementModifier);
         var primaryRate = checked((byte)Math.Min(
             byte.MaxValue,
             effectModifiers.ModifyRate(
