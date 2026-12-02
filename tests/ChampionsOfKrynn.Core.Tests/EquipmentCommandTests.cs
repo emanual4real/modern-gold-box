@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -149,6 +150,131 @@ public sealed class EquipmentCommandTests
         Assert.Equal(
             EquipmentToggleFailure.WrongMagicalOrder,
             command.Toggle(character, scroll).Failure);
+    }
+
+    [Theory]
+    [InlineData(0x80, 5)]
+    [InlineData(0x80, 19)]
+    [InlineData(0x80, 24)]
+    [InlineData(0x80, 92)]
+    [InlineData(0x80, 102)]
+    [InlineData(0x80, 109)]
+    [InlineData(0x82, 5)]
+    [InlineData(0x82, 19)]
+    [InlineData(0x82, 24)]
+    [InlineData(0x82, 92)]
+    [InlineData(0x82, 102)]
+    [InlineData(0x82, 109)]
+    public void EquipmentGrantsAndRemovesEffectsWithEmptyRemovalHandlers(byte special, byte effectId)
+    {
+        // viewchar.pas:598-603,621-628,658-665; effhndlr.pas:2111-2119,2127-2235;
+        // fxengine.pas:274-304,637-657: append permanent effect and remove the first match.
+        var character = CreateCharacter();
+        var existing = new ActiveEffect(new(effectId), 12, 4, 0);
+        character.AddEffect(existing);
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.True(item.Equipped);
+        Assert.Equal(new ActiveEffect(new(effectId), 0, 255, 1), character.Effects[1]);
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.False(item.Equipped);
+        Assert.Equal(new ActiveEffect(new(effectId), 0, 255, 1), Assert.Single(character.Effects));
+        Assert.Equal(0, character.Runtime.HandsEquipped);
+    }
+
+    [Theory]
+    [InlineData(0x81)]
+    [InlineData(0x88)]
+    public void ExplicitNoOpSpecialKindsLeaveEffectsUnchanged(byte special)
+    {
+        // viewchar.pas:604,608: kinds 1 and 8 have empty toggle branches.
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(23), special));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.Empty(character.Effects);
+    }
+
+    [Theory]
+    [InlineData(0x80, 23)]
+    [InlineData(0x82, 25)]
+    [InlineData(0x89, 24)]
+    [InlineData(0x86, 24)]
+    public void UnsupportedSpecialEffectsAreRejectedWithoutMutation(byte special, byte effectId)
+    {
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.Equal(EquipmentToggleFailure.UnsupportedSpecialEffect, command.Toggle(character, item).Failure);
+        Assert.False(item.Equipped);
+        Assert.Empty(character.Effects);
+        Assert.Equal(0, character.Runtime.HandsEquipped);
+
+        item.Equipped = true;
+        character.Runtime.HandsEquipped = 1;
+        Assert.Equal(EquipmentToggleFailure.UnsupportedSpecialEffect, command.Toggle(character, item).Failure);
+        Assert.True(item.Equipped);
+        Assert.Empty(character.Effects);
+        Assert.Equal(1, character.Runtime.HandsEquipped);
+    }
+
+    [Fact]
+    public void ScrollVariantOverlaysSpecialAndEffectBytes()
+    {
+        // types.pas:34-39 overlays spells[2..3] with effect and special.
+        var character = CreateCharacter();
+        var scroll = new Item(new(40), "Scroll", new(40), new ScrollData(
+            new(new(0), false), new(new(24), false), new(new(2), true)));
+        character.AddItem(scroll);
+        var command = CreateCommand((40, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, scroll).Succeeded);
+        Assert.Equal(new ActiveEffect(new(24), 0, 255, 1), Assert.Single(character.Effects));
+        Assert.True(command.Toggle(character, scroll).Succeeded);
+        Assert.Empty(character.Effects);
+    }
+
+    [Fact]
+    public void NormalValidationPrecedesUnsupportedEffectFailure()
+    {
+        // viewchar.pas:632-660 checks class before applying an item effect.
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(23), 0x80));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 0, 0x01)));
+
+        Assert.Equal(EquipmentToggleFailure.WrongClass, command.Toggle(character, item).Failure);
+        Assert.False(item.Equipped);
+    }
+
+    [Fact]
+    public void MissingEquippedDefinitionDoesNotPartiallyRemoveEffect()
+    {
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(24), 0x80))
+        {
+            Equipped = true,
+        };
+        var unknown = CreateItem(4);
+        unknown.Equipped = true;
+        character.AddItem(item);
+        character.AddItem(unknown);
+        character.AddEffect(new(new(24), 0, 255, 1));
+        character.Runtime.HandsEquipped = 2;
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.Throws<InvalidOperationException>(() => command.Toggle(character, item));
+        Assert.True(item.Equipped);
+        Assert.Single(character.Effects);
+        Assert.Equal(2, character.Runtime.HandsEquipped);
     }
 
     private static Character CreateCharacter()

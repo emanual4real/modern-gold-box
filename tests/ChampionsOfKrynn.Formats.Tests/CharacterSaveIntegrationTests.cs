@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Items;
@@ -8,6 +9,77 @@ namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class CharacterSaveIntegrationTests
 {
+    [Fact]
+    public void StrengthItemSurvivesRecordRoundTripAndUnready()
+    {
+        // fxengine.pas:815-816,830-832,927-932; saveload.pas:398-407.
+        var character = new Character(
+            new(new(1), "Synthetic", Race.Human, CharacterClass.Fighter, 0, 0), new(), new());
+        character.Abilities[Ability.Strength] = new(18, 18);
+        character.Progression.BaseExceptionalStrength = 35;
+        character.Progression.ExceptionalStrength = 35;
+        character.Runtime.ClassMask = 0x08;
+        var item = new Item(new(1), "Test item", new(3), new StandardItemData(0, new(0), 0x83));
+        character.AddItem(item);
+        var command = new EquipmentCommand(new([
+            new(new(3), new(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x08, 0)),
+        ]));
+        Assert.True(command.Toggle(character, item).Succeeded);
+
+        var mapper = new CharacterSaveMapper();
+        var records = mapper.ToRecords(character);
+        var characterCodec = new CharacterRecordCodec();
+        var itemCodec = new ItemCollectionCodec();
+        var effectCodec = new EffectCollectionCodec();
+        var restored = mapper.ToDomain(
+            characterCodec.Read(characterCodec.Write(records.Character)),
+            itemCodec.Read(itemCodec.Write(records.Items)),
+            effectCodec.Read(effectCodec.Write(records.Effects)),
+            new(1),
+            index => new(index + 1));
+
+        Assert.Equal(18, restored.Abilities[Ability.Strength].Current);
+        Assert.Equal(100, restored.Progression.ExceptionalStrength);
+        Assert.Equal(35, restored.Progression.BaseExceptionalStrength);
+        Assert.True(command.Toggle(restored, Assert.Single(restored.Inventory)).Succeeded);
+        Assert.Equal(18, restored.Abilities[Ability.Strength].Current);
+        Assert.Equal(35, restored.Progression.ExceptionalStrength);
+    }
+
+    [Fact]
+    public void GrantedItemEffectSurvivesRecordRoundTripAndUnready()
+    {
+        // viewchar.pas:621-628,658-665; effhndlr.pas:2111-2119;
+        // saveload.pas:398-407 persists inventory and effects separately.
+        var character = new Character(
+            new(new(1), "Synthetic", Race.Human, CharacterClass.Fighter, 0, 0), new(), new());
+        character.Runtime.ClassMask = 0x08;
+        var item = new Item(new(1), "Test item", new(3), new StandardItemData(0, new(24), 0x80));
+        character.AddItem(item);
+        var command = new EquipmentCommand(new([
+            new(new(3), new(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x08, 0)),
+        ]));
+        Assert.True(command.Toggle(character, item).Succeeded);
+        var mapper = new CharacterSaveMapper();
+        var records = mapper.ToRecords(character);
+        var characterCodec = new CharacterRecordCodec();
+        var itemCodec = new ItemCollectionCodec();
+        var effectCodec = new EffectCollectionCodec();
+        var restored = mapper.ToDomain(
+            characterCodec.Read(characterCodec.Write(records.Character)),
+            itemCodec.Read(itemCodec.Write(records.Items)),
+            effectCodec.Read(effectCodec.Write(records.Effects)),
+            new(1),
+            index => new(index + 1));
+
+        var restoredItem = Assert.Single(restored.Inventory);
+        Assert.True(restoredItem.Equipped);
+        Assert.Equal(new ActiveEffect(new(24), 0, 255, 1), Assert.Single(restored.Effects));
+        Assert.True(command.Toggle(restored, restoredItem).Succeeded);
+        Assert.False(restoredItem.Equipped);
+        Assert.Empty(restored.Effects);
+    }
+
     [Fact]
     public void LoadsCharacterItemsAndEffectsIntoOneAggregate()
     {

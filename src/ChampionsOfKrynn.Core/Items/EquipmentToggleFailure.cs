@@ -9,4 +9,5 @@ public enum EquipmentToggleFailure
     Cursed,
     WrongMagicalOrder,
     KenderOnly,
+    UnsupportedSpecialEffect,
 }

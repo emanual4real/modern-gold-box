@@ -115,6 +115,7 @@ public sealed class ConsoleCharacterItems(Func<BaseItemCatalog>? loadCatalog)
                     EquipmentToggleFailure.HandsFull => "Your hands are full.",
                     EquipmentToggleFailure.WrongMagicalOrder => "Wrong magical order.",
                     EquipmentToggleFailure.KenderOnly => "Usable only by kender.",
+                    EquipmentToggleFailure.UnsupportedSpecialEffect => "This item's special effect is not implemented.",
                     _ => throw new InvalidOperationException($"Unexpected equipment failure: {result.Failure}."),
                 });
                 return false;

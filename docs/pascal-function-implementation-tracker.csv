@@ -486,7 +486,7 @@ effhndlr,EffDisruption,Not started,,,origin source/champions-of-krynn/src/effhnd
 effhndlr,EffAttackPenaltyTwo,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:657,
 effhndlr,EffAttackPenaltyOne,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:663,
 effhndlr,EffNone,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:669,
-effhndlr,EffGrantItemEffect,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:676,
+effhndlr,EffGrantItemEffect,Partial,EquipmentItemEffect; EquipmentCommand,EquipmentCommandTests; CharacterSaveIntegrationTests,origin source/champions-of-krynn/src/effhndlr.pas:2111; origin source/champions-of-krynn/src/fxengine.pas:274; origin source/champions-of-krynn/src/fxengine.pas:637,"Grant and first-match removal are implemented for effect IDs 5, 19, 24, 92, 102, and 109, whose removal handlers are empty; other effects and their callbacks are rejected."
 effhndlr,ParalyzeTarget,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:691,
 effhndlr,NullifyAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:710,
 effhndlr,AddEffectIfNoLock,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:724,
@@ -510,7 +510,7 @@ explore,MovePartyForward3D,Implemented,ExplorationMoveCommandService.MoveForward
 explore,MovePartyWilderness,Implemented,OverlandMovementState.Move; ExplorationMoveCommandService.MoveOverland,OverlandMovementStateTests; ExplorationLoopCoordinatorTests,origin source/champions-of-krynn/src/explore.pas:285,Pure state transition and externally observable boundary are covered synthetically.
 fxengine,KillCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:19,
 fxengine,CallEffectHandler,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:26,
-fxengine,RemoveEffect,Implemented,Character.RemoveEffect,CharacterEffectLifecycleTests,origin source/champions-of-krynn/src/fxengine.pas:33,One-copy removal and cleanup lists are covered.
+fxengine,RemoveEffect,Partial,Character.RemoveEffect; EquipmentItemEffect,CharacterEffectLifecycleTests; EquipmentCommandTests,origin source/champions-of-krynn/src/fxengine.pas:274,First-match removal and cleanup lists are covered; general on-remove handlers and ability recalculation remain unported. Equipment effects are limited to IDs whose removal handlers are empty.
 fxengine,TriggerEffectsWithCondition,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:41,
 fxengine,ConsiderTerrainEffects,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:50,
 fxengine,AttackRollNoAttacker,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:58,
@@ -529,7 +529,7 @@ fxengine,InflictNonWeaponDamage,Not started,,,origin source/champions-of-krynn/s
 fxengine,AddEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:164,
 fxengine,RestoreHitPoints,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:175,
 fxengine,ReviveDeadCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:183,
-fxengine,RecalcAbility,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:194,
+fxengine,RecalcAbility,Partial,StrengthRecalculationService,StrengthRecalculationServiceTests,origin source/champions-of-krynn/src/fxengine.pas:765,Only Strength is ported; other abilities and callers such as temple treatment remain unported or unconnected. Source clamp and byte-wrap quirks are preserved; no Pascal runtime comparison.
 fxengine,YellTaunt,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:199,
 fxengine,PrimeFxEngine,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:202,
 fxengine,ProcessExplodingCreatures,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:207,
@@ -537,7 +537,7 @@ fxengine,TriggerEffect,Not started,,,origin source/champions-of-krynn/src/fxengi
 fxengine,CheckSpellResistance,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:348,
 fxengine,FindCreatureAtCell,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:484,
 fxengine,StrengthModifier,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:723,
-fxengine,StrengthEffectToStrength,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:735,
+fxengine,StrengthEffectToStrength,Implemented,StrengthRecalculationService,StrengthRecalculationServiceTests,origin source/champions-of-krynn/src/fxengine.pas:735,All 256 encoded byte values have source-derived tests; runtime comparison remains unperformed.
 fxengine,StrClamp,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:782,
 fxengine,StatBonus,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:791,
 gameboot,ReadDigit,Not started,,,origin source/champions-of-krynn/src/gameboot.pas:44,
@@ -837,7 +837,7 @@ temple,PrimeTemple,Not started,,,origin source/champions-of-krynn/src/temple.pas
 temple,ConfirmCureAnyway,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:36,Confirmation is an explicit caller decision; original prompt and message presentation remain unported.
 temple,ConfirmCureCost,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:49,Source price and character-then-pool payment rules are ported; prompt text and presentation remain unported.
 temple,CureBlindness,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:82,
-temple,CureDisease,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:102,Effect removal is ported; RecalcAbility(Strength) and effect-handler behavior are not.
+temple,CureDisease,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:102,Effect removal is ported; Strength recalculation is not connected and effect-handler behavior is not ported.
 temple,CureWounds,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:135,Healing prices/dice/HP rules and Heal's direct removals are ported; disease OnRemove callback behavior is not.
 temple,RaiseDead,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:193,
 temple,NeutralizePoison,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:264,
@@ -884,7 +884,7 @@ viewchar,PrintStat,Not started,,,origin source/champions-of-krynn/src/viewchar.p
 viewchar,PrintMoney,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:35,
 viewchar,ViewCharMenu,Partial,ConsoleMainMenu; ConsoleCampPresentation.WriteCharacter; ConsoleCharacterItems,ConsoleMainMenuTests; ConsoleCharacterItemsTests,origin source/champions-of-krynn/src/viewchar.pas:321,"The main-menu sheet connects an Items submenu and shows partial equipment estimates after ready/unready; spell, money, and original screen flow remain."
 viewchar,UseItemMenu,Partial,ConsoleCharacterItems; EquipmentCommand; EquipmentRecalculationService,ConsoleCharacterItemsTests; ConsolePartyLoadIntegrationTests,origin source/champions-of-krynn/src/viewchar.pas:460,"Main-menu Items lists inventory and supports ordinary ready/unready with injected user-supplied item definitions. Special-effect items are blocked; use, trade, drop, halve, join, shop actions, original navigation, and full stat recalculation remain."
-viewchar,ToggleReadyItem,Partial,EquipmentCommand; ConsoleCharacterItems,EquipmentCommandTests; ConsoleCharacterItemsTests,origin source/champions-of-krynn/src/viewchar.pas:615,"Class, hand, slot 0-9, special type 12/30, cursed, scroll-order, and hoopak checks and error precedence are modeled. Special-effect items are blocked because callbacks remain unimplemented; display messages and full recalculation differ."
+viewchar,ToggleReadyItem,Partial,EquipmentCommand; EquipmentItemEffect; StrengthRecalculationService; ConsoleCharacterItems,EquipmentCommandTests; StrengthRecalculationServiceTests; ConsoleCharacterItemsTests; CharacterSaveIntegrationTests,origin source/champions-of-krynn/src/viewchar.pas:615,"Class, hand, slot 0-9, special type 12/30, cursed, scroll-order, and hoopak checks and error precedence are modeled. Core permits a bounded special-effect subset including kinds 3/5 Strength recalculation and rejects other kinds; the console blocks all special effects. Display messages and full recalculation differ."
 viewchar,UseItem,Partial,ItemUseService,ItemUseServiceTests,origin source/champions-of-krynn/src/viewchar.pas:62,Successful-use charge
 viewchar,CannotCarryItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:69,
 viewchar,SelectPrevNextChar,Partial,Party.SelectPrevious; Party.SelectNext,PartyTests,origin source/champions-of-krynn/src/viewchar.pas:74,Pure previous/next wrapping selection is implemented; keyboard/mouse presentation handling remains outside Core.
@@ -906,4 +906,4 @@ viewchar,PaladinCureDisease,Not started,,,origin source/champions-of-krynn/src/v
 viewchar,RightAlignField,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:243,
 viewchar,CheckItemAvail,Partial,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:392,Pure availability and pending-scribing decision are implemented; message and confirmation UI remain in Presentation/App.
 viewchar,ViewItemDetail,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:414,
-viewchar,ToggleItemEffect,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:576,
+viewchar,ToggleItemEffect,Partial,EquipmentItemEffect; EquipmentCommand; StrengthRecalculationService,EquipmentCommandTests; StrengthRecalculationServiceTests; CharacterSaveIntegrationTests; CombatSessionTests,origin source/champions-of-krynn/src/viewchar.pas:576; origin source/champions-of-krynn/src/effhndlr.pas:2111,"Kinds 0/2 grant and remove effect IDs 5, 19, 24, 92, 102, and 109, whose removal handlers are empty; kinds 3/5 recalculate Strength; kinds 1/8 are no-ops. Other IDs, kind 9, and unspecified special kinds are rejected rather than skipping callbacks."

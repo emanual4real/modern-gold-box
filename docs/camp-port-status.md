@@ -46,7 +46,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
-| Ready/unready item rules | `EquipmentCommand` / `ConsoleCharacterItems` | Partial | Main-menu View Items supports ordinary ready/unready with user-supplied definitions; special-effect items are blocked until callbacks are ported |
+| Ready/unready item rules | `EquipmentCommand` / `ConsoleCharacterItems` | Partial | Core supports item-effect kinds 0/2 for effects with empty removal handlers (5, 19, 24, 92, 102, 109), Strength recalculation for kinds 3/5, and no-op kinds 1/8; effect 24's detect-invisibility targeting is tested. Other special effects are rejected; the console still blocks all special-effect items. |
 | Inventory-derived state | `CharacterInventoryCalculator` | Implemented, pure slice | Item count, quantity-aware item weight, equipped weight, hands, and coin encumbrance from an injected base-item catalog |
 | Item capacity/trade/splitting/merging | `ItemInventoryService` | Partial | Pascal capacity check, character transfer, same-character reordering, linked-list-equivalent stack insertion, and 255-boundary stack joining are implemented; selection/UI remain deferred |
 | Item removal availability | `ItemInventoryService` | Partial | Unequipped and readable-scroll pending-scribe checks are implemented; confirmation/message UI remain deferred |
@@ -54,6 +54,16 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Item sale | `ItemSaleService` | Partial | Pascal half-value stack quote, 16-bit overflow, item removal, and overflow-aware steel payout are implemented; shop UI remains deferred |
 | Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
+
+`StrengthRecalculationService` ports only the Strength branch of
+`fxengine.pas:765-932`: it scans equipped kinds 3/5/8/13 in item order and
+then the first active effects 38, 113, and 12 in source order. The original
+clamp can reduce Strength 19 to 18/100, and decoding effect strength zero
+wraps exceptional Strength to 255 with the source build's range checks off.
+These quirks are preserved rather than normalized; downstream combat
+adjustments may reject values outside their supported range. Other abilities,
+effect handlers, and callers such as temple treatment remain unported or
+unconnected. Tests are source-derived, not Pascal runtime comparisons.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill
@@ -88,7 +98,7 @@ therefore valid only within these explicit boundaries:
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
 | Complete spell dispatch from `magic.pas` | `CampCastCommand` implements Cure Light/Serious, Cure Blindness/Disease, Slow/Neutralize Poison, and part of Remove Curse | Other noncombat spell handlers, item-backed Remove Curse, caster state, animation, target selection, and stat recalculation after effects |
-| Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; Scribe examines `ScrollData`; save/load preserves supported record bytes | Scroll-item edge cases, curse removal from equipped items, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
+| Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; Core supports a bounded special-item effect and Strength recalculation slice; Scribe examines `ScrollData`; save/load preserves supported record bytes | Other item-effect handlers and ability recalculation, scroll-item edge cases, curse removal from equipped items, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and expiry cleanup | All `OnRemove` handlers that require combat maps, items, animation, transformations, or broader character state |
 | Legacy game state from `saveload.pas` | Versioned `.COK` sidecars/manifests own party clock, healing carry, save cadence, and preparation progress | Opaque `SAVGAMx.DAT` zone/map/runtime state and compatibility with an original playable save |

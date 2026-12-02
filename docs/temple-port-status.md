@@ -39,16 +39,16 @@ condition; those calls return `NoEffect` after payment.
 - `PrimeTemple`: DOS overlay priming has no current .NET equivalent.
 - `ConfirmCureAnyway` and `ConfirmCureCost`: decisions and payment are modeled;
   original text, keys, and display timing are not.
-- `CureDisease`: `FxEngine.RecalcAbility(..., 0)` is not implemented. The
-  source effect lock and the effect handlers from `effhndlr.pas` also have no
-  matching general C# callback lifecycle.
+- `CureDisease`: Strength recalculation is implemented separately but not
+  connected to this path. The source effect lock and the effect handlers from
+  `effhndlr.pas` also have no matching general C# callback lifecycle.
 - Heal's disease-effect removal is therefore partial: the source calls
   `RemoveEffect` without setting the effect lock, while effect 34 delegates to
   effects 43/44, whose handlers can re-add effects or alter state. This port
   does not guess those callbacks.
 - Item-based Remove Curse stops at unequipping the first cursed item. Source
   calls the special-item handler and recalculates abilities when the item has
-  a special effect; those behaviors are not represented in `Item`.
+  a special effect; those behaviors are not connected to this path.
 - Appraisal, treasure/menu state, and character-navigation behavior are not
   owned by `TempleService`.
 

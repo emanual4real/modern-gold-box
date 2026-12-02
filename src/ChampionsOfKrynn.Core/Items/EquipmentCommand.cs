@@ -34,9 +34,21 @@ public sealed class EquipmentCommand
                     true,
                     EquipmentToggleFailure.Cursed);
             }
+            if (!EquipmentItemEffect.IsSupported(item))
+                return new(false, true, EquipmentToggleFailure.UnsupportedSpecialEffect);
 
+            var handsAfterRemoval = CalculateHands(character, item, false);
             item.Equipped = false;
-            RecalculateHands(character);
+            try
+            {
+                EquipmentItemEffect.Apply(character, item, false);
+            }
+            catch (ArgumentException)
+            {
+                item.Equipped = true;
+                throw;
+            }
+            character.Runtime.HandsEquipped = handsAfterRemoval;
             return new(true, false);
         }
 
@@ -78,9 +90,21 @@ public sealed class EquipmentCommand
             failure = EquipmentToggleFailure.WrongClass;
         if (failure != EquipmentToggleFailure.None)
             return new(false, false, failure, failure == EquipmentToggleFailure.SlotOccupied ? occupying?.Id : null);
+        if (!EquipmentItemEffect.IsSupported(item))
+            return new(false, false, EquipmentToggleFailure.UnsupportedSpecialEffect);
 
+        var handsAfterEquipping = CalculateHands(character, item, true);
         item.Equipped = true;
-        RecalculateHands(character);
+        try
+        {
+            EquipmentItemEffect.Apply(character, item, true);
+        }
+        catch (ArgumentException)
+        {
+            item.Equipped = false;
+            throw;
+        }
+        character.Runtime.HandsEquipped = handsAfterEquipping;
         return new(true, true);
     }
 
@@ -109,11 +133,10 @@ public sealed class EquipmentCommand
         return null;
     }
 
-    private void RecalculateHands(Character character) =>
-        character.Runtime.HandsEquipped = checked((byte)(
-            character.Inventory
-                .Where(item => item.Equipped)
-                .Sum(item => baseItems.Require(item.Type).Hands)));
+    private byte CalculateHands(Character character, Item changed, bool equipping) =>
+        checked((byte)character.Inventory
+            .Where(item => item == changed ? equipping : item.Equipped)
+            .Sum(item => baseItems.Require(item.Type).Hands));
 
     private static bool ScrollMatchesRobeOrder(
         Character character,

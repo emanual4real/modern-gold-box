@@ -349,6 +349,31 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void ReadiedDetectInvisibilityItemChangesTargetEligibility()
+    {
+        // viewchar.pas:598-603,621-628,658-665; effhndlr.pas:985-992,2111-2119.
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        player.Character.Runtime.ClassMask = 0x08;
+        var item = new Item(new(1), "Detect invisible", new(3),
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x80));
+        player.Character.AddItem(item);
+        enemy.Character.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
+        var equipment = new EquipmentCommand(new([
+            new(new(3), new(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x08, 0)),
+        ]));
+        var session = new CombatSession([player, enemy], new FixedRandom(1));
+        var actorId = player.Character.Identity.Id;
+        var targetId = enemy.Character.Identity.Id;
+
+        Assert.False(session.CanTarget(actorId, targetId));
+        Assert.True(equipment.Toggle(player.Character, item).Succeeded);
+        Assert.True(session.CanTarget(actorId, targetId));
+        Assert.True(equipment.Toggle(player.Character, item).Succeeded);
+        Assert.False(session.CanTarget(actorId, targetId));
+    }
+
+    [Fact]
     public void BlinkVetoesTargetingOnlyWhenTargetHasNoInitiative()
     {
         var player = CreateCombatant(1, new(1, 1));
