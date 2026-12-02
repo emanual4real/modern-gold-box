@@ -179,10 +179,47 @@ public sealed class CombatSession
     {
         var actorState = Find(actor);
         var targetState = Find(target);
-        return actorState.IsInPlay &&
-            targetState.IsInPlay &&
-            actorState.Character.Identity.Id != targetState.Character.Identity.Id &&
-            (allowSameSide || actorState.Side != targetState.Side);
+        if (ReferenceEquals(actorState, targetState))
+        {
+            return true;
+        }
+
+        if (!actorState.IsInPlay ||
+            !targetState.IsInPlay ||
+            !allowSameSide && actorState.Side == targetState.Side)
+        {
+            return false;
+        }
+
+        var targetHasNoInitiative =
+            unchecked((byte)targetState.Initiative) == 0;
+        var blinkVeto = targetHasNoInitiative &&
+            targetState.Character.HasEffect(KnownEffectIds.Blinking);
+        var invisibilityVeto =
+            targetState.Character.HasEffect(KnownEffectIds.Invisibility) &&
+            !actorState.Character.HasEffect(KnownEffectIds.DetectInvisibility);
+        return !blinkVeto && !invisibilityVeto;
+    }
+
+    public int CalculateHostileHitPointPercent(int unchangedValue)
+    {
+        ushort maximumTotal = 0;
+        ushort hitPointTotal = 0;
+        foreach (var hostile in combatants.Where(
+            combatant => combatant.Side == CombatSide.Enemy))
+        {
+            maximumTotal = unchecked((ushort)(
+                maximumTotal + hostile.Character.MaximumHitPoints));
+            if (hostile.IsInPlay)
+            {
+                hitPointTotal = unchecked((ushort)(
+                    hitPointTotal + hostile.Character.CurrentHitPoints));
+            }
+        }
+
+        return maximumTotal == 0
+            ? unchangedValue
+            : unchecked((ushort)(hitPointTotal * 20)) / maximumTotal * 5;
     }
 
     public bool SetTarget(

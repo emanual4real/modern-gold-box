@@ -429,18 +429,44 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void OpportunityAttackUsesHighestPhaseWithRemainingAttacks()
+    public void OpportunityAttackConsumesRemainingAttacksFromSelectedAndLowerPhases()
     {
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
-        var command = new CombatAttackCommand(new SequenceRandom(20, 3));
 
-        _ = command.ExecuteOpportunity(session, attacker, defender);
+        // cbtacts.pas:437-528 selects the phase; 773-872 consumes it and
+        // lower phases, then ends actions when no attacks remain.
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 1, 20, 2))
+            .ExecuteOpportunity(session, attacker, defender);
 
-        Assert.Equal(2, attacker.AttackPhase);
-        Assert.True(attacker.GetAttacksRemaining(1) > 0);
+        Assert.Equal(2, result.AttacksAttempted);
+        Assert.Equal(2, result.Hits);
+        Assert.Equal(3, result.DamageRolled);
+        Assert.Equal(0, attacker.GetAttacksRemaining(1));
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
+        Assert.Equal(1, attacker.AttackPhase);
+        Assert.True(attacker.MadeAttack);
+        Assert.Equal(0, attacker.Initiative);
+        Assert.Equal(0, attacker.Movement);
+    }
+
+    [Fact]
+    public void OpportunityAttackStopsWhenTheDefenderLeavesPlay()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        defender.Character.CurrentHitPoints = 1;
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.False(defender.IsInPlay);
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
+        Assert.Equal(1, attacker.GetAttacksRemaining(1));
     }
 
     [Fact]

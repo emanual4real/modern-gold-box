@@ -252,16 +252,122 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void TargetEligibilityRequiresAnInPlayOpposingCombatant()
+    public void TargetEligibilityRequiresInPlayOppositionExceptForSelf()
     {
         var player = CreateCombatant(1, new(1, 1));
         var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         var session = new CombatSession([player, enemy], new FixedRandom(1));
 
         Assert.True(session.CanTarget(player.Character.Identity.Id, enemy.Character.Identity.Id));
-        Assert.False(session.CanTarget(player.Character.Identity.Id, player.Character.Identity.Id));
+        Assert.True(session.CanTarget(player.Character.Identity.Id, player.Character.Identity.Id));
         enemy.Character.InPlay = false;
         Assert.False(session.CanTarget(
+            player.Character.Identity.Id,
+            enemy.Character.Identity.Id));
+    }
+
+    [Fact]
+    public void SelfTargetingBypassesInPlayAndEffectVetoChecks()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        player.Character.InPlay = false;
+        player.Character.AddEffect(new(KnownEffectIds.Blinking, 0, 1, 0));
+        var session = new CombatSession([player], new FixedRandom(1));
+
+        // cbtacts.pas:658-663 returns true for attacker == target first.
+        Assert.True(session.CanTarget(
+            player.Character.Identity.Id,
+            player.Character.Identity.Id));
+    }
+
+    [Fact]
+    public void HostileHitPointPercentUsesLiveHpAndAllHostileMaximumHp()
+    {
+        var active = CreateCombatant(1, new(1, 1), CombatSide.Enemy);
+        active.Character.CurrentHitPoints = 3;
+        active.Character.MaximumHitPoints = 10;
+        var disabled = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        disabled.Character.CurrentHitPoints = 10;
+        disabled.Character.MaximumHitPoints = 10;
+        disabled.Character.InPlay = false;
+        var session = new CombatSession([active, disabled], new FixedRandom(1));
+
+        // cbtacts.pas:1415-1434 includes all hostile max HP but current HP
+        // only for creatures still in play, flooring the percentage to 5s.
+        Assert.Equal(15, session.CalculateHostileHitPointPercent(100));
+    }
+
+    [Fact]
+    public void HostileHitPointPercentRetainsPreviousValueWithoutHostileMaximumHp()
+    {
+        var player = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        var session = new CombatSession([player], new FixedRandom(1));
+
+        Assert.Equal(47, session.CalculateHostileHitPointPercent(47));
+    }
+
+    [Fact]
+    public void HostileHitPointPercentUsesSourceWordProductWrap()
+    {
+        var hostiles = new List<CombatantState>();
+        for (var index = 0; index < 13; index++)
+        {
+            var hostile = CreateCombatant(
+                index + 1,
+                new(index, 1),
+                CombatSide.Enemy);
+            hostile.Character.CurrentHitPoints = byte.MaxValue;
+            hostile.Character.MaximumHitPoints = byte.MaxValue;
+            hostiles.Add(hostile);
+        }
+
+        var session = new CombatSession(hostiles, new FixedRandom(1));
+
+        // cbtacts.pas:163-165 documents Word overflow above 3276 HP.
+        Assert.Equal(0, session.CalculateHostileHitPointPercent(100));
+    }
+
+    [Fact]
+    public void InvisibilityVetoesTargetingUnlessActorCanDetectInvisible()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        enemy.Character.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
+        var session = new CombatSession([player, enemy], new FixedRandom(1));
+
+        // cbtacts.pas:654-673 invokes TARGET_VETO; EffInvisible checks
+        // Detect Invisibility before setting the veto (effhndlr.pas:985-992).
+        Assert.False(session.CanTarget(
+            player.Character.Identity.Id,
+            enemy.Character.Identity.Id));
+
+        player.Character.AddEffect(new(KnownEffectIds.DetectInvisibility, 0, 1, 0));
+        Assert.True(session.CanTarget(
+            player.Character.Identity.Id,
+            enemy.Character.Identity.Id));
+    }
+
+    [Fact]
+    public void BlinkVetoesTargetingOnlyWhenTargetHasNoInitiative()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        enemy.Character.AddEffect(new(KnownEffectIds.Blinking, 0, 1, 0));
+        var session = new CombatSession([player, enemy], new FixedRandom(1));
+
+        // EffBlinking uses a byte cast of initiative to set TARGET_VETO
+        // only at zero (effhndlr.pas:1116-1121).
+        Assert.False(session.CanTarget(
+            player.Character.Identity.Id,
+            enemy.Character.Identity.Id));
+
+        enemy.Initiative = 256;
+        Assert.False(session.CanTarget(
+            player.Character.Identity.Id,
+            enemy.Character.Identity.Id));
+
+        enemy.Initiative = 1;
+        Assert.True(session.CanTarget(
             player.Character.Identity.Id,
             enemy.Character.Identity.Id));
     }

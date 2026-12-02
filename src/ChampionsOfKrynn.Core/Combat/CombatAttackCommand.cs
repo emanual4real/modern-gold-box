@@ -280,54 +280,99 @@ public sealed class CombatAttackCommand
 
         attacker.AttackPhase = (byte)phase;
         var previousTarget = attacker.Target;
-        _ = attacker.ConsumeAttack(phase);
-        var roll = random.Next(1, 20);
         var backstab = IsBackstab(attacker, defender);
-        var hit = RollHits(
-            roll,
-            attacker,
-            EffectiveArmorClass(attacker, defender, fromBehind, backstab),
-            effects.GetModifier(
-                attacker.Character,
-                EffectModifierKind.AttackRoll));
-        if (!hit)
+        var attacksAttempted = 0;
+        var hits = 0;
+        var damageRolled = 0;
+        var damageApplied = 0;
+        var lastAttackRoll = 0;
+        var effectsRemoved = new List<EffectId>();
+        SpellId? spellInterrupted = null;
+        var selectedPhaseAttacks = attacker.GetAttacksRemaining(phase);
+        if (selectedPhaseAttacks == 0)
         {
-            attacker.Target = previousTarget;
-            attacker.Guarding = false;
-            return new(false, roll, 0, 0, defender.Character.Status, defender.Overkill);
+            selectedPhaseAttacks = 1;
         }
 
-        var damageProfile = ResolveDamageProfile(
-            weapon,
-            weapon.ToAttackProfile(1),
-            defender);
-        var damage = Math.Max(
-            0,
-            Roll(damageProfile.Dice, damageProfile.Sides) +
-                damageProfile.Modifier);
-        if (backstab)
+        for (var currentPhase = phase;
+            currentPhase >= 1 && defender.IsInPlay;
+            currentPhase--)
         {
-            damage = checked(damage * BackstabMultiplier(attacker));
+            var remaining = currentPhase == phase
+                ? selectedPhaseAttacks
+                : attacker.GetAttacksRemaining(currentPhase);
+            while (remaining > 0 && defender.IsInPlay)
+            {
+                if (attacker.GetAttacksRemaining(currentPhase) > 0)
+                {
+                    _ = attacker.ConsumeAttack(currentPhase);
+                }
+
+                remaining--;
+                attacker.AttackPhase = (byte)currentPhase;
+                lastAttackRoll = random.Next(1, 20);
+                attacksAttempted++;
+                if (!RollHits(
+                    lastAttackRoll,
+                    attacker,
+                    EffectiveArmorClass(attacker, defender, fromBehind, backstab),
+                    effects.GetModifier(
+                        attacker.Character,
+                        EffectModifierKind.AttackRoll)))
+                {
+                    continue;
+                }
+
+                var damageProfile = ResolveDamageProfile(
+                    weapon,
+                    weapon.ToAttackProfile(1),
+                    defender);
+                var damage = Math.Max(
+                    0,
+                    Roll(damageProfile.Dice, damageProfile.Sides) +
+                        damageProfile.Modifier);
+                if (backstab)
+                {
+                    damage = checked(damage * BackstabMultiplier(attacker));
+                }
+
+                hits++;
+                damageRolled += damage;
+                var damageResult = ApplyDamage(defender, damage);
+                damageApplied += damageResult.Applied;
+                effectsRemoved.AddRange(damageResult.EffectsRemoved);
+                spellInterrupted ??= damageResult.SpellInterrupted;
+            }
         }
 
-        var damageResult = ApplyDamage(defender, damage);
-        session.RecordAttackDirection(
-            attacker.Character.Identity.Id,
-            defender.Character.Identity.Id);
+        attacker.MadeAttack = true;
+        if (hits > 0)
+        {
+            session.RecordAttackDirection(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id);
+        }
+
         attacker.Target = previousTarget;
         attacker.Guarding = false;
+        if (attacker.GetAttacksRemaining(1) == 0 &&
+            attacker.GetAttacksRemaining(2) == 0)
+        {
+            attacker.EndActions();
+        }
+
         return new(
-            true,
-            roll,
-            damage,
-            damageResult.Applied,
+            hits > 0,
+            lastAttackRoll,
+            damageRolled,
+            damageApplied,
             defender.Character.Status,
             defender.Overkill,
-            AttacksAttempted: 1,
-            Hits: 1,
+            AttacksAttempted: attacksAttempted,
+            Hits: hits,
             Backstab: backstab,
-            EffectsRemoved: damageResult.EffectsRemoved,
-            SpellInterrupted: damageResult.SpellInterrupted);
+            EffectsRemoved: effectsRemoved,
+            SpellInterrupted: spellInterrupted);
     }
 
     private static void ValidateAttack(

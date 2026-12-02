@@ -20,14 +20,14 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Weighted pathing | `GridPathfinder` | Implemented | Eight-direction weighted paths with injected passability and occupancy |
 | Direction cones | `GridDirectionPolicy` | Implemented | Source-accurate 90-degree target filtering, same/adjacent-cell inclusion, and 50×25 arena bounds; SouthWest exhaustively compared with the Pascal expression |
 | Target footprints/list | `GridIconFootprint` / `GridTargetListBuilder` | Implemented | 1×1, 1×2, 2×1, 2×2 footprints, nearest doubled-distance selection, and the Pascal exchange-sort tie behavior |
-| Target vetoes | `CombatSession.CanTarget` | Partial | In-play and side checks; source `TARGET_VETO` and `ATTACKER_VETO` effect dispatch remains deferred |
+| Target vetoes | `CombatSession.CanTarget` | Implemented | Self-targeting bypasses eligibility/effect checks; Invisibility (effect 25) and Blink (effect 37) target vetoes; Detect Invisibility (effect 24) bypasses invisibility, and the source attacker-veto condition is a no-op |
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
-| Weapons | `CombatWeaponCatalog` | Implemented, injected | Equipment-selected profiles and explicit unarmed fallback |
+| Weapons | `CombatWeaponCatalog` | Implemented, injected | Slot-zero readied-weapon profile lookup, inventory fallback when runtime equipment is uninitialized, and explicit unarmed fallback; AI weapon swapping remains deferred |
 | Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, ranged-only rate-of-fire selection with the source minimum of two, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
 | Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
 | Flanking/backstab | Combat rules | Implemented | Facing, flank spread, rear AC, thief weapon eligibility, active earlier-class levels, and backstab multiplier |
-| Opportunity attacks | `CombatMoveCommand` | Partial | Adjacency/front-arc checks, ranged throwable-weapon eligibility, phase selection, and target preservation; source effect vetoes and the full remaining-attack phase loop remain deferred |
+| Opportunity attacks | `CombatMoveCommand` / `CombatAttackCommand` | Partial | Adjacency/front-arc checks, ranged throwable-weapon eligibility, target vetoes, selected-then-lower attack-phase consumption, stop-on-defeat behavior, target preservation, and action cleanup; production item/catalog provisioning and AI weapon selection remain deferred |
 | Line walking | `GridLineWalker` / `CombatSession.WalkLine` | Implemented | Bresenham path, doubled distance, fixed-clearance blocking, range threshold, terrain-ignore mode |
 | Ranged attacks | `CombatRangedAttackCommand` | Implemented | Line of sight/range, range bands, attack counts, and bounded ammunition consumption |
 | Combat spell queue | `CombatSpellCommand` | Implemented | Memorized/combat/range checks, cast-time initiative delay, order reorder, completion, damage interruption |
@@ -36,7 +36,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability |
 | Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
 | Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented, injected table | Highest-level targeting, turn/destroy, affected counts, movement comparison, tie roll, Running status |
-| Morale | `CombatMoralePolicy` | Implemented, policy-only | PC immunity, turned flight, own/group HP checks, source-order first-match Bless/Curse/Charm morale adjustments, flee/surrender outcomes |
+| Morale | `CombatMoralePolicy` / `CombatSession` / `CombatEncounterCoordinator` | Implemented | PC immunity, turned flight, own/group HP checks, first-match morale effects; hostile HP percentage refreshes from live combat state at setup and round boundaries using source Word arithmetic and 5% flooring |
 | Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Implemented, minimal | Intent selection and deterministic attack/round/end text; no renderer or autonomous loop |
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
 | Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
@@ -61,7 +61,7 @@ construct and populate its combatants:
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
 | Character generation, progression, and complete derived-stat recalculation | Tests and demos construct `Character`/`CombatantState` directly with THAC0, AC, movement, HP, and attack fields | Original class/race generation, class progression, complete recalculation, drained levels, encumbrance, and save-table ownership |
-| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, and test/demo-owned fixed 1d4/1d8 policies | Readied-weapon selection, weapon item types, large/small damage tables for production weapons, quantities, thrown-item cleanup, ammunition selection, armor/equipment state |
+| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, and test/demo-owned fixed 1d4/1d8 policies | AI best-weapon/shield selection, production item definitions and complete weapon catalogs, quantities, thrown-item cleanup, ammunition selection, armor/equipment state |
 | Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Most effect IDs/handlers, callback ordering, `OnRemove` effects, transformations, item-backed effects, clouds/pools, and broad save/targeting interactions |
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, a synthetic flat arena, and icon-size inputs | Source creature placement, arena generation, map terrain, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
@@ -88,7 +88,7 @@ test evidence rather than hidden in the status table.
 - Actual turn-undead 12x13 production table and deity/ClassCal level mapping.
 - Terrain clouds, acid pools, and line-of-sight clearance.
 - Thrown-item cleanup and weapon-specific ammunition item selection.
-- Full active-effect dispatch, effect vetoes, damage modifiers, and handlers
+- Full active-effect dispatch, other effect-condition dispatch, damage modifiers, and handlers
   requiring item, map, animation, or broader combat state.
 - Rendering, animation, sound, input, and message presentation.
 
@@ -98,7 +98,13 @@ Primary source evidence:
 
 - `combat.pas`: round order, side/round-limit completion, end-of-round dying.
 - `combatst.pas`: transient combat-record initialization.
-- `cbtacts.pas`: movement costs, attacks, flanking, opportunity/backstab rules.
+- `cbtacts.pas`: movement costs, attacks, flanking, opportunity/backstab rules,
+  and hostile HP percentage calculation.
+- `charhlp.pas`: weapon adjustment reads the equipped item in slot zero.
+- `combatst.pas` and `combat.pas`: hostile HP percentage setup and round
+  refresh call sites.
+- `fxengine.pas` and `effhndlr.pas`: target-veto condition dispatch and
+  Invisibility/Blink handler behavior.
 - `fxengine.pas`: attack rolls, hit/damage thresholds, and HP-zero effect list.
 - `postcbt.pas` and `gdconsts.pas`: party-member-only post-combat effect list.
 - `pathing.pas`: direction cones, target filtering, and line/terrain concepts.

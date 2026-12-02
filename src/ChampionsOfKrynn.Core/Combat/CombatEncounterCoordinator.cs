@@ -47,6 +47,8 @@ public sealed class CombatEncounterCoordinator
         var actions = new List<CombatEncounterAction>();
         var rounds = new List<CombatRoundResult>();
         session.Start();
+        var hostileHitPointPercent = session.CalculateHostileHitPointPercent(
+            options.HostileHitPointPercent);
         CombatRoundResult? finalRound = null;
         while (session.Round < options.MaximumRounds)
         {
@@ -54,10 +56,16 @@ public sealed class CombatEncounterCoordinator
                 session.Round == 0 ? options.SurpriseMask : (byte)0);
             while (session.Current is { } current)
             {
-                actions.Add(ExecuteTurn(session, current, options));
+                actions.Add(ExecuteTurn(
+                    session,
+                    current,
+                    options,
+                    hostileHitPointPercent));
                 session.AdvanceTurn();
             }
 
+            hostileHitPointPercent = session.CalculateHostileHitPointPercent(
+                hostileHitPointPercent);
             finalRound = session.EndRound();
             rounds.Add(finalRound);
             if (finalRound.Complete)
@@ -81,7 +89,8 @@ public sealed class CombatEncounterCoordinator
     private CombatEncounterAction ExecuteTurn(
         CombatSession session,
         CombatantState actor,
-        CombatEncounterOptions options)
+        CombatEncounterOptions options,
+        int hostileHitPointPercent)
     {
         if (actor.QueuedSpell is { } queuedSpell)
         {
@@ -101,7 +110,7 @@ public sealed class CombatEncounterCoordinator
         var decision = ai.Decide(
             session,
             actor,
-            options.HostileHitPointPercent,
+            hostileHitPointPercent,
             options.HostileMoraleBase,
             GetFastestEnemyMovement(session, actor),
             availableSpell,

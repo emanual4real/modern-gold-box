@@ -24,7 +24,16 @@ public sealed class CombatWeaponCatalog
     public CombatWeaponProfile Resolve(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var equipped = character.Inventory.FirstOrDefault(item => item.Equipped);
+        var equipped = character.Runtime.Equipped[0];
+        if (equipped is null ||
+            !equipped.Equipped ||
+            !character.Inventory.Contains(equipped))
+        {
+            equipped = character.Inventory.FirstOrDefault(item =>
+                item.Equipped &&
+                profiles.ContainsKey(item.Type));
+        }
+
         return equipped is not null && profiles.TryGetValue(equipped.Type, out var profile)
             ? profile
             : unarmed;

@@ -49,6 +49,34 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Single(result.Rounds);
     }
 
+    [Fact]
+    public void RefreshesHostileHitPointPercentForMoraleFromCombatantState()
+    {
+        var player = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy, 1);
+        enemy.Character.Identity.SetNpc(129);
+        enemy.Character.MaximumHitPoints = 10;
+        enemy.InitiativeModifier = 5;
+        enemy.SetPrimaryWeapon(new(2, 1, 4));
+        var session = new CombatSession([player, enemy], new FixedRandom(1));
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        // combatst.pas:863 initializes this value; combat.pas:375 refreshes
+        // it each round before end-of-round processing.
+        var result = coordinator.Run(
+            session,
+            new(
+                HostileHitPointPercent: 100,
+                HostileMoraleBase: 60,
+                MaximumRounds: 1));
+
+        var enemyAction = Assert.Single(
+            result.Actions,
+            action => action.Actor == enemy.Character.Identity.Id);
+        Assert.Equal(CombatAiIntent.Flee, enemyAction.Decision.Intent);
+    }
+
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,

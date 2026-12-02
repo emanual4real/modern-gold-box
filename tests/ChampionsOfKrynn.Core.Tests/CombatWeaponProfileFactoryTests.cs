@@ -132,6 +132,104 @@ public sealed class CombatWeaponProfileFactoryTests
         Assert.True(profile.BackstabCapable);
     }
 
+    [Fact]
+    public void ResolvesReadiedWeaponInsteadOfEarlierEquippedItem()
+    {
+        var baseItems = new BaseItemCatalog(
+        [
+            new(new(3), WeaponDefinition()),
+            new(new(17), WeaponDefinition() with
+            {
+                SmallDamageRolls = 2,
+            }),
+        ]);
+        var catalog = CombatWeaponCatalog.FromBaseItems(
+            baseItems,
+            [new(3), new(17)],
+            new(2, 1, 3));
+        var character = new Character(
+            new(
+                new(1),
+                "Fighter",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+        var earlierEquippedItem = new Item(
+            new(1),
+            "Synthetic armor",
+            new(99),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        };
+        var weapon = new Item(
+            new(2),
+            "Blade",
+            new(17),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        };
+        character.AddItem(earlierEquippedItem);
+        character.AddItem(weapon);
+        character.Runtime.SetEquipped(0, weapon);
+
+        // charhlp.pas:342 and cbtacts.pas:807-810 read the weapon from equipped[0].
+        var profile = catalog.Resolve(character);
+
+        Assert.Equal(2, profile.DamageDice);
+    }
+
+    [Fact]
+    public void FindsReadiedWeaponInInventoryWhenRuntimeSlotIsNotPopulated()
+    {
+        var baseItems = new BaseItemCatalog(
+        [
+            new(new(3), WeaponDefinition()),
+            new(new(17), WeaponDefinition() with
+            {
+                SmallDamageRolls = 2,
+            }),
+        ]);
+        var catalog = CombatWeaponCatalog.FromBaseItems(
+            baseItems,
+            [new(3), new(17)],
+            new(2, 1, 3));
+        var character = new Character(
+            new(
+                new(1),
+                "Fighter",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+        character.AddItem(new(
+            new(1),
+            "Synthetic armor",
+            new(99),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        character.AddItem(new(
+            new(2),
+            "Blade",
+            new(17),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+
+        var profile = catalog.Resolve(character);
+
+        Assert.Equal(2, profile.DamageDice);
+    }
+
     private static BaseItemDefinition WeaponDefinition() =>
         new(
             0, 1, 1, 4, 0, 2, 0, 0,
