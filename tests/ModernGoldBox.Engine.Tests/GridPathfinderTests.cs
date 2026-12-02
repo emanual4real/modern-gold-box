@@ -33,7 +33,7 @@ public sealed class GridPathfinderTests
             new GridTargetCandidate<string>("south", new(10, 15), 1),
         };
 
-        var entries = GridTargetListBuilder.Build(
+        var entries = GridTargetListBuilder.Build<string>(
             new(10, 10),
             1,
             10,
@@ -89,6 +89,57 @@ public sealed class GridPathfinderTests
             new(0, 0),
             new(50, 0),
             GridDirection.East));
+    }
+
+    [Fact]
+    public void SouthWestConeMatchesPascalFormulaAcrossArena()
+    {
+        var start = new GridPoint(10, 10);
+        var next = new GridPoint(9, 11);
+
+        for (var x = 0; x < 50; x++)
+        {
+            for (var y = 0; y < 25; y++)
+            {
+                var target = new GridPoint(x, y);
+                var expected = target == start ||
+                    target == next ||
+                    x <= next.X &&
+                    y >= next.X - x + next.Y ||
+                    x <= next.X + next.Y - y &&
+                    y >= next.Y;
+
+                Assert.Equal(
+                    expected,
+                    GridDirectionPolicy.IsToward(
+                        start,
+                        target,
+                        GridDirection.SouthWest));
+            }
+        }
+    }
+
+    [Fact]
+    public void TargetListUsesPascalExchangeSortForDistanceAndTie()
+    {
+        var entries = GridTargetListBuilder.Build(
+            new(10, 10),
+            1,
+            10,
+            GridDirection.Any,
+            new GridTargetCandidate<string>[]
+            {
+                new("south", new(10, 11), 1),
+                new("east", new(11, 10), 1),
+                new("north", new(10, 9), 1),
+                new("northwest", new(9, 9), 1),
+            },
+            _ => 0,
+            1);
+
+        Assert.Equal(
+            ["north", "east", "south", "northwest"],
+            entries.Select(entry => entry.Target).ToArray());
     }
 
     [Fact]

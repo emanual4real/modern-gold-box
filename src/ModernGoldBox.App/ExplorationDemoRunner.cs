@@ -18,6 +18,12 @@ public static class ExplorationDemoRunner
     public static void Run()
     {
         var random = new SystemRandom();
+        var saveDirectory = Path.Combine(
+            Environment.CurrentDirectory,
+            "saves");
+        var campSession = LoadCampSessionOrCreate(saveDirectory);
+        var party = campSession.Party;
+        var clock = campSession.Clock;
         var mapState = CreateMapState();
         var doorService = new ExplorationDoorCommandService(
             new PickLockCommand(random),
@@ -26,22 +32,17 @@ public static class ExplorationDemoRunner
             mapState);
         var movementService = new ExplorationMoveCommandService(
             mapState,
-            new GameClock(),
+            clock,
             overland: new OverlandMovementState(10, 7));
         var coordinator = new ExplorationLoopCoordinator(
             doorService,
             movementService,
             new EclScriptCoordinator(
                 new EclVirtualMachine(random),
-                new GameClock()));
+                clock));
         var gameLoop = new GameLoopSession();
         gameLoop.EnterExploration();
         movementService.Enter3DMovementMode();
-        var saveDirectory = Path.Combine(
-            Environment.CurrentDirectory,
-            "saves");
-        var party = LoadPartyOrCreate(saveDirectory);
-
         Console.WriteLine("Synthetic exploration demo");
         Console.WriteLine(
             "Commands: [W] forward, [A] left, [D] right, [X] turn around, [B] battle, [C] camp, [Q] quit");
@@ -94,7 +95,7 @@ public static class ExplorationDemoRunner
                     if (gameLoop.Phase == GameLoopPhase.Exploration)
                     {
                         gameLoop.EnterCamp();
-                        RunCampMenu(party);
+                        RunCampMenu(campSession);
                         gameLoop.EnterExploration();
                     }
                     break;
@@ -102,13 +103,14 @@ public static class ExplorationDemoRunner
                     if (gameLoop.Phase == GameLoopPhase.Exploration)
                     {
                         gameLoop.StartCombat();
-                        var combatResult = RunSyntheticEclEncounter(party);
+                        var combatResult = RunSyntheticEclEncounter(
+                            party,
+                            clock);
                         gameLoop.EnterPostCombat();
                         var resolution = PostCombatResolver.Resolve(
                             party,
                             duel: false,
-                            reviveZone: false,
-                            flee: false);
+                            reviveZone: false);
                         gameLoop.CompletePostCombat(
                             resolution.Outcome);
                         if (gameLoop.Phase == GameLoopPhase.Ended)
@@ -132,12 +134,12 @@ public static class ExplorationDemoRunner
         }
     }
 
-    private static void RunCampMenu(Party party)
+    private static void RunCampMenu(CampSession session)
         {
             var presentation = new ConsoleCampPresentation(
                 Console.In,
                 Console.Out);
-            var session = new CampSession(party);
+            var party = session.Party;
             var commands = new CampCommandService();
             var spellDefinitions = KnownSpellDefinitions.All
                 .ToDictionary(definition => definition.Id);
@@ -294,13 +296,14 @@ public static class ExplorationDemoRunner
             }
         }
 
-    private static Party LoadPartyOrCreate(string saveDirectory)
+    private static CampSession LoadCampSessionOrCreate(
+        string saveDirectory)
     {
         var reader = new PartySaveReader();
         var slots = reader.Discover(saveDirectory);
         if (slots.Count == 0)
         {
-            return CreateParty();
+            return new(CreateParty());
         }
 
         Console.WriteLine(
@@ -319,7 +322,7 @@ public static class ExplorationDemoRunner
                     var session = reader.Read(saveDirectory, slot);
                     Console.WriteLine(
                         $"Loaded party save {slot}.");
-                    return session.Party;
+                    return session;
                 }
                 catch (Exception exception) when (
                     exception is IOException or
@@ -336,11 +339,12 @@ public static class ExplorationDemoRunner
             }
         }
 
-        return CreateParty();
+        return new(CreateParty());
     }
 
     private static CombatEncounterResult RunSyntheticEclEncounter(
-        Party party)
+        Party party,
+        GameClock clock)
     {
         var random = new SystemRandom();
         var encounter = new EclEncounterState();
@@ -365,7 +369,7 @@ public static class ExplorationDemoRunner
         var script = CreateSyntheticCombatScript();
         var coordinator = new EclScriptCoordinator(
             new EclVirtualMachine(random),
-            new GameClock(),
+            clock,
             encounterHandler);
         coordinator.Run(script);
         var result = combatHandler.LastEncounter ??

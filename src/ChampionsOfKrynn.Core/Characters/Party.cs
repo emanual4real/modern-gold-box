@@ -103,6 +103,27 @@ public sealed class Party
         return true;
     }
 
+    public IReadOnlyList<Character> RemoveWhere(
+        Func<Character, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        var removed = members.Where(predicate).ToArray();
+        if (removed.Length == 0)
+        {
+            return removed;
+        }
+
+        foreach (var member in removed)
+        {
+            members.Remove(member);
+        }
+
+        Current = Current is not null && members.Contains(Current)
+            ? Current
+            : members.FirstOrDefault();
+        return removed;
+    }
+
     public bool HasItem(ItemTypeId type) =>
         members.Any(member =>
             member.Inventory.Any(item => item.Type == type));

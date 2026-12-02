@@ -21,8 +21,7 @@ public sealed class PostCombatResolverTests
         var resolution = PostCombatResolver.Resolve(
             new([member]),
             duel: false,
-            reviveZone: false,
-            flee: false);
+            reviveZone: false);
 
         Assert.Equal(
             CombatOutcome.Continuing,
@@ -44,13 +43,15 @@ public sealed class PostCombatResolverTests
         var resolution = PostCombatResolver.Resolve(
             new([member]),
             duel: false,
-            reviveZone: false,
-            flee: false);
+            reviveZone: false);
 
         Assert.Equal(
-            CreatureStatus.Unconscious,
+            CreatureStatus.Dying,
             member.Status);
         Assert.True(resolution.PartyDestroyed);
+        Assert.Equal(
+            [member.Identity.Id],
+            resolution.RemovedMembers);
     }
 
     [Fact]
@@ -63,8 +64,7 @@ public sealed class PostCombatResolverTests
         var resolution = PostCombatResolver.Resolve(
             new([member]),
             duel: false,
-            reviveZone: true,
-            flee: false);
+            reviveZone: true);
 
         Assert.Equal(
             CreatureStatus.Okay,
@@ -80,11 +80,16 @@ public sealed class PostCombatResolverTests
             1,
             CreatureStatus.Running);
 
+        var party = new Party([member]);
+        var leftBehind = CreateMember(
+            2,
+            CreatureStatus.Dying);
+        party.Add(leftBehind);
+
         var resolution = PostCombatResolver.Resolve(
-            new([member]),
+            party,
             duel: false,
-            reviveZone: false,
-            flee: true);
+            reviveZone: false);
 
         Assert.True(resolution.PartyFled);
         Assert.Equal(
@@ -93,6 +98,10 @@ public sealed class PostCombatResolverTests
         Assert.Equal(
             CreatureStatus.Okay,
             member.Status);
+        Assert.DoesNotContain(leftBehind, party.Members);
+        Assert.Equal(
+            [leftBehind.Identity.Id],
+            resolution.RemovedMembers);
     }
 
     [Fact]
@@ -105,13 +114,40 @@ public sealed class PostCombatResolverTests
         var resolution = PostCombatResolver.Resolve(
             new([member]),
             duel: true,
-            reviveZone: false,
-            flee: false);
+            reviveZone: false);
 
         Assert.Equal(
             CombatOutcome.PlayerVictory,
             resolution.Outcome);
         Assert.False(resolution.PartyDestroyed);
+    }
+
+    [Fact]
+    public void VictoryClearsFleeAndRetainsAllMembers()
+    {
+        var runner = CreateMember(
+            1,
+            CreatureStatus.Running);
+        var fighter = CreateMember(
+            2,
+            CreatureStatus.Okay);
+        var party = new Party([runner, fighter]);
+
+        var resolution = PostCombatResolver.Resolve(
+            party,
+            duel: false,
+            reviveZone: false);
+
+        Assert.False(resolution.PartyFled);
+        Assert.Equal(
+            CombatOutcome.PlayerVictory,
+            resolution.Outcome);
+        Assert.Equal(2, party.Members.Count);
+        Assert.All(
+            party.Members,
+            member => Assert.Equal(
+                CreatureStatus.Okay,
+                member.Status));
     }
 
     private static Character CreateMember(

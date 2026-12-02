@@ -66,10 +66,10 @@ public static class GridDirectionPolicy
                 (targetX <= nextX &&
                     targetY >= nextX - targetX + nextY),
             GridDirection.SouthWest =>
-                (targetX <= nextX + targetY - nextY &&
-                    targetY >= nextY) ||
                 (targetX <= nextX &&
-                    targetY >= nextX - targetX + nextY),
+                    targetY >= nextX - targetX + nextY) ||
+                (targetX <= nextX + nextY - targetY &&
+                    targetY >= nextY),
             GridDirection.West =>
                 (targetX <= nextX + nextY - targetY &&
                     targetY >= nextY) ||

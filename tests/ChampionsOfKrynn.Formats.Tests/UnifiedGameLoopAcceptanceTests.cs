@@ -57,8 +57,7 @@ public sealed class UnifiedGameLoopAcceptanceTests
         var resolution = PostCombatResolver.Resolve(
             party,
             duel: false,
-            reviveZone: false,
-            flee: false);
+            reviveZone: false);
         var completed = loop.CompletePostCombat(
             resolution.Outcome);
 

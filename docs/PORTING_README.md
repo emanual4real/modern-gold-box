@@ -455,8 +455,8 @@ A slice is closed only when:
       production tables remain open.
 - [ ] **M5: Save compatibility** — a supported disposable save can be loaded
       and advanced. Modern `.COK` party bundles round-trip, and the demo can
-      load one and enter exploration, but the loaded clock is discarded and
-      the opaque original `SAVGAMx.DAT` state is not supported.
+      load one and advance it with a shared camp/map/ECL clock, but the opaque
+      original `SAVGAMx.DAT` state is not supported.
 - [ ] **M6: Presentation** — complete input, rendering, audio, and accessible
       modern UI options without changing engine behavior.
 
@@ -488,6 +488,7 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       them after each test.
 - [x] Align the project names in the root `README.md` with the solution's
       `ModernGoldBox` and `ChampionsOfKrynn` projects.
-- [ ] Fix the defects listed under "Known defects" in
-      `combat-port-status.md` and `ecl-map-port-status.md`.
+- [x] Fix the reviewed defects in `combat-port-status.md` and
+      `ecl-map-port-status.md`. Resolved items are covered by focused tests
+      or, for the demo's shared session clock, by construction/build review.
 

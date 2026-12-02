@@ -763,11 +763,11 @@ mouse,MouseDirection,Not started,,,origin source/champions-of-krynn/src/mouse.pa
 pathing,SignOf,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:12,Uses Math.Sign within the mapped line-walk operation.
 pathing,PathFind,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:17,Initialization is folded into the pure walk operation.
 pathing,NextPathStep,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:23,Step logic is folded into the tested line-walk loop.
-pathing,IsDirToward,Partial,GridDirectionPolicy.IsToward,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:34,SouthWest formula differs from pathing.pas; exhaustive 50x25 coverage is missing.
+pathing,IsDirToward,Implemented,GridDirectionPolicy.IsToward,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:34,Source expressions are implemented; the SouthWest cone is exhaustively compared across the 50x25 arena.
 pathing,WalkLine,Implemented,GridLineWalker.Walk,GridPathfinderTests; CombatSessionTests,origin source/champions-of-krynn/src/pathing.pas:46,"Range, doubled distance, terrain clearance, and blocking are covered."
 pathing,BuildTargetList,Partial,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:58,Footprints and distance exist; source sort and tie behavior remain.
 pathing,PrimePathing,Not started,,,origin source/champions-of-krynn/src/pathing.pas:61,
-pathing,SortTargets,Partial,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:81,List.Sort comparator does not reproduce source exchange-sort tie behavior.
+pathing,SortTargets,Implemented,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:81,The source nested exchange sort and direction parity tie rule are implemented and tested.
 portrait,DisplayImageBuf,Not started,,,origin source/champions-of-krynn/src/portrait.pas:16,
 portrait,LoadAnimation,Not started,,,origin source/champions-of-krynn/src/portrait.pas:28,
 portrait,FreeAnimation,Not started,,,origin source/champions-of-krynn/src/portrait.pas:32,
@@ -783,7 +783,7 @@ postcbt,PostCombat,Partial,GameLoopSession; PostCombatResolver,UnifiedGameLoopAc
 postcbt,PrimePostCbt,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:19,
 postcbt,DetermineLootExp,Implemented,PostCombatExperienceCalculator.CalculateLootShare,PostCombatExperienceCalculatorTests,origin source/champions-of-krynn/src/postcbt.pas:47,"Enemy XP, coins, item plus, and division are source-derived and tested."
 postcbt,AwardExperience,Implemented,PostCombatExperienceCalculator.Award,PostCombatExperienceCalculatorTests,origin source/champions-of-krynn/src/postcbt.pas:115,Prime-ability and multiclass awards are source-derived and tested.
-postcbt,DetermineCombatResults,Partial,PostCombatResolver.Resolve,PostCombatResolverTests,origin source/champions-of-krynn/src/postcbt.pas:153,"Flee derivation, membership removal, and defeat conditions differ from source."
+postcbt,DetermineCombatResults,Implemented,PostCombatResolver.Resolve,PostCombatResolverTests,origin source/champions-of-krynn/src/postcbt.pas:153,"Flee is derived from Running members; victory clears flee; source defeat ordering, survivor repair, and abandonment/destruction removals are covered."
 postcbt,PostCombatSummary,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:276,
 postcbt,LootTakeItemSelection,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:334,
 postcbt,LootTakeItemMenu,Not started,,,origin source/champions-of-krynn/src/postcbt.pas:362,

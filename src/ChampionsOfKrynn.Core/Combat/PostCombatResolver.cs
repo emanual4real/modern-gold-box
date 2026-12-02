@@ -8,8 +8,7 @@ public static class PostCombatResolver
     public static PostCombatResolution Resolve(
         Party party,
         bool duel,
-        bool reviveZone,
-        bool flee)
+        bool reviveZone)
     {
         ArgumentNullException.ThrowIfNull(party);
 
@@ -24,24 +23,8 @@ public static class PostCombatResolver
             }
         }
 
-        if (flee)
-        {
-            foreach (var member in party.Members)
-            {
-                if (member.Status == CreatureStatus.Running)
-                {
-                    member.Status = CreatureStatus.Okay;
-                    member.InPlay = true;
-                }
-            }
-
-            return new(
-                CombatOutcome.Continuing,
-                true,
-                false,
-                effectsRemoved);
-        }
-
+        var partyFled = party.Members.Any(
+            member => member.Status == CreatureStatus.Running);
         var alive = party.Members.Any(member =>
             member.InPlay ||
             member.Status is
@@ -51,24 +34,76 @@ public static class PostCombatResolver
         var partyDefeated = !duel &&
             !(reviveZone && alive);
 
-        if (partyDefeated)
+        foreach (var member in party.Members)
         {
-            partyDefeated = !party.Members.Any(member =>
-                member.InPlay &&
-                member.Identity.Npc == 0 &&
-                member.Status is
-                    CreatureStatus.Okay or
+            if (member.Status is (
+                    CreatureStatus.Running or
                     CreatureStatus.Animated or
-                    CreatureStatus.Running);
+                    CreatureStatus.Okay) &&
+                member.Identity.Npc < 0x80)
+            {
+                partyDefeated = false;
+            }
         }
 
         var combatWon = party.Members.Any(member =>
-            member.InPlay &&
-            member.Identity.Npc == 0 &&
             member.Status is
-                CreatureStatus.Okay or
-                CreatureStatus.Animated);
+                CreatureStatus.Animated or
+                CreatureStatus.Okay);
+        if (combatWon)
+        {
+            partyFled = false;
+        }
 
+        var removedMembers = new List<CharacterId>();
+        if (partyDefeated)
+        {
+            var removed = party.RemoveWhere(_ => true);
+            removedMembers.AddRange(
+                removed.Select(member => member.Identity.Id));
+            return new(
+                CombatOutcome.PlayerDefeat,
+                partyFled,
+                true,
+                effectsRemoved,
+                removedMembers);
+        }
+
+        if (partyFled)
+        {
+            var removed = party.RemoveWhere(
+                member => member.Status != CreatureStatus.Running);
+            removedMembers.AddRange(
+                removed.Select(member => member.Identity.Id));
+        }
+        else
+        {
+            RestoreSurvivors(party, reviveZone);
+        }
+
+        if (partyFled)
+        {
+            foreach (var member in party.Members)
+            {
+                member.Status = CreatureStatus.Okay;
+                member.InPlay = true;
+            }
+        }
+
+        return new(
+            combatWon
+                ? CombatOutcome.PlayerVictory
+                : CombatOutcome.Continuing,
+            partyFled,
+            false,
+            effectsRemoved,
+            removedMembers);
+    }
+
+    private static void RestoreSurvivors(
+        Party party,
+        bool reviveZone)
+    {
         foreach (var member in party.Members)
         {
             switch (member.Status)
@@ -104,22 +139,5 @@ public static class PostCombatResolver
                     break;
             }
         }
-
-        if (partyDefeated)
-        {
-            return new(
-                CombatOutcome.PlayerDefeat,
-                false,
-                true,
-                effectsRemoved);
-        }
-
-        return new(
-            combatWon
-                ? CombatOutcome.PlayerVictory
-                : CombatOutcome.Continuing,
-            false,
-            false,
-            effectsRemoved);
     }
 }

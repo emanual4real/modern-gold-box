@@ -94,30 +94,32 @@ public static class GridTargetListBuilder
                 direction));
         }
 
-        entries.Sort((left, right) =>
-        {
-            var distance = left.DoubledDistance.CompareTo(
-                right.DoubledDistance);
-            if (distance != 0)
-            {
-                return distance;
-            }
-
-            var leftDirection = (int)left.Direction;
-            var rightDirection = (int)right.Direction;
-            if (leftDirection == rightDirection)
-            {
-                return 0;
-            }
-
-            if (rightDirection < leftDirection &&
-                (rightDirection % 2) <= (leftDirection % 2))
-            {
-                return 1;
-            }
-
-            return 0;
-        });
+        SortTargets(entries);
         return entries;
+    }
+
+    private static void SortTargets<T>(
+        List<GridTargetEntry<T>> entries)
+    {
+        for (var outer = 0; outer < entries.Count - 1; outer++)
+        {
+            for (var inner = outer + 1;
+                 inner < entries.Count;
+                 inner++)
+            {
+                var directionI = (int)entries[outer].Direction;
+                var directionJ = (int)entries[inner].Direction;
+                if (entries[inner].DoubledDistance <
+                        entries[outer].DoubledDistance ||
+                    entries[inner].DoubledDistance ==
+                        entries[outer].DoubledDistance &&
+                    directionJ < directionI &&
+                    directionJ % 2 <= directionI % 2)
+                {
+                    (entries[outer], entries[inner]) =
+                        (entries[inner], entries[outer]);
+                }
+            }
+        }
     }
 }

@@ -100,16 +100,9 @@ remove these prerequisites. They demonstrate the bounded ECL/format slice
 only; any ECL path that reaches a stubbed callback remains **Partial** even if
 the pure VM instruction sequence executes.
 
-## Known defects
-
-Found by the 2026-12-02 process review by reading the code. The remaining item
-has not been reproduced by a test or a run.
-
-1. **`--exploration-demo` session state.** The demo keeps only the `Party`
-   from a loaded save and creates a new `CampSession` each time camp is
-   entered. The loaded clock, healing carry, and save cadence are discarded,
-   so a save written from the demo records a reset clock. Movement and ECL
-   execution also use separate `GameClock` instances.
+The exploration demo now retains its loaded `CampSession`; movement, ECL
+callbacks, camp, and saves share the session's `GameClock`. No open defect is
+recorded for this previously separate-clock path.
 
 Status values are defined in Step 13 of
 [PORTING_README.md](./PORTING_README.md). No row in this document is
