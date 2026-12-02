@@ -834,15 +834,15 @@ sym8x8,Put8x8Sym,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:2
 sym8x8,PrimeSym8x8,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:27,
 temple,TempleMainMenu,Not started,,,origin source/champions-of-krynn/src/temple.pas:10,
 temple,PrimeTemple,Not started,,,origin source/champions-of-krynn/src/temple.pas:13,
-temple,ConfirmCureAnyway,Not started,,,origin source/champions-of-krynn/src/temple.pas:36,
-temple,ConfirmCureCost,Not started,,,origin source/champions-of-krynn/src/temple.pas:49,
-temple,CureBlindness,Not started,,,origin source/champions-of-krynn/src/temple.pas:82,
-temple,CureDisease,Not started,,,origin source/champions-of-krynn/src/temple.pas:102,
-temple,CureWounds,Not started,,,origin source/champions-of-krynn/src/temple.pas:135,
-temple,RaiseDead,Not started,,,origin source/champions-of-krynn/src/temple.pas:193,
-temple,NeutralizePoison,Not started,,,origin source/champions-of-krynn/src/temple.pas:264,
-temple,RemoveCurse,Not started,,,origin source/champions-of-krynn/src/temple.pas:298,
-temple,StoneToFlesh,Not started,,,origin source/champions-of-krynn/src/temple.pas:330,
+temple,ConfirmCureAnyway,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:36,Confirmation is an explicit caller decision; original prompt and message presentation remain unported.
+temple,ConfirmCureCost,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:49,Source price and character-then-pool payment rules are ported; prompt text and presentation remain unported.
+temple,CureBlindness,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:82,
+temple,CureDisease,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:102,Effect removal is ported; RecalcAbility(Strength) and effect-handler behavior are not.
+temple,CureWounds,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:135,Healing prices/dice/HP rules and Heal's direct removals are ported; disease OnRemove callback behavior is not.
+temple,RaiseDead,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:193,
+temple,NeutralizePoison,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:264,
+temple,RemoveCurse,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:298,Cursed effect removal and item unequipping are ported; special-item effect handlers and ability recalculation are not.
+temple,StoneToFlesh,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:330,
 temple,HealMenu,Not started,,,origin source/champions-of-krynn/src/temple.pas:355,
 textrend,ResetEgaGc,Not started,,,origin source/champions-of-krynn/src/textrend.pas:17,
 textrend,SetupEgaCurrentPage,Not started,,,origin source/champions-of-krynn/src/textrend.pas:21,
