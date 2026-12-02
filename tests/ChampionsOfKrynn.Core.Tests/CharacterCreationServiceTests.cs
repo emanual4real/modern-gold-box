@@ -26,6 +26,9 @@ public sealed class CharacterCreationServiceTests
         Assert.Equal(10, character.Abilities[Ability.Strength].Current);
         Assert.Equal(12, character.Progression.MovementBase);
         Assert.Equal(90, character.Money.Steel);
+        Assert.Equal(3, character.Progression.RolledHitPoints);
+        Assert.Equal(3, character.MaximumHitPoints);
+        Assert.Equal(3, character.CurrentHitPoints);
         Assert.Equal(24, character.Appearance.IconBody);
         Assert.True(character.Progression.UsesStrength);
         Assert.NotEqual(0, character.Runtime.ClassMask);

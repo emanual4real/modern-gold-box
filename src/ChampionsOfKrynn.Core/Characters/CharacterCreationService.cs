@@ -52,6 +52,11 @@ public sealed class CharacterCreationService
         CharacterCreationInitializationService.InitializeCombatProfile(
             character);
         startingMoney.Initialize(character, random);
+        CharacterHitPointRules.RollLevelHitPoints(
+            character,
+            0xFF,
+            checked((byte)character.Progression.ClassCount),
+            random);
         derivedStats.Recalculate(character);
         CharacterIconRules.SetDefault(character);
         return character;
