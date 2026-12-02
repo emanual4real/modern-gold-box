@@ -64,6 +64,19 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void DuplicateRateEffectsApplyOnceToCombatMovement()
+    {
+        // cbtacts.pas:252-255 and fxengine.pas:459-461: 12*2*2/2 = 24.
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.Character.AddEffect(new(KnownEffectIds.Slowed, 0, 0, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Slowed, 0, 0, 0));
+
+        Assert.Equal(24, combatant.CalculateMovementRate());
+    }
+
+    [Fact]
     public void ReadyingMeleeWeaponPreservesCharacterAttackRate()
     {
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
@@ -174,6 +187,22 @@ public sealed class CombatantStateTests
         session.BeginRound();
 
         Assert.Equal(0, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
+    public void DuplicateHasteAppliesOnceToRoundAttackRate()
+    {
+        // cbtacts.pas:573-578 applies condition 18 before attacks-from-rate conversion.
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.PrimaryHalfAttackRate = 2;
+        combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0, 0));
+        var session = new CombatSession([combatant], new FixedRandom());
+
+        session.Start();
+        session.BeginRound();
+
+        Assert.Equal(2, combatant.GetAttacksRemaining(1));
     }
 
     [Fact]

@@ -125,6 +125,41 @@ public sealed class EffectModifierServiceTests
             service.ModifyRate(character, 12, EffectModifierKind.MovementRate));
     }
 
+    [Theory]
+    [InlineData(EffectModifierKind.MovementRate)]
+    [InlineData(EffectModifierKind.AttackRate)]
+    public void RateEffectsApplyAtMostOnceInSourceOrderForEveryByteRate(EffectModifierKind kind)
+    {
+        // fxengine.pas:319-341,459-461 dispatches first Haste then first Slow;
+        // effhndlr.pas:1131,1242 doubles the byte then shifts it right.
+        var service = new EffectModifierService();
+        for (var hasteCount = 0; hasteCount <= 2; hasteCount++)
+        for (var slowCount = 0; slowCount <= 2; slowCount++)
+        for (var slowFirst = 0; slowFirst <= 1; slowFirst++)
+        {
+            var character = CreateCharacter();
+            if (slowFirst == 1)
+                AddEffects(KnownEffectIds.Slowed, slowCount);
+            AddEffects(KnownEffectIds.Hasted, hasteCount);
+            if (slowFirst == 0)
+                AddEffects(KnownEffectIds.Slowed, slowCount);
+
+            for (var rate = 0; rate <= byte.MaxValue; rate++)
+            {
+                var expected = hasteCount > 0 ? (rate * 2) % 256 : rate;
+                if (slowCount > 0)
+                    expected /= 2;
+                Assert.Equal(expected, service.ModifyRate(character, rate, kind));
+            }
+
+            void AddEffects(EffectId id, int count)
+            {
+                for (var index = 0; index < count; index++)
+                    character.AddEffect(new(id, 0, 0, 0));
+            }
+        }
+    }
+
     [Fact]
     public void ElementalResistanceAndVulnerabilityTransformDamage()
     {

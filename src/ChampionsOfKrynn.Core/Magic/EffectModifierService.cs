@@ -98,15 +98,13 @@ public sealed class EffectModifierService
         ArgumentOutOfRangeException.ThrowIfNegative(rate);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(rate, byte.MaxValue);
         var adjustedRate = (byte)rate;
-        var hasteCount = character.Effects.Count(effect => effect.Id == KnownEffectIds.Hasted);
-        var slowCount = character.Effects.Count(effect => effect.Id == KnownEffectIds.Slowed);
-        for (var index = 0; index < hasteCount; index++)
+        if (character.HasEffect(KnownEffectIds.Hasted))
         {
-            // The Pascal movement/attack multiplier is a byte and wraps on each haste effect.
+            // The Pascal movement/attack multiplier is a byte and wraps on haste.
             adjustedRate = unchecked((byte)(adjustedRate * 2));
         }
 
-        for (var index = 0; index < slowCount; index++)
+        if (character.HasEffect(KnownEffectIds.Slowed))
         {
             adjustedRate /= 2;
         }

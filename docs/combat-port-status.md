@@ -71,9 +71,12 @@ the source's conditional "is silenced" message, other dispatch paths, and
 the camp combat-state adapter remain unported.
 Fear removal there clears turned state and restores NPC/quick-fight fields
 for NPC `$B3`; other removal paths and application remain unported.
-Attack-roll modifiers invoke each supported effect ID once, matching the first
-node selected by `TriggerEffect`. Other modifier categories have not yet been
-audited for duplicate-node dispatch, aura effects, or full source ordering.
+Attack-roll modifiers and movement/attack-rate modifiers invoke each supported
+effect ID once, matching the first node selected by `TriggerEffect`. Haste
+precedes Slow and its byte multiplication wraps. The Haste handler's
+first-trigger aging, strength-bit mutation, and message remain unported.
+Other modifier categories have not yet been audited for duplicate-node
+dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;
 that scratch state and its removal callbacks remain unmodeled.
 `CombatSession.EndAndCleanup` removes post-combat effects before the separate
