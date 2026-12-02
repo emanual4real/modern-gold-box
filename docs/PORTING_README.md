@@ -342,14 +342,17 @@ Before completing a slice:
 1. Run all tests for affected projects.
 2. Verify synthetic parser round trips and malformed inputs.
 3. Reproduce the same seed, command sequence, and normalized result in the
-   Pascal reference and C# port. **This is not yet possible:** the port has no
-   random-number generator compatible with the reference's Turbo Pascal
-   `Random`, and no repeatable reference harness. Until both exist:
-   - establish the reference generator's algorithm from the reference
-     toolchain or runtime evidence, implement it behind `IRandom`, and test it
-     against recorded reference output;
-   - treat source-derived tests (Step 7) as the available evidence;
-   - do not mark a randomized behavior **Verified** (Step 13).
+   Pascal reference and C# port. Use `TurboPascalRandom` behind `IRandom` and
+   the paired harnesses in
+   `tools/ModernGoldBox.RandomHarness` and `tools/TPRAND.PAS`. The exact Turbo
+   Pascal 6.0 toolchain is not present in this environment, so the Pascal
+   harness has not yet been executed here. Before marking randomized behavior
+   **Verified**:
+   - compile `TPRAND.PAS` with that exact toolchain;
+   - run the C# and Pascal harnesses with the same seed, count, and range;
+   - compare stdout line-for-line and record the tool version and command;
+   - then use the recorded seed sequence in the behavior scenario.
+   See [turbo-pascal-random-harness.md](./turbo-pascal-random-harness.md).
 4. Compare state dumps or events rather than screen captures where possible.
 5. Test save compatibility only with disposable copies of user-owned files.
 6. Record source locations, commands, expected results, tool versions,
@@ -443,8 +446,9 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
 
 - [x] Replace token matching in the routine tracker with the hand-maintained
       mapping described in Step 13.
-- [ ] Provide a reference-compatible random generator and a repeatable
-      reference harness (Step 12).
+- [x] Provide a reference-compatible random generator and repeatable C#/Pascal
+      harnesses (Step 12). The Pascal side still requires an operator-run
+      comparison with Turbo Pascal 6.0 before a behavior can be **Verified**.
 - [ ] Resolve the Step 9 ordering deviation, or record the stubbed
       prerequisites in each affected status document.
 - [ ] Reconcile the milestone checkboxes above with the status documents. They

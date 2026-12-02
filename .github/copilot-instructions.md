@@ -209,10 +209,11 @@ research or compatibility support.
   re-reading the Pascal source the expectation came from.
 - Port a source ordering algorithm as written when its result depends on input
   order; do not substitute a library sort.
-- Same-seed comparison with the Pascal reference is not yet possible: there is
-  no generator compatible with the reference's Turbo Pascal `Random`. Do not
-  claim reference parity for randomized behavior until one exists and is
-  tested against recorded reference output.
+- Use `TurboPascalRandom` for deterministic scenarios intended to match Turbo
+  Pascal `Random`. The paired C#/Pascal harnesses and procedure are documented
+  in `docs/turbo-pascal-random-harness.md`. Do not mark randomized behavior
+  **Verified** until the Pascal output is captured from the exact toolchain and
+  compared line-for-line.
 - Write smoke-test output to a temporary directory and remove it afterwards.
   Never write test output into `saves/` or commit runtime output.
 - Compare normalized state or metadata rather than retaining proprietary
