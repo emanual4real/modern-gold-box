@@ -129,44 +129,44 @@ cbtmap,CalcGridDeltas,Not started,,,origin source/champions-of-krynn/src/cbtmap.
 cbtmap,DrawCursorCell,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:186,
 cbtmap,BuildViewBuffer,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:331,
 chargen,MainMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:12,
-chargen,RemoveCreature,Not started,,,origin source/champions-of-krynn/src/chargen.pas:18,
+chargen,RemoveCreature,Partial,Party.RemoveCurrentCreature,PartyTests,origin source/champions-of-krynn/src/chargen.pas:18,Source unlinking and predecessor/head selection are implemented; animation release and global party-size decrement remain in App/runtime integration.
 chargen,CustomizeIcon,Not started,,,origin source/champions-of-krynn/src/chargen.pas:23,
 chargen,PrimeCharGen,Not started,,,origin source/champions-of-krynn/src/chargen.pas:26,
-chargen,FreeCreature,Not started,,,origin source/champions-of-krynn/src/chargen.pas:58,
+chargen,FreeCreature,Partial,Party.RemoveCurrentCreature,PartyTests,origin source/champions-of-krynn/src/chargen.pas:58,Managed references are released by roster removal; unmanaged memory and external icon freeing do not exist in the C# model.
 chargen,CreateCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:84,
-chargen,ConHpBonus,Not started,,,origin source/champions-of-krynn/src/chargen.pas:86,
+chargen,ConHpBonus,Implemented,CharacterHitPointRules.ConstitutionBonus,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:86,
 chargen,DropCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:88,
 chargen,ModifyCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:90,
-chargen,AddCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:92,
-chargen,RollFirstLevelHp,Not started,,,origin source/champions-of-krynn/src/chargen.pas:94,
+chargen,AddCharacterMenu,Partial,PartyAdditionPolicy,PartyAdditionPolicyTests,origin source/champions-of-krynn/src/chargen.pas:92,Duplicate
+chargen,RollFirstLevelHp,Implemented,CharacterHitPointRules.RollLevelHitPoints,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:94,
 chargen,TrainingMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:96,
-chargen,InitStartingMoney,Not started,,,origin source/champions-of-krynn/src/chargen.pas:98,
-chargen,AdvanceKnightOrder,Not started,,,origin source/champions-of-krynn/src/chargen.pas:100,
-chargen,KnightPromotionMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:102,
+chargen,InitStartingMoney,Implemented,KnightStartingEquipmentService,KnightStartingEquipmentServiceTests,origin source/champions-of-krynn/src/chargen.pas:98,Creates the three zero-value knight records with the source linked-list insertion order; routine name is historical.
+chargen,AdvanceKnightOrder,Implemented,KnightPromotionService,KnightPromotionServiceTests,origin source/champions-of-krynn/src/chargen.pas:100,
+chargen,KnightPromotionMenu,Partial,KnightPromotionService.Eligibility,KnightPromotionServiceTests,origin source/champions-of-krynn/src/chargen.pas:102,Order availability
 chargen,InitMouseJoystick,Not started,,,origin source/champions-of-krynn/src/chargen.pas:104,
 chargen,CalibrateJoystickInWindow,Not started,,,origin source/champions-of-krynn/src/chargen.pas:106,
-chargen,HpMinimum,Not started,,,origin source/champions-of-krynn/src/chargen.pas:108,
-chargen,HpMaximum,Not started,,,origin source/champions-of-krynn/src/chargen.pas:110,
-chargen,SetDefaultIcon,Not started,,,origin source/champions-of-krynn/src/chargen.pas:112,
+chargen,HpMinimum,Implemented,CharacterHitPointRules.Minimum,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:108,
+chargen,HpMaximum,Implemented,CharacterHitPointRules.Maximum,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:110,
+chargen,SetDefaultIcon,Implemented,CharacterIconRules,CharacterIconRulesTests,origin source/champions-of-krynn/src/chargen.pas:112,Deterministic head/body selection; rendering remains in Presentation.
 chargen,DisplayModifyField,Not started,,,origin source/champions-of-krynn/src/chargen.pas:906,
 chargen,ShowIconFrames,Not started,,,origin source/champions-of-krynn/src/chargen.pas:1319,
 chargen,CopyIconPics,Not started,,,origin source/champions-of-krynn/src/chargen.pas:1334,
-chargen,ClassConHpBonus,Not started,,,origin source/champions-of-krynn/src/chargen.pas:1498,
+chargen,ClassConHpBonus,Implemented,CharacterHitPointRules.ClassConstitutionBonus,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:1498,
 charhlp,PrintItemString,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:19,
 charhlp,DisplayParty,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:26,
 charhlp,PrintHitPoints,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:35,
 charhlp,PrintArmorClass,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:42,
 charhlp,CombatPrintCreatureInfo,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:47,
-charhlp,IsHelpless,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:52,
+charhlp,IsHelpless,Implemented,Character.IsHelpless; CombatActionPolicy,DomainModelTests; CombatSessionTests,origin source/champions-of-krynn/src/charhlp.pas:52,Uses the four source helpless effect IDs 31 and 51..53.
 charhlp,RecalcStats,Partial,CharacterInventoryCalculator; CharacterDerivedStatCalculator,CharacterInventoryCalculatorTests; CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/charhlp.pas:63,Inventory count; item/coin encumbrance; equipped weight; hands; and class-derived state are rebuilt. Equipment slot pointers and broad armor/weapon/effect adjustment remain.
 charhlp,Int32Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:68,
 charhlp,Uint16Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:73,
 charhlp,Uint8Str,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:78,
-charhlp,DexMissileAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:84,
-charhlp,StrToHitAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:90,
-charhlp,StrDamageAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:96,
+charhlp,DexMissileAdjust,Implemented,CharacterCombatAdjustments.DexterityMissile,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:84,
+charhlp,StrToHitAdjust,Implemented,CharacterCombatAdjustments.StrengthToHit,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:90,
+charhlp,StrDamageAdjust,Implemented,CharacterCombatAdjustments.StrengthDamage,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:96,
 charhlp,WeightAllowance,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:102,
-charhlp,RemoveSpell,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:107,
+charhlp,RemoveSpell,Implemented,SpellbookState.RemoveFirstMemorized,DomainModelTests,origin source/champions-of-krynn/src/charhlp.pas:107,Clears only the first match without sorting or excluding pending slots.
 charhlp,RemoveItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/charhlp.pas:112,
 charhlp,AddItemCopy,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:117,
 charhlp,PrintBottomLine,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:121,
@@ -177,7 +177,7 @@ charhlp,CopyIconFacing,Not started,,,origin source/champions-of-krynn/src/charhl
 charhlp,BuildIconFacings,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:151,
 charhlp,CombatAnimateMovingIcon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:163,
 charhlp,PrintNameStringAnim,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:172,
-charhlp,HasEffect,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:180,
+charhlp,HasEffect,Implemented,Character.HasEffect,DomainModelTests,origin source/champions-of-krynn/src/charhlp.pas:180,
 charhlp,InflictDamage,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:188,
 charhlp,AnnounceHealStatus,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:192,
 charhlp,EnemyTeam,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:197,
@@ -191,20 +191,20 @@ charhlp,SelectChar,Not started,,,origin source/champions-of-krynn/src/charhlp.pa
 charhlp,DisplayNoncombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:247,
 charhlp,PrintPositionAndTime,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:251,
 charhlp,DisplayCombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:254,
-charhlp,HasRangedWeapon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:259,
-charhlp,HasThrowableWeapon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:264,
-charhlp,FindDamagingRangedWeapon,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:272,
-charhlp,HasReadiedHoopak,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:277,
+charhlp,HasRangedWeapon,Implemented,ReadiedItemQuery.HasRangedWeapon,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:259,
+charhlp,HasThrowableWeapon,Implemented,ReadiedItemQuery.HasThrowableWeapon,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:264,
+charhlp,FindDamagingRangedWeapon,Implemented,ReadiedItemQuery,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:272,Preserves weapon/ammunition slot selection and exact properties $0A no-item exception.
+charhlp,HasReadiedHoopak,Implemented,ReadiedItemQuery.HasReadiedHoopak,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:277,
 charhlp,PrimeCharHlp,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:280,
 charhlp,BandageDying,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:286,
 charhlp,ClassSuborderIndex,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:294,
 charhlp,DirTowardTarget,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:301,
-charhlp,TranslatedStrength,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:312,
-charhlp,DexterityArmorAdjustment,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:314,
-charhlp,WeaponAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:334,
-charhlp,ArmorMoveAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:378,
-charhlp,AddItemArmorAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:402,
-charhlp,EncumbranceAdjust,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:436,
+charhlp,TranslatedStrength,Implemented,CharacterCombatAdjustments.TranslatedStrength,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:312,
+charhlp,DexterityArmorAdjustment,Implemented,CharacterCombatAdjustments.DexterityArmor,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:314,
+charhlp,WeaponAdjust,Implemented,WeaponAdjustmentService,WeaponAdjustmentServiceTests,origin source/champions-of-krynn/src/charhlp.pas:334,
+charhlp,ArmorMoveAdjust,Implemented,MovementAdjustmentService.AdjustArmor,MovementAdjustmentServiceTests,origin source/champions-of-krynn/src/charhlp.pas:378,
+charhlp,AddItemArmorAdjust,Implemented,ArmorAdjustments,ArmorAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:402,
+charhlp,EncumbranceAdjust,Implemented,MovementAdjustmentService.AdjustEncumbrance,MovementAdjustmentServiceTests,origin source/champions-of-krynn/src/charhlp.pas:436,
 classcal,RecalcClassStats,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:17,THAC0; highest level; attacks; class mask; spell slots; saves; active earlier classes; thief recalculation; and uncursed item class-mask unreadying are implemented. Production base-item class masks remain injected data.
 classcal,RecalcClericSlots,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:24,Cleric progression and Wisdom bonus slot rules are tested from the source table.
 classcal,RecalcSaves,Implemented,CharacterDerivedStatCalculator,CharacterDerivedStatCalculatorTests,origin source/champions-of-krynn/src/classcal.pas:32,All class/level save rows; Constitution/race/item bonuses; and the source terminal-class earlier-level behavior are modeled.
@@ -734,13 +734,13 @@ money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin 
 money,PoolMoney,Implemented,PartyMoneyService.Pool,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:26,Collects NPC 0/0xB3 coin arrays and removes each coin's weight.
 money,ShareMoney,Implemented,PartyMoneyService.Share,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:34,Divides each coin type; grants remainders in party order; moves rejected overflow to pool remainder.
 money,TakeMoneyMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:38,
-money,ParseMoneyType,Not started,,,origin source/champions-of-krynn/src/money.pas:45,
+money,ParseMoneyType,Implemented,MoneyTypeParser,MoneyTypeParserTests,origin source/champions-of-krynn/src/money.pas:45,
 money,InputNumberMax,Not started,,,origin source/champions-of-krynn/src/money.pas:54,
 money,TradeMoney,Implemented,PartyMoneyService.Trade,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:62,Whole transfer succeeds only when receiver capacity is sufficient.
 money,DropMoney,Implemented,PartyMoneyService.Drop,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:69,Removes coin and encumbrance and optionally retains it in the current pool.
 money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure; TreasureState,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:74,Money and item presence are detected independently.
-money,SetCreatureCoinsInSteel,Partial,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:78,Produces the all-zero/steel-only coin shape; character replacement is caller-owned.
-money,SetTreasureCoinsInSteel,Partial,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:82,Produces the all-zero/steel-only pool shape; pool replacement is caller-owned.
+money,SetCreatureCoinsInSteel,Implemented,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:78,
+money,SetTreasureCoinsInSteel,Implemented,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:82,
 money,CoinValueInSteel,Implemented,MoneyRules.CoinValueInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:87,Uses source 1/5/10/25/50 weights and integer division by steel value.
 money,GenerateRandomItem,Not started,,,origin source/champions-of-krynn/src/money.pas:96,
 money,AppraiseMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:103,
@@ -749,7 +749,7 @@ money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,o
 money,RemoveWeight,Implemented,PartyMoneyService,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:137,Pool; transfer; and drop paths subtract coin weight with explicit underflow errors.
 money,AddWeight,Implemented,PartyMoneyService,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:145,Share; transfer; and take paths add coin weight with checked arithmetic.
 money,GiveSteel,Implemented,PartyMoneyService.GiveSteel,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:199,Gives takable steel and places overload overflow into the pool.
-money,CountPoolers,Not started,,,origin source/champions-of-krynn/src/money.pas:301,
+money,CountPoolers,Implemented,PartyMoneyService.CountPoolers,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:301,
 money,TakeMoney,Implemented,PartyMoneyService.Take,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:401,Checks requested weight before clamping quantity to the pool.
 money,RandomBonus,Implemented,MoneyRules.RandomBonus,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:538,Source d10 table returns 1 for 1..9 and 2 for 10.
 mouse,InitMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:11,
@@ -887,16 +887,16 @@ viewchar,UseItemMenu,Not started,,,origin source/champions-of-krynn/src/viewchar
 viewchar,ToggleReadyItem,Partial,EquipmentCommand,EquipmentCommandTests,origin source/champions-of-krynn/src/viewchar.pas:54,Class; hand; slot 0-9; special type 12/30; cursed; scroll-order; and hoopak rules are modeled. Item effect callbacks and UI messages remain adapter-owned.
 viewchar,UseItem,Partial,ItemUseService,ItemUseServiceTests,origin source/champions-of-krynn/src/viewchar.pas:62,Successful-use charge
 viewchar,CannotCarryItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:69,
-viewchar,SelectPrevNextChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:74,
-viewchar,CreatureCoinValueInSteel,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:79,
+viewchar,SelectPrevNextChar,Partial,Party.SelectPrevious; Party.SelectNext,PartyTests,origin source/champions-of-krynn/src/viewchar.pas:74,Pure previous/next wrapping selection is implemented; keyboard/mouse presentation handling remains outside Core.
+viewchar,CreatureCoinValueInSteel,Implemented,MoneyRules.CoinValueInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/viewchar.pas:79,
 viewchar,SpellMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:88,
 viewchar,PrimeViewChar,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:92,
 viewchar,PickCharacter,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:96,
 viewchar,ItemTradeMenu,Partial,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:101,Capacity checked copy transfer is implemented; character selection and UI remain in Presentation/App.
 viewchar,HalveItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:102,
 viewchar,JoinItem,Implemented,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:104,
-viewchar,SellItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:106,
-viewchar,IdentifyItem,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:108,
+viewchar,SellItem,Partial,ItemSaleService,ItemSaleServiceTests,origin source/champions-of-krynn/src/viewchar.pas:106,Quote
+viewchar,IdentifyItem,Partial,ItemIdentificationService,ItemIdentificationServiceTests,origin source/champions-of-krynn/src/viewchar.pas:108,100-steel character/pool payment and identification-mask mutation are implemented; shop confirmation and messages remain in Presentation/App.
 viewchar,TradeTreasureMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:110,
 viewchar,DropMoneyMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:112,
 viewchar,CanHeal,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:114,

@@ -15,6 +15,13 @@ public sealed class Character
         3, 11, 21, 23, 27, 35, 40, 51,
         52, 53, 31,
     ];
+    private static readonly EffectId[] HelplessEffectIds =
+    [
+        new(51),
+        new(52),
+        new(53),
+        new(31),
+    ];
 
     private readonly List<Item> inventory = [];
     private readonly List<ActiveEffect> effects = [];
@@ -160,4 +167,7 @@ public sealed class Character
 
     public bool HasEffect(EffectId id) =>
         effects.Any(effect => effect.Id == id);
+
+    public bool IsHelpless() =>
+        HelplessEffectIds.Any(HasEffect);
 }

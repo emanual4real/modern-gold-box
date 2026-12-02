@@ -6,6 +6,19 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class PartyMoneyServiceTests
 {
     [Fact]
+    public void CountPoolersIncludesPlayersAndAnimatedCreatures()
+    {
+        var party = new Party(
+        [
+            CreateMember(1, 0),
+            CreateMember(2, 0xB3),
+            CreateMember(3, 1),
+        ]);
+
+        Assert.Equal(2, PartyMoneyService.CountPoolers(party));
+    }
+
+    [Fact]
     public void PoolUsesNpcZeroAndAnimatedRules()
     {
         var player = CreateMember(1, 0, new(5, 0, 0, 0, 0, 0, 0));

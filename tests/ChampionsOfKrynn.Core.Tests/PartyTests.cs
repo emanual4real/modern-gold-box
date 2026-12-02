@@ -6,6 +6,20 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class PartyTests
 {
     [Fact]
+    public void SelectPreviousAndNextWrapWithoutReordering()
+    {
+        var party = CreateParty();
+
+        Assert.True(party.SelectPrevious());
+        Assert.Equal(3, party.Current!.Identity.Id.Value);
+        Assert.True(party.SelectNext());
+        Assert.Equal(1, party.Current!.Identity.Id.Value);
+        Assert.Equal(
+            [1, 2, 3],
+            party.Members.Select(member => member.Identity.Id.Value));
+    }
+
+    [Fact]
     public void MoveUpWrapsFirstMemberToEnd()
     {
         var party = CreateParty();
@@ -46,6 +60,33 @@ public sealed class PartyTests
 
         Assert.False(party.RemoveCurrent());
         Assert.Single(party.Members);
+    }
+
+    [Fact]
+    public void RemoveCreatureAllowsEmptyPartyAndSelectsPredecessor()
+    {
+        var party = CreateParty();
+        party.Select(new(3));
+
+        Assert.True(party.RemoveCurrentCreature());
+        Assert.Equal(2, party.Current!.Identity.Id.Value);
+
+        party.RemoveCurrentCreature();
+        Assert.Equal(1, party.Current!.Identity.Id.Value);
+
+        party.RemoveCurrentCreature();
+        Assert.Empty(party.Members);
+        Assert.Null(party.Current);
+    }
+
+    [Fact]
+    public void RemoveCreatureAtHeadSelectsNextMember()
+    {
+        var party = CreateParty();
+
+        party.RemoveCurrentCreature();
+
+        Assert.Equal(2, party.Current!.Identity.Id.Value);
     }
 
     [Fact]

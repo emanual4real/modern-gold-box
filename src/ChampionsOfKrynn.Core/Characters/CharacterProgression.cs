@@ -16,7 +16,7 @@ public sealed class CharacterProgression
     public byte MovementBase { get; init; }
     public byte BaseArmorClass { get; init; }
     public bool UsesStrength { get; init; }
-    public byte RolledHitPoints { get; init; }
+    public byte RolledHitPoints { get; set; }
     public int Experience { get; set; }
     public ushort ExperienceAward { get; init; }
     public byte ExperienceBonusPerHitPoint { get; init; }

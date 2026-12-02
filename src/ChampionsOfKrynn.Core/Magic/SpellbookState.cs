@@ -60,6 +60,22 @@ public sealed class SpellbookState
         return false;
     }
 
+    public bool RemoveFirstMemorized(SpellId spell)
+    {
+        for (var index = 0; index < memorized.Length; index++)
+        {
+            if (memorized[index]?.Spell != spell)
+            {
+                continue;
+            }
+
+            memorized[index] = null;
+            return true;
+        }
+
+        return false;
+    }
+
     public void SortMemorized()
     {
         for (var left = 0; left < memorized.Length - 1; left++)

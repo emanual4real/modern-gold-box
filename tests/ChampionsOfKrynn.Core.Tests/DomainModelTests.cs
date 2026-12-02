@@ -41,6 +41,34 @@ public sealed class DomainModelTests
     }
 
     [Fact]
+    public void RemoveFirstMemorizedClearsOnlyFirstSlotWithoutSorting()
+    {
+        var spellbook = new SpellbookState();
+        spellbook.SetMemorized(0, new(9));
+        spellbook.SetMemorized(1, new(7), pending: true);
+        spellbook.SetMemorized(2, new(7));
+        spellbook.SetMemorized(3, new(3));
+
+        var removed = spellbook.RemoveFirstMemorized(new(7));
+
+        Assert.True(removed);
+        Assert.Equal(9, spellbook.Memorized[0]!.Spell.Value);
+        Assert.Null(spellbook.Memorized[1]);
+        Assert.Equal(7, spellbook.Memorized[2]!.Spell.Value);
+        Assert.Equal(3, spellbook.Memorized[3]!.Spell.Value);
+    }
+
+    [Fact]
+    public void RemoveFirstMemorizedLeavesMissingSpellUnchanged()
+    {
+        var spellbook = new SpellbookState();
+        spellbook.SetMemorized(0, new(9));
+
+        Assert.False(spellbook.RemoveFirstMemorized(new(7)));
+        Assert.Equal(9, spellbook.Memorized[0]!.Spell.Value);
+    }
+
+    [Fact]
     public void CharacterNameKeepsPascalLimit()
     {
         Assert.Throws<ArgumentException>(() =>
@@ -54,6 +82,28 @@ public sealed class DomainModelTests
 
         Assert.Equal(5, money[CoinType.Steel]);
         Assert.Throws<ArgumentOutOfRangeException>(() => money[(CoinType)7]);
+    }
+
+    [Theory]
+    [InlineData(31)]
+    [InlineData(51)]
+    [InlineData(52)]
+    [InlineData(53)]
+    public void PascalHelplessEffectsDisableCharacter(byte effectId)
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(new(effectId), 1, 0, 0));
+
+        Assert.True(character.IsHelpless());
+    }
+
+    [Fact]
+    public void OtherEffectsDoNotDisableCharacter()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(new(30), 1, 0, 0));
+
+        Assert.False(character.IsHelpless());
     }
 
     [Theory]

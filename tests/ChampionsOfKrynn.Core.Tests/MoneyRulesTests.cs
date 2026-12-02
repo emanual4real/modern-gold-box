@@ -21,6 +21,18 @@ public sealed class MoneyRulesTests
         Assert.Equal(10, MoneyRules.CoinValueInSteel(money));
     }
 
+    [Fact]
+    public void ReplacesCoinCurrencyWithSteelWhileKeepingValuables()
+    {
+        var money = new Money(9, 8, 7, 6, 5, 4, 3);
+
+        var replaced = MoneyRules.CoinsInSteel(money, 123);
+
+        Assert.Equal(
+            new Money(0, 0, 0, 0, 123, 4, 3),
+            replaced);
+    }
+
     [Theory]
     [InlineData(3, 0, -350)]
     [InlineData(7, 0, -150)]

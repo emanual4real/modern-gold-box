@@ -4,14 +4,10 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class CombatActionPolicy
 {
-    private static readonly IReadOnlySet<byte> HelplessEffects =
-        new HashSet<byte> { 31, 51, 52, 53 };
-
     public static bool IsHelpless(CombatantState combatant)
     {
         ArgumentNullException.ThrowIfNull(combatant);
-        return combatant.Character.Effects.Any(effect =>
-            HelplessEffects.Contains(effect.Id.Value));
+        return combatant.Character.IsHelpless();
     }
 
     public static bool CanMove(CombatantState combatant) =>

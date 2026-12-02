@@ -2,6 +2,8 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class CharacterIdentity
 {
+    private byte knightOrder;
+
     public CharacterIdentity(
         CharacterId id,
         string name,
@@ -24,7 +26,11 @@ public sealed class CharacterIdentity
     public CharacterClass CharacterClass { get; }
     public sbyte Gender { get; }
     public sbyte Alignment { get; }
-    public byte KnightOrder { get; init; }
+    public byte KnightOrder
+    {
+        get => knightOrder;
+        init => knightOrder = value;
+    }
     public sbyte Deity { get; set; }
     public byte RobeOrder { get; init; }
     public ushort Age { get; set; }
@@ -33,6 +39,8 @@ public sealed class CharacterIdentity
     public byte CharacterType { get; init; }
 
     public void Rename(string name) => Name = ValidateName(name);
+
+    internal void AdvanceKnightOrder() => knightOrder++;
 
     public void SetNpc(byte value) => Npc = value;
 

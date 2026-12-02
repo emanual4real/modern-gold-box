@@ -79,6 +79,19 @@ public static class MoneyRules
         return Money.Empty with { Steel = amount };
     }
 
+    public static Money CoinsInSteel(Money money, ushort amount)
+    {
+        ArgumentNullException.ThrowIfNull(money);
+        return money with
+        {
+            Silver = 0,
+            Copper = 0,
+            Bronze = 0,
+            Platinum = 0,
+            Steel = amount,
+        };
+    }
+
     public static TreasureState DetermineTreasure(
         Money pool,
         bool hasItems)

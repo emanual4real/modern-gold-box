@@ -13,6 +13,12 @@ public sealed class PartyMoneyService
             MoneyRules.CarryingCapacity;
     }
 
+    public static byte CountPoolers(Party party)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        return checked((byte)party.Members.Count(IsPooler));
+    }
+
     public Money Pool(Party party, Money pool)
     {
         ArgumentNullException.ThrowIfNull(party);
@@ -34,7 +40,7 @@ public sealed class PartyMoneyService
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(pool);
-        var poolers = party.Members.Where(IsPooler).Count();
+        var poolers = CountPoolers(party);
         if (poolers == 0)
         {
             throw new InvalidOperationException(

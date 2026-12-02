@@ -13,8 +13,8 @@ public sealed class CharacterAppearance
     ];
 
     public byte IconDimensions { get; init; }
-    public byte IconHead { get; init; }
-    public byte IconBody { get; init; }
+    public byte IconHead { get; set; }
+    public byte IconBody { get; set; }
     public byte IconSize { get; init; }
     public byte PartyOrder { get; init; }
     public IReadOnlyList<byte> IconColors => iconColors;

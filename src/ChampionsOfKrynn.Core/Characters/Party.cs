@@ -42,6 +42,18 @@ public sealed class Party
         Current ??= character;
     }
 
+    public PartyAdditionFailure TryAddSourceCompatible(
+        Character character)
+    {
+        var failure = PartyAdditionPolicy.Check(this, character);
+        if (failure == PartyAdditionFailure.None)
+        {
+            Add(character);
+        }
+
+        return failure;
+    }
+
     public void Select(CharacterId id)
     {
         Current = members.SingleOrDefault(member => member.Identity.Id == id)
@@ -56,6 +68,30 @@ public sealed class Party
         }
 
         Current = members[index];
+        return true;
+    }
+
+    public bool SelectPrevious()
+    {
+        if (members.Count == 0)
+        {
+            return false;
+        }
+
+        var index = GetCurrentIndex();
+        Current = members[index == 0 ? members.Count - 1 : index - 1];
+        return true;
+    }
+
+    public bool SelectNext()
+    {
+        if (members.Count == 0)
+        {
+            return false;
+        }
+
+        var index = GetCurrentIndex();
+        Current = members[index == members.Count - 1 ? 0 : index + 1];
         return true;
     }
 
@@ -100,6 +136,23 @@ public sealed class Party
 
         members.RemoveAt(index);
         Current = members[Math.Min(index, members.Count - 1)];
+        return true;
+    }
+
+    public bool RemoveCurrentCreature()
+    {
+        if (Current is null)
+        {
+            return false;
+        }
+
+        var index = GetCurrentIndex();
+        members.RemoveAt(index);
+        Current = members.Count == 0
+            ? null
+            : index == 0
+                ? members[0]
+                : members[index - 1];
         return true;
     }
 

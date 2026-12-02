@@ -18,7 +18,9 @@ public sealed class ItemRecordMapper
             record.Name.Value,
             record.ItemType,
             MapVariant(record),
-            record.NameIds.Span[0])
+            record.NameIds.Span[0],
+            record.NameIds.Span[1],
+            record.NameIds.Span[2])
         {
             Plus = record.Plus,
             SaveBonus = record.SaveBonus,
@@ -41,7 +43,8 @@ public sealed class ItemRecordMapper
         record.SetNameIds(
         [
             item.FirstNameId,
-            .. record.NameIds.Span[1..],
+            item.SecondNameId,
+            item.ThirdNameId,
         ]);
         record.SetItemType(item.Type.Value);
         record.SetCoreData(

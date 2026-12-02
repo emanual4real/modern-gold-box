@@ -3,15 +3,18 @@ namespace ChampionsOfKrynn.Core.Items;
 public sealed class Item
 {
     private byte quantity;
+    private byte unidentifiedMask;
 
     public Item(
         ItemId id,
         string name,
         ItemTypeId type,
         ItemVariant variant,
-        byte firstNameId = 0)
+        byte firstNameId = 0,
+        byte secondNameId = 0,
+        byte thirdNameId = 0)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
         if (name.Length > 40)
         {
             throw new ArgumentException("An item name cannot exceed 40 characters.", nameof(name));
@@ -24,6 +27,8 @@ public sealed class Item
         FirstNameId = variant is ScrollData scroll && firstNameId == 0
             ? checked((byte)(99 + CountSpells(scroll)))
             : firstNameId;
+        SecondNameId = secondNameId;
+        ThirdNameId = thirdNameId;
     }
 
     public ItemId Id { get; }
@@ -33,7 +38,11 @@ public sealed class Item
     public sbyte Plus { get; init; }
     public sbyte SaveBonus { get; init; }
     public bool Equipped { get; set; }
-    public byte UnidentifiedMask { get; init; }
+    public byte UnidentifiedMask
+    {
+        get => unidentifiedMask;
+        init => unidentifiedMask = value;
+    }
     public bool Cursed { get; init; }
     public ushort Weight { get; init; }
     public byte Quantity
@@ -43,6 +52,8 @@ public sealed class Item
     }
     public ushort Value { get; init; }
     public byte FirstNameId { get; private set; }
+    public byte SecondNameId { get; }
+    public byte ThirdNameId { get; }
 
     public void ReplaceVariant(ItemVariant variant)
     {
@@ -60,7 +71,9 @@ public sealed class Item
             Name,
             Type,
             Variant,
-            FirstNameId)
+            FirstNameId,
+            SecondNameId,
+            ThirdNameId)
         {
             Plus = Plus,
             SaveBonus = SaveBonus,
@@ -76,6 +89,14 @@ public sealed class Item
     internal void SetQuantity(byte value)
     {
         quantity = value;
+    }
+
+    internal bool ClearIdentification()
+    {
+        var revealed = UnidentifiedMask & 0x07;
+        unidentifiedMask = checked(
+            (byte)(UnidentifiedMask & 0xF8));
+        return revealed != 0;
     }
 
     internal bool ConsumeScrollNameId()
