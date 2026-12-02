@@ -24,6 +24,15 @@ Status values:
 | `combat*.pas` | Combat systems | Not started | Deferred until character/item effects and pathing foundations are stable |
 | UI/graphics/audio units | Presentation and emulation | Not started | `ModernGoldBox.Presentation`, `ChampionsOfKrynn.Presentation`, and adapters |
 
+## Function-level tracking
+
+- Regeneratable tracker: [Pascal routine implementation tracker](./pascal-function-implementation-tracker.md)
+- Machine-readable CSV: [Pascal routine implementation tracker CSV](./pascal-function-implementation-tracker.csv)
+- Generator: [pascal_source_inventory.py](../tools/pascal_source_inventory.py)
+- The exact-match count is a conservative static metric, not a claim that
+  routines with no exact name match are absent or unimplemented. Renamed,
+  split, and behavior-folded implementations require evidence review.
+
 ## Milestone status
 
 - [x] Pascal module inventory complete.

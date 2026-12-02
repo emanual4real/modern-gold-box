@@ -109,6 +109,18 @@ code.
    using disposable copies when original content is required.
 8. Update only current documentation and root-level `evidence/` with results
    and remaining unknowns; never update archived checklists or evidence.
+9. After completing an implementation slice or renaming source-driven behavior,
+   regenerate and update both routine trackers:
+   - Run `python3 tools/pascal_source_inventory.py`.
+   - Do not run the tracker after every micro-edit; once per coherent slice or
+     immediately before commit is sufficient.
+   - Review changes to
+     `docs/pascal-function-implementation-tracker.md` and
+     `docs/pascal-function-implementation-tracker.csv`.
+   - Preserve the exact-name limitation in the Markdown summary; only mark a
+     routine as implemented manually when C# behavior and an evidence-backed
+     mapping support it.
+   - Stage both generated trackers with the implementation.
 
 The first recommended slice is deterministic character/item records and the
 `camp.pas` behavior in `Cok.Formats` and `Cok.Core`, before building a renderer.
