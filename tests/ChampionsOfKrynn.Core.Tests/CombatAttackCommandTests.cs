@@ -316,6 +316,75 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void ActiveEarlierThiefLevelEnablesBackstabAndMultiplier()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        var progression = new CharacterProgression
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 7,
+            MovementBase = 12,
+            DualClassThreshold = 4,
+        };
+        progression.SetClassLevel(5, 5);
+        progression.SetEarlierClassLevel(6, 5);
+        attacker.Character.Progression = progression;
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 20,
+            BaseArmorClass = 7,
+            MovementBase = 12,
+        };
+        defender.RearArmorClass = 15;
+        defender.FlankCount = 2;
+        defender.Facing = CombatFacing.East;
+        attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
+
+        var result = new CombatAttackCommand(new SequenceRandom(9, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Backstab);
+        Assert.Equal(9, result.DamageRolled);
+    }
+
+    [Fact]
+    public void LargeTargetUsesConfiguredLargeWeaponDamage()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Appearance =
+            new CharacterAppearance
+            {
+                IconDimensions = 2,
+            };
+        attacker.SetPrimaryWeapon(new(
+            2,
+            1,
+            4,
+            0,
+            false,
+            0,
+            false,
+            false,
+            2,
+            8,
+            2));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 3, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Hit);
+        Assert.Equal(8, result.DamageRolled);
+    }
+
+    [Fact]
     public void OpportunityAttackIsFreeAndRestoresPreviousTarget()
     {
         var (session, attacker, defender) = CreateEncounter();

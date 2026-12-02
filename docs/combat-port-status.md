@@ -17,10 +17,13 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Combat lifecycle | `CombatSession` | Implemented | Start, initiative order, turns, rounds, side-empty/round-limit outcomes, cleanup |
 | Combatant state | `CombatantState` | Implemented | Position, side, facing, target, initiative, attacks, movement, guard, overkill, flanking |
 | Weighted pathing | `GridPathfinder` | Implemented | Eight-direction weighted paths with injected passability and occupancy |
+| Direction cones | `GridDirectionPolicy` | Implemented | Source-accurate 90-degree target filtering, same/adjacent-cell inclusion, 50×25 arena bounds |
+| Target footprints/list | `GridIconFootprint` / `GridTargetListBuilder` | Implemented | 1×1, 1×2, 2×1, 2×2 footprints, nearest doubled-distance selection, and source tie ordering |
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
 | Weapons | `CombatWeaponCatalog` | Implemented, injected | Equipment-selected profiles and explicit unarmed fallback |
-| Flanking/backstab | Combat rules | Partial | Facing, flank spread, rear AC, backstab eligibility/damage |
+| Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
+| Flanking/backstab | Combat rules | Implemented | Facing, flank spread, rear AC, thief weapon eligibility, active earlier-class levels, and backstab multiplier |
 | Opportunity attacks | `CombatMoveCommand` | Partial | Eligibility and execution; ranged/effect vetoes remain deferred |
 | Line walking | `GridLineWalker` / `CombatSession.WalkLine` | Implemented | Bresenham path, doubled distance, fixed-clearance blocking, range threshold, terrain-ignore mode |
 | Ranged attacks | `CombatRangedAttackCommand` | Implemented | Line of sight/range, range bands, attack counts, and bounded ammunition consumption |
@@ -37,6 +40,8 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
+| Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
+| Post-combat party resolution | `PostCombatResolver` | Implemented | Victory/defeat/flee outcomes, Running/Dying/Unconscious restoration, revive-zone behavior, and post-combat effect cleanup |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
 
 ## Deferred
@@ -61,7 +66,7 @@ Primary source evidence:
 - `cbtacts.pas`: movement costs, attacks, flanking, opportunity/backstab rules.
 - `fxengine.pas`: attack rolls, hit/damage thresholds, and HP-zero effect list.
 - `postcbt.pas` and `gdconsts.pas`: party-member-only post-combat effect list.
-- `pathing.pas`: direction and line/terrain concepts.
+- `pathing.pas`: direction cones, target filtering, and line/terrain concepts.
 
 The encounter acceptance test is synthetic and contains no original game data.
 

@@ -125,10 +125,14 @@ public sealed class CombatAttackCommand
                 continue;
             }
 
+            var damageProfile = ResolveDamageProfile(
+                attacker.PrimaryWeapon,
+                profile,
+                defender);
             var damage = Math.Max(
                 0,
-                Roll(profile.DamageDice, profile.DamageSides) +
-                    profile.DamageModifier +
+                Roll(damageProfile.Dice, damageProfile.Sides) +
+                    damageProfile.Modifier +
                     effects.GetModifier(
                         attacker.Character,
                         EffectModifierKind.WeaponDamage));
@@ -288,9 +292,14 @@ public sealed class CombatAttackCommand
             return new(false, roll, 0, 0, defender.Character.Status, defender.Overkill);
         }
 
+        var damageProfile = ResolveDamageProfile(
+            weapon,
+            weapon.ToAttackProfile(1),
+            defender);
         var damage = Math.Max(
             0,
-            Roll(weapon.DamageDice, weapon.DamageSides) + weapon.DamageModifier);
+            Roll(damageProfile.Dice, damageProfile.Sides) +
+                damageProfile.Modifier);
         if (backstab)
         {
             damage = checked(damage * BackstabMultiplier(attacker));
@@ -380,7 +389,7 @@ public sealed class CombatAttackCommand
         CombatantState attacker,
         CombatantState defender)
     {
-        var thiefLevel = attacker.Character.Progression.ClassLevels[6];
+        var thiefLevel = attacker.Character.Progression.EffectiveLevel(6);
         var weapon = attacker.PrimaryWeapon;
         return thiefLevel > 0 &&
             (weapon is null || weapon.BackstabCapable) &&
@@ -392,8 +401,48 @@ public sealed class CombatAttackCommand
                 defender.Position) == defender.Facing;
     }
 
+    private (byte Dice, byte Sides, sbyte Modifier)
+        ResolveDamageProfile(
+            CombatWeaponProfile? weapon,
+            CombatAttackProfile fallback,
+            CombatantState defender)
+    {
+        if (weapon is null)
+        {
+            return (
+                fallback.DamageDice,
+                fallback.DamageSides,
+                fallback.DamageModifier);
+        }
+
+        if (IsLargeTarget(defender) &&
+            weapon.LargeDamageDice > 0)
+        {
+            return (
+                weapon.LargeDamageDice,
+                weapon.LargeDamageSides,
+                checked((sbyte)(
+                    fallback.DamageModifier -
+                    weapon.DamageModifier +
+                    weapon.LargeDamageModifier)));
+        }
+
+        return (
+            weapon.DamageDice,
+            weapon.DamageSides,
+            weapon.DamageModifier);
+    }
+
+    private static bool IsLargeTarget(CombatantState defender)
+    {
+        var dimensions =
+            defender.Character.Appearance.IconDimensions;
+        return dimensions > 0x80 ||
+            (dimensions & 0x7f & 0x07) > 1;
+    }
+
     private static int BackstabMultiplier(CombatantState attacker) =>
-        (Math.Max(1, (int)attacker.Character.Progression.ClassLevels[6]) - 1) / 4 + 2;
+        (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
 
     private int Roll(byte count, byte sides)
     {

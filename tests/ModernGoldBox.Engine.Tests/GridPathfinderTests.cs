@@ -5,6 +5,93 @@ namespace ModernGoldBox.Engine.Tests;
 public sealed class GridPathfinderTests
 {
     [Fact]
+    public void IconFootprintUsesSourceTileOffsets()
+    {
+        var one = GridIconFootprint.GetTiles(
+            new(10, 10),
+            1);
+        var vertical = GridIconFootprint.GetTiles(
+            new(10, 10),
+            2);
+        var square = GridIconFootprint.GetTiles(
+            new(10, 10),
+            4);
+
+        Assert.Single(one);
+        Assert.Equal(2, vertical.Count);
+        Assert.Contains(new(10, 11), vertical);
+        Assert.Equal(4, square.Count);
+        Assert.Contains(new(11, 11), square);
+    }
+
+    [Fact]
+    public void TargetListFindsNearestAndFiltersDirection()
+    {
+        var targets = new[]
+        {
+            new GridTargetCandidate<string>("east", new(15, 10), 1),
+            new GridTargetCandidate<string>("south", new(10, 15), 1),
+        };
+
+        var entries = GridTargetListBuilder.Build(
+            new(10, 10),
+            1,
+            10,
+            GridDirection.East,
+            targets,
+            _ => 0,
+            1);
+
+        Assert.Single(entries);
+        Assert.Equal("east", entries[0].Target);
+        Assert.Equal(GridDirection.East, entries[0].Direction);
+    }
+
+    [Theory]
+    [InlineData(GridDirection.North, 10, 5)]
+    [InlineData(GridDirection.NorthEast, 15, 5)]
+    [InlineData(GridDirection.East, 15, 10)]
+    [InlineData(GridDirection.SouthEast, 15, 15)]
+    [InlineData(GridDirection.South, 10, 15)]
+    [InlineData(GridDirection.SouthWest, 5, 15)]
+    [InlineData(GridDirection.West, 5, 10)]
+    [InlineData(GridDirection.NorthWest, 5, 5)]
+    public void DirectionConeIncludesMatchingQuadrant(
+        GridDirection direction,
+        int x,
+        int y)
+    {
+        Assert.True(GridDirectionPolicy.IsToward(
+            new(10, 10),
+            new(x, y),
+            direction));
+    }
+
+    [Fact]
+    public void CenterAndAnyDirectionsAlwaysMatchInBounds()
+    {
+        var target = new GridPoint(49, 24);
+
+        Assert.True(GridDirectionPolicy.IsToward(
+            new(0, 0),
+            target,
+            GridDirection.Center));
+        Assert.True(GridDirectionPolicy.IsToward(
+            new(0, 0),
+            target,
+            GridDirection.Any));
+    }
+
+    [Fact]
+    public void DirectionRejectsOutOfArenaPoints()
+    {
+        Assert.False(GridDirectionPolicy.IsToward(
+            new(0, 0),
+            new(50, 0),
+            GridDirection.East));
+    }
+
+    [Fact]
     public void LineWalkUsesDoubledCardinalAndDiagonalDistance()
     {
         var cardinal = GridLineWalker.Walk(new(0, 0), new(3, 0), 3, 1, _ => 0);
