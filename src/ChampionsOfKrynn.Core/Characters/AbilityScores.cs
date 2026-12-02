@@ -25,4 +25,15 @@ public sealed class AbilityScores
             scores[(int)ability] = value;
         }
     }
+
+    public void CommitCurrentToBase()
+    {
+        for (var index = 0; index < scores.Length; index++)
+        {
+            scores[index] = scores[index] with
+            {
+                Base = scores[index].Current,
+            };
+        }
+    }
 }

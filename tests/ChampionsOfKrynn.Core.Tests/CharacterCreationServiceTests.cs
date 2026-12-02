@@ -32,6 +32,15 @@ public sealed class CharacterCreationServiceTests
         Assert.Equal(24, character.Appearance.IconBody);
         Assert.True(character.Progression.UsesStrength);
         Assert.NotEqual(0, character.Runtime.ClassMask);
+        foreach (var ability in Enum.GetValues<Ability>())
+        {
+            Assert.Equal(
+                character.Abilities[ability].Current,
+                character.Abilities[ability].Base);
+        }
+        Assert.Equal(
+            character.Progression.ExceptionalStrength,
+            character.Progression.BaseExceptionalStrength);
     }
 
     [Fact]

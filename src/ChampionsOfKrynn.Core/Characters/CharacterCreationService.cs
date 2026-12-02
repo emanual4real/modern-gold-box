@@ -87,6 +87,9 @@ public sealed class CharacterCreationService
 
         derivedStats.Recalculate(character);
         CharacterIconRules.SetDefault(character);
+        character.Abilities.CommitCurrentToBase();
+        character.Progression.BaseExceptionalStrength =
+            character.Progression.ExceptionalStrength;
         return character;
     }
 }
