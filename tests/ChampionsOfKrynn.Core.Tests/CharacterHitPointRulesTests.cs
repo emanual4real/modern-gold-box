@@ -154,6 +154,19 @@ public sealed class CharacterHitPointRulesTests
         Assert.Equal(3, character.Progression.RolledHitPoints);
     }
 
+    [Fact]
+    public void RecalculatesRolledHitPointsAfterCharacterModification()
+    {
+        var character = CreateCharacter(16);
+        character.Progression.SetClassLevel(2, 2);
+        character.Progression.SetClassLevel(4, 3);
+        character.MaximumHitPoints = 30;
+
+        CharacterHitPointRules.RecalculateRolledHitPoints(character);
+
+        Assert.Equal(24, character.Progression.RolledHitPoints);
+    }
+
     private static Character CreateCharacter(
         byte constitution,
         sbyte deity = 0)

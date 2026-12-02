@@ -233,6 +233,34 @@ public static class CharacterHitPointRules
         return rolledGain + bonusGain;
     }
 
+    public static void RecalculateRolledHitPoints(
+        Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var classCount = 0;
+        var bonusTotal = 0;
+        for (var classIndex = 0; classIndex < 8; classIndex++)
+        {
+            var level = character.Progression.ClassLevels[classIndex];
+            if (level <= 0)
+            {
+                continue;
+            }
+
+            classCount++;
+            var bonusLevels = level < HitDiceLimits[classIndex]
+                ? level + (classIndex == 4 ? 1 : 0)
+                : HitDiceLimits[classIndex] - 1;
+            bonusTotal += ConstitutionBonus(character, classIndex) *
+                bonusLevels;
+        }
+
+        RequireClasses(classCount);
+        var bonusAverage = bonusTotal / classCount;
+        character.Progression.RolledHitPoints =
+            checked((byte)(character.MaximumHitPoints - bonusAverage));
+    }
+
     private static int Roll(
         IRandom random,
         int dice,
