@@ -19,6 +19,8 @@ public sealed class CampAcceptanceScenarioTests
         {
             var caster = CreateCharacter(1, "Healer", CharacterClass.Cleric);
             var target = CreateCharacter(2, "Patient", CharacterClass.Fighter);
+            // gametime.pas:123-150,507,535: a sole renewed effect may lose its rest flag.
+            caster.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
             target.MaximumHitPoints = 20;
             target.CurrentHitPoints = 5;
             caster.Spells.SetMemorized(0, new(3), pending: true);
@@ -30,7 +32,7 @@ public sealed class CampAcceptanceScenarioTests
             var presentation = new ConsoleCampPresentation(TextReader.Null, output);
 
             var restResult = rest.Execute(session.Party);
-            var timeAdvance = session.AdvanceTime(restResult.ElapsedMinutes);
+            var timeAdvance = session.AdvanceRestTime(restResult.ElapsedMinutes);
             presentation.WriteRestResult(restResult);
             presentation.WriteSpellCompletions(restResult.Completions, session.Party);
             presentation.WriteExpiredEffects(timeAdvance.ExpiredEffects);
@@ -48,6 +50,8 @@ public sealed class CampAcceptanceScenarioTests
             var loadedB = reader.Read(directory, 'B');
 
             Assert.Equal(['A', 'B'], slots);
+            Assert.Equal(19, loadedA.Party.Members[0].CurrentHitPoints);
+            Assert.Equal(10, Assert.Single(loadedA.Party.Members[0].Effects).Duration);
             Assert.Equal(9, loadedA.Party.Members[1].CurrentHitPoints);
             Assert.Equal(6, loadedB.Party.Members[1].CurrentHitPoints);
             Assert.All(

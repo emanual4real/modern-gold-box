@@ -232,7 +232,7 @@ public static class ExplorationDemoRunner
                 else if (result.Request?.Command is CampCommand.Rest)
                 {
                     var rest = restCommand.Execute(party);
-                    var time = session.AdvanceTime(rest.ElapsedMinutes);
+                    var time = session.AdvanceRestTime(rest.ElapsedMinutes);
                     presentation.WriteRestResult(rest);
                     presentation.WriteExpiredEffects(
                         time.ExpiredEffects);
@@ -246,7 +246,7 @@ public static class ExplorationDemoRunner
                 else if (result.Request?.Command is CampCommand.Fix)
                 {
                     var fix = fixCommand.Execute(party);
-                    var time = session.AdvanceTime(fix.ElapsedMinutes);
+                    var time = session.AdvanceRestTime(fix.ElapsedMinutes);
                     presentation.WriteFixResult(fix);
                     presentation.WriteExpiredEffects(
                         time.ExpiredEffects);

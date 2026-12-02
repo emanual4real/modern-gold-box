@@ -75,12 +75,20 @@ dispatch is partial: effect 59 cancels disease HP damage, and the basic
 conditions and their ordering, combat interruption, and other removal
 callbacks remain unported. Camp aging processes the original nodes in list
 order, runs each callback before unlinking, and preserves the source's
-second-node head revisit. Newly appended nodes wait until a later step.
-Unlike the source's `effFlags`, camp currently rechecks every member on every
-step; a source flag may stop aging renewed effects. When a callback removes
-the saved next node, the port safely skips it instead of dereferencing the
-source's potentially freed pointer. Combat uses a separate simplified aging
-path. These are source-derived rules, not a Pascal runtime comparison.
+second-node head revisit. `AdvanceRestTime` uses five-minute ticks and resets
+per-member effect flags for each rest, including the source quirk where a sole
+renewed effect can stop aging until the next rest. The generic `AdvanceTime`
+path retains ten-minute steps and rechecks every member. A final partial
+five-minute tick is a modern accommodation for arbitrary elapsed times supplied
+by the rest adapter. When a callback removes the saved next node, the port
+safely skips it instead of dereferencing the source's potentially freed
+pointer. Combat uses a separate simplified aging path. These are source-derived
+rules, not a Pascal runtime comparison.
+
+The console applies the returned elapsed rest time after spell preparation or
+Fix has already completed; the source advances effects during rest, before
+Fix applies healing. Interactions between effect expiry, spell preparation,
+and Fix healing therefore remain unverified.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill
@@ -136,6 +144,7 @@ recording a new stand-in here.
 | Scribing checks readable items for pending detection but later searches all item records when marking the selected spell. | Current command searches only `ScrollData`, avoiding accidental normal-item matches. Record as an intentional correction unless compatibility testing requires the defect. | Intentional correction |
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |
 | Effect aging can revisit the head after the second node expires, and a removal callback can free the saved next node. | Preserve the head revisit; skip a removed next node rather than dereferencing freed memory. | Partial compatibility / intentional safety correction |
+| Rest can clear a member's effect flag when the last timed effect renews itself during removal. | Preserve this in `AdvanceRestTime`; a new rest resets the flags. | Preserved |
 | Fix's `healingMinutes` starts uninitialized, and unconscious members repeat prior light/serious/critical minute values. | Do not reproduce the nondeterministic accumulator. Compute independent zeroed values and ignore unconscious members' cure timing. | Intentional safety correction |
 | Fix reduces rest by `healingMinutes div missingHitPoints`, which can divide by zero only in a path already guarded by missing HP > 0. | Guarded. Re-evaluate if normalized compatibility tests expose a difference. | Safe equivalent |
 | Cure Critical Wounds has an empty spell handler in this release. | Consume the memorized spell and report success without changing the target. | Preserved |

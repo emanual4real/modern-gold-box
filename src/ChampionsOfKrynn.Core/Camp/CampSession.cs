@@ -58,16 +58,28 @@ public sealed class CampSession
         return true;
     }
 
-    public CampTimeAdvance AdvanceTime(int minutes)
+    public CampTimeAdvance AdvanceTime(int minutes) => AdvanceTime(minutes, rest: false);
+
+    public CampTimeAdvance AdvanceRestTime(int minutes) => AdvanceTime(minutes, rest: true);
+
+    private CampTimeAdvance AdvanceTime(int minutes, bool rest)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         var expiredEffects = new List<AgedEffect>();
+        var flagged = rest ? new HashSet<Character>(Party.Members) : null;
         var remainingMinutes = minutes;
         while (remainingMinutes > 0)
         {
-            var step = Math.Min(10, remainingMinutes);
-            expiredEffects.AddRange(
-                Party.Members.SelectMany(member => AdvanceMemberEffects(member, step)));
+            var step = Math.Min(rest ? 5 : 10, remainingMinutes);
+            foreach (var member in Party.Members)
+            {
+                if (flagged is not null && !flagged.Contains(member))
+                    continue;
+
+                expiredEffects.AddRange(AdvanceMemberEffects(member, step, out var hasTimedEffects));
+                if (!hasTimedEffects)
+                    flagged?.Remove(member);
+            }
             remainingMinutes -= step;
         }
         var advance = Clock.Advance(GameClockUnit.Minute, minutes);
@@ -87,7 +99,7 @@ public sealed class CampSession
         var naturalHealing = ApplyNaturalHealing(healingDays);
         return new(advance, expiredEffects, naturalHealing);
 
-        IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step)
+        IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step, out bool hasTimedEffects)
         {
             return member.AdvanceCampEffects(step, expired =>
             {
@@ -131,7 +143,7 @@ public sealed class CampSession
                 {
                     return expired;
                 }
-            });
+            }, out hasTimedEffects);
         }
     }
 

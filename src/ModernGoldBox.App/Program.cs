@@ -169,7 +169,7 @@ while (session.IsActive)
     else if (result.Request?.Command is CampCommand.Rest)
     {
         var restResult = restCommand.Execute(session.Party);
-        var timeAdvance = session.AdvanceTime(restResult.ElapsedMinutes);
+        var timeAdvance = session.AdvanceRestTime(restResult.ElapsedMinutes);
         presentation.WriteRestResult(restResult);
         presentation.WriteExpiredEffects(timeAdvance.ExpiredEffects);
         presentation.WriteSpellCompletions(restResult.Completions, session.Party);
@@ -218,7 +218,7 @@ while (session.IsActive)
     else if (result.Request?.Command is CampCommand.Fix)
     {
         var fixResult = fixCommand.Execute(session.Party);
-        var timeAdvance = session.AdvanceTime(fixResult.ElapsedMinutes);
+        var timeAdvance = session.AdvanceRestTime(fixResult.ElapsedMinutes);
         presentation.WriteFixResult(fixResult);
         presentation.WriteExpiredEffects(timeAdvance.ExpiredEffects);
         presentation.WriteNaturalHealing(timeAdvance.NaturalHealing, session.Party);

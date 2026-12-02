@@ -649,7 +649,7 @@ Pascal routine has no source-of-truth mapping row yet.
 | `gametime` | `PrimeGameTime` | Not started |  |  | `origin source/champions-of-krynn/src/gametime.pas:28` |  |
 | `gametime` | `ClockDisplay` | Not started |  |  | `origin source/champions-of-krynn/src/gametime.pas:46` |  |
 | `gametime` | `AdvanceTopJunction` | Not started |  |  | `origin source/champions-of-krynn/src/gametime.pas:54` |  |
-| `gametime` | `TimeOutEffects` | Partial | CampSession.AdvanceTime; Character.AdvanceCampEffects | CampSessionTests | `origin source/champions-of-krynn/src/gametime.pas:85` | Camp processes original effect nodes in order with callbacks before unlinking, preserves the second-node head revisit, and skips a callback-removed next node safely. Source effFlags, other callbacks, and combat aging remain incomplete; no Pascal runtime comparison. |
+| `gametime` | `TimeOutEffects` | Partial | CampSession.AdvanceTime; CampSession.AdvanceRestTime; Character.AdvanceCampEffects | CampSessionTests; CampAcceptanceScenarioTests | `origin source/champions-of-krynn/src/gametime.pas:85; origin source/champions-of-krynn/src/gametime.pas:507` | Rest uses five-minute ticks and source per-member flags; ordered callbacks and the head-revisit quirk are modeled. Callback-removed next nodes are skipped safely; other callbacks and combat aging remain incomplete. No Pascal runtime comparison. |
 | `gametime` | `ValidateClock` | Not started |  |  | `origin source/champions-of-krynn/src/gametime.pas:164` |  |
 | `gametime` | `ValidateRestTime` | Not started |  |  | `origin source/champions-of-krynn/src/gametime.pas:185` |  |
 | `gametime` | `DecrementRestTime` | Not started |  |  | `origin source/champions-of-krynn/src/gametime.pas:216` |  |

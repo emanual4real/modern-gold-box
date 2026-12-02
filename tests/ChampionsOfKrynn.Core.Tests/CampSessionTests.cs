@@ -18,6 +18,105 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void RestFlagCanLeaveASoleRenewedEffectUnagedUntilNextRest()
+    {
+        // gametime.pas:507,535 resets flags once per rest and advances five minutes;
+        // 123-150 saves the tail's nil successor before its handler appends renewal.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 10;
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
+        var session = new CampSession(new Party([character]));
+
+        var first = session.AdvanceRestTime(25);
+
+        Assert.Equal(9, character.CurrentHitPoints);
+        Assert.Single(first.ExpiredEffects);
+        Assert.Equal(10, Assert.Single(character.Effects).Duration);
+
+        var second = session.AdvanceRestTime(10);
+        Assert.Equal(8, character.CurrentHitPoints);
+        Assert.Single(second.ExpiredEffects);
+        Assert.Equal(10, Assert.Single(character.Effects).Duration);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RestFlagSeesRenewalsAfterOriginalTailOrHeadRestart(bool diseaseFirst)
+    {
+        // gametime.pas:126-150 scans the next node after the original tail, or
+        // restarts at the head when the second (tail) node is removed.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 10;
+        var disease = new ActiveEffect(KnownEffectIds.DiseaseHitPoints, 5, 7, 1);
+        var permanent = new ActiveEffect(new(5), 0, 0, 0);
+        character.AddEffect(diseaseFirst ? disease : permanent);
+        character.AddEffect(diseaseFirst ? permanent : disease);
+
+        var advance = new CampSession(new Party([character])).AdvanceRestTime(15);
+
+        Assert.Equal(8, character.CurrentHitPoints);
+        Assert.Equal(2, advance.ExpiredEffects.Count);
+        Assert.Equal(10, Assert.Single(character.Effects,
+            effect => effect.Id == KnownEffectIds.DiseaseHitPoints).Duration);
+    }
+
+    [Fact]
+    public void RestUsesFiveMinuteTicksForHeadRevisit()
+    {
+        // gametime.pas:130-147,535: 18->13->8->3, and 6->1->expired.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 18, 1, 0));
+        character.AddEffect(new(new(8), 6, 1, 0));
+        character.AddEffect(new(new(19), 0, 1, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceRestTime(10);
+
+        Assert.Equal(3, character.Effects[0].Duration);
+        Assert.Equal(new EffectId(8), Assert.Single(advance.ExpiredEffects).Id);
+    }
+
+    [Theory]
+    [InlineData(0, 18, 0)]
+    [InlineData(7, 9, 1)]
+    public void RestAdapterHandlesZeroAndPartialTicks(int minutes, int headDuration, int expiredCount)
+    {
+        // gametime.pas:130-147,535: the adapter's last two-minute step also revisits the head.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 18, 1, 0));
+        character.AddEffect(new(new(8), 6, 1, 0));
+        character.AddEffect(new(new(19), 0, 1, 0));
+        var session = new CampSession(new Party([character]));
+
+        var advance = session.AdvanceRestTime(minutes);
+
+        Assert.Equal(headDuration, character.Effects[0].Duration);
+        Assert.Equal(expiredCount, advance.ExpiredEffects.Count);
+        Assert.Equal(minutes, session.Clock[GameClockUnit.Minute]);
+    }
+
+    [Fact]
+    public void RestFlagsAreIndependentForEachPartyMember()
+    {
+        // gametime.pas:118-150 tracks one effect flag for each party member.
+        var first = CreateCharacter();
+        var second = new Character(
+            new CharacterIdentity(new(2), "Second", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        first.CurrentHitPoints = second.CurrentHitPoints = 10;
+        first.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
+        second.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
+        second.AddEffect(new(new(5), 0, 0, 0));
+
+        var advance = new CampSession(new Party([first, second])).AdvanceRestTime(15);
+
+        Assert.Equal(9, first.CurrentHitPoints);
+        Assert.Equal(8, second.CurrentHitPoints);
+        Assert.Equal(3, advance.ExpiredEffects.Count);
+    }
+
+    [Fact]
     public void RestoreAfterEnterPreservesLoadedSpellPreparation()
     {
         var character = CreateCharacter();

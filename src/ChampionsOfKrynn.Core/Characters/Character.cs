@@ -103,12 +103,14 @@ public sealed class Character
 
     internal IReadOnlyList<AgedEffect> AdvanceCampEffects(
         int minutes,
-        Func<AgedEffect, AgedEffect> onExpire)
+        Func<AgedEffect, AgedEffect> onExpire,
+        out bool hasTimedEffects)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         ArgumentNullException.ThrowIfNull(onExpire);
         var original = effects.ToArray();
         var expired = new List<AgedEffect>();
+        hasTimedEffects = false;
         var cursor = 0;
         while (cursor < original.Length)
         {
@@ -121,8 +123,10 @@ public sealed class Character
             }
 
             var wasTail = cursor == original.Length - 1;
+            ActiveEffect? next;
             if (effect.Duration == 0)
             {
+                next = index + 1 < effects.Count ? effects[index + 1] : null;
                 cursor++;
             }
             else if (effect.Duration > minutes)
@@ -130,11 +134,14 @@ public sealed class Character
                 var updated = effect with { Duration = checked((ushort)(effect.Duration - minutes)) };
                 effects[index] = updated;
                 original[cursor] = updated;
+                hasTimedEffects = true;
+                next = index + 1 < effects.Count ? effects[index + 1] : null;
                 cursor++;
             }
             else
             {
                 var previous = effects[index == 0 ? 0 : index - 1];
+                var savedNext = index + 1 < effects.Count ? effects[index + 1] : null;
                 var aged = new AgedEffect(Identity.Id, effect.Id, effect.Strength, effect.OnRemove);
                 var result = onExpire(aged);
                 index = effects.FindIndex(candidate => ReferenceEquals(candidate, effect));
@@ -143,11 +150,18 @@ public sealed class Character
                 effects.RemoveAt(index);
                 expired.Add(result);
                 // TimeOutEffects revisits the head when the second node expires.
-                cursor = effects.Count > 0 && ReferenceEquals(previous, effects[0]) ? 0 : cursor + 1;
+                var restart = effects.Count > 0 && ReferenceEquals(previous, effects[0]);
+                cursor = restart ? 0 : cursor + 1;
+                next = restart ? effects[0] : savedNext;
             }
 
             if (wasTail)
+            {
+                var nextIndex = effects.FindIndex(candidate => ReferenceEquals(candidate, next));
+                if (nextIndex >= 0 && effects.Skip(nextIndex).Any(candidate => candidate.Duration > 0))
+                    hasTimedEffects = true;
                 break;
+            }
         }
 
         return expired;
