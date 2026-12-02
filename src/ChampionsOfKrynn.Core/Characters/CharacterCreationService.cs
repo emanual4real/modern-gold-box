@@ -7,6 +7,7 @@ public sealed class CharacterCreationService
 {
     private readonly CharacterDerivedStatCalculator derivedStats = new();
     private readonly StartingMoneyService startingMoney = new();
+    private readonly CharacterTrainingService training = new();
 
     public Character Create(CharacterCreationRequest request, IRandom random)
     {
@@ -57,6 +58,15 @@ public sealed class CharacterCreationService
             0xFF,
             checked((byte)character.Progression.ClassCount),
             random);
+        while (training.Train(
+                   character,
+                   0xFF,
+                   creationMode: true,
+                   freeTraining: false,
+                   random).Kind == CharacterTrainingResultKind.Trained)
+        {
+        }
+
         derivedStats.Recalculate(character);
         CharacterIconRules.SetDefault(character);
         return character;

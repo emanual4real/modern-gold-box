@@ -11,8 +11,8 @@ public sealed class CharacterProgression
     public byte BaseThac0 { get; set; }
     public sbyte HighestLevel { get; set; }
     public sbyte DualClassThreshold { get; set; }
-    public byte DrainedLevels { get; init; }
-    public byte DrainedHitPoints { get; init; }
+    public byte DrainedLevels { get; set; }
+    public byte DrainedHitPoints { get; set; }
     public byte MovementBase { get; set; }
     public byte BaseArmorClass { get; init; }
     public bool UsesStrength { get; set; }
