@@ -17,8 +17,8 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Combat lifecycle | `CombatSession` | Implemented | Start, initiative order, turns, rounds, side-empty/round-limit outcomes, cleanup |
 | Combatant state | `CombatantState` | Implemented | Position, side, facing, target, initiative, attacks, movement, guard, overkill, flanking |
 | Weighted pathing | `GridPathfinder` | Implemented | Eight-direction weighted paths with injected passability and occupancy |
-| Direction cones | `GridDirectionPolicy` | Implemented | Source-accurate 90-degree target filtering, same/adjacent-cell inclusion, 50×25 arena bounds |
-| Target footprints/list | `GridIconFootprint` / `GridTargetListBuilder` | Implemented | 1×1, 1×2, 2×1, 2×2 footprints, nearest doubled-distance selection, and source tie ordering |
+| Direction cones | `GridDirectionPolicy` | Partial | 90-degree target filtering, same/adjacent-cell inclusion, 50×25 arena bounds. The SouthWest cone differs from `pathing.pas`; see Known defects |
+| Target footprints/list | `GridIconFootprint` / `GridTargetListBuilder` | Partial | 1×1, 1×2, 2×1, 2×2 footprints and nearest doubled-distance selection. Tie ordering does not reproduce `SortTargets`; see Known defects |
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
 | Weapons | `CombatWeaponCatalog` | Implemented, injected | Equipment-selected profiles and explicit unarmed fallback |
@@ -41,8 +41,46 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |
 | Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
-| Post-combat party resolution | `PostCombatResolver` | Implemented | Victory/defeat/flee outcomes, Running/Dying/Unconscious restoration, revive-zone behavior, and post-combat effect cleanup |
+| Post-combat party resolution | `PostCombatResolver` | Partial | Victory/defeat outcomes, Running/Dying/Unconscious restoration, revive-zone behavior, and post-combat effect cleanup. Flee handling and defeat conditions depart from `DetermineCombatResults`; see Known defects |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
+
+Status values are defined in Step 13 of
+[PORTING_README.md](./PORTING_README.md). No row is **Verified**. Rows marked
+**Implemented** predate the requirement that test expectations cite Pascal
+source lines and have not been re-audited against it.
+
+## Known defects
+
+Found by the 2026-12-02 process review. Each was confirmed by reading the C#
+against the Pascal; none is covered by an existing test.
+
+1. **SouthWest direction cone.** `pathing.pas` `IsDirToward` (lines 236–237)
+   tests `tx <= (nx + ny) - ty` in its second clause.
+   `GridDirectionPolicy.IsToward` tests `targetX <= nextX + targetY - nextY`.
+   From start cell (10,10), 91 arena cells get a different answer; for
+   example (10,13) is outside the Pascal cone and inside the C# one. The
+   existing test uses one sample per direction, which the other clause
+   satisfies. The other seven directions match the source.
+2. **Target-list ordering.** `pathing.pas` `SortTargets` (line 81) is an
+   exchange sort: a later entry is swapped forward when it is nearer, or
+   equally distant with a lower direction unless that direction is diagonal
+   and the other is not. The tie rule is not a strict weak ordering, so the
+   result depends on the original positions and on this specific algorithm.
+   `GridTargetListBuilder` uses `List.Sort`, which is unstable and requires a
+   consistent comparator, with a comparator whose tie branch returns only `1`
+   or `0`. No test covers equal distances.
+3. **Post-combat resolution.** Compared with `postcbt.pas`
+   `DetermineCombatResults` (line 153):
+   - The source sets "party fled" when any member is Running, and a win
+     clears it. `PostCombatResolver` takes `flee` from the caller.
+   - When the party fled, the source records combat result `$81` and removes
+     members who are not Running. The C# keeps them.
+   - The source's win test is status Okay or Animated only. The C# also
+     requires `InPlay` and `Npc == 0`. The source's "not defeated" test uses
+     `npc < C_Npc.NON_PLAYER` and does not test `inPlay`.
+   - The source restores Running, Dying, and Unconscious members only when the
+     party is not defeated. The C# changes those statuses before it returns a
+     defeat.
 
 ## Deferred
 

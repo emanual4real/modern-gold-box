@@ -23,7 +23,7 @@ blocks. It does not read original game files or execute engine callbacks yet.
 | ECL party consumer | `EclPartyEventHandler` | Implemented, partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, and catalog-backed ADD NPC |
 | Monster DAX catalog | `DaxEclCreatureCatalog` | Implemented with synthetic vectors | Exact 409-byte `MONxCHA`, whole-record `SPC`/`ITM`, fresh character/effect/item instances; missing optional entries are empty |
 | End-to-end encounter slice | ECL coordinator + DAX catalog + combat factory | Implemented with synthetic vectors | ECL monster group → ECL COMBAT event → mapped creatures → autonomous outcome → encounter cleanup → script continuation |
-| Reusable ECL combat bridge | `EclCombatEventHandler` | Implemented with synthetic vectors | Encounter-to-party combatant expansion, injected arena/random, autonomous outcome, and `CombatOutcome` response |
+| Reusable ECL combat bridge | `EclCombatEventHandler` | Partial, scaffolding | Encounter-to-party combatant expansion, injected arena/random, autonomous outcome, and `CombatOutcome` response. Party placement and weapons are fixed demonstration values; see Known defects |
 | Unified game-loop acceptance | `UnifiedGameLoopAcceptanceTests` | Implemented with synthetic vectors | Camp → Exploration → ECL COMBAT → Combat victory → PostCombat → Exploration |
 | GEO maps | `GeoMapCodec` / `DaxGeoMapCodec` | Implemented | Four 16x16 byte planes, exact-length round trip, DAX 2-byte payload-prefix skip |
 
@@ -78,6 +78,32 @@ blocks. It does not read original game files or execute engine callbacks yet.
 - `ExplorationLoopCoordinator` resolves movement lock, door options, door
   action, wrapped movement, clock advancement, search ECL execution, and
   Look-state completion as one deterministic result.
+
+## Known defects
+
+Found by the 2026-12-02 process review by reading the code. Neither has been
+reproduced by a test or a run.
+
+1. **`EclCombatEventHandler` placement and weapons.** Each party member is
+   placed at column `1 + id % 3` on row 1, and the default enemy placement
+   starts at column 3 on row 1. Two members whose ids are congruent modulo 3
+   share a cell, and a member whose id is 2 modulo 3 shares a cell with the
+   first enemy. `CombatSession` rejects combatants on the same cell, so the
+   handler throws for those parties; a two-member party with ids 1 and 2 is
+   one example. The existing tests use a single member with id 100. The
+   handler also gives every party member a fixed 1d8 weapon and every enemy a
+   fixed 1d4 weapon, ignoring equipment. These are demonstration values in a
+   library project; see Step 10 of [PORTING_README.md](./PORTING_README.md).
+2. **`--exploration-demo` session state.** The demo keeps only the `Party`
+   from a loaded save and creates a new `CampSession` each time camp is
+   entered. The loaded clock, healing carry, and save cadence are discarded,
+   so a save written from the demo records a reset clock. Movement and ECL
+   execution also use separate `GameClock` instances.
+
+Status values are defined in Step 13 of
+[PORTING_README.md](./PORTING_README.md). No row in this document is
+**Verified**. Rows marked **Implemented** predate the requirement that test
+expectations cite Pascal source lines and have not been re-audited against it.
 
 ## Evidence
 

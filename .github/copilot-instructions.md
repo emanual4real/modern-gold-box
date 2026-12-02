@@ -66,20 +66,34 @@ When an investigation requires original files:
 Use C# on .NET 10 for the primary implementation unless the task
 clearly calls for another language.
 
-Keep the planned projects independent:
+Keep the projects independent:
 
-- `src/Cok.Core/`: deterministic game state and rules, with no graphics,
-  audio, file-system, DOS, or UI dependencies.
-- `src/Cok.Formats/`: bounded parsers and writers for supported formats.
-- `src/Cok.Emulation/`: optional DOS-compatible I/O and behavior.
-- `src/Cok.App/`: desktop presentation and input.
+- `src/ModernGoldBox.Engine/`: reusable deterministic rules and services, with
+  no graphics, audio, file-system, DOS, or UI dependencies.
+- `src/ModernGoldBox.Formats/`: reusable bounded archive and format
+  primitives.
+- `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior.
+- `src/ModernGoldBox.Presentation/`: reusable rendering and input
+  abstractions.
+- `src/ChampionsOfKrynn.Core/`: game-specific deterministic state and rules.
+- `src/ChampionsOfKrynn.Formats/`: game-specific records and formats.
+- `src/ChampionsOfKrynn.Presentation/`: game-specific screens and interaction
+  flow.
+- `src/ModernGoldBox.App/`: application composition, lifecycle, and
+  demonstration shells.
 - `tests/`: focused tests for the corresponding projects.
-- `fixtures/`: synthetic, non-proprietary test vectors.
+- `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
+  needed; it does not exist yet.
 - `docs/`: findings, assumptions, format notes, and reproducible evidence.
 - `evidence/`: active evidence and analyses, including useful material copied
-  out of `archive/`.
+  out of `archive/`. Create it when first needed; it does not exist yet.
 - `tools/`: active reusable research and development tools, including useful
   tools copied out of `archive/`.
+
+Keep demonstration scaffolding (fixed weapons, fixed placements, synthetic
+catalogs, console shells) in `ModernGoldBox.App` or in tests. A handler in a
+library project takes equipment, placement, and catalogs from session state or
+injected services. Scaffolding does not count toward port status.
 
 Use named modern types instead of reproducing global state, unions, absolute
 offsets, implicit packing, or pointer-heavy architecture. Preserve byte layouts
@@ -102,7 +116,10 @@ code.
    state transitions, side effects, and format boundaries.
 4. Port the smallest coherent behavior slice into idiomatic C#; do not merely
    transliterate global variables, untyped memory, or Pascal control flow.
-5. Build synthetic fixtures and focused tests for the ported behavior.
+5. Build synthetic fixtures and focused tests for the ported behavior. Derive
+   each expected value from the Pascal expression or table and cite the unit,
+   routine, and lines. For a small input domain, test the whole domain rather
+   than one sample.
 6. Preserve compatibility at externally observable boundaries, including
    original record layouts, ordering, validation, and deterministic rules.
 7. Validate against source-driven expectations and reproducible observations
@@ -110,20 +127,31 @@ code.
 8. Update only current documentation and root-level `evidence/` with results
    and remaining unknowns; never update archived checklists or evidence.
 9. After completing an implementation slice or renaming source-driven behavior,
-   regenerate and update both routine trackers:
+   regenerate both routine trackers:
    - Run `python3 tools/pascal_source_inventory.py`.
    - Do not run the tracker after every micro-edit; once per coherent slice or
      immediately before commit is sufficient.
    - Review changes to
      `docs/pascal-function-implementation-tracker.md` and
      `docs/pascal-function-implementation-tracker.csv`.
-   - Preserve the exact-name limitation in the Markdown summary; only mark a
-     routine as implemented manually when C# behavior and an evidence-backed
-     mapping support it.
+   - Do not edit the generated trackers by hand; the next run overwrites them.
+   - The generator marks a routine "Implemented" when its name appears as any
+     identifier token in C#. Do not quote its percentage as port coverage, and
+     do not treat a match or a miss as evidence. Record evidence-backed status
+     in the status documents under `docs/`.
    - Stage both generated trackers with the implementation.
+10. Use the status values defined in Step 13 of `docs/PORTING_README.md`. Mark
+    behavior **Implemented** only when the full behavior is ported and its
+    tests are derived from cited Pascal lines, and **Verified** only after a
+    reproducible reference comparison or user acceptance. Otherwise use
+    **Partial** and name what is missing or stubbed.
+11. Follow the dependency order in Step 9 of `docs/PORTING_README.md`. When a
+    slice depends on an unported prerequisite, record the stub and the
+    behaviors it leaves unverified in the affected status document.
 
 The first recommended slice is deterministic character/item records and the
-`camp.pas` behavior in `Cok.Formats` and `Cok.Core`, before building a renderer.
+`camp.pas` behavior in `ChampionsOfKrynn.Formats` and `ChampionsOfKrynn.Core`,
+before building a renderer.
 Preserve and label known original defects during compatibility passes rather
 than silently correcting them. An intentional correction should be separately
 documented or configurable.
@@ -175,6 +203,16 @@ research or compatibility support.
 - Make optional validation with user-supplied game data read-only or
   disposable-copy based.
 - Test deterministic state transitions and reproducible parser round trips.
+- Never change a test expectation to make a failing test pass without
+  re-reading the Pascal source the expectation came from.
+- Port a source ordering algorithm as written when its result depends on input
+  order; do not substitute a library sort.
+- Same-seed comparison with the Pascal reference is not yet possible: there is
+  no generator compatible with the reference's Turbo Pascal `Random`. Do not
+  claim reference parity for randomized behavior until one exists and is
+  tested against recorded reference output.
+- Write smoke-test output to a temporary directory and remove it afterwards.
+  Never write test output into `saves/` or commit runtime output.
 - Compare normalized state or metadata rather than retaining proprietary
   pixels, decoded assets, or file payloads.
 - Before editing source, inspect existing patterns and related code. Keep

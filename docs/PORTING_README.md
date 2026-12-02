@@ -1,6 +1,6 @@
 # Pascal-to-C# Porting Guide
 
-This guide turns the project roadmap in [README.md](./README.md) into a
+This guide turns the project roadmap in [README.md](../README.md) into a
 step-by-step workflow for porting the Pascal implementation to C#.
 
 The goal is behavioral compatibility with an idiomatic, testable .NET 10
@@ -23,6 +23,14 @@ pointer operation, or screen write into C#.
   before fixing it or making a corrected mode optional.
 - Port one coherent slice at a time. A slice is complete only when it has
   focused tests and reproducible compatibility evidence.
+- Derive every test expectation from the Pascal source, not from the C# port.
+  Cite the unit, routine, and lines the expectation comes from. Never change an
+  expectation to make a test pass without re-reading the source.
+- Keep demonstration scaffolding (fixed weapons, fixed placements, synthetic
+  catalogs, console shells) in `ModernGoldBox.App` or in tests. Scaffolding in
+  a library project does not count toward port status.
+- Do not commit runtime output such as `saves/`. Smoke tests write to a
+  temporary directory and remove what they create.
 
 ## Step 1: Establish the compatibility target
 
@@ -201,6 +209,12 @@ For each Pascal procedure or behavior slice:
 5. Inject random, clock, input, and persistence dependencies.
 6. Translate original ordering and off-by-one behavior exactly.
 7. Add tests for normal, boundary, invalid, and known-defect cases.
+8. Write the expected values from the Pascal expression or table before
+   running the C#. For a small input domain (a direction cone, a lookup table,
+   a status transition), test the whole domain rather than one sample.
+9. Port a source ordering algorithm as written when its result depends on
+   input order, such as an exchange sort with a non-transitive tie rule. Do
+   not substitute a library sort.
 
 Example:
 
@@ -215,8 +229,9 @@ C# transition
   -> result + domain events + controlled state mutation
 ```
 
-**Done when:** the rule can be exercised without a renderer and produces the
-same state transition for the same seed and inputs.
+**Done when:** the rule can be exercised without a renderer, produces the
+same state transition for the same seed and inputs, and its test expectations
+cite the Pascal lines they were derived from.
 
 ## Step 8: Complete the camp pilot
 
@@ -257,6 +272,23 @@ For each system:
 - add focused unit tests before broad integration tests;
 - compare normalized results with controlled reference observations.
 
+### Recorded deviation from this order
+
+As of 2026-12-02 the port has not followed this order. Exploration (items
+4–5), ECL (6), and combat (7) have headless slices. Character generation (1),
+inventory, shops, and temples (2), and most effect and spell handlers (3) are
+largely unported; there is no C# owner yet for `chargen.pas`, `shop.pas`, or
+`temple.pas`. Combat and camp rules that depend on those systems run against
+partial handlers and injected stand-ins. The gaps are listed under "Deferred"
+in `combat-port-status.md` and `ecl-map-port-status.md`, and under "Remaining
+camp work" in `camp-port-status.md`.
+
+Before extending exploration, ECL, or combat further, either:
+
+1. return to items 1–3; or
+2. record in the affected status document which prerequisite is stubbed, what
+   the stub does, and which behaviors are therefore unverified.
+
 **Done when:** each system has a headless end-to-end scenario, not merely
 translated helper methods.
 
@@ -270,6 +302,10 @@ Once a game rule requires platform behavior:
 4. Provide a production implementation in the appropriate emulation or
    presentation project.
 5. Ensure game code requests actions; it does not perform rendering directly.
+6. Keep demonstration stand-ins out of library projects. A handler in
+   `ChampionsOfKrynn.Core` or `ChampionsOfKrynn.Formats` takes equipment,
+   placement, and catalogs from session state or injected services; fixed
+   values used only to make a demo run belong in `ModernGoldBox.App`.
 
 Do not mix assembly/DOS compatibility emulation into normal rule code. Keep it
 isolated and label its role as compatibility support.
@@ -306,7 +342,14 @@ Before completing a slice:
 1. Run all tests for affected projects.
 2. Verify synthetic parser round trips and malformed inputs.
 3. Reproduce the same seed, command sequence, and normalized result in the
-   Pascal reference and C# port.
+   Pascal reference and C# port. **This is not yet possible:** the port has no
+   random-number generator compatible with the reference's Turbo Pascal
+   `Random`, and no repeatable reference harness. Until both exist:
+   - establish the reference generator's algorithm from the reference
+     toolchain or runtime evidence, implement it behind `IRandom`, and test it
+     against recorded reference output;
+   - treat source-derived tests (Step 7) as the available evidence;
+   - do not mark a randomized behavior **Verified** (Step 13).
 4. Compare state dumps or events rather than screen captures where possible.
 5. Test save compatibility only with disposable copies of user-owned files.
 6. Record source locations, commands, expected results, tool versions,
@@ -327,9 +370,50 @@ For every behavior or format slice, update active documentation with:
 8. intentional deviations and the reason for each;
 9. the smallest remaining follow-up.
 
+### Status values
+
+Use the same values in every status document and in the routine tracker:
+
+| Status | Requirement |
+|---|---|
+| Not started | No C# owner. |
+| Partial | Some of the behavior is ported. The missing or stubbed part is named. |
+| Implemented | The full behavior is ported and covered by tests whose expectations are derived from the cited Pascal lines. |
+| Verified | Implemented, and compared with a reproducible reference observation or accepted by the user. |
+| Intentionally deferred / Not applicable | The reason is recorded. |
+
+Scaffolding, a matching name, and tests that only restate the C# do not
+justify **Implemented**.
+
+### Routine tracker
+
+`tools/pascal_source_inventory.py` generates
+`pascal-function-implementation-tracker.md` and `.csv`. It marks a Pascal
+routine "Implemented" when the routine's name appears as any identifier token
+in a C# file. That is unreliable in both directions:
+
+- a local variable, enum member, or unrelated method with the same name counts
+  as a match (`gameLoop` for `eclvm.GameLoop`, `EclScriptCodec.Decode` for
+  `copyprot.Decode`);
+- a routine ported under an idiomatic C# name counts as "Not started".
+
+Until the generator is replaced:
+
+- do not quote its percentage as port coverage;
+- do not edit the generated files by hand, because the next run overwrites
+  them;
+- record evidence-backed status in the status documents.
+
+The replacement is a hand-maintained mapping with one row per Pascal routine:
+unit, routine, status, C# owner, test, Pascal source lines, and notes. The
+generator merges the Pascal inventory into that mapping, reports routines with
+no row, and never overwrites a status.
+
 A slice is closed only when:
 
 - the C# behavior has clear ownership;
+- test expectations cite the Pascal source lines they were derived from;
+- the status documents, routine tracker, and milestones below agree;
 - all relevant tests pass;
 - parser writes are safe and bounded;
 - source and runtime evidence are reproducible;
@@ -353,4 +437,27 @@ A slice is closed only when:
       and advanced.
 - [ ] **M6: Presentation** — complete input, rendering, audio, and accessible
       modern UI options without changing engine behavior.
+
+## Open process items
+
+Recorded by the 2026-12-02 process review. Remove an item when it is done.
+
+- [ ] Replace token matching in the routine tracker with the hand-maintained
+      mapping described in Step 13.
+- [ ] Provide a reference-compatible random generator and a repeatable
+      reference harness (Step 12).
+- [ ] Resolve the Step 9 ordering deviation, or record the stubbed
+      prerequisites in each affected status document.
+- [ ] Reconcile the milestone checkboxes above with the status documents. They
+      were last annotated during the camp slice; M3 and M4 now have synthetic
+      end-to-end tests that have not been assessed against the milestone text.
+- [ ] Move demonstration scaffolding out of library projects, starting with
+      the fixed weapons and party placement in `EclCombatEventHandler`.
+- [ ] Decide what `saves/` is. It is ignored, but eight save files remain
+      tracked. Either untrack them as runtime output or move them to a
+      test-owned synthetic fixture location.
+- [ ] Align the project names in the root `README.md` (`Cok.Core`,
+      `Cok.Formats`, `cok-modern`) with the solution's projects.
+- [ ] Fix the defects listed under "Known defects" in
+      `combat-port-status.md` and `ecl-map-port-status.md`.
 
