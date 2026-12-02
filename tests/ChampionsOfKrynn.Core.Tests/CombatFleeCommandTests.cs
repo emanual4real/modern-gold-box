@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -21,6 +22,7 @@ public sealed class CombatFleeCommandTests
         Assert.Equal(CreatureStatus.Running, mover.Character.Status);
         Assert.False(mover.IsInPlay);
         Assert.Equal(0, mover.Movement);
+        Assert.False(mover.CanCast);
     }
 
     [Fact]
@@ -51,6 +53,42 @@ public sealed class CombatFleeCommandTests
         Assert.False(result.Escaped);
         Assert.True(mover.IsInPlay);
         Assert.Equal(0, mover.Movement);
+    }
+
+    [Fact]
+    public void FleeUsesCurrentMovementRateInsteadOfRemainingMovement()
+    {
+        var mover = CreateCombatant(1, CombatSide.Player, 12);
+        mover.InitiativeModifier = 5;
+        mover.Character.Runtime.CurrentMovement = 24;
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 18);
+        var session = CreateSession(mover, enemy);
+        mover.Movement = 2;
+
+        var result = new CombatFleeCommand(new FixedRandom(2))
+            .Execute(session, mover);
+
+        Assert.True(result.Escaped);
+        Assert.Equal(24, result.CreatureMovement);
+        Assert.Equal(18, result.EnemyMovement);
+    }
+
+    [Fact]
+    public void FleeMovementIncludesHaste()
+    {
+        var mover = CreateCombatant(1, CombatSide.Player, 12);
+        mover.InitiativeModifier = 5;
+        mover.Character.AddEffect(
+            new(KnownEffectIds.Hasted, 0, 0, 0));
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 18);
+        var session = CreateSession(mover, enemy);
+
+        var result = new CombatFleeCommand(new FixedRandom(2))
+            .Execute(session, mover);
+
+        Assert.True(result.Escaped);
+        Assert.Equal(24, result.CreatureMovement);
+        Assert.Equal(18, result.EnemyMovement);
     }
 
     private static CombatSession CreateSession(params CombatantState[] combatants)

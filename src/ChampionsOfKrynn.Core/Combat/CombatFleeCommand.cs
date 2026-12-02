@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -6,6 +7,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatFleeCommand
 {
     private readonly IRandom random;
+    private readonly EffectModifierService effectModifiers = new();
 
     public CombatFleeCommand(IRandom random)
     {
@@ -28,12 +30,10 @@ public sealed class CombatFleeCommand
                 candidate.IsInPlay &&
                 candidate.Side != combatant.Side)
             .ToArray();
-        var creatureMovement = combatant.Movement / 2;
+        var creatureMovement = CalculateMovement(combatant);
         var enemyMovement = enemies.Length == 0
             ? 0
-            : enemies.Max(enemy =>
-                CombatantState.CalculateRoundMovement(
-                    enemy.Character.Progression.MovementBase) / 2);
+            : enemies.Max(CalculateMovement);
         var escaped = enemies.Length == 0 ||
             enemyMovement < creatureMovement ||
             enemyMovement == creatureMovement && random.Next(1, 2) == 1;
@@ -44,10 +44,26 @@ public sealed class CombatFleeCommand
             combatant.Fleeing = true;
         }
 
-        combatant.Initiative = 0;
-        combatant.Movement = 0;
-        combatant.QueuedSpell = null;
-        combatant.Guarding = false;
+        combatant.EndActions();
         return new(escaped, creatureMovement, enemyMovement);
+    }
+
+    private int CalculateMovement(CombatantState combatant)
+    {
+        var movement = combatant.Character.Runtime.CurrentMovement == 0
+            ? combatant.Character.Progression.MovementBase
+            : combatant.Character.Runtime.CurrentMovement;
+        if (movement is < 1 or > 96)
+        {
+            movement = 1;
+        }
+
+        var halfSteps = Math.Min(
+            byte.MaxValue,
+            effectModifiers.ModifyRate(
+                combatant.Character,
+                movement * 2,
+                EffectModifierKind.MovementRate));
+        return halfSteps / 2;
     }
 }

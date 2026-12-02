@@ -73,7 +73,7 @@ cbtacts,BeginRound,Partial,CombatSession.BeginRound; CombatSession.ResetForRound
 cbtacts,CalcCreatureMovement,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:24,
 cbtacts,CombatMoveCreature,Partial,CombatMoveCommand,CombatMoveCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:32,"Movement and attacks exist; UI, sound, and full terrain adapters remain."
 cbtacts,AttacksOfOpportunity,Partial,CombatSession.OpportunityAttackers,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:42,Eligibility exists; source ranged/effect vetoes remain deferred.
-cbtacts,AttemptFlee,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:49,
+cbtacts,AttemptFlee,Partial,CombatFleeCommand,CombatFleeCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:49,"Escape speed comparison, tie roll, running status, and action completion are implemented; party zone movement modifiers and presentation messages remain."
 cbtacts,RecalcAttacksLeft,Partial,CombatantState.RecalculatePrimaryAttacks; CombatSession.ResetForRound; CombatRangedAttackCommand,CombatSessionTests; CombatRangedAttackCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:56,Attack-rate effects, odd-round conversion, spent-budget preservation, and ammunition-aware limiting are implemented; automatic readied weapon discovery remains in presentation/composition rather than Core state reset.
 cbtacts,SweepAttack,Partial,CombatSweepRules,CombatSweepRulesTests,origin source/champions-of-krynn/src/cbtacts.pas:64,Attack-budget, distance, highest-level, target-count, defender-first ordering, level-zero filtering, and sweep-budget target selection are implemented; attack execution and UI messages remain in CombatAttackCommand/Presentation.
 cbtacts,CanTarget,Implemented,CombatSession.CanTarget,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:72,Pure combat rule is source-derived and synthetic-tested.
@@ -87,7 +87,7 @@ cbtacts,CastSpellCombat,Not started,,,origin source/champions-of-krynn/src/cbtac
 cbtacts,CheckAttackAlly,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:148,
 cbtacts,CombatAimMenu,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:160,
 cbtacts,UpdateHostileHpPercent,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:166,
-cbtacts,HighestEnemyMovement,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:171,
+cbtacts,HighestEnemyMovement,Partial,CombatFleeCommand,CombatFleeCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:171,"Fastest in-play enemy movement uses current movement and modeled haste/slow effects; party zone movement modifiers remain."
 cbtacts,AcquireTarget,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:183,
 cbtacts,VictoryCheat,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:188,
 cbtacts,PrimeCbtActs,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:191,
