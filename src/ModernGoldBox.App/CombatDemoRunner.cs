@@ -72,5 +72,6 @@ public static class CombatDemoRunner
         public int? GetMovementCost(CombatPosition position) => 1;
         public int GetBlockingLevel(CombatPosition position) => 0;
         public int GetClearance(CombatPosition position) => 1;
+        public bool IsStinkingCloud(CombatPosition position) => false;
     }
 }

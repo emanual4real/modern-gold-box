@@ -268,5 +268,8 @@ public sealed class UnifiedGameLoopAcceptanceTests
 
         public int GetClearance(
             CombatPosition position) => 1;
+
+        public bool IsStinkingCloud(
+            CombatPosition position) => false;
     }
 }

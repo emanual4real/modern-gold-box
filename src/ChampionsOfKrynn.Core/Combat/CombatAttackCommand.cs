@@ -267,8 +267,13 @@ public sealed class CombatAttackCommand
 
         var weapon = attacker.PrimaryWeapon ??
             throw new InvalidOperationException("The combatant has no configured primary weapon.");
-        var phase = 1;
-        if (attacker.PrimaryHalfAttackRate == 0)
+        var phase = attacker.Character.Runtime.Attacks == 0 ? 2 : 1;
+        if (attacker.GetAttacksRemaining(1) > 0)
+        {
+            phase = 1;
+        }
+
+        if (attacker.GetAttacksRemaining(2) > 0)
         {
             phase = 2;
         }

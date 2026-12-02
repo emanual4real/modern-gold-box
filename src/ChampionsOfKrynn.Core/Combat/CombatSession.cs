@@ -8,6 +8,15 @@ public sealed class CombatSession
 {
     public const int TurnFinishedInitiative = 20;
 
+    private static readonly (int X, int Y)[][] IconFootprintOffsets =
+    [
+        [],
+        [(0, 0)],
+        [(0, 0), (0, 1)],
+        [(0, 0), (1, 0)],
+        [(0, 0), (1, 0), (0, 1), (1, 1)],
+    ];
+
     private readonly List<CombatantState> combatants;
     private readonly List<CombatantState> order = [];
     private readonly ICombatArenaMap? arenaMap;
@@ -70,7 +79,7 @@ public sealed class CombatSession
 
         foreach (var combatant in combatants)
         {
-            combatant.TurnUses = 0;
+            combatant.ClearTransientState();
         }
 
         IsActive = true;
@@ -250,6 +259,7 @@ public sealed class CombatSession
                 attacker.IsInPlay &&
                 !attacker.Turned &&
                 !attacker.Character.HasEffect(KnownEffectIds.Helpless) &&
+                (attacker.PrimaryWeapon is not { Range: > 1, Throwable: false }) &&
                 attacker.Side != mover.Side &&
                 IsAdjacent(attacker.Position, mover.Position) &&
                 !IsAdjacent(attacker.Position, destination) &&
@@ -404,10 +414,11 @@ public sealed class CombatSession
     private void ResetForRound(CombatantState combatant, byte surpriseMask)
     {
         combatant.QueuedSpell = null;
-        combatant.CanCast = true;
+        combatant.CanCast = !IsInStinkingCloud(combatant);
         combatant.ItemUseAllowed = true;
         combatant.MadeAttack = false;
         combatant.AttackPhase = 2;
+        combatant.SweepBudget = combatant.Character.Runtime.AttackLevel;
         combatant.Guarding = false;
         combatant.Movement =
             combatant.CalculateMovementRate(PartyMovementModifier);
@@ -445,6 +456,38 @@ public sealed class CombatSession
         combatant.Initiative = initiative is < 0 or > TurnFinishedInitiative
             ? 0
             : initiative;
+    }
+
+    private bool IsInStinkingCloud(CombatantState combatant)
+    {
+        if (arenaMap is null || !combatant.IsInPlay)
+        {
+            return false;
+        }
+
+        var iconSize = (byte)(
+            combatant.Character.Appearance.IconDimensions & 0x07);
+        if (iconSize >= IconFootprintOffsets.Length)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(iconSize),
+                iconSize,
+                "The character icon size must be between 0 and 4.");
+        }
+
+        foreach (var (xOffset, yOffset) in IconFootprintOffsets[iconSize])
+        {
+            var x = combatant.Position.X + xOffset;
+            var y = combatant.Position.Y + yOffset;
+            if (x is >= 0 and <= CombatPosition.MaximumX &&
+                y is >= 0 and <= CombatPosition.MaximumY &&
+                arenaMap.IsStinkingCloud(new(x, y)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void InsertInInitiativeOrder(CombatantState combatant)

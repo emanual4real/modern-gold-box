@@ -132,13 +132,17 @@ public sealed class CombatantState
         CanCast = false;
         ItemUseAllowed = false;
         Initiative = 0;
+        AttackPhase = 0;
         attacksRemaining[0] = 0;
         attacksRemaining[1] = 0;
+        SweepBudget = 0;
         Movement = 0;
         Guarding = false;
         MadeAttack = false;
         Target = null;
+        Overkill = 0;
         FlankCount = 0;
+        TurnUses = 0;
         FlankSpread = 0;
         Fleeing = false;
         Turned = false;
@@ -176,7 +180,12 @@ public sealed class CombatantState
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
         PrimaryWeapon = profile;
-        PrimaryHalfAttackRate = profile.HalfAttackRate;
+        PrimaryHalfAttackRate =
+            profile.Range > 1 && profile.Ranged
+                ? profile.HalfAttackRate
+                : Character.Runtime.Attacks == 0
+                    ? (byte)2
+                    : Character.Runtime.Attacks;
     }
 
     public byte GetAttacksRemaining(int phase)
@@ -204,7 +213,9 @@ public sealed class CombatantState
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
         var attacks = AttacksFromRate(primaryHalfAttackRate, round);
-        if (ammunitionLimit is { } limit && limit < attacks)
+        if (ammunitionLimit is { } limit &&
+            limit > 0 &&
+            limit < attacks)
         {
             attacks = limit;
         }

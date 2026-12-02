@@ -447,6 +447,9 @@ public static class ExplorationDemoRunner
 
         public int GetClearance(
             CombatPosition position) => 1;
+
+        public bool IsStinkingCloud(
+            CombatPosition position) => false;
     }
 
     private static ExplorationMapState CreateMapState()

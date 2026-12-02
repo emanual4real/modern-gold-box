@@ -55,6 +55,33 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void ReadyingMeleeWeaponPreservesCharacterAttackRate()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.Character.Runtime.Attacks = 5;
+
+        combatant.SetPrimaryWeapon(new(2, 1, 4));
+
+        Assert.Equal(5, combatant.PrimaryHalfAttackRate);
+    }
+
+    [Fact]
+    public void ReadyingRangedWeaponUsesWeaponRateOfFire()
+    {
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.Character.Runtime.Attacks = 5;
+
+        combatant.SetPrimaryWeapon(new(
+            6,
+            1,
+            4,
+            Range: 6,
+            Ranged: true));
+
+        Assert.Equal(6, combatant.PrimaryHalfAttackRate);
+    }
+
+    [Fact]
     public void AttacksFromRateWrapsByteIncrementBeforeHalving()
     {
         Assert.Equal(0, CombatantState.AttacksFromRate(byte.MaxValue, 1));

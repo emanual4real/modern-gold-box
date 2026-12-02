@@ -30,7 +30,9 @@ public static class CombatWeaponProfileFactory
             ConsumesAmmunition: usesAmmunition,
             LargeDamageDice: definition.LargeDamageRolls,
             LargeDamageSides: definition.LargeDamageDice,
-            LargeDamageModifier: definition.LargeDamageModifier);
+            LargeDamageModifier: definition.LargeDamageModifier,
+            Throwable: (definition.Properties & 0x14) == 0x14 ||
+                type == KnownItemTypes.Hoopak);
     }
 
     private static byte RequirePositive(byte value)

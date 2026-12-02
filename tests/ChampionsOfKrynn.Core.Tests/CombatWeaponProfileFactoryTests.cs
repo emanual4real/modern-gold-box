@@ -62,6 +62,24 @@ public sealed class CombatWeaponProfileFactoryTests
     }
 
     [Fact]
+    public void DetectsThrowableWeaponsFromSourcePropertiesAndHoopakId()
+    {
+        var thrownWeapon = CombatWeaponProfileFactory.Create(
+            new(3),
+            WeaponDefinition() with { Properties = 0x14, Range = 6 });
+        var nonThrowable = CombatWeaponProfileFactory.Create(
+            new(3),
+            WeaponDefinition() with { Properties = 0x18, Range = 6 });
+        var hoopak = CombatWeaponProfileFactory.Create(
+            KnownItemTypes.Hoopak,
+            WeaponDefinition() with { Range = 6 });
+
+        Assert.True(thrownWeapon.Throwable);
+        Assert.False(nonThrowable.Throwable);
+        Assert.True(hoopak.Throwable);
+    }
+
+    [Fact]
     public void RejectsNonWeaponAndZeroDamageRows()
     {
         Assert.Throws<ArgumentException>(

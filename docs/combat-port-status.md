@@ -16,16 +16,18 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 |---|---|---|---|
 | Combat lifecycle | `CombatSession` | Implemented | Start, initiative order, turns, rounds, side-empty/round-limit outcomes, cleanup |
 | Combatant state | `CombatantState` | Implemented | Position, side, facing, target, initiative, attacks, movement, guard, overkill, flanking |
+| Combat record initialization | `CombatSession.Start` / `CombatantState.ClearTransientState` | Partial | Combat-local state is zeroed; source stat recalculation and map-derived facing remain composition responsibilities |
 | Weighted pathing | `GridPathfinder` | Implemented | Eight-direction weighted paths with injected passability and occupancy |
 | Direction cones | `GridDirectionPolicy` | Implemented | Source-accurate 90-degree target filtering, same/adjacent-cell inclusion, and 50×25 arena bounds; SouthWest exhaustively compared with the Pascal expression |
 | Target footprints/list | `GridIconFootprint` / `GridTargetListBuilder` | Implemented | 1×1, 1×2, 2×1, 2×2 footprints, nearest doubled-distance selection, and the Pascal exchange-sort tie behavior |
+| Target vetoes | `CombatSession.CanTarget` | Partial | In-play and side checks; source `TARGET_VETO` and `ATTACKER_VETO` effect dispatch remains deferred |
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, THAC0/AC, damage, status transitions, attack phases |
 | Weapons | `CombatWeaponCatalog` | Implemented, injected | Equipment-selected profiles and explicit unarmed fallback |
-| Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, rate, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
+| Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, ranged-only rate-of-fire selection, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
 | Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
 | Flanking/backstab | Combat rules | Implemented | Facing, flank spread, rear AC, thief weapon eligibility, active earlier-class levels, and backstab multiplier |
-| Opportunity attacks | `CombatMoveCommand` | Partial | Eligibility and execution; ranged/effect vetoes remain deferred |
+| Opportunity attacks | `CombatMoveCommand` | Partial | Adjacency/front-arc checks, ranged throwable-weapon eligibility, phase selection, and target preservation; source effect vetoes and the full remaining-attack phase loop remain deferred |
 | Line walking | `GridLineWalker` / `CombatSession.WalkLine` | Implemented | Bresenham path, doubled distance, fixed-clearance blocking, range threshold, terrain-ignore mode |
 | Ranged attacks | `CombatRangedAttackCommand` | Implemented | Line of sight/range, range bands, attack counts, and bounded ammunition consumption |
 | Combat spell queue | `CombatSpellCommand` | Implemented | Memorized/combat/range checks, cast-time initiative delay, order reorder, completion, damage interruption |
@@ -37,7 +39,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Morale | `CombatMoralePolicy` | Implemented, policy-only | PC immunity, turned flight, own/group HP checks, Bless/Curse, flee/surrender outcomes |
 | Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Implemented, minimal | Intent selection and deterministic attack/round/end text; no renderer or autonomous loop |
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
-| Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Implemented | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields |
+| Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` | Implemented | Source list of 16 effects, one-copy removal, result reporting |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Implemented | Source list of 11 effects removed from party members; results reported per character |

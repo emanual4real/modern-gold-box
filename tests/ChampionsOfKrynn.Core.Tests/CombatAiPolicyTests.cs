@@ -29,8 +29,8 @@ public sealed class CombatAiPolicyTests
     public void FleeingStateOverridesNormalIntent()
     {
         var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        actor.Fleeing = true;
         var session = CreateSession(actor);
+        actor.Fleeing = true;
 
         var decision = new CombatAiPolicy().Decide(session, actor, 100, 100);
 

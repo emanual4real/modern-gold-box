@@ -226,7 +226,14 @@ public sealed class CombatAttackCommandTests
         };
         attacker.Character.AddItem(weapon);
         var catalog = new CombatWeaponCatalog(
-            [new(KnownItemTypes.Hoopak, new(3, 1, 8, 1))],
+            [new(KnownItemTypes.Hoopak, new(
+                3,
+                1,
+                8,
+                1,
+                Range: 6,
+                Ranged: true,
+                Throwable: true))],
             new(2, 1, 2));
         session.End();
         session.Start();
@@ -247,9 +254,10 @@ public sealed class CombatAttackCommandTests
         var catalog = new CombatWeaponCatalog(
             [new(KnownItemTypes.Hoopak, new(3, 1, 8))],
             new(1, 1, 3, 0));
+        attacker.Character.Runtime.Attacks = 5;
         session.ConfigurePrimaryWeapon(attacker.Character.Identity.Id, catalog);
 
-        Assert.Equal(1, attacker.PrimaryHalfAttackRate);
+        Assert.Equal(5, attacker.PrimaryHalfAttackRate);
         Assert.Equal(3, attacker.PrimaryWeapon!.DamageSides);
     }
 
@@ -397,6 +405,21 @@ public sealed class CombatAttackCommandTests
         Assert.True(result.Hit);
         Assert.Equal(new CharacterId(99), attacker.Target);
         Assert.False(attacker.Guarding);
+    }
+
+    [Fact]
+    public void OpportunityAttackUsesHighestPhaseWithRemainingAttacks()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        var command = new CombatAttackCommand(new SequenceRandom(20, 3));
+
+        _ = command.ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(2, attacker.AttackPhase);
+        Assert.True(attacker.GetAttacksRemaining(1) > 0);
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
     }
 
     [Fact]

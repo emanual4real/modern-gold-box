@@ -200,6 +200,9 @@ public sealed class EclCombatEventHandlerTests
 
         public int GetClearance(
             CombatPosition position) => 1;
+
+        public bool IsStinkingCloud(
+            CombatPosition position) => false;
     }
 
     private sealed class RecordingHandler : IEclEventHandler

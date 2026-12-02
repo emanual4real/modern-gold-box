@@ -95,6 +95,130 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void BeginRoundResetsSweepBudgetFromRuntimeAttackLevel()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.Runtime.AttackLevel = 4;
+        combatant.SweepBudget = 1;
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+
+        session.BeginRound();
+
+        Assert.Equal(4, combatant.SweepBudget);
+    }
+
+    [Fact]
+    public void StartInitializesCombatRecordStateButPreservesPlacement()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Initiative = 5;
+        combatant.AttackPhase = 2;
+        combatant.SweepBudget = 3;
+        combatant.Movement = 10;
+        combatant.Guarding = true;
+        combatant.MadeAttack = true;
+        combatant.Target = new(99);
+        combatant.Overkill = 8;
+        combatant.FlankCount = 2;
+        combatant.Turned = true;
+        combatant.TurnUses = 3;
+        combatant.FlankSpread = 4;
+        combatant.Fleeing = true;
+        combatant.Facing = CombatFacing.West;
+        var session = new CombatSession([combatant], new FixedRandom(1));
+
+        session.Start();
+
+        Assert.Equal(0, combatant.Initiative);
+        Assert.Equal(0, combatant.AttackPhase);
+        Assert.Equal(0, combatant.SweepBudget);
+        Assert.Equal(0, combatant.Movement);
+        Assert.False(combatant.Guarding);
+        Assert.False(combatant.MadeAttack);
+        Assert.Null(combatant.Target);
+        Assert.Equal(0, combatant.Overkill);
+        Assert.Equal(0, combatant.FlankCount);
+        Assert.False(combatant.Turned);
+        Assert.Equal(0, combatant.TurnUses);
+        Assert.Equal(0, combatant.FlankSpread);
+        Assert.False(combatant.Fleeing);
+        Assert.Equal(CombatFacing.West, combatant.Facing);
+        Assert.Equal(new CombatPosition(1, 1), combatant.Position);
+    }
+
+    [Theory]
+    [InlineData(0, 3, 3, true)]
+    [InlineData(1, 3, 3, false)]
+    [InlineData(1, 4, 4, true)]
+    [InlineData(2, 3, 4, false)]
+    [InlineData(3, 4, 3, false)]
+    [InlineData(4, 4, 4, false)]
+    [InlineData(130, 3, 4, false)]
+    public void BeginRoundDisablesCastingWhenIconFootprintHasStinkingCloud(
+        byte iconDimensions,
+        int cloudX,
+        int cloudY,
+        bool expectedCanCast)
+    {
+        var combatant = CreateCombatant(1, new(3, 3));
+        combatant.Character.Appearance = new()
+        {
+            IconDimensions = iconDimensions,
+        };
+        var arena = new FixedArenaMap(
+            new(20, 20),
+            1,
+            new(cloudX, cloudY));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            arenaMap: arena);
+        session.Start();
+
+        session.BeginRound();
+
+        Assert.Equal(expectedCanCast, combatant.CanCast);
+    }
+
+    [Fact]
+    public void BeginRoundRejectsUnsupportedIconSizeForTerrainProbe()
+    {
+        var combatant = CreateCombatant(1, new(3, 3));
+        combatant.Character.Appearance = new()
+        {
+            IconDimensions = 5,
+        };
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            arenaMap: new FixedArenaMap(new(20, 20), 1));
+        session.Start();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.BeginRound());
+    }
+
+    [Fact]
+    public void BeginRoundDoesNotProbeOutOfPlayCombatantFootprints()
+    {
+        var combatant = CreateCombatant(1, new(3, 3));
+        combatant.Character.InPlay = false;
+        combatant.Character.Appearance = new()
+        {
+            IconDimensions = 5,
+        };
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            arenaMap: new FixedArenaMap(new(20, 20), 1));
+        session.Start();
+
+        session.BeginRound();
+
+        Assert.True(combatant.CanCast);
+    }
+
+    [Fact]
     public void OutOfPlayCombatantReceivesNoInitiative()
     {
         var combatant = CreateCombatant(1, new(1, 1));
@@ -262,6 +386,20 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void MidRoundRecalculationDoesNotCapAttacksWhenSourceAmmunitionQuantityIsZero()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.ResetAttacks(1, 5, 0);
+
+        combatant.RecalculatePrimaryAttacks(
+            1,
+            5,
+            ammunitionLimit: 0);
+
+        Assert.Equal(3, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
     public void HasteDoesNotCompoundAcrossRounds()
     {
         var combatant = CreateCombatant(1, new(1, 1));
@@ -382,6 +520,33 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void OpportunityAttacksRequireRangedWeaponsToBeThrowable()
+    {
+        var mover = CreateCombatant(1, new(2, 2));
+        var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
+        enemy.SetPrimaryWeapon(new(2, 1, 4, Range: 6, Ranged: true));
+        var session = new CombatSession([mover, enemy], new FixedRandom(1));
+
+        Assert.Empty(session.OpportunityAttackers(
+            mover.Character.Identity.Id,
+            new(3, 2)));
+
+        enemy.SetPrimaryWeapon(new(
+            2,
+            1,
+            4,
+            Range: 6,
+            Ranged: true,
+            Throwable: true));
+
+        Assert.Same(
+            enemy,
+            Assert.Single(session.OpportunityAttackers(
+                mover.Character.Identity.Id,
+                new(3, 2))));
+    }
+
+    [Fact]
     public void OpportunityAttackUsesExpandedFrontArcAfterInitiativeEnds()
     {
         var mover = CreateCombatant(1, new(2, 2));
@@ -416,13 +581,16 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void EndRoundIncreasesDyingOverkillAndCanKill()
+    public void EndRoundBleedsDyingCombatantsRegardlessOfSide()
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Character.Status = CreatureStatus.Dying;
-        combatant.Overkill = 9;
-        var session = new CombatSession([combatant], new FixedRandom(1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        enemy.Character.Status = CreatureStatus.Dying;
+        var session = new CombatSession([combatant, enemy], new FixedRandom(1));
         session.Start();
+        combatant.Overkill = 9;
+        enemy.Overkill = 9;
         session.BeginRound();
         while (session.AdvanceTurn())
         {
@@ -432,6 +600,8 @@ public sealed class CombatSessionTests
 
         Assert.Equal(CreatureStatus.Dead, combatant.Character.Status);
         Assert.Equal(10, combatant.Overkill);
+        Assert.Equal(CreatureStatus.Dead, enemy.Character.Status);
+        Assert.Equal(10, enemy.Overkill);
     }
 
     [Fact]
@@ -456,16 +626,18 @@ public sealed class CombatSessionTests
     public void EndAndCleanupClearsOnlyTransientCombatState()
     {
         var player = CreateCombatant(1, new(1, 1));
+        player.Character.AddEffect(new(new(11), 0, 1, 0));
+        player.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        var session = new CombatSession([player], new FixedRandom(1));
+        session.Start();
         player.QueuedSpell = new(3);
         player.Initiative = 5;
         player.Guarding = true;
         player.Target = new(99);
         player.FlankCount = 3;
         player.Movement = 10;
-        player.Character.AddEffect(new(new(11), 0, 1, 0));
-        player.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
-        var session = new CombatSession([player], new FixedRandom(1));
-        session.Start();
+        player.Overkill = 8;
+        player.TurnUses = 2;
 
         var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
 
@@ -476,6 +648,8 @@ public sealed class CombatSessionTests
         Assert.Null(player.Target);
         Assert.Equal(0, player.FlankCount);
         Assert.Equal(0, player.Movement);
+        Assert.Equal(0, player.Overkill);
+        Assert.Equal(0, player.TurnUses);
         Assert.Equal(CombatOutcome.PlayerVictory, result.Outcome);
         Assert.True(player.Character.InPlay);
         Assert.Equal(new[] { new EffectId(11) }, result.EffectsRemoved[player.Character.Identity.Id]);
@@ -549,13 +723,18 @@ public sealed class CombatSessionTests
         }
     }
 
-    private sealed class FixedArenaMap(CombatPosition costly, int cost) : ICombatArenaMap
+    private sealed class FixedArenaMap(
+        CombatPosition costly,
+        int cost,
+        CombatPosition? stinkingCloud = null) : ICombatArenaMap
     {
         public int? GetMovementCost(CombatPosition position) =>
             position == costly ? cost : 1;
 
         public int GetBlockingLevel(CombatPosition position) => 0;
         public int GetClearance(CombatPosition position) => 1;
+        public bool IsStinkingCloud(CombatPosition position) =>
+            position == stinkingCloud;
     }
 
     private sealed class BlockingArenaMap(CombatPosition blocked) : ICombatArenaMap
@@ -564,5 +743,6 @@ public sealed class CombatSessionTests
         public int GetBlockingLevel(CombatPosition position) =>
             position == blocked ? 2 : 0;
         public int GetClearance(CombatPosition position) => 1;
+        public bool IsStinkingCloud(CombatPosition position) => false;
     }
 }
