@@ -402,7 +402,7 @@ effhndlr,EffReadMagic,Not started,,,origin source/champions-of-krynn/src/effhndl
 effhndlr,EffShield,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:112,
 effhndlr,EffHalfElfResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:118,
 effhndlr,EffResistFire,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:124,
-effhndlr,EffSilence,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:131,
+effhndlr,EffSilence,Partial,CombatDamageService.Apply,CombatDamageServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:916; origin source/champions-of-krynn/src/effhndlr.pas:2142,"Combat HP-zero removal clears item-use and casting flags when onRemove is set. Conditional message, other dispatch and camp combat-state adapter remain unported; no Pascal runtime comparison."
 effhndlr,EffSlowPoisonEnd,Partial,CampSession.AdvanceTime; CampSession.AdvanceRestTime,CampSessionTests; CharacterEffectLifecycleTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/effhndlr.pas:924,"Camp expiry models the death-status guard, HP-zero cleanup subset and locked first-match poison removals. Cleanup callbacks, condition handlers and downed-creature side effects remain incomplete and are reported; no Pascal runtime comparison."
 effhndlr,EffSpiritualHammer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:146,
 effhndlr,EffInvisible,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:153,
@@ -521,7 +521,7 @@ fxengine,RollDamageDice,Not started,,,origin source/champions-of-krynn/src/fxeng
 fxengine,AddEffect,Implemented,Character.AddEffect,CharacterEffectLifecycleTests,origin source/champions-of-krynn/src/fxengine.pas:101,Named domain effect append is covered.
 fxengine,PutOutOfPlayWithStatus,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:109,
 fxengine,RemoveInvisibility,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:113,
-fxengine,RemoveEffectsHp0,Partial,Character.RemoveHitPointZeroEffects; CombatDamageService.Apply,CharacterEffectLifecycleTests; CampSessionTests; CombatAttackCommandTests; CombatDamageServiceTests,origin source/champions-of-krynn/src/fxengine.pas:687; origin source/champions-of-krynn/src/gdconsts.pas:310,"The source-ordered first-match list, Charm/Confused Berserk callbacks, and berserk side reset are modeled for combat and Slow Poison expiry; six end-actions callbacks are connected for combat damage only. Other callbacks remain unported and camp reports the incomplete death handler."
+fxengine,RemoveEffectsHp0,Partial,Character.RemoveHitPointZeroEffects; CombatDamageService.Apply,CharacterEffectLifecycleTests; CampSessionTests; CombatAttackCommandTests; CombatDamageServiceTests,origin source/champions-of-krynn/src/fxengine.pas:687; origin source/champions-of-krynn/src/gdconsts.pas:310,"The source-ordered first-match list, Charm/Confused Berserk callbacks, and berserk side reset are modeled for combat and Slow Poison expiry; Silence and six end-actions callbacks are connected for combat damage only. Other callbacks remain unported and camp reports the incomplete death handler."
 fxengine,RemoveAiEffects,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:122,
 fxengine,RemoveEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:128,
 fxengine,AdjustForNewStrength,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:137,

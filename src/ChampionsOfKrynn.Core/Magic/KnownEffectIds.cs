@@ -4,6 +4,7 @@ public static class KnownEffectIds
 {
     public static EffectId Charm { get; } = new(11);
     public static EffectId PoisonDamage { get; } = new(15);
+    public static EffectId Silence { get; } = new(21);
     public static EffectId SlowPoison { get; } = new(22);
     public static EffectId DetectInvisibility { get; } = new(24);
     public static EffectId Invisibility { get; } = new(25);

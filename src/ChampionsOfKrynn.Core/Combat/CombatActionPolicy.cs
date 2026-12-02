@@ -23,13 +23,13 @@ public static class CombatActionPolicy
         combatant.IsInPlay &&
         combatant.CanCast &&
         !IsHelpless(combatant) &&
-        !combatant.Character.HasEffect(new(21));
+        !combatant.Character.HasEffect(KnownEffectIds.Silence);
 
     public static bool CanUseItem(CombatantState combatant) =>
         combatant.IsInPlay &&
         combatant.ItemUseAllowed &&
         !IsHelpless(combatant) &&
-        !combatant.Character.HasEffect(new(21));
+        !combatant.Character.HasEffect(KnownEffectIds.Silence);
 
     public static bool CanGuard(CombatantState combatant) =>
         combatant.IsInPlay &&

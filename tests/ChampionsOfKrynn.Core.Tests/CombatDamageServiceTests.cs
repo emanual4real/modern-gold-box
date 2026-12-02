@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -104,6 +105,47 @@ public sealed class CombatDamageServiceTests
 
         Assert.True(defender.Guarding);
         Assert.Equal(6, defender.Movement);
+        Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void HitPointZeroSilenceRemovalClearsCombatPermissions(bool itemUse, bool cast)
+    {
+        // effhndlr.pas:916-922 sets itemUseAllowed and castOk to zero on removal.
+        var defender = CreateDefender(1);
+        defender.ItemUseAllowed = itemUse;
+        defender.CanCast = cast;
+        defender.Guarding = true;
+        defender.Movement = 6;
+        defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 1));
+
+        var result = CombatDamageService.Apply(defender, 1);
+
+        Assert.False(defender.ItemUseAllowed);
+        Assert.False(defender.CanCast);
+        Assert.True(defender.Guarding);
+        Assert.Equal(6, defender.Movement);
+        Assert.Equal(KnownEffectIds.Silence, Assert.Single(result.EffectsRemoved));
+    }
+
+    [Fact]
+    public void HitPointZeroSilenceRemovalUsesFirstNodesOnRemoveFlag()
+    {
+        // fxengine.pas:280-287 calls only the first matching node when enabled.
+        var defender = CreateDefender(1);
+        defender.ItemUseAllowed = true;
+        defender.CanCast = true;
+        defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 0, 1));
+
+        CombatDamageService.Apply(defender, 1);
+
+        Assert.True(defender.ItemUseAllowed);
+        Assert.True(defender.CanCast);
         Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
     }
 

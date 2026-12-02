@@ -50,7 +50,12 @@ public static class CombatDamageService
             var removed =
                 defender.Character.RemoveHitPointZeroEffects(effect =>
                 {
-                    if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
+                    if (effect.Id == KnownEffectIds.Silence)
+                    {
+                        defender.ItemUseAllowed = false;
+                        defender.CanCast = false;
+                    }
+                    else if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
                         defender.EndActions();
                 });
             return new(
