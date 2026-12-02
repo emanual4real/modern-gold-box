@@ -53,6 +53,48 @@ public sealed class CharacterCreationServiceTests
         Assert.Equal(0, random.Calls);
     }
 
+    [Fact]
+    public void CreatesKnightWithStartingEquipment()
+    {
+        var character = new CharacterCreationService().Create(
+            new(
+                new(2),
+                "Knight",
+                Race.Human,
+                CharacterClass.Knight,
+                0,
+                0,
+                0,
+                new(40)),
+            new FixedRandom(3));
+
+        Assert.Equal(
+            [36, 37, 18],
+            character.Inventory.Select(item => item.Type.Value));
+        Assert.Equal(
+            [40, 41, 42],
+            character.Inventory
+                .OrderBy(item => item.Id.Value)
+                .Select(item => item.Id.Value));
+        Assert.Equal(3, character.Runtime.ItemCount);
+    }
+
+    [Fact]
+    public void RequiresItemIdSourceForKnightEquipment()
+    {
+        Assert.Throws<ArgumentException>(
+            () => new CharacterCreationService().Create(
+                new(
+                    new(2),
+                    "Knight",
+                    Race.Human,
+                    CharacterClass.Knight,
+                    0,
+                    0,
+                    0),
+                new FixedRandom(3)));
+    }
+
     private sealed class FixedRandom(int value) : IRandom
     {
         public int Calls { get; private set; }

@@ -204,14 +204,26 @@ public sealed class CharacterTrainingService
 
     private static int NextLevelExperience(
         byte suborder,
-        sbyte level) =>
-        ExperienceThresholds[suborder][level - 1];
+        sbyte level)
+    {
+        var thresholds = ExperienceThresholds[suborder];
+        var index = level - 1;
+        return index >= 0 && index < thresholds.Length
+            ? thresholds[index]
+            : -1;
+    }
 
     private static int FollowingLevelExperience(
         byte suborder,
         sbyte level)
     {
-        var following = ExperienceThresholds[suborder][level];
+        var thresholds = ExperienceThresholds[suborder];
+        if (level >= thresholds.Length)
+        {
+            return 0;
+        }
+
+        var following = thresholds[level];
         return following > 0 ? following : 0;
     }
 

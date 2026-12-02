@@ -1,3 +1,5 @@
+using ChampionsOfKrynn.Core.Items;
+
 namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed record CharacterCreationRequest(
@@ -7,4 +9,5 @@ public sealed record CharacterCreationRequest(
     CharacterClass CharacterClass,
     sbyte Gender,
     sbyte Deity,
-    sbyte Alignment);
+    sbyte Alignment,
+    ItemId? KnightEquipmentFirstItemId = null);

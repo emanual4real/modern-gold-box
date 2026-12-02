@@ -112,6 +112,27 @@ public sealed class CharacterTrainingServiceTests
         Assert.Equal(3, character.Progression.ClassLevels[2]);
     }
 
+    [Fact]
+    public void StopsTrainingAtTheTopOfTheProgressionTable()
+    {
+        var character = CreateFighter();
+        character.Progression.SetClassLevel(2, 12);
+        character.Progression.Experience = int.MaxValue;
+
+        var result = new CharacterTrainingService().Train(
+            character,
+            0xFF,
+            creationMode: false,
+            freeTraining: false,
+            new NoCallRandom());
+
+        Assert.Equal(
+            CharacterTrainingResultKind.InsufficientExperience,
+            result.Kind);
+        Assert.Equal(12, character.Progression.ClassLevels[2]);
+        Assert.Equal(int.MaxValue, character.Progression.Experience);
+    }
+
     private static Character CreateFighter(
         Race race = Race.Human)
     {

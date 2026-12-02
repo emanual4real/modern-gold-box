@@ -6,6 +6,7 @@ namespace ChampionsOfKrynn.Core.Characters;
 public sealed class CharacterCreationService
 {
     private readonly CharacterDerivedStatCalculator derivedStats = new();
+    private readonly KnightStartingEquipmentService knightEquipment = new();
     private readonly StartingMoneyService startingMoney = new();
     private readonly CharacterTrainingService training = new();
 
@@ -19,6 +20,14 @@ public sealed class CharacterCreationService
         {
             throw new ArgumentException(
                 "The class is not available to the selected race.",
+                nameof(request));
+        }
+
+        if (request.CharacterClass == CharacterClass.Knight &&
+            request.KnightEquipmentFirstItemId is null)
+        {
+            throw new ArgumentException(
+                "Knight creation requires a starting equipment item ID.",
                 nameof(request));
         }
 
@@ -65,6 +74,15 @@ public sealed class CharacterCreationService
                    freeTraining: false,
                    random).Kind == CharacterTrainingResultKind.Trained)
         {
+        }
+
+        if (request.CharacterClass == CharacterClass.Knight)
+        {
+            knightEquipment.Initialize(
+                character,
+                request.KnightEquipmentFirstItemId ??
+                    throw new InvalidOperationException(
+                        "Knight equipment validation did not run."));
         }
 
         derivedStats.Recalculate(character);
