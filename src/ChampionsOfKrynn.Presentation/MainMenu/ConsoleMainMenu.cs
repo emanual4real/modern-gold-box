@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
@@ -11,7 +12,8 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 public sealed class ConsoleMainMenu(
     Func<CampSession, char, bool, string> saveParty,
     Func<IReadOnlyList<char>> discoverPartySaves,
-    Func<char, CampSession> loadPartySave)
+    Func<char, CampSession> loadPartySave,
+    Func<BaseItemCatalog>? loadItemCatalog = null)
 {
     private readonly Func<CampSession, char, bool, string> saveParty =
         saveParty ?? throw new ArgumentNullException(nameof(saveParty));
@@ -160,11 +162,21 @@ public sealed class ConsoleMainMenu(
                     if (viewedCharacter is not null)
                     {
                         party.Select(viewedCharacter.Identity.Id);
-                        new ConsoleCampPresentation(input, output).WriteCharacter(viewedCharacter);
-                        output.WriteLine("AC and THAC0 are base values, not fully recalculated combat stats.");
-                        output.WriteLine("Character view is read-only; item, spell, and money actions are not available.");
-                        output.Write("Press Enter to return to the main menu: ");
-                        input.ReadLine();
+                        var equipmentStatsRecalculated = false;
+                        while (true)
+                        {
+                            new ConsoleCampPresentation(input, output).WriteCharacter(viewedCharacter);
+                            output.WriteLine("AC and THAC0 shown above are base values.");
+                            if (equipmentStatsRecalculated)
+                                ConsoleCharacterItems.WriteEquipmentEstimate(viewedCharacter, output);
+                            output.Write("I for items, or Enter to return to the main menu: ");
+                            var viewAction = input.ReadLine()?.Trim();
+                            if (string.IsNullOrEmpty(viewAction)) break;
+                            if (viewAction.Equals("I", StringComparison.OrdinalIgnoreCase))
+                                equipmentStatsRecalculated = new ConsoleCharacterItems(loadItemCatalog).Run(viewedCharacter, input, output);
+                            else
+                                output.WriteLine("Choose I or Enter. Spell and money actions are not yet available.");
+                        }
                     }
                     break;
                 case MenuAction.Save:

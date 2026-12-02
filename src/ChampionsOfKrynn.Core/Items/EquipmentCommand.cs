@@ -43,55 +43,41 @@ public sealed class EquipmentCommand
         var hands = character.Inventory
             .Where(current => current.Equipped)
             .Sum(current => baseItems.Require(current.Type).Hands);
+        var failure = EquipmentToggleFailure.None;
         if (hands + definition.Hands > 2)
-        {
-            return new(
-                false,
-                false,
-                EquipmentToggleFailure.HandsFull);
-        }
-
-        if ((definition.ClassMask &
-             character.Runtime.ClassMask) == 0)
-        {
-            return new(
-                false,
-                false,
-                EquipmentToggleFailure.WrongClass);
-        }
+            failure = EquipmentToggleFailure.HandsFull;
 
         var occupying = GetOccupyingItem(
             character,
-            item,
             definition);
         if (occupying is not null)
-        {
-            return new(
-                false,
-                false,
-                EquipmentToggleFailure.SlotOccupied,
-                occupying.Id);
-        }
+            failure = EquipmentToggleFailure.SlotOccupied;
 
         if (item.Type.Value == 39 &&
             !ScrollMatchesRobeOrder(
                 character,
                 item))
-        {
-            return new(
-                false,
-                false,
-                EquipmentToggleFailure.WrongMagicalOrder);
-        }
+            failure = EquipmentToggleFailure.WrongMagicalOrder;
 
         if (item.Type.Value == 67 &&
             character.Identity.Race != Race.Kender)
+            failure = EquipmentToggleFailure.KenderOnly;
+
+        if (item.Type.Value is 30 or 12)
         {
-            return new(
-                false,
-                false,
-                EquipmentToggleFailure.KenderOnly);
+            var specialOccupant = character.Inventory.FirstOrDefault(
+                current => current.Equipped && current.Type == item.Type);
+            if (specialOccupant is not null)
+            {
+                occupying = specialOccupant;
+                failure = EquipmentToggleFailure.SlotOccupied;
+            }
         }
+
+        if ((definition.ClassMask & character.Runtime.ClassMask) == 0)
+            failure = EquipmentToggleFailure.WrongClass;
+        if (failure != EquipmentToggleFailure.None)
+            return new(false, false, failure, failure == EquipmentToggleFailure.SlotOccupied ? occupying?.Id : null);
 
         item.Equipped = true;
         RecalculateHands(character);
@@ -100,7 +86,6 @@ public sealed class EquipmentCommand
 
     private Item? GetOccupyingItem(
         Character character,
-        Item item,
         BaseItemDefinition definition)
     {
         var equipped = character.Inventory
@@ -119,18 +104,6 @@ public sealed class EquipmentCommand
         {
             return equipped.First(current =>
                 baseItems.Require(current.Type).Slot == 9);
-        }
-
-        if (item.Type.Value == 30)
-        {
-            return equipped.FirstOrDefault(
-                current => current.Type.Value == 30);
-        }
-
-        if (item.Type.Value == 12)
-        {
-            return equipped.FirstOrDefault(
-                current => current.Type.Value == 12);
         }
 
         return null;

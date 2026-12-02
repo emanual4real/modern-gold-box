@@ -6,6 +6,24 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class EquipmentCommandTests
 {
     [Fact]
+    public void WrongClassOverridesEarlierHandsAndSlotFailures()
+    {
+        // viewchar.pas:632-660 overwrites earlier error codes with Wrong Class.
+        var character = CreateCharacter();
+        var held = CreateItem(3);
+        held.Equipped = true;
+        var candidate = CreateItem(4);
+        character.AddItem(held);
+        character.AddItem(candidate);
+        var command = CreateCommand(
+            ((byte)3, Definition(0, 2, 0x08)),
+            ((byte)4, Definition(0, 1, 0x01)));
+
+        Assert.Equal(EquipmentToggleFailure.WrongClass, command.Toggle(character, candidate).Failure);
+        Assert.False(candidate.Equipped);
+    }
+
+    [Fact]
     public void EquipsAllowedItemAndUpdatesHands()
     {
         var character = CreateCharacter();
@@ -39,7 +57,8 @@ public sealed class EquipmentCommandTests
         var handsCommand = CreateCommand(
             ((byte)3, Definition(slot: 0, hands: 2, mask: 0x08)),
             ((byte)4, Definition(slot: 1, hands: 0, mask: 0x01)),
-            ((byte)5, Definition(slot: 0, hands: 1, mask: 0x08)));
+            // viewchar.pas:632-638: an occupied slot overrides hands-full.
+            ((byte)5, Definition(slot: 3, hands: 1, mask: 0x08)));
         var hands = handsCommand.Toggle(character, newWeapon);
         var wrong = command.Toggle(character, wrongClass);
 

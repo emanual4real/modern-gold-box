@@ -8,6 +8,8 @@ public sealed class BaseItemRecordCodec
     public const int HeaderLength = 2;
     public const int ItemCount = 129;
     public const int FileLength = HeaderLength + ItemCount * SerializedLength;
+    public const int ObservedItemCount = 128;
+    public const int ObservedFileLength = HeaderLength + ObservedItemCount * SerializedLength;
 
     public BaseItemRecordDto Read(ReadOnlySpan<byte> data)
     {
@@ -47,13 +49,13 @@ public sealed class BaseItemRecordCodec
     public IReadOnlyList<BaseItemRecordDto> ReadItemsFile(
         ReadOnlySpan<byte> data)
     {
-        if (data.Length != FileLength)
+        if (data.Length is not (FileLength or ObservedFileLength))
         {
             throw new InvalidDataException(
-                $"The ITEMS file must be exactly {FileLength} bytes; found {data.Length}.");
+                $"The ITEMS file must be {ObservedFileLength} or {FileLength} bytes; found {data.Length}.");
         }
 
-        var records = new BaseItemRecordDto[ItemCount];
+        var records = new BaseItemRecordDto[(data.Length - HeaderLength) / SerializedLength];
         for (var index = 0; index < records.Length; index++)
         {
             records[index] = Read(

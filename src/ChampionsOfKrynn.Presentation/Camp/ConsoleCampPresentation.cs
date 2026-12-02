@@ -78,7 +78,7 @@ public sealed class ConsoleCampPresentation
         output.WriteLine(
             $"HP: {character.CurrentHitPoints}/{character.MaximumHitPoints} | " +
             $"AC: {character.Progression.BaseArmorClass} | " +
-            $"THAC0: {character.Progression.BaseThac0} | " +
+            $"THAC0: {60 - character.Progression.BaseThac0} | " +
             $"XP: {character.Progression.Experience:N0}");
         output.WriteLine(
             $"STR: {FormatAbility(character.Abilities[Ability.Strength])}  " +

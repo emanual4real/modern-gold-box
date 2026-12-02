@@ -45,8 +45,8 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Natural rest healing | `CampSession.AdvanceTime` | Implemented | One HP per 24 hours for eligible conscious members, with carry across interrupted rests |
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
-| Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Implemented, synthetic format slice | Exact 16-byte TBaseItem layout, two-byte 129-row ITEMS file, class-mask catalog construction |
-| Ready/unready item rules | `EquipmentCommand` | Partial | Source class, hand, slot, cursed, magic-order, hoopak, and item-type 12/30 checks; effect callbacks/UI remain deferred |
+| Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
+| Ready/unready item rules | `EquipmentCommand` / `ConsoleCharacterItems` | Partial | Main-menu View Items supports ordinary ready/unready with user-supplied definitions; special-effect items are blocked until callbacks are ported |
 | Inventory-derived state | `CharacterInventoryCalculator` | Implemented, pure slice | Item count, quantity-aware item weight, equipped weight, hands, and coin encumbrance from an injected base-item catalog |
 | Item capacity/trade/splitting/merging | `ItemInventoryService` | Partial | Pascal capacity check, character transfer, same-character reordering, linked-list-equivalent stack insertion, and 255-boundary stack joining are implemented; selection/UI remain deferred |
 | Item removal availability | `ItemInventoryService` | Partial | Unequipped and readable-scroll pending-scribe checks are implemented; confirmation/message UI remain deferred |

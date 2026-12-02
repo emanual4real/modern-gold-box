@@ -19,6 +19,23 @@ Source facts:
 Offsets below are zero-based. A pointer field is included in the raw legacy
 record for compatibility, but its stored address has no domain meaning.
 
+## Base-item table observation
+
+`gameinit.pas:222-225` skips two bytes and requests 129 packed 16-byte rows;
+it records the returned byte count without checking it. One user-supplied
+`ITEMS` file measured 2,050 bytes (SHA-256
+`7e584796e84b5e6eb521804f67da5eb28c18ad5e8bd064928364ee65ccd3fd1a`):
+two bytes followed by 128 complete rows. This is a length observation for
+that file, not proof of every row's semantics or other releases.
+
+The reader accepts 128 or 129 rows and does not synthesize row 128 for the
+shorter form. A 128-row file is indistinguishable by length from a 129-row
+file truncated by one full row. Item type 128 therefore fails explicitly
+against the observed shorter table; reference runtime handling of that row
+remains unverified. Reproduce the measurement with `wc -c` and `sha256sum`
+on the user-supplied `ITEMS` file; compare runtime behavior before claiming
+full compatibility.
+
 ## `TItemRec`
 
 Calculated packed size: **63 bytes**.

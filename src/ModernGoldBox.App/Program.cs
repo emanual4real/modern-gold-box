@@ -35,9 +35,15 @@ if (!args.Any(argument =>
         new CharacterSaveReader(), new CharacterDerivedStatCalculator());
     var partySaves = new PartySaveService(startupSaveDirectory);
     var partyReader = new PartySaveReader();
+    var itemsArgument = Array.FindIndex(args, argument =>
+        string.Equals(argument, "--items-file", StringComparison.OrdinalIgnoreCase));
+    if (itemsArgument >= 0 && (itemsArgument + 1 >= args.Length || args[itemsArgument + 1].StartsWith("--")))
+        throw new ArgumentException("--items-file requires a path to the user-supplied ITEMS file.");
+    var itemsPath = itemsArgument < 0 ? null : args[itemsArgument + 1];
     new ConsoleMainMenu(partySaves.Save,
         () => partyReader.DiscoverModern(startupSaveDirectory),
-        slot => partyReader.ReadModern(startupSaveDirectory, slot)).Run(
+        slot => partyReader.ReadModern(startupSaveDirectory, slot),
+        itemsPath is null ? null : () => ItemsCatalogLoader.Load(itemsPath)).Run(
         startupLoop, new Party(), new SystemRandom(), Console.In, Console.Out,
         creationSaves.Save,
         creationSaves.Delete,

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Items;
+using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
@@ -52,6 +53,28 @@ public sealed class BaseItemRecordCodecTests
         Assert.Equal(
             definition,
             records[0]);
+    }
+
+    [Fact]
+    public void ReadsObserved128RowTableWithoutInventingRow128()
+    {
+        // gameinit.pas:222-225 requests 129 rows; an observed ITEMS file has 128 complete rows.
+        var data = new byte[BaseItemRecordCodec.ObservedFileLength];
+        var records = new BaseItemRecordCodec().ReadItemsFile(data);
+        var catalog = BaseItemCatalogBuilder.Build(records);
+
+        Assert.Equal(128, records.Count);
+        Assert.NotNull(catalog.Require(new ItemTypeId(127)));
+        Assert.Throws<InvalidOperationException>(() => catalog.Require(new ItemTypeId(128)));
+    }
+
+    [Theory]
+    [InlineData(BaseItemRecordCodec.ObservedFileLength - 1)]
+    [InlineData(BaseItemRecordCodec.ObservedFileLength + 1)]
+    [InlineData(BaseItemRecordCodec.FileLength + 1)]
+    public void RejectsUnsupportedItemsFileLengths(int length)
+    {
+        Assert.Throws<InvalidDataException>(() => new BaseItemRecordCodec().ReadItemsFile(new byte[length]));
     }
 
     [Fact]

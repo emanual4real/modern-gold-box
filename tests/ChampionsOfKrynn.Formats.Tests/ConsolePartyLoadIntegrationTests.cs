@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.App;
 using ModernGoldBox.Engine;
@@ -10,6 +11,48 @@ namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class ConsolePartyLoadIntegrationTests
 {
+    [Fact]
+    public void ReadiedItemSurvivesPartySaveAndReload()
+    {
+        // viewchar.pas:519-525, 615-665; saveload.pas:398-407.
+        var directory = CreateDirectory();
+        try
+        {
+            var table = new byte[BaseItemRecordCodec.ObservedFileLength];
+            var definition = new BaseItemRecordDto(0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 8, 0, 1, 0x08, 0, 0);
+            new BaseItemRecordCodec().Write(definition).CopyTo(table, BaseItemRecordCodec.HeaderLength + 3 * BaseItemRecordCodec.SerializedLength);
+            var itemsPath = Path.Combine(directory, "ITEMS");
+            File.WriteAllBytes(itemsPath, table);
+            var character = CreateCharacter(1, "Tika");
+            character.Abilities[Ability.Strength] = new(10, 10);
+            character.Abilities[Ability.Dexterity] = new(10, 10);
+            character.Progression.SetClassLevel(2, 1);
+            character.Runtime.ClassMask = 0x08;
+            character.AddItem(new(new(1), "Sword", new(3),
+                new ChampionsOfKrynn.Core.Items.StandardItemData(0, new(0), 0)) { Quantity = 1 });
+            var saves = new PartySaveService(directory);
+            var reader = new PartySaveReader();
+            using var input = new StringReader("4\n1\ni\nr\n1\n\n\n7\nA\n9\ny\n");
+            using var output = new StringWriter();
+
+            new ConsoleMainMenu(saves.Save, () => reader.DiscoverModern(directory),
+                slot => reader.ReadModern(directory, slot), () => ItemsCatalogLoader.Load(itemsPath))
+                .Run(new(GameLoopPhase.MainMenu), new Party([character]),
+                    new SystemRandom(new Random(1)), input, output,
+                    (_, _, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(),
+                    () => [], (_, _) => throw new InvalidOperationException());
+
+            var restored = Assert.Single(reader.ReadModern(directory, 'A').Party.Members);
+            Assert.True(Assert.Single(restored.Inventory).Equipped);
+            Assert.Contains("Sword readied.", output.ToString());
+            Assert.Contains("Saved party", output.ToString());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void ModifiedCharacterIsRetainedWhenPartyIsSavedAndLoaded()
     {

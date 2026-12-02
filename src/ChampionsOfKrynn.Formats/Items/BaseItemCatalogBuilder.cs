@@ -33,10 +33,10 @@ public static class BaseItemCatalogBuilder
     private static void Validate(
         IReadOnlyList<BaseItemRecordDto> records)
     {
-        if (records.Count != BaseItemRecordCodec.ItemCount)
+        if (records.Count is not (BaseItemRecordCodec.ObservedItemCount or BaseItemRecordCodec.ItemCount))
         {
             throw new ArgumentException(
-                $"A base-item catalog requires exactly {BaseItemRecordCodec.ItemCount} records.",
+                $"A base-item catalog requires {BaseItemRecordCodec.ObservedItemCount} or {BaseItemRecordCodec.ItemCount} records.",
                 nameof(records));
         }
     }

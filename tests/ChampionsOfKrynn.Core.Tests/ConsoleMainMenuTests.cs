@@ -92,7 +92,7 @@ public sealed class ConsoleMainMenuTests
     }
 
     [Fact]
-    public void ViewCharacterSelectsMemberAndDisplaysReadOnlySheet()
+    public void ViewCharacterSelectsMemberAndDisplaysSheet()
     {
         // chargen.pas:192-193 and viewchar.pas:148-207, 321-339, 1186-1209.
         var first = new Character(
@@ -113,8 +113,8 @@ public sealed class ConsoleMainMenuTests
         Assert.Contains("Choose a party member.", output.ToString());
         Assert.Contains("Manny", output.ToString());
         Assert.Contains("HP: 7/12", output.ToString());
-        Assert.Contains("AC and THAC0 are base values", output.ToString());
-        Assert.Contains("Character view is read-only", output.ToString());
+        Assert.Contains("AC and THAC0 shown above are base values", output.ToString());
+        Assert.Contains("I for items", output.ToString());
         Assert.Same(second, party.Current);
         Assert.Equal(2, party.Members.Count);
     }
@@ -135,7 +135,7 @@ public sealed class ConsoleMainMenuTests
                 (_, _) => throw new InvalidOperationException(),
                 () => [], (_, _) => throw new InvalidOperationException());
 
-        Assert.DoesNotContain("Character view is read-only", output.ToString());
+        Assert.DoesNotContain("I for items", output.ToString());
         Assert.Same(character, party.Current);
     }
 }
