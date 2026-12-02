@@ -8,4 +8,5 @@ public sealed record AgedEffect(
     byte Strength,
     byte OnRemove,
     bool HandlerApplied = false,
-    int DamageApplied = 0);
+    int DamageApplied = 0,
+    bool HandlerIncomplete = false);

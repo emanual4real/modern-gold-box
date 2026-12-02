@@ -31,6 +31,24 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Theory]
+    [InlineData(true, 0xB3, 0)]
+    [InlineData(true, 0xB2, 1)]
+    [InlineData(false, 0xB3, 1)]
+    public void HitPointZeroCleanupRestoresBerserkPlayerSide(bool berserk, byte npc, sbyte expectedHostile)
+    {
+        // fxengine.pas:693-695: berserk plus npc $B3 sets hostile to player.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(npc);
+        character.Runtime.Hostile = 1;
+        if (berserk)
+            character.AddEffect(new(KnownEffectIds.Berserk, 0, 1, 0));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(expectedHostile, character.Runtime.Hostile);
+    }
+
     [Fact]
     public void RemovesPostCombatEffectsInSourceOrder()
     {

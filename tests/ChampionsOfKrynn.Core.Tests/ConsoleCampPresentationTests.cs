@@ -452,7 +452,7 @@ public sealed class ConsoleCampPresentationTests
 
         var output = writer.ToString();
         Assert.Contains("Poisoned has expired", output);
-        Assert.Contains("removal handler is not implemented", output);
+        Assert.Contains("removal handler is not fully implemented", output);
     }
 
     [Fact]
@@ -464,7 +464,23 @@ public sealed class ConsoleCampPresentationTests
         new ConsoleCampPresentation(reader, writer).WriteExpiredEffects(
             [new(new(1), KnownEffectIds.SlowPoison, 1, 1, true)]);
 
-        Assert.DoesNotContain("not implemented", writer.ToString());
+        Assert.DoesNotContain("Warning:", writer.ToString());
+    }
+
+    [Fact]
+    public void WarnsWhenAppliedRemovalHandlerIsIncomplete()
+    {
+        var character = CreateCharacter(1, "Caster");
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        var advance = new CampSession(new Party([character])).AdvanceRestTime(10);
+        using var reader = new StringReader(string.Empty);
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer).WriteExpiredEffects(advance.ExpiredEffects);
+
+        Assert.Contains("removal handler is not fully implemented", writer.ToString());
     }
 
     [Fact]

@@ -263,7 +263,9 @@ public sealed class CampSessionTests
         Assert.Equal(0, character.CurrentHitPoints);
         Assert.False(character.InPlay);
         Assert.Empty(character.Effects);
-        Assert.True(Assert.Single(advance.ExpiredEffects).HandlerApplied);
+        var expired = Assert.Single(advance.ExpiredEffects);
+        Assert.True(expired.HandlerApplied);
+        Assert.True(expired.HandlerIncomplete);
     }
 
     [Theory]
@@ -299,7 +301,82 @@ public sealed class CampSessionTests
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedInPlay, character.InPlay);
         Assert.Empty(character.Effects);
-        Assert.True(Assert.Single(advance.ExpiredEffects).HandlerApplied);
+        var expired = Assert.Single(advance.ExpiredEffects);
+        Assert.True(expired.HandlerApplied);
+        Assert.Equal(expectedHitPoints == 0, expired.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void SlowPoisonDeathRemovesFirstHitPointZeroEffectsAndReportsIncompleteHandlers()
+    {
+        // fxengine.pas:250-256,687-695 and gdconsts.pas:310-311:
+        // KillCreature removes the first matching node for each HP-zero effect.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 0, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Helpless, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Helpless, 0, 2, 0));
+        character.AddEffect(new(new(11), 0, 1, 1));
+        character.AddEffect(new(new(5), 0, 3, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(CreatureStatus.Dead, character.Status);
+        Assert.Equal(new[] { KnownEffectIds.Helpless, new EffectId(5) },
+            character.Effects.Select(effect => effect.Id));
+        Assert.Equal(2, character.Effects[0].Strength);
+        var expired = Assert.Single(advance.ExpiredEffects);
+        Assert.True(expired.HandlerApplied);
+        Assert.True(expired.HandlerIncomplete);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(11)]
+    [InlineData(21)]
+    [InlineData(23)]
+    [InlineData(27)]
+    [InlineData(30)]
+    [InlineData(31)]
+    [InlineData(51)]
+    [InlineData(52)]
+    [InlineData(53)]
+    [InlineData(91)]
+    [InlineData(106)]
+    [InlineData(107)]
+    [InlineData(111)]
+    [InlineData(118)]
+    [InlineData(119)]
+    public void SlowPoisonDeathCleansEachSourceHitPointZeroEffect(byte effectId)
+    {
+        // gdconsts.pas:310-311 supplies all 16 IDs for fxengine.pas:687-692.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(new(effectId), 0, 1, 0));
+
+        new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.False(character.HasEffect(new(effectId)));
+    }
+
+    [Fact]
+    public void SlowPoisonExpiryDoesNotCleanUpEffectsForAnAlreadyStonedCharacter()
+    {
+        // fxengine.pas:248-256 skips HP-zero cleanup for stoned characters.
+        var character = CreateCharacter();
+        character.Status = CreatureStatus.Stoned;
+        character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Helpless, 0, 1, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(KnownEffectIds.Helpless, Assert.Single(character.Effects).Id);
+        Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
     [Fact]

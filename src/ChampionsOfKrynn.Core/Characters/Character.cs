@@ -211,7 +211,10 @@ public sealed class Character
 
     public IReadOnlyList<EffectId> RemoveHitPointZeroEffects()
     {
-        return RemoveEffects(HitPointZeroEffectIds);
+        var removed = RemoveEffects(HitPointZeroEffectIds);
+        if (HasEffect(KnownEffectIds.Berserk) && Identity.Npc == 0xB3)
+            Runtime.Hostile = 0;
+        return removed;
     }
 
     public IReadOnlyList<EffectId> RemovePostCombatEffects()

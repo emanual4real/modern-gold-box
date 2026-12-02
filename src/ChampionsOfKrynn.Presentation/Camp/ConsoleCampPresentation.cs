@@ -258,10 +258,10 @@ public sealed class ConsoleCampPresentation
                 output.WriteLine($"The effect dealt {effect.DamageApplied} damage.");
             }
 
-            if (effect.OnRemove != 0 && !effect.HandlerApplied)
+            if (effect.HandlerIncomplete || (effect.OnRemove != 0 && !effect.HandlerApplied))
             {
                 output.WriteLine(
-                    "Warning: the effect-removal handler is not implemented; removal side effects are pending.");
+                    "Warning: the effect-removal handler is not fully implemented; removal side effects are pending.");
             }
         }
     }

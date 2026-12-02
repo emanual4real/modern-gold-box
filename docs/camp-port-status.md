@@ -77,8 +77,10 @@ callbacks remain unported. The reported damage is the nominal one point, not
 necessarily the change in HP when an inconsistent inactive status is in play.
 Slow Poison expiry preserves the source's dead/stoned/gone death guard and
 removes the first poison nodes with poison-damage renewal suppressed.
-When expiry kills a character, the source's HP-zero effect cleanup, condition
-dispatch, and downed-creature side effects remain unported in this path.
+When expiry kills a character, it removes the first of each source HP-zero
+effect and applies the berserk side reset. Cleanup removal callbacks, HP-zero
+condition dispatch, and downed-creature side effects remain unported; the
+expired effect is marked incomplete and the console warns.
 Camp aging processes the original nodes in list
 order, runs each callback before unlinking, and preserves the source's
 second-node head revisit. `AdvanceRestTime` uses five-minute ticks and resets

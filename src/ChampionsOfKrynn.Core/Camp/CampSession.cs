@@ -105,8 +105,8 @@ public sealed class CampSession
             {
                 if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
                 {
-                    ApplySlowPoisonEnd(member);
-                    return expired with { HandlerApplied = true };
+                    var incomplete = ApplySlowPoisonEnd(member);
+                    return expired with { HandlerApplied = true, HandlerIncomplete = incomplete };
                 }
                 else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.PoisonDamage)
                 {
@@ -174,8 +174,9 @@ public sealed class CampSession
         }
     }
 
-    private static void ApplySlowPoisonEnd(Character member)
+    private static bool ApplySlowPoisonEnd(Character member)
     {
+        var incomplete = false;
         if (member.HasEffect(KnownEffectIds.Poisoned))
         {
             if (member.Status is not (
@@ -184,11 +185,14 @@ public sealed class CampSession
                 member.Status = CreatureStatus.Dead;
                 member.CurrentHitPoints = 0;
                 member.InPlay = false;
+                member.RemoveHitPointZeroEffects();
+                incomplete = true;
             }
             member.RemoveEffect(KnownEffectIds.Poisoned);
         }
 
         member.RemoveEffect(KnownEffectIds.PoisonDamage);
+        return incomplete;
     }
 
     private void AdvanceNaturalHealing(int minutes, List<NaturalHealing> restored, bool rest)
