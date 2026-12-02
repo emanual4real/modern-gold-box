@@ -138,6 +138,17 @@ expectations cite Pascal source lines and have not been re-audited against it.
 
 All current tests use synthetic, non-proprietary vectors.
 
+## Milestone assessment
+
+**M3: Exploration** remains open. The repository now has synthetic GEO/map
+movement coverage, ECL production/synthetic execution coverage, and an
+exploration demo that can independently run a fixed ECL combat script. There is
+not yet one end-to-end automated scenario that starts from a map location or
+map event, dispatches the corresponding supported ECL script, returns to map
+exploration, and preserves the shared session/clock state. The unified
+game-loop test demonstrates phase transitions, but does not satisfy that
+map-to-ECL boundary.
+
 ## Production validation
 
 `tools/ModernGoldBox.Validation` reads supported original DAX archives

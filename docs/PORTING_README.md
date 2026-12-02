@@ -430,18 +430,33 @@ A slice is closed only when:
 ## Completion milestones
 
 - [ ] **M0: Baseline** — reference build, release target, module map, and
-      evidence process established.
-- [ ] **M1: Types and formats** — character/item records and bounded parsers
-      round-trip synthetic fixtures.
+      evidence process established. The release target, module map, and C#
+      build are established, but the exact historical reference build and
+      reproducible Turbo Pascal comparison remain pending.
+- [x] **M1: Types and formats** — character/item records and bounded parsers
+      round-trip synthetic fixtures. Character, item, effect, DAX, GEO, and
+      ECL format slices have focused synthetic round-trip or malformed-input
+      coverage.
 - [ ] **M2: Camp** — complete camp behavior runs headlessly and deterministically.
       Headless character/item/save and core camp transitions are implemented;
       Cast/effect aging/save/UI compatibility remain. See
       `camp-port-status.md`.
 - [ ] **M3: Exploration** — one map and supported ECL scenario run end to end.
-- [ ] **M4: Combat** — one reproducible encounter resolves from setup through
-      post-combat.
+      Map movement and ECL encounters exist separately, and the exploration
+      demo exposes both, but no single automated scenario starts from a GEO
+      map event and runs that map's ECL encounter through exploration back to
+      exploration.
+- [x] **M4: Combat, minimum synthetic scenario** — one reproducible encounter
+      resolves from setup through post-combat.
+      `UnifiedGameLoopAcceptanceTests` covers a synthetic ECL monster group,
+      encounter setup, autonomous combat, post-combat resolution, and cleanup.
+      This checks the milestone minimum, not complete combat behavior: the
+      known defects and stubbed equipment, placement, effects, AI, and
+      production tables remain open.
 - [ ] **M5: Save compatibility** — a supported disposable save can be loaded
-      and advanced.
+      and advanced. Modern `.COK` party bundles round-trip, and the demo can
+      load one and enter exploration, but the loaded clock is discarded and
+      the opaque original `SAVGAMx.DAT` state is not supported.
 - [ ] **M6: Presentation** — complete input, rendering, audio, and accessible
       modern UI options without changing engine behavior.
 
@@ -459,9 +474,10 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       `ecl-map-port-status.md`. Returning to items 1–3 remains the recommended
       next source-porting direction, but is not required to document the
       existing advanced slices.
-- [ ] Reconcile the milestone checkboxes above with the status documents. They
-      were last annotated during the camp slice; M3 and M4 now have synthetic
-      end-to-end tests that have not been assessed against the milestone text.
+- [x] Reconcile the milestone checkboxes above with the status documents.
+      M1 and the minimum synthetic M4 scenario satisfy their stated milestone
+      text; M0, M2, M3, M5, and M6 remain incomplete for the reasons recorded
+      in their milestone notes.
 - [ ] Move demonstration scaffolding out of library projects, starting with
       the fixed weapons and party placement in `EclCombatEventHandler`.
 - [ ] Decide what `saves/` is. It is ignored, but eight save files remain

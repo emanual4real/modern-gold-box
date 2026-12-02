@@ -130,3 +130,13 @@ Primary source evidence:
 
 The encounter acceptance test is synthetic and contains no original game data.
 
+## Milestone assessment
+
+The minimum **M4: Combat** statement in [PORTING_README.md](./PORTING_README.md)
+is met: `UnifiedGameLoopAcceptanceTests` constructs a synthetic ECL encounter,
+runs a combat encounter, resolves post-combat state, and returns to exploration
+through a repeatable automated scenario. The broader combat port remains
+**Partial** because setup, equipment, AI, effects, production tables, and the
+known pathing/post-combat defects are not source-complete. M4 therefore means
+the minimum synthetic vertical slice only, not verified or complete combat.
+

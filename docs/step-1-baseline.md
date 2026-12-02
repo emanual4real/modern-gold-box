@@ -86,8 +86,11 @@ locations.
 - [x] C# solution builds successfully.
 - [x] First porting slice selected.
 - [x] Testing and user-acceptance paths defined.
-- [ ] First concrete acceptance cases written during Step 2.
+- [x] First concrete acceptance cases written during Step 2.
 
-The last item belongs to Step 2 because it depends on the Pascal module and
-behavior inventory. Step 1 is otherwise complete.
+Concrete acceptance cases now exist in the camp acceptance scenario, combat
+acceptance scenario, ECL encounter acceptance scenario, parser round-trip
+tests, and unified game-loop acceptance test. This updates the Step 1 tracking
+item only; Step 1's reference-build objective for M0 still remains incomplete
+because the exact historical toolchain is not available.
 
