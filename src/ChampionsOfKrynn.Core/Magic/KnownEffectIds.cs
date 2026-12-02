@@ -25,4 +25,5 @@ public static class KnownEffectIds
     public static EffectId Feebleminded { get; } = new(68);
     public static EffectId Berserk { get; } = new(77);
     public static EffectId ConfusedBerserk { get; } = new(107);
+    public static EffectId Fear { get; } = new(111);
 }

@@ -149,6 +149,68 @@ public sealed class CombatDamageServiceTests
         Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
     }
 
+    [Theory]
+    [InlineData(0xB3, true, 0, 0)]
+    [InlineData(0xB3, false, 0, 0)]
+    [InlineData(0xB2, true, 0xB2, 7)]
+    [InlineData(0xB2, false, 0xB2, 7)]
+    public void HitPointZeroFearRemovalRestoresNpcAndTurnedState(
+        byte npc, bool turned, byte expectedNpc, byte expectedQuickFight)
+    {
+        // effhndlr.pas:2037-2045 resets turned and clears npc/quickFight only for $B3.
+        var defender = CreateDefender(1);
+        defender.Character.Identity.SetNpc(npc);
+        defender.Character.Runtime.QuickFight = 7;
+        defender.Turned = turned;
+        defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 255));
+
+        var result = CombatDamageService.Apply(defender, 1);
+
+        Assert.False(defender.Turned);
+        Assert.Equal(expectedNpc, defender.Character.Identity.Npc);
+        Assert.Equal(expectedQuickFight, defender.Character.Runtime.QuickFight);
+        Assert.Equal(KnownEffectIds.Fear, Assert.Single(result.EffectsRemoved));
+    }
+
+    [Fact]
+    public void HitPointZeroFearRemovalSkipsDisabledFirstNode()
+    {
+        // fxengine.pas:280-287 removes the first matching node and tests its onRemove.
+        var defender = CreateDefender(1);
+        defender.Character.Identity.SetNpc(0xB3);
+        defender.Character.Runtime.QuickFight = 7;
+        defender.Turned = true;
+        defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 1));
+
+        CombatDamageService.Apply(defender, 1);
+
+        Assert.True(defender.Turned);
+        Assert.Equal(0xB3, defender.Character.Identity.Npc);
+        Assert.Equal(7, defender.Character.Runtime.QuickFight);
+        Assert.Equal(1, Assert.Single(defender.Character.Effects).OnRemove);
+    }
+
+    [Fact]
+    public void ConfusedBerserkRemovalPrecedesFearRemoval()
+    {
+        // gdconsts.pas:310-311 orders 107 before 111; effhndlr.pas:2014-2018
+        // clears npc first, so EffFear leaves quickFight unchanged.
+        var defender = CreateDefender(1);
+        defender.Character.Identity.SetNpc(0xB3);
+        defender.Character.Runtime.QuickFight = 7;
+        defender.Turned = true;
+        defender.Character.AddEffect(new(KnownEffectIds.Fear, 0, 0, 1));
+        defender.Character.AddEffect(new(KnownEffectIds.ConfusedBerserk, 0, 1, 1));
+
+        var result = CombatDamageService.Apply(defender, 1);
+
+        Assert.Equal(new[] { KnownEffectIds.ConfusedBerserk, KnownEffectIds.Fear }, result.EffectsRemoved);
+        Assert.Equal(0, defender.Character.Identity.Npc);
+        Assert.Equal(7, defender.Character.Runtime.QuickFight);
+        Assert.False(defender.Turned);
+    }
+
     private static CombatantState CreateDefender(byte hitPoints)
     {
         var character = new Character(

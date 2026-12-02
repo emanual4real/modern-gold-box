@@ -42,7 +42,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
 | Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
-| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` / `CombatDamageService` | Partial | Source list of 16 effects, one-copy removal, Charm/Confused Berserk callbacks, combat Silence and end-actions callbacks, and berserk side reset; other removal callbacks remain unported |
+| Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` / `CombatDamageService` | Partial | Source list of 16 effects, one-copy removal, Charm/Confused Berserk callbacks, combat Silence/Fear and end-actions callbacks, and berserk side reset; other removal callbacks remain unported |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` | Partial | Source list of 11 effects removed from party members; removal callbacks remain unported |
 | Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
 | Post-combat party resolution | `PostCombatResolver` | Partial | Source-derived flee detection, victory/defeat checks, Running/Dying/Unconscious restoration, revive-zone behavior, and abandonment/destruction removal; effect cleanup remains incomplete |
@@ -69,6 +69,8 @@ unconnected.
 Silence removal in that same combat path clears item-use and casting flags;
 the source's conditional "is silenced" message, other dispatch paths, and
 the camp combat-state adapter remain unported.
+Fear removal there clears turned state and restores NPC/quick-fight fields
+for NPC `$B3`; other removal paths and application remain unported.
 `CombatSession.EndAndCleanup` removes post-combat effects before the separate
 resolver runs, whereas `postcbt.pas:180-193` tests each member's side and NPC
 before removing effects. The resolver also does not yet test hostile side.
