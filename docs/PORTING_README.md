@@ -482,9 +482,10 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       `EclCombatEventHandler`. The Formats handler now requires injected
       placement and weapon policies; synthetic defaults live in the app/test
       callers.
-- [ ] Decide what `saves/` is. It is ignored, but eight save files remain
-      tracked. Either untrack them as runtime output or move them to a
-      test-owned synthetic fixture location.
+- [x] Define `saves/` as local runtime output. The directory is ignored and
+      tracked runtime files have been removed from the index. Automated save
+      coverage creates synthetic files in temporary directories and deletes
+      them after each test.
 - [ ] Align the project names in the root `README.md` (`Cok.Core`,
       `Cok.Formats`, `cok-modern`) with the solution's projects.
 - [ ] Fix the defects listed under "Known defects" in

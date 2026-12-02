@@ -1,7 +1,3 @@
-origin source/
-original content/
-archive/
-
 # .NET build and IDE output
 **/bin/
 **/obj/
@@ -32,3 +28,8 @@ __pycache__/
 
 # Local runtime saves
 saves/
+
+# Original source and content
+origin source/
+original content/
+archive/
