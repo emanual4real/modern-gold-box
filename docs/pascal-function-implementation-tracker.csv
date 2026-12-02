@@ -196,9 +196,9 @@ charhlp,HasThrowableWeapon,Implemented,ReadiedItemQuery.HasThrowableWeapon,Readi
 charhlp,FindDamagingRangedWeapon,Implemented,ReadiedItemQuery,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:272,Preserves weapon/ammunition slot selection and exact properties $0A no-item exception.
 charhlp,HasReadiedHoopak,Implemented,ReadiedItemQuery.HasReadiedHoopak,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:277,
 charhlp,PrimeCharHlp,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:280,
-charhlp,BandageDying,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:286,
+charhlp,BandageDying,Partial,BandageDyingService,BandageDyingServiceTests,origin source/champions-of-krynn/src/charhlp.pas:286,Party/player/dying scan
 charhlp,ClassSuborderIndex,Implemented,ClassSuborderRules,ClassCastingRulesTests,origin source/champions-of-krynn/src/charhlp.pas:294,
-charhlp,DirTowardTarget,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:301,
+charhlp,DirTowardTarget,Implemented,CombatGeometry.DirectionToward,CombatGeometryDirectionTests; CombatSessionTests,origin source/champions-of-krynn/src/charhlp.pas:301,Uses the exact 618/106 integer octant thresholds and North for coincident cells.
 charhlp,TranslatedStrength,Implemented,CharacterCombatAdjustments.TranslatedStrength,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:312,
 charhlp,DexterityArmorAdjustment,Implemented,CharacterCombatAdjustments.DexterityArmor,CharacterCombatAdjustmentsTests,origin source/champions-of-krynn/src/charhlp.pas:314,
 charhlp,WeaponAdjust,Implemented,WeaponAdjustmentService,WeaponAdjustmentServiceTests,origin source/champions-of-krynn/src/charhlp.pas:334,

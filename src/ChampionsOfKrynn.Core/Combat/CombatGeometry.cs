@@ -13,27 +13,53 @@ public static class CombatGeometry
         CombatPosition from,
         CombatPosition to)
     {
-        var deltaX = to.X - from.X;
-        var deltaY = to.Y - from.Y;
-        if (deltaX == 0 && deltaY == 0)
+        var x1 = from.X;
+        var y1 = from.Y;
+        var x2 = to.X;
+        var y2 = to.Y;
+        if (x1 == x2 && y1 == y2)
         {
-            throw new ArgumentException("A direction requires distinct positions.");
+            return CombatFacing.North;
         }
 
-        var x = Math.Sign(deltaX);
-        var y = Math.Sign(deltaY);
-        return (x, y) switch
+        var deltaX = Math.Abs(x2 - x1);
+        var deltaY = Math.Abs(y2 - y1);
+        foreach (var direction in Enum.GetValues<CombatFacing>())
         {
-            (0, -1) => CombatFacing.North,
-            (1, -1) => CombatFacing.NorthEast,
-            (1, 0) => CombatFacing.East,
-            (1, 1) => CombatFacing.SouthEast,
-            (0, 1) => CombatFacing.South,
-            (-1, 1) => CombatFacing.SouthWest,
-            (-1, 0) => CombatFacing.West,
-            (-1, -1) => CombatFacing.NorthWest,
-            _ => throw new InvalidOperationException("The direction could not be resolved."),
-        };
+            var steep = 618 * deltaX / 256;
+            var shallow = 106 * deltaX / 256;
+            var found = direction switch
+            {
+                CombatFacing.North =>
+                    y2 <= y1 && steep <= deltaY,
+                CombatFacing.East =>
+                    x2 >= x1 && shallow >= deltaY,
+                CombatFacing.South =>
+                    y2 >= y1 && steep <= deltaY,
+                CombatFacing.West =>
+                    x2 <= x1 && shallow >= deltaY,
+                CombatFacing.NorthEast =>
+                    y2 < y1 && x2 > x1 &&
+                    steep >= deltaY && shallow <= deltaY,
+                CombatFacing.SouthEast =>
+                    y2 > y1 && x2 > x1 &&
+                    steep >= deltaY && shallow <= deltaY,
+                CombatFacing.SouthWest =>
+                    y2 > y1 && x2 < x1 &&
+                    steep >= deltaY && shallow <= deltaY,
+                CombatFacing.NorthWest =>
+                    y2 < y1 && x2 < x1 &&
+                    steep >= deltaY && shallow <= deltaY,
+                _ => false,
+            };
+            if (found)
+            {
+                return direction;
+            }
+        }
+
+        throw new InvalidOperationException(
+            "The direction could not be resolved.");
     }
 
     public static CombatFacing Opposite(CombatFacing facing) =>
