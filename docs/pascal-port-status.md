@@ -30,7 +30,8 @@ been re-audited against it.
 | `explore.pas` | Doors, movement, search, automap policy, and map-menu input | Partial | `ChampionsOfKrynn.Core/Exploration` and `ChampionsOfKrynn.Formats/Maps`; see `ecl-map-port-status.md` |
 | `eclvm.pas` / `eclmenu.pas` | ECL/GBVM decoding, execution, and event callbacks | Partial | `ChampionsOfKrynn.Formats/Scripting`; see `ecl-map-port-status.md` |
 | `combat.pas`, `cbtacts.pas`, `combatst.pas`, `combatai.pas`, `cbtmap.pas`, `pathing.pas`, `postcbt.pas` | Headless combat, pathing, and post-combat | Partial | `ChampionsOfKrynn.Core/Combat` and `ModernGoldBox.Engine`; see `combat-port-status.md`, including its known defects |
-| `chargen.pas`, `shop.pas` | Character generation and shops | Not started | No C# owner |
+| `chargen.pas` | Character generation | Not started | No C# owner |
+| `shop.pas` | Shop pricing and purchases | Partial | `ChampionsOfKrynn.Core/Items/Shop`; see `shop-port-status.md` for implemented rules and missing menu integration |
 | `temple.pas` | Temple service rules and menus | Partial | `ChampionsOfKrynn.Core/Temple/TempleService`; see `temple-port-status.md` for implemented rules and missing presentation/effect integrations |
 | `gameboot.pas` | DOS boot/configuration and overlays | Intentionally deferred | Native .NET startup will not reproduce DOS overlays |
 | `fixmain.pas` | Program lifecycle | Partial | `ModernGoldBox.App` runs the camp loop and a synthetic exploration demo; `GameLoopSession` owns phase transitions |

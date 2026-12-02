@@ -4,6 +4,7 @@ public sealed class Item
 {
     private byte quantity;
     private byte unidentifiedMask;
+    private ushort value;
 
     public Item(
         ItemId id,
@@ -50,7 +51,11 @@ public sealed class Item
         get => quantity;
         init => quantity = value;
     }
-    public ushort Value { get; init; }
+    public ushort Value
+    {
+        get => value;
+        init => this.value = value;
+    }
     public byte FirstNameId { get; private set; }
     public byte SecondNameId { get; }
     public byte ThirdNameId { get; }
@@ -89,6 +94,16 @@ public sealed class Item
     internal void SetQuantity(byte value)
     {
         quantity = value;
+    }
+
+    internal ushort EnsureShopValue()
+    {
+        if (value == 0)
+        {
+            value = 1;
+        }
+
+        return value;
     }
 
     internal bool ClearIdentification()

@@ -809,10 +809,10 @@ saveload,ScanSaveFiles,Implemented,CharacterSaveReader.Discover; PartySaveReader
 saveload,MergeIcon,Not started,,,origin source/champions-of-krynn/src/saveload.pas:253,
 saveload,ComputePartySaveSize,Partial,ModernPartySaveCodec,PartySaveWriterTests,origin source/champions-of-krynn/src/saveload.pas:730,Modern manifest is bounded; original DAT sizing is unclaimed.
 shop,ShopMainMenu,Not started,,,origin source/champions-of-krynn/src/shop.pas:13,
-shop,GiveItemCopyToCreature,Not started,,,origin source/champions-of-krynn/src/shop.pas:19,
+shop,GiveItemCopyToCreature,Partial,ShopPurchaseService,ShopPurchaseServiceTests,origin source/champions-of-krynn/src/shop.pas:19,Carry check item copy and stat recalculation are ported; overloaded message presentation is not.
 shop,PrimeShop,Not started,,,origin source/champions-of-krynn/src/shop.pas:22,
-shop,ShopBuyItemSelection,Not started,,,origin source/champions-of-krynn/src/shop.pas:53,
-shop,ShopBuyMenu,Not started,,,origin source/champions-of-krynn/src/shop.pas:131,
+shop,ShopBuyItemSelection,Partial,ShopPricingRules,ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:53,Price scaling and zero-value normalization are ported; menu formatting and cursor persistence remain unported.
+shop,ShopBuyMenu,Partial,ShopPurchaseService; ShopPricingRules,ShopPurchaseServiceTests; ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:131,Purchase costs funding priority and carry checks are ported; UI loop and messages remain, and undefined invalid price levels fail explicitly.
 sndload,LoadMidiDriver,Not started,,,origin source/champions-of-krynn/src/sndload.pas:13,
 sndload,ShutdownSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:16,
 sndload,LoadSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:22,
