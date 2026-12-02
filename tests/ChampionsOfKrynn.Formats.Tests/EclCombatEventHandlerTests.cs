@@ -20,7 +20,12 @@ public sealed class EclCombatEventHandlerTests
             encounter,
             factory,
             new FlatArena(),
-            new FixedRandom());
+            new FixedRandom(),
+            (_, _) => new(1, 1),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? new(2, 1, 8)
+                : new(2, 1, 4));
 
         var response = handler.Handle(
             new(EclEventKind.Combat),
@@ -31,6 +36,59 @@ public sealed class EclCombatEventHandlerTests
             CombatOutcome.PlayerVictory,
             response?.CombatOutcome);
         Assert.Single(encounter.Monsters);
+    }
+
+    [Fact]
+    public void UsesCallerPartyPlacementAndWeaponResolution()
+    {
+        var party = new Party(
+        [
+            CreatePlayer(1),
+            CreatePlayer(2),
+        ]);
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var positions = new List<CombatPosition>();
+        var weapons = new List<CombatantState>();
+        var handler = new EclCombatEventHandler(
+            party,
+            encounter,
+            new EclCombatEncounterFactory(
+                new RecordingCatalog()),
+            new FlatArena(),
+            new FixedRandom(),
+            (_, index) =>
+            {
+                var position = new CombatPosition(
+                    1,
+                    1 + index);
+                positions.Add(position);
+                return position;
+            },
+            index => new(3 + index, 1),
+            combatant =>
+            {
+                weapons.Add(combatant);
+                return combatant.IsPartyMember
+                    ? new(2, 1, 8)
+                    : new(2, 1, 4);
+            });
+
+        var response = handler.Handle(
+            new(EclEventKind.Combat),
+            CreateSession());
+
+        Assert.Equal(
+            CombatOutcome.PlayerVictory,
+            response?.CombatOutcome);
+        Assert.Equal(
+            [new(1, 1), new(1, 2)],
+            positions);
+        Assert.Equal(3, weapons.Count);
+        Assert.All(
+            weapons,
+            combatant => Assert.NotNull(
+                combatant.PrimaryWeapon));
     }
 
     [Fact]
@@ -46,6 +104,11 @@ public sealed class EclCombatEventHandlerTests
                 new RecordingCatalog()),
             new FlatArena(),
             new FixedRandom(),
+            (_, _) => new(1, 1),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? new(2, 1, 8)
+                : new(2, 1, 4),
             next: next);
 
         var response = handler.Handle(
@@ -58,10 +121,10 @@ public sealed class EclCombatEventHandlerTests
             response?.Number);
     }
 
-    private static Character CreatePlayer() =>
+    private static Character CreatePlayer(int id = 100) =>
         new(
             new(
-                new(100),
+                new(id),
                 "Player",
                 Race.Human,
                 CharacterClass.Fighter,

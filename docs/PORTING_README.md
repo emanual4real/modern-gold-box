@@ -478,8 +478,10 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       M1 and the minimum synthetic M4 scenario satisfy their stated milestone
       text; M0, M2, M3, M5, and M6 remain incomplete for the reasons recorded
       in their milestone notes.
-- [ ] Move demonstration scaffolding out of library projects, starting with
-      the fixed weapons and party placement in `EclCombatEventHandler`.
+- [x] Move the fixed weapons and party placement out of
+      `EclCombatEventHandler`. The Formats handler now requires injected
+      placement and weapon policies; synthetic defaults live in the app/test
+      callers.
 - [ ] Decide what `saves/` is. It is ignored, but eight save files remain
       tracked. Either untrack them as runtime output or move them to a
       test-owned synthetic fixture location.

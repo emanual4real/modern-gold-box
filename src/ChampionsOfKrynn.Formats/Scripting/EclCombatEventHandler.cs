@@ -12,7 +12,9 @@ public sealed class EclCombatEventHandler : IEclEventHandler
     private readonly ICombatArenaMap arena;
     private readonly IRandom random;
     private readonly byte roundLimit;
+    private readonly Func<Character, int, CombatPosition> partyPosition;
     private readonly Func<int, CombatPosition> enemyPosition;
+    private readonly Func<CombatantState, CombatWeaponProfile> weaponProfile;
     private readonly IEclEventHandler? next;
 
     public CombatEncounterResult? LastEncounter { get; private set; }
@@ -23,8 +25,10 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         EclCombatEncounterFactory factory,
         ICombatArenaMap arena,
         IRandom random,
+        Func<Character, int, CombatPosition> partyPosition,
+        Func<int, CombatPosition> enemyPosition,
+        Func<CombatantState, CombatWeaponProfile> weaponProfile,
         byte roundLimit = 15,
-        Func<int, CombatPosition>? enemyPosition = null,
         IEclEventHandler? next = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
@@ -38,8 +42,12 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             throw new ArgumentNullException(nameof(random));
         ArgumentOutOfRangeException.ThrowIfZero(roundLimit);
         this.roundLimit = roundLimit;
+        this.partyPosition = partyPosition ??
+            throw new ArgumentNullException(nameof(partyPosition));
         this.enemyPosition = enemyPosition ??
-            (index => new(3 + index, 1));
+            throw new ArgumentNullException(nameof(enemyPosition));
+        this.weaponProfile = weaponProfile ??
+            throw new ArgumentNullException(nameof(weaponProfile));
         this.next = next;
     }
 
@@ -54,29 +62,21 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             return next?.Handle(eclEvent, session);
         }
 
-        var partyCombatants = party.Members.Select(member =>
+        var partyCombatants = party.Members.Select((member, index) =>
             new CombatantState(
                 member,
                 CombatSide.Player,
-                new(
-                    1 + member.Identity.Id.Value % 3,
-                    1),
+                partyPosition(member, index),
                 isPartyMember: true)).ToArray();
-        foreach (var combatant in partyCombatants)
-        {
-            combatant.SetPrimaryWeapon(
-                new(2, 1, 8));
-        }
 
         var combatants = factory.CreateCombatants(
             encounter,
             partyCombatants,
             enemyPosition);
-        foreach (var combatant in combatants.Where(
-            combatant => combatant.Side == CombatSide.Enemy))
+        foreach (var combatant in combatants)
         {
             combatant.SetPrimaryWeapon(
-                new(2, 1, 4));
+                weaponProfile(combatant));
         }
 
         var combat = new CombatSession(

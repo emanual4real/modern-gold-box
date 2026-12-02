@@ -23,7 +23,7 @@ blocks. It does not read original game files or execute engine callbacks yet.
 | ECL party consumer | `EclPartyEventHandler` | Implemented, partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, and catalog-backed ADD NPC |
 | Monster DAX catalog | `DaxEclCreatureCatalog` | Implemented with synthetic vectors | Exact 409-byte `MONxCHA`, whole-record `SPC`/`ITM`, fresh character/effect/item instances; missing optional entries are empty |
 | End-to-end encounter slice | ECL coordinator + DAX catalog + combat factory | Implemented with synthetic vectors | ECL monster group → ECL COMBAT event → mapped creatures → autonomous outcome → encounter cleanup → script continuation |
-| Reusable ECL combat bridge | `EclCombatEventHandler` | Partial, scaffolding | Encounter-to-party combatant expansion, injected arena/random, autonomous outcome, and `CombatOutcome` response. Party placement and weapons are fixed demonstration values; see Known defects |
+| Reusable ECL combat bridge | `EclCombatEventHandler` | Partial | Encounter-to-party combatant expansion, injected arena/random/placement/weapon policies, autonomous outcome, and `CombatOutcome` response. Production setup policies remain unported |
 | Unified game-loop acceptance | `UnifiedGameLoopAcceptanceTests` | Implemented with synthetic vectors | Camp → Exploration → ECL COMBAT → Combat victory → PostCombat → Exploration |
 | GEO maps | `GeoMapCodec` / `DaxGeoMapCodec` | Implemented | Four 16x16 byte planes, exact-length round trip, DAX 2-byte payload-prefix skip |
 
@@ -91,7 +91,7 @@ production slices, but the following prerequisites are still explicit:
 | Inventory and equipment | Party event handlers inspect domain `Item` records; the combat bridge ignores equipment | Source item destruction, special-item effects, shops/treasure, scroll semantics, equipped/cursed-item interactions, and production combat weapons/ammunition |
 | Complete magic/effects | A partial dispatcher and known effects exist in Core | Spell callbacks, broad effect application/removal, damage semantics, transformations, item-backed effects, and combat/map presentation side effects |
 | Resource and map ownership | Injected ECL resource loader, synthetic GEO data, and optional DAX codecs | Full DAX set loading, production area/map switching, WALLDEF/tiles/pictures, renderer state, and original resource lifetime |
-| Combat setup | `EclCombatEventHandler` creates party/enemy combatants with fixed demonstration placement and weapons | Source arena placement, equipment selection, combat-map setup, party/enemy id conflicts, and encounter UI |
+| Combat setup | `EclCombatEventHandler` requires injected party/enemy placement and per-combatant weapon policies; the demo/test supply fixed synthetic policies | Source arena placement, equipment selection, combat-map setup, and encounter UI |
 | Game/session state | `EclScriptCoordinator`, map services, camp sessions, and demo code own separate clocks/state objects | Shared clock ownership, save restoration into map/ECL state, zone variables, callback result persistence, and resume-after-combat state |
 | ECL callbacks requiring external subsystems | Events are emitted for TREASURE, ROB, ENCOUNTER, PARLAY, PROGRAM, DAMAGE, and presentation operations | Their state transitions, UI, economy, shop/temple/party effects, sound, delay, and file/program behavior |
 | Production presentation/input | Console demo and event consumers | Menus, strings, pictures, clear/delay operations, mouse/keyboard flow, renderer-facing GEO data, and original timing |
@@ -102,20 +102,10 @@ the pure VM instruction sequence executes.
 
 ## Known defects
 
-Found by the 2026-12-02 process review by reading the code. Neither has been
-reproduced by a test or a run.
+Found by the 2026-12-02 process review by reading the code. The remaining item
+has not been reproduced by a test or a run.
 
-1. **`EclCombatEventHandler` placement and weapons.** Each party member is
-   placed at column `1 + id % 3` on row 1, and the default enemy placement
-   starts at column 3 on row 1. Two members whose ids are congruent modulo 3
-   share a cell, and a member whose id is 2 modulo 3 shares a cell with the
-   first enemy. `CombatSession` rejects combatants on the same cell, so the
-   handler throws for those parties; a two-member party with ids 1 and 2 is
-   one example. The existing tests use a single member with id 100. The
-   handler also gives every party member a fixed 1d8 weapon and every enemy a
-   fixed 1d4 weapon, ignoring equipment. These are demonstration values in a
-   library project; see Step 10 of [PORTING_README.md](./PORTING_README.md).
-2. **`--exploration-demo` session state.** The demo keeps only the `Party`
+1. **`--exploration-demo` session state.** The demo keeps only the `Party`
    from a loaded save and creates a new `CampSession` each time camp is
    entered. The loaded clock, healing carry, and save cadence are discarded,
    so a save written from the demo records a reset clock. Movement and ECL

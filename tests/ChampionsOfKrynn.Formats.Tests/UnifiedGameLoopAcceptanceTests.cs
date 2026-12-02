@@ -29,6 +29,11 @@ public sealed class UnifiedGameLoopAcceptanceTests
             factory,
             new FlatArena(),
             new FixedRandom(20),
+            (_, _) => new(1, 1),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? new(2, 1, 8)
+                : new(2, 1, 4),
             roundLimit: 3);
         var encounterHandler = new EclEncounterEventHandler(
             encounter,

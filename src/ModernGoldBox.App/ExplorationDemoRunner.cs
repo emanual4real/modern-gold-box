@@ -352,6 +352,11 @@ public static class ExplorationDemoRunner
             factory,
             new FlatArena(),
             random,
+            (_, index) => new(1, 1 + index),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? new(2, 1, 8)
+                : new(2, 1, 4),
             roundLimit: 5);
         var encounterHandler = new EclEncounterEventHandler(
             encounter,
