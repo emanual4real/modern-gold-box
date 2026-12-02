@@ -1,6 +1,6 @@
 # Champions of Krynn Modern Port
 
-`cok-modern` modernizes the Pascal game source in SSI's *Champions of Krynn*
+`modern-gold-box` modernizes the Pascal game source in SSI's *Champions of Krynn*
 into C#. The immediate goal is a faithful, testable engine with idiomatic,
 maintainable modern architecture—not a visual redesign or a literal
 line-by-line translation.
@@ -86,7 +86,7 @@ Pascal, batch, and assembly source files unchanged.
 Keep these projects independent:
 
 ```text
-cok-modern/
+modern-gold-box/
   docs/                       Findings, assumptions, format notes
   evidence/                   Active evidence copied or derived from research
   tools/                      Active reusable research and development tools
@@ -101,7 +101,10 @@ cok-modern/
     ChampionsOfKrynn.Presentation/    Game-specific screens and interaction flow
     ModernGoldBox.App/                Application composition and lifecycle
   tests/
-    <matching focused test projects>
+    ModernGoldBox.Engine.Tests/
+    ModernGoldBox.Formats.Tests/
+    ChampionsOfKrynn.Core.Tests/
+    ChampionsOfKrynn.Formats.Tests/
 ```
 
 Architectural rules:
@@ -165,7 +168,7 @@ Architectural rules:
 
 ### 3. Engine foundations
 
-- [ ] Create `Cok.Core` with no UI or file-system dependencies.
+- [ ] Keep `ChampionsOfKrynn.Core` free of UI and file-system dependencies.
 - [ ] Model party members, inventories, effects, clocks, zones, maps, and
       combatants with named immutable or mutation-controlled types.
 - [ ] Replace shared global state incrementally with owned sessions and
@@ -228,7 +231,7 @@ requiring the full renderer or combat engine.
 
 - [ ] Add scenario tests derived from controlled observations and synthetic
       vectors.
-- [ ] Compare state transitions between DOSBox-X and `cok-modern` for camp,
+- [ ] Compare state transitions between DOSBox-X and `ModernGoldBox.App` for camp,
       exploration, combat, and ECL scenarios.
 - [ ] Compare parser output before and after refactors with normalized state
       dumps.
@@ -265,8 +268,9 @@ For each reverse-engineering or compatibility task, record:
 
 ## First recommended implementation
 
-Start with a C# solution containing `Cok.Formats`, `Cok.Core`, and their test
-projects. Before writing a renderer, implement typed character/item records,
-deterministic random behavior, and the `camp.pas` state transitions. This
-creates a testable compatibility boundary while avoiding premature
-reproduction of the original global-state architecture.
+Start with a C# solution containing `ChampionsOfKrynn.Formats`,
+`ChampionsOfKrynn.Core`, and their focused test projects. Before writing a
+renderer, implement typed character/item records, deterministic random
+behavior, and the `camp.pas` state transitions. This creates a testable
+compatibility boundary while avoiding premature reproduction of the original
+global-state architecture.

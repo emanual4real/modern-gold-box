@@ -486,8 +486,8 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       tracked runtime files have been removed from the index. Automated save
       coverage creates synthetic files in temporary directories and deletes
       them after each test.
-- [ ] Align the project names in the root `README.md` (`Cok.Core`,
-      `Cok.Formats`, `cok-modern`) with the solution's projects.
+- [x] Align the project names in the root `README.md` with the solution's
+      `ModernGoldBox` and `ChampionsOfKrynn` projects.
 - [ ] Fix the defects listed under "Known defects" in
       `combat-port-status.md` and `ecl-map-port-status.md`.
 
