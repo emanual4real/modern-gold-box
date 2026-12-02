@@ -42,7 +42,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
 | Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
 | Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
-| Natural rest healing | `CampSession.AdvanceTime` | Implemented | One HP per 24 hours for eligible conscious members, with carry across interrupted rests |
+| Natural rest healing | `CampSession.AdvanceRestTime` | Partial | Healing follows effect aging each 24-hour rest boundary, including revival and byte overflow; modern partial ticks and event reporting differ from source |
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
@@ -89,6 +89,14 @@ The console applies the returned elapsed rest time after spell preparation or
 Fix has already completed; the source advances effects during rest, before
 Fix applies healing. Interactions between effect expiry, spell preparation,
 and Fix healing therefore remain unverified.
+
+Natural rest healing occurs after effect aging at each 288th five-minute tick,
+including the source's noncombat revival and byte-addition wrap at 255 HP.
+The modern result reports positive HP gains only, so revival without gain and
+overflow are not represented as healing events. Source healing messages and
+display timing remain unported. Partial ticks accumulate elapsed minutes as an
+adapter convention; the generic `AdvanceTime` retains its earlier end-of-call
+healing and shares that carry, unlike the source's rest-only healing counter.
 
 `CharacterDerivedStatCalculator` also owns the implemented THAC0, highest-level,
 attack, class-mask, active-former-class, save, cleric-slot, and thief-skill
@@ -145,6 +153,7 @@ recording a new stand-in here.
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |
 | Effect aging can revisit the head after the second node expires, and a removal callback can free the saved next node. | Preserve the head revisit; skip a removed next node rather than dereferencing freed memory. | Partial compatibility / intentional safety correction |
 | Rest can clear a member's effect flag when the last timed effect renews itself during removal. | Preserve this in `AdvanceRestTime`; a new rest resets the flags. | Preserved |
+| Rest healing adds one to the byte-sized current HP before capping, so 255 HP wraps to zero. | Preserve the byte wrap on the source-compatible rest path. | Preserved |
 | Fix's `healingMinutes` starts uninitialized, and unconscious members repeat prior light/serious/critical minute values. | Do not reproduce the nondeterministic accumulator. Compute independent zeroed values and ignore unconscious members' cure timing. | Intentional safety correction |
 | Fix reduces rest by `healingMinutes div missingHitPoints`, which can divide by zero only in a path already guarded by missing HP > 0. | Guarded. Re-evaluate if normalized compatibility tests expose a difference. | Safe equivalent |
 | Cure Critical Wounds has an empty spell handler in this release. | Consume the memorized spell and report success without changing the target. | Preserved |

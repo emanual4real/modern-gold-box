@@ -44,6 +44,35 @@ public sealed class PartySaveWriterTests
     }
 
     [Fact]
+    public void RestHealingContinuesFromSavedCarry()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"cok-party-{Guid.NewGuid():N}");
+        try
+        {
+            var character = CreateCharacter(1, "One");
+            character.MaximumHitPoints = 10;
+            character.CurrentHitPoints = 5;
+            var session = new CampSession(new Party([character]));
+            session.AdvanceRestTime(1_435);
+            new PartySaveWriter().Write(session, directory, 'A');
+
+            var restored = new PartySaveReader().Read(directory, 'A');
+            var advance = restored.AdvanceRestTime(5);
+
+            Assert.Equal(6, Assert.Single(restored.Party.Members).CurrentHitPoints);
+            Assert.Equal(1, Assert.Single(advance.NaturalHealing).HitPointsRestored);
+            Assert.Equal(0, restored.NaturalHealingElapsedMinutes);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void RefusesOverwriteByDefault()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"cok-party-{Guid.NewGuid():N}");

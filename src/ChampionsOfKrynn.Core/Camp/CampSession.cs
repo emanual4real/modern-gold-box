@@ -66,6 +66,7 @@ public sealed class CampSession
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         var expiredEffects = new List<AgedEffect>();
+        var naturalHealing = new List<NaturalHealing>();
         var flagged = rest ? new HashSet<Character>(Party.Members) : null;
         var remainingMinutes = minutes;
         while (remainingMinutes > 0)
@@ -80,6 +81,8 @@ public sealed class CampSession
                 if (!hasTimedEffects)
                     flagged?.Remove(member);
             }
+            if (rest)
+                AdvanceNaturalHealing(step, naturalHealing, rest: true);
             remainingMinutes -= step;
         }
         var advance = Clock.Advance(GameClockUnit.Minute, minutes);
@@ -92,11 +95,8 @@ public sealed class CampSession
             }
         }
 
-        naturalHealingElapsedMinutes = checked(
-            naturalHealingElapsedMinutes + minutes);
-        var healingDays = naturalHealingElapsedMinutes / NaturalHealingMinutes;
-        naturalHealingElapsedMinutes %= NaturalHealingMinutes;
-        var naturalHealing = ApplyNaturalHealing(healingDays);
+        if (!rest)
+            AdvanceNaturalHealing(minutes, naturalHealing, rest: false);
         return new(advance, expiredEffects, naturalHealing);
 
         IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step, out bool hasTimedEffects)
@@ -187,16 +187,22 @@ public sealed class CampSession
         member.RemoveEffect(KnownEffectIds.PoisonDamage);
     }
 
-    private IReadOnlyList<NaturalHealing> ApplyNaturalHealing(int days)
+    private void AdvanceNaturalHealing(int minutes, List<NaturalHealing> restored, bool rest)
     {
-        var restored = new List<NaturalHealing>();
+        naturalHealingElapsedMinutes = checked(naturalHealingElapsedMinutes + minutes);
+        var days = naturalHealingElapsedMinutes / NaturalHealingMinutes;
+        naturalHealingElapsedMinutes %= NaturalHealingMinutes;
         for (var day = 0; day < days; day++)
         {
             foreach (var member in Party.Members)
             {
                 var before = member.CurrentHitPoints;
-                if (member.Status == CreatureStatus.Okay &&
-                    member.CurrentHitPoints < member.MaximumHitPoints)
+                if (rest)
+                {
+                    NoncombatHitPointRestoration.Restore(member, 1);
+                }
+                else if (member.Status == CreatureStatus.Okay &&
+                         member.CurrentHitPoints < member.MaximumHitPoints)
                 {
                     member.CurrentHitPoints++;
                 }
@@ -221,8 +227,6 @@ public sealed class CampSession
                 }
             }
         }
-
-        return restored;
     }
 
     private static int ApplyPoisonDamageEnd(Character member, AgedEffect expired)

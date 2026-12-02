@@ -527,7 +527,7 @@ fxengine,RemoveEffectWithMessage,Not started,,,origin source/champions-of-krynn/
 fxengine,AdjustForNewStrength,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:137,
 fxengine,InflictNonWeaponDamage,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/fxengine.pas:973,Disease HP damage handles effect 59 and basic in-play/status state; other condition handlers and combat behavior remain unported.
 fxengine,AddEffectWithMessage,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:164,
-fxengine,RestoreHitPoints,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:175,
+fxengine,RestoreHitPoints,Partial,NoncombatHitPointRestoration.Restore,CampSessionTests; TempleServiceTests,origin source/champions-of-krynn/src/fxengine.pas:1058,"Noncombat flag-false healing, status transitions, and byte wrap are shared by temple and rest. Flag-true behavior, combat revival, and other call sites remain incomplete; no Pascal runtime comparison."
 fxengine,ReviveDeadCreature,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:183,
 fxengine,RecalcAbility,Partial,StrengthRecalculationService,StrengthRecalculationServiceTests; TempleServiceTests,origin source/champions-of-krynn/src/fxengine.pas:765,"Only Strength is ported; temple Cure Disease invokes it, while other abilities and callers remain unported or unconnected. Source clamp and byte-wrap quirks are preserved; no Pascal runtime comparison."
 fxengine,YellTaunt,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:199,
@@ -554,7 +554,7 @@ gameio,DumpSpells,Not started,,,origin source/champions-of-krynn/src/gameio.pas:
 gameio,TranslateJoystick,Not started,,,origin source/champions-of-krynn/src/gameio.pas:100,
 gameio,TranslateMouse,Not started,,,origin source/champions-of-krynn/src/gameio.pas:120,
 gametime,AdvanceTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:17,
-gametime,CampRest,Not started,,,origin source/champions-of-krynn/src/gametime.pas:25,
+gametime,CampRest,Partial,CampSession.AdvanceRestTime,CampSessionTests; CampAcceptanceScenarioTests,origin source/champions-of-krynn/src/gametime.pas:484,"Rest effect flags, five-minute effect aging, and subsequent natural healing are modeled. Spell preparation is not interleaved; interruptions, clock ordering, UI, and other source behavior remain incomplete."
 gametime,PrimeGameTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:28,
 gametime,ClockDisplay,Not started,,,origin source/champions-of-krynn/src/gametime.pas:46,
 gametime,AdvanceTopJunction,Not started,,,origin source/champions-of-krynn/src/gametime.pas:54,
@@ -565,7 +565,7 @@ gametime,DecrementRestTime,Not started,,,origin source/champions-of-krynn/src/ga
 gametime,TwoDigitStr,Not started,,,origin source/champions-of-krynn/src/gametime.pas:244,
 gametime,DisplayRestTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:255,
 gametime,CampRestMenu,Not started,,,origin source/champions-of-krynn/src/gametime.pas:279,
-gametime,CheckRestingHeal,Not started,,,origin source/champions-of-krynn/src/gametime.pas:337,
+gametime,CheckRestingHeal,Partial,CampSession.AdvanceRestTime; NoncombatHitPointRestoration.Restore,CampSessionTests,origin source/champions-of-krynn/src/gametime.pas:337; origin source/champions-of-krynn/src/gametime.pas:535,"Rest heals after effects at each 288th five-minute tick and carries across calls. Generic advancement and partial ticks use modern carry semantics; UI messages and healing events without HP gain remain unported."
 gametime,CheckMemorizeDone,Not started,,,origin source/champions-of-krynn/src/gametime.pas:364,
 gametime,CheckScribeDone,Not started,,,origin source/champions-of-krynn/src/gametime.pas:392,
 gametime,AdvanceSpellPrep,Not started,,,origin source/champions-of-krynn/src/gametime.pas:431,

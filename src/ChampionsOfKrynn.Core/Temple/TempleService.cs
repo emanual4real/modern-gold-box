@@ -137,7 +137,7 @@ public sealed class TempleService
                     : character.MaximumHitPoints -
                         character.CurrentHitPoints -
                         remainder;
-                RestoreHitPoints(character, healingAmount);
+                NoncombatHitPointRestoration.Restore(character, healingAmount);
                 character.RemoveEffect(KnownEffectIds.Blind);
                 foreach (var effect in DiseaseEffects)
                 {
@@ -202,7 +202,7 @@ public sealed class TempleService
                     "Unknown temple service.");
         }
 
-        return RestoreHitPoints(character, healingAmount)
+        return NoncombatHitPointRestoration.Restore(character, healingAmount)
             ? TempleServiceOutcome.Applied
             : TempleServiceOutcome.NoEffect;
     }
@@ -277,40 +277,6 @@ public sealed class TempleService
         }
 
         return TempleServiceOutcome.Applied;
-    }
-
-    private static bool RestoreHitPoints(Character character, int healing)
-    {
-        if (character.Status is not (
-                CreatureStatus.Okay or
-                CreatureStatus.Animated or
-                CreatureStatus.Unconscious or
-                CreatureStatus.Dying))
-        {
-            return false;
-        }
-
-        var restored = unchecked(
-            (byte)(character.CurrentHitPoints + healing));
-        character.CurrentHitPoints = restored > character.MaximumHitPoints
-            ? character.MaximumHitPoints
-            : restored;
-
-        if (!character.InPlay)
-        {
-            if (character.Status == CreatureStatus.Dying)
-            {
-                character.Status = CreatureStatus.Unconscious;
-            }
-
-            if (character.Status == CreatureStatus.Unconscious)
-            {
-                character.Status = CreatureStatus.Okay;
-                character.InPlay = true;
-            }
-        }
-
-        return true;
     }
 
     private bool HasTreatableCondition(

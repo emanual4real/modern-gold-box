@@ -607,6 +607,118 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void RestHealsAfterTheBoundaryTickEffectsBeforeLaterEffects()
+    {
+        // gametime.pas:337-357,532-537: effects age, then 288th rest tick heals.
+        // effhndlr.pas:1256-1266: disease deals one HP and renews after ten minutes.
+        var character = CreateCharacter();
+        character.MaximumHitPoints = 10;
+        character.CurrentHitPoints = 2;
+        var session = new CampSession(new Party([character]));
+        session.AdvanceRestTime(1_435);
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
+        character.AddEffect(new(new(5), 0, 0, 0));
+
+        var advance = session.AdvanceRestTime(15);
+
+        Assert.Equal(1, character.CurrentHitPoints);
+        Assert.Equal(2, advance.ExpiredEffects.Count);
+        Assert.Equal(1, Assert.Single(advance.NaturalHealing).HitPointsRestored);
+        Assert.Equal(10, session.NaturalHealingElapsedMinutes);
+    }
+
+    [Theory]
+    [InlineData(CreatureStatus.Okay, true, CreatureStatus.Okay, true, 6)]
+    [InlineData(CreatureStatus.Okay, false, CreatureStatus.Okay, false, 6)]
+    [InlineData(CreatureStatus.Animated, true, CreatureStatus.Animated, true, 6)]
+    [InlineData(CreatureStatus.Animated, false, CreatureStatus.Animated, false, 6)]
+    [InlineData(CreatureStatus.Unconscious, false, CreatureStatus.Okay, true, 6)]
+    [InlineData(CreatureStatus.Dying, false, CreatureStatus.Okay, true, 6)]
+    [InlineData(CreatureStatus.Unconscious, true, CreatureStatus.Unconscious, true, 6)]
+    [InlineData(CreatureStatus.Dying, true, CreatureStatus.Dying, true, 6)]
+    [InlineData(CreatureStatus.Running, false, CreatureStatus.Running, false, 5)]
+    [InlineData(CreatureStatus.Dead, false, CreatureStatus.Dead, false, 5)]
+    [InlineData(CreatureStatus.Stoned, false, CreatureStatus.Stoned, false, 5)]
+    [InlineData(CreatureStatus.Gone, false, CreatureStatus.Gone, false, 5)]
+    [InlineData(CreatureStatus.Removed, false, CreatureStatus.Removed, false, 5)]
+    [InlineData(CreatureStatus.Exploded, false, CreatureStatus.Exploded, false, 5)]
+    public void RestHealingUsesSourceStatusesAndInPlayTransitions(
+        CreatureStatus status,
+        bool inPlay,
+        CreatureStatus expectedStatus,
+        bool expectedInPlay,
+        int expectedHitPoints)
+    {
+        // gametime.pas:345-347; fxengine.pas:1064-1086, RestoreHitPoints(..., 1, False).
+        var character = CreateCharacter();
+        character.MaximumHitPoints = 10;
+        character.CurrentHitPoints = 5;
+        character.Status = status;
+        character.InPlay = inPlay;
+
+        var advance = new CampSession(new Party([character])).AdvanceRestTime(1_440);
+
+        Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
+        Assert.Equal(expectedStatus, character.Status);
+        Assert.Equal(expectedInPlay, character.InPlay);
+        Assert.Equal(expectedHitPoints > 5 ? 1 : 0, advance.NaturalHealing.Count);
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(255)]
+    public void RestHealingClampsAfterSourceByteAddition(int maximum)
+    {
+        // fxengine.pas:1067-1072: byte addition occurs before clamping to hpMax.
+        for (var current = 0; current <= byte.MaxValue; current++)
+        {
+            var character = CreateCharacter();
+            character.CurrentHitPoints = (byte)current;
+            character.MaximumHitPoints = (byte)maximum;
+
+            new CampSession(new Party([character])).AdvanceRestTime(1_440);
+
+            var expected = current == 255 ? 0 : current >= maximum ? maximum : current + 1;
+            Assert.Equal(expected, character.CurrentHitPoints);
+        }
+    }
+
+    [Fact]
+    public void RestHealingCanReviveAtMaximumWithoutReportingHitPointGain()
+    {
+        // fxengine.pas:1066-1086 applies the noncombat transition even at full HP.
+        var character = CreateCharacter();
+        character.MaximumHitPoints = 0;
+        character.CurrentHitPoints = 0;
+        character.Status = CreatureStatus.Unconscious;
+        character.InPlay = false;
+
+        var advance = new CampSession(new Party([character])).AdvanceRestTime(1_440);
+
+        Assert.Equal(0, character.CurrentHitPoints);
+        Assert.Equal(CreatureStatus.Okay, character.Status);
+        Assert.True(character.InPlay);
+        Assert.Empty(advance.NaturalHealing);
+    }
+
+    [Fact]
+    public void RestHealingCarriesAcrossCallsAndAggregatesMultipleDays()
+    {
+        // gametime.pas:341-355: healTicks persists between rests and resets every 288 ticks.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 1;
+        character.MaximumHitPoints = 10;
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceRestTime(1_000);
+        var advance = session.AdvanceRestTime(2_000);
+
+        Assert.Equal(3, character.CurrentHitPoints);
+        Assert.Equal(2, Assert.Single(advance.NaturalHealing).HitPointsRestored);
+        Assert.Equal(120, session.NaturalHealingElapsedMinutes);
+    }
+
+    [Fact]
     public void NaturalHealingCarriesAcrossInterruptedRests()
     {
         var character = CreateCharacter();
