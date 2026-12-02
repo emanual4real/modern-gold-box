@@ -47,6 +47,7 @@ public sealed class CharacterModificationServiceTests
             42,
             character.Progression.BaseExceptionalStrength);
         Assert.Equal(3, character.Progression.RolledHitPoints);
+        Assert.Equal(1, character.Runtime.Modified);
     }
 
     [Fact]
@@ -119,6 +120,30 @@ public sealed class CharacterModificationServiceTests
 
         Assert.Equal(11, character.MaximumHitPoints);
         Assert.Equal(11, character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void CancelRestoresPascalManagedModificationFields()
+    {
+        var character = CreateCharacter();
+        character.Identity.Rename("Before");
+        character.Abilities[Ability.Strength] = new(17, 18);
+        character.Progression.ExceptionalStrength = 5;
+        var service = new CharacterModificationService();
+        var snapshot = service.Capture(character);
+        character.Identity.Rename("After");
+        character.Abilities[Ability.Strength] = new(17, 15);
+        character.Progression.ExceptionalStrength = 2;
+        character.MaximumHitPoints = 10;
+        character.CurrentHitPoints = 8;
+
+        service.Cancel(character, snapshot);
+
+        Assert.Equal("Before", character.Identity.Name);
+        Assert.Equal(18, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(5, character.Progression.ExceptionalStrength);
+        Assert.Equal(5, character.MaximumHitPoints);
+        Assert.Equal(5, character.CurrentHitPoints);
     }
 
     private static Character CreateCharacter()

@@ -69,12 +69,12 @@ camp,RollCureSlots,Implemented,CampFixCommand,CampFixCommandTests,origin source/
 camp,PartyHitPointsMissing,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1019,Portable rule slice; presentation/device side effects remain outside the owner.
 camp,ComputeFixTime,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1034,Portable rule slice; presentation/device side effects remain outside the owner.
 camp,HealParty,Implemented,CampFixCommand,CampFixCommandTests,origin source/champions-of-krynn/src/camp.pas:1089,Portable rule slice; presentation/device side effects remain outside the owner.
-cbtacts,BeginRound,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:17,
+cbtacts,BeginRound,Partial,CombatSession.BeginRound; CombatSession.ResetForRound; CombatantState.ResetAttacks,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:17,Round state
 cbtacts,CalcCreatureMovement,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:24,
 cbtacts,CombatMoveCreature,Partial,CombatMoveCommand,CombatMoveCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:32,"Movement and attacks exist; UI, sound, and full terrain adapters remain."
 cbtacts,AttacksOfOpportunity,Partial,CombatSession.OpportunityAttackers,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:42,Eligibility exists; source ranged/effect vetoes remain deferred.
 cbtacts,AttemptFlee,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:49,
-cbtacts,RecalcAttacksLeft,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:56,
+cbtacts,RecalcAttacksLeft,Partial,CombatantState.RecalculatePrimaryAttacks; CombatSession.ResetForRound; CombatRangedAttackCommand,CombatSessionTests; CombatRangedAttackCommandTests,origin source/champions-of-krynn/src/cbtacts.pas:56,Attack-rate effects
 cbtacts,SweepAttack,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:64,
 cbtacts,CanTarget,Implemented,CombatSession.CanTarget,CombatSessionTests,origin source/champions-of-krynn/src/cbtacts.pas:72,Pure combat rule is source-derived and synthetic-tested.
 cbtacts,CombatTurnUndead,Not started,,,origin source/champions-of-krynn/src/cbtacts.pas:81,
@@ -136,7 +136,7 @@ chargen,FreeCreature,Partial,Party.RemoveCurrentCreature,PartyTests,origin sourc
 chargen,CreateCharacterMenu,Partial,CharacterCreationService; CharacterTrainingService; CharacterCreationInitializationService; CharacterRaceClassRules; StartingMoneyService; StartingAgeRules; StartingAbilityRules; CharacterHitPointRules; KnightStartingEquipmentService,CharacterCreationServiceTests; CharacterTrainingServiceTests; CharacterCreationInitializationServiceTests; CharacterRaceClassRulesTests; StartingMoneyServiceTests; StartingAgeRulesTests; StartingAbilityRulesTests; CharacterHitPointRulesTests; KnightStartingEquipmentServiceTests,origin source/champions-of-krynn/src/chargen.pas:84,Headless race/class/deity/alignment selection
 chargen,ConHpBonus,Implemented,CharacterHitPointRules.ConstitutionBonus,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:86,
 chargen,DropCharacterMenu,Not started,,,origin source/champions-of-krynn/src/chargen.pas:88,
-chargen,ModifyCharacterMenu,Partial,CharacterModificationService; StartingAbilityRules.Minimum; StartingAbilityRules.Maximum; CharacterHitPointRules.RecalculateRolledHitPoints,CharacterModificationServiceTests; CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:90,Starting-experience and dual-class eligibility
+chargen,ModifyCharacterMenu,Partial,CharacterModificationService; StartingAbilityRules.Minimum; StartingAbilityRules.Maximum; CharacterHitPointRules.RecalculateRolledHitPoints,CharacterModificationServiceTests; CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:90,"Starting-experience and dual-class eligibility, ability Add/Subtract limits, exceptional Strength, Constitution HP reclamping, cancel snapshots, accepted-edit finalization, derived-stat recalculation, and rolled-HP recovery are implemented; interactive field editing, name editing, and UI state remain deferred."
 chargen,AddCharacterMenu,Partial,PartyAdditionPolicy,PartyAdditionPolicyTests,origin source/champions-of-krynn/src/chargen.pas:92,Duplicate
 chargen,RollFirstLevelHp,Implemented,CharacterHitPointRules.RollLevelHitPoints,CharacterHitPointRulesTests,origin source/champions-of-krynn/src/chargen.pas:94,
 chargen,TrainingMenu,Partial,CharacterTrainingService,CharacterTrainingServiceTests,origin source/champions-of-krynn/src/chargen.pas:96,Eligibility

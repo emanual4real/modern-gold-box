@@ -173,6 +173,29 @@ public sealed class CombatantState
             round);
     }
 
+    public void RecalculatePrimaryAttacks(
+        int round,
+        byte primaryHalfAttackRate,
+        byte? ammunitionLimit = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
+        var attacks = AttacksFromRate(primaryHalfAttackRate, round);
+        if (ammunitionLimit is { } limit && limit < attacks)
+        {
+            attacks = limit;
+        }
+
+        var previous = attacksRemaining[0];
+        if (!MadeAttack || attacks < previous)
+        {
+            attacksRemaining[0] = attacks;
+        }
+        else
+        {
+            attacksRemaining[0] = previous;
+        }
+    }
+
     public bool ConsumeAttack(int phase)
     {
         ValidatePhase(phase);

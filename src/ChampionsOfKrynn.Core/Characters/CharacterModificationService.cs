@@ -21,6 +21,50 @@ public sealed class CharacterModificationService
                 character.Progression.Experience);
     }
 
+    public CharacterModificationSnapshot Capture(
+        Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var abilities = Enum.GetValues<Ability>()
+            .Select(ability => character.Abilities[ability])
+            .ToArray();
+        return new(
+            abilities,
+            character.Progression.ExceptionalStrength,
+            character.MaximumHitPoints,
+            character.Identity.Name);
+    }
+
+    public void Cancel(
+        Character character,
+        CharacterModificationSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (snapshot.Abilities.Length != 6)
+        {
+            throw new ArgumentException(
+                "A modification snapshot must contain six abilities.",
+                nameof(snapshot));
+        }
+
+        for (var index = 0; index < snapshot.Abilities.Length; index++)
+        {
+            character.Abilities[(Ability)index] =
+                snapshot.Abilities[index] with
+                {
+                    Current = snapshot.Abilities[index].Current,
+                };
+        }
+
+        character.Progression.ExceptionalStrength =
+            snapshot.ExceptionalStrength;
+        character.MaximumHitPoints = snapshot.MaximumHitPoints;
+        character.CurrentHitPoints = snapshot.MaximumHitPoints;
+        character.Identity.Rename(snapshot.Name);
+        derivedStats.Recalculate(character);
+    }
+
     public byte SetMaximumHitPoints(
         Character character,
         int requested)
@@ -111,6 +155,7 @@ public sealed class CharacterModificationService
         character.Abilities.CommitCurrentToBase();
         character.Progression.BaseExceptionalStrength =
             character.Progression.ExceptionalStrength;
+        character.Runtime.Modified = 1;
     }
 
     private static bool IsMartial(Character character) =>

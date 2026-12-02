@@ -235,6 +235,33 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void MidRoundRecalculationCannotIncreaseSpentAttackBudget()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.ResetAttacks(1, 3, 0);
+        combatant.MadeAttack = true;
+        Assert.True(combatant.ConsumeAttack(1));
+
+        combatant.RecalculatePrimaryAttacks(1, 5);
+
+        Assert.Equal(1, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
+    public void MidRoundRecalculationMayReduceAttackBudgetToAmmunition()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.ResetAttacks(1, 5, 0);
+
+        combatant.RecalculatePrimaryAttacks(
+            1,
+            5,
+            ammunitionLimit: 1);
+
+        Assert.Equal(1, combatant.GetAttacksRemaining(1));
+    }
+
+    [Fact]
     public void HasteDoesNotCompoundAcrossRounds()
     {
         var combatant = CreateCombatant(1, new(1, 1));
