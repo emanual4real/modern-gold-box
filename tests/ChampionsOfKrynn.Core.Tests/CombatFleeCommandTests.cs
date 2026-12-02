@@ -22,7 +22,7 @@ public sealed class CombatFleeCommandTests
         Assert.Equal(CreatureStatus.Running, mover.Character.Status);
         Assert.False(mover.IsInPlay);
         Assert.Equal(0, mover.Movement);
-        Assert.False(mover.CanCast);
+        Assert.True(mover.CanCast);
     }
 
     [Fact]

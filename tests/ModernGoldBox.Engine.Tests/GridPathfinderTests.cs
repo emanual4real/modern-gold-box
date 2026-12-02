@@ -143,6 +143,28 @@ public sealed class GridPathfinderTests
     }
 
     [Fact]
+    public void TargetListSelectsNearestPairAcrossIconFootprints()
+    {
+        var entries = GridTargetListBuilder.Build(
+            new(10, 10),
+            4,
+            2,
+            GridDirection.Any,
+            new GridTargetCandidate<string>[]
+            {
+                new("target", new(13, 10), 2),
+                new("empty", new(12, 10), 0),
+            },
+            _ => 0,
+            1);
+
+        var entry = Assert.Single(entries);
+        Assert.Equal("target", entry.Target);
+        Assert.Equal(4, entry.DoubledDistance);
+        Assert.Equal(GridDirection.East, entry.Direction);
+    }
+
+    [Fact]
     public void LineWalkUsesDoubledCardinalAndDiagonalDistance()
     {
         var cardinal = GridLineWalker.Walk(new(0, 0), new(3, 0), 3, 1, _ => 0);

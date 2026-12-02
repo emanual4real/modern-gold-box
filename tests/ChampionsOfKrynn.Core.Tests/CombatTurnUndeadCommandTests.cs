@@ -73,7 +73,7 @@ public sealed class CombatTurnUndeadCommandTests
 
         Assert.Equal([(1, 12, (byte)0), (1, 20, (byte)0)], random.Calls);
         Assert.Equal(0, cleric.TurnUses);
-        Assert.False(cleric.CanCast);
+        Assert.True(cleric.CanCast);
         Assert.Null(cleric.QueuedSpell);
         Assert.False(cleric.Guarding);
         Assert.Equal(0, cleric.Movement);

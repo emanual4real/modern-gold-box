@@ -146,10 +146,16 @@ public sealed class CombatantState
         FlankSpread = 0;
         Fleeing = false;
         Turned = false;
+        ArtificialIntelligenceStance = 0;
     }
 
     public bool TryGuard()
     {
+        if (Turned)
+        {
+            return Guard();
+        }
+
         if (!CombatActionPolicy.CanGuard(this))
         {
             return false;
@@ -169,7 +175,6 @@ public sealed class CombatantState
     {
         Initiative = 0;
         QueuedSpell = null;
-        CanCast = false;
         Guarding = false;
         Movement = 0;
         return true;

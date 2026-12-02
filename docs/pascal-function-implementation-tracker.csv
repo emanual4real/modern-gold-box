@@ -185,7 +185,7 @@ charhlp,CountTeams,Implemented,CombatTeamRules.Count; CombatSession.TeamCounts,C
 charhlp,CountTargets,Partial,CombatTargetListRules; GridTargetListBuilder,CombatTargetListRulesTests; GridPathfinderTests,origin source/champions-of-krynn/src/charhlp.pas:207,Opposing-side compaction and effect-91 preferred swap are implemented; path traversal is reusable Engine infrastructure.
 charhlp,CalcDistance,Partial,CombatTargetListRules.DistanceTo; GridTargetListBuilder,CombatTargetListRulesTests; GridPathfinderTests,origin source/champions-of-krynn/src/charhlp.pas:214,Whole doubled-distance conversion and absent-target fallback are implemented; combat-session wiring remains deferred.
 charhlp,EndActions,Implemented,CombatantState.EndActions,CombatantActionStateTests,origin source/champions-of-krynn/src/charhlp.pas:219,
-charhlp,Guard,Partial,CombatantState.Guard,CombatantActionStateTests,origin source/champions-of-krynn/src/charhlp.pas:224,Ends actions and observes turned state; announcement UI remains deferred.
+charhlp,Guard,Partial,CombatantState.Guard; CombatantState.TryGuard,CombatantActionStateTests; CombatSessionTests,origin source/champions-of-krynn/src/charhlp.pas:1448-1453,Ends actions even when turned; only sets guarding for unturned creatures; announcement UI remains deferred.
 charhlp,GetCasterLevel,Partial,CasterLevelRules,ClassCastingRulesTests,origin source/champions-of-krynn/src/charhlp.pas:234,Spell-class
 charhlp,SelectChar,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:242,
 charhlp,DisplayNoncombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:247,
@@ -765,7 +765,7 @@ pathing,PathFind,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin sour
 pathing,NextPathStep,Implemented,GridLineWalker.Walk,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:23,Step logic is folded into the tested line-walk loop.
 pathing,IsDirToward,Implemented,GridDirectionPolicy.IsToward,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:34,Source expressions are implemented; the SouthWest cone is exhaustively compared across the 50x25 arena.
 pathing,WalkLine,Implemented,GridLineWalker.Walk,GridPathfinderTests; CombatSessionTests,origin source/champions-of-krynn/src/pathing.pas:46,"Range, doubled distance, terrain clearance, and blocking are covered."
-pathing,BuildTargetList,Partial,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:58,Footprints and distance exist; source sort and tie behavior remain.
+pathing,BuildTargetList,Implemented,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:245-312,"Size-zero exclusion, footprint-pair selection, nearest doubled distance, range and direction filtering, output direction, and source exchange-sort behavior are implemented and covered by synthetic tests."
 pathing,PrimePathing,Not started,,,origin source/champions-of-krynn/src/pathing.pas:61,
 pathing,SortTargets,Implemented,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:81,The source nested exchange sort and direction parity tie rule are implemented and tested.
 portrait,DisplayImageBuf,Not started,,,origin source/champions-of-krynn/src/portrait.pas:16,

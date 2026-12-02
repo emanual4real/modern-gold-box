@@ -125,6 +125,7 @@ public sealed class CombatSessionTests
         combatant.TurnUses = 3;
         combatant.FlankSpread = 4;
         combatant.Fleeing = true;
+        combatant.ArtificialIntelligenceStance = 7;
         combatant.Facing = CombatFacing.West;
         var session = new CombatSession([combatant], new FixedRandom(1));
 
@@ -143,6 +144,7 @@ public sealed class CombatSessionTests
         Assert.Equal(0, combatant.TurnUses);
         Assert.Equal(0, combatant.FlankSpread);
         Assert.False(combatant.Fleeing);
+        Assert.Equal(0, combatant.ArtificialIntelligenceStance);
         Assert.Equal(CombatFacing.West, combatant.Facing);
         Assert.Equal(new CombatPosition(1, 1), combatant.Position);
     }
@@ -461,13 +463,19 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void TurnedCombatantCannotGuard()
+    public void TurnedCombatantEndsActionsWithoutGuarding()
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Turned = true;
+        combatant.Initiative = 4;
+        combatant.QueuedSpell = new(3);
+        combatant.Movement = 6;
 
-        Assert.False(combatant.TryGuard());
+        Assert.True(combatant.TryGuard());
         Assert.False(combatant.Guarding);
+        Assert.Equal(0, combatant.Initiative);
+        Assert.Null(combatant.QueuedSpell);
+        Assert.Equal(0, combatant.Movement);
     }
 
     [Theory]

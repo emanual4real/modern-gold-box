@@ -20,7 +20,7 @@ public sealed class CombatantActionStateTests
         Assert.True(result);
         Assert.Equal(0, combatant.Initiative);
         Assert.Null(combatant.QueuedSpell);
-        Assert.False(combatant.CanCast);
+        Assert.True(combatant.CanCast);
         Assert.False(combatant.Guarding);
         Assert.Equal(0, combatant.Movement);
     }
