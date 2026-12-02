@@ -320,6 +320,99 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void PoisonRenewalDoesNotDamageWhenCancellationIsActive()
+    {
+        // effhndlr.pas:879-885 calls InflictNonWeaponDamage after renewal;
+        // fxengine.pas:396-403,978-989 and effhndlr.pas:1350-1354 cancel it.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(5, character.CurrentHitPoints);
+        Assert.Equal(0, Assert.Single(advance.ExpiredEffects).DamageApplied);
+        var renewed = Assert.Single(character.Effects, effect => effect.Id == KnownEffectIds.PoisonDamage);
+        Assert.Equal(10, renewed.Duration);
+        Assert.Equal(7, renewed.Strength);
+    }
+
+    [Fact]
+    public void RestKeepsPoisonRenewalsWhenDamageIsCancelled()
+    {
+        // gametime.pas:130-150,507,535: removing the second tail restarts
+        // at the head and finds the renewed timed poison for later rest ticks.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceRestTime(25);
+
+        Assert.Equal(5, character.CurrentHitPoints);
+        Assert.Equal(2, advance.ExpiredEffects.Count);
+        Assert.All(advance.ExpiredEffects, effect => Assert.Equal(0, effect.DamageApplied));
+        Assert.Equal(5, Assert.Single(character.Effects,
+            effect => effect.Id == KnownEffectIds.PoisonDamage).Duration);
+    }
+
+    [Theory]
+    [InlineData(true, 5, 0)]
+    [InlineData(false, 4, 1)]
+    public void SimultaneousPoisonDamageAndCancellationFollowListOrder(
+        bool poisonFirst, byte expectedHitPoints, int expectedDamage)
+    {
+        // gametime.pas:126-140 ages in list order; fxengine.pas:278-287
+        // invokes the removal handler before unlinking the current node.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 5;
+        var poison = new ActiveEffect(KnownEffectIds.PoisonDamage, 10, 7, 1);
+        var cancellation = new ActiveEffect(KnownEffectIds.CancelDamage, 10, 0, 0);
+        character.AddEffect(poisonFirst ? poison : cancellation);
+        character.AddEffect(poisonFirst ? cancellation : poison);
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
+        Assert.Equal(expectedDamage, Assert.Single(advance.ExpiredEffects,
+            effect => effect.Id == KnownEffectIds.PoisonDamage).DamageApplied);
+    }
+
+    [Theory]
+    [InlineData(CreatureStatus.Okay, true, 4, true, 1)]
+    [InlineData(CreatureStatus.Animated, true, 4, true, 1)]
+    [InlineData(CreatureStatus.Running, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Unconscious, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Dying, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Dead, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Stoned, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Gone, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Removed, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Exploded, true, 0, false, 1)]
+    [InlineData(CreatureStatus.Okay, false, 5, false, 0)]
+    [InlineData(CreatureStatus.Unconscious, false, 5, false, 0)]
+    public void PoisonDamageUsesNoncombatInPlayAndStatusRules(
+        CreatureStatus status, bool inPlay, byte expectedHitPoints, bool expectedInPlay, int expectedDamage)
+    {
+        // fxengine.pas:989-1004 applies damage only in play;
+        // charhlp.pas:1310-1342 clears HP and inPlay for non-active statuses.
+        var character = CreateCharacter();
+        character.Status = status;
+        character.InPlay = inPlay;
+        character.CurrentHitPoints = 5;
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
+        Assert.Equal(expectedInPlay, character.InPlay);
+        Assert.Equal(status, character.Status);
+        Assert.Equal(expectedDamage, Assert.Single(advance.ExpiredEffects).DamageApplied);
+        Assert.Equal(10, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
     public void PoisonRenewalUsesBooleanOnRemoveFlag()
     {
         // effhndlr.pas:878-885 and 724-732 pass True to AddEffect,

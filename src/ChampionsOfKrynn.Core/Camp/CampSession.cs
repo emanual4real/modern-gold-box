@@ -236,13 +236,7 @@ public sealed class CampSession
             10,
             expired.Strength,
             1));
-        if (member.CurrentHitPoints <= 1)
-        {
-            return 0;
-        }
-
-        member.CurrentHitPoints--;
-        return 1;
+        return RecurringNoncombatDamage.Apply(member);
     }
 
     private static void ApplyRegeneration(Character member, byte strength)

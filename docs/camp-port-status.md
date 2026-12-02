@@ -69,11 +69,13 @@ source-derived, not Pascal runtime comparisons.
 `DiseaseEffectHandler` shares the effects 34/43/44 renewal and Strength/HP
 subset between camp aging and temple Heal. Temple and camp Cure Disease
 suppress these callbacks as the Pascal effect lock does; camp Cure Disease
-recalculates Strength only when effect 43 was removed. Source damage-condition
-dispatch is partial: effect 59 cancels disease HP damage, and the basic
-`InflictDamage` status/in-play transition is represented. Other damage
-conditions and their ordering, combat interruption, and other removal
-callbacks remain unported. Camp aging processes the original nodes in list
+recalculates Strength only when effect 43 was removed. Recurring disease and
+poison damage share the partial noncombat damage path: effect 59 cancels both,
+and the basic `InflictDamage` status/in-play transition is represented. Other
+damage conditions and their ordering, combat interruption, and other removal
+callbacks remain unported. The reported damage is the nominal one point, not
+necessarily the change in HP when an inconsistent inactive status is in play.
+Camp aging processes the original nodes in list
 order, runs each callback before unlinking, and preserves the source's
 second-node head revisit. `AdvanceRestTime` uses five-minute ticks and resets
 per-member effect flags for each rest, including the source quirk where a sole
