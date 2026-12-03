@@ -696,6 +696,40 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundDrainsExpiredAcidPoolNode()
+    {
+        // effhndlr.pas:1767-1815 drains the matching pool node when
+        // timed effect 80 expires during combat.
+        var combatant = CreateCombatant(1, new(2, 2));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.RemoveAcidPool,
+            1,
+            0,
+            1));
+        var terrain = new CombatTerrainState();
+        terrain.CreateAcidPool(
+            combatant.Character.Identity.Id,
+            0,
+            combatant.Position);
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            terrain: terrain);
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.Empty(terrain.AcidPools);
+        Assert.Equal(
+            KnownEffectIds.RemoveAcidPool,
+            Assert.Single(result.ExpiredEffects).Id);
+    }
+
+    [Fact]
     public void ActionPolicyBlocksHelplessAndSilencedActions()
     {
         var combatant = CreateCombatant(1, new(1, 1));

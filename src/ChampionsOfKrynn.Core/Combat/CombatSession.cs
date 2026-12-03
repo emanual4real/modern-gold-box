@@ -21,6 +21,7 @@ public sealed class CombatSession
     private readonly List<CombatantState> combatants;
     private readonly List<CombatantState> order = [];
     private readonly ICombatArenaMap? arenaMap;
+    private readonly CombatTerrainState terrain;
     private readonly ReadiedItemQuery? readiedItemQuery;
     private readonly IRandom random;
     private readonly EffectModifierService effectModifiers = new();
@@ -34,11 +35,13 @@ public sealed class CombatSession
         byte roundLimit = 15,
         ICombatArenaMap? arenaMap = null,
         ushort partyMovementModifier = 0,
-        ReadiedItemQuery? readiedItemQuery = null)
+        ReadiedItemQuery? readiedItemQuery = null,
+        CombatTerrainState? terrain = null)
     {
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.arenaMap = arenaMap;
+        this.terrain = terrain ?? new(arenaMap);
         this.readiedItemQuery = readiedItemQuery;
         PartyMovementModifier = partyMovementModifier;
         ArgumentOutOfRangeException.ThrowIfZero(roundLimit);
@@ -68,6 +71,7 @@ public sealed class CombatSession
     public IReadOnlyList<CombatantState> Combatants => combatants;
     public IReadOnlyList<CombatantState> Order => order;
     public IReadOnlyList<CharacterId> ExplosionQueue => explosionQueue;
+    public CombatTerrainState Terrain => terrain;
     public byte RoundLimit { get; }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
@@ -98,6 +102,38 @@ public sealed class CombatSession
             arenaMap?.GetClearance(attacker.Position) ?? int.MaxValue,
             ignoreTerrain: arenaMap is null);
         return CombatTargetListRules.CountTargets(attacker, targets);
+    }
+
+    public CombatAcidPoolNode? CreateAcidPool(
+        CombatantState creature,
+        byte? instanceId = null)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        if (creature.Character.CurrentHitPoints > 0 || creature.IsInPlay)
+        {
+            return null;
+        }
+
+        instanceId ??= (byte)creature.Character.Effects.Count(effect =>
+            effect.Id == KnownEffectIds.RemoveAcidPool);
+        return terrain.CreateAcidPool(
+            creature.Character.Identity.Id,
+            instanceId.Value,
+            creature.Position,
+            GetDownedPositions());
+    }
+
+    public bool ClearStinkingCloud(CharacterId owner, byte strength)
+    {
+        return terrain.ClearStinkingCloud(
+            owner,
+            (byte)(strength / 16),
+            GetDownedPositions());
+    }
+
+    public bool DrainAcidPool(CharacterId owner, byte instanceId)
+    {
+        return terrain.DrainAcidPool(owner, instanceId, GetDownedPositions());
     }
 
     public void Start()
@@ -185,7 +221,12 @@ public sealed class CombatSession
         foreach (var combatant in combatants)
         {
             combatant.EndRound();
-            expiredEffects.AddRange(combatant.Character.AdvanceEffects(1));
+            var expired = combatant.Character.AdvanceEffects(1);
+            expiredEffects.AddRange(expired);
+            foreach (var effect in expired)
+            {
+                ProcessExpiredTerrainEffect(effect);
+            }
             QueueFeeblemindedExplosion(combatant);
         }
         ProcessExplosionQueue();
@@ -745,6 +786,31 @@ public sealed class CombatSession
         }
 
         order.Insert(index, combatant);
+    }
+
+    private void ProcessExpiredTerrainEffect(AgedEffect effect)
+    {
+        if (effect.Id == KnownEffectIds.ClearStinkingCloud)
+        {
+            ClearStinkingCloud(effect.Character, effect.Strength);
+        }
+        else if (effect.Id == KnownEffectIds.RemoveAcidPool)
+        {
+            DrainAcidPool(effect.Character, effect.Strength);
+        }
+    }
+
+    private IReadOnlyCollection<CombatPosition> GetDownedPositions()
+    {
+        return combatants
+            .Where(candidate =>
+                !candidate.IsInPlay &&
+                candidate.Character.Status is
+                    CreatureStatus.Unconscious or
+                    CreatureStatus.Dying or
+                    CreatureStatus.Dead)
+            .Select(candidate => candidate.Position)
+            .ToArray();
     }
 
     private void EnsureActive()

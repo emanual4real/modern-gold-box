@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Core.Magic;
@@ -432,10 +433,16 @@ public sealed class CampSessionTests
             5,
             16,
             1));
+        var terrain = new CombatTerrainState();
+        terrain.CreateStinkingCloud(
+            character.Identity.Id,
+            1,
+            new CombatPosition(2, 2));
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character]), terrain).AdvanceRestTime(5);
 
         Assert.False(character.HasEffect(KnownEffectIds.ClearStinkingCloud));
+        Assert.Empty(terrain.Clouds);
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
     }
 
@@ -443,13 +450,19 @@ public sealed class CampSessionTests
     public void AcidPoolExpiryRemovesTimedPoolEffect()
     {
         // effhndlr.pas:1785-1815 drains the matching pool and removes
-        // effect 80; bounded state has no terrain/corpse node model.
+        // effect 80; the bounded terrain state removes the matching pool node.
         var character = CreateCharacter();
         character.AddEffect(new(KnownEffectIds.RemoveAcidPool, 5, 0, 1));
+        var terrain = new CombatTerrainState();
+        terrain.CreateAcidPool(
+            character.Identity.Id,
+            0,
+            new CombatPosition(3, 3));
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character]), terrain).AdvanceRestTime(5);
 
         Assert.False(character.HasEffect(KnownEffectIds.RemoveAcidPool));
+        Assert.Empty(terrain.AcidPools);
         Assert.Equal(
             KnownEffectIds.RemoveAcidPool,
             Assert.Single(result.ExpiredEffects).Id);

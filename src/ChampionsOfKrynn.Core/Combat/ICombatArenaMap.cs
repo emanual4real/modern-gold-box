@@ -6,4 +6,6 @@ public interface ICombatArenaMap
     int GetBlockingLevel(CombatPosition position);
     int GetClearance(CombatPosition position);
     bool IsStinkingCloud(CombatPosition position);
+    CombatTerrainKind GetTerrain(CombatPosition position) => CombatTerrainKind.Normal;
+    void SetTerrain(CombatPosition position, CombatTerrainKind terrain) { }
 }

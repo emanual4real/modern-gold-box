@@ -305,7 +305,8 @@ public sealed class CombatSpellEffectDispatcher
             duration,
             ownedCount,
             1));
-        return (creature.Position, duration);
+        var node = session.CreateAcidPool(creature, ownedCount);
+        return (node?.Position, duration);
     }
 
     private (CharacterId? Target, int Damage) ApplyZapNearbyEnemy(

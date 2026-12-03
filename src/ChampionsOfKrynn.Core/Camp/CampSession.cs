@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -10,16 +10,19 @@ public sealed class CampSession
     private const int NaturalHealingMinutes = 1_440;
     private int naturalHealingElapsedMinutes;
     private GameClock clock;
+    private readonly CombatTerrainState terrain;
 
-    public CampSession(Party party)
+    public CampSession(Party party, CombatTerrainState? terrain = null)
     {
         Party = party ?? throw new ArgumentNullException(nameof(party));
+        this.terrain = terrain ?? new();
         clock = new();
     }
 
     public Party Party { get; }
     public CampOptions Options { get; } = new();
     public GameClock Clock => clock;
+    public CombatTerrainState Terrain => terrain;
     public int SaveCountSinceChallenge { get; private set; }
     public int NaturalHealingElapsedMinutes => naturalHealingElapsedMinutes;
     public bool IsActive { get; private set; }
@@ -143,12 +146,16 @@ public sealed class CampSession
                 else if (expired.OnRemove != 0 &&
                          expired.Id == KnownEffectIds.RemoveAcidPool)
                 {
+                    terrain.DrainAcidPool(member.Identity.Id, expired.Strength);
                     return expired with { HandlerApplied = true };
                 }
                 else if (expired.OnRemove != 0 &&
-                         expired.Id == KnownEffectIds.ClearStinkingCloud &&
-                         SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+                         expired.Id == KnownEffectIds.ClearStinkingCloud)
                 {
+                    terrain.ClearStinkingCloud(
+                        member.Identity.Id,
+                        (byte)(expired.Strength / 16));
+                    SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength);
                     return expired with { HandlerApplied = true };
                 }
                 else if (expired.OnRemove != 0 &&
