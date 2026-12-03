@@ -3,6 +3,7 @@ namespace ChampionsOfKrynn.Core.Magic;
 public static class KnownEffectIds
 {
     public static EffectId Charm { get; } = new(11);
+    public static EffectId Friends { get; } = new(14);
     public static EffectId StrengthBonus { get; } = new(38);
     public static EffectId StrengthBonusTwelve { get; } = new(12);
     public static EffectId Friends { get; } = new(14);
