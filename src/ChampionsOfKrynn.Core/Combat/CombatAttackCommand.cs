@@ -793,7 +793,8 @@ public sealed class CombatAttackCommand
             defender,
             damage,
             attacker.Character,
-            holyWaterDamage);
+            holyWaterDamage,
+            attacker.PrimaryWeapon);
         CombatDamageService.ApplyZapAttacker(attacker, defender, damage);
         return (
             result.Applied,

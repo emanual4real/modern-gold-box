@@ -34,9 +34,12 @@ public sealed class CombatWeaponCatalog
                 profiles.ContainsKey(item.Type));
         }
 
-        return equipped is not null && profiles.TryGetValue(equipped.Type, out var profile)
-            ? profile
-            : unarmed;
+        if (equipped is not null && profiles.TryGetValue(equipped.Type, out var profile))
+        {
+            return profile with { Plus = equipped.Plus };
+        }
+
+        return unarmed;
     }
 
     public static CombatWeaponCatalog FromBaseItems(

@@ -26,7 +26,8 @@ public static class CombatDamageService
         CombatantState defender,
         int damage,
         Character? attacker = null,
-        int? holyWaterDamage = null)
+        int? holyWaterDamage = null,
+        CombatWeaponProfile? weapon = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
@@ -40,7 +41,8 @@ public static class CombatDamageService
         {
             var monsterExempt = attacker.Identity.Race == Race.Monster &&
                 attacker.Progression.HighestLevel >= 4;
-            if (!monsterExempt)
+            var magicWeapon = weapon is { Plus: > 0 };
+            if (!monsterExempt && !magicWeapon)
             {
                 damage = 0;
             }

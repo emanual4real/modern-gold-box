@@ -171,6 +171,38 @@ public sealed class CombatDamageServiceTests
     }
 
     [Fact]
+    public void NeedMagicWeaponAllowsPlusWeaponDamage()
+    {
+        // effhndlr.pas:1973-1979 bypasses cancellation for a plus weapon.
+        var defender = CreateDefender(10);
+        defender.Character.AddEffect(new(KnownEffectIds.NeedMagicWeapon, 0, 0, 0));
+        var attacker = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Human fighter",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+
+        var weapon = new CombatWeaponProfile(
+            2,
+            1,
+            8,
+            Plus: 1);
+        var result = CombatDamageService.Apply(
+            defender,
+            8,
+            attacker,
+            weapon: weapon);
+
+        Assert.Equal(8, result.Applied);
+        Assert.Equal(2, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
     public void AnimatedCreatureDiesAtExactlyZero()
     {
         var defender = CreateDefender(10);

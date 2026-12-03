@@ -13,7 +13,8 @@ public sealed record CombatWeaponProfile(
     byte LargeDamageSides = 0,
     sbyte LargeDamageModifier = 0,
     bool Throwable = false,
-    byte DefenseFlags = 0)
+    byte DefenseFlags = 0,
+    sbyte Plus = 0)
 {
     public void Validate()
     {
