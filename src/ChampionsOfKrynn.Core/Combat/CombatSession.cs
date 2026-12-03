@@ -24,6 +24,7 @@ public sealed class CombatSession
     private readonly ReadiedItemQuery? readiedItemQuery;
     private readonly IRandom random;
     private readonly EffectModifierService effectModifiers = new();
+    private readonly List<CharacterId> explosionQueue = [];
     private int currentIndex;
 
     public CombatSession(
@@ -65,6 +66,7 @@ public sealed class CombatSession
 
     public IReadOnlyList<CombatantState> Combatants => combatants;
     public IReadOnlyList<CombatantState> Order => order;
+    public IReadOnlyList<CharacterId> ExplosionQueue => explosionQueue;
     public byte RoundLimit { get; }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
@@ -183,6 +185,7 @@ public sealed class CombatSession
         {
             combatant.EndRound();
             expiredEffects.AddRange(combatant.Character.AdvanceEffects(1));
+            QueueFeeblemindedExplosion(combatant);
         }
 
         var players = CountInPlay(CombatSide.Player);
@@ -549,6 +552,25 @@ public sealed class CombatSession
             ? 0
             : initiative;
         ApplySticksToSnakes(combatant);
+    }
+
+    private void QueueFeeblemindedExplosion(CombatantState combatant)
+    {
+        if (combatant.IsInPlay ||
+            !combatant.Character.HasEffect(KnownEffectIds.Feebleminded))
+        {
+            return;
+        }
+
+        // effhndlr.pas:1508-1515 marks out-of-play Feebleminded creatures
+        // Exploded, appends at most 20 queue entries, and removes effect 68.
+        combatant.Character.Status = CreatureStatus.Exploded;
+        if (!explosionQueue.Contains(combatant.Character.Identity.Id) &&
+            explosionQueue.Count < 20)
+        {
+            explosionQueue.Add(combatant.Character.Identity.Id);
+        }
+        combatant.Character.RemoveEffect(KnownEffectIds.Feebleminded);
     }
 
     private static void ApplySticksToSnakes(CombatantState combatant)

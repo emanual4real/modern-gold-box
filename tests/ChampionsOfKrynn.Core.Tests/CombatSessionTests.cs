@@ -958,6 +958,38 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundQueuesOutOfPlayFeeblemindedCreatureAndRemovesEffect()
+    {
+        // effhndlr.pas:1508-1515 sets status Exploded, appends to the
+        // explosion queue, and removes effect 68.
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Feebleminded,
+            0,
+            255,
+            0));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            roundLimit: 15);
+        session.Start();
+        session.BeginRound();
+        session.EndCurrentTurn();
+        session.AdvanceTurn();
+
+        session.EndRound();
+
+        Assert.Equal(CreatureStatus.Exploded, combatant.Character.Status);
+        Assert.Equal(
+            new[] { combatant.Character.Identity.Id },
+            session.ExplosionQueue);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Feebleminded));
+    }
+
+    [Fact]
     public void WalkLineUsesArenaClearanceAndCanIgnoreTerrain()
     {
         var combatant = CreateCombatant(1, new(1, 1));
