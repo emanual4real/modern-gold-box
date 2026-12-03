@@ -723,10 +723,29 @@ public sealed class CombatAttackCommand
                 continue;
             }
 
-            if (!savingThrows.Roll(defender, 4, modifier).Saved &&
+            var poisonSaveModifier = modifier;
+            var resistance = defender.Effects.FirstOrDefault(
+                effectNode =>
+                    effectNode.Id == KnownEffectIds.PoisonResistance);
+            if (resistance is not null)
+            {
+                poisonSaveModifier = modifier < 0
+                    ? (sbyte)0
+                    : checked((sbyte)(
+                        poisonSaveModifier +
+                        resistance.Strength));
+            }
+
+            if (!savingThrows.Roll(
+                    defender,
+                    0,
+                    poisonSaveModifier).Saved &&
                 !defender.HasEffect(KnownEffectIds.Poisoned))
             {
                 defender.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+                defender.Status = CreatureStatus.Dead;
+                defender.CurrentHitPoints = 0;
+                defender.InPlay = false;
             }
         }
     }

@@ -341,10 +341,39 @@ public sealed class CombatAttackCommandTests
         // effhndlr.pas:1870-1872 and 1430-1437 delegate PoisonTarget
         // with -2/+4 modifiers; a natural 1 saving throw fails.
         var (session, attacker, defender) = CreateEncounter();
-        defender.Character.SavingThrows.Set(4, 20);
+        defender.Character.SavingThrows.Set(0, 20);
         attacker.Character.AddEffect(new(KnownEffectIds.StrongPoisonAttack, 0, 1, 0));
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 1, 4))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
+    [Fact]
+    public void PoisonResistanceStrengthAddsToPositivePoisonSaveModifier()
+    {
+        // effhndlr.pas:1412-1429 adds Poison Resistance strength
+        // to positive save modifiers; negative modifiers become zero.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        defender.Character.AddEffect(new(
+            KnownEffectIds.PoisonResistance,
+            0,
+            10,
+            0));
+        attacker.Character.AddEffect(new(
+            KnownEffectIds.WeakPoisonAttack,
+            0,
+            1,
+            0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1, 1))
             .Execute(
                 session,
                 attacker,
