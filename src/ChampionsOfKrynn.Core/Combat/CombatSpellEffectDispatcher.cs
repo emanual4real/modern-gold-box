@@ -197,13 +197,17 @@ public sealed class CombatSpellEffectDispatcher
         {
             var reflects = profile.Area > 14 ||
                 (profile.Area < 8 && random.Next(1, 10) == 1);
+            var reflectedCast = reflects
+                ? cast with { Target = cast.Caster }
+                : null;
             return new(
                 cast,
                 save,
                 0,
                 1,
                 effect,
-                ReflectedTarget: reflects ? cast.Caster : null);
+                ReflectedTarget: reflects ? cast.Caster : null,
+                ReflectedCast: reflectedCast);
         }
 
         if (effect == KnownEffectIds.RandomDispelMagic)

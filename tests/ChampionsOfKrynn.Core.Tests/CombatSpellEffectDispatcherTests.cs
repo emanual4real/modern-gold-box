@@ -1139,6 +1139,9 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(
             expectedReflection ? outcome.Caster : null,
             result.ReflectedTarget);
+        Assert.Equal(
+            expectedReflection ? outcome.Caster : null,
+            result.ReflectedCast?.Target);
     }
 
     [Fact]
