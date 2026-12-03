@@ -746,6 +746,35 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.False(adjacentEnemy.Turned);
     }
 
+    [Theory]
+    [InlineData((byte)7, true)]
+    [InlineData((byte)8, false)]
+    [InlineData((byte)15, true)]
+    public void ReflectSpellUsesAreaAndD10Rules(byte area, bool expectedReflection)
+    {
+        // effhndlr.pas:402-407 reflects on d10=1 for area<8,
+        // and always reflects for area>14.
+        var profile = new CombatSpellProfile(
+            new(71),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.ReflectSpell,
+            Area: area);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(
+            expectedReflection ? outcome.Caster : null,
+            result.ReflectedTarget);
+    }
+
     [Fact]
     public void UnknownEffectHandlerFailsExplicitly()
     {

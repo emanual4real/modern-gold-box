@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -7,4 +8,5 @@ public sealed record CombatSpellEffectResult(
     SavingThrowResult? SavingThrow,
     int AmountRolled,
     int AmountApplied,
-    EffectId? EffectApplied);
+    EffectId? EffectApplied,
+    CharacterId? ReflectedTarget = null);

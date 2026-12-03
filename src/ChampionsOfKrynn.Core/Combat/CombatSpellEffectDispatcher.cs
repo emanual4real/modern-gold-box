@@ -174,6 +174,19 @@ public sealed class CombatSpellEffectDispatcher
             return new(cast, save, 0, 1, effect);
         }
 
+        if (effect == KnownEffectIds.ReflectSpell)
+        {
+            var reflects = profile.Area > 14 ||
+                (profile.Area < 8 && random.Next(1, 10) == 1);
+            return new(
+                cast,
+                save,
+                0,
+                1,
+                effect,
+                reflects ? cast.Caster : null);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
