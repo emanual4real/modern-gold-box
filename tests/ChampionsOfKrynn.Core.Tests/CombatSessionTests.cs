@@ -696,6 +696,39 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundRegenerationRenewAndRestoresOneHitPoint()
+    {
+        // effhndlr.pas:1395-1399 renews effect 62 for 60 minutes
+        // at Constitution 20+ and restores 1 HP.
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.Abilities[Ability.Constitution] = new(20, 20);
+        combatant.Character.MaximumHitPoints = 10;
+        combatant.Character.CurrentHitPoints = 9;
+        combatant.Character.Status = CreatureStatus.Unconscious;
+        combatant.Character.InPlay = false;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Regeneration,
+            1,
+            255,
+            1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.Equal(10, combatant.Character.CurrentHitPoints);
+        Assert.True(combatant.Character.InPlay);
+        Assert.True(combatant.Character.HasEffect(KnownEffectIds.Regeneration));
+        Assert.Equal(
+            KnownEffectIds.Regeneration,
+            Assert.Single(result.ExpiredEffects).Id);
+    }
+
+    [Fact]
     public void EndRoundDrainsExpiredAcidPoolNode()
     {
         // effhndlr.pas:1767-1815 drains the matching pool node when

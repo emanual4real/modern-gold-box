@@ -229,6 +229,7 @@ public sealed class CombatSession
             var expired = combatant.Character.AdvanceEffects(1, effect =>
             {
                 ProcessExpiredTerrainEffect(effect);
+                ProcessExpiredRegeneration(combatant, effect);
                 return effect;
             });
             expiredEffects.AddRange(expired);
@@ -801,6 +802,40 @@ public sealed class CombatSession
         {
             ProcessRemovalExplosion(effect.Character);
         }
+    }
+
+    private static void ProcessExpiredRegeneration(
+        CombatantState combatant,
+        AgedEffect effect)
+    {
+        if (effect.Id != KnownEffectIds.Regeneration ||
+            combatant.Character.Abilities[Ability.Constitution].Current < 20 ||
+            combatant.Character.Status is not (
+                CreatureStatus.Okay or
+                CreatureStatus.Animated or
+                CreatureStatus.Unconscious or
+                CreatureStatus.Dying) ||
+            combatant.Character.CurrentHitPoints >=
+                combatant.Character.MaximumHitPoints)
+        {
+            return;
+        }
+
+        combatant.Character.AddEffectIfNoLock(new(
+            KnownEffectIds.Regeneration,
+            60,
+            effect.Strength,
+            1));
+        combatant.Character.CurrentHitPoints = checked(
+            (byte)Math.Min(
+                combatant.Character.MaximumHitPoints,
+                combatant.Character.CurrentHitPoints + 1));
+        if (!combatant.Character.InPlay &&
+            combatant.Character.Status == CreatureStatus.Dying)
+        {
+            combatant.Character.Status = CreatureStatus.Unconscious;
+        }
+        combatant.Character.InPlay = true;
     }
 
     private void ProcessRemovalExplosion(CharacterId ownerId)
