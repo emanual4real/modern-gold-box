@@ -330,6 +330,33 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void DiseasedSpellEffectAddsTimedEffect()
+    {
+        // effhndlr.pas:1064 delegates disease Strength/HP handlers.
+        var profile = new CombatSpellProfile(
+            new(39),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Diseased,
+            EffectDuration: 100,
+            EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Diseased, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Diseased));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Diseased).Duration);
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
