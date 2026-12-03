@@ -78,5 +78,6 @@ public static class KnownEffectIds
     public static EffectId Berserk { get; } = new(77);
     public static EffectId ConfusedBerserk { get; } = new(107);
     public static EffectId Fear { get; } = new(111);
+    public static EffectId DragonFear { get; } = new(72);
     public static EffectId ZapAttacker { get; } = new(112);
 }

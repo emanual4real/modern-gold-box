@@ -690,6 +690,63 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void DragonFearTerrifiesAdjacentEnemyThatFailsSave()
+    {
+        // effhndlr.pas:409-415 frightens opposing adjacent creatures
+        // that fail a type-4 saving throw and are not protected by effect 92.
+        var profile = new CombatSpellProfile(
+            new(72),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.DragonFear);
+        var (session, outcome) = CreateCast(profile);
+        var dragon = session.GetCombatant(outcome.Target);
+        var adjacentEnemy = session.GetCombatant(outcome.Caster);
+        adjacentEnemy.Character.SavingThrows.Set(4, 20);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.DragonFear, result.EffectApplied);
+        Assert.True(adjacentEnemy.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.True(adjacentEnemy.Turned);
+        Assert.Null(adjacentEnemy.Target);
+        Assert.Equal(1, adjacentEnemy.Character.Runtime.QuickFight);
+        Assert.Equal(0xb3, adjacentEnemy.Character.Identity.Npc);
+    }
+
+    [Fact]
+    public void DragonFearHonorsNoFearEffectProtection()
+    {
+        // effhndlr.pas:409-411 skips targets carrying effect 92.
+        var profile = new CombatSpellProfile(
+            new(72),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.DragonFear);
+        var (session, outcome) = CreateCast(profile);
+        var dragon = session.GetCombatant(outcome.Target);
+        var adjacentEnemy = session.GetCombatant(outcome.Caster);
+        adjacentEnemy.Character.AddEffect(new(
+            KnownEffectIds.GenericNoOpNinetyTwo,
+            0,
+            1,
+            0));
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.False(adjacentEnemy.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.False(adjacentEnemy.Turned);
+    }
+
+    [Fact]
     public void UnknownEffectHandlerFailsExplicitly()
     {
         var profile = new CombatSpellProfile(

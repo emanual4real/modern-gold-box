@@ -95,7 +95,7 @@ public sealed class CombatSpellEffectDispatcher
                     profile.DiceCount,
                     profile.Element,
                     save is { Saved: true })),
-            CombatSpellEffectKind.AddEffect => DispatchEffect(cast, target, save, profile),
+            CombatSpellEffectKind.AddEffect => DispatchEffect(session, cast, target, save, profile),
             _ => throw new InvalidOperationException("Unsupported combat spell effect kind."),
         };
     }
@@ -134,6 +134,7 @@ public sealed class CombatSpellEffectDispatcher
     }
 
     private CombatSpellEffectResult DispatchEffect(
+        CombatSession session,
         CombatSpellCastOutcome cast,
         CombatantState target,
         SavingThrowResult? save,
@@ -164,6 +165,12 @@ public sealed class CombatSpellEffectDispatcher
         if (effect == KnownEffectIds.Confusion)
         {
             ApplyConfusion(target, profile);
+            return new(cast, save, 0, 1, effect);
+        }
+
+        if (effect == KnownEffectIds.DragonFear)
+        {
+            ApplyDragonFear(session, target);
             return new(cast, save, 0, 1, effect);
         }
 
@@ -212,6 +219,48 @@ public sealed class CombatSpellEffectDispatcher
             profile.EffectDuration,
             profile.EffectStrength,
             profile.OnRemove));
+    }
+
+    private void ApplyDragonFear(
+        CombatSession session,
+        CombatantState dragon)
+    {
+        // effhndlr.pas:409-415 frightens adjacent opposing creatures.
+        foreach (var target in session.Combatants.Where(candidate =>
+            candidate.IsInPlay &&
+            candidate.Side != dragon.Side &&
+            CombatGeometry.ChebyshevDistance(
+                dragon.Position,
+                candidate.Position) <= 1))
+        {
+            if (target.Character.HasEffect(KnownEffectIds.GenericNoOpNinetyTwo))
+            {
+                continue;
+            }
+
+            var save = savingThrows.Roll(
+                target.Character,
+                4,
+                0,
+                dragon.Character);
+            if (save.Saved)
+            {
+                continue;
+            }
+
+            target.Character.AddEffect(new(
+                KnownEffectIds.Fear,
+                0,
+                0,
+                1));
+            target.Turned = true;
+            target.Target = null;
+            target.Character.Runtime.QuickFight = 1;
+            if (target.Character.Identity.Npc <= 0x7f)
+            {
+                target.Character.Identity.SetNpc(0xb3);
+            }
+        }
     }
 
     private static void ApplyCoughing(

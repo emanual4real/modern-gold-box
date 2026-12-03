@@ -444,7 +444,7 @@ effhndlr,EffQueueExplosion,Not started,,,origin source/champions-of-krynn/src/ef
 effhndlr,EffParalyzingHit,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1517; origin source/champions-of-krynn/src/effhndlr.pas:691,Effect 69 post-hit save type 0 failure adds 100-minute effect 52. Paralyze message and complete helpless callback remain unported.
 effhndlr,EffCreateAcidPool,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:395,
 effhndlr,EffReflectSpell,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:402,
-effhndlr,EffDragonFear,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:409,
+effhndlr,EffDragonFear,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/effhndlr.pas:409-415,"Adjacent opposing creatures roll the type-4 save and gain Fear; effect 92 protects. Full target-list footprint, messages, and combat AI are not modeled."
 effhndlr,EffImmuneBreath,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:415,
 effhndlr,EffRandomDispelMagic,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:421,
 effhndlr,EffDragonSlayer,Partial,EffectModifierService.GetModifier; EffectModifierService.ModifyWeaponDamage; CombatAttackCommand,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1637; origin source/champions-of-krynn/src/fxengine.pas:387,Replaces damage with 1d12*3+4+Strength and adds +2 attack once for TargetFlags $01 dragons. Duplicate nodes apply once; random comparison and complete item/target setup remain unported.
