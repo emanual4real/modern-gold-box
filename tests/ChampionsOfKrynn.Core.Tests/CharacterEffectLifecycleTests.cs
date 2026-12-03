@@ -62,6 +62,30 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     [Fact]
+    public void GenericNoOpHandlersPreserveTheirNodes()
+    {
+        // effhndlr.pas:2109 and 2026 are begin/end no-op handlers.
+        var character = CreateCharacter();
+        var ids = new[]
+        {
+            KnownEffectIds.GenericNoOpFive,
+            KnownEffectIds.GenericNoOpNineteen,
+            KnownEffectIds.DetectInvisibility,
+            KnownEffectIds.GenericNoOpNinetyTwo,
+            KnownEffectIds.GenericNoOpOneHundredNine,
+        };
+        foreach (var id in ids)
+        {
+            character.AddEffect(new(id, 0, 1, 0));
+        }
+
+        character.RemoveHitPointZeroEffects();
+
+        foreach (var id in ids)
+            Assert.True(character.HasEffect(id));
+    }
+
+    [Fact]
     public void NoneBHandlerIsNoOpAndPreservesItsNodes()
     {
         // effhndlr.pas:1971: procedure EffNoneB; begin end.
