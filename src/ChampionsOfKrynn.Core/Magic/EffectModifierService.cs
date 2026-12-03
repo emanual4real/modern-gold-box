@@ -37,6 +37,7 @@ public sealed class EffectModifierService
             33 when kind == EffectModifierKind.SavingThrow => -4,
             36 when kind == EffectModifierKind.AttackRoll => -4,
             36 when kind == EffectModifierKind.SavingThrow => -4,
+            17 when kind == EffectModifierKind.SavingThrow => 1,
             57 when kind == EffectModifierKind.AttackRoll => 2,
             57 when kind is EffectModifierKind.FrontArmorClass or
                 EffectModifierKind.RearArmorClass => -2,

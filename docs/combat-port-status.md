@@ -81,6 +81,8 @@ modifiers; aura effects and runtime comparison remain outstanding. Combined
 element masks are not represented. For the supported
 additive modifiers, non-natural save totals wrap as a byte before comparison,
 preserving the source defect where negative totals can succeed.
+Shield (effect 17) adds 1 to saving throws once per effect ID. Its AC floor
+and spell-15 cancellation remain unported.
 Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saving throws
 against matching evil/good opposing alignment. Opposing alignment is supplied
 for combat spell saves; damage/nullification and other call-site adapters

@@ -176,6 +176,7 @@ public sealed class EffectModifierServiceTests
     [InlineData(94, EffectModifierKind.SavingThrow, 2, 4)]
     [InlineData(94, EffectModifierKind.SavingThrow, 3, 0)]
     [InlineData(94, EffectModifierKind.SavingThrow, 4, 4)]
+    [InlineData(17, EffectModifierKind.SavingThrow, 0, 1)]
     [InlineData(10, EffectModifierKind.ColdSave, 0, 3)]
     [InlineData(20, EffectModifierKind.FireSave, 0, 3)]
     [InlineData(61, EffectModifierKind.FireSave, 0, 4)]

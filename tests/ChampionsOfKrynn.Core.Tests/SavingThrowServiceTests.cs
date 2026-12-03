@@ -41,6 +41,21 @@ public sealed class SavingThrowServiceTests
     }
 
     [Fact]
+    public void DuplicateShieldEffectsAddOneSaveOnce()
+    {
+        // fxengine.pas:607-610,432-437 and effhndlr.pas:892-896.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(0, 12);
+        character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+
+        var result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+
+        Assert.False(result.Saved);
+        Assert.Equal(11, result.AdjustedRoll);
+    }
+
+    [Fact]
     public void AppliesSaveBonusModifierAndThreshold()
     {
         var character = CreateCharacter();
