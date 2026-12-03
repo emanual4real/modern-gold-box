@@ -271,6 +271,10 @@ public sealed class CampSession
 
     private static void ApplyRegeneration(Character member, byte strength)
     {
+        if (member.Abilities[Ability.Constitution].Current < 20)
+        {
+            return;
+        }
         member.AddEffect(new(KnownEffectIds.Regeneration, 60, strength, 1));
         if (member.Status is not (
                 CreatureStatus.Okay or

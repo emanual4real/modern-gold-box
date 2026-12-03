@@ -928,6 +928,7 @@ public sealed class CampSessionTests
     public void RegenerationRenewsAndRestoresEligibleCharacter()
     {
         var character = CreateCharacter();
+        character.Abilities[Ability.Constitution] = new(20, 20);
         character.Status = CreatureStatus.Unconscious;
         character.InPlay = false;
         character.MaximumHitPoints = 10;
@@ -941,6 +942,48 @@ public sealed class CampSessionTests
         Assert.Equal(CreatureStatus.Okay, character.Status);
         Assert.True(character.InPlay);
         Assert.Equal(60, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
+    public void ConstitutionRegenerationCoversEveryConstitutionAndHealDomain()
+    {
+        // effhndlr.pas:1395-1399 renews for Constitution 20+ and restores 1 HP.
+        for (var constitution = 0; constitution <= byte.MaxValue; constitution++)
+        {
+            for (var hp = 0; hp <= 20; hp++)
+            {
+                var character = CreateCharacter();
+                character.Abilities[Ability.Constitution] =
+                    new((byte)constitution, (byte)constitution);
+                character.Status = hp == 0
+                    ? CreatureStatus.Unconscious
+                    : CreatureStatus.Okay;
+                character.InPlay = hp != 0;
+                character.MaximumHitPoints = 20;
+                character.CurrentHitPoints = (byte)hp;
+                character.AddEffect(new(
+                    KnownEffectIds.Regeneration,
+                    60,
+                    255,
+                    1));
+
+                new CampSession(new Party([character])).AdvanceTime(60);
+
+                if (constitution >= 20)
+                {
+                    Assert.Equal(
+                        hp >= 20 ? 20 : hp + 1,
+                        character.CurrentHitPoints);
+                    Assert.True(character.InPlay);
+                    Assert.Equal(60, Assert.Single(character.Effects).Duration);
+                }
+                else
+                {
+                    Assert.Empty(character.Effects);
+                    Assert.Equal(hp, character.CurrentHitPoints);
+                }
+            }
+        }
     }
 
     [Fact]
