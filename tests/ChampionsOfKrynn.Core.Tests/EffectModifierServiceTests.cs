@@ -622,6 +622,37 @@ public sealed class EffectModifierServiceTests
     }
 
     [Fact]
+    public void TypeDamageBonusCoversEveryCharacterTypeDomain()
+    {
+        // effhndlr.pas:2076-2080 adds 3 only when characterType bit $20 is set.
+        for (var characterType = 0; characterType <= byte.MaxValue; characterType++)
+        {
+            var attacker = CreateCharacter();
+            attacker.AddEffect(new(KnownEffectIds.TypeDamageBonus, 0, 1, 0));
+            attacker.AddEffect(new(KnownEffectIds.TypeDamageBonus, 0, 2, 1));
+            var defender = new Character(
+                new CharacterIdentity(
+                    new(2),
+                    "Defender",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0)
+                {
+                    CharacterType = (byte)characterType,
+                },
+                new(),
+                new());
+
+            var expected = ((byte)characterType & 0x20) != 0 ? 13 : 10;
+            Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+                attacker,
+                10,
+                defender));
+        }
+    }
+
+    [Fact]
     public void RangerDamageBonusCoversEveryLevelAndTargetTypeDomain()
     {
         // effhndlr.pas:1982-1986 adds the Ranger class level when
