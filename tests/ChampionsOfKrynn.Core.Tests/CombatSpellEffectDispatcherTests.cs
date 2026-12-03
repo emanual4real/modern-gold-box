@@ -166,6 +166,44 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.True(target.Character.HasEffect(new(effectId)));
     }
 
+    [Theory]
+    [InlineData(11)]
+    [InlineData(31)]
+    [InlineData(53)]
+    public void SleepCharmImmunityNullifiesAllBoundedCharmAndHelplessIds(
+        byte effectId)
+    {
+        // effhndlr.pas:1930-1933 nullifies effect IDs 11 and 53.
+        // ID 31 is the Helpless fallback dispatcher for this bounded model.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: new(effectId),
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(
+            KnownEffectIds.ImmuneSleepCharm,
+            0,
+            1,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.ImmuneSleepCharm,
+            0,
+            2,
+            1));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Null(result.EffectApplied);
+        Assert.False(target.Character.HasEffect(new(effectId)));
+    }
+
     [Fact]
     public void HalfElfResistanceCanNullifyHelplessEffectAtThirtyPercent()
     {
