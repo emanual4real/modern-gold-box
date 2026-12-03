@@ -62,6 +62,20 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     [Fact]
+    public void NoneBHandlerIsNoOpAndPreservesItsNodes()
+    {
+        // effhndlr.pas:1971: procedure EffNoneB; begin end.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.NoneB, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.NoneB, 0, 2, 0));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(2, character.Effects.Count(
+            effect => effect.Id == KnownEffectIds.NoneB));
+    }
+
+    [Fact]
     public void GiantStrengthHandlerIsNoOpAndPreservesEncodedStrength()
     {
         // effhndlr.pas:2065: procedure EffGiantStrength; begin end.
