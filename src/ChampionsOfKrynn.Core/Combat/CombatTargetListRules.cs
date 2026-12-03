@@ -1,4 +1,5 @@
 using ModernGoldBox.Engine;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -15,7 +16,7 @@ public static class CombatTargetListRules
         var result = targets
             .Where(entry => entry.Target.Side == enemy)
             .ToList();
-        if (attacker.Character.HasEffect(new(91)) &&
+        if (attacker.Character.HasEffect(KnownEffectIds.Taunted) &&
             preferred is not null)
         {
             var index = result.FindIndex(

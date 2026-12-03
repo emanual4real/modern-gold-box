@@ -54,6 +54,30 @@ public sealed class CombatTargetListRulesTests
     }
 
     [Fact]
+    public void DuplicateTauntNodesMovePreferredTargetToFrontOnce()
+    {
+        var attacker = CreateCombatant(1, CombatSide.Player);
+        attacker.Character.AddEffect(new(KnownEffectIds.Taunted, 1, 0, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.Taunted, 1, 0, 0));
+        var first = CreateCombatant(2, CombatSide.Enemy);
+        var preferred = CreateCombatant(3, CombatSide.Enemy);
+        IReadOnlyList<GridTargetEntry<CombatantState>> entries =
+        [
+            new(first, 2, GridDirection.East),
+            new(preferred, 4, GridDirection.East),
+        ];
+
+        var targets = CombatTargetListRules.CountTargets(
+            attacker,
+            entries,
+            preferred);
+
+        Assert.Equal(
+            [preferred, first],
+            targets.Select(target => target.Target));
+    }
+
+    [Fact]
     public void PreferredTargetIsIgnoredWithoutEffect91()
     {
         var attacker = CreateCombatant(1, CombatSide.Player);
