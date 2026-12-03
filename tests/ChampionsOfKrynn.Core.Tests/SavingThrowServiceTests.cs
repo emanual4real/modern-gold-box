@@ -169,6 +169,21 @@ public sealed class SavingThrowServiceTests
         Assert.Equal(saved, result.Saved);
     }
 
+    [Fact]
+    public void ExtremePoisonResistanceModifierUsesByteWrapping()
+    {
+        // effhndlr.pas:1412-1429 adds a byte strength into the save modifier.
+        // The modern API accepts the full domain without sbyte overflow.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(0, 20);
+
+        var result = new SavingThrowService(new FixedRandom(10))
+            .Roll(character, 0, 4 + 255);
+
+        Assert.Equal(13, result.AdjustedRoll);
+        Assert.False(result.Saved);
+    }
+
     [Theory]
     [InlineData(1, false)]
     [InlineData(20, true)]

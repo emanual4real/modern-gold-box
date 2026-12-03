@@ -16,7 +16,7 @@ public sealed class SavingThrowService
     public SavingThrowResult Roll(
         Character character,
         int saveType,
-        sbyte modifier = 0,
+        int modifier = 0,
         Character? opposingCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(character);

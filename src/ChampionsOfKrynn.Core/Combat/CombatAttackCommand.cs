@@ -728,17 +728,15 @@ public sealed class CombatAttackCommand
                 continue;
             }
 
-            var poisonSaveModifier = modifier;
+            var poisonSaveModifier = (int)modifier;
             var resistance = defender.Effects.FirstOrDefault(
                 effectNode =>
                     effectNode.Id == KnownEffectIds.PoisonResistance);
             if (resistance is not null)
             {
                 poisonSaveModifier = modifier < 0
-                    ? (sbyte)0
-                    : checked((sbyte)(
-                        poisonSaveModifier +
-                        resistance.Strength));
+                    ? 0
+                    : poisonSaveModifier + resistance.Strength;
             }
 
             if (!savingThrows.Roll(
