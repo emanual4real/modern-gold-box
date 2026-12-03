@@ -701,6 +701,33 @@ public sealed class EffectModifierServiceTests
             defender));
     }
 
+    [Fact]
+    public void DragonlanceCoversEveryTargetFlagAndCurrentHitPointDomain()
+    {
+        // effhndlr.pas:2067-2071 replaces 10 damage with wielder current HP
+        // whenever targetFlags bit $01 is set.
+        for (var targetFlags = 0; targetFlags <= byte.MaxValue; targetFlags++)
+        {
+            for (var currentHitPoints = 0; currentHitPoints <= byte.MaxValue; currentHitPoints++)
+            {
+                var attacker = CreateCharacter();
+                attacker.CurrentHitPoints = (byte)currentHitPoints;
+                attacker.AddEffect(new(KnownEffectIds.Dragonlance, 0, 1, 0));
+                attacker.AddEffect(new(KnownEffectIds.Dragonlance, 0, 2, 1));
+                var defender = CreateCharacter();
+                defender.Runtime.TargetFlags = (byte)targetFlags;
+                var expected = (targetFlags & 0x01) != 0
+                    ? currentHitPoints
+                    : 10;
+
+                Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+                    attacker,
+                    10,
+                    defender));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 17)]
