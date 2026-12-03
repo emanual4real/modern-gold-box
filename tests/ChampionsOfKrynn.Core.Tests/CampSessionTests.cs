@@ -415,6 +415,23 @@ public sealed class CampSessionTests
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
     }
 
+    [Fact]
+    public void TimedFearExpiryRestoresNpcAndQuickFightState()
+    {
+        // effhndlr.pas:2037-2045 clears $B3 AI control and quick-fight on removal.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(0xB3);
+        character.Runtime.QuickFight = 1;
+        character.AddEffect(new(KnownEffectIds.Fear, 5, 255, 1));
+
+        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+
+        Assert.Equal((byte)0, character.Identity.Npc);
+        Assert.Equal(0, character.Runtime.QuickFight);
+        Assert.Empty(character.Effects);
+        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
+    }
+
     [Theory]
     [InlineData(11, 64, 1)]
     [InlineData(107, 255, -1)]

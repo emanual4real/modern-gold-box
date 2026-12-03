@@ -31,6 +31,16 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        if (id == KnownEffectIds.Fear)
+        {
+            if (character.Identity.Npc == 0xB3)
+            {
+                character.Identity.SetNpc(0);
+                character.Runtime.QuickFight = 0;
+            }
+            return true;
+        }
+
         if (id == KnownEffectIds.EndTransformation)
         {
             character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 255, 0));
