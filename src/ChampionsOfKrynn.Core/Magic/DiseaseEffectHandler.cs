@@ -22,26 +22,29 @@ internal static class DiseaseEffectHandler
         if (effectLocked)
             return 0;
 
-        if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseStrength)
+        using (character.LockEffects())
         {
-            character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
-            var ability = character.Abilities[Ability.Strength];
-            if (ability.Current > 3)
-                character.Abilities[Ability.Strength] = ability with { Current = (byte)(ability.Current - 1) };
-            else
-                AddHelpless(character);
-        }
+            if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseStrength)
+            {
+                character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
+                var ability = character.Abilities[Ability.Strength];
+                if (ability.Current > 3)
+                    character.Abilities[Ability.Strength] = ability with { Current = (byte)(ability.Current - 1) };
+                else
+                    AddHelpless(character);
+            }
 
-        if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseHitPoints)
-        {
-            character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
-            if (character.CurrentHitPoints <= 1)
-                AddHelpless(character);
-            else
-                return RecurringNoncombatDamage.Apply(character);
-        }
+            if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseHitPoints)
+            {
+                character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
+                if (character.CurrentHitPoints <= 1)
+                    AddHelpless(character);
+                else
+                    return RecurringNoncombatDamage.Apply(character);
+            }
 
-        return 0;
+            return 0;
+        }
     }
 
     private static bool IsDiseaseEffect(EffectId id) =>

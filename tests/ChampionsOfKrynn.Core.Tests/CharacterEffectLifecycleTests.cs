@@ -55,6 +55,44 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     [Fact]
+    public void EffectLockScopeSuppressesAppendOnlyUntilDisposed()
+    {
+        // effhndlr.pas:724-732: effectBusy is scoped to handler execution.
+        var character = CreateCharacter();
+        var effect = new ActiveEffect(
+            KnownEffectIds.DiseaseStrength,
+            60,
+            7,
+            1);
+
+        using (character.LockEffects())
+        {
+            Assert.False(character.AddEffectIfNoLock(effect));
+        }
+
+        Assert.True(character.AddEffectIfNoLock(effect));
+    }
+
+    [Fact]
+    public void NestedEffectLockScopesReleaseInSourceOrder()
+    {
+        var character = CreateCharacter();
+        var effect = new ActiveEffect(
+            KnownEffectIds.DiseaseStrength,
+            60,
+            7,
+            1);
+
+        using (character.LockEffects())
+        using (character.LockEffects())
+        {
+            Assert.False(character.AddEffectIfNoLock(effect));
+        }
+
+        Assert.True(character.AddEffectIfNoLock(effect));
+    }
+
+    [Fact]
     public void PoisonedHandlerIsNoOpAndPreservesItsNodes()
     {
         // effhndlr.pas:1324:

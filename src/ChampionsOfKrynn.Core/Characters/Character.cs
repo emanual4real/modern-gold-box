@@ -92,16 +92,45 @@ public sealed class Character
         return inventory.Remove(item);
     }
 
+    private int effectBusyCount;
+
+    public IDisposable LockEffects()
+    {
+        effectBusyCount++;
+        return new EffectLockScope(this);
+    }
+
     public bool AddEffectIfNoLock(ActiveEffect effect, bool effectLocked = false)
     {
         ArgumentNullException.ThrowIfNull(effect);
-        if (effectLocked)
+        if (effectLocked || effectBusyCount > 0)
         {
             return false;
         }
 
         AddEffect(effect);
         return true;
+    }
+
+    internal void UnlockEffects()
+    {
+        effectBusyCount = Math.Max(0, effectBusyCount - 1);
+    }
+
+    private sealed class EffectLockScope(Character owner) : IDisposable
+    {
+        private bool disposed;
+
+        public void Dispose()
+        {
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
+            owner.UnlockEffects();
+        }
     }
 
     public void AddEffect(ActiveEffect effect)
