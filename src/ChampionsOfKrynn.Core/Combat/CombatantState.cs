@@ -56,11 +56,19 @@ public sealed class CombatantState
     public bool Fleeing { get; set; }
     public byte UndeadLevel { get; set; }
     public byte ArtificialIntelligenceStance { get; set; }
-    public int FrontArmorClass =>
-        GetFrontArmorClass() +
-        EffectModifiers.GetModifier(
-            Character,
-            EffectModifierKind.FrontArmorClass);
+    public int FrontArmorClass
+    {
+        get
+        {
+            var adjusted = GetFrontArmorClass() +
+                EffectModifiers.GetModifier(
+                    Character,
+                    EffectModifierKind.FrontArmorClass);
+            return Character.HasEffect(KnownEffectIds.Shield)
+                ? Math.Max(adjusted, 57)
+                : adjusted;
+        }
+    }
     public int RearArmorClass { get; set; }
 
     public bool IsInPlay => Character.InPlay;

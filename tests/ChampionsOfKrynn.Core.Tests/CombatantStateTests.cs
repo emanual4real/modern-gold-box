@@ -147,6 +147,17 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void ShieldRaisesFrontArmorClassToSourceMinimum()
+    {
+        // effhndlr.pas:892-896 sets acCur[0] to at least 57.
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.Character.Runtime.FrontArmorClass = 40;
+        combatant.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+
+        Assert.Equal(57, combatant.FrontArmorClass);
+    }
+
+    [Fact]
     public void RuntimeArmorClassPreservesZeroAndNegativeValues()
     {
         var character = CreateCombatant(1, CombatSide.Player, 12).Character;
