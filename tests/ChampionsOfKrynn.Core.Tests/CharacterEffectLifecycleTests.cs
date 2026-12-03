@@ -47,6 +47,20 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Fact]
+    public void PoisonResistanceHandlerIsNoOpAndPreservesItsNodes()
+    {
+        // effhndlr.pas:2084: procedure EffPoisonResistance; begin end.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.PoisonResistance, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.PoisonResistance, 0, 2, 0));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(2, character.Effects.Count(
+            effect => effect.Id == KnownEffectIds.PoisonResistance));
+    }
+
     [Theory]
     [InlineData(true, 0xB3, 0)]
     [InlineData(true, 0xB2, 1)]
