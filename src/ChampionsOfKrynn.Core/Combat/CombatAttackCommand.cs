@@ -659,6 +659,11 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
+        if (defender.Character.HasEffect(KnownEffectIds.ProtectionFromNormalMissiles) &&
+            attacker.PrimaryWeapon?.Ranged == true)
+        {
+            damage = 0;
+        }
         var holyWaterDamage = defender.Character.HasEffect(KnownEffectIds.HolyWater) &&
             attacker.Character.Inventory.Any(item =>
                 item.Equipped &&

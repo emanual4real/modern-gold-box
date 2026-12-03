@@ -244,6 +244,34 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void ProtectionFromNormalMissilesNullifiesRangedWeaponDamage()
+    {
+        // effhndlr.pas:1234-1237 nullifies a plus-zero damaging ranged weapon.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(
+            new(KnownEffectIds.ProtectionFromNormalMissiles, 0, 0, 0));
+        attacker.SetPrimaryWeapon(new(
+            2,
+            1,
+            8,
+            0,
+            false,
+            6,
+            true));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 4))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.Equal(0, result.DamageApplied);
+        Assert.Equal(10, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
     public void WeaponProfileDoesNotRollDamageAfterMiss()
     {
         var (session, attacker, defender) = CreateEncounter();

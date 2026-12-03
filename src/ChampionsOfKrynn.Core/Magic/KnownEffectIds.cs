@@ -10,6 +10,7 @@ public static class KnownEffectIds
     public static EffectId SlowPoison { get; } = new(22);
     public static EffectId DetectInvisibility { get; } = new(24);
     public static EffectId Invisibility { get; } = new(25);
+    public static EffectId ProtectionFromNormalMissiles { get; } = new(41);
     public static EffectId Prayer { get; } = new(49);
     public static EffectId Blinking { get; } = new(37);
     public static EffectId Helpless { get; } = new(31);
