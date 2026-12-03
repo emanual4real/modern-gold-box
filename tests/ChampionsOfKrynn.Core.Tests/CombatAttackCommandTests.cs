@@ -277,6 +277,9 @@ public sealed class CombatAttackCommandTests
         // effhndlr.pas:1833-1836 sets damage to zero and calls ParalyzeTarget.
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
+        defender.Initiative = 5;
+        defender.Movement = 6;
+        defender.Guarding = true;
         attacker.Character.AddEffect(new(KnownEffectIds.ParalyzingStrike, 0, 1, 0));
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 4, 1))
@@ -291,6 +294,9 @@ public sealed class CombatAttackCommandTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
         Assert.True(result.TargetParalyzed);
         Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(0, defender.Initiative);
+        Assert.Equal(0, defender.Movement);
+        Assert.False(defender.Guarding);
     }
 
     [Fact]

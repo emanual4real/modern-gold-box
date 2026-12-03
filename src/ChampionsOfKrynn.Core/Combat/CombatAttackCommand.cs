@@ -704,12 +704,26 @@ public sealed class CombatAttackCommand
         return true;
     }
 
+    public bool TryParalyzeTarget(
+        CombatantState defender,
+        ushort minutes)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        if (!TryParalyzeTarget(defender.Character, minutes))
+        {
+            return false;
+        }
+
+        defender.EndActions();
+        return true;
+    }
+
     private (int Damage, bool Applied) ApplyParalyzingStrike(
-        Character attacker,
-        Character defender,
+        CombatantState attacker,
+        CombatantState defender,
         int damage)
     {
-        if (!attacker.HasEffect(KnownEffectIds.ParalyzingStrike))
+        if (!attacker.Character.HasEffect(KnownEffectIds.ParalyzingStrike))
         {
             return (damage, false);
         }
@@ -720,10 +734,10 @@ public sealed class CombatAttackCommand
     }
 
     private bool ApplyParalyzingHit(
-        Character attacker,
-        Character defender)
+        CombatantState attacker,
+        CombatantState defender)
     {
-        if (!attacker.HasEffect(KnownEffectIds.ParalyzingHit))
+        if (!attacker.Character.HasEffect(KnownEffectIds.ParalyzingHit))
         {
             return false;
         }
@@ -732,11 +746,11 @@ public sealed class CombatAttackCommand
     }
 
     private bool ApplyGhoulParalysis(
-        Character attacker,
-        Character defender)
+        CombatantState attacker,
+        CombatantState defender)
     {
-        if (!attacker.HasEffect(KnownEffectIds.GhoulParalysis) ||
-            defender.Identity.Race <= Race.QualinestiElf)
+        if (!attacker.Character.HasEffect(KnownEffectIds.GhoulParalysis) ||
+            defender.Character.Identity.Race <= Race.QualinestiElf)
         {
             return false;
         }
@@ -905,11 +919,11 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
-        var strike = ApplyParalyzingStrike(attacker.Character, defender.Character, damage);
+        var strike = ApplyParalyzingStrike(attacker, defender, damage);
         damage = strike.Damage;
         var targetParalyzed = strike.Applied ||
-            ApplyParalyzingHit(attacker.Character, defender.Character) ||
-            ApplyGhoulParalysis(attacker.Character, defender.Character);
+            ApplyParalyzingHit(attacker, defender) ||
+            ApplyGhoulParalysis(attacker, defender);
         ApplyPoisonHitEffects(attacker, defender);
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
