@@ -479,7 +479,7 @@ effhndlr,EffRecalcLevelBucket,Not started,,,origin source/champions-of-krynn/src
 effhndlr,EffFear,Partial,CombatDamageService.Apply,CombatDamageServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:2037; origin source/champions-of-krynn/src/effhndlr.pas:2226,Combat HP-zero removal resets turned and player NPC/quick-fight state when onRemove is set. Other dispatch and camp combat-state adapter remain unported; no Pascal runtime comparison.
 effhndlr,EffZapAttacker,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:620,
 effhndlr,EffGiantStrength,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:626,
-effhndlr,EffDragonlance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:632,
+effhndlr,EffDragonlance,Partial,EffectModifierService.ModifyWeaponDamage; CombatAttackCommand,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:2067; origin source/champions-of-krynn/src/fxengine.pas:387,Replaces weapon damage with wielder current HP for TargetFlags bit $01 once per first matching node. Effect application and broader target setup remain unported.
 effhndlr,EffTypeDamageBonus,Partial,EffectModifierService.ModifyWeaponDamage; CombatAttackCommand,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:2076; origin source/champions-of-krynn/src/fxengine.pas:387,Adds 3 once against CharacterType bit $20 targets. Duplicate nodes dispatch once; effect application and broader target setup remain unported.
 effhndlr,EffPoisonResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:644,
 effhndlr,EffDisruption,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:651,

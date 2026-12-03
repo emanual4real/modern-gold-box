@@ -140,6 +140,14 @@ public sealed class EffectModifierService
             damage += 3;
         }
 
+        if (defender is not null &&
+            character.HasEffect(KnownEffectIds.Dragonlance) &&
+            (defender.Runtime.TargetFlags & 0x01) != 0)
+        {
+            // effhndlr.pas:2067-2071 replaces damage with wielder current HP.
+            damage = character.CurrentHitPoints;
+        }
+
         return damage;
     }
 

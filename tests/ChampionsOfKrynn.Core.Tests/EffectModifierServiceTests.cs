@@ -449,6 +449,37 @@ public sealed class EffectModifierServiceTests
             defender));
     }
 
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 17)]
+    [InlineData(3, 17)]
+    public void DragonlanceReplacesDamageForDragonTarget(
+        byte targetFlags,
+        int expected)
+    {
+        // effhndlr.pas:2067-2071; fxengine.pas:387-390.
+        var attacker = CreateCharacter();
+        attacker.CurrentHitPoints = 17;
+        attacker.AddEffect(new(KnownEffectIds.Dragonlance, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.Dragonlance, 0, 1, 0));
+        var defender = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Dragon",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+        defender.Runtime.TargetFlags = targetFlags;
+
+        Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+            attacker,
+            10,
+            defender));
+    }
+
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),

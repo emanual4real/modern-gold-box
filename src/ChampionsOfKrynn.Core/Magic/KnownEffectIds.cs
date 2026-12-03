@@ -26,6 +26,7 @@ public static class KnownEffectIds
     public static EffectId RenewInvisibility { get; } = new(56);
     public static EffectId RangerDamageBonus { get; } = new(105);
     public static EffectId TypeDamageBonus { get; } = new(115);
+    public static EffectId Dragonlance { get; } = new(114);
     public static EffectId ImmuneParalysisPoison { get; } = new(99);
     public static EffectId CancelDamage { get; } = new(59);
     public static EffectId Regeneration { get; } = new(62);
