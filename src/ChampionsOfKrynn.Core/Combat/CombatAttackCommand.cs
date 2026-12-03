@@ -180,7 +180,11 @@ public sealed class CombatAttackCommand
                 effects.GetModifier(
                     attacker.Character,
                     EffectModifierKind.AttackRoll,
-                    opposingCharacter: defender.Character)))
+                    opposingCharacter: defender.Character) +
+                    effects.GetModifier(
+                        defender.Character,
+                        EffectModifierKind.AttackRoll,
+                        opposingCharacter: attacker.Character)))
             {
                 continue;
             }
@@ -259,7 +263,11 @@ public sealed class CombatAttackCommand
             effects.GetModifier(
                 attacker.Character,
                 EffectModifierKind.AttackRoll,
-                opposingCharacter: defender.Character));
+                opposingCharacter: defender.Character) +
+            effects.GetModifier(
+                defender.Character,
+                EffectModifierKind.AttackRoll,
+                opposingCharacter: attacker.Character));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -380,7 +388,11 @@ public sealed class CombatAttackCommand
                     effects.GetModifier(
                         attacker.Character,
                         EffectModifierKind.AttackRoll,
-                        opposingCharacter: defender.Character)))
+                        opposingCharacter: defender.Character) +
+                        effects.GetModifier(
+                            defender.Character,
+                            EffectModifierKind.AttackRoll,
+                            opposingCharacter: attacker.Character)))
                 {
                     continue;
                 }
