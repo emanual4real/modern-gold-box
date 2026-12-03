@@ -844,6 +844,63 @@ public sealed class CombatSpellEffectDispatcherTests
             KnownEffectIds.AttackPenaltyTwo));
     }
 
+    [Fact]
+    public void FrightenAllEnemiesTerrifiesLowLevelOpponents()
+    {
+        // effhndlr.pas:1839-1867: level 0-3 targets gain Fear,
+        // turn, and quick-fight control state.
+        var profile = new CombatSpellProfile(
+            new(82),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.FrightenAllEnemies);
+        var (session, outcome) = CreateCast(profile);
+        var enemy = session.GetCombatant(outcome.Caster);
+        enemy.Character.Progression.HighestLevel = 3;
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.True(enemy.Turned);
+        Assert.Null(enemy.Target);
+        Assert.Equal(1, enemy.Character.Runtime.QuickFight);
+        Assert.Equal(0xb3, enemy.Character.Identity.Npc);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(20, false)]
+    public void FrightenAllEnemiesAddsAttackPenaltyToHigherLevelEnemyOnFailedSave(
+        int roll,
+        bool affected)
+    {
+        // effhndlr.pas:1839-1867: higher-level targets fail type-4
+        // saves and receive effect 119.
+        var profile = new CombatSpellProfile(
+            new(82),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.FrightenAllEnemies);
+        var (session, outcome) = CreateCast(profile);
+        var enemy = session.GetCombatant(outcome.Caster);
+        enemy.Character.Progression.HighestLevel = 4;
+        enemy.Character.SavingThrows.Set(4, 20);
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(roll))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(
+            affected,
+            enemy.Character.HasEffect(KnownEffectIds.AttackPenaltyOne));
+    }
+
     [Theory]
     [InlineData(20, false)]
     [InlineData(1, true)]

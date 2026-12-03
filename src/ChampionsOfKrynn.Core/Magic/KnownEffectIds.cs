@@ -83,6 +83,7 @@ public static class KnownEffectIds
     public static EffectId RandomDispelMagic { get; } = new(74);
     public static EffectId GateInDeadAllies { get; } = new(76);
     public static EffectId EvilStench { get; } = new(79);
+    public static EffectId FrightenAllEnemies { get; } = new(82);
     public static EffectId AttackPenaltyTwo { get; } = new(118);
     public static EffectId AttackPenaltyOne { get; } = new(119);
     public static EffectId ZapAttacker { get; } = new(112);

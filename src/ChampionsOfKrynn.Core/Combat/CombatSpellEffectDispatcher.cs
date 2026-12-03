@@ -208,6 +208,12 @@ public sealed class CombatSpellEffectDispatcher
                 StenchAffectedCharacterIds: affected);
         }
 
+        if (effect == KnownEffectIds.FrightenAllEnemies)
+        {
+            ApplyFrightenAllEnemies(session, target);
+            return new(cast, save, 0, 1, effect);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
@@ -253,6 +259,57 @@ public sealed class CombatSpellEffectDispatcher
             profile.EffectDuration,
             profile.EffectStrength,
             profile.OnRemove));
+    }
+
+    private void ApplyFrightenAllEnemies(
+        CombatSession session,
+        CombatantState emitter)
+    {
+        // effhndlr.pas:1839-1867 frightens opposing creatures
+        // without effects 92, 111, or 119.
+        foreach (var target in session.Combatants.Where(candidate =>
+            candidate.IsInPlay &&
+            candidate.Side != emitter.Side))
+        {
+            if (target.Character.HasEffect(KnownEffectIds.GenericNoOpNinetyTwo) ||
+                target.Character.HasEffect(KnownEffectIds.Fear) ||
+                target.Character.HasEffect(KnownEffectIds.AttackPenaltyOne))
+            {
+                continue;
+            }
+
+            if (target.Character.Progression.HighestLevel <= 3)
+            {
+                target.Character.AddEffect(new(
+                    KnownEffectIds.Fear,
+                    0,
+                    255,
+                    1));
+                target.Turned = true;
+                target.Target = null;
+                target.Character.Runtime.QuickFight = 1;
+                if (target.Character.Identity.Npc <= 0x7f)
+                {
+                    target.Character.Identity.SetNpc(0xb3);
+                }
+            }
+            else
+            {
+                var save = savingThrows.Roll(
+                    target.Character,
+                    4,
+                    0,
+                    emitter.Character);
+                if (!save.Saved)
+                {
+                    target.Character.AddEffect(new(
+                        KnownEffectIds.AttackPenaltyOne,
+                        0,
+                        255,
+                        1));
+                }
+            }
+        }
     }
 
     private IReadOnlyList<CharacterId> ApplyEvilStench(
