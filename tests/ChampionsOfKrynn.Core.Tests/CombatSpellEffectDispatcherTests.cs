@@ -109,7 +109,9 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Theory]
+    [InlineData(96, 11)]
     [InlineData(96, 31)]
+    [InlineData(96, 53)]
     [InlineData(97, 52)]
     public void ImmunityEffectsNullifyMatchingSpellEffects(byte immunityId, byte effectId)
     {
