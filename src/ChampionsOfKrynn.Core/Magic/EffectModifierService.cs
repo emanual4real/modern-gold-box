@@ -11,13 +11,16 @@ public sealed class EffectModifierService
         Character? opposingCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(character);
+        var runtimeAdjustment = kind == EffectModifierKind.AttackRoll
+            ? character.Runtime.AttackRollPenaltyAdjustment
+            : 0;
         IEnumerable<ActiveEffect> effects = kind is EffectModifierKind.AttackRoll or
             EffectModifierKind.FrontArmorClass or EffectModifierKind.RearArmorClass or
             EffectModifierKind.SavingThrow or EffectModifierKind.FireSave or
             EffectModifierKind.ColdSave
             ? character.Effects.DistinctBy(effect => effect.Id)
             : character.Effects;
-        return effects.Sum(effect =>
+        return runtimeAdjustment + effects.Sum(effect =>
             GetModifier(effect.Id, kind, character, saveType, opposingCharacter));
     }
 

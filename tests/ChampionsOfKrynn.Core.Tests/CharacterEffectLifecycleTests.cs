@@ -211,6 +211,24 @@ public sealed class CharacterEffectLifecycleTests
             effect => effect.Id == KnownEffectIds.NoneB));
     }
 
+    [Theory]
+    [InlineData(118, 2)]
+    [InlineData(119, 1)]
+    public void AttackPenaltyRemovalRestoresAttackRollScratch(
+        byte id,
+        int expectedAdjustment)
+    {
+        // effhndlr.pas:2099-2105 decrements the global attack-roll
+        // scratch on removal; remove callbacks map that to runtime adjustment.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(id), 0, 1, 1));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(expectedAdjustment,
+            character.Runtime.AttackRollPenaltyAdjustment);
+    }
+
     [Fact]
     public void GiantStrengthHandlerIsNoOpAndPreservesEncodedStrength()
     {

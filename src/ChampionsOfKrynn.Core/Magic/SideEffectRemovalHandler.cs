@@ -59,6 +59,18 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        if (id == KnownEffectIds.AttackPenaltyTwo)
+        {
+            character.Runtime.AttackRollPenaltyAdjustment += 2;
+            return true;
+        }
+
+        if (id == KnownEffectIds.AttackPenaltyOne)
+        {
+            character.Runtime.AttackRollPenaltyAdjustment += 1;
+            return true;
+        }
+
         if (id == KnownEffectIds.EndTransformation)
         {
             character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 255, 0));
