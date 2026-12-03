@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -15,6 +16,7 @@ public sealed class CombatSpellEffectDispatcher
         {
             [KnownEffectIds.Bless] = AddEffect,
             [KnownEffectIds.Curse] = AddEffect,
+            [KnownEffectIds.SpiritualHammer] = ApplySpiritualHammer,
             [KnownEffectIds.Charm] = AddEffect,
             [KnownEffectIds.PoisonDamage] = AddEffect,
             [KnownEffectIds.SlowPoison] = AddSlowPoison,
@@ -258,6 +260,51 @@ public sealed class CombatSpellEffectDispatcher
         // effhndlr.pas:734-740 ends the creature's actions.
         target.EndActions();
         AddEffect(target, profile);
+    }
+
+    private static void ApplySpiritualHammer(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        AddEffect(target, profile);
+        if (target.Character.Inventory.Count >= 16)
+        {
+            return;
+        }
+
+        var existing = target.Character.Inventory.FirstOrDefault(item =>
+            item.Type == KnownItemTypes.SpiritualHammer &&
+            item.ThirdNameId == 121);
+        if (existing is not null)
+        {
+            return;
+        }
+
+        var allocatedId = 0;
+        for (var candidate = 1; candidate <= byte.MaxValue; candidate++)
+        {
+            if (!target.Character.Inventory.Any(item => item.Id.Value == candidate))
+            {
+                allocatedId = candidate;
+                break;
+            }
+        }
+        if (allocatedId == 0)
+        {
+            return;
+        }
+        var hammer = new Item(
+            new(allocatedId),
+            "Spiritual Hammer",
+            KnownItemTypes.SpiritualHammer,
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            secondNameId: 6,
+            thirdNameId: 121)
+        {
+            Plus = 1,
+            Quantity = 1,
+        };
+        target.Character.AddItem(hammer);
     }
 
     private static void ApplyReviveAsMad(CombatantState target)

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -396,6 +397,28 @@ public sealed class CampSessionTests
         Assert.Equal(0, character.Identity.Npc);
         Assert.Equal(0, character.Runtime.QuickFight);
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerIncomplete);
+    }
+
+    [Fact]
+    public void SpiritualHammerExpiryRemovesHammerItem()
+    {
+        // effhndlr.pas:937-953 removes the matching hammer item on removal.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.SpiritualHammer, 5, 1, 1));
+        character.AddItem(new(
+            new(1),
+            "Spiritual Hammer",
+            KnownItemTypes.SpiritualHammer,
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            thirdNameId: 121)
+        {
+            Plus = 1,
+        });
+
+        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+
+        Assert.Empty(character.Inventory);
+        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -795,6 +796,65 @@ public sealed class CombatSpellEffectDispatcherTests
 
         Assert.True(target.Character.HasEffect(KnownEffectIds.ReviveAsMad));
         Assert.False(target.Character.HasEffect(KnownEffectIds.Animated));
+    }
+
+    [Fact]
+    public void SpiritualHammerAddsOnePlusItemAndEffect()
+    {
+        // effhndlr.pas:937-975 adds effect 23 item type 6
+        // with name IDs and plus 1, then readies it if no weapon.
+        var profile = new CombatSpellProfile(
+            new(23),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.SpiritualHammer,
+            OnRemove: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.SpiritualHammer, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.SpiritualHammer));
+        var hammer = Assert.Single(target.Character.Inventory,
+            item => item.Type.Value == 6 && item.ThirdNameId == 121);
+        Assert.Equal(1, hammer.Plus);
+    }
+
+    [Fact]
+    public void SpiritualHammerDoesNotDuplicateExistingHammer()
+    {
+        var profile = new CombatSpellProfile(
+            new(23),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.SpiritualHammer,
+            OnRemove: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddItem(new(
+            new(99),
+            "Existing Spiritual Hammer",
+            KnownItemTypes.SpiritualHammer,
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            thirdNameId: 121)
+        {
+            Plus = 1,
+        });
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Single(target.Character.Inventory,
+            item => item.Type == KnownItemTypes.SpiritualHammer &&
+                item.ThirdNameId == 121);
     }
 
     [Fact]

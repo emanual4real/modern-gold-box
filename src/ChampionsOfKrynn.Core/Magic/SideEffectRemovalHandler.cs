@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -28,6 +29,18 @@ internal static class SideEffectRemovalHandler
         if (id == KnownEffectIds.RecalcLevelBucket)
         {
             CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
+            return true;
+        }
+
+        if (id == KnownEffectIds.SpiritualHammer)
+        {
+            var hammer = character.Inventory.FirstOrDefault(item =>
+                item.Type == KnownItemTypes.SpiritualHammer &&
+                item.ThirdNameId == 121);
+            if (hammer is not null)
+            {
+                character.RemoveItem(hammer.Id);
+            }
             return true;
         }
 
