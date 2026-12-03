@@ -614,6 +614,13 @@ public sealed class CombatSession
                 }
             }
 
+            exploded.Character.Status = CreatureStatus.Gone;
+            exploded.Character.InPlay = false;
+            exploded.Character.CurrentHitPoints = 0;
+            exploded.Target = null;
+            exploded.MadeAttack = false;
+            exploded.EndActions();
+
             explosionQueue.RemoveAt(index);
         }
     }

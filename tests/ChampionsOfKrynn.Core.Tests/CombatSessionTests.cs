@@ -1017,6 +1017,8 @@ public sealed class CombatSessionTests
         session.EndRound();
 
         Assert.Empty(session.ExplosionQueue);
+        Assert.Equal(CreatureStatus.Gone, exploded.Character.Status);
+        Assert.False(exploded.Character.InPlay);
         Assert.Equal(
             savingRoll == 20 ? 12 : 27,
             nearby.Character.CurrentHitPoints);
@@ -1049,7 +1051,7 @@ public sealed class CombatSessionTests
 
         session.EndRound();
 
-        Assert.Equal(CreatureStatus.Exploded, combatant.Character.Status);
+        Assert.Equal(CreatureStatus.Gone, combatant.Character.Status);
         Assert.Empty(session.ExplosionQueue);
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Feebleminded));
