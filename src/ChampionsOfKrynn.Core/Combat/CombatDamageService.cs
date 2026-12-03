@@ -16,6 +16,23 @@ public static class CombatDamageService
             : damage;
     }
 
+    public static int NullifyAttack(
+        Character character,
+        int damage,
+        byte effectId)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        var nullified = effectId == 0 ||
+            character.Runtime.PendingEffectId == effectId;
+        if (nullified)
+        {
+            character.Runtime.PendingEffectId = 0;
+        }
+
+        return nullified ? 0 : damage;
+    }
+
     public static CombatDamageResult? ApplyZapAttacker(
         CombatantState attacker,
         CombatantState defender,
