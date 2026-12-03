@@ -272,6 +272,26 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void GhoulTouchParalyzesEligibleRaceAfterFailedSave()
+    {
+        // effhndlr.pas:1880-1884 applies effect 52 for 100 minutes
+        // to races greater than Qualinesti Elf after save type 0 fails.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        attacker.Character.AddEffect(new(KnownEffectIds.GhoulParalysis, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1, 4))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+    }
+
+    [Fact]
     public void StrongPoisonAttackAddsPoisonedAfterFailedSave()
     {
         // effhndlr.pas:1870-1872 and 1430-1437 delegate PoisonTarget

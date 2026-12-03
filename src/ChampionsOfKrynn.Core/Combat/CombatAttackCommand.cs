@@ -578,6 +578,27 @@ public sealed class CombatAttackCommand
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
 
+    private void ApplyGhoulParalysis(
+        Character attacker,
+        Character defender)
+    {
+        if (!attacker.HasEffect(KnownEffectIds.GhoulParalysis) ||
+            defender.Identity.Race <= Race.QualinestiElf)
+        {
+            return;
+        }
+
+        var savingThrow = new SavingThrowService(random).Roll(defender, 0);
+        if (!savingThrow.Saved)
+        {
+            defender.AddEffect(new(
+                KnownEffectIds.Paralyzed,
+                100,
+                12,
+                0));
+        }
+    }
+
     private void ApplyPoisonHitEffects(
         Character attacker,
         Character defender)
@@ -698,6 +719,7 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
+        ApplyGhoulParalysis(attacker.Character, defender.Character);
         ApplyPoisonHitEffects(attacker.Character, defender.Character);
         if (defender.Character.HasEffect(KnownEffectIds.ProtectionFromNormalMissiles) &&
             attacker.PrimaryWeapon?.Ranged == true)
