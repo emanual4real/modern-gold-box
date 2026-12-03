@@ -218,6 +218,12 @@ public sealed class CombatSpellEffectDispatcher
             return new(cast, save, 0, 1, effect);
         }
 
+        if (effect == KnownEffectIds.ReviveAsMad)
+        {
+            ApplyReviveAsMad(target);
+            return new(cast, save, 0, 1, effect);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
@@ -252,6 +258,42 @@ public sealed class CombatSpellEffectDispatcher
         // effhndlr.pas:734-740 ends the creature's actions.
         target.EndActions();
         AddEffect(target, profile);
+    }
+
+    private static void ApplyReviveAsMad(CombatantState target)
+    {
+        if (target.Character.Status == CreatureStatus.Okay)
+        {
+            return;
+        }
+
+        // effhndlr.pas:860-873 revives the down creature at 20 HP,
+        // adds the animated transformation effects, and clears memorized spells.
+        target.Character.Status = CreatureStatus.Okay;
+        target.Character.InPlay = true;
+        target.Character.CurrentHitPoints = 20;
+        target.Character.AddEffect(new(
+            KnownEffectIds.Animated,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.Immolate,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.CombatBonus,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.EndTransformation,
+            6,
+            255,
+            1));
+        target.Character.RemoveEffect(KnownEffectIds.ReviveAsMad);
+        target.Character.Spells.ClearMemorized();
     }
 
     private static void AddEffect(

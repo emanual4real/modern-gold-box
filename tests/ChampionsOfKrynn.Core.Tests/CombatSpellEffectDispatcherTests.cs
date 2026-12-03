@@ -721,6 +721,82 @@ public sealed class CombatSpellEffectDispatcherTests
             effect => effect.Id == KnownEffectIds.Invisibility).Duration);
     }
 
+    [Theory]
+    [InlineData(CreatureStatus.Dead)]
+    [InlineData(CreatureStatus.Dying)]
+    [InlineData(CreatureStatus.Unconscious)]
+    [InlineData(CreatureStatus.Stoned)]
+    [InlineData(CreatureStatus.Gone)]
+    [InlineData(CreatureStatus.Exploded)]
+    public void ReviveAsMadRestoresDownCreatureAndAnimatedEffects(
+        CreatureStatus status)
+    {
+        // effhndlr.pas:860-873 revives a down creature at 20 HP,
+        // adds effects 32/48/57/58, removes 13, and clears memorized spells.
+        var profile = new CombatSpellProfile(
+            new(13),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.ReviveAsMad);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.Status = status;
+        target.Character.InPlay = false;
+        target.Character.CurrentHitPoints = 0;
+        target.Character.MaximumHitPoints = 20;
+        target.Character.Spells.SetMemorized(0, new(7));
+        target.Character.Spells.SetMemorized(57, new(12), pending: true);
+        target.Character.AddEffect(new(
+            KnownEffectIds.ReviveAsMad,
+            0,
+            255,
+            0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.ReviveAsMad, result.EffectApplied);
+        Assert.Equal(CreatureStatus.Okay, target.Character.Status);
+        Assert.True(target.Character.InPlay);
+        Assert.Equal(20, target.Character.CurrentHitPoints);
+        Assert.False(target.Character.HasEffect(KnownEffectIds.ReviveAsMad));
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Animated));
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Immolate));
+        Assert.True(target.Character.HasEffect(KnownEffectIds.CombatBonus));
+        Assert.True(target.Character.HasEffect(KnownEffectIds.EndTransformation));
+        Assert.True(target.Character.Spells.Memorized.All(spell => spell is null));
+    }
+
+    [Fact]
+    public void ReviveAsMadDoesNothingToOkayCreature()
+    {
+        var profile = new CombatSpellProfile(
+            new(13),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.ReviveAsMad);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.Status = CreatureStatus.Okay;
+        target.Character.AddEffect(new(
+            KnownEffectIds.ReviveAsMad,
+            0,
+            255,
+            0));
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.True(target.Character.HasEffect(KnownEffectIds.ReviveAsMad));
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Animated));
+    }
+
     [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {

@@ -26,6 +26,14 @@ public sealed class SpellbookState
         memorized[slot] = spell is null ? null : new MemorizedSpell(spell.Value, pending);
     }
 
+    public void ClearMemorized()
+    {
+        for (var slot = 0; slot < memorized.Length; slot++)
+        {
+            memorized[slot] = null;
+        }
+    }
+
     public void SetKnown(SpellId spell, bool value)
     {
         if (spell.Value is < 1 or > 107)
