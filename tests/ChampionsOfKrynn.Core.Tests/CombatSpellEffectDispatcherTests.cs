@@ -113,6 +113,8 @@ public sealed class CombatSpellEffectDispatcherTests
     [InlineData(96, 31)]
     [InlineData(96, 53)]
     [InlineData(97, 52)]
+    [InlineData(99, 52)]
+    [InlineData(99, 55)]
     public void ImmunityEffectsNullifyMatchingSpellEffects(byte immunityId, byte effectId)
     {
         // effhndlr.pas:1930-1938 nullifies sleep/charm and paralysis IDs.

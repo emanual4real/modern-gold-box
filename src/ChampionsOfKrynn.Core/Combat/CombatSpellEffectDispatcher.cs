@@ -151,6 +151,8 @@ public sealed class CombatSpellEffectDispatcher
             target.Character.HasEffect(KnownEffectIds.ImmuneSleepCharm)) ||
             (effect.Value == 52 &&
             target.Character.HasEffect(KnownEffectIds.ImmuneParalysis)) ||
+            (effect.Value is 52 or 55 &&
+            target.Character.HasEffect(KnownEffectIds.ImmuneParalysisPoison)) ||
             (effect.Value is 11 or 31 or 53 &&
             target.Character.Identity.Race is
                 Race.SilvanestiElf or Race.QualinestiElf or Race.HalfElf &&
