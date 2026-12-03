@@ -14,6 +14,7 @@ public sealed record CombatSpellEffectResult(
     IReadOnlyList<CharacterId>? DragonFearAffectedCharacterIds = null,
     IReadOnlyList<CharacterId>? FrightenedCharacterIds = null,
     bool DispelMagicTriggered = false,
+    IReadOnlyList<EffectId>? DispelledEffectIds = null,
     IReadOnlyList<CharacterId>? GatedInCharacterIds = null,
     IReadOnlyList<CharacterId>? StenchAffectedCharacterIds = null,
     IReadOnlyDictionary<CharacterId, int>? ImmolateDamage = null,

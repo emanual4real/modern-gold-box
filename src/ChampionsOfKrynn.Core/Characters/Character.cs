@@ -332,6 +332,12 @@ public sealed class Character
         return true;
     }
 
+    public bool RemoveEffectNode(ActiveEffect effect)
+    {
+        ArgumentNullException.ThrowIfNull(effect);
+        return effects.Remove(effect);
+    }
+
     public IReadOnlyList<EffectId> RemoveHitPointZeroEffects() =>
         RemoveHitPointZeroEffects(null);
 

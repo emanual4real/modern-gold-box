@@ -1327,6 +1327,39 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void RandomDispelMagicNaturalOneDispelsTimedTargetEffect()
+    {
+        // effhndlr.pas:1632-1634 calls spell 41 on d20=1.
+        // magic.pas:1602-1650 uses strength low nibble and caster level odds.
+        var profile = new CombatSpellProfile(
+            new(74),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.RandomDispelMagic);
+        var (session, outcome) = CreateCast(profile);
+        var caster = session.GetCombatant(outcome.Caster);
+        var target = session.GetCombatant(outcome.Target);
+        caster.Character.Progression.SetClassLevel(0, 10);
+        target.Character.AddEffect(new(
+            KnownEffectIds.Hasted,
+            100,
+            1,
+            1));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new SequenceRandom(1, 50))
+            .Dispatch(session, outcome);
+
+        Assert.True(result.DispelMagicTriggered);
+        Assert.Contains(
+            KnownEffectIds.Hasted,
+            result.DispelledEffectIds ?? []);
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Hasted));
+    }
+
+    [Fact]
     public void UnknownEffectHandlerFailsExplicitly()
     {
         var profile = new CombatSpellProfile(

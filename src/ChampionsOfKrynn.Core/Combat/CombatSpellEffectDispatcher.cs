@@ -203,8 +203,12 @@ public sealed class CombatSpellEffectDispatcher
         if (effect == KnownEffectIds.RandomDispelMagic)
         {
             var triggered = random.Next(1, 20) == 1;
+            var dispelled = triggered
+                ? DispelMagic(session, cast.Caster, target)
+                : [];
             return new(cast, save, 0, 1, effect,
-                DispelMagicTriggered: triggered);
+                DispelMagicTriggered: triggered,
+                DispelledEffectIds: dispelled);
         }
 
         if (effect == KnownEffectIds.GateInDeadAllies)
@@ -564,6 +568,41 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         return affected;
+    }
+
+    private IReadOnlyList<EffectId> DispelMagic(
+        CombatSession session,
+        CharacterId casterId,
+        CombatantState target)
+    {
+        var caster = session.GetCombatant(casterId);
+        var spell = KnownSpellDefinitions.All.First(
+            definition => definition.Id == new SpellId(41));
+        var casterLevel = CasterLevelRules.Calculate(
+            caster.Character,
+            spell);
+        var removed = new List<EffectId>();
+        foreach (var effect in target.Character.Effects.ToArray())
+        {
+            if (effect.Strength >= 255)
+            {
+                continue;
+            }
+
+            var effectLevel = effect.Strength & 0x0f;
+            var chance = casterLevel > effectLevel
+                ? 50 + (casterLevel - effectLevel) * 5
+                : casterLevel < effectLevel
+                    ? 50 - (effectLevel - casterLevel) * 2
+                    : 50;
+            if (random.Next(1, 100) <= chance &&
+                target.Character.RemoveEffectNode(effect))
+            {
+                removed.Add(effect.Id);
+            }
+        }
+
+        return removed;
     }
 
     private static IReadOnlyList<CharacterId> GateInDeadAllies(
