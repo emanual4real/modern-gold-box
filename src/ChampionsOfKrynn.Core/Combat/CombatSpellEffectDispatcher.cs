@@ -297,8 +297,8 @@ public sealed class CombatSpellEffectDispatcher
             return (null, null);
         }
 
-        var ownedCount = (byte)session.Combatants.Count(candidate =>
-            candidate.Character.HasEffect(KnownEffectIds.CreateAcidPool));
+        var ownedCount = (byte)creature.Character.Effects.Count(effect =>
+            effect.Id == KnownEffectIds.RemoveAcidPool);
         var duration = (byte)Math.Clamp(Roll(1, 6), 1, 6);
         creature.Character.AddEffect(new(
             KnownEffectIds.RemoveAcidPool,

@@ -944,6 +944,51 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void CreateAcidPoolCountsOnlyPoolsOwnedByCreature()
+    {
+        // effhndlr.pas:1522-1538 counts only existing acid pools whose owner
+        // is the creature, not pool nodes owned by other creatures.
+        var profile = new CombatSpellProfile(
+            new(70),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.CreateAcidPool);
+        var (session, outcome) = CreateCast(profile);
+        var creature = session.GetCombatant(outcome.Target);
+        var other = session.GetCombatant(outcome.Caster);
+        creature.Character.CurrentHitPoints = 0;
+        creature.Character.InPlay = false;
+        creature.Character.AddEffect(new(
+            KnownEffectIds.RemoveAcidPool,
+            5,
+            0,
+            1));
+        creature.Character.AddEffect(new(
+            KnownEffectIds.RemoveAcidPool,
+            5,
+            0,
+            1));
+        other.Character.AddEffect(new(
+            KnownEffectIds.RemoveAcidPool,
+            5,
+            0,
+            1));
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(6))
+            .Dispatch(session, outcome);
+
+        var pool = Assert.Single(
+            creature.Character.Effects,
+            effect => effect.Id == KnownEffectIds.RemoveAcidPool &&
+                effect.Duration == 6 &&
+                effect.Strength == 2);
+        Assert.Equal(2, pool.Strength);
+    }
+
+    [Fact]
     public void CreateAcidPoolDoesNothingForInPlayCreature()
     {
         var profile = new CombatSpellProfile(
