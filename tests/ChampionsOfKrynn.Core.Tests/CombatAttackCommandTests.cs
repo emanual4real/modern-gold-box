@@ -272,6 +272,29 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void ParalyzingHitAddsParalysisAfterFailedSave()
+    {
+        // effhndlr.pas:1517-1519 calls ParalyzeTarget for 100 minutes
+        // after save type 0 failure.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        attacker.Character.AddEffect(new(KnownEffectIds.ParalyzingHit, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1, 4))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+        Assert.Equal(100, Assert.Single(
+            defender.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Paralyzed).Duration);
+    }
+
+    [Fact]
     public void GhoulTouchParalyzesEligibleRaceAfterFailedSave()
     {
         // effhndlr.pas:1880-1884 applies effect 52 for 100 minutes
