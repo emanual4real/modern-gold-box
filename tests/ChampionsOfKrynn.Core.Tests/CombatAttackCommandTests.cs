@@ -325,7 +325,7 @@ public sealed class CombatAttackCommandTests
         defender.Character.AddEffect(new(new(immunityId), 0, 1, 0));
 
         var applied = new CombatAttackCommand(new FixedRandom(1))
-            .TryParalyzeTarget(defender.Character, 100, 0);
+            .TryParalyzeTarget(defender.Character, 100);
 
         Assert.False(applied);
         Assert.False(defender.Character.HasEffect(KnownEffectIds.Paralyzed));

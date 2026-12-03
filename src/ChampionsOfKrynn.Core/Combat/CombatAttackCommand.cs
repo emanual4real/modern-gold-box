@@ -644,8 +644,7 @@ public sealed class CombatAttackCommand
 
     public bool TryParalyzeTarget(
         Character defender,
-        ushort minutes,
-        sbyte saveModifier)
+        ushort minutes)
     {
         ArgumentNullException.ThrowIfNull(defender);
         if (defender.HasEffect(KnownEffectIds.ImmuneParalysis) ||
@@ -657,7 +656,7 @@ public sealed class CombatAttackCommand
         if (new SavingThrowService(random).Roll(
             defender,
             0,
-            saveModifier).Saved)
+            0).Saved)
         {
             return false;
         }
@@ -680,7 +679,7 @@ public sealed class CombatAttackCommand
             return damage;
         }
 
-        TryParalyzeTarget(defender, 100, 0);
+        TryParalyzeTarget(defender, 100);
 
         return 0;
     }
@@ -694,7 +693,7 @@ public sealed class CombatAttackCommand
             return;
         }
 
-        TryParalyzeTarget(defender, 100, 0);
+        TryParalyzeTarget(defender, 100);
     }
 
     private void ApplyGhoulParalysis(
@@ -707,7 +706,7 @@ public sealed class CombatAttackCommand
             return;
         }
 
-        TryParalyzeTarget(defender, 100, 0);
+        TryParalyzeTarget(defender, 100);
     }
 
     private void ApplyPoisonHitEffects(
