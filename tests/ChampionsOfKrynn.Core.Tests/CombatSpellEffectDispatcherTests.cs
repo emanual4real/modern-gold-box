@@ -528,6 +528,31 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void InvisibilitySpellEffectAddsTimedInvisibility()
+    {
+        var profile = new CombatSpellProfile(
+            new(30),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Invisibility,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Invisibility, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Invisibility));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Invisibility).Duration);
+    }
+
+    [Fact]
     public void RenewInvisibilityAddsInvisibilityForTwelveUnits()
     {
         // effhndlr.pas:1326-1328 adds effect 25 duration12.
