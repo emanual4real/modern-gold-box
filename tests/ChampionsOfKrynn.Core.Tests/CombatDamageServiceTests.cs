@@ -31,6 +31,22 @@ public sealed class CombatDamageServiceTests
     }
 
     [Fact]
+    public void CancelDamageNullifiesCombatDamageOncePerEffectList()
+    {
+        // effhndlr.pas:1350-1353; fxengine.pas:392-394 invokes effect 59.
+        var defender = CreateDefender(10);
+        defender.Character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
+
+        var result = CombatDamageService.Apply(defender, 8);
+
+        Assert.Equal(0, result.Applied);
+        Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(CreatureStatus.Okay, defender.Character.Status);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.CancelDamage));
+    }
+
+    [Fact]
     public void AnimatedCreatureDiesAtExactlyZero()
     {
         var defender = CreateDefender(10);

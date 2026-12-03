@@ -11,6 +11,11 @@ public static class CombatDamageService
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (defender.Character.HasEffect(KnownEffectIds.CancelDamage))
+        {
+            // effhndlr.pas:1350-1353 calls NullifyAttack(0).
+            damage = 0;
+        }
         SpellId? spellInterrupted = null;
         if (damage > 0 && defender.QueuedSpell is { } queuedSpell)
         {
