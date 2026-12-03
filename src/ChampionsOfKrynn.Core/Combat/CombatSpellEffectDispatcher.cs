@@ -18,6 +18,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.PoisonDamage] = AddEffect,
             [KnownEffectIds.SlowPoison] = AddSlowPoison,
             [KnownEffectIds.Invisibility] = AddEffect,
+            [KnownEffectIds.Blinking] = AddEffect,
             [KnownEffectIds.Helpless] = AddEffect,
             [KnownEffectIds.Blind] = AddEffect,
             [KnownEffectIds.Diseased] = AddEffect,
