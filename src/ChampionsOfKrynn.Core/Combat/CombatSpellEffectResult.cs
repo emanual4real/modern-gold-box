@@ -13,6 +13,7 @@ public sealed record CombatSpellEffectResult(
     CharacterId? ReflectedTarget = null,
     IReadOnlyList<CharacterId>? DragonFearAffectedCharacterIds = null,
     IReadOnlyList<CharacterId>? FrightenedCharacterIds = null,
+    bool BerserkApplied = false,
     bool DispelMagicTriggered = false,
     IReadOnlyList<EffectId>? DispelledEffectIds = null,
     IReadOnlyList<CharacterId>? GatedInCharacterIds = null,

@@ -176,8 +176,14 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.Confusion)
         {
-            ApplyConfusion(target, profile);
-            return new(cast, save, 0, 1, effect);
+            var berserkApplied = ApplyConfusion(target, profile);
+            return new(
+                cast,
+                save,
+                0,
+                1,
+                effect,
+                BerserkApplied: berserkApplied);
         }
 
         if (effect == KnownEffectIds.DragonFear)
@@ -268,7 +274,13 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         handler(target, profile);
-        return new(cast, save, 0, 1, effect);
+        return new(
+            cast,
+            save,
+            0,
+            1,
+            effect,
+            BerserkApplied: effect == KnownEffectIds.Berserk);
     }
 
     private int Roll(byte count, byte sides)
@@ -740,7 +752,7 @@ public sealed class CombatSpellEffectDispatcher
         target.RearArmorClass = 50;
     }
 
-    private void ApplyConfusion(
+    private bool ApplyConfusion(
         CombatantState target,
         CombatSpellProfile profile)
     {
@@ -775,12 +787,10 @@ public sealed class CombatSpellEffectDispatcher
         }
         else if (roll <= 80)
         {
-            target.Character.AddEffect(new(
-                KnownEffectIds.Berserk,
-                profile.EffectDuration,
-                1,
-                0));
+            ApplyBerserk(target, profile);
+            return true;
         }
+        return false;
     }
 
     private static void ApplyBerserk(

@@ -309,6 +309,10 @@ public sealed class CombatSpellEffectDispatcherTests
         if (effectId == 35)
         {
             Assert.True(target.Character.HasEffect(new((byte)expectedEffectId)));
+            if (expectedEffectId == 77)
+            {
+                Assert.True(result.BerserkApplied);
+            }
             if (roll <= 10)
                 Assert.True(target.Turned);
         }
