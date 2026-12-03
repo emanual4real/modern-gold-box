@@ -31,6 +31,22 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Fact]
+    public void PoisonedHandlerIsNoOpAndPreservesItsNodes()
+    {
+        // effhndlr.pas:1324:
+        // EffPoisoned only declares begin end; this model keeps Poisoned nodes.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Poisoned, 0, 2, 0));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(2, character.Effects.Count(
+            effect => effect.Id == KnownEffectIds.Poisoned));
+        Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
     [Theory]
     [InlineData(true, 0xB3, 0)]
     [InlineData(true, 0xB2, 1)]
