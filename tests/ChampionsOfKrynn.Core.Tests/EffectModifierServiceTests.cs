@@ -93,6 +93,30 @@ public sealed class EffectModifierServiceTests
             service.GetModifier(character, EffectModifierKind.AttackRoll));
     }
 
+    [Theory]
+    [InlineData(33, EffectModifierKind.FrontArmorClass, 4)]
+    [InlineData(33, EffectModifierKind.RearArmorClass, 4)]
+    [InlineData(57, EffectModifierKind.FrontArmorClass, -2)]
+    [InlineData(57, EffectModifierKind.RearArmorClass, -2)]
+    public void ArmorClassModifiersUseOnlyFirstMatchingEffect(
+        byte id,
+        EffectModifierKind kind,
+        int expected)
+    {
+        // fxengine.pas:418-422 calls one handler per ID; charhlp.pas:1293-1305
+        // finds only the first matching node. effhndlr.pas:1056-1062 and 1331-1336.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(new(id), 0, 2, 1));
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.GetModifier(character, kind));
+        character.RemoveEffect(new(id));
+        Assert.Equal(expected, service.GetModifier(character, kind));
+        character.RemoveEffect(new(id));
+        Assert.Equal(0, service.GetModifier(character, kind));
+    }
+
     [Fact]
     public void ConstitutionSaveBonusOnlyAppliesToAllowedTypes()
     {

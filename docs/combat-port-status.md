@@ -71,8 +71,9 @@ the source's conditional "is silenced" message, other dispatch paths, and
 the camp combat-state adapter remain unported.
 Fear removal there clears turned state and restores NPC/quick-fight fields
 for NPC `$B3`; other removal paths and application remain unported.
-Attack-roll, saving-throw, and movement/attack-rate modifiers invoke each
-supported effect ID once, matching the first node selected by `TriggerEffect`.
+Attack-roll, Armor Class, saving-throw, and movement/attack-rate modifiers
+invoke each supported effect ID once, matching the first node selected by
+`TriggerEffect`.
 For single-element saves, fire vulnerability adds 2 against cold and cold
 vulnerability adds 2 against fire, once per effect ID. Saving throws still
 omit other condition-12 effects, handler damage side effects, and robe/zone

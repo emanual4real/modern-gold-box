@@ -168,6 +168,22 @@ public sealed class CombatantStateTests
     }
 
     [Fact]
+    public void DuplicateArmorClassEffectsApplyOnce()
+    {
+        // fxengine.pas:418-422 and charhlp.pas:1293-1305 dispatch first 33/57.
+        var combatant = CreateCombatant(1, CombatSide.Player, 12);
+        combatant.RearArmorClass = 10;
+        combatant.Character.Runtime.FrontArmorClass = 10;
+        combatant.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+        combatant.Character.AddEffect(new(new(57), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(57), 0, 1, 0));
+
+        Assert.Equal(12, combatant.FrontArmorClass);
+        Assert.Equal(12, combatant.GetRearArmorClass());
+    }
+
+    [Fact]
     public void AttacksFromRateWrapsByteIncrementBeforeHalving()
     {
         Assert.Equal(0, CombatantState.AttacksFromRate(byte.MaxValue, 1));
