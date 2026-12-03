@@ -177,7 +177,8 @@ public sealed class CombatAttackCommand
                     armorClassPenalty),
                 effects.GetModifier(
                     attacker.Character,
-                    EffectModifierKind.AttackRoll)))
+                    EffectModifierKind.AttackRoll,
+                    opposingCharacter: defender.Character)))
             {
                 continue;
             }
@@ -195,7 +196,8 @@ public sealed class CombatAttackCommand
                         effects.GetModifier(
                             attacker.Character,
                             EffectModifierKind.WeaponDamage),
-                    defender.Character));
+                    defender.Character,
+                    DragonSlayerReplacement(attacker.Character, defender.Character)));
             if (backstab)
             {
                 damage = checked(damage * BackstabMultiplier(attacker));
@@ -248,7 +250,8 @@ public sealed class CombatAttackCommand
             EffectiveArmorClass(attacker, defender, fromBehind: false),
             effects.GetModifier(
                 attacker.Character,
-                EffectModifierKind.AttackRoll));
+                EffectModifierKind.AttackRoll,
+                opposingCharacter: defender.Character));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -367,7 +370,8 @@ public sealed class CombatAttackCommand
                     EffectiveArmorClass(attacker, defender, fromBehind, backstab),
                     effects.GetModifier(
                         attacker.Character,
-                        EffectModifierKind.AttackRoll)))
+                        EffectModifierKind.AttackRoll,
+                        opposingCharacter: defender.Character)))
                 {
                     continue;
                 }
@@ -382,7 +386,8 @@ public sealed class CombatAttackCommand
                         attacker.Character,
                         Roll(damageProfile.Dice, damageProfile.Sides) +
                             damageProfile.Modifier,
-                        defender.Character));
+                        defender.Character,
+                        DragonSlayerReplacement(attacker.Character, defender.Character)));
                 if (backstab)
                 {
                     damage = checked(damage * BackstabMultiplier(attacker));
@@ -545,6 +550,21 @@ public sealed class CombatAttackCommand
 
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
+
+    private int? DragonSlayerReplacement(
+        Character attacker,
+        Character defender)
+    {
+        if (!attacker.HasEffect(KnownEffectIds.DragonSlayer) ||
+            (defender.Runtime.TargetFlags & 0x01) == 0)
+        {
+            return null;
+        }
+
+        var dice = random.Next(1, 12);
+        return checked(dice * 3 + 4 +
+            CharacterCombatAdjustments.StrengthDamage(attacker));
+    }
 
     private int Roll(byte count, byte sides)
     {

@@ -45,6 +45,9 @@ public sealed class EffectModifierService
             57 when kind == EffectModifierKind.AttackRoll => 2,
             57 when kind is EffectModifierKind.FrontArmorClass or
                 EffectModifierKind.RearArmorClass => -2,
+            75 when kind == EffectModifierKind.AttackRoll &&
+                opposingCharacter is not null &&
+                (opposingCharacter.Runtime.TargetFlags & 0x01) != 0 => 2,
             94 when kind == EffectModifierKind.SavingThrow &&
                 saveType is 0 or 2 or 4 =>
                 ConstitutionSaveBonus(character),
@@ -114,7 +117,8 @@ public sealed class EffectModifierService
     public int ModifyWeaponDamage(
         Character character,
         int damage,
-        Character? defender = null)
+        Character? defender = null,
+        int? dragonSlayerReplacement = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
@@ -122,6 +126,14 @@ public sealed class EffectModifierService
         {
             // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1.
             damage -= (damage >> 1) >> 1;
+        }
+
+        if (dragonSlayerReplacement is { } replacement &&
+            character.HasEffect(KnownEffectIds.DragonSlayer) &&
+            defender is not null &&
+            (defender.Runtime.TargetFlags & 0x01) != 0)
+        {
+            damage = replacement;
         }
 
         if (defender is not null &&

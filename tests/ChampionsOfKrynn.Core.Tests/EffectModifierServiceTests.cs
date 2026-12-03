@@ -515,6 +515,37 @@ public sealed class EffectModifierServiceTests
             defender));
     }
 
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(1, 12)]
+    [InlineData(3, 12)]
+    public void DragonSlayerReplacesDamageAndAddsAttackBonus(
+        byte targetFlags,
+        int expectedAttackModifier)
+    {
+        // effhndlr.pas:1637-1644 replaces with 1d12*3+4+Strength;
+        // fxengine.pas:418-422 adds 2 to the attack roll for dragon targets.
+        var attacker = CreateCharacter();
+        attacker.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+        var defender = CreateCharacter();
+        defender.Runtime.TargetFlags = targetFlags;
+        var service = new EffectModifierService();
+
+        Assert.Equal(expectedAttackModifier - 10,
+            service.GetModifier(
+                attacker,
+                EffectModifierKind.AttackRoll,
+                opposingCharacter: defender));
+        Assert.Equal(expectedAttackModifier,
+            service.ModifyWeaponDamage(
+                attacker,
+                10,
+                defender,
+                dragonSlayerReplacement:
+                    targetFlags == 0 ? null : 12));
+    }
+
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),

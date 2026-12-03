@@ -108,6 +108,9 @@ once when the defender has target flag bit `$01`.
 Effect 117 (Disruption) doubles weapon damage for level-zero undead with
 character type bit `$02`; leveled undead destruction and Gone-status handling
 remain unported.
+Effect 75 (Dragon Slayer) replaces weapon damage with `1d12*3+4+Strength`
+and adds +2 to dragon-target attack rolls. Duplicate nodes dispatch once;
+random and Strength integration remain test-bounded.
 Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;

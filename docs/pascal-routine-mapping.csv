@@ -447,7 +447,7 @@ effhndlr,EffReflectSpell,Not started,,,origin source/champions-of-krynn/src/effh
 effhndlr,EffDragonFear,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:409,
 effhndlr,EffImmuneBreath,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:415,
 effhndlr,EffRandomDispelMagic,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:421,
-effhndlr,EffDragonSlayer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:428,
+effhndlr,EffDragonSlayer,Partial,EffectModifierService.GetModifier; EffectModifierService.ModifyWeaponDamage; CombatAttackCommand,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1637; origin source/champions-of-krynn/src/fxengine.pas:387,"Replaces damage with 1d12*3+4+Strength and adds +2 attack once for TargetFlags $01 dragons. Duplicate nodes apply once; random comparison and complete item/target setup remain unported."
 effhndlr,EffGateInDeadAllies,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:436,
 effhndlr,EffBerserk,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:443,
 effhndlr,EffEvilStench,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:450,
