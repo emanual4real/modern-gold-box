@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatMoralePolicy
@@ -105,12 +106,12 @@ public sealed class CombatMoralePolicy
 
     private static int ApplyMoraleEffects(Character character, int morale)
     {
-        if (character.HasEffect(new(1)))
+        if (character.HasEffect(KnownEffectIds.Bless))
         {
             morale += 5;
         }
 
-        if (character.HasEffect(new(2)))
+        if (character.HasEffect(KnownEffectIds.Curse))
         {
             morale = Math.Max(0, morale - 5);
         }
