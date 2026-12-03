@@ -24,6 +24,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Hasted] = AddEffect,
             [KnownEffectIds.Slowed] = AddEffect,
             [KnownEffectIds.Berserk] = AddEffect,
+            [KnownEffectIds.RenewInvisibility] = RenewInvisibility,
         };
 
     public CombatSpellEffectDispatcher(
@@ -202,6 +203,17 @@ public sealed class CombatSpellEffectDispatcher
         target.Character.Runtime.FrontArmorClass = 50;
         target.Character.Runtime.RearArmorClass = 50;
         target.RearArmorClass = 50;
+    }
+
+    private static void RenewInvisibility(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        target.Character.AddEffect(new(
+            KnownEffectIds.Invisibility,
+            12,
+            1,
+            0));
     }
 
     private static void AddSlowPoison(
