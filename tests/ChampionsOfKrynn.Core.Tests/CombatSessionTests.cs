@@ -957,6 +957,49 @@ public sealed class CombatSessionTests
         Assert.Equal(0, combatant.Movement);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void EndRoundProcessesQueuedExplosionDamageAndStun(
+        int savingRoll)
+    {
+        // effhndlr.pas:1356-1378: queued explosions deal 3d6,
+        // then failed type-4 saves add stun effect 106.
+        var exploded = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        exploded.Character.Status = CreatureStatus.Dead;
+        exploded.Character.InPlay = false;
+        exploded.Character.AddEffect(new(
+            KnownEffectIds.Feebleminded,
+            0,
+            255,
+            0));
+        var nearby = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        nearby.Character.MaximumHitPoints = 30;
+        nearby.Character.CurrentHitPoints = 30;
+        nearby.Character.SavingThrows.Set(4, 30);
+        var random = new FixedRandom(savingRoll);
+        var session = new CombatSession(
+            [exploded, nearby],
+            random,
+            roundLimit: 15);
+        session.Start();
+        session.BeginRound();
+        session.EndCurrentTurn();
+        session.AdvanceTurn();
+        session.EndCurrentTurn();
+        session.AdvanceTurn();
+
+        session.EndRound();
+
+        Assert.Empty(session.ExplosionQueue);
+        Assert.Equal(
+            savingRoll == 20 ? 12 : 27,
+            nearby.Character.CurrentHitPoints);
+        Assert.Equal(
+            savingRoll == 20 ? false : true,
+            nearby.Character.HasEffect(KnownEffectIds.EndActions));
+    }
+
     [Fact]
     public void EndRoundQueuesOutOfPlayFeeblemindedCreatureAndRemovesEffect()
     {
@@ -982,9 +1025,7 @@ public sealed class CombatSessionTests
         session.EndRound();
 
         Assert.Equal(CreatureStatus.Exploded, combatant.Character.Status);
-        Assert.Equal(
-            new[] { combatant.Character.Identity.Id },
-            session.ExplosionQueue);
+        Assert.Empty(session.ExplosionQueue);
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Feebleminded));
     }

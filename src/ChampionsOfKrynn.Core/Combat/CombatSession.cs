@@ -187,6 +187,7 @@ public sealed class CombatSession
             expiredEffects.AddRange(combatant.Character.AdvanceEffects(1));
             QueueFeeblemindedExplosion(combatant);
         }
+        ProcessExplosionQueue();
 
         var players = CountInPlay(CombatSide.Player);
         var enemies = CountInPlay(CombatSide.Enemy);
@@ -552,6 +553,55 @@ public sealed class CombatSession
             ? 0
             : initiative;
         ApplySticksToSnakes(combatant);
+    }
+
+    private void ProcessExplosionQueue()
+    {
+        for (var index = explosionQueue.Count - 1; index >= 0; index--)
+        {
+            var explosionId = explosionQueue[index];
+            var exploded = combatants.FirstOrDefault(
+                combatant => combatant.Character.Identity.Id == explosionId);
+            if (exploded is null)
+            {
+                continue;
+            }
+
+            foreach (var nearby in combatants.Where(candidate =>
+                candidate.IsInPlay &&
+                !ReferenceEquals(candidate, exploded) &&
+                CombatGeometry.ChebyshevDistance(
+                    exploded.Position,
+                    candidate.Position) <= 1))
+            {
+                var damage = RollDamage(3, 6);
+                CombatDamageService.Apply(nearby, damage);
+
+                var savingThrow = new SavingThrowService(random).Roll(
+                    nearby.Character,
+                    4);
+                if (!savingThrow.Saved)
+                {
+                    nearby.Character.AddEffect(new(
+                        KnownEffectIds.EndActions,
+                        0,
+                        255,
+                        0));
+                }
+            }
+
+            explosionQueue.RemoveAt(index);
+        }
+    }
+
+    private int RollDamage(byte count, byte sides)
+    {
+        var total = 0;
+        for (var die = 0; die < count; die++)
+        {
+            total = checked(total + random.Next(1, sides));
+        }
+        return total;
     }
 
     private void QueueFeeblemindedExplosion(CombatantState combatant)
