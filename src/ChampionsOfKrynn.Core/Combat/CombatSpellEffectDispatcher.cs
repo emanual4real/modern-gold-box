@@ -20,6 +20,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Invisibility] = AddEffect,
             [KnownEffectIds.Blinking] = AddEffect,
             [KnownEffectIds.Helpless] = AddEffect,
+            [KnownEffectIds.Animated] = AddEffect,
             [KnownEffectIds.Blind] = AddEffect,
             [KnownEffectIds.Diseased] = AddEffect,
             [KnownEffectIds.Coughing] = ApplyCoughing,

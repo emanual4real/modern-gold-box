@@ -449,6 +449,28 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void AnimatedSpellEffectAddsTimedEffect()
+    {
+        var profile = new CombatSpellProfile(
+            new(36),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Animated,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Animated, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Animated));
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
