@@ -13,6 +13,8 @@ public sealed class CombatSpellEffectDispatcher
     private readonly IReadOnlyDictionary<EffectId, Action<CombatantState, CombatSpellProfile>> handlers =
         new Dictionary<EffectId, Action<CombatantState, CombatSpellProfile>>
         {
+            [KnownEffectIds.Bless] = AddEffect,
+            [KnownEffectIds.Curse] = AddEffect,
             [KnownEffectIds.PoisonDamage] = AddEffect,
             [KnownEffectIds.SlowPoison] = AddSlowPoison,
             [KnownEffectIds.Invisibility] = AddEffect,

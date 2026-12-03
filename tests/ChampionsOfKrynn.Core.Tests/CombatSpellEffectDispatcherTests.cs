@@ -182,6 +182,35 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void BlessAndCurseAddTimedEffect(byte effectId)
+    {
+        // effhndlr.pas:752-765 Bless/Curse alter roll/morale behavior.
+        var profile = new CombatSpellProfile(
+            new(effectId),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: new(effectId),
+            EffectDuration: 100,
+            EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(new(effectId), result.EffectApplied);
+        Assert.True(target.Character.HasEffect(new(effectId)));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id.Value == effectId).Duration);
+    }
+
     [Fact]
     public void SaveNegatesConfiguredEffect()
     {
