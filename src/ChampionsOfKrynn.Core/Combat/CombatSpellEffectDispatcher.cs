@@ -27,7 +27,6 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Slowed] = AddEffect,
             [KnownEffectIds.Berserk] = ApplyBerserk,
             [KnownEffectIds.ConfusedBerserk] = AddEffect,
-            [KnownEffectIds.ConfusedBerserk] = AddEffect,
             [KnownEffectIds.RenewInvisibility] = RenewInvisibility,
         };
 

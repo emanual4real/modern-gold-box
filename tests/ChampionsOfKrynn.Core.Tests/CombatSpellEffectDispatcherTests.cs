@@ -249,6 +249,32 @@ public sealed class CombatSpellEffectDispatcherTests
         }
     }
 
+    [Fact]
+    public void ConfusedBerserkSpellEffectAddsTimedEffect()
+    {
+        var profile = new CombatSpellProfile(
+            new(35),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.ConfusedBerserk,
+            EffectDuration: 100,
+            EffectStrength: 2);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.ConfusedBerserk, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.ConfusedBerserk));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.ConfusedBerserk).Duration);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
