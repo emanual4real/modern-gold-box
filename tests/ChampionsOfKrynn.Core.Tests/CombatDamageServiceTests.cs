@@ -7,6 +7,31 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatDamageServiceTests
 {
     [Theory]
+    [InlineData((byte)0x20, true)]
+    [InlineData((byte)0x00, false)]
+    [InlineData((byte)0x08, false)]
+    public void BreathDamageReportsImmuneBreathCancellation(
+        byte elementMask,
+        bool expectedCancelled)
+    {
+        // effhndlr.pas:1624-1629: element mask $20 is nullified.
+        var defender = CreateDefender(20);
+        defender.Character.AddEffect(new(
+            KnownEffectIds.ImmuneBreath,
+            0,
+            1,
+            0));
+
+        var result = CombatDamageService.Apply(
+            defender,
+            12,
+            breathElementMask: elementMask);
+
+        Assert.Equal(expectedCancelled, result.BreathDamageCancelled);
+        Assert.Equal(expectedCancelled ? 0 : 12, result.Applied);
+    }
+
+    [Theory]
     [InlineData(10, 3, CreatureStatus.Okay, true, 7, 0)]
     [InlineData(10, 10, CreatureStatus.Unconscious, false, 0, 0)]
     [InlineData(10, 15, CreatureStatus.Dying, false, 0, 5)]

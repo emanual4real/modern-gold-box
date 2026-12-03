@@ -40,14 +40,22 @@ public static class CombatDamageService
         int damage,
         Character? attacker = null,
         int? holyWaterDamage = null,
-        CombatWeaponProfile? weapon = null)
+        CombatWeaponProfile? weapon = null,
+        byte? breathElementMask = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        var breathDamageCancelled = breathElementMask is { } mask &&
+            defender.Character.HasEffect(KnownEffectIds.ImmuneBreath) &&
+            (mask & 0x20) != 0;
+        if (breathDamageCancelled)
+        {
+            damage = 0;
+        }
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
         {
-            return new(0, [], null);
+            return new(0, [], null, breathDamageCancelled);
         }
         if (defender.Character.HasEffect(KnownEffectIds.CancelDamage))
         {
@@ -129,11 +137,12 @@ public static class CombatDamageService
             return new(
                 applied,
                 removed,
-                spellInterrupted);
+                spellInterrupted,
+                breathDamageCancelled);
         }
 
         defender.Character.CurrentHitPoints =
             checked((byte)(hitPoints - applied));
-        return new(applied, [], spellInterrupted);
+        return new(applied, [], spellInterrupted, breathDamageCancelled);
     }
 }
