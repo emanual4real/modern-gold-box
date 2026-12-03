@@ -858,6 +858,32 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void ImmolateDealsD6ToEachAdjacentInPlayCreature()
+    {
+        // effhndlr.pas:1278-1293: 1d6 damage is applied to every
+        // in-play creature adjacent to the immolating creature.
+        var profile = new CombatSpellProfile(
+            new(48),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Immolate);
+        var (session, outcome) = CreateCast(profile);
+        var emitter = session.GetCombatant(outcome.Target);
+        var nearby = session.GetCombatant(outcome.Caster);
+        nearby.Character.CurrentHitPoints = 20;
+        nearby.Character.MaximumHitPoints = 20;
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(6))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(6, result.ImmolateDamage![nearby.Character.Identity.Id]);
+        Assert.Equal(14, nearby.Character.CurrentHitPoints);
+    }
+
+    [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {
         var profile = new CombatSpellProfile(new(99), 0, 6);

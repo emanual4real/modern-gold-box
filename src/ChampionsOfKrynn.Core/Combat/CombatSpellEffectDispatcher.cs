@@ -220,6 +220,13 @@ public sealed class CombatSpellEffectDispatcher
             return new(cast, save, 0, 1, effect);
         }
 
+        if (effect == KnownEffectIds.Immolate)
+        {
+            var damage = ApplyImmolate(session, target);
+            return new(cast, save, 0, 1, effect,
+                ImmolateDamage: damage);
+        }
+
         if (effect == KnownEffectIds.ReviveAsMad)
         {
             ApplyReviveAsMad(target);
@@ -260,6 +267,26 @@ public sealed class CombatSpellEffectDispatcher
         // effhndlr.pas:734-740 ends the creature's actions.
         target.EndActions();
         AddEffect(target, profile);
+    }
+
+    private IReadOnlyDictionary<CharacterId, int> ApplyImmolate(
+        CombatSession session,
+        CombatantState emitter)
+    {
+        // effhndlr.pas:1278-1293 applies 1d6 to every in-play adjacent creature.
+        var damageById = new Dictionary<CharacterId, int>();
+        foreach (var nearby in session.Combatants.Where(candidate =>
+            candidate.IsInPlay &&
+            !ReferenceEquals(candidate, emitter) &&
+            CombatGeometry.ChebyshevDistance(
+                emitter.Position,
+                candidate.Position) <= 1))
+        {
+            var rolled = Roll(1, 6);
+            var result = CombatDamageService.Apply(nearby, rolled);
+            damageById[nearby.Character.Identity.Id] = result.Applied;
+        }
+        return damageById;
     }
 
     private static void ApplySpiritualHammer(
