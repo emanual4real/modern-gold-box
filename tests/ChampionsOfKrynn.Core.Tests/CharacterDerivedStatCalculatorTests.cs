@@ -255,6 +255,37 @@ public sealed class CharacterDerivedStatCalculatorTests
     }
 
     [Fact]
+    public void RecalculatesKnightLevelBucketAcrossCurrentAndEarlierLevels()
+    {
+        // effhndlr.pas:2028-2031 combines active earlier Knight level
+        // with current Knight level, subtracts one, divides by five, and adds one.
+        for (var current = 0; current <= 12; current++)
+        {
+            for (var earlier = 0; earlier <= 12; earlier++)
+            {
+                foreach (var active in new[] { false, true })
+                {
+                    var character = CreateCharacter(
+                        CharacterClass.Knight,
+                        checked((sbyte)current));
+                    character.Progression.SetEarlierClassLevel(
+                        (int)CharacterClass.Knight,
+                        checked((sbyte)earlier));
+                    character.Progression.DualClassThreshold =
+                        active ? (sbyte)(-1) : (sbyte)127;
+
+                    CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
+
+                    var earlierContribution = active ? earlier : 0;
+                    var combined = earlierContribution + current - 1;
+                    var expected = checked((byte)((combined / 5) + 1));
+                    Assert.Equal(expected, character.Progression.LevelBucket);
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void UnequipsUncursedItemWhoseClassMaskDoesNotMatch()
     {
         var character = CreateCharacter(

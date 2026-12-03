@@ -208,6 +208,23 @@ public sealed class CharacterDerivedStatCalculator
                 }
             }
         }
+
+        RecalculateLevelBucket(character);
+    }
+
+    public static void RecalculateLevelBucket(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var progression = character.Progression;
+        var earlierKnight = progression.EarlierClassLevels[(int)CharacterClass.Knight];
+        var earlierContribution = progression.EarlierClassActive
+            ? earlierKnight
+            : (sbyte)0;
+        var combined = earlierContribution +
+            progression.ClassLevels[(int)CharacterClass.Knight] -
+            1;
+        var bucket = checked((byte)((combined / 5) + 1));
+        progression.LevelBucket = bucket;
     }
 
     private static void RecalculateSpellSlots(Character character)

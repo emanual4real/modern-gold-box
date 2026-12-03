@@ -25,6 +25,12 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        if (id == KnownEffectIds.RecalcLevelBucket)
+        {
+            CharacterDerivedStatCalculator.RecalculateLevelBucket(character);
+            return true;
+        }
+
         if (id == KnownEffectIds.EndTransformation)
         {
             character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 255, 0));

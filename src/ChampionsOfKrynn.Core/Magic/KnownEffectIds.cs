@@ -88,5 +88,6 @@ public static class KnownEffectIds
     public static EffectId ConSpellSave { get; } = new(94);
     public static EffectId AttackPenaltyTwo { get; } = new(118);
     public static EffectId AttackPenaltyOne { get; } = new(119);
+    public static EffectId RecalcLevelBucket { get; } = new(110);
     public static EffectId ZapAttacker { get; } = new(112);
 }

@@ -398,6 +398,23 @@ public sealed class CampSessionTests
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerIncomplete);
     }
 
+    [Fact]
+    public void TimedLevelBucketEffectExpiryRecalculatesKnightBucket()
+    {
+        // effhndlr.pas:2028-2031 recalculates Knight level bucket on removal.
+        var character = CreateCharacter();
+        character.Progression.SetClassLevel((int)CharacterClass.Knight, 8);
+        character.Progression.SetEarlierClassLevel((int)CharacterClass.Knight, 7);
+        character.Progression.DualClassThreshold = -1;
+        character.AddEffect(new(KnownEffectIds.RecalcLevelBucket, 5, 255, 1));
+
+        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+
+        Assert.Equal(3, character.Progression.LevelBucket);
+        Assert.Empty(character.Effects);
+        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
+    }
+
     [Theory]
     [InlineData(11, 64, 1)]
     [InlineData(107, 255, -1)]
