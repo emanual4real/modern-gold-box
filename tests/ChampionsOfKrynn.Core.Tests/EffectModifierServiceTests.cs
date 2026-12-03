@@ -155,6 +155,46 @@ public sealed class EffectModifierServiceTests
             character, DamageElement.Fire));
     }
 
+    [Theory]
+    [InlineData(50, DamageElement.None, 0)]
+    [InlineData(50, DamageElement.Fire, 0)]
+    [InlineData(50, DamageElement.Cold, 2)]
+    [InlineData(54, DamageElement.None, 0)]
+    [InlineData(54, DamageElement.Fire, 2)]
+    [InlineData(54, DamageElement.Cold, 0)]
+    public void VulnerabilityAddsOppositeElementSaveBonusOnce(
+        byte id,
+        DamageElement element,
+        int expected)
+    {
+        // fxengine.pas:319-341,432-437; effhndlr.pas:1308-1321.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(id), 0, 1, 0));
+        character.AddEffect(new(new(id), 0, 2, 1));
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.GetElementalSaveModifier(character, element));
+        character.RemoveEffect(new(id));
+        Assert.Equal(expected, service.GetElementalSaveModifier(character, element));
+        character.RemoveEffect(new(id));
+        Assert.Equal(0, service.GetElementalSaveModifier(character, element));
+    }
+
+    [Theory]
+    [InlineData(DamageElement.Fire)]
+    [InlineData(DamageElement.Cold)]
+    public void VulnerabilitySaveBonusStacksWithResistance(DamageElement element)
+    {
+        // effhndlr.pas:827-832,908-913,1308-1321: +3 resistance and +2 vulnerability.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(50), 0, 1, 0));
+        character.AddEffect(new(new(54), 0, 1, 0));
+        character.AddEffect(new(new(10), 0, 1, 0));
+        character.AddEffect(new(new(20), 0, 1, 0));
+
+        Assert.Equal(5, new EffectModifierService().GetElementalSaveModifier(character, element));
+    }
+
     [Fact]
     public void HasteAndSlowModifyRatesDeterministically()
     {

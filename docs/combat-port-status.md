@@ -73,9 +73,11 @@ Fear removal there clears turned state and restores NPC/quick-fight fields
 for NPC `$B3`; other removal paths and application remain unported.
 Attack-roll, saving-throw, and movement/attack-rate modifiers invoke each
 supported effect ID once, matching the first node selected by `TriggerEffect`.
-Saving throws still omit condition-12 effects such as opposite-element
-vulnerability bonuses, handler damage side effects, and robe/zone modifiers;
-aura effects and runtime comparison remain outstanding. For the supported
+For single-element saves, fire vulnerability adds 2 against cold and cold
+vulnerability adds 2 against fire, once per effect ID. Saving throws still
+omit other condition-12 effects, handler damage side effects, and robe/zone
+modifiers; aura effects and runtime comparison remain outstanding. Combined
+element masks are not represented. For the supported
 additive modifiers, non-natural save totals wrap as a byte before comparison,
 preserving the source defect where negative totals can succeed.
 Haste precedes Slow and its byte multiplication wraps. The Haste handler's

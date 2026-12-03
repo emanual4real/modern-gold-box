@@ -425,8 +425,8 @@ effhndlr,EffDiseaseHitPoints,Partial,DiseaseEffectHandler,TempleServiceTests; Ca
 effhndlr,EffDwarfGiantDefense,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:265,
 effhndlr,EffImmolate,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:271,
 effhndlr,EffPrayer,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:278,
-effhndlr,EffFireVulnerable,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:285,
-effhndlr,EffColdVulnerable,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:292,
+effhndlr,EffFireVulnerable,Partial,EffectModifierService,EffectModifierServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/effhndlr.pas:1308; origin source/champions-of-krynn/src/fxengine.pas:432,"Single-element cold saves receive +2 once per ID; fire damage is approximated separately. Combined masks, handler timing, byte damage and complete dispatch remain unported; no runtime comparison."
+effhndlr,EffColdVulnerable,Partial,EffectModifierService,EffectModifierServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/effhndlr.pas:1316; origin source/champions-of-krynn/src/fxengine.pas:432,"Single-element fire saves receive +2 once per ID; cold damage is approximated separately. Combined masks, recentlySaved, handler timing, byte damage and complete dispatch remain unported; no runtime comparison."
 effhndlr,EffPoisoned,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:298,
 effhndlr,EffRenewInvisibility,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:304,
 effhndlr,EffCombatBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:310,

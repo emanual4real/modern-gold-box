@@ -54,6 +54,34 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(11, result.SavingThrow.AdjustedRoll);
     }
 
+    [Theory]
+    [InlineData(50, DamageElement.Cold)]
+    [InlineData(54, DamageElement.Fire)]
+    public void VulnerabilityImprovesSaveAgainstOppositeElement(byte id, DamageElement element)
+    {
+        // magic.pas:849-856; fxengine.pas:607-610; effhndlr.pas:1308-1321: 10 + 2 = 12.
+        var profile = new CombatSpellProfile(
+            new(15),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.Damage,
+            DiceCount: 1,
+            DiceSides: 6,
+            SaveType: 0,
+            Element: element);
+        var (session, outcome) = CreateCast(profile);
+        var character = session.GetCombatant(outcome.Target).Character;
+        character.SavingThrows.Set(0, 12);
+        character.AddEffect(new(new(id), 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(10))
+            .Dispatch(session, outcome);
+
+        Assert.True(result.SavingThrow!.Saved);
+        Assert.Equal(12, result.SavingThrow.AdjustedRoll);
+        Assert.Equal(3, result.AmountApplied);
+    }
+
     [Fact]
     public void WrappedSavingThrowCanNegateASpell()
     {
