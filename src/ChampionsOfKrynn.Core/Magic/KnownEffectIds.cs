@@ -30,7 +30,8 @@ public static class KnownEffectIds
     public static EffectId Hasted { get; } = new(39);
     public static EffectId Slowed { get; } = new(42);
     public static EffectId GhoulParalysis { get; } = new(88);
-    public static EffectId ParalyzingHit { get; } = new(81);
+    public static EffectId ParalyzingHit { get; } = new(69);
+    public static EffectId ParalyzingStrike { get; } = new(81);
     public static EffectId Paralyzed { get; } = new(52);
     public static EffectId DiseaseStrength { get; } = new(43);
     public static EffectId DiseaseHitPoints { get; } = new(44);

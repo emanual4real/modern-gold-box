@@ -532,7 +532,7 @@ Pascal routine has no source-of-truth mapping row yet.
 | `effhndlr` | `EffZapNearbyEnemy` | Not started |  |  | `origin source/champions-of-krynn/src/effhndlr.pas:368` |  |
 | `effhndlr` | `EffDisarmAttacker` | Not started |  |  | `origin source/champions-of-krynn/src/effhndlr.pas:375` |  |
 | `effhndlr` | `EffQueueExplosion` | Not started |  |  | `origin source/champions-of-krynn/src/effhndlr.pas:382` |  |
-| `effhndlr` | `EffParalyzingHit` | Partial | CombatAttackCommand | CombatAttackCommandTests | `origin source/champions-of-krynn/src/effhndlr.pas:1517; origin source/champions-of-krynn/src/effhndlr.pas:691` | Post-hit save type 0 failure adds 100-minute effect 52. Paralyze message and complete helpless callback remain unported. |
+| `effhndlr` | `EffParalyzingHit` | Partial | CombatAttackCommand | CombatAttackCommandTests | `origin source/champions-of-krynn/src/effhndlr.pas:1517; origin source/champions-of-krynn/src/effhndlr.pas:691` | Effect 69 post-hit save type 0 failure adds 100-minute effect 52. Paralyze message and complete helpless callback remain unported. |
 | `effhndlr` | `EffCreateAcidPool` | Not started |  |  | `origin source/champions-of-krynn/src/effhndlr.pas:395` |  |
 | `effhndlr` | `EffReflectSpell` | Not started |  |  | `origin source/champions-of-krynn/src/effhndlr.pas:402` |  |
 | `effhndlr` | `EffDragonFear` | Not started |  |  | `origin source/champions-of-krynn/src/effhndlr.pas:409` |  |
