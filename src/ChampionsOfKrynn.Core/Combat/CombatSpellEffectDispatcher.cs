@@ -227,6 +227,14 @@ public sealed class CombatSpellEffectDispatcher
                 ImmolateDamage: damage);
         }
 
+        if (effect == KnownEffectIds.ZapNearbyEnemy)
+        {
+            var (nearby, damage) = ApplyZapNearbyEnemy(session, target);
+            return new(cast, save, 0, 1, effect,
+                ZapNearbyTarget: nearby,
+                ZapNearbyDamage: damage);
+        }
+
         if (effect == KnownEffectIds.ReviveAsMad)
         {
             ApplyReviveAsMad(target);
@@ -267,6 +275,30 @@ public sealed class CombatSpellEffectDispatcher
         // effhndlr.pas:734-740 ends the creature's actions.
         target.EndActions();
         AddEffect(target, profile);
+    }
+
+    private (CharacterId? Target, int Damage) ApplyZapNearbyEnemy(
+        CombatSession session,
+        CombatantState emitter)
+    {
+        // effhndlr.pas:1440-1469 finds the first opposing adjacent creature,
+        // deals 2d6, and ends the emitter's actions.
+        var target = session.Combatants.FirstOrDefault(candidate =>
+            candidate.IsInPlay &&
+            !ReferenceEquals(candidate, emitter) &&
+            candidate.Side != emitter.Side &&
+            CombatGeometry.ChebyshevDistance(
+                emitter.Position,
+                candidate.Position) <= 1);
+        if (target is null)
+        {
+            return (null, 0);
+        }
+
+        var damage = Roll(2, 6);
+        var result = CombatDamageService.Apply(target, damage);
+        emitter.EndActions();
+        return (target.Character.Identity.Id, result.Applied);
     }
 
     private IReadOnlyDictionary<CharacterId, int> ApplyImmolate(

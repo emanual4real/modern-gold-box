@@ -884,6 +884,37 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void ZapNearbyEnemyDealsTwoD6ToFirstAdjacentEnemyAndEndsActions()
+    {
+        // effhndlr.pas:1440-1469 finds the first opposing adjacent creature,
+        // deals 2d6, and calls EndActions on the emitter.
+        var profile = new CombatSpellProfile(
+            new(66),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.ZapNearbyEnemy);
+        var (session, outcome) = CreateCast(profile);
+        var emitter = session.GetCombatant(outcome.Target);
+        var enemy = session.GetCombatant(outcome.Caster);
+        enemy.Character.CurrentHitPoints = 20;
+        enemy.Character.MaximumHitPoints = 20;
+        emitter.Initiative = 5;
+        emitter.Movement = 6;
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new SequenceRandom(6, 6))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(enemy.Character.Identity.Id, result.ZapNearbyTarget);
+        Assert.Equal(12, result.ZapNearbyDamage);
+        Assert.Equal(8, enemy.Character.CurrentHitPoints);
+        Assert.Equal(0, emitter.Initiative);
+        Assert.Equal(0, emitter.Movement);
+    }
+
+    [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {
         var profile = new CombatSpellProfile(new(99), 0, 6);
@@ -1264,6 +1295,21 @@ public sealed class CombatSpellEffectDispatcherTests
         public int GetBlockingLevel(CombatPosition position) => 0;
         public int GetClearance(CombatPosition position) => 1;
         public bool IsStinkingCloud(CombatPosition position) => false;
+    }
+
+    private sealed class SequenceRandom(params int[] values) : IRandom
+    {
+        private int index;
+
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            if (index >= values.Length)
+            {
+                return minimumInclusive;
+            }
+
+            return Math.Clamp(values[index++], minimumInclusive, maximumInclusive);
+        }
     }
 
     private sealed class FixedRandom(int value) : IRandom

@@ -8,6 +8,7 @@ public static class KnownEffectIds
     public static EffectId SpiritualHammer { get; } = new(23);
     public static EffectId ReviveAsMad { get; } = new(13);
     public static EffectId Immolate { get; } = new(48);
+    public static EffectId ZapNearbyEnemy { get; } = new(66);
     public static EffectId CombatBonus { get; } = new(57);
     public static EffectId Charm { get; } = new(11);
     public static EffectId Friends { get; } = new(14);
