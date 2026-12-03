@@ -5,6 +5,17 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class CombatDamageService
 {
+    public static int NullifyAttack(
+        int damage,
+        byte pendingEffectId,
+        byte effectId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        return effectId == 0 || pendingEffectId == effectId
+            ? 0
+            : damage;
+    }
+
     public static CombatDamageResult? ApplyZapAttacker(
         CombatantState attacker,
         CombatantState defender,
@@ -36,7 +47,7 @@ public static class CombatDamageService
         if (defender.Character.HasEffect(KnownEffectIds.CancelDamage))
         {
             // effhndlr.pas:1350-1353 calls NullifyAttack(0).
-            damage = 0;
+            damage = NullifyAttack(damage, 0, 0);
         }
         if (attacker is not null &&
             defender.Character.HasEffect(KnownEffectIds.NeedMagicWeapon))

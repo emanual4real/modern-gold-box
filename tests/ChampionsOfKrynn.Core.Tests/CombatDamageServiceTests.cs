@@ -129,6 +129,25 @@ public sealed class CombatDamageServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(8, 0, 59, 8)]
+    [InlineData(8, 59, 59, 0)]
+    [InlineData(8, 58, 59, 8)]
+    [InlineData(8, 59, 58, 8)]
+    public void NullifyAttackHonorsZeroOrMatchingEffectId(
+        int damage,
+        byte pendingEffectId,
+        byte effectId,
+        int expected)
+    {
+        // effhndlr.pas:710-716: ID zero or matching current effect
+        // nullifies damage and clears the pending effect.
+        Assert.Equal(expected, CombatDamageService.NullifyAttack(
+            damage,
+            pendingEffectId,
+            effectId));
+    }
+
     [Fact]
     public void CancelDamageNullifiesCombatDamageOncePerEffectList()
     {
