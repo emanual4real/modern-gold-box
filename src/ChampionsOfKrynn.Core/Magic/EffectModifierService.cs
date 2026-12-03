@@ -111,6 +111,19 @@ public sealed class EffectModifierService
         return damage;
     }
 
+    public int ModifyWeaponDamage(Character character, int damage)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (!character.HasEffect(KnownEffectIds.Enfeebled))
+        {
+            return damage;
+        }
+
+        // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1.
+        return damage - ((damage >> 1) >> 1);
+    }
+
     public int ModifyRate(Character character, int rate, EffectModifierKind kind)
     {
         ArgumentNullException.ThrowIfNull(character);

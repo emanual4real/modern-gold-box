@@ -188,11 +188,13 @@ public sealed class CombatAttackCommand
                 defender);
             var damage = Math.Max(
                 0,
-                Roll(damageProfile.Dice, damageProfile.Sides) +
-                    damageProfile.Modifier +
-                    effects.GetModifier(
-                        attacker.Character,
-                        EffectModifierKind.WeaponDamage));
+                effects.ModifyWeaponDamage(
+                    attacker.Character,
+                    Roll(damageProfile.Dice, damageProfile.Sides) +
+                        damageProfile.Modifier +
+                        effects.GetModifier(
+                            attacker.Character,
+                            EffectModifierKind.WeaponDamage)));
             if (backstab)
             {
                 damage = checked(damage * BackstabMultiplier(attacker));
@@ -375,8 +377,10 @@ public sealed class CombatAttackCommand
                     defender);
                 var damage = Math.Max(
                     0,
-                    Roll(damageProfile.Dice, damageProfile.Sides) +
-                        damageProfile.Modifier);
+                    effects.ModifyWeaponDamage(
+                        attacker.Character,
+                        Roll(damageProfile.Dice, damageProfile.Sides) +
+                            damageProfile.Modifier));
                 if (backstab)
                 {
                     damage = checked(damage * BackstabMultiplier(attacker));

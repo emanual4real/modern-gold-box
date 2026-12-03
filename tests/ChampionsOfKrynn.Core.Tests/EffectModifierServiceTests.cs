@@ -359,6 +359,28 @@ public sealed class EffectModifierServiceTests
                 saved: false));
     }
 
+    [Fact]
+    public void EnfeeblementSubtractsQuarterOnceForEveryDomainValue()
+    {
+        // effhndlr.pas:1016-1018; fxengine.pas:387-390 dispatches effect 29.
+        var character = CreateCharacter();
+        var service = new EffectModifierService();
+
+        for (var damage = 0; damage <= byte.MaxValue; damage++)
+        {
+            Assert.Equal(damage, service.ModifyWeaponDamage(character, damage));
+            var expected = damage - ((damage >> 1) >> 1);
+            character.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
+            Assert.Equal(expected, service.ModifyWeaponDamage(character, damage));
+            character.RemoveEffect(KnownEffectIds.Enfeebled);
+            character.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
+            character.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
+            Assert.Equal(expected, service.ModifyWeaponDamage(character, damage));
+            character.RemoveEffect(KnownEffectIds.Enfeebled);
+            character.RemoveEffect(KnownEffectIds.Enfeebled);
+        }
+    }
+
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),

@@ -16,6 +16,7 @@ public static class KnownEffectIds
     public static EffectId Blind { get; } = new(33);
     public static EffectId Diseased { get; } = new(34);
     public static EffectId Coughing { get; } = new(30);
+    public static EffectId Enfeebled { get; } = new(29);
     public static EffectId Cursed { get; } = new(36);
     public static EffectId Hasted { get; } = new(39);
     public static EffectId Slowed { get; } = new(42);
