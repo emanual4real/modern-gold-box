@@ -182,6 +182,73 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
     }
 
+    [Fact]
+    public void CursedEffectAddsTimedCurse()
+    {
+        var profile = new CombatSpellProfile(
+            new(44),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Cursed,
+            EffectDuration: 100,
+            EffectStrength: 36);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Cursed, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Cursed));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Cursed).Duration);
+    }
+
+    [Theory]
+    [InlineData(35, 10, 111)]
+    [InlineData(35, 60, 31)]
+    [InlineData(35, 80, 77)]
+    [InlineData(77, 100, 77)]
+    public void ConfusionAndBerserkApplyBoundedCombatState(
+        byte effectId,
+        int roll,
+        int expectedEffectId)
+    {
+        // effhndlr.pas:1090-1102 d100 branches; 61-80 adds Berserk.
+        var profile = new CombatSpellProfile(
+            new(effectId),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: new(effectId),
+            EffectDuration: 100,
+            EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(roll))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(new(effectId), result.EffectApplied);
+        if (effectId == 35)
+        {
+            Assert.True(target.Character.HasEffect(new((byte)expectedEffectId)));
+            if (roll <= 10)
+                Assert.True(target.Turned);
+        }
+        else
+        {
+            Assert.True(target.Character.HasEffect(KnownEffectIds.Berserk));
+            Assert.Equal(1, target.Character.Runtime.QuickFight);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

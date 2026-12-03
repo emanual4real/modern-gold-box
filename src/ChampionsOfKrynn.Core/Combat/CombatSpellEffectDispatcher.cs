@@ -25,7 +25,9 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Cursed] = AddEffect,
             [KnownEffectIds.Hasted] = AddEffect,
             [KnownEffectIds.Slowed] = AddEffect,
-            [KnownEffectIds.Berserk] = AddEffect,
+            [KnownEffectIds.Berserk] = ApplyBerserk,
+            [KnownEffectIds.ConfusedBerserk] = AddEffect,
+            [KnownEffectIds.ConfusedBerserk] = AddEffect,
             [KnownEffectIds.RenewInvisibility] = RenewInvisibility,
         };
 
@@ -157,6 +159,12 @@ public sealed class CombatSpellEffectDispatcher
             return new(cast, save, 0, 0, null);
         }
 
+        if (effect == KnownEffectIds.Confusion)
+        {
+            ApplyConfusion(target, profile);
+            return new(cast, save, 0, 1, effect);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
@@ -205,6 +213,73 @@ public sealed class CombatSpellEffectDispatcher
         target.Character.Runtime.FrontArmorClass = 50;
         target.Character.Runtime.RearArmorClass = 50;
         target.RearArmorClass = 50;
+    }
+
+    private void ApplyConfusion(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        target.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            profile.EffectDuration,
+            profile.EffectStrength,
+            profile.OnRemove));
+        var roll = random.Next(1, 100);
+        if (roll <= 10)
+        {
+            target.Turned = true;
+            target.Target = null;
+            target.Character.Runtime.QuickFight = 1;
+            if (target.Character.Identity.Npc <= 0x7f)
+            {
+                target.Character.Identity.SetNpc(0xb3);
+            }
+            target.Character.AddEffect(new(
+                KnownEffectIds.Fear,
+                profile.EffectDuration,
+                255,
+                1));
+        }
+        else if (roll <= 60)
+        {
+            target.Character.AddEffect(new(
+                KnownEffectIds.Helpless,
+                profile.EffectDuration,
+                0,
+                0));
+        }
+        else if (roll <= 80)
+        {
+            target.Character.AddEffect(new(
+                KnownEffectIds.Berserk,
+                profile.EffectDuration,
+                1,
+                0));
+        }
+    }
+
+    private static void ApplyBerserk(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        target.Character.AddEffect(new(
+            KnownEffectIds.Berserk,
+            profile.EffectDuration,
+            profile.EffectStrength,
+            profile.OnRemove));
+        target.Character.Runtime.QuickFight = 1;
+        target.Target = null;
+        if (target.Character.Identity.Npc <= 0x7f ||
+            target.Character.Identity.Npc == 0xb3)
+        {
+            target.Character.Identity.SetNpc(0xb3);
+        }
+        else
+        {
+            target.Character.Identity.SetNpc(0xb2);
+        }
+        target.Character.Runtime.Hostile =
+            unchecked((sbyte)(target.Character.Runtime.Hostile ^ 1));
     }
 
     private static void RenewInvisibility(

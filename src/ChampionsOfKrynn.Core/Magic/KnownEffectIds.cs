@@ -37,6 +37,7 @@ public static class KnownEffectIds
     public static EffectId Blind { get; } = new(33);
     public static EffectId Diseased { get; } = new(34);
     public static EffectId Coughing { get; } = new(30);
+    public static EffectId Confusion { get; } = new(35);
     public static EffectId MinorGlobe { get; } = new(63);
     public static EffectId ElfResistance { get; } = new(95);
     public static EffectId HalfElfResistance { get; } = new(18);
