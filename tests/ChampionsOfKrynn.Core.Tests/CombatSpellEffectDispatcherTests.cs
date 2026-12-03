@@ -643,6 +643,7 @@ public sealed class CombatSpellEffectDispatcherTests
 
         Assert.Equal(nullified ? 0 : 3, result.AmountRolled);
         Assert.Equal(nullified ? 0 : 3, result.AmountApplied);
+        Assert.Equal(nullified, result.MinorGlobeNullified);
     }
 
     [Fact]

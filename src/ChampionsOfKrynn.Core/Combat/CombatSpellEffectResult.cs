@@ -9,6 +9,7 @@ public sealed record CombatSpellEffectResult(
     int AmountRolled,
     int AmountApplied,
     EffectId? EffectApplied,
+    bool MinorGlobeNullified = false,
     CharacterId? ReflectedTarget = null,
     bool DispelMagicTriggered = false,
     IReadOnlyList<CharacterId>? GatedInCharacterIds = null,

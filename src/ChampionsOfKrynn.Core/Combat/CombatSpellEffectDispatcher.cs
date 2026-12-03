@@ -64,7 +64,13 @@ public sealed class CombatSpellEffectDispatcher
         if (target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
             spell is { Level: < 4 })
         {
-            return new(cast, null, 0, 0, null);
+            return new(
+                cast,
+                null,
+                0,
+                0,
+                null,
+                MinorGlobeNullified: true);
         }
         SavingThrowResult? save = null;
         if (profile.SaveType is { } saveType)
@@ -190,7 +196,7 @@ public sealed class CombatSpellEffectDispatcher
                 0,
                 1,
                 effect,
-                reflects ? cast.Caster : null);
+                ReflectedTarget: reflects ? cast.Caster : null);
         }
 
         if (effect == KnownEffectIds.RandomDispelMagic)
