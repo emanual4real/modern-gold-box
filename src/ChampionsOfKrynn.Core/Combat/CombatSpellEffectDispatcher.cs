@@ -30,6 +30,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Berserk] = ApplyBerserk,
             [KnownEffectIds.ConfusedBerserk] = AddEffect,
             [KnownEffectIds.RenewInvisibility] = RenewInvisibility,
+            [KnownEffectIds.LastingInvisibility] = AddLastingInvisibility,
         };
 
     public CombatSpellEffectDispatcher(
@@ -326,6 +327,18 @@ public sealed class CombatSpellEffectDispatcher
             KnownEffectIds.Invisibility,
             12,
             1,
+            0));
+    }
+
+    private static void AddLastingInvisibility(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        // effhndlr.pas:2021-2024 adds Invisibility with 255 duration/strength.
+        target.Character.AddEffect(new(
+            KnownEffectIds.Invisibility,
+            255,
+            255,
             0));
     }
 

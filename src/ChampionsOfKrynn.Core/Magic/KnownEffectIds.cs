@@ -56,6 +56,7 @@ public static class KnownEffectIds
     public static EffectId DiseaseHitPoints { get; } = new(44);
     public static EffectId Poisoned { get; } = new(55);
     public static EffectId RenewInvisibility { get; } = new(56);
+    public static EffectId LastingInvisibility { get; } = new(108);
     public static EffectId RangerDamageBonus { get; } = new(105);
     public static EffectId TypeDamageBonus { get; } = new(115);
     public static EffectId Dragonlance { get; } = new(114);

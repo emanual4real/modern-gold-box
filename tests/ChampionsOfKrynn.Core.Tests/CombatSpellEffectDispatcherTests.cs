@@ -601,6 +601,32 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void LastingInvisibilityAddsMaximumDurationInvisibility()
+    {
+        // effhndlr.pas:2021-2024 adds effect 25 with 255/255.
+        var profile = new CombatSpellProfile(
+            new(108),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.LastingInvisibility,
+            EffectDuration: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.LastingInvisibility, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Invisibility));
+        Assert.Equal(255, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Invisibility).Duration);
+    }
+
+    [Fact]
     public void RenewInvisibilityAddsInvisibilityForTwelveUnits()
     {
         // effhndlr.pas:1326-1328 adds effect 25 duration12.
