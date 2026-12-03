@@ -58,6 +58,47 @@ public sealed class CombatRangedAttackCommandTests
     }
 
     [Theory]
+    [InlineData(1, 100, true)]
+    [InlineData(50, 50, true)]
+    [InlineData(51, 50, false)]
+    [InlineData(100, 99, false)]
+    public void AvoidMissileUsesD100Threshold(
+        int d100,
+        byte chance,
+        bool expected)
+    {
+        // effhndlr.pas:1205-1218: d100 <= chance avoids a distant missile.
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        attacker.SetPrimaryWeapon(new(2, 1, 6, Range: 4, Ranged: true));
+        var defender = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+
+        Assert.Equal(expected, CombatRangedAttackCommand.AvoidMissile(
+            attacker,
+            defender,
+            d100,
+            chance));
+    }
+
+    [Fact]
+    public void AvoidMissileRequiresReadiedWeaponAndDistanceAboveOne()
+    {
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        var close = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        Assert.False(CombatRangedAttackCommand.AvoidMissile(
+            attacker,
+            close,
+            1,
+            100));
+
+        attacker.SetPrimaryWeapon(new(2, 1, 6, Range: 4, Ranged: true));
+        Assert.False(CombatRangedAttackCommand.AvoidMissile(
+            attacker,
+            close,
+            1,
+            100));
+    }
+
+    [Theory]
     [InlineData(2, 6, 0)]
     [InlineData(4, 6, 2)]
     [InlineData(6, 6, 5)]

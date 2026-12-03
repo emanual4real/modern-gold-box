@@ -76,6 +76,27 @@ public sealed class CombatRangedAttackCommand
         return new(result, line.DoubledDistance, penalty, consumed);
     }
 
+    public static bool AvoidMissile(
+        CombatantState attacker,
+        CombatantState defender,
+        int d100,
+        byte chance)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentOutOfRangeException.ThrowIfNegative(d100);
+        if (attacker.PrimaryWeapon is null)
+        {
+            return false;
+        }
+
+        var doubledDistance = 2 * CombatGeometry.ChebyshevDistance(
+            attacker.Position,
+            defender.Position);
+        return doubledDistance > 2 &&
+            d100 <= chance;
+    }
+
     public static int RangePenalty(int doubledDistance, byte range)
     {
         var distance = (doubledDistance + 1) / 2;

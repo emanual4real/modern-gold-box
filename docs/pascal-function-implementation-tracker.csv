@@ -491,7 +491,7 @@ effhndlr,ParalyzeTarget,Not started,,,origin source/champions-of-krynn/src/effhn
 effhndlr,NullifyAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:710,
 effhndlr,AddEffectIfNoLock,Partial,DiseaseEffectHandler,TempleServiceTests; CampCastCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:724,Explicit effect lock suppresses disease renewals in supported cure paths; no general effect lock lifecycle.
 effhndlr,AddRollBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:746,
-effhndlr,AvoidMissile,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1133,
+effhndlr,AvoidMissile,Partial,CombatRangedAttackCommand.AvoidMissile,CombatRangedAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1205-1218,Readied weapon and Chebyshev distance >1 are required; d100 <= chance returns avoidance. Result damage/miss decrement integration and presentation remain unported.
 effhndlr,FindDamagingWeapon,Partial,ReadiedItemQuery.FindDamagingRangedWeapon; CombatantState.PrimaryWeapon,ReadiedItemQueryTests; CombatSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1135,"Equipped slot-zero/ranged ammunition lookup exists in ReadiedItemQuery and PrimaryWeapon. General melee weapon discovery, plus-byte source, bank/item list, and complete source handler callers remain unported."
 effhndlr,PoisonTarget,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:1412,
 explore,ResolveMovement,Partial,ExplorationLoopCoordinator.Resolve,ExplorationLoopCoordinatorTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/explore.pas:12,Door and movement rules exist and GEO events can resolve mapped ECL; UI choices and cleanup remain outside the coordinator.
