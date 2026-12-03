@@ -9,4 +9,5 @@ public sealed record CombatSpellEffectResult(
     int AmountRolled,
     int AmountApplied,
     EffectId? EffectApplied,
-    CharacterId? ReflectedTarget = null);
+    CharacterId? ReflectedTarget = null,
+    bool DispelMagicTriggered = false);

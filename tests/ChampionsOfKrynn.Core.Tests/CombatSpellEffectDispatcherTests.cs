@@ -775,6 +775,30 @@ public sealed class CombatSpellEffectDispatcherTests
             result.ReflectedTarget);
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(20, false)]
+    public void RandomDispelMagicTriggersOnlyOnNaturalOne(int roll, bool expected)
+    {
+        // effhndlr.pas:1632-1634: d20=1 dispatches spell 41.
+        var profile = new CombatSpellProfile(
+            new(74),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.RandomDispelMagic);
+        var (session, outcome) = CreateCast(profile);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(roll))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.RandomDispelMagic, result.EffectApplied);
+        Assert.Equal(expected, result.DispelMagicTriggered);
+    }
+
     [Fact]
     public void UnknownEffectHandlerFailsExplicitly()
     {

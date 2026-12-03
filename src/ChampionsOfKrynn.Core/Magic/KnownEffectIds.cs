@@ -80,5 +80,6 @@ public static class KnownEffectIds
     public static EffectId Fear { get; } = new(111);
     public static EffectId DragonFear { get; } = new(72);
     public static EffectId ReflectSpell { get; } = new(71);
+    public static EffectId RandomDispelMagic { get; } = new(74);
     public static EffectId ZapAttacker { get; } = new(112);
 }

@@ -187,6 +187,13 @@ public sealed class CombatSpellEffectDispatcher
                 reflects ? cast.Caster : null);
         }
 
+        if (effect == KnownEffectIds.RandomDispelMagic)
+        {
+            var triggered = random.Next(1, 20) == 1;
+            return new(cast, save, 0, 1, effect,
+                DispelMagicTriggered: triggered);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
