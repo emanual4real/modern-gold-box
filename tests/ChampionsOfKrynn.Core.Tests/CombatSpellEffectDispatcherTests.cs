@@ -109,6 +109,30 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void ElfResistanceCanNullifyCharmOrHelplessEffect()
+    {
+        // effhndlr.pas:1922-1927 returns 90% resistance.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile, targetRace: Race.HalfElf);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(KnownEffectIds.ElfResistance, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(90))
+            .Dispatch(session, outcome);
+
+        Assert.Null(result.EffectApplied);
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
@@ -217,10 +241,15 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     private static (CombatSession, CombatSpellCastOutcome) CreateCast(
-        CombatSpellProfile profile)
+        CombatSpellProfile profile,
+        Race targetRace = Race.Human)
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var target = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy,
+            targetRace);
         caster.InitiativeModifier = 5;
         caster.Character.Spells.SetMemorized(0, profile.Spell);
         var session = new CombatSession(
@@ -237,13 +266,14 @@ public sealed class CombatSpellEffectDispatcherTests
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,
-        CombatSide side) =>
+        CombatSide side,
+        Race race = Race.Human) =>
         new(
             new Character(
                 new CharacterIdentity(
                     new(id),
                     $"Combatant {id}",
-                    Race.Human,
+                    race,
                     CharacterClass.Mage,
                     0,
                     0),

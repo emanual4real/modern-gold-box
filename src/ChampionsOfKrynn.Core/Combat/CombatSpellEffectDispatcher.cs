@@ -136,6 +136,15 @@ public sealed class CombatSpellEffectDispatcher
                 $"Combat effect handler {effect.Value} is not implemented.");
         }
 
+        if (effect.Value is 11 or 31 or 53 &&
+            target.Character.Identity.Race is
+                Race.SilvanestiElf or Race.QualinestiElf or Race.HalfElf &&
+            target.Character.HasEffect(KnownEffectIds.ElfResistance) &&
+            random.Next(1, 100) <= 90)
+        {
+            return new(cast, save, 0, 0, null);
+        }
+
         handler(target, profile);
         return new(cast, save, 0, 1, effect);
     }
