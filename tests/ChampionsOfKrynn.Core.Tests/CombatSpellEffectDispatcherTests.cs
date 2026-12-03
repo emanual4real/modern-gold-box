@@ -209,6 +209,34 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(50, target.GetRearArmorClass());
     }
 
+    [Theory]
+    [InlineData(15, true)]
+    [InlineData(88, false)]
+    public void MinorGlobeNullifiesOnlySpellsBelowLevelFour(
+        byte spellId,
+        bool nullified)
+    {
+        // effhndlr.pas:1402-1405 requires currentSpell level < 4.
+        var profile = new CombatSpellProfile(
+            new(spellId),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.Damage,
+            DiceCount: 1,
+            DiceSides: 6);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(3))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(nullified ? 0 : 3, result.AmountRolled);
+        Assert.Equal(nullified ? 0 : 3, result.AmountApplied);
+    }
+
     [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {

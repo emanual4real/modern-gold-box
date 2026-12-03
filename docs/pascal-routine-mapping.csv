@@ -435,7 +435,7 @@ effhndlr,EffCancelDamage,Partial,DiseaseEffectHandler; CombatDamageService,Templ
 effhndlr,EffExplodeOnRemoval,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:330,
 effhndlr,EffRingFireRes,Partial,EffectModifierService,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1382; origin source/champions-of-krynn/src/fxengine.pas:432,"Fire save bonus and damage reduction are modeled separately; nullification, handler timing, byte scratch state and duplicate damage dispatch remain unported."
 effhndlr,EffConRegeneration,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:344,
-effhndlr,EffMinorGlobe,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:350,
+effhndlr,EffMinorGlobe,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/effhndlr.pas:1402,"Minor Globe nullifies known spells below level 4 before save/damage dispatch. Spell catalog coverage and complete spell-globe scratch state remain partial."
 effhndlr,EffPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1430; origin source/champions-of-krynn/src/fxengine.pas:387,"Post-hit PoisonTarget with modifier 0 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported."
 effhndlr,EffWeakPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1435; origin source/champions-of-krynn/src/fxengine.pas:387,"Post-hit PoisonTarget with modifier 4 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported."
 effhndlr,EffZapNearbyEnemy,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:368,

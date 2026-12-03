@@ -48,6 +48,13 @@ public sealed class CombatSpellEffectDispatcher
 
         var target = session.GetCombatant(cast.Target);
         var profile = catalog.Get(cast.Spell);
+        var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
+            definition.Id == profile.Spell);
+        if (target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
+            spell is { Level: < 4 })
+        {
+            return new(cast, null, 0, 0, null);
+        }
         SavingThrowResult? save = null;
         if (profile.SaveType is { } saveType)
         {
