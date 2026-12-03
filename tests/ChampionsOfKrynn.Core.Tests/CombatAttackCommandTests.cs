@@ -356,6 +356,36 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DisarmAttackerRemovesUncursedReadiedWeaponAfterHit()
+    {
+        // effhndlr.pas:1470-1500 disarms an uncursed melee weapon
+        // whose Dexterity-3 is at most a d20; Spiritual Hammer is kept.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 1, 0));
+        attacker.Character.Abilities[Ability.Dexterity] = new(3, 3);
+        attacker.Character.AddItem(new(
+            new(1),
+            "Sword",
+            new(3),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        attacker.SetPrimaryWeapon(new(2, 1, 8));
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.True(result.WeaponDisarmed);
+        Assert.Empty(attacker.Character.Inventory);
+    }
+
+    [Fact]
     public void DisplacedEffectMissesFirstAttackAndSetsMark()
     {
         // effhndlr.pas:1887-1893 first -1/mark $10 attack; later marked call no-op.

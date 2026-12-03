@@ -144,6 +144,7 @@ public sealed class CombatAttackCommand
         var damageRolled = 0;
         var damageApplied = 0;
         var lastAttackRoll = 0;
+        var weaponDisarmed = false;
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
         SpellId? spellInterrupted = null;
@@ -198,6 +199,10 @@ public sealed class CombatAttackCommand
             {
                 continue;
             }
+            weaponDisarmed |= TryDisarmAttacker(
+                attacker,
+                defender,
+                consumeSpellCheck: true);
             var damage = Math.Max(
                 0,
                 effects.ModifyWeaponDamage(
@@ -252,7 +257,8 @@ public sealed class CombatAttackCommand
             attacks,
             hits,
             backstab,
-            SpellInterrupted: spellInterrupted);
+            SpellInterrupted: spellInterrupted,
+            WeaponDisarmed: weaponDisarmed);
     }
 
     private CombatAttackResult ExecuteSingle(
@@ -586,6 +592,44 @@ public sealed class CombatAttackCommand
             defender.Character.Appearance.IconDimensions;
         return dimensions > 0x80 ||
             (dimensions & 0x7f & 0x07) > 1;
+    }
+
+    private bool TryDisarmAttacker(
+        CombatantState attacker,
+        CombatantState defender,
+        bool consumeSpellCheck)
+    {
+        if (!defender.Character.HasEffect(KnownEffectIds.DisarmAttacker) ||
+            attacker.QueuedSpell is not null ||
+            CombatGeometry.ChebyshevDistance(
+                attacker.Position,
+                defender.Position) != 1)
+        {
+            return false;
+        }
+
+        var dexterity = attacker.Character.Abilities[Ability.Dexterity].Current;
+        var rolled = random.Next(1, 20);
+        if (unchecked((sbyte)(dexterity - 3)) > rolled)
+        {
+            return false;
+        }
+
+        var weapon = attacker.Character.Inventory.FirstOrDefault(item =>
+            item.Equipped &&
+            (attacker.Character.Runtime.Equipped[0] == item ||
+             attacker.Character.Runtime.Equipped[0] is null));
+        if (weapon is null ||
+            weapon.Cursed ||
+            (weapon.Type == KnownItemTypes.SpiritualHammer &&
+             weapon.ThirdNameId == 121))
+        {
+            return false;
+        }
+
+        weapon.Equipped = false;
+        attacker.Character.RemoveItem(weapon.Id);
+        return true;
     }
 
     private static int ConsumeDisplacedModifier(CombatantState defender) =>

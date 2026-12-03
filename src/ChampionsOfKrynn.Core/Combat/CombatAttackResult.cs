@@ -14,4 +14,5 @@ public sealed record CombatAttackResult(
     int Hits = 0,
     bool Backstab = false,
     IReadOnlyList<EffectId>? EffectsRemoved = null,
-    SpellId? SpellInterrupted = null);
+    SpellId? SpellInterrupted = null,
+    bool WeaponDisarmed = false);
