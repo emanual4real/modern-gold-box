@@ -417,6 +417,38 @@ public sealed class EffectModifierServiceTests
             defender));
     }
 
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(0x20, 13)]
+    [InlineData(0x25, 13)]
+    public void TypeDamageBonusUsesTargetTypeOnce(
+        byte targetCharacterType,
+        int expected)
+    {
+        // effhndlr.pas:2076-2080; fxengine.pas:387-390.
+        var attacker = CreateCharacter();
+        attacker.AddEffect(new(KnownEffectIds.TypeDamageBonus, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.TypeDamageBonus, 0, 1, 0));
+        var defender = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Defender",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0)
+            {
+                CharacterType = targetCharacterType,
+            },
+            new(),
+            new());
+
+        Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+            attacker,
+            10,
+            defender));
+    }
+
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),

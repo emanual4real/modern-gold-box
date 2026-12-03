@@ -101,6 +101,8 @@ paths apply it before backstab. The spell/effect lifecycle and its damage
 byte context remain partially modeled.
 Effect 105 (Ranger Damage Bonus) adds the current Ranger level once to weapon
 damage against targets with character type bit `$08`.
+Effect 115 adds 3 to weapon damage once against targets with character type
+bit `$20`.
 Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;

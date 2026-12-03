@@ -132,6 +132,14 @@ public sealed class EffectModifierService
             damage += character.Progression.ClassLevels[(int)CharacterClass.Ranger];
         }
 
+        if (defender is not null &&
+            character.HasEffect(KnownEffectIds.TypeDamageBonus) &&
+            (defender.Identity.CharacterType & 0x20) != 0)
+        {
+            // effhndlr.pas:2076-2080 adds 3 to the damage.
+            damage += 3;
+        }
+
         return damage;
     }
 

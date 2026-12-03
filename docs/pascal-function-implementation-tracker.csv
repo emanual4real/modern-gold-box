@@ -480,7 +480,7 @@ effhndlr,EffFear,Partial,CombatDamageService.Apply,CombatDamageServiceTests,orig
 effhndlr,EffZapAttacker,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:620,
 effhndlr,EffGiantStrength,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:626,
 effhndlr,EffDragonlance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:632,
-effhndlr,EffTypeDamageBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:638,
+effhndlr,EffTypeDamageBonus,Partial,EffectModifierService.ModifyWeaponDamage; CombatAttackCommand,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:2076; origin source/champions-of-krynn/src/fxengine.pas:387,Adds 3 once against CharacterType bit $20 targets. Duplicate nodes dispatch once; effect application and broader target setup remain unported.
 effhndlr,EffPoisonResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:644,
 effhndlr,EffDisruption,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:651,
 effhndlr,EffAttackPenaltyTwo,Partial,EffectModifierService.GetModifier,EffectModifierServiceTests; CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:2099; origin source/champions-of-krynn/src/fxengine.pas:419,Attack-roll condition applies -2 once per ID. Removal changes global attack-roll scratch in Pascal; that callback and scratch are unmodeled. No Pascal runtime comparison.
