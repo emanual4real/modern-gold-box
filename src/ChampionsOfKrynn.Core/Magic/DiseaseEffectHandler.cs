@@ -22,29 +22,31 @@ internal static class DiseaseEffectHandler
         if (effectLocked)
             return 0;
 
-        using (character.LockEffects())
+        if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseStrength)
         {
-            if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseStrength)
-            {
-                character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
-                var ability = character.Abilities[Ability.Strength];
-                if (ability.Current > 3)
-                    character.Abilities[Ability.Strength] = ability with { Current = (byte)(ability.Current - 1) };
-                else
-                    AddHelpless(character);
-            }
-
-            if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseHitPoints)
-            {
-                character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
-                if (character.CurrentHitPoints <= 1)
-                    AddHelpless(character);
-                else
-                    return RecurringNoncombatDamage.Apply(character);
-            }
-
-            return 0;
+            character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
+            var ability = character.Abilities[Ability.Strength];
+            if (ability.Current > 3)
+                character.Abilities[Ability.Strength] = ability with
+                {
+                    Current = (byte)(ability.Current - 1),
+                };
+            else
+                AddHelpless(character);
         }
+
+        if (id == KnownEffectIds.Diseased || id == KnownEffectIds.DiseaseHitPoints)
+        {
+            character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, strength, 1));
+            if (character.CurrentHitPoints <= 1)
+                AddHelpless(character);
+            else
+            {
+                return RecurringNoncombatDamage.Apply(character);
+            }
+        }
+
+        return 0;
     }
 
     private static bool IsDiseaseEffect(EffectId id) =>
@@ -55,6 +57,7 @@ internal static class DiseaseEffectHandler
     private static void AddHelpless(Character character)
     {
         if (!character.HasEffect(KnownEffectIds.Helpless))
-            character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+            character.AddEffectIfNoLock(
+                new(KnownEffectIds.Helpless, 0, 255, 0));
     }
 }

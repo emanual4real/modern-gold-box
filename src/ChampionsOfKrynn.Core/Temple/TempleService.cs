@@ -109,9 +109,12 @@ public sealed class TempleService
                     : TempleServiceOutcome.NoEffect;
 
             case TempleServiceKind.CureDisease:
-                foreach (var effect in DiseaseEffects)
+                using (character.LockEffects())
                 {
-                    DiseaseEffectHandler.Remove(character, effect, effectLocked: true);
+                    foreach (var effect in DiseaseEffects)
+                    {
+                        DiseaseEffectHandler.Remove(character, effect, effectLocked: true);
+                    }
                 }
 
                 new StrengthRecalculationService().Recalculate(character);
@@ -158,9 +161,12 @@ public sealed class TempleService
                     character.CurrentHitPoints = 1;
                 }
 
-                character.RemoveEffect(KnownEffectIds.Poisoned);
-                character.RemoveEffect(KnownEffectIds.SlowPoison);
-                character.RemoveEffect(KnownEffectIds.PoisonDamage);
+                using (character.LockEffects())
+                {
+                    character.RemoveEffect(KnownEffectIds.Poisoned);
+                    character.RemoveEffect(KnownEffectIds.SlowPoison);
+                    character.RemoveEffect(KnownEffectIds.PoisonDamage);
+                }
                 character.InPlay = true;
                 character.Status = CreatureStatus.Okay;
                 return TempleServiceOutcome.Applied;
@@ -217,8 +223,11 @@ public sealed class TempleService
             return TempleServiceOutcome.NoEffect;
         }
 
-        character.RemoveEffect(KnownEffectIds.Animated);
-        character.RemoveEffect(KnownEffectIds.Poisoned);
+        using (character.LockEffects())
+        {
+            character.RemoveEffect(KnownEffectIds.Animated);
+            character.RemoveEffect(KnownEffectIds.Poisoned);
+        }
         character.CurrentHitPoints = 1;
         character.Status = CreatureStatus.Okay;
         character.InPlay = true;

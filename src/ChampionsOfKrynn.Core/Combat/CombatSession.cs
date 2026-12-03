@@ -221,12 +221,12 @@ public sealed class CombatSession
         foreach (var combatant in combatants)
         {
             combatant.EndRound();
-            var expired = combatant.Character.AdvanceEffects(1);
-            expiredEffects.AddRange(expired);
-            foreach (var effect in expired)
+            var expired = combatant.Character.AdvanceEffects(1, effect =>
             {
                 ProcessExpiredTerrainEffect(effect);
-            }
+                return effect;
+            });
+            expiredEffects.AddRange(expired);
             QueueFeeblemindedExplosion(combatant);
         }
         ProcessExplosionQueue();

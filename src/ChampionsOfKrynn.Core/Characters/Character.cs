@@ -278,7 +278,15 @@ public sealed class Character
 
     public IReadOnlyList<AgedEffect> AdvanceEffects(int minutes)
     {
+        return AdvanceEffects(minutes, static expired => expired);
+    }
+
+    public IReadOnlyList<AgedEffect> AdvanceEffects(
+        int minutes,
+        Func<AgedEffect, AgedEffect> onExpire)
+    {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
+        ArgumentNullException.ThrowIfNull(onExpire);
         var expired = new List<AgedEffect>();
         for (var index = effects.Count - 1; index >= 0; index--)
         {
@@ -290,8 +298,14 @@ public sealed class Character
 
             if (effect.Duration <= minutes)
             {
-                expired.Add(new(Identity.Id, effect.Id, effect.Strength, effect.OnRemove));
+                var aged = new AgedEffect(
+                    Identity.Id,
+                    effect.Id,
+                    effect.Strength,
+                    effect.OnRemove);
                 effects.RemoveAt(index);
+                var result = onExpire(aged);
+                expired.Add(result);
             }
             else
             {

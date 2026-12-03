@@ -132,13 +132,16 @@ public sealed class CampCastCommand
         }
 
         var removed = 0;
-        removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.Diseased, effectLocked: true) ? 1 : 0;
-        if (DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseStrength, effectLocked: true))
+        using (target.LockEffects())
         {
-            removed++;
-            removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseHitPoints, effectLocked: true) ? 1 : 0;
-            removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
-            new StrengthRecalculationService().Recalculate(target);
+            removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.Diseased, effectLocked: true) ? 1 : 0;
+            if (DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseStrength, effectLocked: true))
+            {
+                removed++;
+                removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseHitPoints, effectLocked: true) ? 1 : 0;
+                removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
+                new StrengthRecalculationService().Recalculate(target);
+            }
         }
 
         return CampCastResult.Success(spell, removed);

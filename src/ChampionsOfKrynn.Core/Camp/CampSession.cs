@@ -279,11 +279,8 @@ public sealed class CampSession
 
     private static int ApplyPoisonDamageEnd(Character member, AgedEffect expired)
     {
-        member.AddEffect(new(
-            KnownEffectIds.PoisonDamage,
-            10,
-            expired.Strength,
-            1));
+        member.AddEffectIfNoLock(new(
+            KnownEffectIds.PoisonDamage, 10, expired.Strength, 1));
         return RecurringNoncombatDamage.Apply(member);
     }
 
@@ -293,7 +290,8 @@ public sealed class CampSession
         {
             return;
         }
-        member.AddEffect(new(KnownEffectIds.Regeneration, 60, strength, 1));
+        member.AddEffectIfNoLock(
+            new(KnownEffectIds.Regeneration, 60, strength, 1));
         if (member.Status is not (
                 CreatureStatus.Okay or
                 CreatureStatus.Animated or
