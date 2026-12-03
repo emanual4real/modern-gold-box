@@ -357,6 +357,33 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void SlowSpellEffectAddsTimedSlowEffect()
+    {
+        // effhndlr.pas:1240 shifts movement/attack multiplier once.
+        var profile = new CombatSpellProfile(
+            new(55),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Slowed,
+            EffectDuration: 100,
+            EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Slowed, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Slowed));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Slowed).Duration);
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
