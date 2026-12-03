@@ -194,7 +194,8 @@ public sealed class CombatAttackCommand
                         damageProfile.Modifier +
                         effects.GetModifier(
                             attacker.Character,
-                            EffectModifierKind.WeaponDamage)));
+                            EffectModifierKind.WeaponDamage),
+                    defender.Character));
             if (backstab)
             {
                 damage = checked(damage * BackstabMultiplier(attacker));
@@ -380,7 +381,8 @@ public sealed class CombatAttackCommand
                     effects.ModifyWeaponDamage(
                         attacker.Character,
                         Roll(damageProfile.Dice, damageProfile.Sides) +
-                            damageProfile.Modifier));
+                            damageProfile.Modifier,
+                        defender.Character));
                 if (backstab)
                 {
                     damage = checked(damage * BackstabMultiplier(attacker));

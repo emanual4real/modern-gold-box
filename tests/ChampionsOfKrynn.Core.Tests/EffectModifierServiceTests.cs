@@ -381,6 +381,42 @@ public sealed class EffectModifierServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(0, 0, 10)]
+    [InlineData(8, 5, 15)]
+    [InlineData(8, 0, 10)]
+    [InlineData(0, 5, 10)]
+    public void RangerDamageBonusUsesTargetTypeAndOneFirstEffect(
+        byte targetCharacterType,
+        sbyte rangerLevel,
+        int expected)
+    {
+        // effhndlr.pas:1982-1986; fxengine.pas:387-390.
+        var attacker = CreateCharacter();
+        attacker.Progression.SetClassLevel((int)CharacterClass.Ranger, rangerLevel);
+        attacker.AddEffect(new(KnownEffectIds.RangerDamageBonus, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.RangerDamageBonus, 0, 1, 0));
+        var defender = CreateCharacter();
+        defender = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Defender",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0)
+            {
+                CharacterType = targetCharacterType,
+            },
+            new(),
+            new());
+
+        Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+            attacker,
+            10,
+            defender));
+    }
+
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),

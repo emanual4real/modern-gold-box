@@ -111,17 +111,28 @@ public sealed class EffectModifierService
         return damage;
     }
 
-    public int ModifyWeaponDamage(Character character, int damage)
+    public int ModifyWeaponDamage(
+        Character character,
+        int damage,
+        Character? defender = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
-        if (!character.HasEffect(KnownEffectIds.Enfeebled))
+        if (character.HasEffect(KnownEffectIds.Enfeebled))
         {
-            return damage;
+            // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1.
+            damage -= (damage >> 1) >> 1;
         }
 
-        // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1.
-        return damage - ((damage >> 1) >> 1);
+        if (defender is not null &&
+            character.HasEffect(KnownEffectIds.RangerDamageBonus) &&
+            (defender.Identity.CharacterType & 0x08) != 0)
+        {
+            // effhndlr.pas:1982-1986 adds the ranger class level.
+            damage += character.Progression.ClassLevels[(int)CharacterClass.Ranger];
+        }
+
+        return damage;
     }
 
     public int ModifyRate(Character character, int rate, EffectModifierKind kind)

@@ -99,6 +99,8 @@ Effect 29 (Ray of Enfeeblement) subtracts `(damage shr 1) shr 1` once for
 weapon-damage resolution, including duplicate nodes; combat hit and sweep
 paths apply it before backstab. The spell/effect lifecycle and its damage
 byte context remain partially modeled.
+Effect 105 (Ranger Damage Bonus) adds the current Ranger level once to weapon
+damage against targets with character type bit `$08`.
 Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;
