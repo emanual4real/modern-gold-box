@@ -1017,13 +1017,14 @@ public sealed class CombatSessionTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(20)]
-    public void EndRoundProcessesQueuedExplosionDamageAndStun(
-        int savingRoll)
+    [InlineData(1, 29)]
+    [InlineData(6, 24)]
+    public void EndRoundProcessesQueuedExplosionAs1d6AndDownsOwner(
+        int die,
+        int expectedHp)
     {
-        // effhndlr.pas:1356-1378: queued explosions deal 3d6,
-        // then failed type-4 saves add stun effect 106.
+        // fxengine.pas:1106-1143: queued explosions deal 1d6 to adjacent
+        // creatures, mark the owner dead/down, and clear the queue.
         var exploded = CreateCombatant(1, new(1, 1), CombatSide.Player);
         exploded.Character.Status = CreatureStatus.Dead;
         exploded.Character.InPlay = false;
@@ -1035,8 +1036,7 @@ public sealed class CombatSessionTests
         var nearby = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         nearby.Character.MaximumHitPoints = 30;
         nearby.Character.CurrentHitPoints = 30;
-        nearby.Character.SavingThrows.Set(4, 30);
-        var random = new FixedRandom(savingRoll);
+        var random = new FixedRandom(die);
         var session = new CombatSession(
             [exploded, nearby],
             random,
@@ -1051,14 +1051,10 @@ public sealed class CombatSessionTests
         session.EndRound();
 
         Assert.Empty(session.ExplosionQueue);
-        Assert.Equal(CreatureStatus.Gone, exploded.Character.Status);
+        Assert.Equal(CreatureStatus.Dead, exploded.Character.Status);
         Assert.False(exploded.Character.InPlay);
-        Assert.Equal(
-            savingRoll == 20 ? 12 : 27,
-            nearby.Character.CurrentHitPoints);
-        Assert.Equal(
-            savingRoll == 20 ? false : true,
-            nearby.Character.HasEffect(KnownEffectIds.EndActions));
+        Assert.Equal(expectedHp, nearby.Character.CurrentHitPoints);
+        Assert.False(nearby.Character.HasEffect(KnownEffectIds.EndActions));
     }
 
     [Fact]
@@ -1085,7 +1081,7 @@ public sealed class CombatSessionTests
 
         session.EndRound();
 
-        Assert.Equal(CreatureStatus.Gone, combatant.Character.Status);
+        Assert.Equal(CreatureStatus.Dead, combatant.Character.Status);
         Assert.Empty(session.ExplosionQueue);
         Assert.False(combatant.Character.HasEffect(
             KnownEffectIds.Feebleminded));

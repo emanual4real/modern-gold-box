@@ -73,6 +73,7 @@ public sealed class CombatSession
     public IReadOnlyList<CharacterId> ExplosionQueue => explosionQueue;
     public CombatTerrainState Terrain => terrain;
     public bool IsExplosionBusy { get; private set; }
+    public byte ExplosionCount => checked((byte)explosionQueue.Count);
     public byte RoundLimit { get; }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
@@ -621,7 +622,7 @@ public sealed class CombatSession
         ApplySticksToSnakes(combatant);
     }
 
-    private void ProcessExplosionQueue()
+    public void ProcessExplosionQueue()
     {
         if (explosionQueue.Count == 0)
         {
@@ -629,9 +630,9 @@ public sealed class CombatSession
         }
 
         IsExplosionBusy = true;
-        for (var index = explosionQueue.Count - 1; index >= 0; index--)
+        var queued = explosionQueue.ToArray();
+        foreach (var explosionId in queued)
         {
-            var explosionId = explosionQueue[index];
             var exploded = combatants.FirstOrDefault(
                 combatant => combatant.Character.Identity.Id == explosionId);
             if (exploded is null)
@@ -642,35 +643,23 @@ public sealed class CombatSession
             foreach (var nearby in combatants.Where(candidate =>
                 candidate.IsInPlay &&
                 !ReferenceEquals(candidate, exploded) &&
+                candidate.Character.Status != CreatureStatus.Exploded &&
                 CombatGeometry.ChebyshevDistance(
                     exploded.Position,
                     candidate.Position) <= 1))
             {
-                var damage = RollDamage(3, 6);
+                var damage = RollDamage(1, 6);
                 CombatDamageService.Apply(nearby, damage);
-
-                var savingThrow = new SavingThrowService(random).Roll(
-                    nearby.Character,
-                    4);
-                if (!savingThrow.Saved)
-                {
-                    nearby.Character.AddEffect(new(
-                        KnownEffectIds.EndActions,
-                        0,
-                        255,
-                        0));
-                }
             }
 
-            exploded.Character.Status = CreatureStatus.Gone;
+            exploded.Character.Status = CreatureStatus.Dead;
             exploded.Character.InPlay = false;
             exploded.Character.CurrentHitPoints = 0;
             exploded.Target = null;
             exploded.MadeAttack = false;
             exploded.EndActions();
-
-            explosionQueue.RemoveAt(index);
         }
+        explosionQueue.Clear();
         IsExplosionBusy = false;
     }
 
@@ -695,8 +684,7 @@ public sealed class CombatSession
         // effhndlr.pas:1508-1515 marks out-of-play Feebleminded creatures
         // Exploded, appends at most 20 queue entries, and removes effect 68.
         combatant.Character.Status = CreatureStatus.Exploded;
-        if (!explosionQueue.Contains(combatant.Character.Identity.Id) &&
-            explosionQueue.Count < 20)
+        if (explosionQueue.Count < 20)
         {
             explosionQueue.Add(combatant.Character.Identity.Id);
         }
