@@ -384,6 +384,33 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void HasteSpellEffectAddsTimedHasteEffect()
+    {
+        // effhndlr.pas:1124-1131 doubles rate, sets strength $10, and ages.
+        var profile = new CombatSpellProfile(
+            new(48),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Hasted,
+            EffectDuration: 100,
+            EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Hasted, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Hasted));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Hasted).Duration);
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
