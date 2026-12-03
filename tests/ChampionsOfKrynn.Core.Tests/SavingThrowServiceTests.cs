@@ -25,6 +25,22 @@ public sealed class SavingThrowServiceTests
     }
 
     [Fact]
+    public void ProtectionFromEvilAddsBonusAgainstEvilAttacker()
+    {
+        // effhndlr.pas:809-816; fxengine.pas:607-610.
+        var target = CreateCharacter();
+        target.SavingThrows.Set(0, 12);
+        target.AddEffect(new(new(8), 0, 1, 0));
+        var attacker = CreateCharacter(2);
+
+        var result = new SavingThrowService(new FixedRandom(10))
+            .Roll(target, 0, opposingCharacter: attacker);
+
+        Assert.True(result.Saved);
+        Assert.Equal(12, result.AdjustedRoll);
+    }
+
+    [Fact]
     public void AppliesSaveBonusModifierAndThreshold()
     {
         var character = CreateCharacter();
@@ -115,9 +131,9 @@ public sealed class SavingThrowServiceTests
         Assert.Equal(roll, result.AdjustedRoll);
     }
 
-    private static Character CreateCharacter() =>
+    private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
-            new CharacterIdentity(new(1), "Saver", Race.Human, CharacterClass.Fighter, 0, 0),
+            new CharacterIdentity(new(1), "Saver", Race.Human, CharacterClass.Fighter, 0, alignment),
             new(),
             new());
 

@@ -7,7 +7,8 @@ public sealed class EffectModifierService
     public int GetModifier(
         Character character,
         EffectModifierKind kind,
-        int? saveType = null)
+        int? saveType = null,
+        Character? opposingCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         IEnumerable<ActiveEffect> effects = kind is EffectModifierKind.AttackRoll or
@@ -17,14 +18,15 @@ public sealed class EffectModifierService
             ? character.Effects.DistinctBy(effect => effect.Id)
             : character.Effects;
         return effects.Sum(effect =>
-            GetModifier(effect.Id, kind, character, saveType));
+            GetModifier(effect.Id, kind, character, saveType, opposingCharacter));
     }
 
     private static int GetModifier(
         EffectId effect,
         EffectModifierKind kind,
         Character character,
-        int? saveType) =>
+        int? saveType,
+        Character? opposingCharacter) =>
         effect.Value switch
         {
             1 when kind == EffectModifierKind.AttackRoll => 1,
@@ -41,6 +43,18 @@ public sealed class EffectModifierService
             94 when kind == EffectModifierKind.SavingThrow &&
                 saveType is 0 or 2 or 4 =>
                 ConstitutionSaveBonus(character),
+            8 when kind == EffectModifierKind.SavingThrow &&
+                opposingCharacter is not null &&
+                opposingCharacter.Identity.Alignment is 2 or 5 or 8 => 2,
+            45 when kind == EffectModifierKind.SavingThrow &&
+                opposingCharacter is not null &&
+                opposingCharacter.Identity.Alignment is 2 or 5 or 8 => 2,
+            9 when kind == EffectModifierKind.SavingThrow &&
+                opposingCharacter is not null &&
+                opposingCharacter.Identity.Alignment is 0 or 3 or 6 => 2,
+            46 when kind == EffectModifierKind.SavingThrow &&
+                opposingCharacter is not null &&
+                opposingCharacter.Identity.Alignment is 0 or 3 or 6 => 2,
             118 when kind == EffectModifierKind.AttackRoll => -2,
             119 when kind == EffectModifierKind.AttackRoll => -1,
             10 when kind == EffectModifierKind.ColdDamage => -999,
@@ -76,7 +90,7 @@ public sealed class EffectModifierService
 
         foreach (var effect in character.Effects)
         {
-            var modifier = GetModifier(effect.Id, modifierKind.Value, character, null);
+            var modifier = GetModifier(effect.Id, modifierKind.Value, character, null, null);
             if (modifier < 0)
             {
                 damage = effect.Id.Value == 61

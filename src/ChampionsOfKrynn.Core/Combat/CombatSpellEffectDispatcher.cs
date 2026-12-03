@@ -56,7 +56,8 @@ public sealed class CombatSpellEffectDispatcher
                 (sbyte)Math.Clamp(
                     effects.GetElementalSaveModifier(target.Character, profile.Element),
                     sbyte.MinValue,
-                    sbyte.MaxValue));
+                    sbyte.MaxValue),
+                session.GetCombatant(cast.Caster).Character);
             if (save.Saved && profile.SaveNegates)
             {
                 return new(cast, save, 0, 0, null);

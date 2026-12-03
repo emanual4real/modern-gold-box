@@ -16,7 +16,8 @@ public sealed class SavingThrowService
     public SavingThrowResult Roll(
         Character character,
         int saveType,
-        sbyte modifier = 0)
+        sbyte modifier = 0,
+        Character? opposingCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         var roll = random.Next(1, 20);
@@ -37,7 +38,8 @@ public sealed class SavingThrowService
             effects.GetModifier(
                 character,
                 EffectModifierKind.SavingThrow,
-                saveType)));
+                saveType,
+                opposingCharacter)));
         return new(
             adjusted >= character.SavingThrows.Get(saveType),
             roll,

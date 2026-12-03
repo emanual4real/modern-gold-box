@@ -81,6 +81,10 @@ modifiers; aura effects and runtime comparison remain outstanding. Combined
 element masks are not represented. For the supported
 additive modifiers, non-natural save totals wrap as a byte before comparison,
 preserving the source defect where negative totals can succeed.
+Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saving throws
+against matching evil/good opposing alignment. Opposing alignment is supplied
+for combat spell saves; damage/nullification and other call-site adapters
+remain incomplete.
 Haste precedes Slow and its byte multiplication wraps. The Haste handler's
 first-trigger aging, strength-bit mutation, and message remain unported.
 Other modifier categories have not yet been audited for duplicate-node

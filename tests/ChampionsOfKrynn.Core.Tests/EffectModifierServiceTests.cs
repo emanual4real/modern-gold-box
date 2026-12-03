@@ -134,6 +134,41 @@ public sealed class EffectModifierServiceTests
     }
 
     [Theory]
+    [InlineData(8, 2, 2)]
+    [InlineData(8, 5, 2)]
+    [InlineData(8, 8, 2)]
+    [InlineData(8, 0, 0)]
+    [InlineData(45, 2, 2)]
+    [InlineData(45, 5, 2)]
+    [InlineData(45, 8, 2)]
+    [InlineData(45, 0, 0)]
+    [InlineData(9, 0, 2)]
+    [InlineData(9, 3, 2)]
+    [InlineData(9, 6, 2)]
+    [InlineData(9, 2, 0)]
+    [InlineData(46, 0, 2)]
+    [InlineData(46, 3, 2)]
+    [InlineData(46, 6, 2)]
+    [InlineData(46, 2, 0)]
+    public void ProtectionEffectsDependOnOpposingAlignment(
+        byte id,
+        sbyte opposingAlignment,
+        int expected)
+    {
+        // effhndlr.pas:809-823 protects evil/good targets against aligned attackers.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(id), 0, 1, 0));
+        var opposingCharacter = CreateCharacter(opposingAlignment);
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.GetModifier(
+            character,
+            EffectModifierKind.SavingThrow,
+            saveType: 0,
+            opposingCharacter: opposingCharacter));
+    }
+
+    [Theory]
     [InlineData(33, EffectModifierKind.SavingThrow, 0, -4)]
     [InlineData(36, EffectModifierKind.SavingThrow, 0, -4)]
     [InlineData(94, EffectModifierKind.SavingThrow, 0, 4)]
@@ -300,9 +335,9 @@ public sealed class EffectModifierServiceTests
                 saved: false));
     }
 
-    private static Character CreateCharacter() =>
+    private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
-            new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, 0),
+            new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),
             new(),
             new());
 }
