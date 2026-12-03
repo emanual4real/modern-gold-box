@@ -167,6 +167,41 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Theory]
+    [InlineData(52)]
+    [InlineData(55)]
+    public void ParalysisPoisonImmunityNullifiesBothBoundedEffects(byte effectId)
+    {
+        // effhndlr.pas:1945-1950 nullifies effect 55 and 52.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: new(effectId),
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(
+            KnownEffectIds.ImmuneParalysisPoison,
+            0,
+            1,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.ImmuneParalysisPoison,
+            0,
+            2,
+            1));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Null(result.EffectApplied);
+        Assert.False(target.Character.HasEffect(new(effectId)));
+    }
+
+    [Theory]
     [InlineData(11)]
     [InlineData(31)]
     [InlineData(53)]
