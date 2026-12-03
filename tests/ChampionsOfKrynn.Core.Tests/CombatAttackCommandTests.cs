@@ -315,6 +315,22 @@ public sealed class CombatAttackCommandTests
             effect => effect.Id == KnownEffectIds.Paralyzed).Duration);
     }
 
+    [Theory]
+    [InlineData(97)]
+    [InlineData(99)]
+    public void TryParalyzeTargetHonorsParalysisImmunity(byte immunityId)
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        defender.Character.AddEffect(new(new(immunityId), 0, 1, 0));
+
+        var applied = new CombatAttackCommand(new FixedRandom(1))
+            .TryParalyzeTarget(defender.Character, 100, 0);
+
+        Assert.False(applied);
+        Assert.False(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+    }
+
     [Fact]
     public void GhoulTouchParalyzesEligibleRaceAfterFailedSave()
     {

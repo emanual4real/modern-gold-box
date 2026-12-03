@@ -642,6 +642,34 @@ public sealed class CombatAttackCommand
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
 
+    public bool TryParalyzeTarget(
+        Character defender,
+        ushort minutes,
+        sbyte saveModifier)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        if (defender.HasEffect(KnownEffectIds.ImmuneParalysis) ||
+            defender.HasEffect(KnownEffectIds.ImmuneParalysisPoison))
+        {
+            return false;
+        }
+
+        if (new SavingThrowService(random).Roll(
+            defender,
+            0,
+            saveModifier).Saved)
+        {
+            return false;
+        }
+
+        defender.AddEffect(new(
+            KnownEffectIds.Paralyzed,
+            minutes,
+            12,
+            0));
+        return true;
+    }
+
     private int ApplyParalyzingStrike(
         Character attacker,
         Character defender,
@@ -652,14 +680,7 @@ public sealed class CombatAttackCommand
             return damage;
         }
 
-        if (!new SavingThrowService(random).Roll(defender, 0).Saved)
-        {
-            defender.AddEffect(new(
-                KnownEffectIds.Paralyzed,
-                100,
-                12,
-                0));
-        }
+        TryParalyzeTarget(defender, 100, 0);
 
         return 0;
     }
@@ -673,14 +694,7 @@ public sealed class CombatAttackCommand
             return;
         }
 
-        if (!new SavingThrowService(random).Roll(defender, 0).Saved)
-        {
-            defender.AddEffect(new(
-                KnownEffectIds.Paralyzed,
-                100,
-                12,
-                0));
-        }
+        TryParalyzeTarget(defender, 100, 0);
     }
 
     private void ApplyGhoulParalysis(
@@ -693,15 +707,7 @@ public sealed class CombatAttackCommand
             return;
         }
 
-        var savingThrow = new SavingThrowService(random).Roll(defender, 0);
-        if (!savingThrow.Saved)
-        {
-            defender.AddEffect(new(
-                KnownEffectIds.Paralyzed,
-                100,
-                12,
-                0));
-        }
+        TryParalyzeTarget(defender, 100, 0);
     }
 
     private void ApplyPoisonHitEffects(
