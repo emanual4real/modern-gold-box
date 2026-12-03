@@ -200,6 +200,28 @@ public sealed class EffectModifierService
             : checked(rangedRoll + 1 + itemPlus);
     }
 
+    public int ModifyDefenderWeaponDamage(
+        Character defender,
+        int damage,
+        byte defenseFlags)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (defender.HasEffect(KnownEffectIds.HalfPierceBash) &&
+            (defenseFlags & 0x81) != 0)
+        {
+            damage >>= 1;
+        }
+
+        if (defender.HasEffect(KnownEffectIds.HalfSlashPierce) &&
+            (defenseFlags == 0 || (defenseFlags & 0x01) != 0))
+        {
+            damage >>= 1;
+        }
+
+        return damage;
+    }
+
     public int ModifyRate(Character character, int rate, EffectModifierKind kind)
     {
         ArgumentNullException.ThrowIfNull(character);

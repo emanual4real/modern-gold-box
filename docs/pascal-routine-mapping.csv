@@ -459,14 +459,14 @@ effhndlr,EffSlightPoisonAttack,Not started,,,origin source/champions-of-krynn/sr
 effhndlr,EffGhoulPara,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:489,
 effhndlr,EffDisplaced,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:496,
 effhndlr,EffTaunted,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:502,
-effhndlr,EffHalfPierceBash,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:508,
+effhndlr,EffHalfPierceBash,Partial,EffectModifierService.ModifyDefenderWeaponDamage,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1899; origin source/champions-of-krynn/src/fxengine.pas:392,"DefenseFlags $81 halves weapon damage. Base-item-to-profile propagation and complete item setup remain partial."
 effhndlr,EffConSpellSave,Partial,EffectModifierService,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1907; origin source/champions-of-krynn/src/fxengine.pas:432,"Save types 0/2/4 and Constitution 4-20 use the source bonus; source has no initialized bonus outside that range. Scratch behavior and other dispatch paths remain unported."
 effhndlr,EffElfResistance,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:521,
 effhndlr,EffImmuneSleepCharm,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:527,
 effhndlr,EffImmuneParalysis,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:533,
 effhndlr,EffImmuneCold,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:539,
 effhndlr,EffImmuneParalysisPoison,Partial,SavingThrowService,SavingThrowServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1945,"Save type 0 is set to 100 by effect 99 after natural rolls. Paralysis/poison nullification and other dispatch contexts remain unported."
-effhndlr,EffHalfSlashPierce,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:551,
+effhndlr,EffHalfSlashPierce,Partial,EffectModifierService.ModifyDefenderWeaponDamage,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1953; origin source/champions-of-krynn/src/fxengine.pas:392,"DefenseFlags zero or bit $01 halves weapon damage. Base-item-to-profile propagation and complete item setup remain partial."
 effhndlr,EffHolyWater,Partial,CombatAttackCommand; CombatDamageService,CombatDamageServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1963; origin source/champions-of-krynn/src/fxengine.pas:392,"Equipped Holy Water vial supplies 1d6+1 replacing damage for defender effect 101. Item quantity/removal and complete handler context remain unported."
 effhndlr,EffNoneB,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:564,
 effhndlr,EffNeedMagicWeapon,Partial,CombatDamageService,CombatDamageServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1973; origin source/champions-of-krynn/src/fxengine.pas:392,"Cancels combat damage for ordinary attackers unless the attacker is a level 4+ monster. Exact damaging-weapon plus/monster inventory and multi-handler setup remain unported."

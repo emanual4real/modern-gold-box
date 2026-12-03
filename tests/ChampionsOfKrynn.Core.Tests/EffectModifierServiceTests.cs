@@ -359,6 +359,28 @@ public sealed class EffectModifierServiceTests
                 saved: false));
     }
 
+    [Theory]
+    [InlineData(93, 0x81, 5)]
+    [InlineData(93, 0x20, 10)]
+    [InlineData(100, 0, 5)]
+    [InlineData(100, 1, 5)]
+    [InlineData(100, 2, 10)]
+    public void DefenderWeaponDefenseFlagsHalveDamage(
+        byte effectId,
+        byte defenseFlags,
+        int expected)
+    {
+        // effhndlr.pas:1899-1904 and 1953-1960 use base-item defenseFlags.
+        var defender = CreateCharacter();
+        defender.AddEffect(new(new(effectId), 0, 1, 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.ModifyDefenderWeaponDamage(
+            defender,
+            10,
+            defenseFlags));
+    }
+
     [Fact]
     public void EnfeeblementSubtractsQuarterOnceForEveryDomainValue()
     {

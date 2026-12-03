@@ -664,6 +664,10 @@ public sealed class CombatAttackCommand
         {
             damage = 0;
         }
+        damage = effects.ModifyDefenderWeaponDamage(
+            defender.Character,
+            damage,
+            attacker.PrimaryWeapon?.DefenseFlags ?? 0);
         var holyWaterDamage = defender.Character.HasEffect(KnownEffectIds.HolyWater) &&
             attacker.Character.Inventory.Any(item =>
                 item.Equipped &&
