@@ -133,6 +133,33 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void CoughingDisablesActionsAndSetsArmorClassFloor()
+    {
+        // effhndlr.pas:1021-1032 clears cast/item use and sets both AC values to 50.
+        var profile = new CombatSpellProfile(
+        new(30),
+        0,
+        6,
+        EffectKind: CombatSpellEffectKind.AddEffect,
+        Effect: KnownEffectIds.Coughing,
+        EffectDuration: 3,
+        EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.CanCast = true;
+        target.ItemUseAllowed = true;
+
+        var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(1))
+        .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
+        Assert.False(target.CanCast);
+        Assert.False(target.ItemUseAllowed);
+        Assert.Equal(50, target.FrontArmorClass);
+        Assert.Equal(50, target.GetRearArmorClass());
+    }
+
+    [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {
         var profile = new CombatSpellProfile(new(99), 0, 6);

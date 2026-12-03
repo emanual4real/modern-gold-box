@@ -33,7 +33,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Ranged attacks | `CombatRangedAttackCommand` | Implemented | Line of sight/range, range bands, attack counts, and bounded ammunition consumption |
 | Combat spell queue | `CombatSpellCommand` | Implemented | Memorized/combat/range checks, cast-time initiative delay, order reorder, completion, damage interruption |
 | Saving throws and spell effects | `SavingThrowService` / `CombatSpellEffectDispatcher` | Partial | Natural 1/20, persisted save tables/bonus, healing/damage/timed-effect dispatch, save-negation |
-| Safe effect handlers | `CombatSpellEffectDispatcher` | Partial | Explicit registry for portable timed/status/poison handlers; unknown IDs fail clearly |
+| Safe effect handlers | `CombatSpellEffectDispatcher` | Partial | Explicit registry for portable timed/status/poison handlers, including Coughing action veto and AC floor; unknown IDs fail clearly |
 | Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability; supported duplicate attack and save IDs apply once as in the source dispatcher |
 | Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
 | Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented, injected table | Highest-level targeting, turn/destroy, affected counts, movement comparison, tie roll, Running status |

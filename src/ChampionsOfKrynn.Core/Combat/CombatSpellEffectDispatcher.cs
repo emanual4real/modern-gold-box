@@ -19,6 +19,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Helpless] = AddEffect,
             [KnownEffectIds.Blind] = AddEffect,
             [KnownEffectIds.Diseased] = AddEffect,
+            [KnownEffectIds.Coughing] = ApplyCoughing,
             [KnownEffectIds.Cursed] = AddEffect,
             [KnownEffectIds.Hasted] = AddEffect,
             [KnownEffectIds.Slowed] = AddEffect,
@@ -165,6 +166,18 @@ public sealed class CombatSpellEffectDispatcher
             profile.EffectDuration,
             profile.EffectStrength,
             profile.OnRemove));
+    }
+
+    private static void ApplyCoughing(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        AddEffect(target, profile);
+        target.CanCast = false;
+        target.ItemUseAllowed = false;
+        target.Character.Runtime.FrontArmorClass = 50;
+        target.Character.Runtime.RearArmorClass = 50;
+        target.RearArmorClass = 50;
     }
 
     private static void AddSlowPoison(

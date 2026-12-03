@@ -409,7 +409,7 @@ effhndlr,EffInvisible,Not started,,,origin source/champions-of-krynn/src/effhndl
 effhndlr,EffDwarfHitBonus,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:159,
 effhndlr,EffMirrorImage,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:167,
 effhndlr,EffEnfeeble,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:173,
-effhndlr,EffCoughing,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:180,
+effhndlr,EffCoughing,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/effhndlr.pas:1021,"Combat application clears cast/item-use flags and sets source rear/front AC to 50, preserving the source floor. Message, RecalcStats dependency and removal/camp dispatch remain unported."
 effhndlr,EffTransformOnDeath,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:187,
 effhndlr,EffBlind,Partial,EffectModifierService,EffectModifierServiceTests; SavingThrowServiceTests; CombatantStateTests,origin source/champions-of-krynn/src/effhndlr.pas:1056; origin source/champions-of-krynn/src/fxengine.pas:432,"Attack, armor and save modifiers are approximated separately; duplicate armor IDs apply once, while handler scratch side effects remain incomplete."
 effhndlr,EffDiseased,Partial,DiseaseEffectHandler,TempleServiceTests; CampSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1064,Delegates the source-ordered disease Strength and HP subsets; damage conditions and other caller contexts remain incomplete.
