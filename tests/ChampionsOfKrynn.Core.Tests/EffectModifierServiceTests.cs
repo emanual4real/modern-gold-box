@@ -400,6 +400,31 @@ public sealed class EffectModifierServiceTests
     }
 
     [Fact]
+    public void ColdImmunityCoversEveryDamageAndDuplicateNodeDomain()
+    {
+        // effhndlr.pas:1941-1943: elementMask $02 nullifies pending damage.
+        for (var damage = 0; damage <= byte.MaxValue; damage++)
+        {
+            foreach (var element in Enum.GetValues<DamageElement>())
+            {
+                var character = CreateCharacter();
+                character.AddEffect(new(KnownEffectIds.ImmuneCold, 0, 1, 0));
+                character.AddEffect(new(KnownEffectIds.ImmuneCold, 0, 2, 1));
+                var service = new EffectModifierService();
+
+                Assert.Equal(
+                    element == DamageElement.Cold ? 0 : damage,
+                    service.ModifyDamage(
+                        character,
+                        damage,
+                        1,
+                        element,
+                        saved: false));
+            }
+        }
+    }
+
+    [Fact]
     public void HasteAndSlowModifyRatesDeterministically()
     {
         var character = CreateCharacter();
