@@ -514,12 +514,23 @@ public sealed class CombatSpellEffectDispatcher
         // effhndlr.pas:1747-1764 applies effect 118 to the emitter,
         // not the affected enemy, after a failed type-4 save.
         var affected = new List<CharacterId>();
-        foreach (var target in session.Combatants.Where(candidate =>
-            candidate.IsInPlay &&
-            candidate.Side != emitter.Side &&
-            CombatGeometry.ChebyshevDistance(
-                emitter.Position,
-                candidate.Position) <= 1))
+        var adjacent = session
+            .GetAdjacentEnemyTargets(emitter.Character.Identity.Id)
+            .Select(entry => entry.Target)
+            .ToList();
+        if (adjacent.Count == 0)
+        {
+            adjacent = session.Combatants
+                .Where(candidate =>
+                    candidate.IsInPlay &&
+                    candidate.Side != emitter.Side &&
+                    CombatGeometry.ChebyshevDistance(
+                        emitter.Position,
+                        candidate.Position) <= 1)
+                .ToList();
+        }
+
+        foreach (var target in adjacent)
         {
             if (target.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo))
             {
