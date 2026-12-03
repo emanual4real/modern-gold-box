@@ -284,7 +284,7 @@ public sealed class EffectModifierService
             >= 7 and <= 10 => 2,
             >= 11 and <= 13 => 3,
             >= 14 and <= 17 => 4,
-            >= 18 => 5,
+            >= 18 and <= 20 => 5,
             _ => 0,
         };
 }

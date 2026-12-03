@@ -220,6 +220,41 @@ public sealed class EffectModifierServiceTests
             service.GetModifier(character, EffectModifierKind.SavingThrow, 1));
     }
 
+    [Fact]
+    public void ConstitutionSaveBonusCoversEveryAbilityAndAllowedSaveType()
+    {
+        // effhndlr.pas:1907-1919 grants 1-5 only for saves 0/2/4
+        // and Constitution 4-20.
+        for (var constitution = 0; constitution <= byte.MaxValue; constitution++)
+        {
+            var character = CreateCharacter();
+            character.Abilities[Ability.Constitution] =
+                new((byte)constitution, (byte)constitution);
+            character.AddEffect(new(KnownEffectIds.ConSpellSave, 0, 1, 0));
+            var service = new EffectModifierService();
+            var expectedBonus = constitution switch
+            {
+                >= 4 and <= 6 => 1,
+                >= 7 and <= 10 => 2,
+                >= 11 and <= 13 => 3,
+                >= 14 and <= 17 => 4,
+                >= 18 and <= 20 => 5,
+                _ => 0,
+            };
+
+            foreach (var saveType in new[] { 0, 1, 2, 3, 4 })
+            {
+                var allowed = saveType is 0 or 2 or 4;
+                Assert.Equal(
+                    allowed ? expectedBonus : 0,
+                    service.GetModifier(
+                        character,
+                        EffectModifierKind.SavingThrow,
+                        saveType));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(8, 2, 2)]
     [InlineData(8, 5, 2)]
