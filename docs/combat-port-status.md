@@ -105,6 +105,9 @@ Effect 115 adds 3 to weapon damage once against targets with character type
 bit `$20`.
 Effect 114 (Dragonlance) replaces weapon damage with the wielder's current HP
 once when the defender has target flag bit `$01`.
+Effect 117 (Disruption) doubles weapon damage for level-zero undead with
+character type bit `$02`; leveled undead destruction and Gone-status handling
+remain unported.
 Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;

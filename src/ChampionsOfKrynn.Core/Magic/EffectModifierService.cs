@@ -148,6 +148,15 @@ public sealed class EffectModifierService
             damage = character.CurrentHitPoints;
         }
 
+        if (defender is not null &&
+            character.HasEffect(KnownEffectIds.Disruption) &&
+            (defender.Identity.CharacterType & 0x02) != 0 &&
+            defender.Runtime.LevelUndead == 0)
+        {
+            // effhndlr.pas:2086-2093 doubles damage for level-zero undead.
+            damage *= 2;
+        }
+
         return damage;
     }
 
