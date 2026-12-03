@@ -56,6 +56,26 @@ public sealed class SavingThrowServiceTests
     }
 
     [Fact]
+    public void PrayerSidePenaltyAndBonusWrapInSavingThrow()
+    {
+        // fxengine.pas:607-610 and effhndlr.pas:1296-1305.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(0, 10);
+        character.Runtime.Hostile = 1;
+        character.AddEffect(new(KnownEffectIds.Prayer, 0, 16, 0));
+
+        var result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+
+        Assert.True(result.Saved);
+        Assert.Equal(11, result.AdjustedRoll);
+
+        character.Runtime.Hostile = 0;
+        result = new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+        Assert.False(result.Saved);
+        Assert.Equal(9, result.AdjustedRoll);
+    }
+
+    [Fact]
     public void AppliesSaveBonusModifierAndThreshold()
     {
         var character = CreateCharacter();

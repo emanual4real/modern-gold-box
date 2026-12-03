@@ -57,6 +57,29 @@ public sealed class EffectModifierServiceTests
             character, EffectModifierKind.AttackRoll));
     }
 
+    [Theory]
+    [InlineData(0, 0, 1)]
+    [InlineData(0, 16, -1)]
+    [InlineData(1, 16, 1)]
+    [InlineData(1, 0, -1)]
+    public void PrayerUsesSideAndFirstMatchingEffect(
+        sbyte hostile,
+        byte prayerStrength,
+        int attackModifier)
+    {
+        // effhndlr.pas:1296-1305 compares hostile to strength $10 side.
+        var character = CreateCharacter();
+        character.Runtime.Hostile = hostile;
+        character.AddEffect(new(KnownEffectIds.Prayer, 0, prayerStrength, 0));
+        character.AddEffect(new(KnownEffectIds.Prayer, 0, (byte)(prayerStrength ^ 0x10), 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(attackModifier, service.GetModifier(
+            character, EffectModifierKind.AttackRoll));
+        Assert.Equal(attackModifier, service.GetModifier(
+            character, EffectModifierKind.SavingThrow));
+    }
+
     [Fact]
     public void BlindnessAppliesToBothArmorClassesAndSave()
     {

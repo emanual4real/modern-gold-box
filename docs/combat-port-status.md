@@ -83,6 +83,9 @@ additive modifiers, non-natural save totals wrap as a byte before comparison,
 preserving the source defect where negative totals can succeed.
 Shield (effect 17) adds 1 to saving throws once per effect ID. Its AC floor
 and spell-15 cancellation remain unported.
+Prayer (effect 49) adds +1 to attack and saving throws for the matching hostile
+side and -1 otherwise, based on the first effect node's strength $10 bit.
+Party/team composition and presented messages remain unported.
 Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saving throws
 against matching evil/good opposing alignment. Opposing alignment is supplied
 for combat spell saves; damage/nullification and other call-site adapters

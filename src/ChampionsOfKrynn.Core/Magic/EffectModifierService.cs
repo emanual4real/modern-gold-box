@@ -38,6 +38,10 @@ public sealed class EffectModifierService
             36 when kind == EffectModifierKind.AttackRoll => -4,
             36 when kind == EffectModifierKind.SavingThrow => -4,
             17 when kind == EffectModifierKind.SavingThrow => 1,
+            49 when kind == EffectModifierKind.AttackRoll =>
+                PrayerSideMatches(character) ? 1 : -1,
+            49 when kind == EffectModifierKind.SavingThrow =>
+                PrayerSideMatches(character) ? 1 : -1,
             57 when kind == EffectModifierKind.AttackRoll => 2,
             57 when kind is EffectModifierKind.FrontArmorClass or
                 EffectModifierKind.RearArmorClass => -2,
@@ -143,6 +147,13 @@ public sealed class EffectModifierService
                 EffectModifierKind.ColdSave),
             _ => 0,
         };
+
+    private static bool PrayerSideMatches(Character character)
+    {
+        var prayer = character.Effects.FirstOrDefault(effect => effect.Id.Value == 49);
+        return prayer is not null &&
+            character.Runtime.Hostile == ((prayer.Strength & 0x10) >> 4);
+    }
 
     private static int ConstitutionSaveBonus(Character character) =>
         character.Abilities[Ability.Constitution].Current switch
