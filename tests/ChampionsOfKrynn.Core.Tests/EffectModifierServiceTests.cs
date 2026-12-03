@@ -905,6 +905,42 @@ public sealed class EffectModifierServiceTests
                     targetFlags == 0 ? null : 12));
     }
 
+    [Fact]
+    public void DragonSlayerCoversEveryTargetFlagAndReplacementDomain()
+    {
+        // effhndlr.pas:1637-1644 uses targetFlags $01 and replaces damage
+        // with 1d12*3+4+Strength.
+        for (var targetFlags = 0; targetFlags <= byte.MaxValue; targetFlags++)
+        {
+            for (var replacement = 0; replacement <= byte.MaxValue; replacement++)
+            {
+                var attacker = CreateCharacter();
+                attacker.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+                attacker.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 2, 1));
+                var defender = CreateCharacter();
+                defender.Runtime.TargetFlags = (byte)targetFlags;
+                var service = new EffectModifierService();
+
+                Assert.Equal(
+                    (targetFlags & 0x01) != 0 ? 2 : 0,
+                    service.GetModifier(
+                        attacker,
+                        EffectModifierKind.AttackRoll,
+                        opposingCharacter: defender));
+                Assert.Equal(
+                    (targetFlags & 0x01) != 0 ? replacement : 10,
+                    service.ModifyWeaponDamage(
+                        attacker,
+                        10,
+                        defender,
+                        dragonSlayerReplacement:
+                            (targetFlags & 0x01) != 0
+                                ? replacement
+                                : null));
+            }
+        }
+    }
+
     private static Character CreateCharacter(sbyte alignment = 0) =>
         new(
             new CharacterIdentity(new(1), "Effects", Race.Human, CharacterClass.Fighter, 0, alignment),
