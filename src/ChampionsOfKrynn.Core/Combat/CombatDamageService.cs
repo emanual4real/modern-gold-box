@@ -8,7 +8,8 @@ public static class CombatDamageService
     public static CombatDamageResult Apply(
         CombatantState defender,
         int damage,
-        Character? attacker = null)
+        Character? attacker = null,
+        int? holyWaterDamage = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
@@ -26,6 +27,11 @@ public static class CombatDamageService
             {
                 damage = 0;
             }
+        }
+        if (holyWaterDamage is { } waterDamage &&
+            defender.Character.HasEffect(KnownEffectIds.HolyWater))
+        {
+            damage = waterDamage;
         }
         SpellId? spellInterrupted = null;
         if (damage > 0 && defender.QueuedSpell is { } queuedSpell)

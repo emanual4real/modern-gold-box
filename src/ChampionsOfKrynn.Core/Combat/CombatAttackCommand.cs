@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -650,7 +651,7 @@ public sealed class CombatAttackCommand
         return total;
     }
 
-    private static (
+    private (
         int Applied,
         IReadOnlyList<EffectId> EffectsRemoved,
         SpellId? SpellInterrupted) ApplyDamage(
@@ -658,7 +659,17 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
-        var result = CombatDamageService.Apply(defender, damage, attacker.Character);
+        var holyWaterDamage = defender.Character.HasEffect(KnownEffectIds.HolyWater) &&
+            attacker.Character.Inventory.Any(item =>
+                item.Equipped &&
+                item.Type == KnownItemTypes.HolyWaterVial)
+            ? random.Next(1, 6) + 1
+            : (int?)null;
+        var result = CombatDamageService.Apply(
+            defender,
+            damage,
+            attacker.Character,
+            holyWaterDamage);
         return (
             result.Applied,
             result.EffectsRemoved,

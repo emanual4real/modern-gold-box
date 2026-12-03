@@ -46,6 +46,19 @@ public sealed class CombatDamageServiceTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.CancelDamage));
     }
 
+    [Fact]
+    public void HolyWaterReplacesDamageWhenEffectIsPresent()
+    {
+        // effhndlr.pas:1963-1968 replaces damage with 1d6+1.
+        var defender = CreateDefender(10);
+        defender.Character.AddEffect(new(KnownEffectIds.HolyWater, 0, 0, 0));
+
+        var result = CombatDamageService.Apply(defender, 8, holyWaterDamage: 7);
+
+        Assert.Equal(7, result.Applied);
+        Assert.Equal(3, defender.Character.CurrentHitPoints);
+    }
+
     [Theory]
     [InlineData(Race.Human, 1, false)]
     [InlineData(Race.Monster, 3, false)]

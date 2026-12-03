@@ -34,6 +34,7 @@ public static class KnownEffectIds
     public static EffectId ImmuneParalysisPoison { get; } = new(99);
     public static EffectId CancelDamage { get; } = new(59);
     public static EffectId NeedMagicWeapon { get; } = new(103);
+    public static EffectId HolyWater { get; } = new(101);
     public static EffectId Regeneration { get; } = new(62);
     public static EffectId Feebleminded { get; } = new(68);
     public static EffectId Berserk { get; } = new(77);
