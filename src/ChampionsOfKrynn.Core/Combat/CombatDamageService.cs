@@ -44,6 +44,11 @@ public static class CombatDamageService
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (defender.Character.Status == CreatureStatus.Dead &&
+            !defender.Character.InPlay)
+        {
+            return new(0, [], null);
+        }
         if (defender.Character.HasEffect(KnownEffectIds.CancelDamage))
         {
             // effhndlr.pas:1350-1353 calls NullifyAttack(0).

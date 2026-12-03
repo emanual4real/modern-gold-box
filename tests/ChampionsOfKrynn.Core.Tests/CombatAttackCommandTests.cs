@@ -372,6 +372,30 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void PoisonKillRunsHitPointZeroCleanup()
+    {
+        // effhndlr.pas:1412-1427 poisons and kills the target after a failed
+        // type-0 save; fxengine.pas:245-261 runs HP-zero effect cleanup.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.PoisonAttack, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1, 1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.Equal(CreatureStatus.Dead, defender.Character.Status);
+        Assert.False(defender.Character.InPlay);
+        Assert.Equal(0, defender.Character.CurrentHitPoints);
+        Assert.False(defender.Character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
     public void PoisonResistanceStrengthAddsToPositivePoisonSaveModifier()
     {
         // effhndlr.pas:1412-1429 adds Poison Resistance strength

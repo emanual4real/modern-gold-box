@@ -721,9 +721,11 @@ public sealed class CombatAttackCommand
     }
 
     private void ApplyPoisonHitEffects(
-        Character attacker,
-        Character defender)
+        CombatantState attacker,
+        CombatantState defender)
     {
+        var attackerCharacter = attacker.Character;
+        var defenderCharacter = defender.Character;
         var poisonModifiers = new[]
         {
             (KnownEffectIds.StrongPoisonAttack, (sbyte)-2),
@@ -734,13 +736,13 @@ public sealed class CombatAttackCommand
         var savingThrows = new SavingThrowService(random);
         foreach (var (effect, modifier) in poisonModifiers)
         {
-            if (!attacker.HasEffect(effect))
+            if (!attackerCharacter.HasEffect(effect))
             {
                 continue;
             }
 
             var poisonSaveModifier = (int)modifier;
-            var resistance = defender.Effects.FirstOrDefault(
+            var resistance = defenderCharacter.Effects.FirstOrDefault(
                 effectNode =>
                     effectNode.Id == KnownEffectIds.PoisonResistance);
             if (resistance is not null)
@@ -751,15 +753,36 @@ public sealed class CombatAttackCommand
             }
 
             if (!savingThrows.Roll(
-                    defender,
+                    defenderCharacter,
                     0,
                     poisonSaveModifier).Saved &&
-                !defender.HasEffect(KnownEffectIds.Poisoned))
+                !defenderCharacter.HasEffect(KnownEffectIds.Poisoned))
             {
-                defender.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
-                defender.Status = CreatureStatus.Dead;
-                defender.CurrentHitPoints = 0;
-                defender.InPlay = false;
+                defenderCharacter.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+                defenderCharacter.Status = CreatureStatus.Dead;
+                defenderCharacter.CurrentHitPoints = 0;
+                defenderCharacter.InPlay = false;
+                defenderCharacter.RemoveHitPointZeroEffects(effect =>
+                {
+                    if (effect.Id == KnownEffectIds.Silence)
+                    {
+                        defender.ItemUseAllowed = false;
+                        defender.CanCast = false;
+                    }
+                    else if (effect.Id == KnownEffectIds.Fear)
+                    {
+                        if (defenderCharacter.Identity.Npc == 0xB3)
+                        {
+                            defenderCharacter.Identity.SetNpc(0);
+                            defenderCharacter.Runtime.QuickFight = 0;
+                        }
+                        defender.Turned = false;
+                    }
+                    else if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
+                    {
+                        defender.EndActions();
+                    }
+                });
             }
         }
     }
@@ -860,7 +883,12 @@ public sealed class CombatAttackCommand
         damage = ApplyParalyzingStrike(attacker.Character, defender.Character, damage);
         ApplyParalyzingHit(attacker.Character, defender.Character);
         ApplyGhoulParalysis(attacker.Character, defender.Character);
-        ApplyPoisonHitEffects(attacker.Character, defender.Character);
+        ApplyPoisonHitEffects(attacker, defender);
+        if (defender.Character.Status == CreatureStatus.Dead &&
+            !defender.Character.InPlay)
+        {
+            damage = 0;
+        }
         if (defender.Character.HasEffect(KnownEffectIds.ProtectionFromNormalMissiles) &&
             attacker.PrimaryWeapon?.Ranged == true)
         {
