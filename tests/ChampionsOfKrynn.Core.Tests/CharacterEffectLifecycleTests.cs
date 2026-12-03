@@ -61,6 +61,22 @@ public sealed class CharacterEffectLifecycleTests
             effect => effect.Id == KnownEffectIds.PoisonResistance));
     }
 
+    [Fact]
+    public void GiantStrengthHandlerIsNoOpAndPreservesEncodedStrength()
+    {
+        // effhndlr.pas:2065: procedure EffGiantStrength; begin end.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.GiantStrength, 0, 101, 0));
+        character.AddEffect(new(KnownEffectIds.GiantStrength, 0, 127, 0));
+
+        character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(2, character.Effects.Count(
+            effect => effect.Id == KnownEffectIds.GiantStrength));
+        Assert.Equal(101, character.Effects
+            .First(effect => effect.Id == KnownEffectIds.GiantStrength).Strength);
+    }
+
     [Theory]
     [InlineData(true, 0xB3, 0)]
     [InlineData(true, 0xB2, 1)]
