@@ -356,6 +356,36 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DisplacedEffectMissesFirstAttackAndSetsMark()
+    {
+        // effhndlr.pas:1887-1893 first -1/mark $10 attack; later marked call no-op.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.Displaced, 0, 0, 0));
+        attacker.Character.Progression = new()
+        {
+            BaseThac0 = 45,
+            MovementBase = 12,
+        };
+        defender.Character.Progression = new()
+        {
+            BaseArmorClass = 10,
+            MovementBase = 12,
+        };
+
+        var result = new CombatAttackCommand(new FixedRandom(5))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.False(result.Hit);
+        Assert.Equal(0x10, Assert.Single(
+            defender.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Displaced).Strength);
+    }
+
+    [Fact]
     public void WeaponProfileDoesNotRollDamageAfterMiss()
     {
         var (session, attacker, defender) = CreateEncounter();

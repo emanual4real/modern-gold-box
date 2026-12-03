@@ -184,7 +184,8 @@ public sealed class CombatAttackCommand
                     effects.GetModifier(
                         defender.Character,
                         EffectModifierKind.AttackRoll,
-                        opposingCharacter: attacker.Character)))
+                        opposingCharacter: attacker.Character) +
+                    ConsumeDisplacedModifier(defender)))
             {
                 continue;
             }
@@ -267,7 +268,8 @@ public sealed class CombatAttackCommand
             effects.GetModifier(
                 defender.Character,
                 EffectModifierKind.AttackRoll,
-                opposingCharacter: attacker.Character));
+                opposingCharacter: attacker.Character) +
+            ConsumeDisplacedModifier(defender));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -392,7 +394,8 @@ public sealed class CombatAttackCommand
                         effects.GetModifier(
                             defender.Character,
                             EffectModifierKind.AttackRoll,
-                            opposingCharacter: attacker.Character)))
+                            opposingCharacter: attacker.Character) +
+                        ConsumeDisplacedModifier(defender)))
                 {
                     continue;
                 }
@@ -574,6 +577,13 @@ public sealed class CombatAttackCommand
         return dimensions > 0x80 ||
             (dimensions & 0x7f & 0x07) > 1;
     }
+
+    private static int ConsumeDisplacedModifier(CombatantState defender) =>
+        defender.Character.TryMarkEffectStrengthBit(
+            KnownEffectIds.Displaced,
+            0x10)
+            ? -1
+            : 0;
 
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
