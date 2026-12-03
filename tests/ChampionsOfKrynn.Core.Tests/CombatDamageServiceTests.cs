@@ -7,6 +7,32 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatDamageServiceTests
 {
     [Theory]
+    [InlineData((byte)0x01, true)]
+    [InlineData((byte)0x09, false)]
+    [InlineData((byte)0x00, false)]
+    public void RingFireReportsNonmagicalFireCancellation(
+        byte elementMask,
+        bool expectedCancelled)
+    {
+        // effhndlr.pas:1382-1392: fire $01 is resisted;
+        // $08 denotes magical fire and does not use nullification.
+        var defender = CreateDefender(20);
+        defender.Character.AddEffect(new(
+            KnownEffectIds.RingFireRes,
+            0,
+            1,
+            0));
+
+        var result = CombatDamageService.Apply(
+            defender,
+            12,
+            ringFireElementMask: elementMask);
+
+        Assert.Equal(expectedCancelled, result.RingFireDamageCancelled);
+        Assert.Equal(expectedCancelled ? 0 : 12, result.Applied);
+    }
+
+    [Theory]
     [InlineData((byte)0x20, true)]
     [InlineData((byte)0x00, false)]
     [InlineData((byte)0x08, false)]

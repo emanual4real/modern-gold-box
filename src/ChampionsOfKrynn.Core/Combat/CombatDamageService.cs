@@ -41,21 +41,30 @@ public static class CombatDamageService
         Character? attacker = null,
         int? holyWaterDamage = null,
         CombatWeaponProfile? weapon = null,
-        byte? breathElementMask = null)
+        byte? breathElementMask = null,
+        byte? ringFireElementMask = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         var breathDamageCancelled = breathElementMask is { } mask &&
             defender.Character.HasEffect(KnownEffectIds.ImmuneBreath) &&
             (mask & 0x20) != 0;
+        var ringFireDamageCancelled = ringFireElementMask is { } ringMask &&
+            defender.Character.HasEffect(KnownEffectIds.RingFireRes) &&
+            (ringMask & 0x01) != 0 &&
+            (ringMask & 0x08) == 0;
         if (breathDamageCancelled)
+        {
+            damage = 0;
+        }
+        if (ringFireDamageCancelled)
         {
             damage = 0;
         }
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
         {
-            return new(0, [], null, breathDamageCancelled);
+            return new(0, [], null, breathDamageCancelled, ringFireDamageCancelled);
         }
         if (defender.Character.HasEffect(KnownEffectIds.CancelDamage))
         {
@@ -138,11 +147,17 @@ public static class CombatDamageService
                 applied,
                 removed,
                 spellInterrupted,
-                breathDamageCancelled);
+                breathDamageCancelled,
+                ringFireDamageCancelled);
         }
 
         defender.Character.CurrentHitPoints =
             checked((byte)(hitPoints - applied));
-        return new(applied, [], spellInterrupted, breathDamageCancelled);
+        return new(
+            applied,
+            [],
+            spellInterrupted,
+            breathDamageCancelled,
+            ringFireDamageCancelled);
     }
 }

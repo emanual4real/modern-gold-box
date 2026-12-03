@@ -82,6 +82,7 @@ public static class KnownEffectIds
     public static EffectId HalfPierceBash { get; } = new(93);
     public static EffectId HalfSlashPierce { get; } = new(100);
     public static EffectId Regeneration { get; } = new(62);
+    public static EffectId RingFireRes { get; } = new(61);
     public static EffectId GiantStrength { get; } = new(113);
     public static EffectId Feebleminded { get; } = new(68);
     public static EffectId Berserk { get; } = new(77);
