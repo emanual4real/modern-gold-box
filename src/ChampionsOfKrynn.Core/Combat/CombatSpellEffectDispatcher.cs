@@ -321,7 +321,11 @@ public sealed class CombatSpellEffectDispatcher
     {
         // effhndlr.pas:1440-1469 finds the first opposing adjacent creature,
         // deals 2d6, and ends the emitter's actions.
-        var target = session.Combatants.FirstOrDefault(candidate =>
+        var target = session
+            .GetAdjacentEnemyTargets(emitter.Character.Identity.Id)
+            .FirstOrDefault()
+            ?.Target;
+        target ??= session.Combatants.FirstOrDefault(candidate =>
             candidate.IsInPlay &&
             !ReferenceEquals(candidate, emitter) &&
             candidate.Side != emitter.Side &&
