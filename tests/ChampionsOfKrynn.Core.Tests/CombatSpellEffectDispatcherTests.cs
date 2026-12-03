@@ -305,6 +305,31 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void BlindSpellEffectAddsTimedBlindEffect()
+    {
+        var profile = new CombatSpellProfile(
+            new(38),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Blind,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Blind, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Blind));
+        Assert.Equal(100, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Blind).Duration);
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
