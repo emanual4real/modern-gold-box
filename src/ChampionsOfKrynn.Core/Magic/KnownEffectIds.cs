@@ -21,6 +21,7 @@ public static class KnownEffectIds
     public static EffectId DetectInvisibility { get; } = new(24);
     public static EffectId GenericNoOpFive { get; } = new(5);
     public static EffectId GenericNoOpNineteen { get; } = new(19);
+    public static EffectId Taunted { get; } = new(91);
     public static EffectId GenericNoOpNinetyTwo { get; } = new(92);
     public static EffectId GenericNoOpOneHundredNine { get; } = new(109);
     public static EffectId Invisibility { get; } = new(25);

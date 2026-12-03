@@ -107,6 +107,19 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     [Fact]
+    public void TauntedHandlerIsNoOpAndPreservesItsNode()
+    {
+        // effhndlr.pas:1897: procedure EffTaunted; begin end.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.Taunted, 0, 1, 0));
+
+        var removed = character.RemoveHitPointZeroEffects();
+
+        Assert.Equal(new[] { KnownEffectIds.Taunted }, removed);
+        Assert.False(character.HasEffect(KnownEffectIds.Taunted));
+    }
+
+    [Fact]
     public void NoneBHandlerIsNoOpAndPreservesItsNodes()
     {
         // effhndlr.pas:1971: procedure EffNoneB; begin end.
