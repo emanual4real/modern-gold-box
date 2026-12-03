@@ -422,6 +422,23 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void AcidPoolExpiryRemovesTimedPoolEffect()
+    {
+        // effhndlr.pas:1785-1815 drains the matching pool and removes
+        // effect 80; bounded state has no terrain/corpse node model.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.RemoveAcidPool, 5, 0, 1));
+
+        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+
+        Assert.False(character.HasEffect(KnownEffectIds.RemoveAcidPool));
+        Assert.Equal(
+            KnownEffectIds.RemoveAcidPool,
+            Assert.Single(result.ExpiredEffects).Id);
+        Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
+    }
+
+    [Fact]
     public void TimedLevelBucketEffectExpiryRecalculatesKnightBucket()
     {
         // effhndlr.pas:2028-2031 recalculates Knight level bucket on removal.
