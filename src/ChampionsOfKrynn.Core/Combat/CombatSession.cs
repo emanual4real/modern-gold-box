@@ -25,6 +25,7 @@ public sealed class CombatSession
     private readonly IRandom random;
     private readonly EffectModifierService effectModifiers = new();
     private readonly List<CharacterId> explosionQueue = [];
+    private readonly Dictionary<CharacterId, List<Item>> disarmedWeapons = [];
     private int currentIndex;
 
     public CombatSession(
@@ -349,6 +350,19 @@ public sealed class CombatSession
 
     public CombatantState GetCombatant(CharacterId id) => Find(id);
 
+    public void BankDisarmedWeapon(CharacterId ownerId, Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        Find(ownerId);
+        if (!disarmedWeapons.TryGetValue(ownerId, out var bank))
+        {
+            bank = [];
+            disarmedWeapons[ownerId] = bank;
+        }
+
+        bank.Add(item);
+    }
+
     public void ConfigurePrimaryWeapon(
         CharacterId id,
         CombatWeaponCatalog catalog)
@@ -488,6 +502,16 @@ public sealed class CombatSession
             {
                 effectsRemoved[combatant.Character.Identity.Id] =
                     combatant.Character.RemovePostCombatEffects();
+            }
+
+            if (disarmedWeapons.Remove(
+                combatant.Character.Identity.Id,
+                out var weapons))
+            {
+                foreach (var weapon in weapons)
+                {
+                    combatant.Character.AddItem(weapon);
+                }
             }
 
             combatant.ClearTransientState();

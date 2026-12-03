@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -15,4 +16,5 @@ public sealed record CombatAttackResult(
     bool Backstab = false,
     IReadOnlyList<EffectId>? EffectsRemoved = null,
     SpellId? SpellInterrupted = null,
-    bool WeaponDisarmed = false);
+    bool WeaponDisarmed = false,
+    ItemId? DisarmedItemId = null);

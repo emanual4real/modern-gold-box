@@ -886,6 +886,31 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndAndCleanupRestoresBankedDisarmedWeapon()
+    {
+        var attacker = CreateCombatant(1, new(1, 1));
+        var defender = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var weapon = new Item(
+            new(1),
+            "Sword",
+            new(3),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = false,
+            Plus = 1,
+        };
+        var session = new CombatSession(
+            [attacker, defender],
+            new FixedRandom(1));
+        session.Start();
+        session.BankDisarmedWeapon(attacker.Character.Identity.Id, weapon);
+
+        session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        Assert.Contains(weapon, attacker.Character.Inventory);
+    }
+
+    [Fact]
     public void EndAndCleanupClearsOnlyTransientCombatState()
     {
         var player = CreateCombatant(1, new(1, 1));

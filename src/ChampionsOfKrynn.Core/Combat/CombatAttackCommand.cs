@@ -200,6 +200,7 @@ public sealed class CombatAttackCommand
                 continue;
             }
             weaponDisarmed |= TryDisarmAttacker(
+                session,
                 attacker,
                 defender,
                 consumeSpellCheck: true);
@@ -595,6 +596,7 @@ public sealed class CombatAttackCommand
     }
 
     private bool TryDisarmAttacker(
+        CombatSession session,
         CombatantState attacker,
         CombatantState defender,
         bool consumeSpellCheck)
@@ -630,6 +632,9 @@ public sealed class CombatAttackCommand
 
         weapon.Equipped = false;
         attacker.Character.RemoveItem(weapon.Id);
+        session.BankDisarmedWeapon(
+            attacker.Character.Identity.Id,
+            weapon);
         return true;
     }
 
