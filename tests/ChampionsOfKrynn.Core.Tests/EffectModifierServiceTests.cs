@@ -621,6 +621,54 @@ public sealed class EffectModifierServiceTests
             defender));
     }
 
+    [Fact]
+    public void RangerDamageBonusCoversEveryLevelAndTargetTypeDomain()
+    {
+        // effhndlr.pas:1982-1986 adds the Ranger class level when
+        // target characterType bit $08 is set.
+        for (var rangerLevel = 0; rangerLevel <= sbyte.MaxValue; rangerLevel++)
+        {
+            foreach (var targetType in new byte[] { 0, 0x08, 0x80, 0x88 })
+            {
+                var attacker = CreateCharacter();
+                attacker.Progression.SetClassLevel(
+                    (int)CharacterClass.Ranger,
+                    (sbyte)rangerLevel);
+                attacker.AddEffect(new(
+                    KnownEffectIds.RangerDamageBonus,
+                    0,
+                    1,
+                    0));
+                attacker.AddEffect(new(
+                    KnownEffectIds.RangerDamageBonus,
+                    0,
+                    2,
+                    1));
+                var defender = new Character(
+                    new CharacterIdentity(
+                        new(2),
+                        "Defender",
+                        Race.Human,
+                        CharacterClass.Fighter,
+                        0,
+                        0)
+                    {
+                        CharacterType = targetType,
+                    },
+                    new(),
+                    new());
+
+                var expected = targetType == 0x08 || targetType == 0x88
+                    ? 10 + rangerLevel
+                    : 10;
+                Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+                    attacker,
+                    10,
+                    defender));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(0, 10)]
     [InlineData(0x20, 13)]
