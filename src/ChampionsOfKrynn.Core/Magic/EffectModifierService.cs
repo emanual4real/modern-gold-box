@@ -84,6 +84,19 @@ public sealed class EffectModifierService
             _ => 0,
         };
 
+    public int ModifyBreathDamage(
+        Character character,
+        int damage,
+        byte elementMask)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        return character.HasEffect(KnownEffectIds.ImmuneBreath) &&
+            (elementMask & 0x20) != 0
+            ? 0
+            : damage;
+    }
+
     public int ModifyDamage(
         Character character,
         int damage,

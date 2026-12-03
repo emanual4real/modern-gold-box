@@ -98,5 +98,6 @@ public static class KnownEffectIds
     public static EffectId RecalcLevelBucket { get; } = new(110);
     public static EffectId CreateAcidPool { get; } = new(70);
     public static EffectId RemoveAcidPool { get; } = new(80);
+    public static EffectId ImmuneBreath { get; } = new(73);
     public static EffectId ZapAttacker { get; } = new(112);
 }

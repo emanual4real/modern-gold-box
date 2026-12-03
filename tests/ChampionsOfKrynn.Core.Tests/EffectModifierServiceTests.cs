@@ -425,6 +425,23 @@ public sealed class EffectModifierServiceTests
     }
 
     [Fact]
+    public void ImmuneBreathCancelsOnlyBreathElementMask()
+    {
+        // effhndlr.pas:1624-1629: elementMask $20 nullifies Breath damage.
+        for (var mask = 0; mask <= byte.MaxValue; mask++)
+        {
+            var character = CreateCharacter();
+            character.AddEffect(new(KnownEffectIds.ImmuneBreath, 0, 1, 0));
+            character.AddEffect(new(KnownEffectIds.ImmuneBreath, 0, 2, 1));
+            var service = new EffectModifierService();
+
+            Assert.Equal(
+                (mask & 0x20) != 0 ? 0 : 12,
+                service.ModifyBreathDamage(character, 12, (byte)mask));
+        }
+    }
+
+    [Fact]
     public void HasteAndSlowModifyRatesDeterministically()
     {
         var character = CreateCharacter();
