@@ -5,6 +5,23 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class CombatDamageService
 {
+    public static CombatDamageResult? ApplyZapAttacker(
+        CombatantState attacker,
+        CombatantState defender,
+        int damage)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (!defender.Character.HasEffect(KnownEffectIds.ZapAttacker) ||
+            CombatGeometry.ChebyshevDistance(attacker.Position, defender.Position) >= 2)
+        {
+            return null;
+        }
+
+        return Apply(attacker, checked(damage * 2));
+    }
+
     public static CombatDamageResult Apply(
         CombatantState defender,
         int damage,

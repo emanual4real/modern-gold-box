@@ -670,6 +670,7 @@ public sealed class CombatAttackCommand
             damage,
             attacker.Character,
             holyWaterDamage);
+        CombatDamageService.ApplyZapAttacker(attacker, defender, damage);
         return (
             result.Applied,
             result.EffectsRemoved,
