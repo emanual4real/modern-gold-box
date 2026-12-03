@@ -130,19 +130,23 @@ public sealed class CombatSpellEffectDispatcher
             throw new InvalidOperationException("Add-effect spells require an effect ID.");
         }
 
+        if ((effect.Value is 11 or 31 or 53 &&
+            target.Character.HasEffect(KnownEffectIds.ImmuneSleepCharm)) ||
+            (effect.Value == 52 &&
+            target.Character.HasEffect(KnownEffectIds.ImmuneParalysis)) ||
+            (effect.Value is 11 or 31 or 53 &&
+            target.Character.Identity.Race is
+                Race.SilvanestiElf or Race.QualinestiElf or Race.HalfElf &&
+            target.Character.HasEffect(KnownEffectIds.ElfResistance) &&
+            random.Next(1, 100) <= 90))
+        {
+            return new(cast, save, 0, 0, null);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
                 $"Combat effect handler {effect.Value} is not implemented.");
-        }
-
-        if (effect.Value is 11 or 31 or 53 &&
-            target.Character.Identity.Race is
-                Race.SilvanestiElf or Race.QualinestiElf or Race.HalfElf &&
-            target.Character.HasEffect(KnownEffectIds.ElfResistance) &&
-            random.Next(1, 100) <= 90)
-        {
-            return new(cast, save, 0, 0, null);
         }
 
         handler(target, profile);
