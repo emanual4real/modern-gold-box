@@ -19,7 +19,9 @@ public static class CombatDamageService
             return null;
         }
 
-        return Apply(attacker, checked(damage * 2));
+        // effhndlr.pas:2048-2062 stores the reflected value in a byte-sized
+        // currentDamage scratch area.
+        return Apply(attacker, unchecked((byte)(damage * 2)));
     }
 
     public static CombatDamageResult Apply(

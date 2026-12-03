@@ -91,6 +91,45 @@ public sealed class CombatDamageServiceTests
     }
 
     [Fact]
+    public void ZapAttackerWrapsReflectedByteDamageForEveryDomainValue()
+    {
+        // effhndlr.pas:2048-2062 doubles the saved byte-sized currentDamage.
+        for (var damage = 0; damage <= byte.MaxValue; damage++)
+        {
+            var defender = CreateDefender(255);
+            defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+            var attacker = new CombatantState(
+                new Character(
+                    new CharacterIdentity(
+                        new(2),
+                        "Attacker",
+                        Race.Human,
+                        CharacterClass.Fighter,
+                        0,
+                        0),
+                    new(),
+                    new())
+                {
+                    CurrentHitPoints = 255,
+                    MaximumHitPoints = 255,
+                },
+                CombatSide.Player,
+                new(1, 0),
+                true);
+
+            var result = CombatDamageService.ApplyZapAttacker(
+                attacker,
+                defender,
+                damage);
+
+            Assert.NotNull(result);
+            Assert.Equal(
+                unchecked((byte)(damage * 2)),
+                result!.Applied);
+        }
+    }
+
+    [Fact]
     public void CancelDamageNullifiesCombatDamageOncePerEffectList()
     {
         // effhndlr.pas:1350-1353; fxengine.pas:392-394 invokes effect 59.
