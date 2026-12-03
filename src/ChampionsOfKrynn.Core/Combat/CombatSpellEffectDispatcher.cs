@@ -19,7 +19,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.SlowPoison] = AddSlowPoison,
             [KnownEffectIds.Invisibility] = AddEffect,
             [KnownEffectIds.Blinking] = AddEffect,
-            [KnownEffectIds.Helpless] = AddEffect,
+            [KnownEffectIds.Helpless] = ApplyHelpless,
             [KnownEffectIds.Animated] = AddEffect,
             [KnownEffectIds.Blind] = AddEffect,
             [KnownEffectIds.Diseased] = AddEffect,
@@ -191,6 +191,15 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         return total;
+    }
+
+    private static void ApplyHelpless(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        // effhndlr.pas:734-740 ends the creature's actions.
+        target.EndActions();
+        AddEffect(target, profile);
     }
 
     private static void AddEffect(

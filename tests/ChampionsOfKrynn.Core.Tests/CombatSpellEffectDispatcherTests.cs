@@ -471,6 +471,32 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void HelplessSpellEffectAddsTimedEffectAndEndsActions()
+    {
+        var profile = new CombatSpellProfile(
+            new(49),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Initiative = 5;
+        target.Movement = 12;
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Helpless, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.Equal(0, target.Initiative);
+        Assert.Equal(0, target.Movement);
+    }
+
+    [Fact]
     public void SaveNegatesConfiguredEffect()
     {
         var profile = new CombatSpellProfile(
