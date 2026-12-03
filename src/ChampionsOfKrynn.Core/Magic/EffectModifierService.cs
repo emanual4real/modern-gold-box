@@ -37,6 +37,9 @@ public sealed class EffectModifierService
             33 when kind == EffectModifierKind.SavingThrow => -4,
             36 when kind == EffectModifierKind.AttackRoll => -4,
             36 when kind == EffectModifierKind.SavingThrow => -4,
+            26 when kind == EffectModifierKind.AttackRoll &&
+                opposingCharacter is not null &&
+                (opposingCharacter.Identity.CharacterType & 0x80) != 0 => 1,
             17 when kind == EffectModifierKind.SavingThrow => 1,
             49 when kind == EffectModifierKind.AttackRoll =>
                 PrayerSideMatches(character) ? 1 : -1,

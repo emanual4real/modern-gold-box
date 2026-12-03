@@ -20,6 +20,39 @@ public sealed class EffectModifierServiceTests
     }
 
     [Theory]
+    [InlineData(26, 0x80, 1)]
+    [InlineData(26, 0, 0)]
+    public void DwarfTypeAttackModifiersUseOpposingCharacter(
+        byte id,
+        byte opposingCharacterType,
+        int expected)
+    {
+        // effhndlr.pas:994-1001 and 1270-1275.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(id), 0, 1, 0));
+        var opposing = CreateCharacter();
+        opposing = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Opposing",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0)
+            {
+                CharacterType = opposingCharacterType,
+            },
+            new(),
+            new());
+        var service = new EffectModifierService();
+
+        Assert.Equal(expected, service.GetModifier(
+            character,
+            EffectModifierKind.AttackRoll,
+            opposingCharacter: opposing));
+    }
+
+    [Theory]
     [InlineData(1, 1)]
     [InlineData(2, -1)]
     [InlineData(33, -4)]

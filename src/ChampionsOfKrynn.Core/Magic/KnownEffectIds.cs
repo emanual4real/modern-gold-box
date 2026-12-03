@@ -3,6 +3,8 @@ namespace ChampionsOfKrynn.Core.Magic;
 public static class KnownEffectIds
 {
     public static EffectId Charm { get; } = new(11);
+    public static EffectId DwarfHitBonus { get; } = new(26);
+    public static EffectId DwarfGiantDefense { get; } = new(47);
     public static EffectId SetAttackDamage { get; } = new(7);
     public static EffectId PoisonDamage { get; } = new(15);
     public static EffectId Shield { get; } = new(17);
