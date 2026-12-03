@@ -119,6 +119,25 @@ public sealed class CombatDamageServiceTests
         Assert.Equal(3, defender.Character.CurrentHitPoints);
     }
 
+    [Fact]
+    public void HolyWaterCoversEveryDieValue()
+    {
+        // effhndlr.pas:1963-1968: 1d6+1 replaces pending damage.
+        for (var die = 1; die <= 6; die++)
+        {
+            var defender = CreateDefender(20);
+            defender.Character.AddEffect(new(KnownEffectIds.HolyWater, 0, 0, 0));
+
+            var result = CombatDamageService.Apply(
+                defender,
+                100,
+                holyWaterDamage: die + 1);
+
+            Assert.Equal(die + 1, result.Applied);
+            Assert.Equal(19 - die, defender.Character.CurrentHitPoints);
+        }
+    }
+
     [Theory]
     [InlineData(Race.Human, 1, false)]
     [InlineData(Race.Monster, 3, false)]
