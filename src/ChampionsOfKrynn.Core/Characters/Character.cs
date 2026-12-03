@@ -101,6 +101,28 @@ public sealed class Character
         effects.Add(effect);
     }
 
+    internal bool TryConsumeEffectStrength(EffectId id, byte amount)
+    {
+        var index = effects.FindIndex(effect => effect.Id == id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var effect = effects[index];
+        if (effect.Strength > amount)
+        {
+            effects[index] = effect with
+            {
+                Strength = unchecked((byte)(effect.Strength - amount)),
+            };
+            return true;
+        }
+
+        effects.RemoveAt(index);
+        return true;
+    }
+
     internal bool TryDecrementEffectStrength(EffectId id)
     {
         var index = effects.FindIndex(effect => effect.Id == id);

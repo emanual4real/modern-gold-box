@@ -548,6 +548,25 @@ public sealed class CombatSession
         combatant.Initiative = initiative is < 0 or > TurnFinishedInitiative
             ? 0
             : initiative;
+        ApplySticksToSnakes(combatant);
+    }
+
+    private static void ApplySticksToSnakes(CombatantState combatant)
+    {
+        if (!combatant.Character.HasEffect(KnownEffectIds.SticksToSnakes))
+        {
+            return;
+        }
+
+        // effhndlr.pas:767-781 consumes phase-one plus phase-two attacks,
+        // removes the effect when strength is exhausted, and ends actions.
+        var penalty = unchecked((byte)(
+            combatant.GetAttacksRemaining(1) +
+            combatant.GetAttacksRemaining(2)));
+        combatant.Character.TryConsumeEffectStrength(
+            KnownEffectIds.SticksToSnakes,
+            penalty);
+        combatant.EndActions();
     }
 
     private (byte Rate, byte? AmmunitionLimit) GetPrimaryAttackRate(

@@ -4,6 +4,7 @@ public static class KnownEffectIds
 {
     public static EffectId Bless { get; } = new(1);
     public static EffectId Curse { get; } = new(2);
+    public static EffectId SticksToSnakes { get; } = new(3);
     public static EffectId Charm { get; } = new(11);
     public static EffectId Friends { get; } = new(14);
     public static EffectId StrengthBonus { get; } = new(38);

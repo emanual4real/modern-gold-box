@@ -919,6 +919,44 @@ public sealed class CombatSessionTests
         Assert.True(player.Character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Theory]
+    [InlineData(10, 9, true)]
+    [InlineData(4, 3, true)]
+    [InlineData(1, 0, false)]
+    public void SticksToSnakesConsumesRoundAttacksAndEndsActions(
+        byte strength,
+        byte expectedStrength,
+        bool remains)
+    {
+        // effhndlr.pas:767-781 subtracts phase-one plus phase-two attacks
+        // from effect strength, removes it at exhaustion, and ends actions.
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.PrimaryHalfAttackRate = 2;
+        combatant.SecondaryHalfAttackRate = 0;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.SticksToSnakes,
+            0,
+            strength,
+            0));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1));
+        session.Start();
+
+        session.BeginRound();
+
+        Assert.Equal(remains, combatant.Character.HasEffect(
+            KnownEffectIds.SticksToSnakes));
+        if (remains)
+        {
+            Assert.Equal(expectedStrength, Assert.Single(
+                combatant.Character.Effects,
+                effect => effect.Id == KnownEffectIds.SticksToSnakes).Strength);
+        }
+        Assert.Equal(0, combatant.Initiative);
+        Assert.Equal(0, combatant.Movement);
+    }
+
     [Fact]
     public void WalkLineUsesArenaClearanceAndCanIgnoreTerrain()
     {
