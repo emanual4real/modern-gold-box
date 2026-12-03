@@ -1058,6 +1058,40 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundProcessesRemovalExplosionAs3d6AndStun()
+    {
+        // effhndlr.pas:1356-1378: effect 60 removal explodes the owner,
+        // deals 3d6 to adjacent targets, and stuns failed type-4 saves.
+        var owner = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        owner.Character.AddEffect(new(
+            KnownEffectIds.ExplodeOnRemoval,
+            1,
+            255,
+            1));
+        var nearby = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        nearby.Character.MaximumHitPoints = 30;
+        nearby.Character.CurrentHitPoints = 30;
+        nearby.Character.SavingThrows.Set(4, 30);
+        var session = new CombatSession(
+            [owner, nearby],
+            new FixedRandom(1),
+            roundLimit: 15);
+        session.Start();
+        session.BeginRound();
+        session.EndCurrentTurn();
+        session.AdvanceTurn();
+        session.EndCurrentTurn();
+        session.AdvanceTurn();
+
+        session.EndRound();
+
+        Assert.Equal(CreatureStatus.Gone, owner.Character.Status);
+        Assert.False(owner.Character.InPlay);
+        Assert.Equal(27, nearby.Character.CurrentHitPoints);
+        Assert.True(nearby.Character.HasEffect(KnownEffectIds.EndActions));
+    }
+
+    [Fact]
     public void EndRoundQueuesOutOfPlayFeeblemindedCreatureAndRemovesEffect()
     {
         // effhndlr.pas:1508-1515 sets status Exploded, appends to the

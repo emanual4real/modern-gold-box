@@ -794,6 +794,42 @@ public sealed class CombatSession
         {
             DrainAcidPool(effect.Character, effect.Strength);
         }
+        else if (effect.Id == KnownEffectIds.ExplodeOnRemoval)
+        {
+            ProcessRemovalExplosion(effect.Character);
+        }
+    }
+
+    private void ProcessRemovalExplosion(CharacterId ownerId)
+    {
+        var owner = Find(ownerId);
+        owner.Character.Status = CreatureStatus.Gone;
+        owner.Character.InPlay = false;
+        owner.Character.CurrentHitPoints = 0;
+        owner.Target = null;
+        owner.MadeAttack = false;
+        owner.EndActions();
+
+        foreach (var nearby in combatants.Where(candidate =>
+            candidate.IsInPlay &&
+            !ReferenceEquals(candidate, owner) &&
+            CombatGeometry.ChebyshevDistance(owner.Position, candidate.Position) <= 1))
+        {
+            var damage = RollDamage(3, 6);
+            CombatDamageService.Apply(nearby, damage);
+
+            var savingThrow = new SavingThrowService(random).Roll(
+                nearby.Character,
+                4);
+            if (!savingThrow.Saved)
+            {
+                nearby.Character.AddEffect(new(
+                    KnownEffectIds.EndActions,
+                    0,
+                    255,
+                    0));
+            }
+        }
     }
 
     private IReadOnlyCollection<CombatPosition> GetDownedPositions()
