@@ -188,6 +188,10 @@ public sealed class CombatAttackCommand
                 attacker.PrimaryWeapon,
                 profile,
                 defender);
+            if (TryMirrorImage(defender))
+            {
+                continue;
+            }
             var damage = Math.Max(
                 0,
                 effects.ModifyWeaponDamage(
@@ -384,6 +388,10 @@ public sealed class CombatAttackCommand
                     weapon,
                     weapon.ToAttackProfile(1),
                     defender);
+                if (TryMirrorImage(defender))
+                {
+                    continue;
+                }
                 var damage = Math.Max(
                     0,
                     effects.ModifyWeaponDamage(
@@ -556,6 +564,26 @@ public sealed class CombatAttackCommand
 
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
+
+    private bool TryMirrorImage(CombatantState defender)
+    {
+        var image = defender.Character.Effects.FirstOrDefault(effect =>
+            effect.Id == KnownEffectIds.MirrorImage);
+        if (image is null)
+        {
+            return false;
+        }
+
+        var roll = random.Next(1, (image.Strength / 16) + 1);
+        if (roll <= 1)
+        {
+            return false;
+        }
+
+        defender.Character.TryDecrementEffectStrength(KnownEffectIds.MirrorImage);
+
+        return true;
+    }
 
     private static int SetAttackThac0(
         CombatantState attacker,

@@ -14,6 +14,7 @@ public static class KnownEffectIds
     public static EffectId Blinking { get; } = new(37);
     public static EffectId Helpless { get; } = new(31);
     public static EffectId Animated { get; } = new(32);
+    public static EffectId MirrorImage { get; } = new(28);
     public static EffectId Blind { get; } = new(33);
     public static EffectId Diseased { get; } = new(34);
     public static EffectId Coughing { get; } = new(30);

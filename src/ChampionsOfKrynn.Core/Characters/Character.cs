@@ -101,6 +101,34 @@ public sealed class Character
         effects.Add(effect);
     }
 
+    internal bool TryDecrementEffectStrength(EffectId id)
+    {
+        var index = effects.FindIndex(effect => effect.Id == id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var effect = effects[index];
+        if (effect.Strength == 0)
+        {
+            effects.RemoveAt(index);
+            return true;
+        }
+
+        var remaining = checked((byte)(effect.Strength - 1));
+        if (remaining == 0)
+        {
+            effects.RemoveAt(index);
+        }
+        else
+        {
+            effects[index] = effect with { Strength = remaining };
+        }
+
+        return true;
+    }
+
     internal IReadOnlyList<AgedEffect> AdvanceCampEffects(
         int minutes,
         Func<AgedEffect, AgedEffect> onExpire,

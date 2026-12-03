@@ -219,6 +219,31 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void MirrorImageNullifiesHitAndDecrementsFirstNode()
+    {
+        // effhndlr.pas:1002-1012 rolls 1..(strength div16)+1,
+        // and decrements/removes only the first matching node.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 2))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.Equal(0, result.Hits);
+        Assert.Equal(0, result.DamageRolled);
+        Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(31, defender.Character.Effects
+            .Where(effect => effect.Id == KnownEffectIds.MirrorImage)
+            .Sum(effect => effect.Strength));
+    }
+
+    [Fact]
     public void WeaponProfileDoesNotRollDamageAfterMiss()
     {
         var (session, attacker, defender) = CreateEncounter();
