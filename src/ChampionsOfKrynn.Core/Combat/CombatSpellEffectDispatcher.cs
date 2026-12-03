@@ -24,7 +24,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Diseased] = AddEffect,
             [KnownEffectIds.Coughing] = ApplyCoughing,
             [KnownEffectIds.Cursed] = AddEffect,
-            [KnownEffectIds.Hasted] = AddEffect,
+            [KnownEffectIds.Hasted] = ApplyHaste,
             [KnownEffectIds.Slowed] = AddEffect,
             [KnownEffectIds.Berserk] = ApplyBerserk,
             [KnownEffectIds.ConfusedBerserk] = AddEffect,
@@ -280,6 +280,32 @@ public sealed class CombatSpellEffectDispatcher
         }
         target.Character.Runtime.Hostile =
             unchecked((sbyte)(target.Character.Runtime.Hostile ^ 1));
+    }
+
+    private static void ApplyHaste(
+        CombatantState target,
+        CombatSpellProfile profile)
+    {
+        var first = target.Character.Effects.FirstOrDefault(effect =>
+            effect.Id == KnownEffectIds.Hasted);
+        if (first is null)
+        {
+            target.Character.AddEffect(new(
+                KnownEffectIds.Hasted,
+                profile.EffectDuration,
+                (byte)(profile.EffectStrength | 0x10),
+                profile.OnRemove));
+            target.Character.Identity.Age =
+                checked((ushort)(target.Character.Identity.Age + 1));
+        }
+        else
+        {
+            target.Character.AddEffect(new(
+                KnownEffectIds.Hasted,
+                profile.EffectDuration,
+                (byte)(profile.EffectStrength | 0x10),
+                profile.OnRemove));
+        }
     }
 
     private static void RenewInvisibility(

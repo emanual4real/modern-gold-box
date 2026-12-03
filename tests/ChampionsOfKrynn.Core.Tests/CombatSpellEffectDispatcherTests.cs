@@ -405,9 +405,20 @@ public sealed class CombatSpellEffectDispatcherTests
 
         Assert.Equal(KnownEffectIds.Hasted, result.EffectApplied);
         Assert.True(target.Character.HasEffect(KnownEffectIds.Hasted));
-        Assert.Equal(100, Assert.Single(
+        var haste = Assert.Single(
             target.Character.Effects,
-            effect => effect.Id == KnownEffectIds.Hasted).Duration);
+            effect => effect.Id == KnownEffectIds.Hasted);
+        Assert.Equal(100, haste.Duration);
+        Assert.Equal(0x11, haste.Strength);
+        Assert.Equal(1, target.Character.Identity.Age);
+
+        new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+        Assert.Equal(1, target.Character.Identity.Age);
+        Assert.Equal(2, target.Character.Effects.Count(
+            effect => effect.Id == KnownEffectIds.Hasted));
     }
 
     [Fact]
