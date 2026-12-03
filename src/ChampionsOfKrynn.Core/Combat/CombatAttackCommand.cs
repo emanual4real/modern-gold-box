@@ -578,6 +578,33 @@ public sealed class CombatAttackCommand
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
 
+    private void ApplyPoisonHitEffects(
+        Character attacker,
+        Character defender)
+    {
+        var poisonModifiers = new[]
+        {
+            (KnownEffectIds.StrongPoisonAttack, (sbyte)-2),
+            (KnownEffectIds.SlightPoisonAttack, (sbyte)1),
+            (KnownEffectIds.PoisonAttack, (sbyte)0),
+            (KnownEffectIds.WeakPoisonAttack, (sbyte)4),
+        };
+        var savingThrows = new SavingThrowService(random);
+        foreach (var (effect, modifier) in poisonModifiers)
+        {
+            if (!attacker.HasEffect(effect))
+            {
+                continue;
+            }
+
+            if (!savingThrows.Roll(defender, 4, modifier).Saved &&
+                !defender.HasEffect(KnownEffectIds.Poisoned))
+            {
+                defender.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+            }
+        }
+    }
+
     private bool TryMirrorImage(CombatantState defender)
     {
         var image = defender.Character.Effects.FirstOrDefault(effect =>
@@ -671,6 +698,7 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
+        ApplyPoisonHitEffects(attacker.Character, defender.Character);
         if (defender.Character.HasEffect(KnownEffectIds.ProtectionFromNormalMissiles) &&
             attacker.PrimaryWeapon?.Ranged == true)
         {

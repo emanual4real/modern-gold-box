@@ -272,6 +272,26 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void StrongPoisonAttackAddsPoisonedAfterFailedSave()
+    {
+        // effhndlr.pas:1870-1872 and 1430-1437 delegate PoisonTarget
+        // with -2/+4 modifiers; a natural 1 saving throw fails.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(4, 20);
+        attacker.Character.AddEffect(new(KnownEffectIds.StrongPoisonAttack, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1, 4))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
+    [Fact]
     public void WeaponProfileDoesNotRollDamageAfterMiss()
     {
         var (session, attacker, defender) = CreateEncounter();

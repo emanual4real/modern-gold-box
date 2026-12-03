@@ -436,8 +436,8 @@ effhndlr,EffExplodeOnRemoval,Not started,,,origin source/champions-of-krynn/src/
 effhndlr,EffRingFireRes,Partial,EffectModifierService,EffectModifierServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1382; origin source/champions-of-krynn/src/fxengine.pas:432,"Fire save bonus and damage reduction are modeled separately; nullification, handler timing, byte scratch state and duplicate damage dispatch remain unported."
 effhndlr,EffConRegeneration,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:344,
 effhndlr,EffMinorGlobe,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:350,
-effhndlr,EffPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:356,
-effhndlr,EffWeakPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:362,
+effhndlr,EffPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1430; origin source/champions-of-krynn/src/fxengine.pas:387,Post-hit PoisonTarget with modifier 0 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported.
+effhndlr,EffWeakPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1435; origin source/champions-of-krynn/src/fxengine.pas:387,Post-hit PoisonTarget with modifier 4 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported.
 effhndlr,EffZapNearbyEnemy,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:368,
 effhndlr,EffDisarmAttacker,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:375,
 effhndlr,EffQueueExplosion,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:382,
@@ -454,8 +454,8 @@ effhndlr,EffEvilStench,Not started,,,origin source/champions-of-krynn/src/effhnd
 effhndlr,EffRemoveAcidPool,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:457,
 effhndlr,EffParalyzingStrike,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:463,
 effhndlr,EffFrightenAllEnemies,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:470,
-effhndlr,EffStrongPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:476,
-effhndlr,EffSlightPoisonAttack,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:482,
+effhndlr,EffStrongPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1870; origin source/champions-of-krynn/src/fxengine.pas:387,Post-hit PoisonTarget with modifier -2 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported.
+effhndlr,EffSlightPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1875; origin source/champions-of-krynn/src/fxengine.pas:387,Post-hit PoisonTarget with modifier 1 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported.
 effhndlr,EffGhoulPara,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:489,
 effhndlr,EffDisplaced,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:496,
 effhndlr,EffTaunted,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:502,

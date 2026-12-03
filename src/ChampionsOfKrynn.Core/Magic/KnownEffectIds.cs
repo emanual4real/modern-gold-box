@@ -7,6 +7,10 @@ public static class KnownEffectIds
     public static EffectId DwarfGiantDefense { get; } = new(47);
     public static EffectId SetAttackDamage { get; } = new(7);
     public static EffectId PoisonDamage { get; } = new(15);
+    public static EffectId PoisonAttack { get; } = new(64);
+    public static EffectId WeakPoisonAttack { get; } = new(65);
+    public static EffectId StrongPoisonAttack { get; } = new(87);
+    public static EffectId SlightPoisonAttack { get; } = new(86);
     public static EffectId Shield { get; } = new(17);
     public static EffectId Silence { get; } = new(21);
     public static EffectId SlowPoison { get; } = new(22);
