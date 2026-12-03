@@ -10,4 +10,5 @@ public sealed record CombatSpellEffectResult(
     int AmountApplied,
     EffectId? EffectApplied,
     CharacterId? ReflectedTarget = null,
-    bool DispelMagicTriggered = false);
+    bool DispelMagicTriggered = false,
+    IReadOnlyList<CharacterId>? GatedInCharacterIds = null);

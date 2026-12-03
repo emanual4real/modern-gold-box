@@ -775,6 +775,45 @@ public sealed class CombatSpellEffectDispatcherTests
             result.ReflectedTarget);
     }
 
+    [Fact]
+    public void GateInDeadAlliesRevivesRemovedEnemyUnderHalfHitPoints()
+    {
+        // effhndlr.pas:1646-1724 gates in the first removed
+        // allied creature beside an opposing target below half HP.
+        var profile = new CombatSpellProfile(
+            new(76),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.GateInDeadAllies);
+        var (session, outcome) = CreateCast(profile);
+        var creature = session.GetCombatant(outcome.Target);
+        var removed = session.GetCombatant(outcome.Caster);
+        creature.Character.CurrentHitPoints = 5;
+        creature.Character.MaximumHitPoints = 20;
+        removed.Character.Status = CreatureStatus.Removed;
+        removed.Character.InPlay = false;
+        creature.Character.AddEffect(new(
+            KnownEffectIds.GateInDeadAllies,
+            0,
+            255,
+            0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(
+            new[] { removed.Character.Identity.Id },
+            result.GatedInCharacterIds);
+        Assert.Equal(CreatureStatus.Okay, removed.Character.Status);
+        Assert.True(removed.Character.InPlay);
+        Assert.Equal(20, removed.Character.CurrentHitPoints);
+        Assert.False(creature.Character.HasEffect(
+            KnownEffectIds.GateInDeadAllies));
+    }
+
     [Theory]
     [InlineData(1, true)]
     [InlineData(2, false)]

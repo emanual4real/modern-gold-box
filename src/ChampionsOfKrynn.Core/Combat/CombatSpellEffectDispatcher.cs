@@ -194,6 +194,13 @@ public sealed class CombatSpellEffectDispatcher
                 DispelMagicTriggered: triggered);
         }
 
+        if (effect == KnownEffectIds.GateInDeadAllies)
+        {
+            var gated = GateInDeadAllies(session, target);
+            return new(cast, save, 0, 1, effect,
+                GatedInCharacterIds: gated);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
@@ -239,6 +246,38 @@ public sealed class CombatSpellEffectDispatcher
             profile.EffectDuration,
             profile.EffectStrength,
             profile.OnRemove));
+    }
+
+    private static IReadOnlyList<CharacterId> GateInDeadAllies(
+        CombatSession session,
+        CombatantState creature)
+    {
+        if (creature.Character.CurrentHitPoints >=
+            creature.Character.MaximumHitPoints / 2)
+        {
+            return [];
+        }
+
+        var gated = new List<CharacterId>();
+        foreach (var candidate in session.Combatants
+            .Where(candidate =>
+                candidate.Side != creature.Side &&
+                !candidate.IsInPlay &&
+                candidate.Character.Status == CreatureStatus.Removed))
+        {
+            candidate.Character.Status = CreatureStatus.Okay;
+            candidate.Character.InPlay = true;
+            candidate.Character.CurrentHitPoints =
+                candidate.Character.MaximumHitPoints;
+            candidate.MoveTo(new(
+                creature.Position.X + 1,
+                creature.Position.Y));
+            gated.Add(candidate.Character.Identity.Id);
+            creature.Character.RemoveEffect(KnownEffectIds.GateInDeadAllies);
+            break;
+        }
+
+        return gated;
     }
 
     private void ApplyDragonFear(
