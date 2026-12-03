@@ -35,6 +35,7 @@ public static class KnownEffectIds
     public static EffectId Diseased { get; } = new(34);
     public static EffectId Coughing { get; } = new(30);
     public static EffectId ElfResistance { get; } = new(95);
+    public static EffectId ImmuneCold { get; } = new(98);
     public static EffectId ImmuneSleepCharm { get; } = new(96);
     public static EffectId ImmuneParalysis { get; } = new(97);
     public static EffectId Enfeebled { get; } = new(29);

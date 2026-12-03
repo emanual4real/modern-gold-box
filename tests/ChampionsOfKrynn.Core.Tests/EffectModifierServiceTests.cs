@@ -343,6 +343,28 @@ public sealed class EffectModifierServiceTests
     }
 
     [Fact]
+    public void ColdImmunityCancelsColdDamage()
+    {
+        // effhndlr.pas:1941-1943 nullifies Cold element damage.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.ImmuneCold, 0, 1, 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(0, service.ModifyDamage(
+            character,
+            8,
+            1,
+            DamageElement.Cold,
+            saved: false));
+        Assert.Equal(8, service.ModifyDamage(
+            character,
+            8,
+            1,
+            DamageElement.Fire,
+            saved: false));
+    }
+
+    [Fact]
     public void HasteAndSlowModifyRatesDeterministically()
     {
         var character = CreateCharacter();

@@ -91,6 +91,11 @@ public sealed class EffectModifierService
         DamageElement element,
         bool saved)
     {
+        if (element == DamageElement.Cold &&
+            character.HasEffect(KnownEffectIds.ImmuneCold))
+        {
+            return 0;
+        }
         var modifierKind = element switch
         {
             DamageElement.Fire => EffectModifierKind.FireDamage,
