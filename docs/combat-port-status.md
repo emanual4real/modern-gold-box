@@ -108,6 +108,9 @@ once when the defender has target flag bit `$01`.
 Effect 117 (Disruption) doubles weapon damage for level-zero undead with
 character type bit `$02`; leveled undead destruction and Gone-status handling
 remain unported.
+Effect 7 (`SetAttackDamage`) replaces melee/ranged damage with source 1d6
+and 1d4 formulas plus Strength/damage bonuses, and replaces THAC0 adjustment
+with Strength/Dexterity; complete item-plus and ranged setup remain partial.
 Effect 75 (Dragon Slayer) replaces weapon damage with `1d12*3+4+Strength`
 and adds +2 to dragon-target attack rolls. Duplicate nodes dispatch once;
 random and Strength integration remain test-bounded.

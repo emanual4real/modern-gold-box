@@ -173,6 +173,7 @@ public sealed class CombatAttackCommand
             if (!RollHits(
                 lastAttackRoll,
                 attacker,
+                defender,
                 checked(EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
                     armorClassPenalty),
                 effects.GetModifier(
@@ -197,7 +198,8 @@ public sealed class CombatAttackCommand
                             attacker.Character,
                             EffectModifierKind.WeaponDamage),
                     defender.Character,
-                    DragonSlayerReplacement(attacker.Character, defender.Character)));
+                    DragonSlayerReplacement(attacker.Character, defender.Character),
+                    SetAttackDamageReplacement(attacker, defender, damageProfile.Modifier)));
             if (backstab)
             {
                 damage = checked(damage * BackstabMultiplier(attacker));
@@ -247,6 +249,7 @@ public sealed class CombatAttackCommand
         var hit = RollHits(
             roll,
             attacker,
+            defender,
             EffectiveArmorClass(attacker, defender, fromBehind: false),
             effects.GetModifier(
                 attacker.Character,
@@ -367,6 +370,7 @@ public sealed class CombatAttackCommand
                 if (!RollHits(
                     lastAttackRoll,
                     attacker,
+                    defender,
                     EffectiveArmorClass(attacker, defender, fromBehind, backstab),
                     effects.GetModifier(
                         attacker.Character,
@@ -387,7 +391,8 @@ public sealed class CombatAttackCommand
                         Roll(damageProfile.Dice, damageProfile.Sides) +
                             damageProfile.Modifier,
                         defender.Character,
-                        DragonSlayerReplacement(attacker.Character, defender.Character)));
+                        DragonSlayerReplacement(attacker.Character, defender.Character),
+                        SetAttackDamageReplacement(attacker, defender, damageProfile.Modifier)));
                 if (backstab)
                 {
                     damage = checked(damage * BackstabMultiplier(attacker));
@@ -462,11 +467,12 @@ public sealed class CombatAttackCommand
     private static bool RollHits(
         int roll,
         CombatantState attacker,
+        CombatantState defender,
         int armorClass,
         int attackModifier = 0) =>
         roll == 20 ||
         roll > 1 &&
-        roll + attackModifier + attacker.EffectiveThac0 >=
+        roll + attackModifier + SetAttackThac0(attacker, defender) >=
             60 - armorClass;
 
     private static int EffectiveArmorClass(
@@ -551,6 +557,24 @@ public sealed class CombatAttackCommand
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;
 
+    private static int SetAttackThac0(
+        CombatantState attacker,
+        CombatantState defender)
+    {
+        if (!attacker.Character.HasEffect(KnownEffectIds.SetAttackDamage))
+        {
+            return attacker.EffectiveThac0;
+        }
+
+        var melee = CombatGeometry.ChebyshevDistance(
+            attacker.Position,
+            defender.Position) < 2;
+        return attacker.Character.Progression.BaseThac0 +
+            (melee
+                ? CharacterCombatAdjustments.StrengthToHit(attacker.Character)
+                : CharacterCombatAdjustments.DexterityMissile(attacker.Character));
+    }
+
     private int? DragonSlayerReplacement(
         Character attacker,
         Character defender)
@@ -564,6 +588,27 @@ public sealed class CombatAttackCommand
         var dice = random.Next(1, 12);
         return checked(dice * 3 + 4 +
             CharacterCombatAdjustments.StrengthDamage(attacker));
+    }
+
+    private int? SetAttackDamageReplacement(
+        CombatantState attacker,
+        CombatantState defender,
+        int itemPlus)
+    {
+        if (!attacker.Character.HasEffect(KnownEffectIds.SetAttackDamage))
+        {
+            return null;
+        }
+
+        var melee = CombatGeometry.ChebyshevDistance(
+            attacker.Position,
+            defender.Position) < 2;
+        return effects.GetSetAttackDamageReplacement(
+            attacker.Character,
+            melee,
+            melee ? Roll(1, 6) : 0,
+            melee ? 0 : Roll(1, 4),
+            itemPlus);
     }
 
     private int Roll(byte count, byte sides)

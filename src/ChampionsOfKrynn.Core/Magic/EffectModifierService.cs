@@ -118,7 +118,8 @@ public sealed class EffectModifierService
         Character character,
         int damage,
         Character? defender = null,
-        int? dragonSlayerReplacement = null)
+        int? dragonSlayerReplacement = null,
+        int? setAttackReplacement = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
@@ -134,6 +135,12 @@ public sealed class EffectModifierService
             (defender.Runtime.TargetFlags & 0x01) != 0)
         {
             damage = replacement;
+        }
+
+        if (setAttackReplacement is { } setReplacement &&
+            character.HasEffect(KnownEffectIds.SetAttackDamage))
+        {
+            damage = setReplacement;
         }
 
         if (defender is not null &&
@@ -170,6 +177,27 @@ public sealed class EffectModifierService
         }
 
         return damage;
+    }
+
+    public int? GetSetAttackDamageReplacement(
+        Character character,
+        bool melee,
+        int meleeRoll,
+        int rangedRoll,
+        int itemPlus)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (!character.HasEffect(KnownEffectIds.SetAttackDamage))
+        {
+            return null;
+        }
+
+        return melee
+            ? checked(meleeRoll +
+                CharacterCombatAdjustments.StrengthDamage(character) +
+                2 +
+                itemPlus)
+            : checked(rangedRoll + 1 + itemPlus);
     }
 
     public int ModifyRate(Character character, int rate, EffectModifierKind kind)

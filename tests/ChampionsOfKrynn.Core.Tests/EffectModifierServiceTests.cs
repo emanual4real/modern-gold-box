@@ -516,6 +516,38 @@ public sealed class EffectModifierServiceTests
     }
 
     [Theory]
+    [InlineData(6, 0, 8, 7)]
+    [InlineData(3, 0, 5, 4)]
+    [InlineData(4, 2, 8, 7)]
+    public void SetAttackDamageUsesSourceMeleeAndRangedFormulas(
+        int roll,
+        int itemPlus,
+        int expectedMelee,
+        int expectedRanged)
+    {
+        // effhndlr.pas:784-796 sets 1d6+Strength+2+item plus in melee
+        // and 1d4+1+item plus at range.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+        var service = new EffectModifierService();
+
+        Assert.Equal(expectedMelee, service.GetSetAttackDamageReplacement(
+            character,
+            melee: true,
+            meleeRoll: roll,
+            rangedRoll: 0,
+            itemPlus));
+        Assert.Equal(
+            expectedRanged,
+            service.GetSetAttackDamageReplacement(
+                character,
+                melee: false,
+                meleeRoll: 0,
+                rangedRoll: roll,
+                itemPlus));
+    }
+
+    [Theory]
     [InlineData(0, 10)]
     [InlineData(1, 12)]
     [InlineData(3, 12)]
