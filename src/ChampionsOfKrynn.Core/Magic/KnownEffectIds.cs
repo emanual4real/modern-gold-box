@@ -32,6 +32,7 @@ public static class KnownEffectIds
     public static EffectId Prayer { get; } = new(49);
     public static EffectId Blinking { get; } = new(37);
     public static EffectId Helpless { get; } = new(31);
+    public static EffectId HelplessFiftyThree { get; } = new(53);
     public static EffectId Animated { get; } = new(32);
     public static EffectId MirrorImage { get; } = new(28);
     public static EffectId Blind { get; } = new(33);

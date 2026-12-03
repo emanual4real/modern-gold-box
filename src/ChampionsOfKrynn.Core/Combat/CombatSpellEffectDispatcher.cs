@@ -15,6 +15,7 @@ public sealed class CombatSpellEffectDispatcher
         {
             [KnownEffectIds.Bless] = AddEffect,
             [KnownEffectIds.Curse] = AddEffect,
+            [KnownEffectIds.Charm] = AddEffect,
             [KnownEffectIds.PoisonDamage] = AddEffect,
             [KnownEffectIds.SlowPoison] = AddSlowPoison,
             [KnownEffectIds.Invisibility] = AddEffect,
@@ -25,6 +26,7 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Diseased] = AddEffect,
             [KnownEffectIds.Coughing] = ApplyCoughing,
             [KnownEffectIds.Cursed] = AddEffect,
+            [KnownEffectIds.HelplessFiftyThree] = ApplyHelpless,
             [KnownEffectIds.Hasted] = ApplyHaste,
             [KnownEffectIds.Slowed] = AddEffect,
             [KnownEffectIds.Berserk] = ApplyBerserk,

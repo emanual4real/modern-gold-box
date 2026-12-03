@@ -158,28 +158,66 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
     }
 
-    [Fact]
-    public void ElfResistanceCanNullifyCharmOrHelplessEffect()
+    [Theory]
+    [InlineData(Race.SilvanestiElf, 11)]
+    [InlineData(Race.SilvanestiElf, 31)]
+    [InlineData(Race.SilvanestiElf, 53)]
+    [InlineData(Race.QualinestiElf, 11)]
+    [InlineData(Race.QualinestiElf, 31)]
+    [InlineData(Race.QualinestiElf, 53)]
+    [InlineData(Race.HalfElf, 11)]
+    [InlineData(Race.HalfElf, 31)]
+    [InlineData(Race.HalfElf, 53)]
+    public void ElfResistanceCoversTheFullD100Domain(Race race, byte effectValue)
     {
-        // effhndlr.pas:1922-1927 returns 90% resistance.
+        // effhndlr.pas:1922-1927: d100 <=90 nullifies matching Charm/Helpless effects.
+        for (var roll = 1; roll <= 100; roll++)
+        {
+            var profile = new CombatSpellProfile(
+                new(53),
+                0,
+                6,
+                EffectKind: CombatSpellEffectKind.AddEffect,
+                Effect: new(effectValue),
+                EffectDuration: 100);
+            var (session, outcome) = CreateCast(profile, targetRace: race);
+            var target = session.GetCombatant(outcome.Target);
+            target.Character.AddEffect(new(KnownEffectIds.ElfResistance, 0, 1, 0));
+
+            var result = new CombatSpellEffectDispatcher(
+                new([profile]),
+                new FixedRandom(roll))
+                .Dispatch(session, outcome);
+
+            Assert.Equal(
+                roll <= 90 ? null : new EffectId(effectValue),
+                result.EffectApplied);
+        }
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(31)]
+    [InlineData(53)]
+    public void ElfResistanceDoesNotApplyToNonElfRaces(byte effectValue)
+    {
         var profile = new CombatSpellProfile(
             new(53),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: KnownEffectIds.Helpless,
+            Effect: new(effectValue),
             EffectDuration: 100);
-        var (session, outcome) = CreateCast(profile, targetRace: Race.HalfElf);
+        var (session, outcome) = CreateCast(profile, targetRace: Race.Human);
         var target = session.GetCombatant(outcome.Target);
         target.Character.AddEffect(new(KnownEffectIds.ElfResistance, 0, 1, 0));
 
         var result = new CombatSpellEffectDispatcher(
             new([profile]),
-            new FixedRandom(90))
+            new FixedRandom(1))
             .Dispatch(session, outcome);
 
-        Assert.Null(result.EffectApplied);
-        Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.Equal(new EffectId(effectValue), result.EffectApplied);
     }
 
     [Fact]
