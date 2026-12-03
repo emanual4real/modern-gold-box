@@ -145,7 +145,11 @@ public sealed class CombatSpellEffectDispatcher
             target.Character.Identity.Race is
                 Race.SilvanestiElf or Race.QualinestiElf or Race.HalfElf &&
             target.Character.HasEffect(KnownEffectIds.ElfResistance) &&
-            random.Next(1, 100) <= 90))
+            random.Next(1, 100) <= 90) ||
+            (effect.Value is 11 or 31 or 53 &&
+            target.Character.Identity.Race == Race.HalfElf &&
+            target.Character.HasEffect(KnownEffectIds.HalfElfResistance) &&
+            random.Next(1, 100) <= 30))
         {
             return new(cast, save, 0, 0, null);
         }

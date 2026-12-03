@@ -135,6 +135,30 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
+    public void HalfElfResistanceCanNullifyHelplessEffectAtThirtyPercent()
+    {
+        // effhndlr.pas:900-904: d100 <=30 nullifies 11/53.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile, targetRace: Race.HalfElf);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(KnownEffectIds.HalfElfResistance, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(30))
+            .Dispatch(session, outcome);
+
+        Assert.Null(result.EffectApplied);
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
     public void ElfResistanceCanNullifyCharmOrHelplessEffect()
     {
         // effhndlr.pas:1922-1927 returns 90% resistance.
