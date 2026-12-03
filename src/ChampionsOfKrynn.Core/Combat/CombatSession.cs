@@ -72,6 +72,7 @@ public sealed class CombatSession
     public IReadOnlyList<CombatantState> Order => order;
     public IReadOnlyList<CharacterId> ExplosionQueue => explosionQueue;
     public CombatTerrainState Terrain => terrain;
+    public bool IsExplosionBusy { get; private set; }
     public byte RoundLimit { get; }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
@@ -622,6 +623,12 @@ public sealed class CombatSession
 
     private void ProcessExplosionQueue()
     {
+        if (explosionQueue.Count == 0)
+        {
+            return;
+        }
+
+        IsExplosionBusy = true;
         for (var index = explosionQueue.Count - 1; index >= 0; index--)
         {
             var explosionId = explosionQueue[index];
@@ -664,6 +671,7 @@ public sealed class CombatSession
 
             explosionQueue.RemoveAt(index);
         }
+        IsExplosionBusy = false;
     }
 
     private int RollDamage(byte count, byte sides)

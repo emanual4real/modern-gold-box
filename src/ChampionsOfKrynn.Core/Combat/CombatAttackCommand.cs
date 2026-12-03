@@ -145,6 +145,7 @@ public sealed class CombatAttackCommand
         var damageApplied = 0;
         var lastAttackRoll = 0;
         var weaponDisarmed = false;
+        ItemId? disarmedItemId = null;
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
         SpellId? spellInterrupted = null;
@@ -199,11 +200,14 @@ public sealed class CombatAttackCommand
             {
                 continue;
             }
-            weaponDisarmed |= TryDisarmAttacker(
-                session,
-                attacker,
-                defender,
-                consumeSpellCheck: true);
+            if (!weaponDisarmed)
+            {
+                disarmedItemId = TryDisarmAttacker(
+                    session,
+                    attacker,
+                    defender);
+                weaponDisarmed = disarmedItemId is not null;
+            }
             var damage = Math.Max(
                 0,
                 effects.ModifyWeaponDamage(
@@ -259,7 +263,8 @@ public sealed class CombatAttackCommand
             hits,
             backstab,
             SpellInterrupted: spellInterrupted,
-            WeaponDisarmed: weaponDisarmed);
+            WeaponDisarmed: weaponDisarmed,
+            DisarmedItemId: disarmedItemId);
     }
 
     private CombatAttackResult ExecuteSingle(
@@ -595,27 +600,27 @@ public sealed class CombatAttackCommand
             (dimensions & 0x7f & 0x07) > 1;
     }
 
-    private bool TryDisarmAttacker(
+    private ItemId? TryDisarmAttacker(
         CombatSession session,
         CombatantState attacker,
-        CombatantState defender,
-        bool consumeSpellCheck)
+        CombatantState defender)
     {
         if (!defender.Character.HasEffect(KnownEffectIds.DisarmAttacker) ||
+            session.IsExplosionBusy ||
             attacker.QueuedSpell is not null ||
             attacker.PrimaryWeapon is { Ranged: true } ||
             CombatGeometry.ChebyshevDistance(
                 attacker.Position,
                 defender.Position) != 1)
         {
-            return false;
+            return null;
         }
 
         var dexterity = attacker.Character.Abilities[Ability.Dexterity].Current;
         var rolled = random.Next(1, 20);
         if (unchecked((sbyte)(dexterity - 3)) > rolled)
         {
-            return false;
+            return null;
         }
 
         var weapon = attacker.Character.Inventory.FirstOrDefault(item =>
@@ -627,7 +632,7 @@ public sealed class CombatAttackCommand
             (weapon.Type == KnownItemTypes.SpiritualHammer &&
              weapon.ThirdNameId == 121))
         {
-            return false;
+            return null;
         }
 
         weapon.Equipped = false;
@@ -635,7 +640,7 @@ public sealed class CombatAttackCommand
         session.BankDisarmedWeapon(
             attacker.Character.Identity.Id,
             weapon);
-        return true;
+        return weapon.Id;
     }
 
     private static int ConsumeDisplacedModifier(CombatantState defender) =>

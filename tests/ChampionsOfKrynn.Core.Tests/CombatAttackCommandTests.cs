@@ -427,6 +427,7 @@ public sealed class CombatAttackCommandTests
 
         Assert.True(result.Hit);
         Assert.True(result.WeaponDisarmed);
+        Assert.Equal(new ItemId(1), result.DisarmedItemId);
         Assert.Empty(attacker.Character.Inventory);
     }
 
