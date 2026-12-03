@@ -7,7 +7,8 @@ public static class CombatDamageService
 {
     public static CombatDamageResult Apply(
         CombatantState defender,
-        int damage)
+        int damage,
+        Character? attacker = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
@@ -15,6 +16,16 @@ public static class CombatDamageService
         {
             // effhndlr.pas:1350-1353 calls NullifyAttack(0).
             damage = 0;
+        }
+        if (attacker is not null &&
+            defender.Character.HasEffect(KnownEffectIds.NeedMagicWeapon))
+        {
+            var monsterExempt = attacker.Identity.Race == Race.Monster &&
+                attacker.Progression.HighestLevel >= 4;
+            if (!monsterExempt)
+            {
+                damage = 0;
+            }
         }
         SpellId? spellInterrupted = null;
         if (damage > 0 && defender.QueuedSpell is { } queuedSpell)

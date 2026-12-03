@@ -46,6 +46,38 @@ public sealed class CombatDamageServiceTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.CancelDamage));
     }
 
+    [Theory]
+    [InlineData(Race.Human, 1, false)]
+    [InlineData(Race.Monster, 3, false)]
+    [InlineData(Race.Monster, 4, true)]
+    [InlineData(Race.Monster, 8, true)]
+    public void NeedMagicWeaponCancelsOnlyForOrdinaryAttackers(
+        Race race,
+        sbyte highestLevel,
+        bool appliesDamage)
+    {
+        // effhndlr.pas:1973-1979: weapon-free/plus-zero damage is canceled
+        // unless a monster level 4+ attacker supplies a magic weapon.
+        var defender = CreateDefender(10);
+        defender.Character.AddEffect(new(KnownEffectIds.NeedMagicWeapon, 0, 0, 0));
+        var attackerCharacter = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Attacker",
+                race,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+        attackerCharacter.Progression.HighestLevel = highestLevel;
+
+        var result = CombatDamageService.Apply(defender, 8, attackerCharacter);
+
+        Assert.Equal(appliesDamage ? 8 : 0, result.Applied);
+        Assert.Equal(appliesDamage ? 2 : 10, defender.Character.CurrentHitPoints);
+    }
+
     [Fact]
     public void AnimatedCreatureDiesAtExactlyZero()
     {

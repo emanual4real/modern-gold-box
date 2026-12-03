@@ -211,7 +211,7 @@ public sealed class CombatAttackCommand
 
             hits++;
             damageRolled += damage;
-            var damageResult = ApplyDamage(defender, damage);
+            var damageResult = ApplyDamage(attacker, defender, damage);
             damageApplied += damageResult.Applied;
             spellInterrupted ??= damageResult.SpellInterrupted;
             defenderStatus = defender.Character.Status;
@@ -278,7 +278,7 @@ public sealed class CombatAttackCommand
                 Hits: 0);
         }
 
-        var damageResult = ApplyDamage(defender, damage);
+        var damageResult = ApplyDamage(attacker, defender, damage);
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
         session.RecordAttackDirection(
@@ -408,7 +408,7 @@ public sealed class CombatAttackCommand
 
                 hits++;
                 damageRolled += damage;
-                var damageResult = ApplyDamage(defender, damage);
+                var damageResult = ApplyDamage(attacker, defender, damage);
                 damageApplied += damageResult.Applied;
                 effectsRemoved.AddRange(damageResult.EffectsRemoved);
                 spellInterrupted ??= damageResult.SpellInterrupted;
@@ -654,10 +654,11 @@ public sealed class CombatAttackCommand
         int Applied,
         IReadOnlyList<EffectId> EffectsRemoved,
         SpellId? SpellInterrupted) ApplyDamage(
+        CombatantState attacker,
         CombatantState defender,
         int damage)
     {
-        var result = CombatDamageService.Apply(defender, damage);
+        var result = CombatDamageService.Apply(defender, damage, attacker.Character);
         return (
             result.Applied,
             result.EffectsRemoved,
