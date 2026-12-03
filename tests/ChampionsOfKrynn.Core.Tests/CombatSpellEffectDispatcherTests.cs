@@ -136,6 +136,33 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.False(target.Character.HasEffect(new(effectId)));
     }
 
+    [Theory]
+    [InlineData(11)]
+    [InlineData(31)]
+    [InlineData(53)]
+    public void ParalysisImmunityDoesNotNullifySleepCharmOrHelpless(byte effectId)
+    {
+        // effhndlr.pas:1936-1938 nullifies only effect 52.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: new(effectId),
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(KnownEffectIds.ImmuneParalysis, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(new EffectId(effectId), result.EffectApplied);
+        Assert.True(target.Character.HasEffect(new(effectId)));
+    }
+
     [Fact]
     public void HalfElfResistanceCanNullifyHelplessEffectAtThirtyPercent()
     {
