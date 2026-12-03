@@ -1172,6 +1172,7 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(CreatureStatus.Okay, removed.Character.Status);
         Assert.True(removed.Character.InPlay);
         Assert.Equal(20, removed.Character.CurrentHitPoints);
+        Assert.Equal(new CombatPosition(3, 1), removed.Position);
         Assert.False(creature.Character.HasEffect(
             KnownEffectIds.GateInDeadAllies));
     }

@@ -567,19 +567,54 @@ public sealed class CombatSpellEffectDispatcher
                 !candidate.IsInPlay &&
                 candidate.Character.Status == CreatureStatus.Removed))
         {
+            var position = FindGatePlacement(session, creature.Position);
+            if (position is null)
+            {
+                continue;
+            }
+
             candidate.Character.Status = CreatureStatus.Okay;
             candidate.Character.InPlay = true;
             candidate.Character.CurrentHitPoints =
                 candidate.Character.MaximumHitPoints;
-            candidate.MoveTo(new(
-                creature.Position.X + 1,
-                creature.Position.Y));
+            candidate.MoveTo(position.Value);
             gated.Add(candidate.Character.Identity.Id);
             creature.Character.RemoveEffect(KnownEffectIds.GateInDeadAllies);
             break;
         }
 
         return gated;
+    }
+
+    private static CombatPosition? FindGatePlacement(
+        CombatSession session,
+        CombatPosition origin)
+    {
+        var offsets = new[]
+        {
+            (1, 0), (1, 1), (0, 1), (-1, 1),
+            (-1, 0), (-1, -1), (0, -1), (1, -1),
+        };
+        foreach (var (dx, dy) in offsets)
+        {
+            var position = new CombatPosition(origin.X + dx, origin.Y + dy);
+            if (position.X is < 0 or > 49 ||
+                position.Y is < 0 or > 24)
+            {
+                continue;
+            }
+
+            if (session.Combatants.Any(candidate =>
+                candidate.IsInPlay &&
+                candidate.Position == position))
+            {
+                continue;
+            }
+
+            return position;
+        }
+
+        return null;
     }
 
     private IReadOnlyList<CharacterId> ApplyDragonFear(
