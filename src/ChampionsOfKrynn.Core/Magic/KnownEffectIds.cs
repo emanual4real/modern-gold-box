@@ -5,6 +5,7 @@ public static class KnownEffectIds
     public static EffectId Bless { get; } = new(1);
     public static EffectId Curse { get; } = new(2);
     public static EffectId SticksToSnakes { get; } = new(3);
+    public static EffectId ClearStinkingCloud { get; } = new(40);
     public static EffectId DisarmAttacker { get; } = new(67);
     public static EffectId SpiritualHammer { get; } = new(23);
     public static EffectId ReviveAsMad { get; } = new(13);

@@ -146,6 +146,12 @@ public sealed class CampSession
                     return expired with { HandlerApplied = true };
                 }
                 else if (expired.OnRemove != 0 &&
+                         expired.Id == KnownEffectIds.ClearStinkingCloud &&
+                         SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+                {
+                    return expired with { HandlerApplied = true };
+                }
+                else if (expired.OnRemove != 0 &&
                          expired.Id == KnownEffectIds.EndTransformation &&
                          SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
                 {

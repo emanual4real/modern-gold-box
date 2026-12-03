@@ -7,6 +7,11 @@ internal static class SideEffectRemovalHandler
 {
     public static bool TryApply(Character character, EffectId id, byte strength)
     {
+        if (id == KnownEffectIds.ClearStinkingCloud)
+        {
+            return true;
+        }
+
         if (id == KnownEffectIds.Charm)
         {
             character.Runtime.Hostile = (sbyte)((strength & 0x40) / 64);
