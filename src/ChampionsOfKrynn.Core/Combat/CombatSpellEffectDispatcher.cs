@@ -223,8 +223,9 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.FrightenAllEnemies)
         {
-            ApplyFrightenAllEnemies(session, target);
-            return new(cast, save, 0, 1, effect);
+            var affected = ApplyFrightenAllEnemies(session, target);
+            return new(cast, save, 0, 1, effect,
+                FrightenedCharacterIds: affected);
         }
 
         if (effect == KnownEffectIds.Immolate)
@@ -456,12 +457,13 @@ public sealed class CombatSpellEffectDispatcher
             profile.OnRemove));
     }
 
-    private void ApplyFrightenAllEnemies(
+    private IReadOnlyList<CharacterId> ApplyFrightenAllEnemies(
         CombatSession session,
         CombatantState emitter)
     {
         // effhndlr.pas:1839-1867 frightens opposing creatures
         // without effects 92, 111, or 119.
+        var affected = new List<CharacterId>();
         foreach (var target in session.Combatants.Where(candidate =>
             candidate.IsInPlay &&
             candidate.Side != emitter.Side))
@@ -487,6 +489,7 @@ public sealed class CombatSpellEffectDispatcher
                 {
                     target.Character.Identity.SetNpc(0xb3);
                 }
+                affected.Add(target.Character.Identity.Id);
             }
             else
             {
@@ -502,9 +505,11 @@ public sealed class CombatSpellEffectDispatcher
                         0,
                         255,
                         1));
+                    affected.Add(target.Character.Identity.Id);
                 }
             }
         }
+        return affected;
     }
 
     private IReadOnlyList<CharacterId> ApplyEvilStench(

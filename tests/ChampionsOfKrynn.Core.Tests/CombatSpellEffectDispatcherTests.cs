@@ -1222,12 +1222,15 @@ public sealed class CombatSpellEffectDispatcherTests
         var enemy = session.GetCombatant(outcome.Caster);
         enemy.Character.Progression.HighestLevel = 3;
 
-        new CombatSpellEffectDispatcher(
+        var result = new CombatSpellEffectDispatcher(
             new([profile]),
             new FixedRandom(1))
             .Dispatch(session, outcome);
 
         Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.Equal(
+            new[] { enemy.Character.Identity.Id },
+            result.FrightenedCharacterIds);
         Assert.True(enemy.Turned);
         Assert.Null(enemy.Target);
         Assert.Equal(1, enemy.Character.Runtime.QuickFight);
