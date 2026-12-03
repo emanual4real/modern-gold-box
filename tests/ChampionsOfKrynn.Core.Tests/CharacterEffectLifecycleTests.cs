@@ -31,6 +31,29 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void AddEffectIfNoLockSuppressesAppendOnlyWhenLocked(
+        bool locked,
+        bool expectedAdded)
+    {
+        // effhndlr.pas:724-732: effectBusy suppresses the append.
+        var character = CreateCharacter();
+        character.EffectLocked = locked;
+
+        var added = character.AddEffectIfNoLock(new(
+            KnownEffectIds.DiseaseStrength,
+            60,
+            7,
+            1));
+
+        Assert.Equal(expectedAdded, added);
+        Assert.Equal(
+            expectedAdded,
+            character.HasEffect(KnownEffectIds.DiseaseStrength));
+    }
+
     [Fact]
     public void PoisonedHandlerIsNoOpAndPreservesItsNodes()
     {
