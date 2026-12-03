@@ -40,13 +40,13 @@ public sealed class CharacterEffectLifecycleTests
     {
         // effhndlr.pas:724-732: effectBusy suppresses the append.
         var character = CreateCharacter();
-        character.EffectLocked = locked;
-
-        var added = character.AddEffectIfNoLock(new(
-            KnownEffectIds.DiseaseStrength,
-            60,
-            7,
-            1));
+        var added = character.AddEffectIfNoLock(
+            new(
+                KnownEffectIds.DiseaseStrength,
+                60,
+                7,
+                1),
+            effectLocked: locked);
 
         Assert.Equal(expectedAdded, added);
         Assert.Equal(

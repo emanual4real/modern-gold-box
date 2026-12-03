@@ -92,15 +92,7 @@ public sealed class Character
         return inventory.Remove(item);
     }
 
-    private bool effectLocked;
-
-    public bool EffectLocked
-    {
-        get => effectLocked;
-        set => effectLocked = value;
-    }
-
-    public bool AddEffectIfNoLock(ActiveEffect effect)
+    public bool AddEffectIfNoLock(ActiveEffect effect, bool effectLocked = false)
     {
         ArgumentNullException.ThrowIfNull(effect);
         if (effectLocked)
