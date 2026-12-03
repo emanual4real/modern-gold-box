@@ -148,6 +148,9 @@ public sealed class CombatSession
         foreach (var combatant in combatants)
         {
             combatant.ClearTransientState();
+            combatant.Character.ClearEffectStrengthBit(
+                KnownEffectIds.Displaced,
+                0x10);
         }
 
         IsActive = true;

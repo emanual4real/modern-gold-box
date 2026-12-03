@@ -93,6 +93,23 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     [Fact]
+    public void DisplacedMarkClearsAtCombatStart()
+    {
+        // effhndlr.pas:1887-1893 clears strength bit $10 at round zero.
+        var character = CreateCharacter();
+        character.AddEffect(new(
+            KnownEffectIds.Displaced,
+            0,
+            0x10,
+            0));
+
+        Assert.True(character.ClearEffectStrengthBit(
+            KnownEffectIds.Displaced,
+            0x10));
+        Assert.Equal(0, Assert.Single(character.Effects).Strength);
+    }
+
+    [Fact]
     public void PoisonedHandlerIsNoOpAndPreservesItsNodes()
     {
         // effhndlr.pas:1324:

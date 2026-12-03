@@ -210,6 +210,27 @@ public sealed class Character
         return true;
     }
 
+    public bool ClearEffectStrengthBit(EffectId id, byte bit)
+    {
+        var index = effects.FindIndex(effect => effect.Id == id);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var effect = effects[index];
+        if ((effect.Strength & bit) == 0)
+        {
+            return false;
+        }
+
+        effects[index] = effect with
+        {
+            Strength = (byte)(effect.Strength & (byte)~bit),
+        };
+        return true;
+    }
+
     internal IReadOnlyList<AgedEffect> AdvanceCampEffects(
         int minutes,
         Func<AgedEffect, AgedEffect> onExpire,
