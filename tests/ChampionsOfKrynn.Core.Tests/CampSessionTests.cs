@@ -200,6 +200,50 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void EndTransformationRemovalAddsExplosionEffectsAndRemovesTransformationEffects()
+    {
+        // effhndlr.pas:1338-1347: effects 59 and 60 replace the ending
+        // transformation and remove effects 4, 32, 48, and 57.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.EndTransformation, 6, 255, 1));
+        character.AddEffect(new(new(4), 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
+        character.AddEffect(new(new(48), 0, 255, 0));
+        character.AddEffect(new(new(57), 0, 255, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(6);
+
+        Assert.True(advance.ExpiredEffects.Single().HandlerApplied);
+        Assert.True(character.HasEffect(KnownEffectIds.CancelDamage));
+        Assert.Equal(0, Assert.Single(character.Effects,
+            effect => effect.Id == KnownEffectIds.CancelDamage).Duration);
+        Assert.True(character.HasEffect(KnownEffectIds.ExplodeOnRemoval));
+        Assert.Equal(3, Assert.Single(character.Effects,
+            effect => effect.Id == KnownEffectIds.ExplodeOnRemoval).Duration);
+        Assert.False(character.HasEffect(new(4)));
+        Assert.False(character.HasEffect(KnownEffectIds.Animated));
+        Assert.False(character.HasEffect(new(48)));
+        Assert.False(character.HasEffect(new(57)));
+    }
+
+    [Fact]
+    public void ExplodeOnRemovalMarksCharacterGoneAndLeavesNearbyDamageIncomplete()
+    {
+        // effhndlr.pas:1356-1378: removal kills the creature and damages
+        // adjacent creatures, but this bounded model has no combat target list.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 1));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(3);
+        var expired = Assert.Single(advance.ExpiredEffects);
+
+        Assert.True(expired.HandlerApplied);
+        Assert.True(expired.HandlerIncomplete);
+        Assert.Equal(CreatureStatus.Gone, character.Status);
+        Assert.False(character.InPlay);
+    }
+
+    [Fact]
     public void AgingRemovesSpecificDuplicateEffectAndPreservesOriginalTailBoundary()
     {
         // gametime.pas:126-140 passes the exact node and stops at the original tail;

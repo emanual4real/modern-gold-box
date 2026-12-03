@@ -66,6 +66,8 @@ public static class KnownEffectIds
     public static EffectId PoisonResistance { get; } = new(116);
     public static EffectId NoneB { get; } = new(102);
     public static EffectId CancelDamage { get; } = new(59);
+    public static EffectId EndTransformation { get; } = new(58);
+    public static EffectId ExplodeOnRemoval { get; } = new(60);
     public static EffectId NeedMagicWeapon { get; } = new(103);
     public static EffectId HolyWater { get; } = new(101);
     public static EffectId HalfPierceBash { get; } = new(93);

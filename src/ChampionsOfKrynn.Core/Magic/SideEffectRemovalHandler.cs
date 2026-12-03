@@ -25,6 +25,24 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        if (id == KnownEffectIds.EndTransformation)
+        {
+            character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 255, 0));
+            character.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 1));
+            character.RemoveEffect(new(4));
+            character.RemoveEffect(KnownEffectIds.Animated);
+            character.RemoveEffect(new(48));
+            character.RemoveEffect(new(57));
+            return true;
+        }
+
+        if (id == KnownEffectIds.ExplodeOnRemoval)
+        {
+            character.Status = CreatureStatus.Gone;
+            character.InPlay = false;
+            return true;
+        }
+
         return false;
     }
 }
