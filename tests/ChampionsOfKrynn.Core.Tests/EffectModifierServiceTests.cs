@@ -468,6 +468,24 @@ public sealed class EffectModifierServiceTests
     }
 
     [Fact]
+    public void HalfPierceBashCoversEveryDefenseFlagDomain()
+    {
+        // effhndlr.pas:1899-1904 halves damage only when flags $81 is nonzero.
+        for (var flags = 0; flags <= byte.MaxValue; flags++)
+        {
+            var defender = CreateCharacter();
+            defender.AddEffect(new(KnownEffectIds.HalfPierceBash, 0, 1, 0));
+            var service = new EffectModifierService();
+            var expected = ((byte)flags & 0x81) != 0 ? 5 : 10;
+
+            Assert.Equal(expected, service.ModifyDefenderWeaponDamage(
+                defender,
+                10,
+                (byte)flags));
+        }
+    }
+
+    [Fact]
     public void EnfeeblementSubtractsQuarterOnceForEveryDomainValue()
     {
         // effhndlr.pas:1016-1018; fxengine.pas:387-390 dispatches effect 29.
