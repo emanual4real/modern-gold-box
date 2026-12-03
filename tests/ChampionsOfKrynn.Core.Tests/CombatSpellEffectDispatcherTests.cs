@@ -914,6 +914,57 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(0, emitter.Movement);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void CreateAcidPoolAddsTimedEffectAtDownCreaturePosition(byte die)
+    {
+        // effhndlr.pas:1522-1569 creates effect 80 for 1d6
+        // only when the creature is down or out of play.
+        var profile = new CombatSpellProfile(
+            new(70),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.CreateAcidPool);
+        var (session, outcome) = CreateCast(profile);
+        var creature = session.GetCombatant(outcome.Target);
+        creature.Character.CurrentHitPoints = 0;
+        creature.Character.InPlay = false;
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(die))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(creature.Position, result.AcidPoolPosition);
+        Assert.Equal(die, result.AcidPoolDuration);
+        Assert.True(creature.Character.HasEffect(
+            KnownEffectIds.RemoveAcidPool));
+    }
+
+    [Fact]
+    public void CreateAcidPoolDoesNothingForInPlayCreature()
+    {
+        var profile = new CombatSpellProfile(
+            new(70),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.CreateAcidPool);
+        var (session, outcome) = CreateCast(profile);
+        var creature = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(6))
+            .Dispatch(session, outcome);
+
+        Assert.Null(result.AcidPoolPosition);
+        Assert.False(creature.Character.HasEffect(
+            KnownEffectIds.RemoveAcidPool));
+    }
+
     [Fact]
     public void EffectlessSpellReturnsCompletedNoOp()
     {

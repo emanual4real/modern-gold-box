@@ -235,6 +235,14 @@ public sealed class CombatSpellEffectDispatcher
                 ZapNearbyDamage: damage);
         }
 
+        if (effect == KnownEffectIds.CreateAcidPool)
+        {
+            var pool = ApplyCreateAcidPool(session, target);
+            return new(cast, save, 0, 1, effect,
+                AcidPoolPosition: pool.Position,
+                AcidPoolDuration: pool.Duration);
+        }
+
         if (effect == KnownEffectIds.ReviveAsMad)
         {
             ApplyReviveAsMad(target);
@@ -275,6 +283,29 @@ public sealed class CombatSpellEffectDispatcher
         // effhndlr.pas:734-740 ends the creature's actions.
         target.EndActions();
         AddEffect(target, profile);
+    }
+
+    private (CombatPosition? Position, byte? Duration) ApplyCreateAcidPool(
+        CombatSession session,
+        CombatantState creature)
+    {
+        // effhndlr.pas:1522-1569 creates a pool only for a down/out-of-play
+        // creature, counts owned pools, and adds effect 80 for 1d6 minutes.
+        if (creature.Character.CurrentHitPoints > 0 &&
+            creature.IsInPlay)
+        {
+            return (null, null);
+        }
+
+        var ownedCount = (byte)session.Combatants.Count(candidate =>
+            candidate.Character.HasEffect(KnownEffectIds.CreateAcidPool));
+        var duration = (byte)Math.Clamp(Roll(1, 6), 1, 6);
+        creature.Character.AddEffect(new(
+            KnownEffectIds.RemoveAcidPool,
+            duration,
+            ownedCount,
+            1));
+        return (creature.Position, duration);
     }
 
     private (CharacterId? Target, int Damage) ApplyZapNearbyEnemy(
