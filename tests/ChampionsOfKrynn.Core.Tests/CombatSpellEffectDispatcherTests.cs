@@ -1070,6 +1070,9 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.Equal(KnownEffectIds.DragonFear, result.EffectApplied);
+        Assert.Equal(
+            new[] { adjacentEnemy.Character.Identity.Id },
+            result.DragonFearAffectedCharacterIds);
         Assert.True(adjacentEnemy.Character.HasEffect(KnownEffectIds.Fear));
         Assert.True(adjacentEnemy.Turned);
         Assert.Null(adjacentEnemy.Target);

@@ -182,8 +182,9 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.DragonFear)
         {
-            ApplyDragonFear(session, target);
-            return new(cast, save, 0, 1, effect);
+            var affected = ApplyDragonFear(session, target);
+            return new(cast, save, 0, 1, effect,
+                DragonFearAffectedCharacterIds: affected);
         }
 
         if (effect == KnownEffectIds.ReflectSpell)
@@ -581,17 +582,29 @@ public sealed class CombatSpellEffectDispatcher
         return gated;
     }
 
-    private void ApplyDragonFear(
+    private IReadOnlyList<CharacterId> ApplyDragonFear(
         CombatSession session,
         CombatantState dragon)
     {
         // effhndlr.pas:409-415 frightens adjacent opposing creatures.
-        foreach (var target in session.Combatants.Where(candidate =>
-            candidate.IsInPlay &&
-            candidate.Side != dragon.Side &&
-            CombatGeometry.ChebyshevDistance(
-                dragon.Position,
-                candidate.Position) <= 1))
+        var affected = new List<CharacterId>();
+        var adjacent = session
+            .GetAdjacentEnemyTargets(dragon.Character.Identity.Id)
+            .Select(entry => entry.Target)
+            .ToList();
+        if (adjacent.Count == 0)
+        {
+            adjacent = session.Combatants
+                .Where(candidate =>
+                    candidate.IsInPlay &&
+                    candidate.Side != dragon.Side &&
+                    CombatGeometry.ChebyshevDistance(
+                        dragon.Position,
+                        candidate.Position) <= 1)
+                .ToList();
+        }
+
+        foreach (var target in adjacent)
         {
             if (target.Character.HasEffect(KnownEffectIds.GenericNoOpNinetyTwo))
             {
@@ -620,7 +633,9 @@ public sealed class CombatSpellEffectDispatcher
             {
                 target.Character.Identity.SetNpc(0xb3);
             }
+            affected.Add(target.Character.Identity.Id);
         }
+        return affected;
     }
 
     private static void ApplyCoughing(

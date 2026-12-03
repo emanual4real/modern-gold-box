@@ -11,6 +11,7 @@ public sealed record CombatSpellEffectResult(
     EffectId? EffectApplied,
     bool MinorGlobeNullified = false,
     CharacterId? ReflectedTarget = null,
+    IReadOnlyList<CharacterId>? DragonFearAffectedCharacterIds = null,
     bool DispelMagicTriggered = false,
     IReadOnlyList<CharacterId>? GatedInCharacterIds = null,
     IReadOnlyList<CharacterId>? StenchAffectedCharacterIds = null,
