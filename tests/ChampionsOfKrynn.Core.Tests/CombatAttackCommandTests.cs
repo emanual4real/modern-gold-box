@@ -289,6 +289,7 @@ public sealed class CombatAttackCommandTests
         Assert.True(result.Hit);
         Assert.Equal(0, result.DamageApplied);
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+        Assert.True(result.TargetParalyzed);
         Assert.Equal(10, defender.Character.CurrentHitPoints);
     }
 
@@ -313,6 +314,7 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(100, Assert.Single(
             defender.Character.Effects,
             effect => effect.Id == KnownEffectIds.Paralyzed).Duration);
+        Assert.True(result.TargetParalyzed);
     }
 
     [Theory]
@@ -349,6 +351,7 @@ public sealed class CombatAttackCommandTests
 
         Assert.True(result.Hit);
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+        Assert.True(result.TargetParalyzed);
     }
 
     [Fact]

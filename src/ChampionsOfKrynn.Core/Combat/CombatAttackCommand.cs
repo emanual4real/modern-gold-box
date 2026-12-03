@@ -146,6 +146,7 @@ public sealed class CombatAttackCommand
         var lastAttackRoll = 0;
         var weaponDisarmed = false;
         ItemId? disarmedItemId = null;
+        var targetParalyzed = false;
         var defenderStatus = defender.Character.Status;
         var overkill = defender.Overkill;
         SpellId? spellInterrupted = null;
@@ -240,6 +241,7 @@ public sealed class CombatAttackCommand
             var damageResult = ApplyDamage(attacker, defender, damage);
             damageApplied += damageResult.Applied;
             spellInterrupted ??= damageResult.SpellInterrupted;
+            targetParalyzed |= damageResult.TargetParalyzed;
             defenderStatus = defender.Character.Status;
             overkill = defender.Overkill;
         }
@@ -264,7 +266,8 @@ public sealed class CombatAttackCommand
             backstab,
             SpellInterrupted: spellInterrupted,
             WeaponDisarmed: weaponDisarmed,
-            DisarmedItemId: disarmedItemId);
+            DisarmedItemId: disarmedItemId,
+            TargetParalyzed: targetParalyzed);
     }
 
     private CombatAttackResult ExecuteSingle(
@@ -326,7 +329,8 @@ public sealed class CombatAttackCommand
             defender.Overkill,
             Hits: 1,
             Backstab: IsBackstab(attacker, defender),
-            EffectsRemoved: damageResult.EffectsRemoved);
+            EffectsRemoved: damageResult.EffectsRemoved,
+            TargetParalyzed: damageResult.TargetParalyzed);
     }
 
     public CombatAttackResult ExecuteOpportunity(
@@ -380,6 +384,7 @@ public sealed class CombatAttackCommand
         var lastAttackRoll = 0;
         var effectsRemoved = new List<EffectId>();
         SpellId? spellInterrupted = null;
+        var targetParalyzed = false;
         var selectedPhaseAttacks = attacker.GetAttacksRemaining(phase);
         if (selectedPhaseAttacks == 0)
         {
@@ -450,6 +455,7 @@ public sealed class CombatAttackCommand
                 damageApplied += damageResult.Applied;
                 effectsRemoved.AddRange(damageResult.EffectsRemoved);
                 spellInterrupted ??= damageResult.SpellInterrupted;
+                targetParalyzed |= damageResult.TargetParalyzed;
             }
         }
 
@@ -480,7 +486,8 @@ public sealed class CombatAttackCommand
             Hits: hits,
             Backstab: backstab,
             EffectsRemoved: effectsRemoved,
-            SpellInterrupted: spellInterrupted);
+            SpellInterrupted: spellInterrupted,
+            TargetParalyzed: targetParalyzed);
     }
 
     private static void ValidateAttack(
@@ -680,44 +687,44 @@ public sealed class CombatAttackCommand
         return true;
     }
 
-    private int ApplyParalyzingStrike(
+    private (int Damage, bool Applied) ApplyParalyzingStrike(
         Character attacker,
         Character defender,
         int damage)
     {
         if (!attacker.HasEffect(KnownEffectIds.ParalyzingStrike))
         {
-            return damage;
+            return (damage, false);
         }
 
-        TryParalyzeTarget(defender, 100);
+        var applied = TryParalyzeTarget(defender, 100);
 
-        return 0;
+        return (0, applied);
     }
 
-    private void ApplyParalyzingHit(
+    private bool ApplyParalyzingHit(
         Character attacker,
         Character defender)
     {
         if (!attacker.HasEffect(KnownEffectIds.ParalyzingHit))
         {
-            return;
+            return false;
         }
 
-        TryParalyzeTarget(defender, 100);
+        return TryParalyzeTarget(defender, 100);
     }
 
-    private void ApplyGhoulParalysis(
+    private bool ApplyGhoulParalysis(
         Character attacker,
         Character defender)
     {
         if (!attacker.HasEffect(KnownEffectIds.GhoulParalysis) ||
             defender.Identity.Race <= Race.QualinestiElf)
         {
-            return;
+            return false;
         }
 
-        TryParalyzeTarget(defender, 100);
+        return TryParalyzeTarget(defender, 100);
     }
 
     private void ApplyPoisonHitEffects(
@@ -875,14 +882,17 @@ public sealed class CombatAttackCommand
     private (
         int Applied,
         IReadOnlyList<EffectId> EffectsRemoved,
-        SpellId? SpellInterrupted) ApplyDamage(
+        SpellId? SpellInterrupted,
+        bool TargetParalyzed) ApplyDamage(
         CombatantState attacker,
         CombatantState defender,
         int damage)
     {
-        damage = ApplyParalyzingStrike(attacker.Character, defender.Character, damage);
-        ApplyParalyzingHit(attacker.Character, defender.Character);
-        ApplyGhoulParalysis(attacker.Character, defender.Character);
+        var strike = ApplyParalyzingStrike(attacker.Character, defender.Character, damage);
+        damage = strike.Damage;
+        var targetParalyzed = strike.Applied ||
+            ApplyParalyzingHit(attacker.Character, defender.Character) ||
+            ApplyGhoulParalysis(attacker.Character, defender.Character);
         ApplyPoisonHitEffects(attacker, defender);
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
@@ -914,7 +924,8 @@ public sealed class CombatAttackCommand
         return (
             result.Applied,
             result.EffectsRemoved,
-            result.SpellInterrupted);
+            result.SpellInterrupted,
+            targetParalyzed);
     }
 
     private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>

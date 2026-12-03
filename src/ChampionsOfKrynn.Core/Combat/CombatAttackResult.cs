@@ -17,4 +17,5 @@ public sealed record CombatAttackResult(
     IReadOnlyList<EffectId>? EffectsRemoved = null,
     SpellId? SpellInterrupted = null,
     bool WeaponDisarmed = false,
-    ItemId? DisarmedItemId = null);
+    ItemId? DisarmedItemId = null,
+    bool TargetParalyzed = false);
