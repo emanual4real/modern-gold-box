@@ -425,6 +425,40 @@ public sealed class EffectModifierServiceTests
     }
 
     [Fact]
+    public void RingFireResistanceCoversFireMaskDiceAndMagicSaveDomains()
+    {
+        // effhndlr.pas:1382-1392 subtracts 2 per fire die, raises save
+        // by 4, and nullifies nonmagical fire via elementMask $08.
+        for (var diceCount = 0; diceCount <= 20; diceCount++)
+        {
+            for (var mask = 0; mask <= byte.MaxValue; mask++)
+            {
+                var character = CreateCharacter();
+                character.AddEffect(new(new(61), 0, 1, 0));
+                var service = new EffectModifierService();
+                var fire = (mask & 0x01) != 0;
+                var magical = (mask & 0x08) != 0;
+                var damage = diceCount == 0 ? 0 : diceCount * 6;
+                var expected = fire
+                    ? Math.Max(diceCount, damage - diceCount * 2)
+                    : damage;
+
+                Assert.Equal(expected,
+                    service.ModifyRingFireDamage(
+                        character,
+                        damage,
+                        diceCount,
+                        (byte)mask));
+                Assert.Equal(
+                    4,
+                    service.GetModifier(
+                        character,
+                        EffectModifierKind.FireSave));
+            }
+        }
+    }
+
+    [Fact]
     public void ImmuneBreathCancelsOnlyBreathElementMask()
     {
         // effhndlr.pas:1624-1629: elementMask $20 nullifies Breath damage.

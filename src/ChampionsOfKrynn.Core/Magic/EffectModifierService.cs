@@ -84,6 +84,24 @@ public sealed class EffectModifierService
             _ => 0,
         };
 
+    public int ModifyRingFireDamage(
+        Character character,
+        int damage,
+        int diceCount,
+        byte elementMask)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (!character.HasEffect(new(61)) ||
+            (elementMask & 0x01) == 0)
+        {
+            return damage;
+        }
+
+        damage -= diceCount * 2;
+        return damage < diceCount ? diceCount : damage;
+    }
+
     public int ModifyBreathDamage(
         Character character,
         int damage,
