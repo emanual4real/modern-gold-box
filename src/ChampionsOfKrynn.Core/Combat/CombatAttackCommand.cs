@@ -215,6 +215,16 @@ public sealed class CombatAttackCommand
                 damage = checked(damage * BackstabMultiplier(attacker));
             }
 
+            if (attacker.Character.HasEffect(KnownEffectIds.Disruption) &&
+                (defender.Character.Identity.CharacterType & 0x02) != 0 &&
+                defender.Character.Runtime.LevelUndead > 0)
+            {
+                defender.Character.Status = CreatureStatus.Gone;
+                defender.Character.InPlay = false;
+                defender.Character.CurrentHitPoints = 0;
+                continue;
+            }
+
             hits++;
             damageRolled += damage;
             var damageResult = ApplyDamage(attacker, defender, damage);
