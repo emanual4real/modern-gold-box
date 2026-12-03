@@ -272,6 +272,27 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void ParalyzingStrikeCancelsDamageAndAddsParalysisAfterFailedSave()
+    {
+        // effhndlr.pas:1833-1836 sets damage to zero and calls ParalyzeTarget.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        attacker.Character.AddEffect(new(KnownEffectIds.ParalyzingStrike, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 4, 1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.Equal(0, result.DamageApplied);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+        Assert.Equal(10, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
     public void ParalyzingHitAddsParalysisAfterFailedSave()
     {
         // effhndlr.pas:1517-1519 calls ParalyzeTarget for 100 minutes

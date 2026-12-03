@@ -452,7 +452,7 @@ effhndlr,EffGateInDeadAllies,Not started,,,origin source/champions-of-krynn/src/
 effhndlr,EffBerserk,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:443,
 effhndlr,EffEvilStench,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:450,
 effhndlr,EffRemoveAcidPool,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:457,
-effhndlr,EffParalyzingStrike,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:463,
+effhndlr,EffParalyzingStrike,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1833; origin source/champions-of-krynn/src/effhndlr.pas:691,The hit cancels damage and failed save type 0 adds 100-minute effect 52. Paralyze message and complete helpless callback remain unported.
 effhndlr,EffFrightenAllEnemies,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:470,
 effhndlr,EffStrongPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1870; origin source/champions-of-krynn/src/fxengine.pas:387,Post-hit PoisonTarget with modifier -2 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported.
 effhndlr,EffSlightPoisonAttack,Partial,CombatAttackCommand,CombatAttackCommandTests,origin source/champions-of-krynn/src/effhndlr.pas:1875; origin source/champions-of-krynn/src/fxengine.pas:387,Post-hit PoisonTarget with modifier 1 is modeled by the bounded poison registry. Full save/kill/death callbacks remain unported.
