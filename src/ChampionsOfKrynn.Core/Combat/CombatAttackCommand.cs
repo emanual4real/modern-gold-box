@@ -601,6 +601,7 @@ public sealed class CombatAttackCommand
     {
         if (!defender.Character.HasEffect(KnownEffectIds.DisarmAttacker) ||
             attacker.QueuedSpell is not null ||
+            attacker.PrimaryWeapon is { Ranged: true } ||
             CombatGeometry.ChebyshevDistance(
                 attacker.Position,
                 defender.Position) != 1)

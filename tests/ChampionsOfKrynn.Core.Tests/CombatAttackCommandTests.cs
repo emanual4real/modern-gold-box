@@ -430,6 +430,59 @@ public sealed class CombatAttackCommandTests
         Assert.Empty(attacker.Character.Inventory);
     }
 
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void DisarmAttackerHonorsCursedHammerAndQueuedSpellExclusions(
+        bool cursed,
+        bool spiritualHammer,
+        bool queuedSpell)
+    {
+        // effhndlr.pas:1470-1500 rejects cursed and Spiritual Hammer items
+        // and any attack with a queued/current spell.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 1, 0));
+        attacker.Character.Abilities[Ability.Dexterity] = new(3, 3);
+        if (queuedSpell)
+        {
+            attacker.QueuedSpell = new(1);
+        }
+
+        var item = new Item(
+            new(1),
+            spiritualHammer ? "Spiritual Hammer" : "Sword",
+            spiritualHammer
+                ? KnownItemTypes.SpiritualHammer
+                : new(3),
+            new StandardItemData(
+                0,
+                spiritualHammer
+                    ? KnownEffectIds.SpiritualHammer
+                    : new(0),
+                (byte)(spiritualHammer ? 0x80 : 0)),
+            thirdNameId: (byte)(spiritualHammer ? 121 : 0))
+        {
+            Cursed = cursed,
+            Plus = 1,
+            Equipped = true,
+        };
+        attacker.Character.AddItem(item);
+        attacker.SetPrimaryWeapon(new(2, 1, 8));
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.False(result.WeaponDisarmed);
+        Assert.Contains(item, attacker.Character.Inventory);
+        Assert.True(item.Equipped);
+    }
+
     [Fact]
     public void DisplacedEffectMissesFirstAttackAndSetsMark()
     {
