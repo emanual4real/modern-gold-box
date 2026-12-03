@@ -11,4 +11,5 @@ public sealed record CombatSpellEffectResult(
     EffectId? EffectApplied,
     CharacterId? ReflectedTarget = null,
     bool DispelMagicTriggered = false,
-    IReadOnlyList<CharacterId>? GatedInCharacterIds = null);
+    IReadOnlyList<CharacterId>? GatedInCharacterIds = null,
+    IReadOnlyList<CharacterId>? StenchAffectedCharacterIds = null);

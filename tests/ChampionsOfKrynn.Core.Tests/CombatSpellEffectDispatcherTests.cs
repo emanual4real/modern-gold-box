@@ -814,6 +814,71 @@ public sealed class CombatSpellEffectDispatcherTests
             KnownEffectIds.GateInDeadAllies));
     }
 
+    [Fact]
+    public void EvilStenchAddsEmitterAttackPenaltyWhenAdjacentEnemyFailsSave()
+    {
+        // effhndlr.pas:1747-1764: a failed type-4 save adds
+        // effect 118 to the stench emitter, not the affected enemy.
+        var profile = new CombatSpellProfile(
+            new(79),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.EvilStench);
+        var (session, outcome) = CreateCast(profile);
+        var emitter = session.GetCombatant(outcome.Target);
+        var enemy = session.GetCombatant(outcome.Caster);
+        enemy.Character.SavingThrows.Set(4, 20);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(
+            new[] { enemy.Character.Identity.Id },
+            result.StenchAffectedCharacterIds);
+        Assert.True(emitter.Character.HasEffect(
+            KnownEffectIds.AttackPenaltyTwo));
+        Assert.False(enemy.Character.HasEffect(
+            KnownEffectIds.AttackPenaltyTwo));
+    }
+
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(1, true)]
+    public void EvilStenchUsesTypeFourSave(
+        int roll,
+        bool failsSave)
+    {
+        var profile = new CombatSpellProfile(
+            new(79),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.EvilStench);
+        var (session, outcome) = CreateCast(profile);
+        var emitter = session.GetCombatant(outcome.Target);
+        var enemy = session.GetCombatant(outcome.Caster);
+        enemy.Character.SavingThrows.Set(4, 20);
+        if (!failsSave)
+        {
+            enemy.Character.SavingThrows.Set(4, 1);
+        }
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(roll))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(
+            failsSave ? 1 : 0,
+            result.StenchAffectedCharacterIds!.Count);
+        Assert.Equal(
+            failsSave,
+            emitter.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo));
+    }
+
     [Theory]
     [InlineData(1, true)]
     [InlineData(2, false)]

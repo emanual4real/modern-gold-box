@@ -201,6 +201,13 @@ public sealed class CombatSpellEffectDispatcher
                 GatedInCharacterIds: gated);
         }
 
+        if (effect == KnownEffectIds.EvilStench)
+        {
+            var affected = ApplyEvilStench(session, target);
+            return new(cast, save, 0, 1, effect,
+                StenchAffectedCharacterIds: affected);
+        }
+
         if (!handlers.TryGetValue(effect, out var handler))
         {
             throw new InvalidOperationException(
@@ -246,6 +253,49 @@ public sealed class CombatSpellEffectDispatcher
             profile.EffectDuration,
             profile.EffectStrength,
             profile.OnRemove));
+    }
+
+    private IReadOnlyList<CharacterId> ApplyEvilStench(
+        CombatSession session,
+        CombatantState emitter)
+    {
+        // effhndlr.pas:1747-1764 applies effect 118 to the emitter,
+        // not the affected enemy, after a failed type-4 save.
+        var affected = new List<CharacterId>();
+        foreach (var target in session.Combatants.Where(candidate =>
+            candidate.IsInPlay &&
+            candidate.Side != emitter.Side &&
+            CombatGeometry.ChebyshevDistance(
+                emitter.Position,
+                candidate.Position) <= 1))
+        {
+            if (target.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo))
+            {
+                continue;
+            }
+
+            var save = savingThrows.Roll(
+                target.Character,
+                4,
+                0,
+                emitter.Character);
+            if (save.Saved)
+            {
+                continue;
+            }
+
+            if (!emitter.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo))
+            {
+                emitter.Character.AddEffect(new(
+                    KnownEffectIds.AttackPenaltyTwo,
+                    0,
+                    255,
+                    0));
+            }
+            affected.Add(target.Character.Identity.Id);
+        }
+
+        return affected;
     }
 
     private static IReadOnlyList<CharacterId> GateInDeadAllies(
