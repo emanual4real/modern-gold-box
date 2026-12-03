@@ -31,15 +31,18 @@ public sealed class SavingThrowService
             return new(true, roll, roll);
         }
 
-        // The source stores the total in a byte, including effect adjustments.
-        var adjusted = unchecked((byte)(roll +
-            character.SavingThrows.Bonus +
-            modifier +
-            effects.GetModifier(
-                character,
-                EffectModifierKind.SavingThrow,
-                saveType,
-                opposingCharacter)));
+        // Effect 99 replaces saveRoll with 100 for save type 0.
+        var adjusted = character.HasEffect(KnownEffectIds.ImmuneParalysisPoison) &&
+            saveType == 0
+            ? 100
+            : unchecked((byte)(roll +
+                character.SavingThrows.Bonus +
+                modifier +
+                effects.GetModifier(
+                    character,
+                    EffectModifierKind.SavingThrow,
+                    saveType,
+                    opposingCharacter)));
         return new(
             adjusted >= character.SavingThrows.Get(saveType),
             roll,

@@ -83,6 +83,9 @@ additive modifiers, non-natural save totals wrap as a byte before comparison,
 preserving the source defect where negative totals can succeed.
 Shield (effect 17) adds 1 to saving throws once per effect ID. Its AC floor
 and spell-15 cancellation remain unported.
+Effect 99 (`Immune Paralysis/Poison`) sets save type 0 to 100 once per
+non-natural roll, preserving duplicate-node dispatch; it does not affect
+natural 1/20 or other save types.
 Prayer (effect 49) adds +1 to attack and saving throws for the matching hostile
 side and -1 otherwise, based on the first effect node's strength $10 bit.
 Party/team composition and presented messages remain unported.

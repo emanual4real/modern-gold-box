@@ -465,7 +465,7 @@ effhndlr,EffElfResistance,Not started,,,origin source/champions-of-krynn/src/eff
 effhndlr,EffImmuneSleepCharm,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:527,
 effhndlr,EffImmuneParalysis,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:533,
 effhndlr,EffImmuneCold,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:539,
-effhndlr,EffImmuneParalysisPoison,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:545,
+effhndlr,EffImmuneParalysisPoison,Partial,SavingThrowService,SavingThrowServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1945,Save type 0 is set to 100 by effect 99 after natural rolls. Paralysis/poison nullification and other dispatch contexts remain unported.
 effhndlr,EffHalfSlashPierce,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:551,
 effhndlr,EffHolyWater,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:558,
 effhndlr,EffNoneB,Not started,,,origin source/champions-of-krynn/src/effhndlr.pas:564,

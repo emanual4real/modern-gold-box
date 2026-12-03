@@ -55,6 +55,27 @@ public sealed class SavingThrowServiceTests
         Assert.Equal(11, result.AdjustedRoll);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public void ImmuneParalysisPoisonSetsSaveTypeZeroRollToOneHundred(
+        int saveType,
+        bool shouldSucceed)
+    {
+        // effhndlr.pas:1945-1950: only saveType 0 becomes 100.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(saveType, saveType == 0 ? (byte)100 : byte.MaxValue);
+        character.AddEffect(new(KnownEffectIds.ImmuneParalysisPoison, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.ImmuneParalysisPoison, 0, 1, 0));
+
+        var result = new SavingThrowService(new FixedRandom(2)).Roll(character, saveType);
+
+        Assert.Equal(shouldSucceed, result.Saved);
+        Assert.Equal(shouldSucceed ? 100 : 2, result.AdjustedRoll);
+    }
+
     [Fact]
     public void PrayerSidePenaltyAndBonusWrapInSavingThrow()
     {
