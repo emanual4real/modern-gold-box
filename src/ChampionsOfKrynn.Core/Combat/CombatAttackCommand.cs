@@ -233,6 +233,23 @@ public sealed class CombatAttackCommand
                 defender.Character.Status = CreatureStatus.Gone;
                 defender.Character.InPlay = false;
                 defender.Character.CurrentHitPoints = 0;
+                defender.Character.RemoveHitPointZeroEffects(effect =>
+                {
+                    if (effect.Id == KnownEffectIds.Silence)
+                    {
+                        defender.ItemUseAllowed = false;
+                        defender.CanCast = false;
+                    }
+                    else if (effect.Id == KnownEffectIds.Fear)
+                    {
+                        defender.Turned = false;
+                    }
+                    else if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
+                    {
+                        defender.EndActions();
+                    }
+                });
+                defender.EndActions();
                 continue;
             }
 

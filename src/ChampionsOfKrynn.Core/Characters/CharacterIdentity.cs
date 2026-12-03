@@ -46,7 +46,10 @@ public sealed class CharacterIdentity
     public ushort Age { get; set; }
     public byte Npc { get; private set; }
     public byte CreatureId { get; init; }
-    public byte CharacterType { get; init; }
+    public byte CharacterType { get; set; }
+
+    public void SetCharacterType(byte characterType) =>
+        CharacterType = characterType;
 
     public void Rename(string name) => Name = ValidateName(name);
 

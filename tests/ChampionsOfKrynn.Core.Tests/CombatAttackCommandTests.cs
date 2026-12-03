@@ -375,6 +375,32 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DisruptionSetsLeveledUndeadGoneAndRunsHpZeroCleanup()
+    {
+        // effhndlr.pas:2086-2093 sets leveled undead Gone.
+        // fxengine.pas:245-261 runs HP-zero removal callbacks.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Identity.SetCharacterType(0x02);
+        defender.Character.Runtime.LevelUndead = 2;
+        defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.False(result.Hit);
+        Assert.Equal(CreatureStatus.Gone, defender.Character.Status);
+        Assert.False(defender.Character.InPlay);
+        Assert.False(defender.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.False(defender.Character.HasEffect(KnownEffectIds.Silence));
+    }
+
+    [Fact]
     public void PoisonKillRunsHitPointZeroCleanup()
     {
         // effhndlr.pas:1412-1427 poisons and kills the target after a failed
