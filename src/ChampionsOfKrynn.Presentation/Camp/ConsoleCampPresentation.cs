@@ -237,7 +237,27 @@ public sealed class ConsoleCampPresentation
                 return null;
             }
 
-            if (!int.TryParse(response.Trim(), out var selected))
+            var value = response.Trim();
+            var key = ParseSpellSelectionKey(value);
+            if (key is SpellSelectionKey.Exit)
+            {
+                return null;
+            }
+            if (key is SpellSelectionKey.Cast or
+                SpellSelectionKey.Learn or
+                SpellSelectionKey.Memorize or
+                SpellSelectionKey.Scribe)
+            {
+                return new SpellSelectionService()
+                    .Resolve(
+                        selection,
+                        SpellSelectionMode.Scribe,
+                        0,
+                        key.Value)
+                    .Entry;
+            }
+
+            if (!int.TryParse(value, out var selected))
             {
                 output.WriteLine("Enter a numeric selection.");
                 continue;
@@ -250,7 +270,15 @@ public sealed class ConsoleCampPresentation
 
             if ((uint)(selected - 1) < (uint)entries.Length)
             {
-                return entries[selected - 1];
+                return new SpellSelectionService()
+                    .Resolve(
+                        selection,
+                        SpellSelectionMode.Scribe,
+                        FindEntryIndex(
+                            selection.Entries!,
+                            entries[selected - 1]),
+                        SpellSelectionKey.Enter)
+                    .Entry;
             }
 
             output.WriteLine("Select a listed spell.");
@@ -873,7 +901,21 @@ public sealed class ConsoleCampPresentation
                 return null;
             }
 
-            if (!byte.TryParse(response.Trim(), out var value))
+            var valueText = response.Trim();
+            var key = ParseSpellSelectionKey(valueText);
+            if (key == SpellSelectionKey.Exit)
+            {
+                return null;
+            }
+            if (key is SpellSelectionKey.Cast or
+                SpellSelectionKey.Learn or
+                SpellSelectionKey.Memorize or
+                SpellSelectionKey.Scribe)
+            {
+                return available[0].Spell;
+            }
+
+            if (!byte.TryParse(valueText, out var value))
             {
                 output.WriteLine("Enter a numeric spell ID.");
                 continue;
@@ -892,5 +934,31 @@ public sealed class ConsoleCampPresentation
 
             output.WriteLine("That spell is not available.");
         }
+    }
+
+    private static SpellSelectionKey? ParseSpellSelectionKey(string value) =>
+        value.ToUpperInvariant() switch
+        {
+            "C" => SpellSelectionKey.Cast,
+            "E" => SpellSelectionKey.Exit,
+            "L" => SpellSelectionKey.Learn,
+            "M" => SpellSelectionKey.Memorize,
+            "S" => SpellSelectionKey.Scribe,
+            _ => null,
+        };
+
+    private static int FindEntryIndex(
+        IReadOnlyList<SpellMenuEntry> entries,
+        SpellMenuEntry target)
+    {
+        for (var index = 0; index < entries.Count; index++)
+        {
+            if (ReferenceEquals(entries[index], target))
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 }

@@ -541,6 +541,104 @@ public sealed class SpellMenuListBuilderTests
             () => service.Select(selection, 2));
     }
 
+    [Theory]
+    [InlineData(SpellSelectionMode.Display, false, 0, false)]
+    [InlineData(SpellSelectionMode.Cast, false, 0, true)]
+    [InlineData(SpellSelectionMode.Learn, false, 0, true)]
+    [InlineData(SpellSelectionMode.Memorize, false, 0, false)]
+    [InlineData(SpellSelectionMode.Memorize, true, 0, true)]
+    [InlineData(SpellSelectionMode.Scribe, false, 0, false)]
+    [InlineData(SpellSelectionMode.Scribe, false, -1, true)]
+    public void SelectionMenuUsesSourceConfiguration(
+        SpellSelectionMode mode,
+        bool bonusFlag,
+        int index,
+        bool redraw)
+    {
+        var menu = new SpellSelectionService()
+            .CreateMenu(mode, index, bonusFlag);
+
+        Assert.Equal(mode, menu.Mode);
+        Assert.Equal(redraw, menu.Redraw);
+        Assert.Equal(index < 0 ? 0 : index, menu.Index);
+        Assert.Equal(mode == SpellSelectionMode.Learn, !menu.AddExit);
+        Assert.Equal(
+            mode == SpellSelectionMode.Memorize ? 15 : 22,
+            menu.BottomRow);
+        Assert.Equal(
+            mode == SpellSelectionMode.Display ? "" : "Choose Spell: ",
+            menu.Prompt);
+        Assert.Equal(
+            mode == SpellSelectionMode.Display ? "" : mode.ToString(),
+            menu.Title);
+    }
+
+    [Theory]
+    [InlineData(SpellSelectionKey.None)]
+    [InlineData(SpellSelectionKey.Exit)]
+    [InlineData(SpellSelectionKey.Enter)]
+    [InlineData(SpellSelectionKey.Cast)]
+    [InlineData(SpellSelectionKey.Learn)]
+    [InlineData(SpellSelectionKey.Memorize)]
+    [InlineData(SpellSelectionKey.Scribe)]
+    public void SelectionServiceCompletesOnEverySourceKey(
+        SpellSelectionKey key)
+    {
+        var selection = new SpellMenuSelection(
+            [new(3)],
+            [1]);
+        var result = new SpellSelectionService()
+            .Resolve(
+                selection,
+                SpellSelectionMode.Cast,
+                0,
+                key);
+
+        Assert.Equal(key, result.Key);
+        if (key is SpellSelectionKey.None or SpellSelectionKey.Exit)
+        {
+            Assert.True(result.Canceled);
+            Assert.Null(result.Spell);
+        }
+        else
+        {
+            Assert.False(result.Canceled);
+            Assert.Equal(new SpellId(3), result.Spell);
+        }
+    }
+
+    [Fact]
+    public void ScribeSelectionUsesOccurrenceIndexForScrollPointer()
+    {
+        var scroll = new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(3), false),
+                new(new(3), false),
+                new(new(0), false)));
+        var entries = new[]
+        {
+            new SpellMenuEntry(new(3), scroll, 0),
+            new SpellMenuEntry(new(3), scroll, 1),
+        };
+        var selection = new SpellMenuSelection(
+            [new(3)],
+            [1],
+            entries);
+
+        var result = new SpellSelectionService()
+            .Resolve(
+                selection,
+                SpellSelectionMode.Scribe,
+                1,
+                SpellSelectionKey.Enter);
+
+        Assert.Equal(entries[1], result.Entry);
+        Assert.Equal((byte)1, result.Entry!.SourceSlot);
+    }
+
     private static Character CreateCharacter(byte robeOrder = 0) =>
         new(
             new(
