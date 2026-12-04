@@ -30,6 +30,23 @@ public sealed class CampCastCommand
             return CampCastResult.Failure(spell, "That spell is not currently memorized.");
         }
 
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        if (definition is null)
+        {
+            return CampCastResult.Failure(
+                spell,
+                "That spell has no source definition.");
+        }
+
+        if (definition.Targeting == 1 &&
+            !ReferenceEquals(caster, target))
+        {
+            return CampCastResult.Failure(
+                spell,
+                "That spell targets the caster.");
+        }
+
         CampCastResult result;
         var healing = spell.Value switch
         {

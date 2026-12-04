@@ -8,6 +8,21 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CampCastCommandTests
 {
     [Fact]
+    public void TargetingOneRejectsAPartyMemberOtherThanCaster()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(5));
+        var target = CreateCharacter(2);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(5));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("targets the caster", result.FailureReason);
+        Assert.NotNull(caster.Spells.Memorized[0]);
+    }
+
+    [Fact]
     public void CuresTargetAndConsumesOneMemorizedSpell()
     {
         var caster = CreateCharacter(1);

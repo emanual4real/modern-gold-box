@@ -197,6 +197,28 @@ public sealed class ConsoleCampPresentation
     public Character? ReadCastTarget(Party party)
         => ConsolePartyMemberSelection.Read(party, input, output, "Target:", "Target number, or Enter to cancel: ");
 
+    public Character? ReadCastTarget(
+        Party party,
+        byte targeting,
+        Character? rememberedTarget)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        return targeting switch
+        {
+            1 => party.Current,
+            2 => ConsolePartyMemberSelection.Read(
+                party,
+                input,
+                output,
+                "Cast Spell on whom:",
+                rememberedTarget is null
+                    ? "Target number, or Enter to cancel: "
+                    : $"Target number, or Enter for {rememberedTarget.Identity.Name}: "),
+            4 => null,
+            _ => null,
+        };
+    }
+
     public void WriteCastResult(CampCastResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
