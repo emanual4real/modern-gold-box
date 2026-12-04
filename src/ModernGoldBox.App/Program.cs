@@ -170,14 +170,20 @@ while (session.IsActive)
     }
     else if (result.Request?.Command is CampCommand.Cast && session.Party.Current is not null)
     {
-        var spell = presentation.ReadCastSpell(session.Party.Current, spellDefinitions);
-        if (spell is not null)
+        var selection = presentation.ReadCastSelection(
+            session.Party.Current,
+            spellDefinitions);
+        if (selection is not null)
         {
             var target = presentation.ReadCastTarget(session.Party);
             if (target is not null)
             {
                 presentation.WriteCastResult(
-                    castCommand.Execute(session.Party.Current, target, spell.Value));
+                    castCommand.Execute(
+                        session.Party.Current,
+                        [target],
+                        selection.Spell,
+                        selection.Source));
             }
         }
 

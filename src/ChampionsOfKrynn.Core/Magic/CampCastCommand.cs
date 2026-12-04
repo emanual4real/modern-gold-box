@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Magic;
@@ -17,13 +18,18 @@ public sealed class CampCastCommand
     public CampCastResult Execute(Character caster, Character target, SpellId spell)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return Execute(caster, [target], spell);
+        return Execute(
+            caster,
+            [target],
+            spell,
+            SpellCastSource.Memorized);
     }
 
     public CampCastResult Execute(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell)
+        SpellId spell,
+        SpellCastSource? source = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -38,11 +44,11 @@ public sealed class CampCastCommand
             return CampCastResult.Failure(spell, policy.FailureReason!);
         }
 
-        var memorized = caster.Spells.Memorized.Any(slot =>
-            slot is { Pending: false } && slot.Spell == spell);
-        if (!memorized)
+        source ??= SpellCastSource.Memorized;
+        var sourceFailure = ValidateSource(caster, source, spell);
+        if (sourceFailure is not null)
         {
-            return CampCastResult.Failure(spell, "That spell is not currently memorized.");
+            return CampCastResult.Failure(spell, sourceFailure);
         }
 
         var definition = KnownSpellDefinitions.All.FirstOrDefault(
@@ -102,14 +108,65 @@ public sealed class CampCastCommand
         {
         }
 
-        if (!caster.Spells.RemoveMemorized(spell))
+        if (!ConsumeSource(caster, source, spell))
         {
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
         var result = dispatcher.Dispatch(caster, targets, spell);
-        return result.WithPresentationEvents(
-            CastMessage(caster, spell, "casts"));
+        return source.Kind == SpellCastSourceKind.Memorized
+            ? result.WithPresentationEvents(
+                CastMessage(caster, spell, "casts"))
+            : result;
+    }
+
+    private string? ValidateSource(
+        Character caster,
+        SpellCastSource source,
+        SpellId spell)
+    {
+        if (source.Kind == SpellCastSourceKind.Memorized)
+        {
+            return caster.Spells.Memorized.Any(slot =>
+                slot is { Pending: false } && slot.Spell == spell)
+                    ? null
+                    : "That spell is not currently memorized.";
+        }
+
+        if (source.Item is not { } item)
+        {
+            return "The item spell source has no item.";
+        }
+
+        if (!caster.Inventory.Contains(item) ||
+            !ScrollCastingRules.IsReadable(item) ||
+            !ScrollCastingRules.ContainsSpell(item, spell))
+        {
+            return "That scroll does not contain the selected spell.";
+        }
+
+        return ScrollCastingRules.CanUse(caster, random)
+                ? null
+                : "The character could not read the scroll.";
+    }
+
+    private static bool ConsumeSource(
+        Character caster,
+        SpellCastSource source,
+        SpellId spell)
+    {
+        if (source.Kind == SpellCastSourceKind.Memorized)
+        {
+            return caster.Spells.RemoveMemorized(spell);
+        }
+
+        var item = source.Item ??
+            throw new InvalidOperationException(
+                "An item cast requires a source item.");
+        return ItemUseService.CompleteScrollUse(
+            caster,
+            item,
+            spell) != ItemUseResult.Unchanged;
     }
 
     private static SpellPresentationEvent CastMessage(

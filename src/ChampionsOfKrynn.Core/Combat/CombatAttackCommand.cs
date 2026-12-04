@@ -270,6 +270,7 @@ public sealed class CombatAttackCommand
             attacker.Initiative = 0;
             attacker.Movement = 0;
             attacker.QueuedSpell = null;
+            attacker.QueuedSpellSource = null;
         }
         return new(
             hits > 0,
@@ -317,6 +318,7 @@ public sealed class CombatAttackCommand
             attacker.Initiative = 0;
             attacker.Movement = 0;
             attacker.QueuedSpell = null;
+            attacker.QueuedSpellSource = null;
         }
 
         if (!hit)

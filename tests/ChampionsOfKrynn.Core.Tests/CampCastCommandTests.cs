@@ -8,6 +8,72 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CampCastCommandTests
 {
     [Fact]
+    public void ScrollCastConsumesLastMatchingEntryWithoutTouchingMemorizedSpells()
+    {
+        // viewchar.pas:806-814 and magic.pas:2588-2604: item casts use the
+        // scroll and remove the last matching slot after a successful cast.
+        var caster = CreateCharacter(1);
+        caster.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
+        caster.Spells.SetMemorized(0, new(3));
+        var scroll = CreateScroll(new(3), new(3));
+        caster.AddItem(scroll);
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 5;
+
+        var result = new CampCastCommand(new FixedRandom(8)).Execute(
+            caster,
+            [target],
+            new(3),
+            SpellCastSource.FromItem(scroll));
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(caster.Spells.Memorized[0]);
+        var data = Assert.IsType<ScrollData>(scroll.Variant);
+        Assert.Equal(3, data.First.Spell.Value);
+        Assert.Equal(0, data.Second.Spell.Value);
+        Assert.Empty(result.PresentationEvents ?? []);
+    }
+
+    [Fact]
+    public void FinalScrollSpellRemovesScrollAfterSuccessfulCast()
+    {
+        var caster = CreateCharacter(1);
+        caster.Progression.SetClassLevel((int)CharacterClass.Cleric, 1);
+        var scroll = CreateScroll(new(3));
+        caster.AddItem(scroll);
+
+        var result = new CampCastCommand(new FixedRandom(2)).Execute(
+            caster,
+            [caster],
+            new(3),
+            SpellCastSource.FromItem(scroll));
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(caster.Inventory);
+    }
+
+    [Fact]
+    public void FailedScrollCastDoesNotConsumeScroll()
+    {
+        var caster = CreateCharacter(1);
+        caster.Progression.SetClassLevel((int)CharacterClass.Thief, 10);
+        var scroll = CreateScroll(new(3));
+        caster.AddItem(scroll);
+
+        var result = new CampCastCommand(new FixedRandom(76)).Execute(
+            caster,
+            [caster],
+            new(3),
+            SpellCastSource.FromItem(scroll));
+
+        Assert.False(result.Succeeded);
+        Assert.Single(caster.Inventory);
+        Assert.Equal(
+            3,
+            Assert.IsType<ScrollData>(scroll.Variant).First.Spell.Value);
+    }
+
+    [Fact]
     public void TargetingOneRejectsAPartyMemberOtherThanCaster()
     {
         var caster = CreateCharacter(1);
@@ -485,6 +551,16 @@ public sealed class CampCastCommandTests
             Cursed = true,
             Equipped = true,
         };
+
+    private static Item CreateScroll(SpellId first, SpellId? second = null) =>
+        new(
+            new(10),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(first, false),
+                new(second ?? new(0), false),
+                new(new(0), false)));
 
     private sealed record UnsupportedVariant : ItemVariant;
 

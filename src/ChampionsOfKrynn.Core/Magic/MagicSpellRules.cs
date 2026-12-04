@@ -132,7 +132,8 @@ public static class MagicSpellRules
     public static ushort CalculateSpellDuration(
         Character character,
         SpellId spell,
-        sbyte mageRobeAdjustment = 0)
+        sbyte mageRobeAdjustment = 0,
+        bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         var definition = KnownSpellDefinitions.All.FirstOrDefault(
@@ -155,7 +156,8 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment);
+            mageRobeAdjustment,
+            usedItem);
         return checked((ushort)(
             definition.DurationBase +
             definition.DurationPerLevel * casterLevel));
@@ -164,7 +166,8 @@ public static class MagicSpellRules
     public static ushort CalculateSpellDuration(
         Character character,
         SpellDefinition definition,
-        sbyte mageRobeAdjustment = 0)
+        sbyte mageRobeAdjustment = 0,
+        bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
@@ -179,7 +182,8 @@ public static class MagicSpellRules
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
-            mageRobeAdjustment);
+            mageRobeAdjustment,
+            usedItem);
         return checked((ushort)(
             definition.DurationBase +
             definition.DurationPerLevel * casterLevel));
@@ -190,7 +194,8 @@ public static class MagicSpellRules
         SpellDefinition definition,
         IRandom random,
         bool inCombat = false,
-        sbyte mageRobeAdjustment = 0)
+        sbyte mageRobeAdjustment = 0,
+        bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
@@ -231,7 +236,8 @@ public static class MagicSpellRules
         return CalculateSpellDuration(
             character,
             definition,
-            mageRobeAdjustment);
+            mageRobeAdjustment,
+            usedItem);
     }
 
     private static bool CharacterProgressionEarlierClassActive(

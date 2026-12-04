@@ -182,10 +182,10 @@ public static class ExplorationDemoRunner
                 else if (result.Request?.Command is CampCommand.Cast &&
                          party.Current is not null)
                 {
-                    var spell = presentation.ReadCastSpell(
+                    var selection = presentation.ReadCastSelection(
                         party.Current,
                         spellDefinitions);
-                    if (spell is not null)
+                    if (selection is not null)
                     {
                         var target = presentation.ReadCastTarget(party);
                         if (target is not null)
@@ -193,8 +193,9 @@ public static class ExplorationDemoRunner
                             presentation.WriteCastResult(
                                 castCommand.Execute(
                                     party.Current,
-                                    target,
-                                    spell.Value));
+                                    [target],
+                                    selection.Spell,
+                                    selection.Source));
                         }
                     }
                 }

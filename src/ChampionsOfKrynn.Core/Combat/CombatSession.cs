@@ -613,6 +613,7 @@ public sealed class CombatSession
     private void ResetForRound(CombatantState combatant, byte surpriseMask)
     {
         combatant.QueuedSpell = null;
+        combatant.QueuedSpellSource = null;
         combatant.CanCast = !IsInStinkingCloud(combatant);
         combatant.ItemUseAllowed = true;
         combatant.MadeAttack = false;

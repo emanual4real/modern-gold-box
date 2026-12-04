@@ -1,22 +1,29 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatSpellCommand
 {
     private readonly CombatSpellCatalog catalog;
+    private readonly IRandom random;
 
-    public CombatSpellCommand(CombatSpellCatalog catalog)
+    public CombatSpellCommand(
+        CombatSpellCatalog catalog,
+        IRandom? random = null)
     {
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        this.random = random ?? new SystemRandom();
     }
 
     public CombatSpellCastOutcome Begin(
         CombatSession session,
         CombatantState caster,
         CombatantState target,
-        SpellId spell)
+        SpellId spell,
+        SpellCastSource? source = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -37,11 +44,8 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException(policy.FailureReason);
         }
 
-        if (!caster.Character.Spells.Memorized.Any(slot =>
-                slot is { Pending: false } && slot.Spell == spell))
-        {
-            throw new InvalidOperationException("That spell is not currently memorized.");
-        }
+        source ??= SpellCastSource.Memorized;
+        ValidateSource(caster.Character, source, spell);
 
         var profile = catalog.Get(spell);
         if (!profile.CombatAllowed)
@@ -52,7 +56,13 @@ public sealed class CombatSpellCommand
         var line = session.WalkLine(
             caster.Character.Identity.Id,
             target.Position,
-            profile.Range);
+            source.Kind == SpellCastSourceKind.Item
+                ? MagicSpellRules.CalculateSpellRange(
+                    caster.Character,
+                    KnownSpellDefinitions.All.Single(definition =>
+                        definition.Id == spell),
+                    castByItem: true)
+                : profile.Range);
         if (!line.Reached)
         {
             throw new InvalidOperationException("The spell target is out of range or line of sight.");
@@ -68,8 +78,9 @@ public sealed class CombatSpellCommand
 
         if (profile.InitiativeDelay == 0)
         {
-            ConsumeSpell(caster.Character, spell);
+            ConsumeSpell(caster.Character, spell, source);
             caster.QueuedSpell = null;
+            caster.QueuedSpellSource = null;
             caster.Initiative = 0;
             caster.Movement = 0;
             return new(
@@ -78,10 +89,14 @@ public sealed class CombatSpellCommand
                 target.Character.Identity.Id,
                 false,
                 true,
-                CreatePresentationEvents(caster, target, spell));
+                source.Kind == SpellCastSourceKind.Memorized
+                    ? CreatePresentationEvents(caster, target, spell)
+                    : null,
+                source);
         }
 
         caster.QueuedSpell = spell;
+        caster.QueuedSpellSource = source;
         caster.Target = target.Character.Identity.Id;
         caster.Initiative = Math.Max(1, caster.Initiative - profile.InitiativeDelay);
         session.ReorderCurrentAfterCastDelay();
@@ -90,7 +105,8 @@ public sealed class CombatSpellCommand
             caster.Character.Identity.Id,
             target.Character.Identity.Id,
             true,
-            false);
+            false,
+            Source: source);
     }
 
     public CombatSpellCastOutcome Complete(
@@ -106,8 +122,11 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("The combatant has no pending spell to complete.");
         }
 
-        ConsumeSpell(caster.Character, spell);
+        var source = caster.QueuedSpellSource ??
+            SpellCastSource.Memorized;
+        ConsumeSpell(caster.Character, spell, source);
         caster.QueuedSpell = null;
+        caster.QueuedSpellSource = null;
         caster.Initiative = 0;
         caster.Movement = 0;
         return new(
@@ -116,18 +135,65 @@ public sealed class CombatSpellCommand
             target,
             true,
             true,
-            CreatePresentationEvents(
-                caster,
-                session.GetCombatant(target),
-                spell));
+            source.Kind == SpellCastSourceKind.Memorized
+                ? CreatePresentationEvents(
+                    caster,
+                    session.GetCombatant(target),
+                    spell)
+                : null,
+            source);
     }
 
-    private static void ConsumeSpell(Character caster, SpellId spell)
+    private static void ConsumeSpell(
+        Character caster,
+        SpellId spell,
+        SpellCastSource source)
     {
-        if (!caster.Spells.RemoveMemorized(spell))
+        var consumed = source.Kind == SpellCastSourceKind.Memorized
+            ? caster.Spells.RemoveMemorized(spell)
+            : ItemUseService.CompleteScrollUse(
+                caster,
+                source.Item!,
+                spell) != ItemUseResult.Unchanged;
+        if (!consumed)
         {
             throw new InvalidOperationException(
-                "The pending memorized spell could not be consumed.");
+                "The pending spell source could not be consumed.");
+        }
+    }
+
+    private void ValidateSource(
+        Character caster,
+        SpellCastSource source,
+        SpellId spell)
+    {
+        if (source.Kind == SpellCastSourceKind.Memorized)
+        {
+            if (!caster.Spells.Memorized.Any(slot =>
+                    slot is { Pending: false } && slot.Spell == spell))
+            {
+                throw new InvalidOperationException(
+                    "That spell is not currently memorized.");
+            }
+
+            return;
+        }
+
+        var item = source.Item ??
+            throw new InvalidOperationException(
+                "The item spell source has no item.");
+        if (!caster.Inventory.Contains(item) ||
+            !ScrollCastingRules.IsReadable(item) ||
+            !ScrollCastingRules.ContainsSpell(item, spell))
+        {
+            throw new InvalidOperationException(
+                "That scroll does not contain the selected spell.");
+        }
+
+        if (!ScrollCastingRules.CanUse(caster, random))
+        {
+            throw new InvalidOperationException(
+                "The character could not read the scroll.");
         }
     }
 

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -60,6 +61,111 @@ public sealed class CombatSpellCommandTests
         Assert.True(completed.Completed);
         Assert.Null(caster.QueuedSpell);
         Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    [Fact]
+    public void ScrollCastUsesItemRangeAndDoesNotRequireMemorization()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        target.MoveTo(new(21, 1));
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)));
+        caster.Character.AddItem(scroll);
+
+        var result = CreateCommand(new(new(15), 0, 6)).Begin(
+            session,
+            caster,
+            target,
+            new(15),
+            SpellCastSource.FromItem(scroll));
+
+        Assert.True(result.Completed);
+        Assert.Empty(caster.Character.Inventory);
+        Assert.Equal(
+            SpellCastSourceKind.Item,
+            result.Source!.Kind);
+        Assert.Null(result.PresentationEvents);
+    }
+
+    [Fact]
+    public void DelayedScrollCastQueuesItemUntilCompletion()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)));
+        caster.Character.AddItem(scroll);
+        var source = SpellCastSource.FromItem(scroll);
+
+        var begun = CreateCommand(new(new(15), 6, 6)).Begin(
+            session,
+            caster,
+            target,
+            new(15),
+            source);
+
+        Assert.True(begun.Delayed);
+        Assert.Same(scroll, caster.QueuedSpellSource!.Item);
+        Assert.Single(caster.Character.Inventory);
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+
+        var completed = CreateCommand(new(new(15), 6, 6))
+            .Complete(session, caster);
+
+        Assert.True(completed.Completed);
+        Assert.Empty(caster.Character.Inventory);
+        Assert.Null(caster.QueuedSpellSource);
+    }
+
+    [Fact]
+    public void InterruptedDelayedScrollCastKeepsScrollButClearsQueuedSource()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)));
+        caster.Character.AddItem(scroll);
+        CreateCommand(new(new(15), 6, 6)).Begin(
+            session,
+            caster,
+            target,
+            new(15),
+            SpellCastSource.FromItem(scroll));
+
+        var interruption = CombatDamageService.Apply(caster, 1);
+
+        Assert.Equal(new SpellId(15), interruption.SpellInterrupted);
+        Assert.Null(caster.QueuedSpell);
+        Assert.Null(caster.QueuedSpellSource);
+        Assert.Single(caster.Character.Inventory);
     }
 
     [Fact]

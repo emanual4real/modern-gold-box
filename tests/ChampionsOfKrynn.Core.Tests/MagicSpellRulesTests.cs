@@ -8,6 +8,29 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class MagicSpellRulesTests
 {
     [Fact]
+    public void ItemCastingUsesLevelSixForRangeAndDuration()
+    {
+        var character = CreateCharacter();
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        var definition = KnownSpellDefinitions.All.Single(
+            spell => spell.Id == new SpellId(12));
+
+        var range = MagicSpellRules.CalculateSpellRange(
+            character,
+            definition,
+            castByItem: true);
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            character,
+            definition,
+            usedItem: true);
+
+        Assert.Equal(12, range);
+        Assert.Equal(60, duration);
+    }
+
+    [Fact]
     public void SpellKnownMatchesEveryMemorizedSlotAndCastClassTwoDomain()
     {
         for (var slot = 0; slot < 58; slot++)

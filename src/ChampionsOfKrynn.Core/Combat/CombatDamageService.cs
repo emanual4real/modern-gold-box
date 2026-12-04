@@ -109,6 +109,7 @@ public static class CombatDamageService
         {
             defender.Character.Spells.RemoveFirstMemorized(queuedSpell);
             defender.QueuedSpell = null;
+            defender.QueuedSpellSource = null;
             defender.CanCast = false;
             spellInterrupted = queuedSpell;
         }

@@ -21,7 +21,8 @@ public sealed class CombatSpellEffectApplicationService
         IReadOnlyList<CombatantState> targets,
         sbyte saveModifier = 0,
         sbyte mageRobeAdjustment = 0,
-        string? targetMessage = null)
+        string? targetMessage = null,
+        bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -34,7 +35,8 @@ public sealed class CombatSpellEffectApplicationService
         var strength = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
             definition,
-            mageRobeAdjustment));
+            mageRobeAdjustment,
+            usedItem));
         var applications = new List<CombatSpellEffectApplication>();
         for (var index = targets.Count - 1; index >= 0; index--)
         {
@@ -64,7 +66,8 @@ public sealed class CombatSpellEffectApplicationService
                 definition,
                 random,
                 inCombat: true,
-                mageRobeAdjustment);
+                mageRobeAdjustment,
+                usedItem);
             var presentationEvents = new List<SpellPresentationEvent>();
             if (index < targets.Count - 1)
             {

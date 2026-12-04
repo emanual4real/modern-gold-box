@@ -194,6 +194,67 @@ public sealed class ConsoleCampPresentation
         return ReadSpellSelection("cast", available, definitions);
     }
 
+    public SpellCastSelection? ReadCastSelection(
+        Character caster,
+        IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(definitions);
+        var selections = new SpellCastSelectionBuilder()
+            .Build(caster)
+            .Where(selection => definitions.ContainsKey(selection.Spell))
+            .ToArray();
+        if (selections.Length == 0)
+        {
+            output.WriteLine("No spells are available to cast.");
+            return null;
+        }
+
+        output.WriteLine();
+        output.WriteLine("Spells available to cast:");
+        for (var index = 0; index < selections.Length; index++)
+        {
+            var selection = selections[index];
+            var definition = definitions[selection.Spell];
+            var name = string.IsNullOrEmpty(definition.Name)
+                ? "Unnamed spell"
+                : definition.Name;
+            var source = selection.Source.Kind == SpellCastSourceKind.Item
+                ? $"scroll {selection.Source.Item!.Name}"
+                : "memorized";
+            output.WriteLine(
+                $"  {index + 1}: {name} (level {definition.Level}, {source})");
+        }
+
+        while (true)
+        {
+            output.Write("Selection, or 0 to cancel: ");
+            var response = input.ReadLine();
+            if (response is null)
+            {
+                return null;
+            }
+
+            if (!int.TryParse(response.Trim(), out var selectionIndex))
+            {
+                output.WriteLine("Enter a numeric selection.");
+                continue;
+            }
+
+            if (selectionIndex == 0)
+            {
+                return null;
+            }
+
+            if ((uint)(selectionIndex - 1) < (uint)selections.Length)
+            {
+                return selections[selectionIndex - 1];
+            }
+
+            output.WriteLine("Select a listed spell.");
+        }
+    }
+
     public Character? ReadCastTarget(Party party)
         => ConsolePartyMemberSelection.Read(party, input, output, "Target:", "Target number, or Enter to cancel: ");
 

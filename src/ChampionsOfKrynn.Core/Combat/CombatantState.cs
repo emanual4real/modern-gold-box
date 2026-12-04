@@ -34,6 +34,7 @@ public sealed class CombatantState
     public CombatPosition Position { get; private set; }
     public bool IsPartyMember { get; }
     public SpellId? QueuedSpell { get; set; }
+    public SpellCastSource? QueuedSpellSource { get; set; }
     public bool CanCast { get; set; }
     public bool ItemUseAllowed { get; set; }
     public int Initiative { get; set; }
@@ -128,6 +129,7 @@ public sealed class CombatantState
     public void ClearTransientState()
     {
         QueuedSpell = null;
+        QueuedSpellSource = null;
         CanCast = false;
         ItemUseAllowed = false;
         Initiative = 0;
@@ -174,6 +176,7 @@ public sealed class CombatantState
     {
         Initiative = 0;
         QueuedSpell = null;
+        QueuedSpellSource = null;
         Guarding = false;
         Movement = 0;
         return true;

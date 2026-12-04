@@ -29,26 +29,7 @@ public sealed class ItemUseService
 
         if (item.Type.Value is 39 or 40)
         {
-            if (item.Variant is not ScrollData scroll)
-            {
-                throw new InvalidOperationException(
-                    "A readable scroll requires scroll spell data.");
-            }
-
-            var updated = RemoveLastMatchingSpell(scroll, spell);
-            if (updated is null)
-            {
-                return ItemUseResult.Unchanged;
-            }
-
-            item.ReplaceVariant(updated);
-            if (!item.ConsumeScrollNameId())
-            {
-                return ItemUseResult.Consumed;
-            }
-
-            inventory.TryRemove(owner, item);
-            return ItemUseResult.Removed;
+            return CompleteScrollUse(owner, item, spell);
         }
 
         if (item.Variant is not StandardItemData standard ||
@@ -105,4 +86,32 @@ public sealed class ItemUseService
         return null;
     }
 
+    internal static ItemUseResult CompleteScrollUse(
+        Character owner,
+        Item item,
+        SpellId spell)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Variant is not ScrollData scroll)
+        {
+            throw new InvalidOperationException(
+                "A readable scroll requires scroll spell data.");
+        }
+
+        var updated = RemoveLastMatchingSpell(scroll, spell);
+        if (updated is null)
+        {
+            return ItemUseResult.Unchanged;
+        }
+
+        item.ReplaceVariant(updated);
+        if (!item.ConsumeScrollNameId())
+        {
+            return ItemUseResult.Consumed;
+        }
+
+        owner.RemoveItem(item.Id);
+        return ItemUseResult.Removed;
+    }
 }
