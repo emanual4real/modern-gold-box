@@ -38,6 +38,26 @@ public sealed class SpellMenuListBuilderTests
     }
 
     [Fact]
+    public void MemorizedModeMergesDuplicatesAndPreservesSourceCounts()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Wisdom] = new(9, 9);
+        character.Progression.SetClassLevel(0, 1);
+        character.Spells.SetMemorized(0, new(1));
+        character.Spells.SetMemorized(1, new(3));
+        character.Spells.SetMemorized(2, new(1));
+        character.Spells.SetMemorized(3, new(1));
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.Memorized);
+
+        Assert.Equal([1, 3], selection.Spells.Select(spell => spell.Value));
+        Assert.Equal([3, 1], selection.Counts);
+        Assert.Equal(3, selection.GetCount(0));
+        Assert.Equal(1, selection.GetCount(1));
+    }
+
+    [Fact]
     public void KnownNotMemorizedModeUsesSourceSpellKnownSemantics()
     {
         var character = CreateCharacter();
@@ -285,6 +305,7 @@ public sealed class SpellMenuListBuilderTests
         Assert.Equal(
             [2, 1, 2, 1],
             selection.LevelBreaks);
+        Assert.Equal([1, 1], selection.Counts);
     }
 
     [Fact]

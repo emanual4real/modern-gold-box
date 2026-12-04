@@ -156,10 +156,10 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(definitions);
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.KnownNotMemorized);
-        var available = selection.Spells
-            .Where(spell => definitions.ContainsKey(spell))
-            .ToArray();
-        return ReadSpellSelection("memorize", available, definitions);
+        return ReadSpellSelection(
+            "memorize",
+            selection,
+            definitions);
     }
 
     public SpellId? ReadScribeSpell(
@@ -172,11 +172,16 @@ public sealed class ConsoleCampPresentation
             .Select(item => item.Variant)
             .OfType<ScrollData>()
             .SelectMany(scroll => new[] { scroll.First, scroll.Second, scroll.Third })
-            .Where(scroll => scroll.Spell.Value is > 0 && definitions.ContainsKey(scroll.Spell))
+            .Where(scroll =>
+                scroll.Spell.Value is > 0 &&
+                definitions.ContainsKey(scroll.Spell))
             .Select(scroll => scroll.Spell)
             .Distinct()
             .ToArray();
-        return ReadSpellSelection("scribe", available, definitions);
+        return ReadSpellSelection(
+            "scribe",
+            new SpellMenuSelection(available, []),
+            definitions);
     }
 
     public SpellMenuEntry? ReadScribeSelection(
@@ -248,10 +253,17 @@ public sealed class ConsoleCampPresentation
         var available = caster.Spells.Memorized
             .Where(slot => slot is { Pending: false })
             .Select(slot => slot!.Spell)
-            .Distinct()
             .Where(definitions.ContainsKey)
             .ToArray();
-        return ReadSpellSelection("cast", available, definitions);
+        var spells = available.Distinct().ToArray();
+        var counts = spells
+            .Select(spell => checked((byte)available.Count(
+                candidate => candidate == spell)))
+            .ToArray();
+        return ReadSpellSelection(
+            "cast",
+            new SpellMenuSelection(spells, [], Counts: counts),
+            definitions);
     }
 
     public SpellCastSelection? ReadCastSelection(
@@ -788,10 +800,14 @@ public sealed class ConsoleCampPresentation
 
     private SpellId? ReadSpellSelection(
         string activity,
-        IReadOnlyList<SpellId> available,
+        SpellMenuSelection selection,
         IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
     {
-        if (available.Count == 0)
+        var available = selection.Spells
+            .Select((spell, index) => (Spell: spell, Count: selection.GetCount(index)))
+            .Where(row => definitions.ContainsKey(row.Spell))
+            .ToArray();
+        if (available.Length == 0)
         {
             output.WriteLine($"No spells are available to {activity}.");
             return null;
@@ -799,11 +815,13 @@ public sealed class ConsoleCampPresentation
 
         output.WriteLine();
         output.WriteLine($"Spells available to {activity}:");
-        foreach (var id in available)
+        foreach (var row in available)
         {
-            var definition = definitions[id];
+            var definition = definitions[row.Spell];
             var name = string.IsNullOrEmpty(definition.Name) ? "Unnamed spell" : definition.Name;
-            output.WriteLine($"  {id.Value}: {name} (level {definition.Level})");
+            var count = row.Count > 1 ? $" ({row.Count})" : string.Empty;
+            output.WriteLine(
+                $"  {row.Spell.Value}: {name}{count} (level {definition.Level})");
         }
 
         while (true)
@@ -827,7 +845,7 @@ public sealed class ConsoleCampPresentation
             }
 
             var selected = new SpellId(value);
-            if (available.Contains(selected))
+            if (available.Any(row => row.Spell == selected))
             {
                 return selected;
             }

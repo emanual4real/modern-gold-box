@@ -83,6 +83,12 @@ public sealed class SpellMenuListBuilder
             .Select(entry => entry.Spell)
             .Distinct()
             .ToList();
+        var counts = ordered
+            .Select(spell => scrollMode
+                ? (byte)1
+                : checked((byte)orderedEntries.Count(
+                    entry => entry.Spell == spell)))
+            .ToList();
         var levels = new List<byte>();
         foreach (var entry in orderedEntries)
         {
@@ -95,7 +101,7 @@ public sealed class SpellMenuListBuilder
             }
         }
 
-        return new(ordered, levels, orderedEntries);
+        return new(ordered, levels, orderedEntries, counts);
     }
 
     private static IReadOnlyList<SpellMenuEntry> BuildCurrentScroll(

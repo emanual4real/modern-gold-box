@@ -507,6 +507,34 @@ public sealed class ConsoleCampPresentationTests
     }
 
     [Fact]
+    public void DisplaysDuplicateMemorizedSpellCount()
+    {
+        var character = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Caster",
+                Race.Human,
+                CharacterClass.Cleric,
+                0,
+                0),
+            new(),
+            new());
+        character.Spells.SetMemorized(0, new(3));
+        character.Spells.SetMemorized(1, new(3));
+        using var reader = new StringReader("3\n");
+        using var writer = new StringWriter();
+
+        var spell = new ConsoleCampPresentation(reader, writer)
+            .ReadCastSpell(
+                character,
+                KnownSpellDefinitions.All.ToDictionary(
+                    definition => definition.Id));
+
+        Assert.Equal(new SpellId(3), spell);
+        Assert.Contains("3: Cure Light Wounds (2)", writer.ToString());
+    }
+
+    [Fact]
     public void SelectsPartyCastTarget()
     {
         var first = new Character(
