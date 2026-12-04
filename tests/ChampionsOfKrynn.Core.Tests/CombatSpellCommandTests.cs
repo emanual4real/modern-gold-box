@@ -38,6 +38,25 @@ public sealed class CombatSpellCommandTests
     }
 
     [Fact]
+    public void MemorizedCastUsesSourceCalculatedRange()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            3);
+        caster.Character.Spells.SetMemorized(0, new(15));
+        target.MoveTo(new(19, 1));
+
+        var result = CreateCommand(new(new(15), 0, 1)).Begin(
+            session,
+            caster,
+            target,
+            new(15));
+
+        Assert.True(result.Completed);
+    }
+
+    [Fact]
     public void ArmoredHumanMageCannotCastClassThreeSpellInCombat()
     {
         var (session, caster, target) = CreateEncounter();
@@ -238,7 +257,7 @@ public sealed class CombatSpellCommandTests
     private static (CombatSession, CombatantState, CombatantState) CreateEncounter()
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        var target = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+        var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         caster.InitiativeModifier = 5;
         var session = new CombatSession(
             [caster, target],

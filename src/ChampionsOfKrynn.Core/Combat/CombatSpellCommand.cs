@@ -62,16 +62,19 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("That is a camp-only spell.");
         }
 
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        var spellRange = definition is null
+            ? profile.Range
+            : MagicSpellRules.CalculateSpellRange(
+                caster.Character,
+                definition,
+                castByItem:
+                    source.Kind == SpellCastSourceKind.Item);
         var line = session.WalkLine(
             caster.Character.Identity.Id,
             target.Position,
-            source.Kind == SpellCastSourceKind.Item
-                ? MagicSpellRules.CalculateSpellRange(
-                    caster.Character,
-                    KnownSpellDefinitions.All.Single(definition =>
-                        definition.Id == spell),
-                    castByItem: true)
-                : profile.Range);
+            spellRange);
         if (!line.Reached)
         {
             throw new InvalidOperationException("The spell target is out of range or line of sight.");

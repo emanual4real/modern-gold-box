@@ -1477,10 +1477,18 @@ public sealed class CombatSpellEffectDispatcherTests
             arenaMap: new OpenArena());
         session.Start();
         session.BeginRound();
+        var calculatedRange = KnownSpellDefinitions.All
+            .FirstOrDefault(definition => definition.Id == profile.Spell) is
+            { } definition
+            ? (byte)MagicSpellRules.CalculateSpellRange(
+                caster.Character,
+                definition)
+            : profile.Range;
         if (!MagicSpellRules.ClassCanCastSpell(
                 caster.Character,
                 profile.Spell,
-                inCombat: true))
+                inCombat: true) ||
+            calculatedRange != profile.Range)
         {
             return (
                 session,
