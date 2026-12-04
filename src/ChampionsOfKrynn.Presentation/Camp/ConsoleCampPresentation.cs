@@ -179,6 +179,66 @@ public sealed class ConsoleCampPresentation
         return ReadSpellSelection("scribe", available, definitions);
     }
 
+    public SpellMenuEntry? ReadScribeSelection(
+        Character character,
+        IReadOnlyDictionary<SpellId, SpellDefinition> definitions)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(definitions);
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.AllScrolls);
+        var entries = selection.Entries!
+            .Where(entry => definitions.ContainsKey(entry.Spell))
+            .ToArray();
+        if (entries.Length == 0)
+        {
+            output.WriteLine("No spells are available to scribe.");
+            return null;
+        }
+
+        output.WriteLine();
+        output.WriteLine("Spells available to scribe:");
+        for (var index = 0; index < entries.Length; index++)
+        {
+            var entry = entries[index];
+            var definition = definitions[entry.Spell];
+            var name = string.IsNullOrEmpty(definition.Name)
+                ? "Unnamed spell"
+                : definition.Name;
+            output.WriteLine(
+                $"  {index + 1}: {name} from {entry.SourceItem!.Name} " +
+                $"slot {entry.SourceSlot!.Value + 1}");
+        }
+
+        while (true)
+        {
+            output.Write("Selection, or 0 to cancel: ");
+            var response = input.ReadLine();
+            if (response is null)
+            {
+                return null;
+            }
+
+            if (!int.TryParse(response.Trim(), out var selected))
+            {
+                output.WriteLine("Enter a numeric selection.");
+                continue;
+            }
+
+            if (selected == 0)
+            {
+                return null;
+            }
+
+            if ((uint)(selected - 1) < (uint)entries.Length)
+            {
+                return entries[selected - 1];
+            }
+
+            output.WriteLine("Select a listed spell.");
+        }
+    }
+
     public SpellId? ReadCastSpell(
         Character caster,
         IReadOnlyDictionary<SpellId, SpellDefinition> definitions)

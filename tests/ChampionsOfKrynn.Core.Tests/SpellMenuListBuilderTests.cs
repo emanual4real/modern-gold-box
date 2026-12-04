@@ -87,7 +87,7 @@ public sealed class SpellMenuListBuilderTests
         character.AddItem(second);
 
         var current = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.CurrentScroll);
+            .Build(character, SpellMenuMode.CurrentScroll, first);
         var all = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.AllScrolls);
 
@@ -183,9 +183,79 @@ public sealed class SpellMenuListBuilderTests
         });
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.CurrentScroll);
+            .Build(
+                character,
+                SpellMenuMode.CurrentScroll,
+                character.Inventory[0]);
 
         Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
+    }
+
+    [Fact]
+    public void ScrollEntriesPreserveItemAndSlotIdentity()
+    {
+        var character = CreateCharacter(1);
+        var first = new Item(
+            new(1),
+            "First scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
+        var second = new Item(
+            new(2),
+            "Second scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
+        character.AddItem(first);
+        character.AddItem(second);
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.AllScrolls);
+
+        Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
+        Assert.Collection(
+            selection.Entries!,
+            entry =>
+            {
+                Assert.Same(first, entry.SourceItem);
+                Assert.Equal((byte)0, entry.SourceSlot);
+            },
+            entry =>
+            {
+                Assert.Same(second, entry.SourceItem);
+                Assert.Equal((byte)0, entry.SourceSlot);
+            });
+    }
+
+    [Fact]
+    public void CurrentScrollRequiresExplicitInventoryIdentity()
+    {
+        var character = CreateCharacter();
+        character.AddItem(new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false))));
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.CurrentScroll);
+
+        Assert.Empty(selection.Spells);
+        Assert.Empty(selection.Entries!);
     }
 
     [Fact]

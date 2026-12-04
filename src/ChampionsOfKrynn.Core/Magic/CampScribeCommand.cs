@@ -14,6 +14,13 @@ public sealed class CampScribeCommand
     }
 
     public CampScribeResult Execute(Character character, SpellId spellId)
+        => Execute(character, spellId, null);
+
+    public CampScribeResult Execute(
+        Character character,
+        SpellId spellId,
+        Item? sourceScroll,
+        byte? sourceSlot = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         if (!definitions.TryGetValue(spellId, out var definition))
@@ -47,10 +54,28 @@ public sealed class CampScribeCommand
             return CampScribeResult.Failure("You can not scribe that spell.");
         }
 
+        if (sourceScroll is not null)
+        {
+            if (!character.Inventory.Contains(sourceScroll) ||
+                sourceScroll.Variant is not ScrollData sourceData ||
+                !TryMarkPending(
+                    sourceData,
+                    spellId,
+                    sourceSlot,
+                    out var updated))
+            {
+                return CampScribeResult.Failure(
+                    "The selected scroll spell was not found.");
+            }
+
+            sourceScroll.ReplaceVariant(updated);
+            return CampScribeResult.Success();
+        }
+
         foreach (var item in character.Inventory)
         {
             if (item.Variant is ScrollData scroll &&
-                TryMarkPending(scroll, spellId, out var updated))
+                TryMarkPending(scroll, spellId, null, out var updated))
             {
                 item.ReplaceVariant(updated);
                 return CampScribeResult.Success();
@@ -65,23 +90,48 @@ public sealed class CampScribeCommand
         scroll.Second.Pending && scroll.Second.Spell == spellId ||
         scroll.Third.Pending && scroll.Third.Spell == spellId;
 
-    private static bool TryMarkPending(ScrollData scroll, SpellId spellId, out ScrollData updated)
+    private static bool TryMarkPending(
+        ScrollData scroll,
+        SpellId spellId,
+        byte? selectedSlot,
+        out ScrollData updated)
     {
-        if (!scroll.First.Pending && scroll.First.Spell == spellId)
+        if (selectedSlot is > 2)
         {
-            updated = scroll with { First = scroll.First with { Pending = true } };
+            updated = scroll;
+            return false;
+        }
+
+        if ((selectedSlot is null or 0) &&
+            !scroll.First.Pending &&
+            scroll.First.Spell == spellId)
+        {
+            updated = scroll with
+            {
+                First = scroll.First with { Pending = true },
+            };
             return true;
         }
 
-        if (!scroll.Second.Pending && scroll.Second.Spell == spellId)
+        if ((selectedSlot is null or 1) &&
+            !scroll.Second.Pending &&
+            scroll.Second.Spell == spellId)
         {
-            updated = scroll with { Second = scroll.Second with { Pending = true } };
+            updated = scroll with
+            {
+                Second = scroll.Second with { Pending = true },
+            };
             return true;
         }
 
-        if (!scroll.Third.Pending && scroll.Third.Spell == spellId)
+        if ((selectedSlot is null or 2) &&
+            !scroll.Third.Pending &&
+            scroll.Third.Spell == spellId)
         {
-            updated = scroll with { Third = scroll.Third with { Pending = true } };
+            updated = scroll with
+            {
+                Third = scroll.Third with { Pending = true },
+            };
             return true;
         }
 

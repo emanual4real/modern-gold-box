@@ -219,14 +219,16 @@ public static class ExplorationDemoRunner
                 else if (result.Request?.Command is CampCommand.Scribe &&
                          party.Current is not null)
                 {
-                    var spell = presentation.ReadScribeSpell(
+                    var selection = presentation.ReadScribeSelection(
                         party.Current,
                         spellDefinitions);
-                    if (spell is not null)
+                    if (selection is not null)
                     {
                         var activity = scribeCommand.Execute(
                             party.Current,
-                            spell.Value);
+                            selection.Spell,
+                            selection.SourceItem,
+                            selection.SourceSlot);
                         presentation.WriteSpellActivityResult(
                             "scribing",
                             activity.Succeeded,

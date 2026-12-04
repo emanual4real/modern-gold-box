@@ -226,10 +226,16 @@ while (session.IsActive)
             continue;
         }
 
-        var spell = presentation.ReadScribeSpell(session.Party.Current, spellDefinitions);
-        if (spell is not null)
+        var selection = presentation.ReadScribeSelection(
+            session.Party.Current,
+            spellDefinitions);
+        if (selection is not null)
         {
-            var scribeResult = scribeCommand.Execute(session.Party.Current, spell.Value);
+            var scribeResult = scribeCommand.Execute(
+                session.Party.Current,
+                selection.Spell,
+                selection.SourceItem,
+                selection.SourceSlot);
             presentation.WriteSpellActivityResult(
                 "scribing",
                 scribeResult.Succeeded,

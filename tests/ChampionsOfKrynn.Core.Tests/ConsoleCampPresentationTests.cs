@@ -9,6 +9,49 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class ConsoleCampPresentationTests
 {
     [Fact]
+    public void ScribeSelectionPreservesScrollIdentityAndSlot()
+    {
+        var character = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Caster",
+                Race.Human,
+                CharacterClass.Cleric,
+                0,
+                0)
+            {
+                RobeOrder = 1,
+            },
+            new(),
+            new());
+        var first = new Item(
+            new(1),
+            "First scroll",
+            new(40),
+            new ScrollData(
+                new(new(3), false),
+                new(new(3), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
+        character.AddItem(first);
+        using var reader = new StringReader("2");
+        using var writer = new StringWriter();
+
+        var selected = new ConsoleCampPresentation(reader, writer)
+            .ReadScribeSelection(
+                character,
+                KnownSpellDefinitions.All.ToDictionary(
+                    definition => definition.Id));
+
+        Assert.NotNull(selected);
+        Assert.Same(first, selected.SourceItem);
+        Assert.Equal((byte)1, selected.SourceSlot);
+        Assert.Contains("First scroll slot 2", writer.ToString());
+    }
+
+    [Fact]
     public void SelectsScrollableSpellWithItsSource()
     {
         using var reader = new StringReader("2");

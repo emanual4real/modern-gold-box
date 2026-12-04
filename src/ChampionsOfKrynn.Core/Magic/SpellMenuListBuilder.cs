@@ -18,10 +18,11 @@ public sealed class SpellMenuListBuilder
 
     public SpellMenuSelection Build(
         Character character,
-        SpellMenuMode mode)
+        SpellMenuMode mode,
+        Item? currentScroll = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var spells = mode switch
+        var entries = mode switch
         {
             SpellMenuMode.Memorized =>
                 character.Spells.Memorized
@@ -30,6 +31,7 @@ public sealed class SpellMenuListBuilder
                     .Where(spell => MagicSpellRules.ClassCanCastSpell(
                         character,
                         spell))
+                    .Select(spell => new SpellMenuEntry(spell))
                     .ToList(),
             SpellMenuMode.KnownNotMemorized =>
                 KnownSpellDefinitions.All
@@ -42,6 +44,7 @@ public sealed class SpellMenuListBuilder
                             character,
                             definition.Id))
                     .Select(definition => definition.Id)
+                    .Select(spell => new SpellMenuEntry(spell))
                     .ToList(),
             SpellMenuMode.PendingMemorization =>
                 character.Spells.Memorized
@@ -50,11 +53,14 @@ public sealed class SpellMenuListBuilder
                     .Where(spell => MagicSpellRules.ClassCanCastSpell(
                         character,
                         spell))
+                    .Select(spell => new SpellMenuEntry(spell, Pending: true))
                     .ToList(),
             SpellMenuMode.Learn =>
-                levelUp.GetAvailableSpells(character).ToList(),
+                levelUp.GetAvailableSpells(character)
+                    .Select(spell => new SpellMenuEntry(spell))
+                    .ToList(),
             SpellMenuMode.CurrentScroll =>
-                BuildCurrentScroll(character, scrolls),
+                BuildCurrentScroll(character, currentScroll, scrolls),
             SpellMenuMode.AllScrolls =>
                 BuildAllScrolls(character, scrolls),
             SpellMenuMode.PendingScribing =>
@@ -63,33 +69,38 @@ public sealed class SpellMenuListBuilder
                 nameof(mode)),
         };
 
-        var ordered = spells
-            .Distinct()
-            .OrderBy(spell => KnownSpellDefinitions.All[
-                spell.Value - 1].Level)
-            .ThenBy(spell => spell.Value)
+        var orderedEntries = entries
+            .OrderBy(entry => KnownSpellDefinitions.All[
+                entry.Spell.Value - 1].Level)
+            .ThenBy(entry => entry.Spell.Value)
             .ToList();
-        var levels = ordered
+        var ordered = orderedEntries
+            .Select(entry => entry.Spell)
+            .Distinct()
+            .ToList();
+        var levels = orderedEntries
+            .Select(entry => entry.Spell)
             .Select(spell => KnownSpellDefinitions.All[
                 spell.Value - 1].Level)
             .Distinct()
             .ToList();
-        return new(ordered, levels);
+        return new(ordered, levels, orderedEntries);
     }
 
-    private static IReadOnlyList<SpellId> BuildCurrentScroll(
+    private static IReadOnlyList<SpellMenuEntry> BuildCurrentScroll(
         Character character,
+        Item? currentScroll,
         ScrollIdentificationService scrolls)
     {
-        var item = character.Inventory.FirstOrDefault(
-            ScrollCastingRules.IsReadable);
-        return item?.Variant is not ScrollData scroll ||
-            !scrolls.CanRead(character, item)
+        return currentScroll is null ||
+            !character.Inventory.Contains(currentScroll) ||
+            !ScrollCastingRules.IsReadable(currentScroll) ||
+            !scrolls.CanRead(character, currentScroll)
             ? []
-            : ReadScroll(scroll);
+            : ReadScroll(currentScroll);
     }
 
-    private static IReadOnlyList<SpellId> BuildAllScrolls(
+    private static IReadOnlyList<SpellMenuEntry> BuildAllScrolls(
         Character character,
         ScrollIdentificationService scrolls) =>
         character.Inventory
@@ -97,13 +108,10 @@ public sealed class SpellMenuListBuilder
             .Where(item =>
                 ScrollCastingRules.MatchesRobeOrder(character, item))
             .Where(item => scrolls.CanRead(character, item))
-            .Select(item => item.Variant)
-            .Cast<ScrollData>()
-            .SelectMany(ReadScroll)
-            .Distinct()
+            .SelectMany(item => ReadScroll(item))
             .ToList();
 
-    private static IReadOnlyList<SpellId> BuildPendingScribing(
+    private static IReadOnlyList<SpellMenuEntry> BuildPendingScribing(
         Character character,
         ScrollIdentificationService scrolls) =>
         character.Inventory
@@ -111,20 +119,30 @@ public sealed class SpellMenuListBuilder
             .Where(item =>
                 ScrollCastingRules.MatchesRobeOrder(character, item))
             .Where(item => scrolls.CanRead(character, item))
-            .Select(item => item.Variant)
-            .Cast<ScrollData>()
-            .SelectMany(scroll =>
-                new[] { scroll.First, scroll.Second, scroll.Third }
-                    .Where(spell => spell.Pending)
-                    .Select(spell => spell.Spell))
-            .Distinct()
+            .SelectMany(item => ReadScroll(item, pendingOnly: true))
             .ToList();
 
-    private static IReadOnlyList<SpellId> ReadScroll(
-        ScrollData scroll) =>
-        new[] { scroll.First, scroll.Second, scroll.Third }
-            .Where(spell => spell.Spell.Value != 0)
-            .Select(spell => spell.Spell)
-            .Distinct()
-            .ToList();
+    private static IReadOnlyList<SpellMenuEntry> ReadScroll(
+        Item item,
+        bool pendingOnly = false)
+    {
+        var scroll = (ScrollData)item.Variant;
+        var entries = new[] { scroll.First, scroll.Second, scroll.Third };
+        var result = new List<SpellMenuEntry>();
+        for (byte slot = 0; slot < entries.Length; slot++)
+        {
+            var entry = entries[slot];
+            if (entry.Spell.Value != 0 &&
+                (!pendingOnly || entry.Pending))
+            {
+                result.Add(new(
+                    entry.Spell,
+                    item,
+                    slot,
+                    entry.Pending));
+            }
+        }
+
+        return result;
+    }
 }

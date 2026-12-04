@@ -65,6 +65,32 @@ public sealed class CampScribeCommandTests
         Assert.Contains("can not scribe", result.FailureReason);
     }
 
+    [Fact]
+    public void MarksOnlyTheSelectedScrollSlot()
+    {
+        var character = CreateCharacter();
+        character.SpellSlots.Set(0, 2, 1);
+        var first = CreateScroll();
+        var second = new Item(
+            new(2),
+            "Second scroll",
+            new(40),
+            new ScrollData(
+                new(new(1), false),
+                new(new(2), false),
+                new(new(0), false)));
+        character.AddItem(first);
+        character.AddItem(second);
+
+        var result = command.Execute(character, new(2), second, 1);
+
+        Assert.True(result.Succeeded);
+        Assert.False(
+            Assert.IsType<ScrollData>(first.Variant).Second.Pending);
+        Assert.True(
+            Assert.IsType<ScrollData>(second.Variant).Second.Pending);
+    }
+
     private static Character CreateCharacter()
     {
         var identity = new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Cleric, 0, 0);
