@@ -175,19 +175,17 @@ public sealed class TempleService
                 return RaiseDead(character);
 
             case TempleServiceKind.RemoveCurse:
-                if (character.RemoveEffect(KnownEffectIds.Cursed))
+                var removeCurse = new RemoveCurseService().Remove(character);
+                if (removeCurse.EffectRemoved)
                 {
                     return TempleServiceOutcome.Applied;
                 }
 
-                var cursedItem = character.Inventory.FirstOrDefault(
-                    item => item.Cursed);
-                if (cursedItem is null)
+                if (removeCurse.ItemsUnequipped == 0)
                 {
                     return TempleServiceOutcome.NoEffect;
                 }
 
-                cursedItem.Equipped = false;
                 return TempleServiceOutcome.PartiallyApplied;
 
             case TempleServiceKind.StoneToFlesh:

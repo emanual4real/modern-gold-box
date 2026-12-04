@@ -171,19 +171,11 @@ public sealed class CampCastCommand
 
     private static CampCastResult CastRemoveCurse(Character target, SpellId spell)
     {
-        if (target.RemoveEffect(KnownEffectIds.Cursed))
-        {
-            return CampCastResult.Success(spell, 1);
-        }
-
-        var cursedItem = target.Inventory.FirstOrDefault(item => item.Cursed);
-        if (cursedItem is null)
-        {
-            return CampCastResult.Success(spell, 0);
-        }
-
-        cursedItem.Equipped = false;
-        return CampCastResult.Success(spell, 0, itemsUnequipped: 1);
+        var result = new RemoveCurseService().Remove(target);
+        return CampCastResult.Success(
+            spell,
+            result.EffectRemoved ? 1 : 0,
+            itemsUnequipped: result.ItemsUnequipped);
     }
 
     private static CampCastResult RemoveEffects(

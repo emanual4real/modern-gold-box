@@ -37,6 +37,9 @@ internal static class EquipmentItemEffect
             case 3 or 5:
                 new AbilityRecalculationService().Recalculate(character, Ability.Strength);
                 break;
+            case 6:
+                new AbilityRecalculationService().Recalculate(character, Ability.Constitution);
+                break;
             case 8:
                 new AbilityRecalculationService().Recalculate(character);
                 break;

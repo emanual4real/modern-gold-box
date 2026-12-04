@@ -17,7 +17,7 @@ perform overlay loading.
 | Wound healing and Heal | `TempleService` | Partial | `temple.pas:135-183`, `fxengine.pas:167-175`; source dice, prices, byte-overflow HP restoration, and disease removal callbacks are tested. Damage condition dispatch and other removal callbacks remain incomplete |
 | Raise Dead | `TempleService` | Implemented | `temple.pas:193-258`; tests cover valid raise, Constitution/max-HP loss, and the restricted-elf confirmation/payment no-op |
 | Neutralize Poison | `TempleService` | Implemented | `temple.pas:264-291`; poison removal and revival state are tested |
-| Remove Curse | `TempleService` | Partial | `temple.pas:298-327`, `magic.pas:1707-1727`; curse effect and item selection/unequip are ported; special-item callbacks and recalculation are not |
+| Remove Curse | `TempleService` / `RemoveCurseService` | Partial | `temple.pas:298-327`, `magic.pas:1707-1727`; curse effect and first cursed-item unequipping are ported. Supported special-item callbacks and ability recalculation are connected; unsupported callback kinds and presentation remain |
 | Stone to Flesh | `TempleService` | Implemented | `temple.pas:330-352`; status, in-play, and HP restoration are tested |
 
 `TempleService.Execute` receives payment and unnecessary-cure decisions from
@@ -51,9 +51,9 @@ condition; those calls return `NoEffect` after payment.
   does not dispatch other source damage conditions or combat interruption,
   and other removal callbacks remain incomplete. Intelligence/Wisdom
   recalculations are also unported.
-- Item-based Remove Curse stops at unequipping the first cursed item. Source
-  calls the special-item handler and recalculates abilities when the item has
-  a special effect; those behaviors are not connected to this path.
+- Item-based Remove Curse unequips the first cursed item and dispatches
+  supported special kinds 0/1/2/3/5/6/8/10/12/13. Unknown callback kinds fail
+  explicitly and broader item-handler presentation remains unported.
 - Appraisal, treasure/menu state, and character-navigation behavior are not
   owned by `TempleService`.
 

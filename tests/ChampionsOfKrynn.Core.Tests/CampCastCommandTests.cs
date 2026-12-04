@@ -294,6 +294,65 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
+    public void RemoveCurseCallsSpecialItemCallbackAndRecalculatesAbilities()
+    {
+        // magic.pas:1722-1727: a cursed special item is unequipped, its
+        // special-effect handler is called with removed=true, then all six
+        // abilities are recalculated.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(43));
+        var target = CreateCharacter(2);
+        target.Abilities[Ability.Strength] = new(10, 22);
+        target.Abilities[Ability.Constitution] = new(16, 17);
+        var item = new Item(
+            new(1),
+            "Cursed strength item",
+            new(1),
+            new StandardItemData(0, new(4), 0x85))
+        {
+            Cursed = true,
+            Equipped = true,
+        };
+        target.AddItem(item);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(43));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, result.ItemsUnequipped);
+        Assert.False(item.Equipped);
+        Assert.Equal(10, target.Abilities[Ability.Strength].Current);
+        Assert.Equal(16, target.Abilities[Ability.Constitution].Current);
+    }
+
+    [Fact]
+    public void RemoveCurseSpecialItemEffectCanRemoveGrantedEffect()
+    {
+        // magic.pas:1722-1727 dispatches kind 0/2 against the item effect.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(43));
+        var target = CreateCharacter(2);
+        var item = new Item(
+            new(1),
+            "Cursed detect item",
+            new(1),
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x82))
+        {
+            Cursed = true,
+            Equipped = true,
+        };
+        target.AddItem(item);
+        target.AddEffect(new(KnownEffectIds.DetectInvisibility, 0, 255, 1));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(43));
+
+        Assert.True(result.Succeeded);
+        Assert.False(item.Equipped);
+        Assert.False(target.HasEffect(KnownEffectIds.DetectInvisibility));
+    }
+
+    [Fact]
     public void RemoveCursePrefersActiveCurseEffectOverCursedItem()
     {
         var caster = CreateCharacter(1);

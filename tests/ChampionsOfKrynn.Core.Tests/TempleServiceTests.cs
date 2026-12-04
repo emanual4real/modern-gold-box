@@ -489,6 +489,37 @@ public sealed class TempleServiceTests
     }
 
     [Fact]
+    public void RemoveCurseCursedSpecialItemRunsCallbackAndRecalculates()
+    {
+        // temple.pas:296-325 casts Magic.SpellRemoveCurse; magic.pas:1722-1727
+        // dispatches the item's special handler and recalculates all abilities.
+        var character = CreateCharacter();
+        character.Money = MoneyRules.CoinsInSteel(1_750);
+        character.Abilities[Ability.Strength] = new(10, 22);
+        var item = new Item(
+            new(1),
+            "Cursed strength item",
+            new(1),
+            new StandardItemData(0, new(4), 0x85))
+        {
+            Cursed = true,
+            Equipped = true,
+        };
+        character.AddItem(item);
+
+        var result = new TempleService(new FixedRandom(1)).Execute(
+            character,
+            TempleServiceKind.RemoveCurse,
+            Money.Empty,
+            acceptPayment: true,
+            acceptCureWithoutCondition: false);
+
+        Assert.Equal(TempleServiceOutcome.PartiallyApplied, result.Outcome);
+        Assert.False(item.Equipped);
+        Assert.Equal(10, character.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
     public void StoneToFleshRestoresStonedCharacterAtOneHitPoint()
     {
         var character = CreateCharacter();
