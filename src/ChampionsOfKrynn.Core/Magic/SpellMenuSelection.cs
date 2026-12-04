@@ -1,10 +1,13 @@
+using ChampionsOfKrynn.Core.Items;
+
 namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed record SpellMenuSelection(
     IReadOnlyList<SpellId> Spells,
     IReadOnlyList<byte> LevelBreaks,
     IReadOnlyList<SpellMenuEntry>? Entries = null,
-    IReadOnlyList<byte>? Counts = null)
+    IReadOnlyList<byte>? Counts = null,
+    IReadOnlyList<SpellMenuRow>? Rows = null)
 {
     public byte GetCount(int index)
     {
@@ -28,4 +31,12 @@ public sealed record SpellMenuSelection(
 
         return Counts[index];
     }
+
+    public IReadOnlyList<Item?> ScrollPointers =>
+        Entries is null
+            ? []
+            : Entries
+                .Where(entry => entry.SourceItem is not null)
+                .Select(entry => entry.SourceItem)
+                .ToArray();
 }

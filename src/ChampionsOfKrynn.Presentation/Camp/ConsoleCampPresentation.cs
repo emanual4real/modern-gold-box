@@ -203,15 +203,28 @@ public sealed class ConsoleCampPresentation
 
         output.WriteLine();
         output.WriteLine("Spells available to scribe:");
-        for (var index = 0; index < entries.Length; index++)
+        var displayedEntry = 0;
+        foreach (var row in selection.Rows!)
         {
-            var entry = entries[index];
+            if (row.IsHeader)
+            {
+                output.WriteLine($"  {row.LevelName}");
+                continue;
+            }
+
+            var entry = row.Entry!;
+            if (!definitions.ContainsKey(entry.Spell))
+            {
+                continue;
+            }
+
             var definition = definitions[entry.Spell];
             var name = string.IsNullOrEmpty(definition.Name)
                 ? "Unnamed spell"
                 : definition.Name;
+            var pending = entry.Pending ? " * " : " ";
             output.WriteLine(
-                $"  {index + 1}: {name} from {entry.SourceItem!.Name} " +
+                $"  {++displayedEntry}:{pending}{name} from {entry.SourceItem!.Name} " +
                 $"slot {entry.SourceSlot!.Value + 1}");
         }
 
@@ -815,13 +828,40 @@ public sealed class ConsoleCampPresentation
 
         output.WriteLine();
         output.WriteLine($"Spells available to {activity}:");
-        foreach (var row in available)
+        var rows = selection.Rows?
+            .Where(row =>
+                row.IsHeader ||
+                row.Entry is not null &&
+                definitions.ContainsKey(row.Entry.Spell))
+            .ToArray() ?? [];
+        foreach (var row in rows)
         {
-            var definition = definitions[row.Spell];
+            if (row.IsHeader)
+            {
+                output.WriteLine($"  {row.LevelName}");
+                continue;
+            }
+
+            var entry = row.Entry!;
+            var definition = definitions[entry.Spell];
             var name = string.IsNullOrEmpty(definition.Name) ? "Unnamed spell" : definition.Name;
             var count = row.Count > 1 ? $" ({row.Count})" : string.Empty;
+            var pending = entry.Pending ? " * " : " ";
             output.WriteLine(
-                $"  {row.Spell.Value}: {name}{count} (level {definition.Level})");
+                $"  {entry.Spell.Value}:{pending}{name}{count} (level {definition.Level})");
+        }
+        if (rows.Length == 0)
+        {
+            foreach (var row in available)
+            {
+                var definition = definitions[row.Spell];
+                var name = string.IsNullOrEmpty(definition.Name)
+                    ? "Unnamed spell"
+                    : definition.Name;
+                var count = row.Count > 1 ? $" ({row.Count})" : string.Empty;
+                output.WriteLine(
+                    $"  {row.Spell.Value}: {name}{count} (level {definition.Level})");
+            }
         }
 
         while (true)

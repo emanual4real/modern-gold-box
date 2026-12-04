@@ -312,6 +312,83 @@ public sealed class SpellMenuListBuilderTests
     }
 
     [Fact]
+    public void ScrollRowsExposeHeadersPendingMarkersAndPointerMapping()
+    {
+        var character = CreateCharacter(1);
+        var first = new Item(
+            new(1),
+            "First scroll",
+            new(40),
+            new ScrollData(
+                new(new(31), false),
+                new(new(15), true),
+                new(new(21), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
+        character.AddItem(first);
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.AllScrolls, false);
+
+        Assert.Collection(
+            selection.Rows!,
+            row =>
+            {
+                Assert.True(row.IsHeader);
+                Assert.Equal("2nd Level", row.LevelName);
+            },
+            row => Assert.Equal(new SpellId(31), row.Entry!.Spell),
+            row =>
+            {
+                Assert.True(row.IsHeader);
+                Assert.Equal("1st Level", row.LevelName);
+            },
+            row =>
+            {
+                Assert.True(row.Entry!.Pending);
+                Assert.Equal(new SpellId(15), row.Entry.Spell);
+            },
+            row => Assert.Equal(new SpellId(21), row.Entry!.Spell));
+        Assert.Equal(
+            [first, first, first],
+            selection.ScrollPointers);
+        Assert.Equal(
+            [0, 1, 2],
+            selection.Entries!.Select(
+                entry => (int)entry.SourceSlot!.Value));
+    }
+
+    [Fact]
+    public void AllScrollModeRejectsMoreThanFortyNinePointerMappings()
+    {
+        var character = CreateCharacter(1);
+        for (var itemId = 1; itemId <= 17; itemId++)
+        {
+            character.AddItem(new Item(
+                new(itemId),
+                $"Scroll {itemId}",
+                new(40),
+                new ScrollData(
+                    new(new(1), false),
+                    new(new(3), false),
+                    new(new(5), false)))
+            {
+                UnidentifiedMask = 0x20,
+            });
+        }
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new SpellMenuListBuilder()
+                .Build(
+                    character,
+                    SpellMenuMode.AllScrolls,
+                    false));
+
+        Assert.Contains("49", exception.Message);
+    }
+
+    [Fact]
     public void NonScrollModePreservesStableSourceOrderWithinLevel()
     {
         var character = CreateCharacter();

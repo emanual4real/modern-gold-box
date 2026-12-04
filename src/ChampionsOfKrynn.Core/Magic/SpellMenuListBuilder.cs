@@ -5,6 +5,8 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class SpellMenuListBuilder
 {
+    public const int ScrollPointerLimit = 49;
+
     private readonly LevelUpSpellService levelUp;
     private readonly ScrollIdentificationService scrolls;
 
@@ -77,6 +79,12 @@ public sealed class SpellMenuListBuilder
             SpellMenuMode.CurrentScroll or
             SpellMenuMode.AllScrolls or
             SpellMenuMode.PendingScribing;
+        if (scrollMode && entries.Count > ScrollPointerLimit)
+        {
+            throw new InvalidOperationException(
+                $"The spell menu supports at most {ScrollPointerLimit} scroll entries.");
+        }
+
         List<byte>? counts = null;
         var orderedEntries = scrollMode
             ? entries
@@ -87,18 +95,26 @@ public sealed class SpellMenuListBuilder
             .ToList();
         counts ??= ordered.Select(_ => (byte)1).ToList();
         var levels = new List<byte>();
+        var rows = new List<SpellMenuRow>();
+        byte? lastLevel = null;
+        var spellIndex = 0;
         foreach (var entry in orderedEntries)
         {
             var level = KnownSpellDefinitions.All[
                 entry.Spell.Value - 1].Level;
-            if (levels.Count == 0 ||
-                levels[^1] != level)
+            if (lastLevel != level)
             {
                 levels.Add(level);
+                rows.Add(SpellMenuRow.Header(level));
+                lastLevel = level;
             }
+
+            rows.Add(SpellMenuRow.Spell(
+                entry,
+                scrollMode ? (byte)1 : counts[spellIndex++]));
         }
 
-        return new(ordered, levels, orderedEntries, counts);
+        return new(ordered, levels, orderedEntries, counts, rows);
     }
 
     private static List<SpellMenuEntry> InsertNonScrollEntries(

@@ -52,6 +52,47 @@ public sealed class ConsoleCampPresentationTests
     }
 
     [Fact]
+    public void ScribeSelectionRendersLevelHeadersAndPendingMarkers()
+    {
+        var character = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Caster",
+                Race.Human,
+                CharacterClass.Cleric,
+                0,
+                0)
+            {
+                RobeOrder = 1,
+            },
+            new(),
+            new());
+        character.AddItem(new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(3), true),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        });
+        using var reader = new StringReader("0");
+        using var writer = new StringWriter();
+
+        new ConsoleCampPresentation(reader, writer)
+            .ReadScribeSelection(
+                character,
+                KnownSpellDefinitions.All.ToDictionary(
+                    definition => definition.Id));
+
+        var output = writer.ToString();
+        Assert.Contains("1st Level", output);
+        Assert.Contains("1: * Cure Light Wounds", output);
+    }
+
+    [Fact]
     public void SelectsScrollableSpellWithItsSource()
     {
         using var reader = new StringReader("2");
