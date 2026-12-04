@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 
 namespace ModernGoldBox.App;
@@ -7,15 +8,18 @@ public sealed class SavedCharacterAdditionService
 {
     private readonly CharacterSaveReader saveReader;
     private readonly CharacterDerivedStatCalculator derivedStats;
+    private readonly Func<BaseItemCatalog>? loadBaseItems;
 
     public SavedCharacterAdditionService(
         CharacterSaveReader saveReader,
-        CharacterDerivedStatCalculator derivedStats)
+        CharacterDerivedStatCalculator derivedStats,
+        Func<BaseItemCatalog>? loadBaseItems = null)
     {
         this.saveReader = saveReader ??
             throw new ArgumentNullException(nameof(saveReader));
         this.derivedStats = derivedStats ??
             throw new ArgumentNullException(nameof(derivedStats));
+        this.loadBaseItems = loadBaseItems;
     }
 
     public IReadOnlyList<string> DiscoverSavedCharacters(string saveDirectory) =>
@@ -44,9 +48,11 @@ public sealed class SavedCharacterAdditionService
             return PartyAdditionFailure.PartyLimit;
         }
 
-        if (character.Identity.Npc > 0x7F)
+        derivedStats.Recalculate(character);
+        if (loadBaseItems is not null)
         {
-            derivedStats.Recalculate(character);
+            new EquipmentRecalculationService(
+                loadBaseItems()).Recalculate(character);
         }
 
         party.Add(character);

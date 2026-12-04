@@ -171,7 +171,8 @@ public sealed class ConsoleMainMenu(
                     if (modifiedCharacter is not null)
                     {
                         party.Select(modifiedCharacter.Identity.Id);
-                        new ConsoleCharacterModification().Run(modifiedCharacter, input, output);
+                        new ConsoleCharacterModification(loadItemCatalog).Run(
+                            modifiedCharacter, input, output);
                     }
                     break;
                 case MenuAction.Train:

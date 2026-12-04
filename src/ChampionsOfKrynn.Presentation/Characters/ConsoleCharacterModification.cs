@@ -1,16 +1,43 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
 
 public sealed class ConsoleCharacterModification
 {
+    private readonly Func<BaseItemCatalog>? loadCatalog;
+
+    public ConsoleCharacterModification(
+        Func<BaseItemCatalog>? loadCatalog = null)
+    {
+        this.loadCatalog = loadCatalog;
+    }
+
     public void Run(Character character, TextReader input, TextWriter output)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
 
-        var service = new CharacterModificationService();
+        BaseItemCatalog? catalog = null;
+        if (loadCatalog is not null)
+        {
+            try
+            {
+                catalog = loadCatalog();
+            }
+            catch (Exception exception) when (
+                exception is IOException or InvalidDataException or
+                UnauthorizedAccessException or ArgumentException)
+            {
+                output.WriteLine(
+                    $"Could not load item definitions for recalculation: " +
+                    exception.Message);
+            }
+        }
+
+        var service = new CharacterModificationService(
+            baseItems: catalog);
         if (!service.CanModify(character))
         {
             output.WriteLine($"{character.Identity.Name} can't be modified.");

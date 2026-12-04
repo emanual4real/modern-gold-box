@@ -1,3 +1,5 @@
+using ChampionsOfKrynn.Core.Items;
+
 namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class CharacterModificationService
@@ -6,11 +8,14 @@ public sealed class CharacterModificationService
         [1251, 1500, 2000, 2001, 2251, 2500, 5000];
 
     private readonly CharacterDerivedStatCalculator derivedStats;
+    private readonly BaseItemCatalog? baseItems;
 
     public CharacterModificationService(
-        CharacterDerivedStatCalculator? derivedStats = null)
+        CharacterDerivedStatCalculator? derivedStats = null,
+        BaseItemCatalog? baseItems = null)
     {
         this.derivedStats = derivedStats ?? new();
+        this.baseItems = baseItems;
     }
 
     public bool CanModify(Character character)
@@ -63,6 +68,7 @@ public sealed class CharacterModificationService
         character.CurrentHitPoints = snapshot.MaximumHitPoints;
         character.Identity.Rename(snapshot.Name);
         derivedStats.Recalculate(character);
+        RecalculateEquipment(character);
     }
 
     public byte SetMaximumHitPoints(
@@ -131,6 +137,7 @@ public sealed class CharacterModificationService
         character.Abilities[ability] =
             character.Abilities[ability] with { Current = current };
         derivedStats.Recalculate(character);
+        RecalculateEquipment(character);
         if (ability == Ability.Constitution)
         {
             SetMaximumHitPoints(
@@ -151,11 +158,20 @@ public sealed class CharacterModificationService
         }
 
         derivedStats.Recalculate(character);
+        RecalculateEquipment(character);
         CharacterHitPointRules.RecalculateRolledHitPoints(character);
         character.Abilities.CommitCurrentToBase();
         character.Progression.BaseExceptionalStrength =
             character.Progression.ExceptionalStrength;
         character.Runtime.Modified = 1;
+    }
+
+    private void RecalculateEquipment(Character character)
+    {
+        if (baseItems is not null)
+        {
+            new EquipmentRecalculationService(baseItems).Recalculate(character);
+        }
     }
 
     private static bool IsMartial(Character character) =>

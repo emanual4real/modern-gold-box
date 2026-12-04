@@ -31,8 +31,6 @@ if (!args.Any(argument =>
     var startupSaveDirectory = Path.Combine(Environment.CurrentDirectory, "saves");
     var creationSaves = new CreatedCharacterSaveService(
         startupSaveDirectory);
-    var savedCharacters = new SavedCharacterAdditionService(
-        new CharacterSaveReader(), new CharacterDerivedStatCalculator());
     var partySaves = new PartySaveService(startupSaveDirectory);
     var partyReader = new PartySaveReader();
     var itemsArgument = Array.FindIndex(args, argument =>
@@ -40,6 +38,10 @@ if (!args.Any(argument =>
     if (itemsArgument >= 0 && (itemsArgument + 1 >= args.Length || args[itemsArgument + 1].StartsWith("--")))
         throw new ArgumentException("--items-file requires a path to the user-supplied ITEMS file.");
     var itemsPath = itemsArgument < 0 ? null : args[itemsArgument + 1];
+    var savedCharacters = new SavedCharacterAdditionService(
+        new CharacterSaveReader(),
+        new CharacterDerivedStatCalculator(),
+        itemsPath is null ? null : () => ItemsCatalogLoader.Load(itemsPath));
     var trainingArgument = Array.FindIndex(args, argument =>
         string.Equals(argument, "--training-mask", StringComparison.OrdinalIgnoreCase));
     if (trainingArgument >= 0)
