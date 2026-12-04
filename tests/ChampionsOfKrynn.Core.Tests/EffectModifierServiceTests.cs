@@ -6,6 +6,22 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class EffectModifierServiceTests
 {
     [Fact]
+    public void AddRollBonusAppliesPlusOneToAttackAndSavingThrowScratch()
+    {
+        // effhndlr.pas:742-750 increments both gAttackRoll and saveRoll.
+        var character = CreateCharacter();
+        character.Runtime.AddRollBonus();
+        var service = new EffectModifierService();
+
+        Assert.Equal(1, service.GetModifier(
+            character,
+            EffectModifierKind.AttackRoll));
+        Assert.Equal(1, service.GetModifier(
+            character,
+            EffectModifierKind.SavingThrow));
+    }
+
+    [Fact]
     public void StacksAttackModifiersInEffectOrderIndependently()
     {
         var character = CreateCharacter();

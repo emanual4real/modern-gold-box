@@ -29,6 +29,13 @@ public sealed class CharacterRuntimeState
     public sbyte Hostile { get; set; }
     public byte QuickFight { get; set; }
     public int AttackRollPenaltyAdjustment { get; set; }
+    public int AttackRollScratchAdjustment { get; set; }
+    public int SavingThrowScratchAdjustment { get; set; }
+    public void AddRollBonus()
+    {
+        AttackRollScratchAdjustment++;
+        SavingThrowScratchAdjustment++;
+    }
     public byte PendingEffectId { get; set; }
     public byte? AdjustedThac0 { get; set; }
     public int? FrontArmorClass { get; set; }

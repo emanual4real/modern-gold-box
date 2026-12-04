@@ -11,9 +11,15 @@ public sealed class EffectModifierService
         Character? opposingCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var runtimeAdjustment = kind == EffectModifierKind.AttackRoll
-            ? character.Runtime.AttackRollPenaltyAdjustment
-            : 0;
+        var runtimeAdjustment = kind switch
+        {
+            EffectModifierKind.AttackRoll =>
+                character.Runtime.AttackRollPenaltyAdjustment +
+                character.Runtime.AttackRollScratchAdjustment,
+            EffectModifierKind.SavingThrow =>
+                character.Runtime.SavingThrowScratchAdjustment,
+            _ => 0,
+        };
         IEnumerable<ActiveEffect> effects = kind is EffectModifierKind.AttackRoll or
             EffectModifierKind.FrontArmorClass or EffectModifierKind.RearArmorClass or
             EffectModifierKind.SavingThrow or EffectModifierKind.FireSave or
