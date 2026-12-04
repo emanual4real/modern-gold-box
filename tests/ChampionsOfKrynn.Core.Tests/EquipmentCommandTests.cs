@@ -185,6 +185,38 @@ public sealed class EquipmentCommandTests
         Assert.Equal(0, character.Runtime.HandsEquipped);
     }
 
+    [Fact]
+    public void TwoGrantedItemsPreserveDistinctNodesAndRemoveOneAtATime()
+    {
+        // effhndlr.pas:2111-2119 appends permanent item effects.
+        // Unloading one item removes the first matching node only.
+        var character = CreateCharacter();
+        var first = new Item(
+            new(3),
+            "Special one",
+            new(3),
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x80));
+        var second = new Item(
+            new(4),
+            "Special two",
+            new(4),
+            new StandardItemData(0, KnownEffectIds.DetectInvisibility, 0x80));
+        character.AddItem(first);
+        character.AddItem(second);
+        var command = CreateCommand(
+            ((byte)3, Definition(0, 1, 0x08)),
+            ((byte)4, Definition(1, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, first).Succeeded);
+        Assert.True(command.Toggle(character, second).Succeeded);
+        Assert.Equal(2, character.Effects.Count(effect =>
+            effect.Id == KnownEffectIds.DetectInvisibility));
+
+        Assert.True(command.Toggle(character, first).Succeeded);
+        Assert.Single(character.Effects,
+            effect => effect.Id == KnownEffectIds.DetectInvisibility);
+    }
+
     [Theory]
     [InlineData(0x81)]
     [InlineData(0x88)]
