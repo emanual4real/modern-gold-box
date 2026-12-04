@@ -1,0 +1,96 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class CombatSpellEffectApplicationService
+{
+    private readonly IRandom random;
+    private readonly SavingThrowService savingThrows;
+
+    public CombatSpellEffectApplicationService(IRandom random)
+    {
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
+        savingThrows = new(random);
+    }
+
+    public IReadOnlyList<CombatSpellEffectApplication> Apply(
+        Character caster,
+        SpellId spell,
+        IReadOnlyList<CombatantState> targets,
+        sbyte saveModifier = 0,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(targets);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
+            candidate.Id == spell) ??
+            throw new ArgumentException(
+                $"Spell {spell.Value} has no source definition.",
+                nameof(spell));
+        var effect = new EffectId(definition.Effect);
+        var strength = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition,
+            mageRobeAdjustment));
+        var applications = new List<CombatSpellEffectApplication>();
+        for (var index = targets.Count - 1; index >= 0; index--)
+        {
+            var target = targets[index] ??
+                throw new ArgumentException(
+                    "Spell targets cannot contain null entries.",
+                    nameof(targets));
+            var forcedSave =
+                spell.Value is 79 or 81 &&
+                index == targets.Count - 1;
+            var saved = forcedSave ||
+                savingThrows.Roll(
+                    target.Character,
+                    definition.SaveType,
+                    saveModifier).Saved;
+            if (target.Character.Identity.Race == Race.Monster &&
+                spell.Value is 23 or 49)
+            {
+                saved = true;
+            }
+
+            var saveNegates = definition.SaveEffect == 1;
+            var applied = definition.Effect != 0 &&
+                !(saved && saveNegates);
+            var duration = MagicSpellRules.CalculateSpellDuration(
+                caster,
+                definition,
+                random,
+                inCombat: true,
+                mageRobeAdjustment);
+            if (applied)
+            {
+                var existing = target.Character.Effects.FirstOrDefault(
+                    candidate =>
+                        candidate.Id == effect &&
+                        candidate.Duration > 0);
+                if (existing is not null)
+                {
+                    target.Character.RemoveEffect(effect, existing);
+                }
+
+                target.Character.AddEffectWithLifecycle(new(
+                    effect,
+                    duration,
+                    strength,
+                    0));
+            }
+
+            applications.Add(new(
+                target,
+                applied,
+                saved,
+                effect,
+                duration,
+                strength));
+        }
+
+        return applications;
+    }
+}

@@ -496,18 +496,28 @@ public sealed class CombatSession
         CombatPosition destination,
         int range,
         bool ignoreTerrain = false)
+        => WalkLine(
+            Find(actor).Position,
+            destination,
+            range,
+            ignoreTerrain);
+
+    public GridLineResult WalkLine(
+        CombatPosition origin,
+        CombatPosition destination,
+        int range,
+        bool ignoreTerrain = false)
     {
         if (arenaMap is null && !ignoreTerrain)
         {
             throw new InvalidOperationException("Line-of-sight requires an arena map.");
         }
 
-        var start = Find(actor).Position;
         var clearance = ignoreTerrain
             ? int.MaxValue
-            : arenaMap!.GetClearance(start);
+            : arenaMap!.GetClearance(origin);
         return GridLineWalker.Walk(
-            new(start.X, start.Y),
+            new(origin.X, origin.Y),
             new(destination.X, destination.Y),
             range,
             clearance,
@@ -518,6 +528,32 @@ public sealed class CombatSession
                     : ignoreTerrain
                         ? 0
                         : arenaMap!.GetBlockingLevel(new(point.X, point.Y)));
+    }
+
+    public IReadOnlyList<GridTargetEntry<CombatantState>> CollectSpellTargets(
+        CombatPosition origin,
+        byte iconSize,
+        int range,
+        GridDirection filter = GridDirection.Any,
+        bool includeOutOfPlay = false)
+    {
+        return GridTargetListBuilder.Build(
+            new(origin.X, origin.Y),
+            iconSize,
+            range,
+            filter,
+            combatants
+                .Where(combatant =>
+                    combatant.IsInPlay || includeOutOfPlay)
+                .Select(combatant =>
+                    new GridTargetCandidate<CombatantState>(
+                        combatant,
+                        new(combatant.Position.X, combatant.Position.Y),
+                        GetIconSize(combatant))),
+            point => arenaMap?.GetBlockingLevel(
+                new(point.X, point.Y)) ?? 0,
+            arenaMap?.GetClearance(origin) ?? int.MaxValue,
+            ignoreTerrain: arenaMap is null);
     }
 
     public int CountInPlay(CombatSide side) =>
