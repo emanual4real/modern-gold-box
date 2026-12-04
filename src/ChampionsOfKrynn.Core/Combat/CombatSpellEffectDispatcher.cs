@@ -104,7 +104,7 @@ public sealed class CombatSpellEffectDispatcher
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
                     [target],
-                    targetMessage: "is affected",
+                    targetMessage: profile.EffectMessage,
                     usedItem:
                         cast.Source?.Kind ==
                         SpellCastSourceKind.Item);

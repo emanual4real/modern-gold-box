@@ -21,6 +21,14 @@ public sealed class CampSpellHandlerDispatcher
             [new(5)] = CastDetection,
             [new(11)] = CastDetection,
             [new(103)] = CastDetection,
+            [new(6)] = CastProtection,
+            [new(7)] = CastProtection,
+            [new(16)] = CastProtection,
+            [new(17)] = CastProtection,
+            [new(52)] = CastProtection,
+            [new(53)] = CastProtection,
+            [new(69)] = CastProtection,
+            [new(101)] = CastProtection,
             [new(26)] = CastSlowPoison,
             [new(37)] = CastCureBlindness,
             [new(39)] = CastCureDisease,
@@ -145,6 +153,44 @@ public sealed class CampSpellHandlerDispatcher
 
         target.AddEffectWithLifecycle(new(
             KnownEffectIds.GenericNoOpFive,
+            duration,
+            strength,
+            0));
+        return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastProtection(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.MinorGlobe))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var effect = new EffectId(definition.Effect);
+        var strength = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition));
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var existing = target.Effects.FirstOrDefault(node =>
+            node.Id == effect &&
+            node.Duration > 0);
+        if (existing is not null)
+        {
+            target.RemoveEffect(effect, existing);
+        }
+
+        target.AddEffectWithLifecycle(new(
+            effect,
             duration,
             strength,
             0));
