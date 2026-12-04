@@ -35,7 +35,6 @@ public static class MagicSpellRules
             return false;
         }
 
-        var spellId = spell.Value & 0x7F;
         var castClass = definition.CastClass;
         switch (castClass)
         {
@@ -56,7 +55,7 @@ public static class MagicSpellRules
             case 3:
                 return character.Abilities[Ability.Intelligence].Current > 8 &&
                        (character.Identity.Race != Race.Human ||
-                        character.Runtime.Equipped[2] is null &&
+                        character.Runtime.Equipped[2] is null ||
                         !inCombat ||
                         character.Progression.ClassLevels[4] > 8 ||
                         (character.Progression.EarlierClassActive &&

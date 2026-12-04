@@ -581,8 +581,8 @@ joystick,JoyButton,Not started,,,origin source/champions-of-krynn/src/joystick.p
 joystick,GetJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:28,
 joystick,CalibrateJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:34,
 joystick,ReadJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:43,
-magic,SpellSelection,Partial,SpellSelectionService,SpellMenuListBuilderTests,origin source/champions-of-krynn/src/magic.pas:489-544,"Pure SpellMenuSelection lookup supports selecting a listed spell or cancel by 0/index. Presentation cursor, level-header counting, redraw and original menu key behavior remain."
-magic,GenerateSpellList,Partial,SpellMenuListBuilder; LevelUpSpellService,SpellMenuListBuilderTests; LevelUpSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:717-790,"Modes 0,1,2,3,4,5,6 now build bounded spell lists. Source-style level ordering and distinct spell IDs are modeled; screen list headers are presentation-only."
+magic,SpellSelection,Partial,SpellSelectionService,SpellMenuListBuilderTests,origin source/champions-of-krynn/src/magic.pas:489-544,"Pure list/index/ID selection is ported. Original cursor, redraw, level headers and key behavior remain presentation work."
+magic,GenerateSpellList,Partial,SpellMenuListBuilder,SpellMenuListBuilderTests,origin source/champions-of-krynn/src/magic.pas:717-790,"Modes 0/1/2/3/4/5/6 build source-shaped spell ID lists with class eligibility, pending filtering, scroll lookup and level ordering. Menu headers and linked-list presentation remain."
 magic,CalcSpellRange,Implemented,MagicSpellRules.CalculateSpellRange,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:794-805,"Source range formula, item-level range, 255-to-1 normalization, and area-zero range normalization use the 107-row spell catalog."
 magic,NoncombatCastTargetMenu,Not started,,,origin source/champions-of-krynn/src/magic.pas:37,
 magic,CastSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:49,
@@ -677,8 +677,8 @@ magic,EffBreathePoison,Not started,,,origin source/champions-of-krynn/src/magic.
 magic,EffBreatheLightning,Not started,,,origin source/champions-of-krynn/src/magic.pas:383,
 magic,EffBreatheAcid,Not started,,,origin source/champions-of-krynn/src/magic.pas:390,
 magic,EffDragonBreath,Not started,,,origin source/champions-of-krynn/src/magic.pas:398,
-magic,SpellKnown,Implemented,MagicSpellRules.SpellKnown,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:440-454,Cast-class 2 memorized slots 1-57 with pending bit masking are modeled; no-match for other cast classes.
-magic,ClassCanCastSpell,Implemented,MagicSpellRules.ClassCanCastSpell,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:466-485,"Wisdom/Intelligence, current and earlier class levels, Knight/Ranger thresholds, Human/armor/combat, and cast-class 4 never-cast rules are modeled."
+magic,SpellKnown,Implemented,MagicSpellRules.SpellKnown,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:440-454,"Checks cast-class 2 spells among memorized entries 1-57, masks pending bit, and returns false for every other cast class. Whole 58-slot/107-spell, pending and cast-class domains are tested."
+magic,ClassCanCastSpell,Implemented,MagicSpellRules.ClassCanCastSpell,MagicSpellRulesTests; SpellMenuListBuilderTests,origin source/champions-of-krynn/src/magic.pas:466-485,"Wisdom/Intelligence thresholds, cleric/ranger/knight/mage levels, earlier-class activation, Human armor-slot/combat, and cast-class 4 never-cast behavior are modeled. Runtime armor-slot and combat context are explicit inputs."
 magic,AddScrollSpellLine,Not started,,,origin source/champions-of-krynn/src/magic.pas:405,
 magic,AddSpellToList,Not started,,,origin source/champions-of-krynn/src/magic.pas:407,
 magic,AddScrollSpells,Not started,,,origin source/champions-of-krynn/src/magic.pas:409,

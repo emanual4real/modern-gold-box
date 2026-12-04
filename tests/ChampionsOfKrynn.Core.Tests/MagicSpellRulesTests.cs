@@ -1,10 +1,34 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class MagicSpellRulesTests
 {
+    [Fact]
+    public void SpellKnownMatchesEveryMemorizedSlotAndCastClassTwoDomain()
+    {
+        for (var slot = 0; slot < 58; slot++)
+        {
+            for (var spellId = 1; spellId <= 107; spellId++)
+            {
+                var character = CreateCharacter();
+                character.Spells.SetMemorized(
+                    slot,
+                    new((byte)spellId),
+                    pending: slot % 2 == 0);
+                var definition = KnownSpellDefinitions.All[
+                    spellId - 1];
+                Assert.Equal(
+                    slot <= 56 && definition.CastClass == 2,
+                    MagicSpellRules.SpellKnown(
+                        character,
+                        new((byte)spellId)));
+            }
+        }
+    }
+
     [Theory]
     [InlineData(101, true)]
     [InlineData(102, true)]
@@ -86,6 +110,38 @@ public sealed class MagicSpellRulesTests
             MagicSpellRules.ClassCanCastSpell(
                 character,
                 spellId));
+    }
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    public void HumanMageCombatEligibilityUsesUnarmoredSlot(
+        bool noArmor,
+        bool inCombat,
+        bool expected)
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Intelligence] = new(9, 9);
+        character.Progression.SetClassLevel(5, 1);
+        if (!noArmor)
+        {
+            character.Runtime.SetEquipped(
+                2,
+                new(
+                    new(1),
+                    "Armor",
+                    new(1),
+                    new StandardItemData(0, new(0), 0)));
+        }
+
+        Assert.Equal(
+            expected,
+            MagicSpellRules.ClassCanCastSpell(
+                character,
+                new(9),
+                inCombat));
     }
 
     [Fact]
