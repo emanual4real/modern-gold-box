@@ -44,6 +44,7 @@ public sealed class Character
     public CharacterRuntimeState Runtime { get; } = new();
     public CreatureStatus Status { get; set; }
     public bool InPlay { get; set; } = true;
+    public Func<Character, EffectId, ActiveEffect?, bool, bool>? EffectHandlerOverride { get; set; }
     public byte CurrentHitPoints { get; set; }
     public byte MaximumHitPoints { get; set; }
     public IReadOnlyList<Item> Inventory => inventory;
@@ -343,14 +344,59 @@ public sealed class Character
 
     public bool RemoveEffect(EffectId id)
     {
-        var index = effects.FindIndex(effect => effect.Id == id);
-        if (index < 0)
+        return RemoveEffectWithResult(id, null).Removed;
+    }
+
+    public bool RemoveEffect(EffectId id, ActiveEffect? node)
+    {
+        return RemoveEffectWithResult(id, node).Removed;
+    }
+
+    public EffectRemovalResult RemoveEffectWithResult(
+        EffectId id,
+        ActiveEffect? node)
+    {
+        var selected = node is null
+            ? effects.FirstOrDefault(effect => effect.Id == id)
+            : effects.Contains(node) && node.Id == id ? node : null;
+        if (selected is null)
         {
-            return false;
+            return new(false, null, false, false);
         }
 
-        effects.RemoveAt(index);
-        return true;
+        var handlerApplied = false;
+        if (selected.OnRemove != 0)
+        {
+            handlerApplied = CallEffectHandler(id, selected, true);
+        }
+
+        effects.Remove(selected);
+
+        if (id == KnownEffectIds.Friends)
+        {
+            new AbilityRecalculationService()
+                .Recalculate(this, Ability.Charisma);
+        }
+        else if (id == KnownEffectIds.StrengthBonus ||
+                 id == KnownEffectIds.StrengthBonusTwelve)
+        {
+            new AbilityRecalculationService()
+                .Recalculate(this, Ability.Strength);
+        }
+
+        return new(
+            true,
+            selected,
+            handlerApplied,
+            selected.OnRemove != 0 && !handlerApplied);
+    }
+
+    public bool CallEffectHandler(
+        EffectId id,
+        ActiveEffect? node,
+        bool removed)
+    {
+        return EffectHandlerDispatcher.Call(this, id, node, removed);
     }
 
     public bool RemoveEffectNode(ActiveEffect effect)
@@ -389,11 +435,9 @@ public sealed class Character
             {
                 if (effect.OnRemove != 0)
                 {
-                    if (applySideCallbacks)
-                        SideEffectRemovalHandler.TryApply(this, effect.Id, effect.Strength);
                     onRemoving?.Invoke(effect);
                 }
-                RemoveEffect(effectId);
+                RemoveEffectWithResult(effectId, effect);
                 removed.Add(effectId);
             }
         }

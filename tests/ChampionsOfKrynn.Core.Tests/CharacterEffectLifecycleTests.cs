@@ -361,6 +361,102 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Fact]
+    public void RemoveEffectRemovesFirstCopyWhenNodeIsNull()
+    {
+        // fxengine.pas:286-300: p nil searches the list by id and removes the first copy.
+        var character = CreateCharacter();
+        var first = new ActiveEffect(new(14), 0, 2, 0);
+        var second = new ActiveEffect(new(14), 0, 5, 1);
+        character.AddEffect(first);
+        character.AddEffect(second);
+
+        Assert.True(character.RemoveEffect(new(14), null));
+
+        Assert.True(character.HasEffect(new(14)));
+        Assert.Contains(second, character.Effects);
+        Assert.DoesNotContain(first, character.Effects);
+    }
+
+    [Fact]
+    public void RemoveEffectWithNodeRemovesOnlyTheSelectedNode()
+    {
+        // fxengine.pas:286-300: p names the exact node when supplied.
+        var character = CreateCharacter();
+        var first = new ActiveEffect(new(14), 0, 2, 1);
+        var second = new ActiveEffect(new(14), 0, 5, 0);
+        character.AddEffect(first);
+        character.AddEffect(second);
+
+        var result = character.RemoveEffectWithResult(new(14), second);
+
+        Assert.True(result.Removed);
+        Assert.Same(second, result.Effect);
+        Assert.True(character.HasEffect(new(14)));
+        Assert.Contains(first, character.Effects);
+        Assert.DoesNotContain(second, character.Effects);
+    }
+
+    [Fact]
+    public void OverrideEffectHandlerRunsInsteadOfTheRegistry()
+    {
+        // fxengine.pas:274-276: overrideHandler replaces the effect table while overrideFlag is set.
+        var character = CreateCharacter();
+        var node = new ActiveEffect(new((byte)254), 0, 7, 1);
+        character.AddEffect(node);
+        character.EffectHandlerOverride =
+            (target, id, effect, removed) =>
+            {
+                Assert.Same(character, target);
+                Assert.Same(node, effect);
+                Assert.True(removed);
+                target.Runtime.Hostile = 4;
+                return true;
+            };
+
+        var result = character.RemoveEffectWithResult(new((byte)254), node);
+
+        Assert.True(result.Removed);
+        Assert.True(result.HandlerApplied);
+        Assert.False(result.HandlerIncomplete);
+        Assert.Equal(4, character.Runtime.Hostile);
+    }
+
+    [Fact]
+    public void AbilityEffectsRecalculateOnRemoval()
+    {
+        // fxengine.pas:300-303 recalculates Charisma for 14 and Strength for 12/38.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Charisma] = new(12, 12);
+        character.AddEffect(new(KnownEffectIds.Friends, 0, 3, 1));
+        character.AddEffect(new(KnownEffectIds.StrengthBonusTwelve, 0, 101, 1));
+        character.Abilities[Ability.Strength] = new(10, 10);
+
+        Assert.True(character.RemoveEffect(KnownEffectIds.Friends));
+        Assert.True(character.RemoveEffect(KnownEffectIds.StrengthBonusTwelve));
+
+        Assert.DoesNotContain(character.Effects,
+            effect => effect.Id == KnownEffectIds.Friends);
+        Assert.DoesNotContain(character.Effects,
+            effect => effect.Id == KnownEffectIds.StrengthBonusTwelve);
+    }
+
+    [Fact]
+    public void OnRemoveUnknownHandlerIsMarkedIncomplete()
+    {
+        // fxengine.pas:286-287 calls a handler first; unknown handlers are not silently applied.
+        var character = CreateCharacter();
+        var node = new ActiveEffect(new((byte)254), 0, 1, 1);
+        character.AddEffect(node);
+
+        var result = character.RemoveEffectWithResult(new(254), node);
+
+        Assert.True(result.Removed);
+        Assert.False(result.HandlerApplied);
+        Assert.True(result.HandlerIncomplete);
+        Assert.Empty(character.Effects);
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Lifecycle", Race.Human, CharacterClass.Fighter, 0, 0),

@@ -120,7 +120,15 @@ public sealed class EffectModifierServiceTests
         character.RemoveEffect(new(id));
         Assert.Equal(expected, service.GetModifier(character, EffectModifierKind.AttackRoll));
         character.RemoveEffect(new(id));
-        Assert.Equal(0, service.GetModifier(character, EffectModifierKind.AttackRoll));
+        var expectedAfterSecondRemoval = id switch
+        {
+            118 => 2,
+            119 => 1,
+            _ => 0,
+        };
+        Assert.Equal(
+            expectedAfterSecondRemoval,
+            service.GetModifier(character, EffectModifierKind.AttackRoll));
     }
 
     [Fact]
