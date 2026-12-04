@@ -12,7 +12,7 @@ public sealed class StartingMoneyService
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
         var total = 0;
-        var classCount = 0;
+        var hasClass = false;
         for (var classIndex = 0; classIndex < 8; classIndex++)
         {
             if (character.Progression.ClassLevels[classIndex] <= 0)
@@ -39,19 +39,19 @@ public sealed class StartingMoneyService
                     break;
             }
 
-            classCount++;
+            hasClass = true;
         }
 
-        if (classCount == 0)
+        if (!hasClass)
         {
             throw new InvalidOperationException(
                 "Starting money requires at least one class level.");
         }
 
-        // SOURCE DEFECT: The Pascal loop counter is 8 here, so the Knight
-        // condition is always true and all class totals use averaging.
-        var steel = total / classCount * 5;
-        steel += steel * 20 / 100;
+        // SOURCE DEFECT: chargen.pas:774 tests the class loop's counter, which
+        // is always Knight (7) once the loop ends, so the per-class average
+        // and the multiplication by five never run.
+        var steel = total + total * 20 / 100;
         var result = character.Money with
         {
             Silver = 0,

@@ -6,8 +6,48 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class StartingMoneyServiceTests
 {
+    // chargen.pas:747-771 rolls each class's dice and chargen.pas:775 adds
+    // 20 percent. Druid and Paladin have no case, so they roll nothing.
+    [Theory]
+    [InlineData(0, 3, 1, 3)]
+    [InlineData(0, 3, 6, 21)]
+    [InlineData(1, 0, 0, 0)]
+    [InlineData(2, 5, 1, 6)]
+    [InlineData(2, 5, 4, 24)]
+    [InlineData(3, 0, 0, 0)]
+    [InlineData(4, 5, 1, 6)]
+    [InlineData(4, 5, 4, 24)]
+    [InlineData(5, 2, 1, 2)]
+    [InlineData(5, 2, 4, 9)]
+    [InlineData(6, 2, 1, 2)]
+    [InlineData(6, 2, 6, 14)]
+    [InlineData(7, 1, 1, 1)]
+    [InlineData(7, 1, 4, 4)]
+    public void RollsClassDiceAndAddsTwentyPercent(
+        int classIndex,
+        int dice,
+        int face,
+        int expectedSteel)
+    {
+        var character = CreateCharacter();
+        character.Progression.SetClassLevel(classIndex, 1);
+        var random = new SequenceRandom(
+            Enumerable.Repeat(face, dice).ToArray());
+
+        var result = new StartingMoneyService().Initialize(
+            character,
+            random);
+
+        Assert.Equal(expectedSteel, result.Steel);
+        Assert.Equal(result, character.Money);
+        Assert.Equal(dice, random.Consumed);
+    }
+
+    // SOURCE DEFECT: chargen.pas:774 never averages or multiplies by five
+    // because its loop counter always ends at Knight. Cleric 3d6 = 12 and
+    // Fighter 5d4 = 12 give 24 + 24 * 20 div 100 = 28.
     [Fact]
-    public void UsesClassDiceThenAveragesAndAddsTwentyPercent()
+    public void SumsMultiClassDiceWithoutAveraging()
     {
         var character = CreateCharacter();
         character.Progression.SetClassLevel(0, 1);
@@ -20,12 +60,12 @@ public sealed class StartingMoneyServiceTests
             character,
             random);
 
-        Assert.Equal(72, result.Steel);
-        Assert.Equal(result, character.Money);
+        Assert.Equal(28, result.Steel);
     }
 
+    // chargen.pas:748 assigns the Knight roll instead of adding it.
     [Fact]
-    public void KnightRollOverwritesEarlierClassesBeforeAveraging()
+    public void KnightRollReplacesEarlierClassTotal()
     {
         var character = CreateCharacter();
         character.Progression.SetClassLevel(2, 1);
@@ -35,7 +75,7 @@ public sealed class StartingMoneyServiceTests
             character,
             new SequenceRandom(1, 1, 1, 1, 1, 4));
 
-        Assert.Equal(12, result.Steel);
+        Assert.Equal(4, result.Steel);
     }
 
     [Fact]
@@ -49,7 +89,7 @@ public sealed class StartingMoneyServiceTests
             character,
             new SequenceRandom(1, 1));
 
-        Assert.Equal(new Money(0, 0, 0, 0, 12, 4, 3), result);
+        Assert.Equal(new Money(0, 0, 0, 0, 2, 4, 3), result);
     }
 
     [Fact]
@@ -77,6 +117,8 @@ public sealed class StartingMoneyServiceTests
         params int[] values) : IRandom
     {
         private int index;
+
+        public int Consumed => index;
 
         public int Next(int minimumInclusive, int maximumInclusive)
         {

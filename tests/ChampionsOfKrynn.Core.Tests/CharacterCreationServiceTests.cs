@@ -25,7 +25,8 @@ public sealed class CharacterCreationServiceTests
         Assert.Equal(2001, character.Progression.Experience);
         Assert.Equal(10, character.Abilities[Ability.Strength].Current);
         Assert.Equal(12, character.Progression.MovementBase);
-        Assert.Equal(90, character.Money.Steel);
+        // chargen.pas:749,774-776: Fighter 5d4 of threes is 15, plus 20 percent.
+        Assert.Equal(18, character.Money.Steel);
         Assert.Equal(6, character.Progression.RolledHitPoints);
         Assert.Equal(6, character.MaximumHitPoints);
         Assert.Equal(6, character.CurrentHitPoints);
