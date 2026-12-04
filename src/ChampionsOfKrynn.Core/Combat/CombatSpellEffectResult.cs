@@ -24,4 +24,5 @@ public sealed record CombatSpellEffectResult(
     int ZapNearbyDamage = 0,
     CombatPosition? AcidPoolPosition = null,
     byte? AcidPoolDuration = null,
-    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null);
+    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null,
+    IReadOnlyList<ResolveSpellApplication>? SideApplications = null);

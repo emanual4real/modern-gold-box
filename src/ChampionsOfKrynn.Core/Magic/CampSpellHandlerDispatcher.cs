@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 
@@ -15,6 +16,8 @@ public sealed class CampSpellHandlerDispatcher
         handlers = new Dictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>>
         {
             [new(3)] = CastCureLightWounds,
+            [new(1)] = CastBless,
+            [new(105)] = CastBless,
             [new(26)] = CastSlowPoison,
             [new(37)] = CastCureBlindness,
             [new(39)] = CastCureDisease,
@@ -62,6 +65,52 @@ public sealed class CampSpellHandlerDispatcher
             spell,
             Roll(caster.Identity.Deity == 4 ? 2 : 1, 8));
 
+    private CampCastResult CastBless(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var selected = new CastOneSideTargetSelector()
+            .Select(
+                targets,
+                spell,
+                (byte)caster.Runtime.Hostile);
+        var strength = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition));
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var applied = 0;
+        foreach (var target in selected.Where(
+                     target =>
+                         target is not null &&
+                         !target.HasEffect(
+                             KnownEffectIds.MinorGlobe)))
+        {
+            var existing = target!.Effects.FirstOrDefault(effect =>
+                effect.Id == KnownEffectIds.Bless &&
+                effect.Duration > 0);
+            if (existing is not null)
+            {
+                target.RemoveEffect(KnownEffectIds.Bless, existing);
+            }
+
+            target.AddEffectWithLifecycle(new(
+                KnownEffectIds.Bless,
+                duration,
+                strength,
+                0));
+            applied++;
+        }
+
+        return CampCastResult.Success(spell, applied);
+    }
+
     private CampCastResult CastCureSeriousWounds(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -74,8 +123,11 @@ public sealed class CampSpellHandlerDispatcher
     private static CampCastResult CastCureCriticalWounds(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell) =>
-        CampCastResult.Success(spell, 0);
+        SpellId spell)
+    {
+        // SOURCE DEFECT: the original routine has no effect.
+        return CampCastResult.Success(spell, 0);
+    }
 
     private static CampCastResult CastHealing(
         Character target,
@@ -148,14 +200,6 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell)
     {
         var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.DiseaseStrength))
-        {
-            foreach (var item in target.Inventory.Where(item => item.Equipped))
-            {
-                EquipmentItemEffect.ReadVariant(item);
-            }
-        }
-
         var removed = 0;
         using (target.LockEffects())
         {

@@ -589,88 +589,88 @@ magic,CastSpell,Implemented,CampCastCommand; CampCastDecision; CampSpellHandlerD
 magic,ItemReadable,Implemented,ScrollCastingRules.IsReadable,ItemUseServiceTests; CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:54; origin source/champions-of-krynn/src/magic.pas:2580-2586,Item types 39/40 are readable only when backed by ScrollData.
 magic,RemoveSpellFromScroll,Implemented,ItemUseService.CompleteScrollUse,ItemUseServiceTests; CampCastCommandTests; CombatSpellCommandTests,origin source/champions-of-krynn/src/magic.pas:61; origin source/champions-of-krynn/src/magic.pas:2588-2604,"Last matching scroll slot is cleared in third/second/first order, the first name ID is decremented, and a scroll below 100 is removed. Camp, combat and delayed item casts call the shared operation."
 magic,PrintCastSpellMsg,Partial,SpellPresentationEvent; CampCastCommand; CombatSpellCommand; ConsoleCampPresentation; ConsoleCombatPresentation,CampCastCommandTests; CombatSpellCommandTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/magic.pas:68; origin source/champions-of-krynn/src/magic.pas:2606-2620,"Deterministic camp/combat caster and spell-name messages are emitted as presentation events and rendered by the console presentation. Original DOS box clearing, pause behavior and spell-name status strip are deferred."
-magic,SpellRemoveCurse,Partial,RemoveCurseService; CampCastCommand,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:73; origin source/champions-of-krynn/src/magic.pas:1707-1732,"Portable rule slice removes effect 36 before cursed items, unequips the first cursed item, dispatches supported special callbacks, and recalculates abilities. Presentation and unsupported callback kinds remain."
+magic,SpellRemoveCurse,Implemented,RemoveCurseService; CampSpellHandlerDispatcher; CampCastCommand,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:73; origin source/champions-of-krynn/src/magic.pas:1707-1732,"Removes curse effect 36 first; otherwise unequips the first cursed inventory item, removes its granted effect through the high-bit override callback, and recalculates all six abilities. Item traversal and callback behavior are deterministic and tested."
 magic,InitSpellFns,Not started,,,origin source/champions-of-krynn/src/magic.pas:78,
 magic,PrimeMagic,Not started,,,origin source/champions-of-krynn/src/magic.pas:82,
-magic,SpellBless,Not started,,,origin source/champions-of-krynn/src/magic.pas:85,
-magic,SpellCurse,Not started,,,origin source/champions-of-krynn/src/magic.pas:88,
-magic,SpellCureLightWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:91,
-magic,SpellCauseLightWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:94,
-magic,SpellDetection,Not started,,,origin source/champions-of-krynn/src/magic.pas:97,
-magic,SpellProtection,Not started,,,origin source/champions-of-krynn/src/magic.pas:100,
-magic,SpellResistCold,Not started,,,origin source/champions-of-krynn/src/magic.pas:103,
-magic,SpellBurningHands,Not started,,,origin source/champions-of-krynn/src/magic.pas:106,
-magic,SpellCharmPerson,Not started,,,origin source/champions-of-krynn/src/magic.pas:111,
-magic,SpellEnlarge,Not started,,,origin source/champions-of-krynn/src/magic.pas:116,
-magic,SpellReduce,Not started,,,origin source/champions-of-krynn/src/magic.pas:119,
-magic,SpellFriends,Not started,,,origin source/champions-of-krynn/src/magic.pas:122,
-magic,SpellMagicMissile,Not started,,,origin source/champions-of-krynn/src/magic.pas:125,
-magic,SpellShield,Not started,,,origin source/champions-of-krynn/src/magic.pas:128,
-magic,SpellShockingGrasp,Not started,,,origin source/champions-of-krynn/src/magic.pas:131,
-magic,SpellSleep,Not started,,,origin source/champions-of-krynn/src/magic.pas:137,
-magic,SpellHold,Not started,,,origin source/champions-of-krynn/src/magic.pas:142,
-magic,SpellResistFire,Not started,,,origin source/champions-of-krynn/src/magic.pas:145,
-magic,SpellSilence,Not started,,,origin source/champions-of-krynn/src/magic.pas:148,
-magic,SpellSlowPoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:152,
-magic,SpellSnakeCharm,Not started,,,origin source/champions-of-krynn/src/magic.pas:156,
-magic,SpellSpiritualHammer,Not started,,,origin source/champions-of-krynn/src/magic.pas:160,
-magic,SpellInvisibility,Not started,,,origin source/champions-of-krynn/src/magic.pas:163,
-magic,SpellKnock,Not started,,,origin source/champions-of-krynn/src/magic.pas:166,
-magic,SpellMirrorImage,Not started,,,origin source/champions-of-krynn/src/magic.pas:169,
-magic,SpellRayOfEnfeeblement,Not started,,,origin source/champions-of-krynn/src/magic.pas:172,
-magic,SpellStinkingCloud,Not started,,,origin source/champions-of-krynn/src/magic.pas:178,
-magic,SpellStrength,Not started,,,origin source/champions-of-krynn/src/magic.pas:183,
-magic,SpellAnimateDead,Not started,,,origin source/champions-of-krynn/src/magic.pas:186,
-magic,SpellCureBlindness,Not started,,,origin source/champions-of-krynn/src/magic.pas:189,
-magic,SpellCauseBlindness,Not started,,,origin source/champions-of-krynn/src/magic.pas:192,
-magic,SpellCureDisease,Partial,CampCastCommand,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1589,Noncombat cure disease invokes the portable removal subset; general spell dispatch and messaging remain.
-magic,SpellCauseDisease,Not started,,,origin source/champions-of-krynn/src/magic.pas:198,
-magic,SpellDispelMagic,Not started,,,origin source/champions-of-krynn/src/magic.pas:205,
-magic,SpellPrayer,Not started,,,origin source/champions-of-krynn/src/magic.pas:208,
-magic,SpellBestowCurse,Not started,,,origin source/champions-of-krynn/src/magic.pas:211,
-magic,SpellBlink,Not started,,,origin source/champions-of-krynn/src/magic.pas:214,
-magic,SpellFireball,Not started,,,origin source/champions-of-krynn/src/magic.pas:218,
-magic,SpellHaste,Not started,,,origin source/champions-of-krynn/src/magic.pas:221,
-magic,SpellLightningBolt,Not started,,,origin source/champions-of-krynn/src/magic.pas:225,
-magic,SpellSlow,Not started,,,origin source/champions-of-krynn/src/magic.pas:228,
-magic,SpellRestoration,Not started,,,origin source/champions-of-krynn/src/magic.pas:231,
-magic,SpellPotionOfSpeed,Not started,,,origin source/champions-of-krynn/src/magic.pas:234,
-magic,SpellCureSeriousWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:237,
-magic,SpellGiantStrength,Not started,,,origin source/champions-of-krynn/src/magic.pas:241,
-magic,SpellJavelinOfLightning,Not started,,,origin source/champions-of-krynn/src/magic.pas:245,
-magic,SpellWandOfParalyzation,Not started,,,origin source/champions-of-krynn/src/magic.pas:248,
-magic,SpellPotionOfHealing,Not started,,,origin source/champions-of-krynn/src/magic.pas:251,
-magic,SpellDustOfDisappearance,Not started,,,origin source/champions-of-krynn/src/magic.pas:254,
-magic,SpellWandOfMagicMissiles,Not started,,,origin source/champions-of-krynn/src/magic.pas:257,
-magic,SpellCauseSeriousWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:260,
-magic,SpellNeutralizePoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:264,
-magic,SpellPoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:268,
-magic,SpellSticksToSnakes,Not started,,,origin source/champions-of-krynn/src/magic.pas:272,
-magic,SpellCureCriticalWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:275,
-magic,SpellCauseCriticalWounds,Not started,,,origin source/champions-of-krynn/src/magic.pas:278,
-magic,SpellDispelEvil,Not started,,,origin source/champions-of-krynn/src/magic.pas:281,
-magic,SpellFlameStrike,Not started,,,origin source/champions-of-krynn/src/magic.pas:284,
-magic,SpellRaiseDead,Not started,,,origin source/champions-of-krynn/src/magic.pas:287,
-magic,SpellSlayLiving,Not started,,,origin source/champions-of-krynn/src/magic.pas:290,
-magic,SpellEntangle,Not started,,,origin source/champions-of-krynn/src/magic.pas:293,
-magic,SpellFaerieFire,Not started,,,origin source/champions-of-krynn/src/magic.pas:296,
-magic,SpellInvisibilityToAnimals,Not started,,,origin source/champions-of-krynn/src/magic.pas:299,
-magic,SpellCharmMonsters,Not started,,,origin source/champions-of-krynn/src/magic.pas:302,
-magic,SpellConfusion,Not started,,,origin source/champions-of-krynn/src/magic.pas:305,
-magic,SpellDimensionDoor,Not started,,,origin source/champions-of-krynn/src/magic.pas:309,
-magic,SpellFear,Not started,,,origin source/champions-of-krynn/src/magic.pas:313,
-magic,SpellFireShield,Not started,,,origin source/champions-of-krynn/src/magic.pas:317,
-magic,SpellFumble,Not started,,,origin source/champions-of-krynn/src/magic.pas:322,
-magic,SpellIceStorm,Not started,,,origin source/champions-of-krynn/src/magic.pas:325,
-magic,SpellMinorGlobeOfInvulnerability,Not started,,,origin source/champions-of-krynn/src/magic.pas:328,
-magic,SpellCloudkill,Not started,,,origin source/champions-of-krynn/src/magic.pas:331,
-magic,SpellConeOfCold,Not started,,,origin source/champions-of-krynn/src/magic.pas:334,
-magic,SpellFeeblemind,Not started,,,origin source/champions-of-krynn/src/magic.pas:337,
-magic,SpellImmuneBreath,Not started,,,origin source/champions-of-krynn/src/magic.pas:340,
-magic,SpellImmuneParalysis,Not started,,,origin source/champions-of-krynn/src/magic.pas:343,
-magic,SpellTurnInvisible,Not started,,,origin source/champions-of-krynn/src/magic.pas:346,
-magic,SpellConeBlast,Not started,,,origin source/champions-of-krynn/src/magic.pas:349,
-magic,SpellHealSelf,Not started,,,origin source/champions-of-krynn/src/magic.pas:352,
+magic,SpellBless,Implemented,CampSpellHandlerDispatcher; CastOneSideService; SourceCombatSpellCatalog,CastOneSideServiceTests; CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:85; origin source/champions-of-krynn/src/magic.pas:1189-1197,Spell 1 and alias 105 collect only the caster side
+magic,SpellCurse,Implemented,CastOneSideService; SourceCombatSpellCatalog,CastOneSideServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:88; origin source/champions-of-krynn/src/magic.pas:1194-1197,Uses the enemy side of the caster
+magic,SpellCureLightWounds,Implemented,CampSpellHandlerDispatcher.CastCureLightWounds,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:91; origin source/champions-of-krynn/src/magic.pas:1199-1210,Restores 1d8 hit points plus a second d8 for deity 4 and announces through the cast result; valid target status/full-health behavior is tested.
+magic,SpellCauseLightWounds,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:94,"Damage/save/element resolution is shared; spell damage roll, profile and dispatch wiring remain."
+magic,SpellDetection,Partial,ResolveSpellService; CombatSpellEffectApplicationService,ResolveSpellServiceTests; CombatSpellEffectApplicationServiceTests,origin source/champions-of-krynn/src/magic.pas:97,Generic no-damage effect application is ported; concrete effect handler/profile wiring remains.
+magic,SpellProtection,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:100,"Generic effect application is ported; Protection-specific profile, target selection and handler behavior remain."
+magic,SpellResistCold,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:103,Generic effect and cold resistance primitives exist; spell wrapper/profile wiring remains.
+magic,SpellBurningHands,Partial,ResolveSpellService; CombatSpellConeTargetCollector,ResolveSpellServiceTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:106,"Damage resolution and cone collection exist; burst shaping, damage roll and dispatch wiring remain."
+magic,SpellCharmPerson,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:111,Charm save/immunity/effect behavior is covered; routine-specific targeting and production profile remain.
+magic,SpellEnlarge,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:116,Effect resolution and strength/stat modifier primitives exist; party-state adjustment and spell wrapper remain.
+magic,SpellReduce,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:119,Effect resolution and ability modifier primitives exist; reduction-specific state and wrapper remain.
+magic,SpellFriends,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:122,Friends strength effect mechanics are partially covered; spell dispatch and interaction timing remain.
+magic,SpellMagicMissile,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:125,"Damage/save primitives exist; missile split, projectile sequence and production profile remain."
+magic,SpellShield,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:128,Shared effect application and AC modifier primitives exist; duration/profile wiring remains.
+magic,SpellShockingGrasp,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:131,"Damage and electrical element primitives exist; attack roll, damage roll and profile wiring remain."
+magic,SpellSleep,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:137,"Sleep/charm save, immunity and helpless primitives exist; bounded targeting/duration wrapper remains."
+magic,SpellHold,Partial,CombatSpellEffectApplicationService; CombatSpellEffectDispatcher,CombatSpellEffectApplicationServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:142,Forced-save/multi-target and paralysis/helpless effect behavior exist; routine-specific target mode and profile remain.
+magic,SpellResistFire,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:145,Fire save/damage modifier primitives exist; spell profile and dispatch remain.
+magic,SpellSilence,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:148,Timed effect application exists; silence cloud/aura behavior and profile wiring remain.
+magic,SpellSlowPoison,Implemented,CampSpellHandlerDispatcher.CastSlowPoison,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:152; origin source/champions-of-krynn/src/magic.pas:1374-1388,Animated and non-poisoned targets are unchanged; poisoned targets at zero HP revive
+magic,SpellSnakeCharm,Partial,ResolveSpellService; CombatSpellTargetCollection,ResolveSpellServiceTests; CombatSpellTargetCollectionTests,origin source/champions-of-krynn/src/magic.pas:156,Shared charm resolution/target primitives exist; snake HP-budget target list and profile remain.
+magic,SpellSpiritualHammer,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:160,Effect plus spiritual-hammer item generation is tested; ResolveSpell/target profile wiring remains.
+magic,SpellInvisibility,Partial,CombatSpellEffectDispatcher; ResolveSpellService,CombatSpellEffectDispatcherTests; ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:163,Timed invisibility addition and replacement are tested; spell wrapper/profile dispatch remains.
+magic,SpellKnock,Partial,KnockCommand; SpellCastSource,KnockCommandTests; CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:166,Memorized Knock lookup/consumption is tested in exploration; source ResolveSpell presentation/profile wiring remains.
+magic,SpellMirrorImage,Partial,ResolveSpellService,ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:169,Explicit effect strength resolution exists; 1d4*16 strength roll and profile wiring remain.
+magic,SpellRayOfEnfeeblement,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:172,Generic effect/ability modifier primitives exist; spell-specific strength and wrapper remain.
+magic,SpellStinkingCloud,Partial,CombatTerrainState; CombatSession,CombatSessionTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:178,"Cloud terrain, adjacency effects and cough/acid support exist; cloud placement and spell profile remain."
+magic,SpellStrength,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:183,Strength effect application and modifier primitives exist; source strength-table adjustment wrapper remains.
+magic,SpellAnimateDead,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:186,Animated transformation/revive primitives are tested; Animate Dead targeting and spell dispatch remain.
+magic,SpellCureBlindness,Implemented,CampSpellHandlerDispatcher.CastCureBlindness,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:189; origin source/champions-of-krynn/src/magic.pas:1560-1564,Removes the first Blind effect from the selected target and reports the removal; first-match and spell consumption are tested.
+magic,SpellCauseBlindness,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:192,Blind effect duration/application and helpless action state are tested; spell profile wiring remains.
+magic,SpellCureDisease,Implemented,CampSpellHandlerDispatcher.CastCureDisease; RemoveDiseaseEffects,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1589-1598,Invokes the source disease-removal subset for the selected target; removal count is returned
+magic,SpellCauseDisease,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:198,Diseased timed effect is tested; disease dispatch/profile remains.
+magic,SpellDispelMagic,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:205,Timed-effect level/chance removal is ported; 3x3 cloud dispel and production spell wrapper remain.
+magic,SpellPrayer,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:208,"Explicit strength, timed aura effect and modifier primitives exist; aura team selection and profile remain."
+magic,SpellBestowCurse,Partial,CombatSpellEffectDispatcher; ResolveSpellService,CombatSpellEffectDispatcherTests; ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:211,Timed Cursed effect application is tested; spell wrapper/profile remains.
+magic,SpellBlink,Partial,CombatSpellEffectDispatcher; ResolveSpellService,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:214,Blink timed effect is tested; source profile/target wiring remains.
+magic,SpellFireball,Partial,ResolveSpellService; CombatSpellEffectDispatcher; CombatSpellConeTargetCollector,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:218,"Damage/save/target collection primitives exist; area placement, roll and profile dispatch remain."
+magic,SpellHaste,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:221,"Haste addition, duplicate behavior and age increment are tested; team-selection wrapper/profile remains."
+magic,SpellLightningBolt,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:225,Damage/save/electrical primitives exist; source lightning path and reflection logic remain.
+magic,SpellSlow,Partial,CombatSpellEffectDispatcher; CombatSpellEffectApplicationService,CombatSpellEffectDispatcherTests; CombatSpellEffectApplicationServiceTests,origin source/champions-of-krynn/src/magic.pas:228,Slowed timed effect and multi-target application exist; HasteSlowLogic team/state wiring remains.
+magic,SpellRestoration,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:231,Character status/effect restoration primitives exist; this reconstructed empty routine remains unwired.
+magic,SpellPotionOfSpeed,Partial,CombatSpellEffectDispatcher; Character,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:234,Slow-removal and timed Speedy effect primitives exist; exact remove-else-add wrapper remains.
+magic,SpellCureSeriousWounds,Implemented,CampSpellHandlerDispatcher.CastCureSeriousWounds,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:237; origin source/champions-of-krynn/src/magic.pas:1939-1953,Restores 2d8+1 hit points plus an additional d8 for deity 4 and preserves zero-target/eligible restoration behavior.
+magic,SpellGiantStrength,Partial,StrengthRecalculationService; ResolveSpellService,StrengthRecalculationServiceTests; ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:241,"Strength effect/recalculation primitives exist; 21-stat adjustment, duration roll and wrapper remain."
+magic,SpellJavelinOfLightning,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:245,Electrical damage primitives exist; fixed path/attack sequence remains.
+magic,SpellWandOfParalyzation,Partial,CombatSpellEffectDispatcher; ResolveSpellService,CombatSpellEffectDispatcherTests; ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:248,Paralysis effect/action suppression exists; production item profile and dispatch remain.
+magic,SpellPotionOfHealing,Partial,CombatSpellEffectDispatcher; CampSpellHandlerDispatcher,CombatSpellEffectDispatcherTests; CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:251,Healing application/restoration primitives exist; 2d4+2 item wrapper remains.
+magic,SpellDustOfDisappearance,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:254,Invisibility effect primitives exist; item duration/profile wrapper remains.
+magic,SpellWandOfMagicMissiles,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:257,Damage resolution primitives exist; 2d4+2 roll and item dispatch remain.
+magic,SpellCauseSeriousWounds,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:260,Damage/save primitives exist; deity bonus roll and profile dispatch remain.
+magic,SpellNeutralizePoison,Implemented,CampSpellHandlerDispatcher.CastNeutralizePoison,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:264; origin source/champions-of-krynn/src/magic.pas:2005-2024,Animated/non-poisoned targets are unchanged; poisoned targets are restored to one HP when needed
+magic,SpellPoison,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:268,Damage/effect primitives exist; poison spell resistance trigger and handler call remain.
+magic,SpellSticksToSnakes,Partial,ResolveSpellService; CombatSpellEffectDispatcher,ResolveSpellServiceTests; CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:272,Level-gated effect application primitives exist; low-level target check and snake transform callback remain.
+magic,SpellCureCriticalWounds,Implemented,CampSpellHandlerDispatcher.CastCureCriticalWounds,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:275; origin source/champions-of-krynn/src/magic.pas:2052-2057,SOURCE DEFECT preserved and tested: the reconstructed routine is a no-op; casting still consumes through CastSpell.
+magic,SpellCauseCriticalWounds,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:278,Generic damage path is tested; the reconstructed empty/no-op routine intentionally has no dedicated handler.
+magic,SpellDispelEvil,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:281,Generic completion path exists; reconstructed routine is empty and has no dedicated handler.
+magic,SpellFlameStrike,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:284,Generic damage path exists; reconstructed routine is empty and has no dedicated handler.
+magic,SpellRaiseDead,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:287,Revive-as-mad/down-creature support is tested; Raise Dead wrapper and exact status rules remain.
+magic,SpellSlayLiving,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:290,Damage/down-state primitives exist; exact saving/status semantics and wrapper remain.
+magic,SpellEntangle,Partial,ResolveSpellService; CombatSpellEffectApplicationService,ResolveSpellServiceTests; CombatSpellEffectApplicationServiceTests,origin source/champions-of-krynn/src/magic.pas:293,Generic multi-target resolution exists; reconstructed empty routine has no target/save logic wired.
+magic,SpellFaerieFire,Partial,ResolveSpellService; CombatSpellEffectApplicationService,ResolveSpellServiceTests; CombatSpellEffectApplicationServiceTests,origin source/champions-of-krynn/src/magic.pas:296,Generic target/effect resolution exists; reconstructed empty routine has no dedicated behavior.
+magic,SpellInvisibilityToAnimals,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:299,Invisibility primitives exist; reconstructed empty routine has no dedicated behavior.
+magic,SpellCharmMonsters,Partial,CombatSpellEffectDispatcher; ResolveSpellService,CombatSpellEffectDispatcherTests; ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:302,Charm save/immunity effect behavior exists; area target collection and profile remain.
+magic,SpellConfusion,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:305,Confusion/fear/helpless/berserk branch behavior is tested; spell wrapper/production profile remains.
+magic,SpellDimensionDoor,Partial,CombatMoveCommand,CombatMoveCommandTests,origin source/champions-of-krynn/src/magic.pas:309,Movement and occupied-cell primitives exist; source dimension-door destination validation and UI remain.
+magic,SpellFear,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:313,Fear/frighten state transitions and protection checks are tested; exact all-enemy spell wrapper remains.
+magic,SpellFireShield,Partial,CombatSpellEffectDispatcher; EffectModifierService,CombatSpellEffectDispatcherTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:317,Save/effect modifier primitives exist; three-shield state and callback-specific strength logic remain.
+magic,SpellFumble,Partial,CombatSpellEffectDispatcher; ResolveSpellService,CombatSpellEffectDispatcherTests; ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:322,Timed penalty effect primitives exist; source fumble branch and dispatch profile remain.
+magic,SpellIceStorm,Partial,ResolveSpellService; CombatSpellConeTargetCollector,ResolveSpellServiceTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:325,Damage and area target primitives exist; dual-die ice damage and profile remain.
+magic,SpellMinorGlobeOfInvulnerability,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:328,Incoming spell-level suppression is tested; adding/owning the globe effect and spell profile remain.
+magic,SpellCloudkill,Partial,CombatTerrainState; CombatSpellConeTargetCollector,CombatSessionTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:331,"Cloud/pool terrain and target primitives exist; cloudkill placement, HD rule and profile remain."
+magic,SpellConeOfCold,Partial,ResolveSpellService; CombatSpellConeTargetCollector,ResolveSpellServiceTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:334,Damage/save/cone collection primitives exist; damage roll and spell profile remain.
+magic,SpellFeeblemind,Partial,ResolveSpellService; EffectModifierService,ResolveSpellServiceTests; EffectModifierServiceTests,origin source/champions-of-krynn/src/magic.pas:337,Explicit strength/effect application primitives exist; feeblemind eligibility and profile remain.
+magic,SpellImmuneBreath,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:340,Breath immunity is exercised in damage handling; self-effect spell profile/dispatch remains.
+magic,SpellImmuneParalysis,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:343,Paralysis immunity behavior is extensively tested; self-effect spell profile remains.
+magic,SpellTurnInvisible,Partial,CombatSpellEffectDispatcher,CombatSpellEffectDispatcherTests,origin source/champions-of-krynn/src/magic.pas:346,Lasting/renewed invisibility primitives are tested; exact spell wrapper/profile remains.
+magic,SpellConeBlast,Partial,ResolveSpellService; CombatSpellConeTargetCollector,ResolveSpellServiceTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:349,Cone/damage primitives exist; source breath parameters and profile remain.
+magic,SpellHealSelf,Partial,CombatSpellEffectDispatcher; CampSpellHandlerDispatcher,CombatSpellEffectDispatcherTests; CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:352,Healing/restoration primitives exist; the exact 2d4+2 source wrapper remains unwired.
 magic,EffBlindBreathEnergyBolt,Not started,,,origin source/champions-of-krynn/src/magic.pas:361,
 magic,EffThrowFireball,Not started,,,origin source/champions-of-krynn/src/magic.pas:367,
 magic,EffBreathePoison,Not started,,,origin source/champions-of-krynn/src/magic.pas:374,
@@ -687,8 +687,8 @@ magic,CalcSpellDuration,Implemented,MagicSpellRules.CalculateSpellDuration; Comb
 magic,ResolveSpell,Implemented,ResolveSpellService; ResolveSpellResult; ResolveSpellApplication,ResolveSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:415; origin source/champions-of-krynn/src/magic.pas:843-877,"Forward target resolution implements element-mask lifetime, source save-only behavior, type-1/type-2 damage reduction, fixed-range-255 attack misses persisting to later targets, elemental damage modifiers, caster/explicit effect strength, duration calculation, positive-duration replacement, lifecycle/on-remove, messages, null target skipping, and no-target early return. The attack roll is injected as the environmental combat operation."
 magic,CollectConeTargets,Partial,CombatSession.CollectSpellTargets; CombatSpellConeTargetCollector,CombatSpellTargetCollectionTests; CombatSpellConeTargetCollectorTests,origin source/champions-of-krynn/src/magic.pas:417; origin source/champions-of-krynn/src/magic.pas:1000-1128,"Bresenham reach extension, arena clamping, line-of-sight cutoff, target deduplication, the repeated-footprint stop defect, one/two side rays, caster exclusion and the 255-ray stale-entry overwrite defect are ported. The original uninitialized center-direction case is deterministically treated as the endpoint line direction; presentation remains deferred."
 magic,ApplyEffectToTargets,Partial,CombatSpellEffectApplicationService,CombatSpellEffectApplicationServiceTests,origin source/champions-of-krynn/src/magic.pas:419; origin source/champions-of-krynn/src/magic.pas:1129-1168,"Reverse target order, per-target source duration/random draw, caster-level strength, save-negation, spell 79/81 forced first save, monster saves for spells 23/49, positive-duration replacement, ordered projectile/target message events and effect lifecycle dispatch are ported. Renderer animation/message execution and condition-9 pre-application effect hooks remain."
-magic,CastOneSide,Not started,,,origin source/champions-of-krynn/src/magic.pas:421,
-magic,RemoveDiseaseEffects,Partial,CampCastCommand,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1574,Noncombat removal order and conditional Strength recalculation are ported; other effect removal handlers and general lifecycle remain incomplete.
+magic,CastOneSide,Implemented,CastOneSideTargetSelector; CastOneSideService,CastOneSideServiceTests; CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:421; origin source/champions-of-krynn/src/magic.pas:1170-1187,Preserves target order
+magic,RemoveDiseaseEffects,Implemented,CampSpellHandlerDispatcher.CastCureDisease,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1574-1586,Under effect lock removes first Diseased
 magic,SetLine,Not started,,,origin source/champions-of-krynn/src/magic.pas:1023,
 magic,ClampCell,Not started,,,origin source/champions-of-krynn/src/magic.pas:1030,
 magic,CollectAlong,Not started,,,origin source/champions-of-krynn/src/magic.pas:1037,

@@ -8,6 +8,28 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CampCastCommandTests
 {
     [Fact]
+    public void BlessAppliesToAllSelectedPartyMembers()
+    {
+        var caster = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        caster.Spells.SetMemorized(0, new(1));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [caster, second],
+                new(1));
+
+        Assert.True(result.Succeeded);
+        Assert.Single(caster.Effects, effect =>
+            effect.Id == KnownEffectIds.Bless &&
+            effect.Duration == 6);
+        Assert.Single(second.Effects, effect =>
+            effect.Id == KnownEffectIds.Bless &&
+            effect.Duration == 6);
+    }
+
+    [Fact]
     public void CombatOnlyItemUseCanBeAcceptedWithoutConsumption()
     {
         var caster = CreateCharacter(1);
@@ -313,10 +335,10 @@ public sealed class CampCastCommandTests
     public void UnsupportedSpellIsNotConsumed()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(1));
+        caster.Spells.SetMemorized(0, new(5));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(1));
+            .Execute(caster, caster, new(5));
 
         Assert.False(result.Succeeded);
         Assert.NotNull(caster.Spells.Memorized[0]);
@@ -398,7 +420,7 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
-    public void CureDiseaseRejectsUnsupportedEquipmentAfterConsumingSpell()
+    public void CureDiseaseFailsExplicitlyDuringStrengthRecalculationForUnsupportedEquipment()
     {
         var caster = CreateCharacter(1);
         caster.Spells.SetMemorized(0, new(39));
@@ -407,10 +429,11 @@ public sealed class CampCastCommandTests
         target.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, 1, 1));
         target.AddItem(new(new(1), "Synthetic", new(1), new UnsupportedVariant()) { Equipped = true });
 
-        Assert.Throws<ArgumentException>(() => new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, target, new(39)));
+        Assert.Throws<ArgumentException>(
+            () => new CampCastCommand(new FixedRandom(1))
+                .Execute(caster, target, new(39)));
 
-        Assert.Equal(2, target.Effects.Count);
+        Assert.Empty(target.Effects);
         Assert.Null(caster.Spells.Memorized[0]);
     }
 

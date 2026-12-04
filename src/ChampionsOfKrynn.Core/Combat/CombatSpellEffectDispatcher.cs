@@ -61,6 +61,29 @@ public sealed class CombatSpellEffectDispatcher
         var profile = catalog.Get(cast.Spell);
         var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
             definition.Id == profile.Spell);
+        if (profile.TargetMode == CombatSpellTargetMode.OneSide)
+        {
+            var caster = session.GetCombatant(cast.Caster);
+            var applications = new CastOneSideService(random).Apply(
+                session,
+                caster,
+                cast.Spell,
+                cast.Spell.Value == 2 ? "is Cursed" : "is Blessed",
+                cast.Source);
+            return WithPresentationEvents(
+                cast,
+                new(
+                    cast,
+                    null,
+                    0,
+                    applications.Count,
+                    KnownSpellDefinitions.All
+                        .Single(definition => definition.Id == cast.Spell)
+                        .Effect is { } effect
+                        ? new EffectId(effect)
+                        : null,
+                    SideApplications: applications));
+        }
         if (target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
             spell is { Level: < 4 })
         {
