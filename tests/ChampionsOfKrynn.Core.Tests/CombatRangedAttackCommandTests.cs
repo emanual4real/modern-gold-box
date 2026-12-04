@@ -31,6 +31,29 @@ public sealed class CombatRangedAttackCommandTests
     }
 
     [Fact]
+    public void PlusZeroDistantMissileIsAvoidedBeforeDamage()
+    {
+        // effhndlr.pas:1205-1218 avoids distant plus-zero missiles.
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(2, 1, 6, Plus: 0, Range: 6, Ranged: true));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.ProtectionFromNormalMissiles,
+            0,
+            1,
+            0));
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new FixedRandom(20)))
+            .Execute(session, attacker, defender);
+
+        Assert.True(result.MissedViaAvoidance);
+        Assert.False(result.Attack.Hit);
+        Assert.Equal(0, result.Attack.DamageApplied);
+        Assert.Equal(10, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
     public void RejectsBlockedLineOfSight()
     {
         var (session, attacker, defender) =

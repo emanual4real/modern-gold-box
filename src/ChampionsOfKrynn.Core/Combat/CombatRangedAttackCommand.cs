@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -55,6 +56,39 @@ public sealed class CombatRangedAttackCommand
         if (attackCount == 0)
         {
             throw new InvalidOperationException("No ranged attacks or ammunition remain.");
+        }
+
+        var avoided = defender.Character.HasEffect(
+            KnownEffectIds.ProtectionFromNormalMissiles) &&
+            weapon.Plus == 0 &&
+            line.DoubledDistance > 2;
+        if (avoided)
+        {
+            var avoidedConsumed = weapon.ConsumesAmmunition
+                ? attackCount
+                : 0;
+            if (avoidedConsumed > 0 &&
+                (ammunition is null || !ammunition.Consume(avoidedConsumed)))
+            {
+                throw new InvalidOperationException(
+                    "Ranged attack ammunition could not be consumed.");
+            }
+
+            var missed = new CombatAttackResult(
+                false,
+                1,
+                0,
+                0,
+                defender.Character.Status,
+                defender.Overkill,
+                AttacksAttempted: attackCount,
+                Hits: 0);
+            return new(
+                missed,
+                line.DoubledDistance,
+                RangePenalty(line.DoubledDistance, weapon.Range),
+                avoidedConsumed,
+                MissedViaAvoidance: true);
         }
 
         var profile = weapon.ToAttackProfile((byte)attackCount);
