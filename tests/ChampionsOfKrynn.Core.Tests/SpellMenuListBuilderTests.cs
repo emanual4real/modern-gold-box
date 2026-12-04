@@ -77,7 +77,7 @@ public sealed class SpellMenuListBuilderTests
             "Scroll",
             new(40),
             new ScrollData(
-                new(new(21), false),
+                new(new(31), false),
                 new(new(31), false),
                 new(new(0), false)))
         {
@@ -236,6 +236,75 @@ public sealed class SpellMenuListBuilderTests
                 Assert.Same(second, entry.SourceItem);
                 Assert.Equal((byte)0, entry.SourceSlot);
             });
+    }
+
+    [Fact]
+    public void ScrollModesPreserveInventorySlotAndDuplicateOrder()
+    {
+        var character = CreateCharacter(1);
+        var first = new Item(
+            new(1),
+            "First scroll",
+            new(40),
+            new ScrollData(
+                new(new(31), false),
+                new(new(15), false),
+                new(new(15), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
+        var second = new Item(
+            new(2),
+            "Second scroll",
+            new(40),
+            new ScrollData(
+                new(new(31), false),
+                new(new(15), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
+        character.AddItem(first);
+        character.AddItem(second);
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.AllScrolls);
+        var entries = Assert.IsAssignableFrom<IReadOnlyList<SpellMenuEntry>>(
+            selection.Entries);
+
+        Assert.Equal(
+            [31, 15, 15, 31, 15],
+            entries.Select(
+                entry => entry.Spell.Value));
+        Assert.Same(first, entries[0].SourceItem);
+        Assert.Equal((byte)0, entries[0].SourceSlot);
+        Assert.Same(first, entries[1].SourceItem);
+        Assert.Equal((byte)1, entries[1].SourceSlot);
+        Assert.Same(second, entries[3].SourceItem);
+        Assert.Equal((byte)0, entries[3].SourceSlot);
+        Assert.Equal(
+            [2, 1, 2, 1],
+            selection.LevelBreaks);
+    }
+
+    [Fact]
+    public void NonScrollModePreservesStableSourceOrderWithinLevel()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Intelligence] = new(9, 9);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        character.Spells.SetMemorized(0, new(19));
+        character.Spells.SetMemorized(1, new(15));
+        character.Spells.SetMemorized(2, new(29));
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.Memorized);
+
+        Assert.Equal(
+            [19, 15, 29],
+            selection.Spells.Select(spell => spell.Value));
     }
 
     [Fact]

@@ -69,21 +69,32 @@ public sealed class SpellMenuListBuilder
                 nameof(mode)),
         };
 
-        var orderedEntries = entries
-            .OrderBy(entry => KnownSpellDefinitions.All[
-                entry.Spell.Value - 1].Level)
-            .ThenBy(entry => entry.Spell.Value)
-            .ToList();
+        var scrollMode = mode is
+            SpellMenuMode.CurrentScroll or
+            SpellMenuMode.AllScrolls or
+            SpellMenuMode.PendingScribing;
+        var orderedEntries = scrollMode
+            ? entries
+            : entries
+                .OrderBy(entry => KnownSpellDefinitions.All[
+                    entry.Spell.Value - 1].Level)
+                .ToList();
         var ordered = orderedEntries
             .Select(entry => entry.Spell)
             .Distinct()
             .ToList();
-        var levels = orderedEntries
-            .Select(entry => entry.Spell)
-            .Select(spell => KnownSpellDefinitions.All[
-                spell.Value - 1].Level)
-            .Distinct()
-            .ToList();
+        var levels = new List<byte>();
+        foreach (var entry in orderedEntries)
+        {
+            var level = KnownSpellDefinitions.All[
+                entry.Spell.Value - 1].Level;
+            if (levels.Count == 0 ||
+                levels[^1] != level)
+            {
+                levels.Add(level);
+            }
+        }
+
         return new(ordered, levels, orderedEntries);
     }
 
