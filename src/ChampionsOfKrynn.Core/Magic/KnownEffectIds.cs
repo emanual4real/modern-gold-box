@@ -30,6 +30,7 @@ public static class KnownEffectIds
     public static EffectId SlowPoison { get; } = new(22);
     public static EffectId DetectInvisibility { get; } = new(24);
     public static EffectId GenericNoOpFive { get; } = new(5);
+    public static EffectId ResistCold { get; } = new(10);
     public static EffectId GenericNoOpNineteen { get; } = new(19);
     public static EffectId Taunted { get; } = new(91);
     public static EffectId Displaced { get; } = new(89);

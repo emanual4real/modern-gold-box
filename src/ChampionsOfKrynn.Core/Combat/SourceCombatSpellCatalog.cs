@@ -73,5 +73,11 @@ public static class SourceCombatSpellCatalog
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(new(101), 3, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            new(
+                new(8),
+                10,
+                0,
+                EffectMessage: "is cold-resistant",
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
         ]);
 }
