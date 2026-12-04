@@ -5,6 +5,60 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CopyProtectionTableTests
 {
+    // copyprot.pas:72-76 and gdconsts.pas:21-45: Random(1) forces source
+    // group zero, so these 25 entries are the complete reachable journal domain.
+    [Theory]
+    [InlineData(1, 5, 1, 26, "WE")]
+    [InlineData(2, 9, 2, 26, "KARL")]
+    [InlineData(3, 7, 3, 26, "AS")]
+    [InlineData(4, 9, 6, 26, "OF")]
+    [InlineData(5, 2, 7, 27, "SIR")]
+    [InlineData(6, 1, 8, 27, "AS")]
+    [InlineData(7, 7, 12, 28, "AM")]
+    [InlineData(8, 7, 14, 29, "HOW")]
+    [InlineData(9, 2, 16, 29, "PLAN")]
+    [InlineData(10, 7, 19, 30, "GENIUS")]
+    [InlineData(11, 7, 20, 30, "OUT")]
+    [InlineData(12, 6, 24, 31, "ONCE")]
+    [InlineData(13, 4, 26, 31, "ABOUT")]
+    [InlineData(14, 3, 28, 31, "KEPT")]
+    [InlineData(15, 2, 29, 31, "FOUR")]
+    [InlineData(16, 6, 30, 32, "TO")]
+    [InlineData(17, 7, 33, 32, "JELEK")]
+    [InlineData(18, 5, 35, 32, "PARTY")]
+    [InlineData(19, 9, 36, 32, "POOR")]
+    [InlineData(20, 4, 39, 33, "LISTS")]
+    [InlineData(21, 4, 52, 35, "ARMOR")]
+    [InlineData(22, 1, 57, 36, "RED")]
+    [InlineData(23, 2, 66, 38, "OGRES")]
+    [InlineData(24, 8, 67, 38, "CARAMON")]
+    [InlineData(25, 2, 74, 40, "TALE")]
+    public void EveryReachableJournalQuestionMatchesSource(
+        int codeIndex,
+        byte word,
+        byte entry,
+        byte page,
+        string answer)
+    {
+        var random = new SequenceRandom(0, codeIndex);
+        CopyProtectionQuestion? selected = null;
+        var challenge = new DocumentationCopyProtectionChallenge(
+            random,
+            question =>
+            {
+                selected = question;
+                return question.Answer;
+            });
+
+        Assert.True(challenge.Verify());
+        Assert.NotNull(selected);
+        Assert.Equal(word, selected.WordNumber);
+        Assert.Equal(entry, selected.EntryNumber);
+        Assert.Equal(page, selected.PageNumber);
+        Assert.Equal(answer, selected.Answer);
+        Assert.Equal(2, random.Consumed);
+    }
+
     [Theory]
     [InlineData(1, 5, 1, 26, "WE")]
     [InlineData(2, 9, 2, 26, "KARL")]
@@ -150,21 +204,32 @@ public sealed class CopyProtectionTableTests
     [Fact]
     public void SourceRandomOneDefectLeavesTavernEntriesUnreachable()
     {
-        // copyprot.pas:72-76: Random(1) always 0.
-        var random = new SequenceRandom(0, 24);
-        var codeIndex = -1;
-        var challenge = new DocumentationCopyProtectionChallenge(
-            random,
-            question =>
-            {
-                codeIndex = question.EntryNumber;
-                return question.Answer;
-            });
+        // SOURCE DEFECT: copyprot.pas:72-76 calls Random(1), which always
+        // returns sourceGroup zero, making codeEntries 26-50 unreachable.
+        for (var codeIndex = 1; codeIndex <= 25; codeIndex++)
+        {
+            var random = new SequenceRandom(0, codeIndex);
+            CopyProtectionQuestion? selected = null;
+            var challenge = new DocumentationCopyProtectionChallenge(
+                random,
+                question =>
+                {
+                    selected = question;
+                    return question.Answer;
+                });
 
-        Assert.True(challenge.Verify());
-        Assert.InRange(codeIndex, 1, 74);
-        Assert.NotInRange(codeIndex, 75, byte.MaxValue);
-        Assert.Equal(2, random.Consumed);
+            Assert.True(challenge.Verify());
+            Assert.NotNull(selected);
+            Assert.InRange(selected.PageNumber, 26, 40);
+        }
+
+        for (var codeIndex = 26; codeIndex <= 50; codeIndex++)
+        {
+            var tavern = CopyProtectionTable.GetQuestion(codeIndex);
+            Assert.InRange(tavern.PageNumber, 44, 48);
+            // SOURCE DEFECT: copyprot.pas never takes the else branch, so
+            // these decoded tavern data remain outside the challenge domain.
+        }
     }
 
     private sealed class SequenceRandom(params int[] values) : IRandom
