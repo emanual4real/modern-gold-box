@@ -6,11 +6,14 @@ namespace ChampionsOfKrynn.Core.Magic;
 public sealed class SpellMenuListBuilder
 {
     private readonly LevelUpSpellService levelUp;
+    private readonly ScrollIdentificationService scrolls;
 
     public SpellMenuListBuilder(
-        LevelUpSpellService? levelUp = null)
+        LevelUpSpellService? levelUp = null,
+        BaseItemCatalog? baseItems = null)
     {
         this.levelUp = levelUp ?? new();
+        scrolls = new(baseItems);
     }
 
     public SpellMenuSelection Build(
@@ -51,11 +54,11 @@ public sealed class SpellMenuListBuilder
             SpellMenuMode.Learn =>
                 levelUp.GetAvailableSpells(character).ToList(),
             SpellMenuMode.CurrentScroll =>
-                BuildCurrentScroll(character),
+                BuildCurrentScroll(character, scrolls),
             SpellMenuMode.AllScrolls =>
-                BuildAllScrolls(character),
+                BuildAllScrolls(character, scrolls),
             SpellMenuMode.PendingScribing =>
-                BuildPendingScribing(character),
+                BuildPendingScribing(character, scrolls),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(mode)),
         };
@@ -75,31 +78,37 @@ public sealed class SpellMenuListBuilder
     }
 
     private static IReadOnlyList<SpellId> BuildCurrentScroll(
-        Character character)
+        Character character,
+        ScrollIdentificationService scrolls)
     {
-        var scroll = character.Inventory
-            .Select(item => item.Variant)
-            .OfType<ScrollData>()
-            .FirstOrDefault();
-        return scroll is null
+        var item = character.Inventory.FirstOrDefault(
+            ScrollCastingRules.IsReadable);
+        return item?.Variant is not ScrollData scroll ||
+            !scrolls.CanRead(character, item)
             ? []
             : ReadScroll(scroll);
     }
 
     private static IReadOnlyList<SpellId> BuildAllScrolls(
-        Character character) =>
+        Character character,
+        ScrollIdentificationService scrolls) =>
         character.Inventory
+            .Where(ScrollCastingRules.IsReadable)
+            .Where(item => scrolls.CanRead(character, item))
             .Select(item => item.Variant)
-            .OfType<ScrollData>()
+            .Cast<ScrollData>()
             .SelectMany(ReadScroll)
             .Distinct()
             .ToList();
 
     private static IReadOnlyList<SpellId> BuildPendingScribing(
-        Character character) =>
+        Character character,
+        ScrollIdentificationService scrolls) =>
         character.Inventory
+            .Where(ScrollCastingRules.IsReadable)
+            .Where(item => scrolls.CanRead(character, item))
             .Select(item => item.Variant)
-            .OfType<ScrollData>()
+            .Cast<ScrollData>()
             .SelectMany(scroll =>
                 new[] { scroll.First, scroll.Second, scroll.Third }
                     .Where(spell => spell.Pending)

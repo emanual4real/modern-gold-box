@@ -5,6 +5,14 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class SpellCastSelectionBuilder
 {
+    private readonly ScrollIdentificationService scrolls;
+
+    public SpellCastSelectionBuilder(
+        BaseItemCatalog? baseItems = null)
+    {
+        scrolls = new(baseItems);
+    }
+
     public IReadOnlyList<SpellCastSelection> Build(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -22,6 +30,7 @@ public sealed class SpellCastSelectionBuilder
         foreach (var item in character.Inventory)
         {
             if (!ScrollCastingRules.IsReadable(item) ||
+                !scrolls.CanRead(character, item) ||
                 item.Variant is not ScrollData scroll)
             {
                 continue;
