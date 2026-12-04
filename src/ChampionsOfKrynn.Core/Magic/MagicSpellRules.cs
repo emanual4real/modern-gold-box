@@ -1,0 +1,258 @@
+using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Magic;
+
+public static class MagicSpellRules
+{
+    public static bool SpellKnown(Character character, SpellId spell)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        if (definition is null ||
+            definition.CastClass != 2)
+        {
+            return false;
+        }
+
+        return character.Spells.Memorized
+            .Take(57)
+            .Any(slot => slot is not null &&
+                         (slot.Spell.Value & 0x7F) == spell.Value);
+    }
+
+    public static bool ClassCanCastSpell(
+        Character character,
+        SpellId spell,
+        bool inCombat = false)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        if (definition is null)
+        {
+            return false;
+        }
+
+        var spellId = spell.Value & 0x7F;
+        var castClass = definition.CastClass;
+        switch (castClass)
+        {
+            case 0 or 2:
+                return character.Abilities[Ability.Wisdom].Current > 8 &&
+                       (character.Progression.ClassLevels[0] > 0 ||
+                        CharacterProgressionEarlierClassActive(
+                            character,
+                            0) ||
+                        character.Progression.ClassLevels[7] > 5 ||
+                        (character.Progression.EarlierClassLevels[7] > 5 &&
+                         character.Progression.EarlierClassActive));
+            case 1:
+                return character.Abilities[Ability.Wisdom].Current > 8 &&
+                       (character.Progression.ClassLevels[4] > 6 ||
+                        (character.Progression.EarlierClassActive &&
+                         character.Progression.EarlierClassLevels[4] > 6));
+            case 3:
+                return character.Abilities[Ability.Intelligence].Current > 8 &&
+                       (character.Identity.Race != Race.Human ||
+                        character.Runtime.Equipped[2] is null &&
+                        !inCombat ||
+                        character.Progression.ClassLevels[4] > 8 ||
+                        (character.Progression.EarlierClassActive &&
+                         character.Progression.EarlierClassLevels[4] > 8 &&
+                         (character.Progression.ClassLevels[5] > 0 ||
+                          (character.Progression.EarlierClassActive &&
+                           character.Progression.EarlierClassLevels[5] > 0))));
+            case 4:
+            default:
+                return false;
+        }
+    }
+
+    public static byte CalculateSpellRange(
+        Character character,
+        SpellId spell,
+        bool castByItem = false,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        if (definition is null)
+        {
+            return 0;
+        }
+
+        if (castByItem)
+        {
+            var itemRange = checked((byte)(
+                definition.RangeBase +
+                definition.RangePerLevel * 6));
+            return itemRange == 255
+                ? (byte)1
+                : NormalizeRange(itemRange, definition.Area);
+        }
+
+        var casterLevel = CasterLevelRules.Calculate(
+            character,
+            definition,
+            mageRobeAdjustment);
+        var range = checked((byte)(
+            definition.RangeBase +
+            definition.RangePerLevel * casterLevel));
+        return NormalizeRange(range, definition.Area);
+    }
+
+    public static byte CalculateSpellRange(
+        Character character,
+        SpellDefinition definition,
+        bool castByItem = false,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(definition);
+        if (castByItem)
+        {
+            var itemRange = checked((byte)(
+                definition.RangeBase +
+                definition.RangePerLevel * 6));
+            return NormalizeRange(itemRange, definition.Area);
+        }
+
+        var casterLevel = CasterLevelRules.Calculate(
+            character,
+            definition,
+            mageRobeAdjustment);
+        var range = checked((byte)(
+            definition.RangeBase +
+            definition.RangePerLevel * casterLevel));
+        return NormalizeRange(range, definition.Area);
+    }
+
+    public static ushort CalculateSpellDuration(
+        Character character,
+        SpellId spell,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        if (definition is null)
+        {
+            return 0;
+        }
+
+        if (spell.Value == 26)
+        {
+            return 3780;
+        }
+
+        if (spell.Value == 67)
+        {
+            return 1440;
+        }
+
+        var casterLevel = CasterLevelRules.Calculate(
+            character,
+            definition,
+            mageRobeAdjustment);
+        return checked((ushort)(
+            definition.DurationBase +
+            definition.DurationPerLevel * casterLevel));
+    }
+
+    public static ushort CalculateSpellDuration(
+        Character character,
+        SpellDefinition definition,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(definition);
+        var casterLevel = CasterLevelRules.Calculate(
+            character,
+            definition,
+            mageRobeAdjustment);
+        return checked((ushort)(
+            definition.DurationBase +
+            definition.DurationPerLevel * casterLevel));
+    }
+
+    public static ushort CalculateSpellDuration(
+        Character character,
+        SpellDefinition definition,
+        IRandom random,
+        bool inCombat = false,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(random);
+        if (definition.Id.Value == 26)
+        {
+            return 3780;
+        }
+
+        if (definition.Id.Value == 40)
+        {
+            return checked((ushort)(Roll(random, 1, 6) * 10));
+        }
+
+        if (definition.Id.Value is 57 or 61)
+        {
+            return checked((ushort)Roll(random, 5, 4));
+        }
+
+        if (definition.Id.Value == 59)
+        {
+            return checked((ushort)(
+                Roll(random, 1, 4) * 10 + 40));
+        }
+
+        if (definition.Id.Value == 63)
+        {
+            var dice = inCombat ? 2 : 1;
+            var total = Roll(random, dice, 10) * 10;
+            return inCombat
+                ? checked((ushort)total)
+                : checked((ushort)(total + 100));
+        }
+
+        if (definition.Id.Value == 67)
+        {
+            return 1440;
+        }
+
+        return CalculateSpellDuration(
+            character,
+            definition,
+            mageRobeAdjustment);
+    }
+
+    private static bool CharacterProgressionEarlierClassActive(
+        Character character,
+        int classIndex) =>
+        character.Progression.EarlierClassActive &&
+        character.Progression.EarlierClassLevels[classIndex] > 0;
+
+    private static byte NormalizeRange(byte range, byte area) =>
+        range == 0 && area != 0
+            ? (byte)1
+            : range == 255
+                ? (byte)1
+                : range;
+
+    private static int Roll(
+        IRandom random,
+        int dice,
+        int sides)
+    {
+        var total = 0;
+        for (var die = 0; die < dice; die++)
+        {
+            total += random.Next(1, sides);
+        }
+
+        return total;
+    }
+}

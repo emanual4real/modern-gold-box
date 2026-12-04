@@ -583,7 +583,7 @@ joystick,CalibrateJoystick,Not started,,,origin source/champions-of-krynn/src/jo
 joystick,ReadJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:43,
 magic,SpellSelection,Not started,,,origin source/champions-of-krynn/src/magic.pas:16,
 magic,GenerateSpellList,Partial,LevelUpSpellService,LevelUpSpellServiceTests,origin source/champions-of-krynn/src/magic.pas:717-790; origin source/champions-of-krynn/src/gdconsts.pas:1103-1106,"Level-up menu type 4 is ported: robe order chooses list 2 or 3, slots 1-4 gate each table, and known spells are filtered. The general memorized, scroll, grimoire, and source menu-list builders remain unported."
-magic,CalcSpellRange,Not started,,,origin source/champions-of-krynn/src/magic.pas:29,
+magic,CalcSpellRange,Implemented,MagicSpellRules.CalculateSpellRange,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:794-805,"Source range formula, item-level range, 255-to-1 normalization, and area-zero range normalization use the 107-row spell catalog."
 magic,NoncombatCastTargetMenu,Not started,,,origin source/champions-of-krynn/src/magic.pas:37,
 magic,CastSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:49,
 magic,ItemReadable,Not started,,,origin source/champions-of-krynn/src/magic.pas:54,
@@ -677,13 +677,13 @@ magic,EffBreathePoison,Not started,,,origin source/champions-of-krynn/src/magic.
 magic,EffBreatheLightning,Not started,,,origin source/champions-of-krynn/src/magic.pas:383,
 magic,EffBreatheAcid,Not started,,,origin source/champions-of-krynn/src/magic.pas:390,
 magic,EffDragonBreath,Not started,,,origin source/champions-of-krynn/src/magic.pas:398,
-magic,SpellKnown,Not started,,,origin source/champions-of-krynn/src/magic.pas:401,
-magic,ClassCanCastSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:403,
+magic,SpellKnown,Implemented,MagicSpellRules.SpellKnown,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:440-454,"Checks cast-class 2 spells among memorized entries 1-57, masking the pending bit and preserving source no-match for other cast classes."
+magic,ClassCanCastSpell,Implemented,MagicSpellRules.ClassCanCastSpell,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:466-485,"Wisdom/Intelligence, current and earlier class levels, Knight/Ranger thresholds, Human/armor/combat, and cast-class 4 never-cast rules are modeled."
 magic,AddScrollSpellLine,Not started,,,origin source/champions-of-krynn/src/magic.pas:405,
 magic,AddSpellToList,Not started,,,origin source/champions-of-krynn/src/magic.pas:407,
 magic,AddScrollSpells,Not started,,,origin source/champions-of-krynn/src/magic.pas:409,
 magic,AddAllScrollSpells,Not started,,,origin source/champions-of-krynn/src/magic.pas:411,
-magic,CalcSpellDuration,Not started,,,origin source/champions-of-krynn/src/magic.pas:413,
+magic,CalcSpellDuration,Implemented,MagicSpellRules.CalculateSpellDuration,MagicSpellRulesTests,origin source/champions-of-krynn/src/magic.pas:813-825,"Table base/per-level durations and source special cases 26,40,57,61,63,67 are modeled; 63 uses injected combat-state/random."
 magic,ResolveSpell,Not started,,,origin source/champions-of-krynn/src/magic.pas:415,
 magic,CollectConeTargets,Not started,,,origin source/champions-of-krynn/src/magic.pas:417,
 magic,ApplyEffectToTargets,Not started,,,origin source/champions-of-krynn/src/magic.pas:419,
