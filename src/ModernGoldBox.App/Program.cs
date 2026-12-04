@@ -140,6 +140,7 @@ var memorizeCommand = new CampMemorizeCommand(KnownSpellDefinitions.All);
 var scribeCommand = new CampScribeCommand(KnownSpellDefinitions.All);
 var fixCommand = new CampFixCommand(new SystemRandom(), rest);
 var castCommand = new CampCastCommand(new SystemRandom());
+var noncombatTargets = new NoncombatSpellTargetService();
 var partySaveWriter = new PartySaveWriter(
 [
     Path.Combine(Environment.CurrentDirectory, "origin source"),
@@ -175,13 +176,16 @@ while (session.IsActive)
             spellDefinitions);
         if (selection is not null)
         {
-            var target = presentation.ReadCastTarget(session.Party);
-            if (target is not null)
+            var targetSelection = presentation.ReadCastTargets(
+                session.Party,
+                spellDefinitions[selection.Spell],
+                noncombatTargets);
+            if (targetSelection.CastAllowed)
             {
                 presentation.WriteCastResult(
                     castCommand.Execute(
                         session.Party.Current,
-                        [target],
+                        targetSelection.Targets,
                         selection.Spell,
                         selection.Source));
             }

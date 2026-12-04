@@ -600,6 +600,49 @@ public sealed class ConsoleCampPresentationTests
     }
 
     [Fact]
+    public void NoncombatPartyTargetSelectionNeedsNoPrompt()
+    {
+        var first = new Character(
+            new CharacterIdentity(new(1), "First", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        var second = new Character(
+            new CharacterIdentity(new(2), "Second", Race.Human, CharacterClass.Cleric, 0, 0),
+            new(),
+            new());
+        using var writer = new StringWriter();
+        var selection = new ConsoleCampPresentation(
+            new StringReader(string.Empty),
+            writer)
+            .ReadCastTargets(
+                new Party([first, second]),
+                new SpellDefinition(new(1), 1, Targeting: 4),
+                new NoncombatSpellTargetService());
+
+        Assert.True(selection.CastAllowed);
+        Assert.Equal([first, second], selection.Targets);
+        Assert.Equal(string.Empty, writer.ToString());
+    }
+
+    [Fact]
+    public void EnterReusesRememberedSingleTarget()
+    {
+        var first = CreateCharacter(1, "First");
+        var second = CreateCharacter(2, "Second");
+        using var writer = new StringWriter();
+        var presentation = new ConsoleCampPresentation(
+            new StringReader("\n"),
+            writer);
+
+        var selected = presentation.ReadCastTarget(
+            new Party([first, second]),
+            targeting: 2,
+            rememberedTarget: second);
+
+        Assert.Same(second, selected);
+    }
+
+    [Fact]
     public void WritesCastHealingResult()
     {
         using var reader = new StringReader(string.Empty);

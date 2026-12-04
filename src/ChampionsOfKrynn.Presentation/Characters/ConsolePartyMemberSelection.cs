@@ -4,7 +4,13 @@ namespace ChampionsOfKrynn.Presentation.Characters;
 
 public static class ConsolePartyMemberSelection
 {
-    public static Character? Read(Party party, TextReader input, TextWriter output, string title, string prompt)
+    public static Character? Read(
+        Party party,
+        TextReader input,
+        TextWriter output,
+        string title,
+        string prompt,
+        Character? defaultSelection = null)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(input);
@@ -21,7 +27,14 @@ public static class ConsolePartyMemberSelection
         {
             output.Write(prompt);
             var response = input.ReadLine();
-            if (response is null || string.IsNullOrWhiteSpace(response)) return null;
+            if (response is null) return null;
+            if (string.IsNullOrWhiteSpace(response) &&
+                defaultSelection is not null)
+            {
+                return defaultSelection;
+            }
+            if (string.IsNullOrWhiteSpace(response)) return null;
+            if (response.Trim() == "0") return null;
             if (int.TryParse(response.Trim(), out var selected) &&
                 selected >= 1 && selected <= party.Members.Count)
             {

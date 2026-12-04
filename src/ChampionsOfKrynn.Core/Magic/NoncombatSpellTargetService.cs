@@ -21,6 +21,7 @@ public sealed class NoncombatSpellTargetService
         var caster = party.Current ??
             throw new InvalidOperationException(
                 "A party must have a selected caster.");
+        lastTargetId ??= caster.Identity.Id;
         return spell.Targeting switch
         {
             1 => new([caster], true),
@@ -39,6 +40,12 @@ public sealed class NoncombatSpellTargetService
         Party party,
         Character? chosenTarget)
     {
+        if (chosenTarget is not null &&
+            !party.Members.Contains(chosenTarget))
+        {
+            return CancelRememberedTarget(party);
+        }
+
         var target = chosenTarget;
         if (target is null &&
             lastTargetId is { } remembered &&

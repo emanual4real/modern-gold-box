@@ -161,6 +161,7 @@ public static class ExplorationDemoRunner
                 restService);
             var castCommand = new CampCastCommand(
                 new SystemRandom());
+            var noncombatTargets = new NoncombatSpellTargetService();
 
             session.Enter();
             while (session.IsActive)
@@ -187,13 +188,16 @@ public static class ExplorationDemoRunner
                         spellDefinitions);
                     if (selection is not null)
                     {
-                        var target = presentation.ReadCastTarget(party);
-                        if (target is not null)
+                        var targetSelection = presentation.ReadCastTargets(
+                            party,
+                            spellDefinitions[selection.Spell],
+                            noncombatTargets);
+                        if (targetSelection.CastAllowed)
                         {
                             presentation.WriteCastResult(
                                 castCommand.Execute(
                                     party.Current,
-                                    [target],
+                                    targetSelection.Targets,
                                     selection.Spell,
                                     selection.Source));
                         }

@@ -10,11 +10,12 @@ public sealed class NoncombatSpellTargetServiceTests
     {
         var caster = CreateCharacter(1);
         var party = new Party([caster]);
-        var selection = new NoncombatSpellTargetService()
-            .Select(party, Definition(1));
+        var service = new NoncombatSpellTargetService();
+        var selection = service.Select(party, Definition(1));
 
         Assert.True(selection.CastAllowed);
         Assert.Same(caster, Assert.Single(selection.Targets));
+        Assert.Equal(caster.Identity.Id, service.LastTargetId);
     }
 
     [Fact]
@@ -97,6 +98,27 @@ public sealed class NoncombatSpellTargetServiceTests
 
         Assert.False(selection.CastAllowed);
         Assert.Empty(selection.Targets);
+    }
+
+    [Fact]
+    public void SelectingCharacterOutsidePartyCancelsAndClearsRememberedTarget()
+    {
+        var caster = CreateCharacter(1);
+        var outsider = CreateCharacter(2);
+        var service = new NoncombatSpellTargetService();
+        service.Select(
+            new Party([caster]),
+            Definition(2),
+            caster);
+
+        var result = service.Select(
+            new Party([caster]),
+            Definition(2),
+            outsider);
+
+        Assert.False(result.CastAllowed);
+        Assert.Empty(result.Targets);
+        Assert.Null(service.LastTargetId);
     }
 
     [Fact]

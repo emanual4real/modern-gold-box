@@ -387,10 +387,37 @@ public sealed class ConsoleCampPresentation
                 "Cast Spell on whom:",
                 rememberedTarget is null
                     ? "Target number, or Enter to cancel: "
-                    : $"Target number, or Enter for {rememberedTarget.Identity.Name}: "),
+                    : $"Target number, 0 to cancel, or Enter for {rememberedTarget.Identity.Name}: ",
+                rememberedTarget),
             4 => null,
             _ => null,
         };
+    }
+
+    public NoncombatTargetSelection ReadCastTargets(
+        Party party,
+        SpellDefinition spell,
+        NoncombatSpellTargetService service)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(spell);
+        ArgumentNullException.ThrowIfNull(service);
+        if (spell.Targeting != 2)
+        {
+            return service.Select(party, spell);
+        }
+
+        var remembered = service.LastTargetId is { } id
+            ? party.Members.FirstOrDefault(member =>
+                member.Identity.Id == id)
+            : party.Current;
+        var selected = ReadCastTarget(
+            party,
+            spell.Targeting,
+            remembered);
+        return selected is null
+            ? service.CancelRememberedTarget(party)
+            : service.Select(party, spell, selected);
     }
 
     public void WriteCastResult(CampCastResult result)
