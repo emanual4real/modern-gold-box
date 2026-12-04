@@ -13,6 +13,16 @@ public static class CharacterHitPointRules
     private static readonly byte[] ClassBits =
         [0x02, 0x02, 0x08, 0x10, 0x20, 0x01, 0x04, 0x10];
 
+    public static byte HitDiceLimitForClass(int classIndex)
+    {
+        if (classIndex is < 0 or > 7)
+        {
+            throw new ArgumentOutOfRangeException(nameof(classIndex));
+        }
+
+        return HitDiceLimits[classIndex];
+    }
+
     public static sbyte ConstitutionBonus(
         Character character,
         int classIndex)

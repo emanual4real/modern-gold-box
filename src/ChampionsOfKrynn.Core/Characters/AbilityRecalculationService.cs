@@ -1,0 +1,311 @@
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+
+namespace ChampionsOfKrynn.Core.Characters;
+
+public sealed class AbilityRecalculationService
+{
+    public void Recalculate(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+
+        new StrengthRecalculationService().Recalculate(character);
+        RecalculateConstitution(character);
+        RecalculateIntelligence(character);
+        RecalculateWisdom(character);
+        RecalculateDexterity(character);
+        RecalculateCharisma(character);
+    }
+
+    public void Recalculate(Character character, Ability ability)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        switch (ability)
+        {
+            case Ability.Strength:
+                new StrengthRecalculationService().Recalculate(character);
+                break;
+            case Ability.Intelligence:
+                RecalculateIntelligence(character);
+                break;
+            case Ability.Wisdom:
+                RecalculateWisdom(character);
+                break;
+            case Ability.Dexterity:
+                RecalculateDexterity(character);
+                break;
+            case Ability.Constitution:
+                RecalculateConstitution(character);
+                break;
+            case Ability.Charisma:
+                RecalculateCharisma(character);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(ability));
+        }
+    }
+
+    private static void RecalculateConstitution(Character character)
+    {
+        var value = character.Abilities[Ability.Constitution].Base;
+
+        foreach (var item in character.Inventory.Where(item => item.Equipped))
+        {
+            var (special, effect) = EquipmentItemEffect.ReadVariant(item);
+            if (special <= 0x80)
+            {
+                continue;
+            }
+
+            switch (special & 0x7F)
+            {
+                case 6:
+                    value = unchecked((byte)(value + 1));
+                    break;
+                case 8 when value < 18 && effect.Value == (byte)Ability.Constitution:
+                    value = unchecked((byte)(value + 1));
+                    break;
+            }
+        }
+
+        var oldMaximum = character.MaximumHitPoints;
+        character.MaximumHitPoints = character.Progression.RolledHitPoints;
+        byte accumulator = 0;
+        var countedClasses = 0;
+
+        void StatBonus(int classIndex, int level)
+        {
+            if (level <= 0)
+            {
+                return;
+            }
+
+            if (CharacterHitPointRules.HitDiceLimitForClass(classIndex) <= level)
+            {
+                level = CharacterHitPointRules.HitDiceLimitForClass(classIndex) - 1;
+            }
+
+            if (classIndex == 4 &&
+                (character.Progression.DualClassThreshold == 0 ||
+                 character.Progression.EarlierClassLevels[4] ==
+                 character.Progression.DualClassThreshold))
+            {
+                level++;
+            }
+
+            if (classIndex is 2 or 4 or 7)
+            {
+                var bonus = value switch
+                {
+                    >= 15 and <= 19 => (value - 14) * level,
+                    20 => level * 5,
+                    >= 21 and <= 23 => level * 6,
+                    24 or 25 => level * 7,
+                    _ => 0,
+                };
+                accumulator = unchecked((byte)(accumulator + bonus));
+            }
+            else
+            {
+                var bonus = value > 15
+                    ? level * 2
+                    : value == 15 ? level : 0;
+                accumulator = unchecked((byte)(accumulator + bonus));
+            }
+        }
+
+        for (var classIndex = 0; classIndex < 8; classIndex++)
+        {
+            StatBonus(classIndex, character.Progression.EarlierClassLevels[classIndex]);
+
+            var level = character.Progression.ClassLevels[classIndex];
+            if (level <= 0)
+            {
+                continue;
+            }
+
+            countedClasses++;
+            if (CharacterHitPointRules.HitDiceLimitForClass(classIndex) < level)
+            {
+                level = (sbyte)CharacterHitPointRules.HitDiceLimitForClass(classIndex);
+            }
+
+            if (level > character.Progression.DualClassThreshold)
+            {
+                level -= character.Progression.DualClassThreshold;
+                StatBonus(classIndex, level);
+            }
+        }
+
+        if (countedClasses > 0)
+        {
+            character.MaximumHitPoints =
+                unchecked((byte)(character.MaximumHitPoints +
+                                 accumulator / countedClasses));
+        }
+
+        if (character.MaximumHitPoints > oldMaximum)
+        {
+            character.CurrentHitPoints = unchecked((byte)(
+                character.CurrentHitPoints +
+                (character.MaximumHitPoints - oldMaximum)));
+        }
+        else if (character.MaximumHitPoints < oldMaximum)
+        {
+            var loss = oldMaximum - character.MaximumHitPoints;
+            character.CurrentHitPoints = character.CurrentHitPoints > loss
+                ? unchecked((byte)(character.CurrentHitPoints - loss))
+                : (byte)0;
+        }
+
+        character.Abilities[Ability.Constitution] =
+            character.Abilities[Ability.Constitution] with { Current = value };
+
+        if (value >= 20)
+        {
+            var effect = new EffectId(62);
+            if (!character.Effects.Any(candidate => candidate.Id == effect))
+            {
+                character.AddEffect(new(effect, 60, 255, 1));
+            }
+        }
+        else
+        {
+            character.RemoveEffect(new EffectId(62));
+        }
+    }
+
+    private static void RecalculateIntelligence(Character character)
+    {
+        var value = character.Abilities[Ability.Intelligence].Base;
+        byte? overrideValue = null;
+
+        foreach (var item in character.Inventory.Where(item => item.Equipped))
+        {
+            var (special, effect) = EquipmentItemEffect.ReadVariant(item);
+            if (special <= 0x80)
+            {
+                continue;
+            }
+
+            switch (special & 0x7F)
+            {
+                case 8 when value < 18 && effect.Value == (byte)Ability.Intelligence:
+                    value = unchecked((byte)(value + 1));
+                    break;
+                case 12:
+                    overrideValue = 7;
+                    break;
+                case 13:
+                    overrideValue = 3;
+                    break;
+            }
+        }
+
+        character.Abilities[Ability.Intelligence] =
+            character.Abilities[Ability.Intelligence] with
+            {
+                Current = overrideValue ?? value,
+            };
+    }
+
+    private static void RecalculateWisdom(Character character)
+    {
+        var value = character.Abilities[Ability.Wisdom].Base;
+
+        foreach (var item in character.Inventory.Where(item => item.Equipped))
+        {
+            var (special, effect) = EquipmentItemEffect.ReadVariant(item);
+            if (special <= 0x80)
+            {
+                continue;
+            }
+
+            if ((special & 0x7F) == 8 &&
+                value < 18 &&
+                effect.Value == (byte)Ability.Wisdom)
+            {
+                value = unchecked((byte)(value + 1));
+            }
+        }
+
+        character.Abilities[Ability.Wisdom] =
+            character.Abilities[Ability.Wisdom] with { Current = value };
+    }
+
+    private static void RecalculateDexterity(Character character)
+    {
+        var baseValue = character.Abilities[Ability.Dexterity].Base;
+        var value = baseValue;
+        byte? overrideValue = null;
+
+        foreach (var item in character.Inventory.Where(item => item.Equipped))
+        {
+            var (special, effect) = EquipmentItemEffect.ReadVariant(item);
+            if (special <= 0x80)
+            {
+                continue;
+            }
+
+            switch (special & 0x7F)
+            {
+                case 2:
+                    value = unchecked((byte)(baseValue switch
+                    {
+                        <= 6 => value + 4,
+                        <= 13 => value + 2,
+                        _ => value + 1,
+                    }));
+                    break;
+                case 8 when baseValue < 18 &&
+                            effect.Value == (byte)Ability.Dexterity:
+                    value = unchecked((byte)(value + 1));
+                    break;
+                case 10:
+                    value = unchecked((byte)(value - 2));
+                    break;
+            }
+        }
+
+        character.Abilities[Ability.Dexterity] =
+            character.Abilities[Ability.Dexterity] with
+            {
+                Current = overrideValue ?? value,
+            };
+    }
+
+    private static void RecalculateCharisma(Character character)
+    {
+        var value = character.Abilities[Ability.Charisma].Base;
+
+        foreach (var item in character.Inventory.Where(item => item.Equipped))
+        {
+            var (special, effect) = EquipmentItemEffect.ReadVariant(item);
+            if (special <= 0x80)
+            {
+                continue;
+            }
+
+            switch (special & 0x7F)
+            {
+                case 6:
+                    value = unchecked((byte)(value - 1));
+                    break;
+                case 8 when value < 18 &&
+                            effect.Value == (byte)Ability.Charisma:
+                    value = unchecked((byte)(value + 1));
+                    break;
+            }
+        }
+
+        var friends = character.Effects.FirstOrDefault(
+            effect => effect.Id.Value == 14);
+        if (friends is not null)
+        {
+            value = unchecked((byte)(value + friends.Strength));
+        }
+
+        character.Abilities[Ability.Charisma] =
+            character.Abilities[Ability.Charisma] with { Current = value };
+    }
+}

@@ -15,7 +15,7 @@ internal static class EquipmentItemEffect
         return (special & 0x7F) switch
         {
             0 or 2 => effect.Value is 5 or 19 or 24 or 92 or 102 or 109,
-            1 or 3 or 5 or 8 => true,
+            1 or 3 or 5 or 8 or 10 or 12 or 13 => true,
             _ => false,
         };
     }
@@ -35,7 +35,19 @@ internal static class EquipmentItemEffect
                     character.RemoveEffect(effect);
                 break;
             case 3 or 5:
-                new StrengthRecalculationService().Recalculate(character);
+                new AbilityRecalculationService().Recalculate(character, Ability.Strength);
+                break;
+            case 8:
+                new AbilityRecalculationService().Recalculate(character);
+                break;
+            case 10:
+                new AbilityRecalculationService().Recalculate(character, Ability.Dexterity);
+                break;
+            case 12:
+                new AbilityRecalculationService().Recalculate(character, Ability.Intelligence);
+                break;
+            case 13:
+                new AbilityRecalculationService().Recalculate(character, Ability.Intelligence);
                 break;
         }
     }
