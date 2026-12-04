@@ -9,7 +9,8 @@ public sealed record CampCastResult(
     int ItemsUnequipped = 0,
     bool TargetRestored = false,
     string? FailureReason = null,
-    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null)
+    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null,
+    bool CombatOnlyItemAccepted = false)
 {
     public static CampCastResult Success(
         SpellId spell,

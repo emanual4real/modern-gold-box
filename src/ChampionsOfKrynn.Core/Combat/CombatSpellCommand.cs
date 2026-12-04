@@ -62,6 +62,28 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("That is a camp-only spell.");
         }
 
+        if (caster.Character.HasEffect(KnownEffectIds.RandomDispelMagic) &&
+            random.Next(1, 2) == 1)
+        {
+            return new(
+                spell,
+                caster.Character.Identity.Id,
+                target.Character.Identity.Id,
+                false,
+                false,
+                [
+                    new(
+                        SpellPresentationEventKind.CastMessage,
+                        caster.Character.Identity.Id,
+                        spell,
+                        Text: $"{caster.Character.Identity.Name} miscasts " +
+                            (KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"))
+                ],
+                source,
+                Succeeded: false,
+                FailureReason: "The spell miscasts.");
+        }
+
         var definition = KnownSpellDefinitions.All.FirstOrDefault(
             candidate => candidate.Id == spell);
         var spellRange = definition is null
@@ -88,6 +110,10 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("The spell target is unavailable.");
         }
 
+        while (caster.Character.RemoveEffect(
+                   KnownEffectIds.Invisibility))
+        {
+        }
         if (profile.InitiativeDelay == 0)
         {
             ConsumeSpell(caster.Character, spell, source);
@@ -154,6 +180,50 @@ public sealed class CombatSpellCommand
                     spell)
                 : null,
             source);
+    }
+
+    public CombatSpellCastOutcome ResolveCanceledTarget(
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource source,
+        bool forceAbort = false,
+        bool abortConfirmed = false)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(source);
+        if (!forceAbort && !abortConfirmed)
+        {
+            return new(
+                spell,
+                caster.Character.Identity.Id,
+                caster.Character.Identity.Id,
+                false,
+                false,
+                Source: source,
+                Succeeded: false,
+                RetryTargetSelection: true,
+                FailureReason: "The target selection was canceled.");
+        }
+
+        if (source.Kind == SpellCastSourceKind.Memorized)
+        {
+            ConsumeSpell(caster.Character, spell, source);
+        }
+
+        caster.QueuedSpell = null;
+        caster.QueuedSpellSource = null;
+        caster.Initiative = 0;
+        caster.Movement = 0;
+        return new(
+            spell,
+            caster.Character.Identity.Id,
+            caster.Character.Identity.Id,
+            false,
+            false,
+            Source: source,
+            Succeeded: false,
+            Aborted: true,
+            FailureReason: "The spell was aborted.");
     }
 
     private static void ConsumeSpell(

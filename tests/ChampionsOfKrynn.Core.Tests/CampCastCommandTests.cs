@@ -8,6 +8,48 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CampCastCommandTests
 {
     [Fact]
+    public void CombatOnlyItemUseCanBeAcceptedWithoutConsumption()
+    {
+        var caster = CreateCharacter(1);
+        caster.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        var scroll = CreateScroll(new(9));
+        caster.AddItem(scroll);
+
+        var result = new CampCastCommand(new FixedRandom(2)).Execute(
+            caster,
+            [caster],
+            new(9),
+            SpellCastSource.FromItem(scroll),
+            new(AcceptCombatOnlyItem: true));
+
+        Assert.False(result.Succeeded);
+        Assert.True(result.CombatOnlyItemAccepted);
+        Assert.Single(caster.Inventory);
+    }
+
+    [Fact]
+    public void MemorizedCombatOnlySpellCanBeLostOnPrompt()
+    {
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(9));
+        caster.Abilities[Ability.Intelligence] = new(9, 9);
+        caster.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+
+        var result = new CampCastCommand(new FixedRandom(2)).Execute(
+            caster,
+            [caster],
+            new(9),
+            decision: new(LoseCombatOnlySpell: true));
+
+        Assert.False(result.Succeeded);
+        Assert.Null(caster.Spells.Memorized[0]);
+    }
+
+    [Fact]
     public void ScrollCastConsumesLastMatchingEntryWithoutTouchingMemorizedSpells()
     {
         // viewchar.pas:806-814 and magic.pas:2588-2604: item casts use the

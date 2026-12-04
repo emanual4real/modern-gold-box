@@ -227,7 +227,7 @@ public sealed class CombatEncounterCoordinator
             target,
             decision.Spell ??
                 throw new InvalidOperationException("The spell decision requires an ID."));
-        var effect = spellResult.Completed
+        var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects.Dispatch(session, spellResult)
             : null;
         return new(

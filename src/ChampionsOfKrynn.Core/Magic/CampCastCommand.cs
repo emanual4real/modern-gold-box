@@ -29,7 +29,8 @@ public sealed class CampCastCommand
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell,
-        SpellCastSource? source = null)
+        SpellCastSource? source = null,
+        CampCastDecision? decision = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -45,6 +46,7 @@ public sealed class CampCastCommand
         }
 
         source ??= SpellCastSource.Memorized;
+        decision ??= new();
         var sourceFailure = ValidateSource(caster, source, spell);
         if (sourceFailure is not null)
         {
@@ -73,6 +75,22 @@ public sealed class CampCastCommand
 
         if (definition.Targeting == 0)
         {
+            if (source.Kind == SpellCastSourceKind.Memorized &&
+                decision.LoseCombatOnlySpell)
+            {
+                ConsumeSource(caster, source, spell);
+            }
+            else if (source.Kind == SpellCastSourceKind.Item &&
+                     decision.AcceptCombatOnlyItem)
+            {
+                return new(
+                    false,
+                    spell,
+                    FailureReason:
+                        "That item can only be used in combat.",
+                    CombatOnlyItemAccepted: true);
+            }
+
             return CampCastResult.Failure(
                 spell,
                 "That spell can't be cast outside combat.");

@@ -112,6 +112,67 @@ public sealed class CombatSpellCommandTests
     }
 
     [Fact]
+    public void RandomDispelMagicCanMiscastWithoutConsumingSource()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.AddEffect(
+            new(KnownEffectIds.RandomDispelMagic, 10, 1, 0));
+
+        var result = CreateCommand(
+            new(new(15), 0, 6),
+            new FixedRandom(1))
+            .Begin(session, caster, target, new(15));
+
+        Assert.False(result.Succeeded);
+        Assert.False(result.Completed);
+        Assert.NotNull(caster.Character.Spells.Memorized[0]);
+        Assert.Contains("miscasts", result.PresentationEvents![0].Text);
+    }
+
+    [Fact]
+    public void AcceptedCombatCastRemovesEveryInvisibilityCopy()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.AddEffect(
+            new(KnownEffectIds.Invisibility, 10, 1, 0));
+        caster.Character.AddEffect(
+            new(KnownEffectIds.Invisibility, 10, 1, 0));
+
+        CreateCommand(new(new(15), 6, 6))
+            .Begin(session, caster, target, new(15));
+
+        Assert.DoesNotContain(
+            caster.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Invisibility);
+    }
+
+    [Fact]
+    public void CanceledTargetCanRetryOrAbortWithSourceConsumption()
+    {
+        var (_, caster, _) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        var command = CreateCommand(new(new(15), 0, 6));
+
+        var retry = command.ResolveCanceledTarget(
+            caster,
+            new(15),
+            SpellCastSource.Memorized);
+        Assert.True(retry.RetryTargetSelection);
+        Assert.NotNull(caster.Character.Spells.Memorized[0]);
+
+        var aborted = command.ResolveCanceledTarget(
+            caster,
+            new(15),
+            SpellCastSource.Memorized,
+            abortConfirmed: true);
+
+        Assert.True(aborted.Aborted);
+        Assert.Null(caster.Character.Spells.Memorized[0]);
+    }
+
+    [Fact]
     public void ScrollCastUsesItemRangeAndDoesNotRequireMemorization()
     {
         var (session, caster, target) = CreateEncounter();
@@ -251,8 +312,10 @@ public sealed class CombatSpellCommandTests
         Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
     }
 
-    private static CombatSpellCommand CreateCommand(CombatSpellProfile profile) =>
-        new(new CombatSpellCatalog([profile]));
+    private static CombatSpellCommand CreateCommand(
+        CombatSpellProfile profile,
+        IRandom? random = null) =>
+        new(new CombatSpellCatalog([profile]), random);
 
     private static (CombatSession, CombatantState, CombatantState) CreateEncounter()
     {

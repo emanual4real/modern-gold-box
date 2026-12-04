@@ -10,4 +10,8 @@ public sealed record CombatSpellCastOutcome(
     bool Delayed,
     bool Completed,
     IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null,
-    SpellCastSource? Source = null);
+    SpellCastSource? Source = null,
+    bool Succeeded = true,
+    bool RetryTargetSelection = false,
+    bool Aborted = false,
+    string? FailureReason = null);
