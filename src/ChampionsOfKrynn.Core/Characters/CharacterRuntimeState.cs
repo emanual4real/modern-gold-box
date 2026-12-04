@@ -21,6 +21,7 @@ public sealed class CharacterRuntimeState
     public byte SecondaryAttacks { get; set; }
     public byte HandsEquipped { get; set; }
     public sbyte SaveBonus { get; set; }
+    public byte Morale { get; set; }
     public ushort Encumbrance { get; set; }
     public byte MagicResistance { get; set; }
     public byte TargetFlags { get; set; }

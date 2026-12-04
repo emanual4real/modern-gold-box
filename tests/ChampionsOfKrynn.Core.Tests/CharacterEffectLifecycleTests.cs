@@ -457,6 +457,75 @@ public sealed class CharacterEffectLifecycleTests
         Assert.Empty(character.Effects);
     }
 
+    [Fact]
+    public void FirstLevelBlessAndCurseApplyAndRemoveThroughTheModifierLayer()
+    {
+        // effhndlr.pas:752-765. Bless/Curse affect modifiers, not character state.
+        var character = CreateCharacter();
+        var bless = new ActiveEffect(KnownEffectIds.Bless, 100, 1, 1);
+        var curse = new ActiveEffect(KnownEffectIds.Curse, 100, 1, 1);
+
+        Assert.True(character.AddEffectWithLifecycle(bless));
+        Assert.True(character.AddEffectWithLifecycle(curse));
+        Assert.True(character.RemoveEffect(KnownEffectIds.Bless));
+        Assert.True(character.RemoveEffect(KnownEffectIds.Curse));
+        Assert.Empty(character.Effects);
+    }
+
+    [Fact]
+    public void CharmApplicationMutatesStrengthAndRestoresSideOnRemove()
+    {
+        // effhndlr.pas:835-853: apply marks strength 0x20/0x40,
+        // quick-fight/NPC/hostile state; removal restores 0x40 side.
+        var character = CreateCharacter();
+        character.Identity.SetNpc(0);
+        character.Runtime.Hostile = 1;
+        var charm = new ActiveEffect(KnownEffectIds.Charm, 100, 128 + 3, 1);
+
+        Assert.True(character.AddEffectWithLifecycle(charm));
+        Assert.Equal(1, character.Runtime.QuickFight);
+        Assert.Equal(0xB3, character.Identity.Npc);
+        Assert.Equal(1, character.Runtime.Hostile);
+        var applied = Assert.Single(character.Effects,
+            effect => effect.Id == KnownEffectIds.Charm);
+        Assert.NotEqual(128 + 3, applied.Strength);
+
+        Assert.True(character.RemoveEffect(KnownEffectIds.Charm));
+        Assert.Equal(1, character.Runtime.Hostile);
+        Assert.Equal(0, character.Identity.Npc);
+        Assert.Equal(0, character.Runtime.QuickFight);
+    }
+
+    [Fact]
+    public void FriendsApplicationRecalculatesCharismaAndShieldAppliesDefenseFloor()
+    {
+        // magic.pas:1298-1304 and effhndlr.pas:892-898.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Charisma] = new(12, 12);
+        Assert.True(character.AddEffectWithLifecycle(
+            new(KnownEffectIds.Friends, 100, 6, 1)));
+        Assert.Equal(18, character.Abilities[Ability.Charisma].Current);
+
+        Assert.True(character.AddEffectWithLifecycle(
+            new(new(17), 100, 1, 1)));
+        Assert.Equal(57, character.Runtime.FrontArmorClass);
+    }
+
+    [Fact]
+    public void EnlargeApplicationRecalculatesStrength()
+    {
+        // magic.pas:1255-1280 applies effect 12 and
+        // effhndlr.pas:858 leaves the recalculation to CharHlp.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(10, 10);
+
+        Assert.True(character.AddEffectWithLifecycle(
+            new(KnownEffectIds.StrengthBonusTwelve, 100, 101, 1)));
+
+        Assert.Equal(18, character.Abilities[Ability.Strength].Current);
+        Assert.Equal(100, character.Progression.ExceptionalStrength);
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Lifecycle", Race.Human, CharacterClass.Fighter, 0, 0),

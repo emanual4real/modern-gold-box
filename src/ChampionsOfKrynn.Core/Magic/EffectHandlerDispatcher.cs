@@ -22,6 +22,11 @@ public static class EffectHandlerDispatcher
             return false;
         }
 
+        if (!removed)
+        {
+            return Apply(character, id, node);
+        }
+
         if (id.Value is 5 or 19 or 24 or 92 or 109)
         {
             return true;
@@ -45,6 +50,71 @@ public static class EffectHandlerDispatcher
                 new AbilityRecalculationService()
                     .Recalculate(character, Ability.Strength);
             }
+            return true;
+        }
+
+        return SideEffectRemovalHandler.TryApply(
+            character,
+            id,
+            node.Strength);
+    }
+
+    private static bool Apply(
+        Character character,
+        EffectId id,
+        ActiveEffect node)
+    {
+        if (id == KnownEffectIds.Charm)
+        {
+            if ((node.Strength & 0x20) != 0)
+            {
+                return true;
+            }
+
+            var strength = unchecked((byte)(
+                node.Strength + 0x20 +
+                character.Runtime.Hostile * 64));
+            character.ReplaceEffectNode(node, node with
+            {
+                Strength = strength,
+            });
+            character.Runtime.Hostile =
+                unchecked((sbyte)(strength / 128));
+            character.Runtime.QuickFight = 1;
+            if (character.Identity.Npc <= 0x7F)
+            {
+                character.Identity.SetNpc(0xB3);
+            }
+            character.Runtime.Morale = 100;
+            return true;
+        }
+
+        if (id == KnownEffectIds.Friends)
+        {
+            new AbilityRecalculationService()
+                .Recalculate(character, Ability.Charisma);
+            return true;
+        }
+
+        if (id == KnownEffectIds.StrengthBonus ||
+            id == KnownEffectIds.StrengthBonusTwelve)
+        {
+            new AbilityRecalculationService()
+                .Recalculate(character, Ability.Strength);
+            return true;
+        }
+
+        if (id == new EffectId(17))
+        {
+            character.Runtime.FrontArmorClass =
+                character.Runtime.FrontArmorClass is int current
+                    ? Math.Max(current, 57)
+                    : 57;
+            return true;
+        }
+
+        if (id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 19 or 24 or 25 or 92 or 109)
+        {
             return true;
         }
 

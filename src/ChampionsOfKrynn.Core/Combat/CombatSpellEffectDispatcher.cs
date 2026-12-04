@@ -470,7 +470,7 @@ public sealed class CombatSpellEffectDispatcher
         CombatantState target,
         CombatSpellProfile profile)
     {
-        target.Character.AddEffect(new(
+        target.Character.AddEffectWithLifecycle(new(
             profile.Effect!.Value,
             profile.EffectDuration,
             profile.EffectStrength,

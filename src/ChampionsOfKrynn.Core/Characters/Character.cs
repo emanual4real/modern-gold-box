@@ -143,6 +143,29 @@ public sealed class Character
         effects.Add(effect);
     }
 
+    public bool AddEffectWithLifecycle(ActiveEffect effect)
+    {
+        ArgumentNullException.ThrowIfNull(effect);
+        AddEffect(effect);
+        return CallEffectHandler(effect.Id, effect, false);
+    }
+
+    public void ReplaceEffectNode(
+        ActiveEffect original,
+        ActiveEffect replacement)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(replacement);
+        var index = effects.FindIndex(effect => ReferenceEquals(effect, original));
+        if (index < 0)
+        {
+            throw new InvalidOperationException(
+                "The effect node is not owned by this character.");
+        }
+
+        effects[index] = replacement;
+    }
+
     internal bool TryConsumeEffectStrength(EffectId id, byte amount)
     {
         var index = effects.FindIndex(effect => effect.Id == id);
