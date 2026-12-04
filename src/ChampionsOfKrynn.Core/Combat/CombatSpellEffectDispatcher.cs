@@ -118,6 +118,38 @@ public sealed class CombatSpellEffectDispatcher
 
         var rolled = Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier;
         rolled = Math.Max(0, rolled);
+        if (spell is { RangeBase: 255 } &&
+            profile.EffectKind == CombatSpellEffectKind.Damage)
+        {
+            var attack = new CombatAttackCommand(random);
+            var applications = new ResolveSpellService(
+                random,
+                (_, defender) => attack.RollSpellHit(
+                    session,
+                    session.GetCombatant(cast.Caster),
+                    defender))
+                .Resolve(
+                    session.GetCombatant(cast.Caster),
+                    cast.Spell,
+                    [target],
+                    damage: checked((byte)rolled),
+                    elementMask: profile.ElementMask,
+                    usedItem:
+                        cast.Source?.Kind ==
+                        SpellCastSourceKind.Item);
+            var application = SingleApplication(applications.Applications);
+            return WithPresentationEvents(
+                cast,
+                new(
+                    cast,
+                    null,
+                    rolled,
+                    application.DamageApplied,
+                    null,
+                    SideApplications:
+                        applications.Applications));
+        }
+
         var result = profile.EffectKind switch
         {
             CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
@@ -137,6 +169,13 @@ public sealed class CombatSpellEffectDispatcher
         };
         return WithPresentationEvents(cast, result);
     }
+
+    private static ResolveSpellApplication SingleApplication(
+        IReadOnlyList<ResolveSpellApplication> applications) =>
+        applications.Count == 1
+            ? applications[0]
+            : throw new InvalidOperationException(
+                "A single-target spell produced an invalid application count.");
 
     private static CombatSpellEffectResult WithPresentationEvents(
         CombatSpellCastOutcome cast,

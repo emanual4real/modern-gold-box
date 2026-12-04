@@ -25,6 +25,36 @@ public sealed class CombatAttackCommand
         return ExecuteSingle(session, attacker, defender, damage, consumeActions: true);
     }
 
+    public bool RollSpellHit(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender)
+    {
+        ValidateAttack(
+            session,
+            attacker,
+            defender,
+            melee: false);
+        var roll = random.Next(1, 20);
+        return RollHits(
+            roll,
+            attacker,
+            defender,
+            EffectiveArmorClass(
+                attacker,
+                defender,
+                fromBehind: false),
+            effects.GetModifier(
+                attacker.Character,
+                EffectModifierKind.AttackRoll,
+                opposingCharacter: defender.Character) +
+            effects.GetModifier(
+                defender.Character,
+                EffectModifierKind.AttackRoll,
+                opposingCharacter: attacker.Character) +
+            ConsumeDisplacedModifier(defender));
+    }
+
     public CombatAttackResult ExecuteEquipped(
         CombatSession session,
         CombatantState attacker,

@@ -19,6 +19,7 @@ public sealed record CombatSpellProfile(
     bool SaveNegates = false,
     DamageElement Element = DamageElement.None,
     byte Area = 0,
+    byte ElementMask = 0,
     CombatSpellTargetMode TargetMode =
         CombatSpellTargetMode.Single)
 {

@@ -130,7 +130,8 @@ public sealed class ResolveSpellService
                     onRemove ? (byte)1 : (byte)0));
             }
 
-            if (!effectApplied || targetMessage is not null)
+            if (definition.Effect != 0 &&
+                (!effectApplied || targetMessage is not null))
             {
                 events.Add(new(
                     SpellPresentationEventKind.TargetMessage,

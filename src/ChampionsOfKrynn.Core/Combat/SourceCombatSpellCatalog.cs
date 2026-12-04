@@ -31,5 +31,13 @@ public static class SourceCombatSpellCatalog
                 Effect: KnownEffectIds.Bless,
                 EffectDuration: 6,
                 TargetMode: CombatSpellTargetMode.OneSide),
+            new(
+                new(4),
+                5,
+                1,
+                EffectKind: CombatSpellEffectKind.Damage,
+                DiceCount: 1,
+                DiceSides: 8,
+                ElementMask: 8),
         ]);
 }
