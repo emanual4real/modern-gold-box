@@ -27,7 +27,7 @@ public static class EffectHandlerDispatcher
             return Apply(character, id, node);
         }
 
-        if (id.Value is 5 or 19 or 24 or 92 or 109)
+        if (id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or 17 or 19 or 24 or 25 or 92 or 109)
         {
             return true;
         }
