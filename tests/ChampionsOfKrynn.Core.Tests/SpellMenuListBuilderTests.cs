@@ -60,7 +60,7 @@ public sealed class SpellMenuListBuilderTests
     [Fact]
     public void CurrentAndAllScrollModesPreserveDistinctSpellIds()
     {
-        var character = CreateCharacter();
+        var character = CreateCharacter(1);
         var first = new Item(
             new(1),
             "Scroll",
@@ -68,7 +68,10 @@ public sealed class SpellMenuListBuilderTests
             new ScrollData(
                 new(new(15), false),
                 new(new(15), false),
-                new(new(21), true)));
+                new(new(21), true)))
+        {
+            UnidentifiedMask = 0x20,
+        };
         var second = new Item(
             new(2),
             "Scroll",
@@ -76,7 +79,10 @@ public sealed class SpellMenuListBuilderTests
             new ScrollData(
                 new(new(21), false),
                 new(new(31), false),
-                new(new(0), false)));
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        };
         character.AddItem(first);
         character.AddItem(second);
 
@@ -92,7 +98,7 @@ public sealed class SpellMenuListBuilderTests
     [Fact]
     public void PendingScribingModeIncludesOnlyPendingScrollEntries()
     {
-        var character = CreateCharacter();
+        var character = CreateCharacter(1);
         character.AddItem(new(
             new(1),
             "Scroll",
@@ -100,12 +106,86 @@ public sealed class SpellMenuListBuilderTests
             new ScrollData(
                 new(new(15), false),
                 new(new(21), true),
-                new(new(31), true))));
+                new(new(31), true)))
+        {
+            UnidentifiedMask = 0x20,
+        });
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.PendingScribing);
 
         Assert.Equal([21, 31], selection.Spells.Select(spell => spell.Value));
+    }
+
+    [Theory]
+    [InlineData((byte)1, (byte)0x20, 15)]
+    [InlineData((byte)1, (byte)0x10, null)]
+    [InlineData((byte)2, (byte)0x10, 15)]
+    [InlineData((byte)2, (byte)0x20, null)]
+    [InlineData((byte)0, (byte)0x30, null)]
+    [InlineData((byte)3, (byte)0x30, null)]
+    public void AllScrollModesFilterByRobeOrder(
+        byte robeOrder,
+        byte mask,
+        int? expectedSpell)
+    {
+        var character = CreateCharacter(robeOrder);
+        character.AddItem(new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), true),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = mask,
+        });
+        var builder = new SpellMenuListBuilder();
+
+        var cast = builder.Build(
+            character,
+            SpellMenuMode.AllScrolls);
+        var scribe = builder.Build(
+            character,
+            SpellMenuMode.PendingScribing);
+
+        if (expectedSpell is { } spell)
+        {
+            Assert.Equal(
+                [spell],
+                cast.Spells.Select(value => (int)value.Value));
+            Assert.Equal(
+                [spell],
+                scribe.Spells.Select(value => (int)value.Value));
+        }
+        else
+        {
+            Assert.Empty(cast.Spells);
+            Assert.Empty(scribe.Spells);
+        }
+    }
+
+    [Fact]
+    public void CurrentScrollModeDoesNotFilterByRobeOrder()
+    {
+        var character = CreateCharacter(1);
+        character.AddItem(new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x10,
+        });
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.CurrentScroll);
+
+        Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
     }
 
     [Fact]
@@ -166,7 +246,7 @@ public sealed class SpellMenuListBuilderTests
             () => service.Select(selection, 2));
     }
 
-    private static Character CreateCharacter() =>
+    private static Character CreateCharacter(byte robeOrder = 0) =>
         new(
             new(
                 new(1),
@@ -174,7 +254,10 @@ public sealed class SpellMenuListBuilderTests
                 Race.Human,
                 CharacterClass.Cleric,
                 0,
-                0),
+                0)
+            {
+                RobeOrder = robeOrder,
+            },
             new(),
             new());
 }

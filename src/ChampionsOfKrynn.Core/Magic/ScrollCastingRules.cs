@@ -25,6 +25,18 @@ public static class ScrollCastingRules
             scroll.Third.Spell == spell;
     }
 
+    public static bool MatchesRobeOrder(
+        Character character,
+        Item item)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(item);
+        return character.Identity.RobeOrder == 1 &&
+            (item.UnidentifiedMask & 0x20) != 0 ||
+            character.Identity.RobeOrder == 2 &&
+            (item.UnidentifiedMask & 0x10) != 0;
+    }
+
     public static bool CanUse(
         Character character,
         IRandom random)

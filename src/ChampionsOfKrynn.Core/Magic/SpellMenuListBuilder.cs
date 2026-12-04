@@ -94,6 +94,8 @@ public sealed class SpellMenuListBuilder
         ScrollIdentificationService scrolls) =>
         character.Inventory
             .Where(ScrollCastingRules.IsReadable)
+            .Where(item =>
+                ScrollCastingRules.MatchesRobeOrder(character, item))
             .Where(item => scrolls.CanRead(character, item))
             .Select(item => item.Variant)
             .Cast<ScrollData>()
@@ -106,6 +108,8 @@ public sealed class SpellMenuListBuilder
         ScrollIdentificationService scrolls) =>
         character.Inventory
             .Where(ScrollCastingRules.IsReadable)
+            .Where(item =>
+                ScrollCastingRules.MatchesRobeOrder(character, item))
             .Where(item => scrolls.CanRead(character, item))
             .Select(item => item.Variant)
             .Cast<ScrollData>()

@@ -86,9 +86,9 @@ public sealed class ScrollIdentificationServiceTests
     [Fact]
     public void ListBuilderExcludesUnidentifiedButIncludesReadMagicScroll()
     {
-        var character = CreateCharacter();
-        var first = CreateScroll(0x07, 15);
-        var second = CreateScroll(0x07, 21);
+        var character = CreateCharacter(1);
+        var first = CreateScroll(0x27, 15);
+        var second = CreateScroll(0x27, 21);
         character.AddItem(first);
         character.AddItem(second);
         character.AddEffect(new(KnownEffectIds.ReadMagic, 10, 1, 0));
@@ -97,11 +97,11 @@ public sealed class ScrollIdentificationServiceTests
             .Build(character, SpellMenuMode.AllScrolls);
 
         Assert.Equal([15, 21], selection.Spells.Select(spell => spell.Value));
-        Assert.Equal(0, first.UnidentifiedMask);
-        Assert.Equal(0, second.UnidentifiedMask);
+        Assert.Equal(0x20, first.UnidentifiedMask);
+        Assert.Equal(0x20, second.UnidentifiedMask);
     }
 
-    private static Character CreateCharacter() =>
+    private static Character CreateCharacter(byte robeOrder = 0) =>
         new(
             new CharacterIdentity(
                 new(1),
@@ -109,7 +109,10 @@ public sealed class ScrollIdentificationServiceTests
                 Race.Human,
                 CharacterClass.Cleric,
                 0,
-                0),
+                0)
+            {
+                RobeOrder = robeOrder,
+            },
             new(),
             new());
 

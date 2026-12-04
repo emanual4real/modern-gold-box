@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Items;
 
@@ -141,8 +142,5 @@ public sealed class EquipmentCommand
     private static bool ScrollMatchesRobeOrder(
         Character character,
         Item item) =>
-        character.Identity.RobeOrder == 1 &&
-            (item.UnidentifiedMask & 0x20) != 0 ||
-        character.Identity.RobeOrder == 2 &&
-            (item.UnidentifiedMask & 0x10) != 0;
+        ScrollCastingRules.MatchesRobeOrder(character, item);
 }
