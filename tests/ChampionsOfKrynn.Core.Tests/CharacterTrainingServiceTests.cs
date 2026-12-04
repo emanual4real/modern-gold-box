@@ -94,11 +94,20 @@ public sealed class CharacterTrainingServiceTests
         Assert.Equal(5, character.Progression.DrainedHitPoints);
     }
 
-    [Fact]
-    public void TrainingTrimsExperiencePastLevelAfterNext()
+    // chargen.pas:1731-1734 and 1754-1755: a level-2 Fighter's level after
+    // next needs 8001 (gdconsts.pas:1048). Experience at or above it drops to
+    // 8000; lower experience is left alone.
+    [Theory]
+    [InlineData(4001, 4001)]
+    [InlineData(8000, 8000)]
+    [InlineData(8001, 8000)]
+    [InlineData(100_000, 8000)]
+    public void TrimsExperienceOnlyPastLevelAfterNext(
+        int experience,
+        int expected)
     {
         var character = CreateFighter();
-        character.Progression.Experience = 100_000;
+        character.Progression.Experience = experience;
 
         var result = new CharacterTrainingService().Train(
             character,
@@ -108,8 +117,64 @@ public sealed class CharacterTrainingServiceTests
             new SequenceRandom(2, 8));
 
         Assert.Equal(CharacterTrainingResultKind.Trained, result.Kind);
-        Assert.Equal(8000, character.Progression.Experience);
+        Assert.Equal(expected, character.Progression.Experience);
         Assert.Equal(3, character.Progression.ClassLevels[2]);
+    }
+
+    // chargen.pas:1754-1755 trims experience before the prompt at line 1789,
+    // so the trim applies even when no class advances.
+    [Fact]
+    public void PrepareTrimsExperienceWithoutAdvancing()
+    {
+        var character = CreateFighter();
+        character.Progression.Experience = 100_000;
+
+        var result = new CharacterTrainingService().Prepare(
+            character,
+            0x08,
+            creationMode: false,
+            freeTraining: false);
+
+        Assert.Equal(CharacterTrainingResultKind.Trained, result.Kind);
+        Assert.Equal(0x08, result.TrainedClassMask);
+        Assert.Equal(8000, character.Progression.Experience);
+        Assert.Equal(2, character.Progression.ClassLevels[2]);
+    }
+
+    // chargen.pas:1798-1801: Paladin shares the Knight's mask bit
+    // (gdconsts.pas:945-946) but has no level, so it does not advance. Crown
+    // level 3 needs 10000 (gdconsts.pas:1051), so 5000 experience is kept.
+    [Fact]
+    public void AdvancesOnlyClassesTheCharacterHas()
+    {
+        var character = new Character(
+            new(
+                new(1),
+                "Knight",
+                Race.Human,
+                CharacterClass.Knight,
+                0,
+                0)
+            {
+                KnightOrder = 1,
+            },
+            new(),
+            new());
+        character.Abilities[Ability.Constitution] = new(14, 14);
+        character.Progression.SetClassLevel(7, 1);
+        character.Progression.Experience = 5000;
+
+        var result = new CharacterTrainingService().Train(
+            character,
+            0xFF,
+            creationMode: false,
+            freeTraining: false,
+            new SequenceRandom(2, 8));
+
+        Assert.Equal(CharacterTrainingResultKind.Trained, result.Kind);
+        Assert.Equal(2, character.Progression.ClassLevels[7]);
+        Assert.Equal(0, character.Progression.ClassLevels[3]);
+        Assert.Equal(5000, character.Progression.Experience);
     }
 
     [Fact]

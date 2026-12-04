@@ -2,10 +2,12 @@ namespace ChampionsOfKrynn.Core.Characters;
 
 public sealed class KnightPromotionService
 {
-    private static readonly int[][] PromotionExperience =
+    // gdconsts.pas:1054 and 1057: the Sword and Rose nextLevelXp rows. The
+    // source array starts at level 2 (types.pas:75).
+    private static readonly int[][] OrderExperience =
     [
-        [5000, 12000, 24000, 45000, 95000, 175000, 350000, -1],
-        [5000, 12000, 27000, 60000, 125000, 200000, 425000, -1],
+        [5000, 12000, 24000, 45000, 95000, 175000, 350000, -1, -1, -1, -1],
+        [5000, 12000, 27000, 60000, 125000, 200000, 425000, -1, -1, -1, -1],
     ];
     private readonly CharacterDerivedStatCalculator recalculator;
 
@@ -28,7 +30,7 @@ public sealed class KnightPromotionService
 
         var order = character.Identity.KnightOrder - 1;
         var minimumLevel = order == 0 ? 3 : 4;
-        var experience = PromotionExperience[order][minimumLevel];
+        var experience = ExperienceForLevel(order, minimumLevel);
         if (level < minimumLevel ||
             character.Progression.Experience < experience)
         {
@@ -61,9 +63,9 @@ public sealed class KnightPromotionService
                 "Only a Knight in the Crown or Sword can advance.");
         }
 
-        var table = PromotionExperience[
-            character.Identity.KnightOrder - 1];
-        if ((uint)oldLevel >= (uint)table.Length)
+        // chargen.pas:1893 reads outside the table below level 2. The menu
+        // requires level 3, so that case is rejected rather than reproduced.
+        if (oldLevel is < 2 or > 12)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(character),
@@ -71,8 +73,9 @@ public sealed class KnightPromotionService
                 "Knight level is outside the promotion table.");
         }
 
-        var lostLevel = table[oldLevel] >
-            character.Progression.Experience;
+        var lostLevel = ExperienceForLevel(
+            character.Identity.KnightOrder - 1,
+            oldLevel) > character.Progression.Experience;
         if (lostLevel)
         {
             character.Progression.SetClassLevel(
@@ -96,4 +99,7 @@ public sealed class KnightPromotionService
         recalculator.Recalculate(character);
         return lostLevel;
     }
+
+    private static int ExperienceForLevel(int order, int level) =>
+        OrderExperience[order][level - 2];
 }

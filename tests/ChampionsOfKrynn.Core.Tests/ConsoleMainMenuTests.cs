@@ -88,7 +88,65 @@ public sealed class ConsoleMainMenuTests
         {
             Assert.Contains($"{label} is not yet available.", output.ToString());
         }
+        // chargen.pas:147-148: no training entries without a training mask.
+        Assert.DoesNotContain("Train Character", output.ToString());
+        Assert.DoesNotContain("Knight Change Classes", output.ToString());
         Assert.Same(character, Assert.Single(party.Members));
+    }
+
+    // chargen.pas:147-148 enables Train and Knight while the training mask is
+    // non-zero, and chargen.pas:1707 trains only the classes in its low byte.
+    // A level-2 Fighter needs 4001 for level 3 (gdconsts.pas:1048).
+    [Fact]
+    public void TrainingMaskAddsTrainAndKnightEntries()
+    {
+        var character = new Character(
+            new CharacterIdentity(new(1), "Tika", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(), new());
+        character.Abilities[Ability.Constitution] = new(14, 14);
+        character.Progression.SetClassLevel(2, 2);
+        character.Progression.Experience = 4001;
+        var session = new GameLoopSession(GameLoopPhase.MainMenu) { TrainingMask = 0x0108 };
+        using var input = new StringReader("4\n1\ny\n11\ny\n");
+        using var output = new StringWriter();
+        new ConsoleMainMenu((_, _, _) => throw new InvalidOperationException(), () => [], _ => throw new InvalidOperationException())
+            .Run(session, new Party([character]), new SystemRandom(new Random(1)), input, output,
+                (_, _, _) => throw new InvalidOperationException(),
+                (_, _) => throw new InvalidOperationException(),
+                () => [], (_, _) => throw new InvalidOperationException());
+
+        Assert.Contains(string.Join(Environment.NewLine,
+            "3. Modify Character", "4. Train Character", "5. Knight Change Classes",
+            "6. View Character"), output.ToString());
+        Assert.Contains("11. Exit to DOS", output.ToString());
+        Assert.Contains("    a level 3 Fighter", output.ToString());
+        Assert.Equal(3, character.Progression.ClassLevels[2]);
+        Assert.Equal(GameLoopPhase.Ended, session.Phase);
+    }
+
+    // chargen.pas:191 and 1940-1954: a level-3 Crown knight with 12000
+    // experience (gdconsts.pas:1054) and the swordReq scores may change.
+    [Fact]
+    public void KnightEntryPromotesAQualifiedKnight()
+    {
+        var knight = new Character(
+            new CharacterIdentity(new(1), "Sturm", Race.Human, CharacterClass.Knight, 0, 0) { KnightOrder = 1 },
+            new(), new());
+        byte[] swordRequirements = [12, 9, 13, 9, 10, 3];
+        for (var index = 0; index < 6; index++)
+            knight.Abilities[(Ability)index] = new(swordRequirements[index], swordRequirements[index]);
+        knight.Progression.SetClassLevel(7, 3);
+        knight.Progression.Experience = 12000;
+        using var input = new StringReader("5\n1\nC\n11\ny\n");
+        using var output = new StringWriter();
+        new ConsoleMainMenu((_, _, _) => throw new InvalidOperationException(), () => [], _ => throw new InvalidOperationException())
+            .Run(new(GameLoopPhase.MainMenu) { TrainingMask = 1 }, new Party([knight]),
+                new SystemRandom(new Random(1)), input, output,
+                (_, _, _) => throw new InvalidOperationException(),
+                (_, _) => throw new InvalidOperationException(),
+                () => [], (_, _) => throw new InvalidOperationException());
+
+        Assert.Equal(2, knight.Identity.KnightOrder);
     }
 
     [Fact]

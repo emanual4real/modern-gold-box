@@ -18,6 +18,10 @@ public sealed class GameLoopSession
 
     public GameLoopPhase Phase { get; private set; }
 
+    // The training hall's class mask, which the source keeps in the zone 1
+    // word at $550 (types.pas:520-521). Zero means no training is offered.
+    public ushort TrainingMask { get; set; }
+
     public GameLoopTransition BeginCharacterCreation()
     {
         RequirePhase(GameLoopPhase.MainMenu);

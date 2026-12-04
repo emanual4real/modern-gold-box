@@ -40,6 +40,16 @@ if (!args.Any(argument =>
     if (itemsArgument >= 0 && (itemsArgument + 1 >= args.Length || args[itemsArgument + 1].StartsWith("--")))
         throw new ArgumentException("--items-file requires a path to the user-supplied ITEMS file.");
     var itemsPath = itemsArgument < 0 ? null : args[itemsArgument + 1];
+    var trainingArgument = Array.FindIndex(args, argument =>
+        string.Equals(argument, "--training-mask", StringComparison.OrdinalIgnoreCase));
+    if (trainingArgument >= 0)
+    {
+        if (trainingArgument + 1 >= args.Length ||
+            !ushort.TryParse(args[trainingArgument + 1], System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var trainingMask))
+            throw new ArgumentException("--training-mask requires a value from 0 to 65535.");
+        startupLoop.TrainingMask = trainingMask;
+    }
     new ConsoleMainMenu(partySaves.Save,
         () => partyReader.DiscoverModern(startupSaveDirectory),
         slot => partyReader.ReadModern(startupSaveDirectory, slot),

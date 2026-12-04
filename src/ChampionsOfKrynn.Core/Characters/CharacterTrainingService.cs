@@ -38,6 +38,30 @@ public sealed class CharacterTrainingService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
+        var prepared = Prepare(
+            character,
+            trainableClassMask,
+            creationMode,
+            freeTraining);
+        return prepared.Kind == CharacterTrainingResultKind.Trained
+            ? Complete(
+                character,
+                prepared.TrainedClassMask,
+                creationMode,
+                random)
+            : prepared;
+    }
+
+    // chargen.pas:1700-1768: the checks and the experience trim that
+    // TrainingMenu applies before it asks "Do you wish to train?". A Trained
+    // result carries the mask to pass to Complete; no class has advanced yet.
+    public CharacterTrainingResult Prepare(
+        Character character,
+        byte trainableClassMask,
+        bool creationMode,
+        bool freeTraining)
+    {
+        ArgumentNullException.ThrowIfNull(character);
         var progression = character.Progression;
         if (character.Status != CreatureStatus.Okay && !freeTraining)
         {
@@ -88,9 +112,10 @@ public sealed class CharacterTrainingService
 
             eligibleMask = checked((byte)(
                 eligibleMask | ClassBits[classIndex]));
-            maximumExperience = Math.Max(
+            maximumExperience = TrimmedExperience(
                 maximumExperience,
-                FollowingLevelExperience(suborder, level) - 1);
+                FollowingLevelExperience(suborder, level),
+                progression.Experience);
         }
 
         if (!creationMode)
@@ -112,11 +137,12 @@ public sealed class CharacterTrainingService
 
             if (bestExperience > 0)
             {
-                maximumExperience = Math.Max(
+                maximumExperience = TrimmedExperience(
                     maximumExperience,
                     FollowingLevelExperience(
                         lastSuborder,
-                        lastLevel) - 1);
+                        lastLevel),
+                    progression.Experience);
             }
         }
 
@@ -137,21 +163,27 @@ public sealed class CharacterTrainingService
         var trainedMask = freeTraining
             ? eligibleMask
             : (byte)(eligibleMask & trainableClassMask);
-        if (trainedMask == 0)
-        {
-            return new(
-                CharacterTrainingResultKind.InsufficientExperience,
-                0);
-        }
+        return trainedMask == 0
+            ? new(CharacterTrainingResultKind.InsufficientExperience, 0)
+            : new(CharacterTrainingResultKind.Trained, trainedMask);
+    }
 
+    // chargen.pas:1793-1826: advances the prepared classes, recalculates
+    // class statistics, and rolls the new hit points.
+    public CharacterTrainingResult Complete(
+        Character character,
+        byte trainedMask,
+        bool creationMode,
+        IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(random);
+        ArgumentOutOfRangeException.ThrowIfZero(trainedMask);
+        var progression = character.Progression;
         var oldMageLevel = progression.ClassLevels[5];
-        for (var classIndex = 0; classIndex < 8; classIndex++)
+        foreach (var classIndex in
+                 TrainedClassIndexes(character, trainedMask))
         {
-            if ((ClassBits[classIndex] & trainedMask) == 0)
-            {
-                continue;
-            }
-
             progression.SetClassLevel(
                 classIndex,
                 checked((sbyte)(progression.ClassLevels[classIndex] + 1)));
@@ -184,6 +216,36 @@ public sealed class CharacterTrainingService
             trainedMask,
             spellSelectionRequired);
     }
+
+    // chargen.pas:1798-1800: Cleric and Druid share a mask bit, as do Paladin
+    // and Knight, so a class advances only when the character already has it.
+    public static IReadOnlyList<int> TrainedClassIndexes(
+        Character character,
+        byte trainedMask)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var indexes = new List<int>();
+        for (var classIndex = 0; classIndex < 8; classIndex++)
+        {
+            if (character.Progression.ClassLevels[classIndex] > 0 &&
+                (ClassBits[classIndex] & trainedMask) != 0)
+            {
+                indexes.Add(classIndex);
+            }
+        }
+
+        return indexes;
+    }
+
+    // chargen.pas:1732-1734 and 1749-1751: experience is trimmed only once it
+    // has reached the threshold of the level after next; it is never raised.
+    private static int TrimmedExperience(
+        int current,
+        int following,
+        int experience) =>
+        following > 0 && experience >= following && following > current
+            ? following - 1
+            : current;
 
     private static bool IsAtKenderLimit(
         Character character,

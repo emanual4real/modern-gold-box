@@ -44,6 +44,21 @@ public sealed class ConsoleMainMenu(
         ("Exit to DOS", MenuAction.Exit),
     ];
 
+    private static readonly (string Label, MenuAction Action)[] TrainingPartyOptions =
+    [
+        ("Create New Character", MenuAction.Create),
+        ("Drop Character", MenuAction.Drop),
+        ("Modify Character", MenuAction.Modify),
+        ("Train Character", MenuAction.Train),
+        ("Knight Change Classes", MenuAction.KnightPromotion),
+        ("View Character", MenuAction.View),
+        ("Add Character to Party", MenuAction.Add),
+        ("Remove Character from Party", MenuAction.Remove),
+        ("Save Current Game", MenuAction.Save),
+        ("Begin Adventuring", MenuAction.Unavailable),
+        ("Exit to DOS", MenuAction.Exit),
+    ];
+
     public CampSession Run(
         GameLoopSession session,
         Party party,
@@ -109,7 +124,10 @@ public sealed class ConsoleMainMenu(
             {
                 output.WriteLine($"Party: {string.Join(", ", party.Members.Select(member => member.Identity.Name))}");
             }
-            var options = party.Members.Count > 0 ? PartyOptions : EmptyPartyOptions;
+            // chargen.pas:147-148: both training entries follow the training mask.
+            var options = party.Members.Count == 0
+                ? EmptyPartyOptions
+                : session.TrainingMask > 0 ? TrainingPartyOptions : PartyOptions;
             for (var index = 0; index < options.Length; index++)
             {
                 output.WriteLine($"{index + 1}. {options[index].Label}");
@@ -154,6 +172,26 @@ public sealed class ConsoleMainMenu(
                     {
                         party.Select(modifiedCharacter.Identity.Id);
                         new ConsoleCharacterModification().Run(modifiedCharacter, input, output);
+                    }
+                    break;
+                case MenuAction.Train:
+                    var trainee = ConsolePartyMemberSelection.Read(
+                        party, input, output, "Train which character?", "Character number, or Enter to cancel: ");
+                    if (trainee is not null)
+                    {
+                        party.Select(trainee.Identity.Id);
+                        // chargen.pas:1707: only the mask's low byte selects classes.
+                        new ConsoleCharacterTraining().Run(
+                            trainee, unchecked((byte)session.TrainingMask), random, input, output);
+                    }
+                    break;
+                case MenuAction.KnightPromotion:
+                    var petitioner = ConsolePartyMemberSelection.Read(
+                        party, input, output, "Change which knight?", "Character number, or Enter to cancel: ");
+                    if (petitioner is not null)
+                    {
+                        party.Select(petitioner.Identity.Id);
+                        new ConsoleKnightPromotion().Run(petitioner, input, output);
                     }
                     break;
                 case MenuAction.View:
@@ -214,6 +252,8 @@ public sealed class ConsoleMainMenu(
         Remove,
         Drop,
         Modify,
+        Train,
+        KnightPromotion,
         View,
         Save,
         Load,

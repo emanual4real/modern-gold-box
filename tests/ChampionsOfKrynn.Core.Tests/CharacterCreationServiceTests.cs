@@ -117,6 +117,30 @@ public sealed class CharacterCreationServiceTests
             character.Inventory.Select(item => item.Type.Value));
     }
 
+    // chargen.pas:433-436 gives a Cleric/Mage 5000 experience, enough for
+    // Cleric level 2 (4000, gdconsts.pas:1042) and Mage level 2 (5000,
+    // gdconsts.pas:1063). chargen.pas:1798-1801 never advances Druid, which
+    // shares the Cleric's mask bit.
+    [Fact]
+    public void CreatesClericMageWithoutAdvancingDruid()
+    {
+        var character = new CharacterCreationService().Create(
+            new(
+                new(1),
+                "Created",
+                Race.HalfElf,
+                CharacterClass.ClericMage,
+                0,
+                1,
+                0),
+            new FixedRandom(3));
+
+        Assert.Equal(2, character.Progression.ClassLevels[0]);
+        Assert.Equal(0, character.Progression.ClassLevels[1]);
+        Assert.Equal(2, character.Progression.ClassLevels[5]);
+        Assert.Equal(5000, character.Progression.Experience);
+    }
+
     [Fact]
     public void RejectsRaceClassPairBeforeConsumingRandomness()
     {

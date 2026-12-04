@@ -55,6 +55,11 @@ line-by-line translation.
   **Modify Character** lets eligible party members edit abilities, maximum hit
   points, and name. Kept edits remain in the party; save the game or remove the
   character to write them to disk.
+  **Train Character** and **Knight Change Classes** appear only while a
+  training mask is set, as they do inside the original's training halls.
+  Training halls are not connected yet, so supply the mask yourself to try
+  them, for example `-- --training-mask 255` to train every class. A mage who
+  gains a level is not yet offered a new spell.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it
