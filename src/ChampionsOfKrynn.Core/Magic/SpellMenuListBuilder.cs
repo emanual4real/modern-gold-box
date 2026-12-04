@@ -73,22 +73,15 @@ public sealed class SpellMenuListBuilder
             SpellMenuMode.CurrentScroll or
             SpellMenuMode.AllScrolls or
             SpellMenuMode.PendingScribing;
+        List<byte>? counts = null;
         var orderedEntries = scrollMode
             ? entries
-            : entries
-                .OrderBy(entry => KnownSpellDefinitions.All[
-                    entry.Spell.Value - 1].Level)
-                .ToList();
+            : InsertNonScrollEntries(entries, out counts);
         var ordered = orderedEntries
             .Select(entry => entry.Spell)
             .Distinct()
             .ToList();
-        var counts = ordered
-            .Select(spell => scrollMode
-                ? (byte)1
-                : checked((byte)orderedEntries.Count(
-                    entry => entry.Spell == spell)))
-            .ToList();
+        counts ??= ordered.Select(_ => (byte)1).ToList();
         var levels = new List<byte>();
         foreach (var entry in orderedEntries)
         {
@@ -102,6 +95,40 @@ public sealed class SpellMenuListBuilder
         }
 
         return new(ordered, levels, orderedEntries, counts);
+    }
+
+    private static List<SpellMenuEntry> InsertNonScrollEntries(
+        IReadOnlyList<SpellMenuEntry> entries,
+        out List<byte> counts)
+    {
+        var ordered = new List<SpellMenuEntry>();
+        counts = [];
+        foreach (var entry in entries)
+        {
+            var existing = ordered.FindIndex(
+                candidate => candidate.Spell == entry.Spell);
+            if (existing >= 0)
+            {
+                counts[existing] = checked(
+                    (byte)(counts[existing] + 1));
+                continue;
+            }
+
+            var level = KnownSpellDefinitions.All[
+                entry.Spell.Value - 1].Level;
+            var insertion = ordered.FindIndex(candidate =>
+                KnownSpellDefinitions.All[candidate.Spell.Value - 1].Level >
+                level);
+            if (insertion < 0)
+            {
+                insertion = ordered.Count;
+            }
+
+            ordered.Insert(insertion, entry);
+            counts.Insert(insertion, 1);
+        }
+
+        return ordered;
     }
 
     private static IReadOnlyList<SpellMenuEntry> BuildCurrentScroll(

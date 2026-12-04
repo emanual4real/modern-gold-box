@@ -329,6 +329,30 @@ public sealed class SpellMenuListBuilderTests
     }
 
     [Fact]
+    public void NonScrollModeUsesSourceInsertionOrderAcrossLevels()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Intelligence] = new(9, 9);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        character.Spells.SetMemorized(0, new(34));
+        character.Spells.SetMemorized(1, new(19));
+        character.Spells.SetMemorized(2, new(15));
+        character.Spells.SetMemorized(3, new(33));
+
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.Memorized);
+
+        Assert.Equal(
+            [19, 15, 34, 33],
+            selection.Spells.Select(spell => spell.Value));
+        Assert.Equal(
+            [19, 15, 34, 33],
+            selection.Entries!.Select(entry => entry.Spell.Value));
+    }
+
+    [Fact]
     public void CurrentScrollRequiresExplicitInventoryIdentity()
     {
         var character = CreateCharacter();
