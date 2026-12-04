@@ -317,6 +317,15 @@ public sealed class MagicSpellRulesTests
                         character,
                         spell));
 
+                if (spell.Id.Value is 40 or 57 or 59 or 61 or 63)
+                {
+                    Assert.Throws<ArgumentException>(
+                        () => MagicSpellRules.CalculateSpellDuration(
+                            character,
+                            spell));
+                    continue;
+                }
+
                 var expectedDuration = spell.Id.Value switch
                 {
                     26 => 3780,
@@ -346,6 +355,40 @@ public sealed class MagicSpellRulesTests
                         castByItem: true));
             }
         }
+    }
+
+    [Fact]
+    public void RandomDurationSpellIdsUseTheSameSourceRulesAsDefinitions()
+    {
+        var character = CreateCharacter();
+        foreach (var spellId in new byte[] { 26, 40, 57, 59, 61, 63, 67 })
+        {
+            var id = new SpellId(spellId);
+            var definition = KnownSpellDefinitions.All.First(
+                definition => definition.Id == id);
+            var byId = MagicSpellRules.CalculateSpellDuration(
+                character,
+                id,
+                new SequenceRandom(2),
+                inCombat: true);
+            var byDefinition = MagicSpellRules.CalculateSpellDuration(
+                character,
+                definition,
+                new SequenceRandom(2),
+                inCombat: true);
+
+            Assert.Equal(byDefinition, byId);
+        }
+    }
+
+    [Fact]
+    public void UnknownSpellDurationFailsExplicitly()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => MagicSpellRules.CalculateSpellDuration(
+                CreateCharacter(),
+                new SpellId(255),
+                new SequenceRandom(1)));
     }
 
     [Fact]

@@ -140,9 +140,12 @@ public static class MagicSpellRules
             candidate => candidate.Id == spell);
         if (definition is null)
         {
-            return 0;
+            throw new ArgumentOutOfRangeException(
+                nameof(spell),
+                $"Spell {spell.Value} has no source definition.");
         }
 
+        EnsureDeterministicDuration(definition);
         if (spell.Value == 26)
         {
             return 3780;
@@ -171,6 +174,7 @@ public static class MagicSpellRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
+        EnsureDeterministicDuration(definition);
         if (definition.Id.Value == 26)
         {
             return 3780;
@@ -240,11 +244,46 @@ public static class MagicSpellRules
             usedItem);
     }
 
+    public static ushort CalculateSpellDuration(
+        Character character,
+        SpellId spell,
+        IRandom random,
+        bool inCombat = false,
+        sbyte mageRobeAdjustment = 0,
+        bool usedItem = false)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(random);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell) ??
+            throw new ArgumentOutOfRangeException(
+                nameof(spell),
+                $"Spell {spell.Value} has no source definition.");
+        return CalculateSpellDuration(
+            character,
+            definition,
+            random,
+            inCombat,
+            mageRobeAdjustment,
+            usedItem);
+    }
+
     private static bool CharacterProgressionEarlierClassActive(
         Character character,
         int classIndex) =>
         character.Progression.EarlierClassActive &&
         character.Progression.EarlierClassLevels[classIndex] > 0;
+
+    private static void EnsureDeterministicDuration(
+        SpellDefinition definition)
+    {
+        if (definition.Id.Value is 40 or 57 or 59 or 61 or 63)
+        {
+            throw new ArgumentException(
+                $"Spell {definition.Id.Value} requires randomness to calculate its duration.",
+                nameof(definition));
+        }
+    }
 
     private static byte NormalizeRange(byte range, byte area) =>
         range == 0 && area != 0
