@@ -99,15 +99,27 @@ public sealed class CombatSpellEffectDispatcher
         }
         if (profile.TargetMode == CombatSpellTargetMode.ResolvedSingle)
         {
+            var usedItem =
+                cast.Source?.Kind == SpellCastSourceKind.Item;
+            var damage = profile.DamageMode ==
+                         CombatSpellDamageMode.CasterLevel
+                ? checked((byte)CasterLevelRules.Calculate(
+                    session.GetCombatant(cast.Caster).Character,
+                    spell!,
+                    usedItem: usedItem))
+                : checked((byte)Math.Max(
+                    0,
+                    Roll(profile.DiceCount, profile.DiceSides) +
+                    profile.Modifier));
             var applications = new ResolveSpellService(random)
                 .Resolve(
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
                     [target],
+                    damage: damage,
+                    elementMask: profile.ElementMask,
                     targetMessage: profile.EffectMessage,
-                    usedItem:
-                        cast.Source?.Kind ==
-                        SpellCastSourceKind.Item);
+                    usedItem: usedItem);
             var application = SingleApplication(
                 applications.Applications);
             return WithPresentationEvents(
@@ -115,9 +127,13 @@ public sealed class CombatSpellEffectDispatcher
                 new(
                     cast,
                     null,
-                    0,
-                    application.EffectApplied ? 1 : 0,
-                    application.Effect,
+                    damage,
+                    application.EffectApplied
+                        ? 1
+                        : application.DamageApplied,
+                    application.Effect.Value == 0
+                        ? null
+                        : application.Effect,
                     SideApplications:
                         applications.Applications));
         }

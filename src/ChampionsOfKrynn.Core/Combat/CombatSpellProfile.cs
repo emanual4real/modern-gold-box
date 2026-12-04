@@ -21,6 +21,8 @@ public sealed record CombatSpellProfile(
     byte Area = 0,
     byte ElementMask = 0,
     string? EffectMessage = null,
+    CombatSpellDamageMode DamageMode =
+        CombatSpellDamageMode.Fixed,
     CombatSpellTargetMode TargetMode =
         CombatSpellTargetMode.Single)
 {

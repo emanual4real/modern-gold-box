@@ -79,5 +79,12 @@ public static class SourceCombatSpellCatalog
                 0,
                 EffectMessage: "is cold-resistant",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            new(
+                new(9),
+                1,
+                1,
+                ElementMask: 9,
+                DamageMode: CombatSpellDamageMode.CasterLevel,
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
         ]);
 }
