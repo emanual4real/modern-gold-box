@@ -127,7 +127,11 @@ else
     }
 }
 
-var commands = new CampCommandService();
+var copyProtectionRandom = new SystemRandom();
+var copyProtection = new DocumentationCopyProtectionChallenge(
+    copyProtectionRandom,
+    presentation.ReadCopyProtectionAnswer);
+var commands = new CampCommandService(copyProtection);
 var gameLoop = new GameLoopSession();
 var rest = new ConsoleCampRestService(Console.In, Console.Out);
 var spellDefinitions = KnownSpellDefinitions.All.ToDictionary(definition => definition.Id);

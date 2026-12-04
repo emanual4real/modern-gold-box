@@ -40,7 +40,7 @@ camp,CampMainMenu,Partial,CampSession; CampCommandService,CampSessionTests; Camp
 camp,NoncombatCastMenu,Partial,CampCastCommand; ConsoleCampPresentation,CampCastCommandTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/camp.pas:19,Only the portable camp-cure and remove-effect subset is implemented.
 camp,PrimeCamp,Not started,,,origin source/champions-of-krynn/src/camp.pas:22,
 camp,CampSpellPrepTime,Implemented,CampSpellPreparation,CampSpellPreparationTests,origin source/champions-of-krynn/src/camp.pas:52,Portable rule slice; presentation/device side effects remain outside the owner.
-camp,RuleBookCheck,Partial,ICampCopyProtectionChallenge,CampCommandServiceTests,origin source/champions-of-krynn/src/camp.pas:98,Invocation and fail-closed behavior exist; exact rule-book questions do not.
+camp,RuleBookCheck,Implemented,DocumentationCopyProtectionChallenge; CampCommandService,CopyProtectionTableTests; CampCommandServiceTests,origin source/champions-of-krynn/src/camp.pas:98,"Tenth-save dispatch invokes the exact documentation challenge; three attempts, fail closed, and the source journal-only defect are ported. Console reads the question text and answer."
 camp,DecodeAnswer,Not started,,,origin source/champions-of-krynn/src/camp.pas:101,
 camp,ResetMemorize,Implemented,CampSpellActivities.ResetMemorize,CampSpellActivitiesTests,origin source/champions-of-krynn/src/camp.pas:174,Portable rule slice; presentation/device side effects remain outside the owner.
 camp,ResetScribe,Implemented,CampSpellActivities.ResetScribe,CampSpellActivitiesTests,origin source/champions-of-krynn/src/camp.pas:186,Portable rule slice; presentation/device side effects remain outside the owner.
@@ -268,9 +268,9 @@ combatst,QuadFullyOff,Not started,,,origin source/champions-of-krynn/src/combats
 combatst,TryPlaceAt,Not started,,,origin source/champions-of-krynn/src/combatst.pas:567,
 combatst,FindPlacement,Not started,,,origin source/champions-of-krynn/src/combatst.pas:598,
 combatst,PlaceAllCreatures,Not started,,,origin source/champions-of-krynn/src/combatst.pas:721,
-copyprot,CopyProtection,Not started,,,origin source/champions-of-krynn/src/copyprot.pas:16,
-copyprot,PrimeCopyProt,Not started,,,origin source/champions-of-krynn/src/copyprot.pas:19,
-copyprot,Decode,Not started,,,origin source/champions-of-krynn/src/copyprot.pas:33,
+copyprot,CopyProtection,Implemented,DocumentationCopyProtectionChallenge; CopyProtectionTable,CopyProtectionTableTests,origin source/champions-of-krynn/src/copyprot.pas:16; origin source/champions-of-krynn/src/copyprot.pas:65-106; origin source/champions-of-krynn/src/gdconsts.pas:12-68,"Exact 201-delta/50-entry table, journal-only Random(1) defect, three attempts, four-stage protection mark, answer decoding, and console question/answer path are implemented; tavern branch remains unreachable. No runtime/Pascal reference comparison."
+copyprot,PrimeCopyProt,Intentionally deferred,ModernGoldBox.App; ConsoleCampPresentation,CopyProtectionTableTests,origin source/champions-of-krynn/src/copyprot.pas:19,Overlay priming is intentionally deferred by the native .NET architecture.
+copyprot,Decode,Implemented,CopyProtectionTable.GetQuestion,CopyProtectionTableTests,origin source/champions-of-krynn/src/copyprot.pas:33-48,Decodes every stored signed delta from $46 plus answer word length; all 50 source entries and five representative positions are tested.
 daxio,WriteChar,Not started,,,origin source/champions-of-krynn/src/daxio.pas:21,
 daxio,WriteString,Not started,,,origin source/champions-of-krynn/src/daxio.pas:28,
 daxio,WriteBlock,Not started,,,origin source/champions-of-krynn/src/daxio.pas:35,

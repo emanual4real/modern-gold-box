@@ -17,6 +17,22 @@ public sealed class ConsoleCampPresentation
         this.output = output ?? throw new ArgumentNullException(nameof(output));
     }
 
+    public string? ReadCopyProtectionAnswer(
+        CopyProtectionQuestion question)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        output.WriteLine($"what is word # {question.WordNumber}");
+        output.WriteLine($"of journal entry # {question.EntryNumber}");
+        output.WriteLine($"(journal, page {question.PageNumber})?");
+        output.Write("Enter ");
+        var answer = input.ReadLine();
+        return answer is null
+            ? null
+            : answer.Length <= 20
+                ? answer
+                : answer[..20];
+    }
+
     public CampCommand? ReadCommand()
     {
         output.WriteLine();
