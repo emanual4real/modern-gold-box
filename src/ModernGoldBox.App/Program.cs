@@ -128,7 +128,7 @@ else
 }
 
 var copyProtectionRandom = new SystemRandom();
-var copyProtection = new DocumentationCopyProtectionChallenge(
+var copyProtection = new RuleBookCheck(
     copyProtectionRandom,
     presentation.ReadCopyProtectionAnswer);
 var commands = new CampCommandService(copyProtection);

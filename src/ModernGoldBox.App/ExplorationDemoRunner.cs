@@ -140,7 +140,10 @@ public static class ExplorationDemoRunner
                 Console.In,
                 Console.Out);
             var party = session.Party;
-            var commands = new CampCommandService();
+            var commands = new CampCommandService(
+                new RuleBookCheck(
+                    new SystemRandom(),
+                    presentation.ReadCopyProtectionAnswer));
             var spellDefinitions = KnownSpellDefinitions.All
                 .ToDictionary(definition => definition.Id);
             var restService = new ConsoleCampRestService(

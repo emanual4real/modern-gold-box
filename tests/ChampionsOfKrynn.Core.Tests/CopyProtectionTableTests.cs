@@ -114,6 +114,40 @@ public sealed class CopyProtectionTableTests
     }
 
     [Fact]
+    public void TenthSaveInvokesRuleBookCheckAndAcceptsDecodedAnswer()
+    {
+        var random = new SequenceRandom(0, 1);
+        var ruleBook = new RuleBookCheck(
+            random,
+            question => question.Answer);
+        var session = new CampSession(
+            new ChampionsOfKrynn.Core.Characters.Party(
+                [
+                    new(
+                        new ChampionsOfKrynn.Core.Characters.CharacterIdentity(
+                            new(1),
+                            "Test",
+                            ChampionsOfKrynn.Core.Characters.Race.Human,
+                            ChampionsOfKrynn.Core.Characters.CharacterClass.Fighter,
+                            0,
+                            0),
+                        new(),
+                        new())
+                ]));
+
+        var result = new CampCommandService(ruleBook);
+        for (var count = 0; count < 9; count++)
+        {
+            Assert.True(result.RegisterSave(session).Succeeded);
+        }
+
+        Assert.True(result.RegisterSave(session).Succeeded);
+        Assert.Equal(2, random.Consumed);
+        Assert.Equal([0, 1, 1, 1, 1],
+            ruleBook.ProtectionMark);
+    }
+
+    [Fact]
     public void SourceRandomOneDefectLeavesTavernEntriesUnreachable()
     {
         // copyprot.pas:72-76: Random(1) always 0.

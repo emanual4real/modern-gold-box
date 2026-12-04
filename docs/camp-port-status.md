@@ -178,7 +178,7 @@ recording a new stand-in here.
 ## Remaining camp work
 
 - [x] Add an exact rule-book question provider to the injectable copy-protection
-      policy. The 50-entry source table and the journal-only Random(1) defect are implemented; exact runtime acceptance remains pending.
+      policy. The 50-entry source table and the journal-only Random(1) defect are implemented and `RuleBookCheck` is injected into both production camp shells; exact runtime acceptance remains pending.
 - [ ] Implement `OnRemove` handlers that require combat-map, item, animation, or
       broader character-state adapters before claiming full effect aging.
 - [ ] Port noncombat Cast handlers requiring item, combat-map, animation, or
