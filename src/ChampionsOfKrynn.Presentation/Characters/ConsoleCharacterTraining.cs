@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
@@ -12,11 +13,14 @@ public sealed class ConsoleCharacterTraining
     ];
 
     private readonly CharacterTrainingService training;
+    private readonly LevelUpSpellService levelUpSpells;
 
     public ConsoleCharacterTraining(
-        CharacterTrainingService? training = null)
+        CharacterTrainingService? training = null,
+        LevelUpSpellService? levelUpSpells = null)
     {
         this.training = training ?? new();
+        this.levelUpSpells = levelUpSpells ?? new();
     }
 
     public void Run(
@@ -76,9 +80,64 @@ public sealed class ConsoleCharacterTraining
             random);
         if (result.SpellSelectionRequired)
         {
-            output.WriteLine(
-                $"{character.Identity.Name} may learn a new spell, " +
-                "but spell selection is not yet available.");
+            LearnSpell(character, input, output);
+        }
+    }
+
+    private void LearnSpell(
+        Character character,
+        TextReader input,
+        TextWriter output)
+    {
+        while (true)
+        {
+            var available = levelUpSpells.GetAvailableSpells(character);
+            if (available.Count == 0)
+            {
+                output.WriteLine(
+                    $"{character.Identity.Name} has no new spell available to learn.");
+                return;
+            }
+
+            output.WriteLine("Learn:");
+            foreach (var spell in available)
+            {
+                var definition = KnownSpellDefinitions.All[spell.Value - 1];
+                output.WriteLine(
+                    $"  {spell.Value}: " +
+                    (string.IsNullOrEmpty(definition.Name)
+                        ? "Unnamed spell"
+                        : definition.Name) +
+                    $" (level {definition.Level})");
+            }
+
+            output.Write("Spell ID, or 0 to cancel: ");
+            var response = input.ReadLine();
+            if (response is null)
+            {
+                return;
+            }
+
+            if (!byte.TryParse(response.Trim(), out var value))
+            {
+                output.WriteLine("Enter a numeric spell ID.");
+                continue;
+            }
+
+            if (value == 0)
+            {
+                return;
+            }
+
+            var selected = new SpellId(value);
+            if (!available.Contains(selected))
+            {
+                output.WriteLine("Choose one of the listed spell IDs.");
+                continue;
+            }
+
+            levelUpSpells.Learn(character, selected);
+            return;
         }
     }
 

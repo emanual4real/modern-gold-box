@@ -1,11 +1,48 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class ConsoleCharacterTrainingTests
 {
+    // magic.pas:717-762 lists each robe's spell table for spell levels that
+    // have a slot and excludes spells already in spellsKnown.
+    [Fact]
+    public void MageLevelUpOffersAndLearnsALevelOneSpell()
+    {
+        var character = new Character(
+            new(
+                new(1),
+                "Tika",
+                Race.Human,
+                CharacterClass.Mage,
+                0,
+                0)
+            {
+                RobeOrder = 1,
+            },
+            new(),
+            new());
+        character.Progression.SetClassLevel(5, 1);
+        character.Progression.Experience = 5000;
+        character.Abilities[Ability.Constitution] = new(14, 14);
+        character.SpellSlots.Set(3, 1, 1);
+        using var output = new StringWriter();
+
+        new ConsoleCharacterTraining().Run(
+            character,
+            0x01,
+            new SequenceRandom(2, 2, 2, 2),
+            new StringReader("y\n15\n"),
+            output);
+
+        Assert.True(character.Spells.Known[14]);
+        Assert.Equal(2, character.Progression.ClassLevels[5]);
+        Assert.Contains("15: Magic Missile", output.ToString());
+    }
+
     // chargen.pas:1700-1701, 1757-1758, and 1761-1763. A level-2 Fighter
     // needs 4001 for level 3 (gdconsts.pas:1048); mask $01 trains only Mages.
     [Theory]

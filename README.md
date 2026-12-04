@@ -59,7 +59,7 @@ line-by-line translation.
   training mask is set, as they do inside the original's training halls.
   Training halls are not connected yet, so supply the mask yourself to try
   them, for example `-- --training-mask 255` to train every class. A mage who
-  gains a level is not yet offered a new spell.
+  gains a level is offered only spells allowed by its robe and available slot level.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it
