@@ -85,9 +85,9 @@ public static class MagicSpellRules
 
         if (castByItem)
         {
-            var itemRange = checked((byte)(
-                definition.RangeBase +
-                definition.RangePerLevel * 6));
+            var itemRange = unchecked((byte)(
+                definition.RangePerLevel * 6 +
+                definition.RangeBase));
             return itemRange == 255
                 ? (byte)1
                 : NormalizeRange(itemRange, definition.Area);
@@ -97,9 +97,9 @@ public static class MagicSpellRules
             character,
             definition,
             mageRobeAdjustment);
-        var range = checked((byte)(
-            definition.RangeBase +
-            definition.RangePerLevel * casterLevel));
+        var range = unchecked((byte)(
+            definition.RangePerLevel * casterLevel +
+            definition.RangeBase));
         return NormalizeRange(range, definition.Area);
     }
 
@@ -113,9 +113,9 @@ public static class MagicSpellRules
         ArgumentNullException.ThrowIfNull(definition);
         if (castByItem)
         {
-            var itemRange = checked((byte)(
-                definition.RangeBase +
-                definition.RangePerLevel * 6));
+            var itemRange = unchecked((byte)(
+                definition.RangePerLevel * 6 +
+                definition.RangeBase));
             return NormalizeRange(itemRange, definition.Area);
         }
 
@@ -123,9 +123,9 @@ public static class MagicSpellRules
             character,
             definition,
             mageRobeAdjustment);
-        var range = checked((byte)(
-            definition.RangeBase +
-            definition.RangePerLevel * casterLevel));
+        var range = unchecked((byte)(
+            definition.RangePerLevel * casterLevel +
+            definition.RangeBase));
         return NormalizeRange(range, definition.Area);
     }
 
@@ -168,6 +168,14 @@ public static class MagicSpellRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definition);
+        if (definition.Id.Value == 26)
+        {
+            return 3780;
+        }
+        if (definition.Id.Value == 67)
+        {
+            return 1440;
+        }
         var casterLevel = CasterLevelRules.Calculate(
             character,
             definition,
@@ -210,11 +218,9 @@ public static class MagicSpellRules
 
         if (definition.Id.Value == 63)
         {
-            var dice = inCombat ? 2 : 1;
-            var total = Roll(random, dice, 10) * 10;
             return inCombat
-                ? checked((ushort)total)
-                : checked((ushort)(total + 100));
+                ? checked((ushort)(Roll(random, 2, 10) * 10))
+                : checked((ushort)((Roll(random, 1, 10) + 10) * 10));
         }
 
         if (definition.Id.Value == 67)

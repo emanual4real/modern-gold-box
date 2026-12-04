@@ -674,7 +674,7 @@ Pascal routine has no source-of-truth mapping row yet.
 | `joystick` | `ReadJoystick` | Not started |  |  | `origin source/champions-of-krynn/src/joystick.pas:43` |  |
 | `magic` | `SpellSelection` | Partial | SpellSelectionService | SpellMenuListBuilderTests | `origin source/champions-of-krynn/src/magic.pas:489-544` | Pure list/index/ID selection is ported. Original cursor, redraw, level headers and key behavior remain presentation work. |
 | `magic` | `GenerateSpellList` | Partial | SpellMenuListBuilder | SpellMenuListBuilderTests | `origin source/champions-of-krynn/src/magic.pas:717-790` | Modes 0/1/2/3/4/5/6 build source-shaped spell ID lists with class eligibility, pending filtering, scroll lookup and level ordering. Menu headers and linked-list presentation remain. |
-| `magic` | `CalcSpellRange` | Implemented | MagicSpellRules.CalculateSpellRange | MagicSpellRulesTests | `origin source/champions-of-krynn/src/magic.pas:794-805` | Source range formula, item-level range, 255-to-1 normalization, and area-zero range normalization use the 107-row spell catalog. |
+| `magic` | `CalcSpellRange` | Implemented | MagicSpellRules.CalculateSpellRange | MagicSpellRulesTests | `origin source/champions-of-krynn/src/magic.pas:794-805` | Source Base+PerLevel*caster formula, item-casting level 6 formula, Pascal byte wrapping, 255-to-1 and area-zero range normalization are implemented across all 107 catalog rows and mage levels 0-12. |
 | `magic` | `NoncombatCastTargetMenu` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:37` |  |
 | `magic` | `CastSpell` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:49` |  |
 | `magic` | `ItemReadable` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:54` |  |
@@ -774,7 +774,7 @@ Pascal routine has no source-of-truth mapping row yet.
 | `magic` | `AddSpellToList` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:407` |  |
 | `magic` | `AddScrollSpells` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:409` |  |
 | `magic` | `AddAllScrollSpells` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:411` |  |
-| `magic` | `CalcSpellDuration` | Implemented | MagicSpellRules.CalculateSpellDuration | MagicSpellRulesTests | `origin source/champions-of-krynn/src/magic.pas:813-825` | Table base/per-level durations and source special cases 26,40,57,61,63,67 are modeled; 63 uses injected combat-state/random. |
+| `magic` | `CalcSpellDuration` | Implemented | MagicSpellRules.CalculateSpellDuration | MagicSpellRulesTests | `origin source/champions-of-krynn/src/magic.pas:813-825` | Source base/per-level Word formula and special durations 26/40/57/61/59/63/67 are modeled with injected IRandom and combat state; all 107 catalog rows and caster levels 0-12 are covered. |
 | `magic` | `ResolveSpell` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:415` |  |
 | `magic` | `CollectConeTargets` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:417` |  |
 | `magic` | `ApplyEffectToTargets` | Not started |  |  | `origin source/champions-of-krynn/src/magic.pas:419` |  |

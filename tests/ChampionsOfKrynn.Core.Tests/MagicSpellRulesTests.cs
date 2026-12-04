@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -183,6 +184,146 @@ public sealed class MagicSpellRulesTests
                 spell));
     }
 
+    [Theory]
+    [InlineData(4, 0, 255, 1)]
+    [InlineData(15, 4, 6, 18)]
+    [InlineData(12, 2, 0, 6)]
+    public void RangeUsesPascalByteArithmetic(
+        byte spellId,
+        byte perLevel,
+        byte rangeBase,
+        byte expected)
+    {
+        var character = CreateCharacter();
+        character.Progression.SetClassLevel(5, 3);
+        var definition = new SpellDefinition(
+            new(spellId),
+            1,
+            3,
+            RangeBase: rangeBase,
+            RangePerLevel: perLevel,
+            Area: 4);
+
+        var result = MagicSpellRules.CalculateSpellRange(
+            character,
+            definition);
+
+        Assert.Equal(expected,
+            result == 255 ? (byte)255 : result);
+    }
+
+    [Theory]
+    [InlineData(40, 1, 10)]
+    [InlineData(57, 5, 20)]
+    [InlineData(59, 1, 50)]
+    [InlineData(67, 0, 1440)]
+    [InlineData(26, 0, 3780)]
+    public void SourceSpecialDurationCases(
+        byte spellId,
+        int rollValue,
+        int expected)
+    {
+        var character = CreateCharacter();
+        var definition = KnownSpellDefinitions.All.First(
+            candidate => candidate.Id == new SpellId(spellId));
+        var random = new SequenceRandom(rollValue);
+
+        var result = new[] { 40, 57, 59, 63 }
+            .Contains(spellId)
+            ? MagicSpellRules.CalculateSpellDuration(
+                character,
+                definition,
+                random,
+                inCombat: true)
+            : MagicSpellRules.CalculateSpellDuration(
+                character,
+                definition);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Theory]
+    [InlineData(false, 1, 110)]
+    [InlineData(true, 1, 20)]
+    public void Spell63DurationUsesSourceCombatAndOutsideCombatDice(
+        bool inCombat,
+        int rollValue,
+        int expected)
+    {
+        var character = CreateCharacter();
+        var definition = KnownSpellDefinitions.All.First(
+            candidate => candidate.Id == new SpellId(63));
+
+        var result = MagicSpellRules.CalculateSpellDuration(
+            character,
+            definition,
+            new SequenceRandom(rollValue),
+            inCombat);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void EveryCatalogRangeAndDurationDomainMatchesTheSourceFormula()
+    {
+        for (var spellIndex = 0;
+             spellIndex < KnownSpellDefinitions.All.Count;
+             spellIndex++)
+        {
+            var spell = KnownSpellDefinitions.All[spellIndex];
+            for (var mageLevel = 0; mageLevel <= 12; mageLevel++)
+            {
+                var character = CreateCharacter();
+                character.Progression.SetClassLevel(5, (sbyte)mageLevel);
+                var casterLevel = CasterLevelRules.Calculate(
+                    character,
+                    spell);
+
+                var expectedRange = spell.RangeBase == 255
+                    ? (byte)1
+                    : unchecked((byte)(
+                        spell.RangeBase +
+                        spell.RangePerLevel * casterLevel));
+                if (expectedRange == 0 && spell.Area != 0)
+                    expectedRange = 1;
+
+                Assert.Equal(
+                    expectedRange,
+                    MagicSpellRules.CalculateSpellRange(
+                        character,
+                        spell));
+
+                var expectedDuration = spell.Id.Value switch
+                {
+                    26 => 3780,
+                    67 => 1440,
+                    _ => checked((ushort)(
+                        spell.DurationBase +
+                        spell.DurationPerLevel * casterLevel)),
+                };
+                Assert.Equal(
+                    expectedDuration,
+                    MagicSpellRules.CalculateSpellDuration(
+                        character,
+                        spell));
+
+                var itemRange = unchecked((byte)(
+                    spell.RangePerLevel * 6 +
+                    spell.RangeBase));
+                if (itemRange == 255)
+                    itemRange = 1;
+                else if (itemRange == 0 && spell.Area != 0)
+                    itemRange = 1;
+                Assert.Equal(
+                    itemRange,
+                    MagicSpellRules.CalculateSpellRange(
+                        character,
+                        spell,
+                        castByItem: true));
+            }
+        }
+    }
+
     [Fact]
     public void CatalogRangeAndDurationMatchSourceRows()
     {
@@ -249,4 +390,10 @@ public sealed class MagicSpellRulesTests
                 0),
             new(),
             new());
+
+    private sealed class SequenceRandom(int value) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
 }
