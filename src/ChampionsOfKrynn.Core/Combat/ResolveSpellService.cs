@@ -1,0 +1,166 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class ResolveSpellService
+{
+    private readonly IRandom random;
+    private readonly SavingThrowService savingThrows;
+    private readonly EffectModifierService effects = new();
+    private readonly Func<
+        CombatantState,
+        CombatantState,
+        bool>? attackRoll;
+
+    public ResolveSpellService(
+        IRandom random,
+        Func<CombatantState, CombatantState, bool>? attackRoll = null)
+    {
+        this.random = random ??
+            throw new ArgumentNullException(nameof(random));
+        this.attackRoll = attackRoll;
+        savingThrows = new(random);
+    }
+
+    public ResolveSpellResult Resolve(
+        CombatantState caster,
+        SpellId spell,
+        IReadOnlyList<CombatantState?> targets,
+        byte effectStrength = 0,
+        bool onRemove = false,
+        byte damage = 0,
+        byte elementMask = 0,
+        string? targetMessage = null,
+        bool usedItem = false,
+        sbyte mageRobeAdjustment = 0)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(targets);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell) ??
+            throw new ArgumentOutOfRangeException(
+                nameof(spell),
+                $"Spell {spell.Value} has no source definition.");
+        var activeElementMask = damage == 0 ? (byte)0 : elementMask;
+        if (targets.Count == 0)
+        {
+            return new(activeElementMask, []);
+        }
+
+        var strength = effectStrength == 0
+            ? checked((byte)CasterLevelRules.Calculate(
+                caster.Character,
+                definition,
+                mageRobeAdjustment,
+                usedItem))
+            : effectStrength;
+        var effect = new EffectId(definition.Effect);
+        var applications = new List<ResolveSpellApplication>();
+        var remainingDamage = damage;
+        foreach (var target in targets)
+        {
+            if (target is null)
+            {
+                continue;
+            }
+
+            var saved = definition.SaveEffect != 0 &&
+                savingThrows.Roll(
+                    target.Character,
+                    definition.SaveType).Saved;
+            var attackHit = true;
+            if (definition.RangeBase == 255)
+            {
+                attackHit = attackRoll?.Invoke(caster, target) ??
+                    throw new InvalidOperationException(
+                        "A fixed-range-255 spell requires an attack-roll service.");
+                if (!attackHit)
+                {
+                    remainingDamage = 0;
+                    saved = true;
+                }
+            }
+
+            var damageAfterEffects = effects.ModifyDamage(
+                target.Character,
+                remainingDamage,
+                0,
+                ToDamageElement(activeElementMask),
+                saved);
+            var reducedDamage = saved
+                ? definition.SaveEffect switch
+                {
+                    1 => 0,
+                    2 => damageAfterEffects / 2,
+                    _ => damageAfterEffects,
+                }
+                : damageAfterEffects;
+            var appliedDamage = remainingDamage == 0
+                ? 0
+                : CombatDamageService.Apply(target, reducedDamage).Applied;
+            var duration = definition.Effect == 0
+                ? (ushort)0
+                : MagicSpellRules.CalculateSpellDuration(
+                    caster.Character,
+                    definition,
+                    random,
+                    inCombat: true,
+                    mageRobeAdjustment,
+                    usedItem);
+            var effectApplied = definition.Effect != 0 &&
+                !(saved && definition.SaveEffect != 0);
+            var events = new List<SpellPresentationEvent>();
+            if (effectApplied)
+            {
+                var existing = target.Character.Effects.FirstOrDefault(
+                    candidate =>
+                        candidate.Id == effect &&
+                        candidate.Duration > 0);
+                if (existing is not null)
+                {
+                    target.Character.RemoveEffect(effect, existing);
+                }
+
+                target.Character.AddEffectWithLifecycle(new(
+                    effect,
+                    duration,
+                    strength,
+                    onRemove ? (byte)1 : (byte)0));
+            }
+
+            if (!effectApplied || targetMessage is not null)
+            {
+                events.Add(new(
+                    SpellPresentationEventKind.TargetMessage,
+                    caster.Character.Identity.Id,
+                    spell,
+                    target.Character.Identity.Id,
+                    Text: effectApplied
+                        ? $"{target.Character.Identity.Name} {targetMessage}"
+                        : $"{target.Character.Identity.Name} is Unaffected"));
+            }
+
+            applications.Add(new(
+                target,
+                saved,
+                attackHit,
+                appliedDamage,
+                effectApplied,
+                effect,
+                duration,
+                strength,
+                events));
+        }
+
+        return new(0, applications);
+    }
+
+    private static DamageElement ToDamageElement(byte elementMask) =>
+        (elementMask & 0x02) != 0
+            ? DamageElement.Cold
+            : (elementMask & 0x01) != 0
+                ? DamageElement.Fire
+                : DamageElement.None;
+}
