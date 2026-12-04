@@ -8,6 +8,35 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class ConsoleCampPresentationTests
 {
+    [Fact]
+    public void WritesOnlyTextualSpellPresentationEvents()
+    {
+        using var writer = new StringWriter();
+        var result = CampCastResult.Success(new(3), 4, 4)
+            .WithPresentationEvents(
+                new(
+                    SpellPresentationEventKind.CastMessage,
+                    new(1),
+                    new(3),
+                    Text: "Raistlin casts Cure Light Wounds"),
+                new(
+                    SpellPresentationEventKind.ProjectileAnimation,
+                    new(1),
+                    new(3),
+                    new(2),
+                    Origin: new(1, 1),
+                    Destination: new(2, 1)));
+        var presentation = new ConsoleCampPresentation(
+            new StringReader(string.Empty),
+            writer);
+
+        presentation.WriteCastResult(result);
+
+        var output = writer.ToString();
+        Assert.Contains("Raistlin casts Cure Light Wounds", output);
+        Assert.DoesNotContain("ProjectileAnimation", output);
+    }
+
     [Theory]
     [InlineData("v", CampCommand.View)]
     [InlineData("SAVE", CampCommand.Save)]

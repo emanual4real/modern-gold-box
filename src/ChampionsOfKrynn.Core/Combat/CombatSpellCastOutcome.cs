@@ -8,4 +8,5 @@ public sealed record CombatSpellCastOutcome(
     CharacterId Caster,
     CharacterId Target,
     bool Delayed,
-    bool Completed);
+    bool Completed,
+    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null);

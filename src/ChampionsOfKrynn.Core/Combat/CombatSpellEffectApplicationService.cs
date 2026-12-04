@@ -16,11 +16,12 @@ public sealed class CombatSpellEffectApplicationService
     }
 
     public IReadOnlyList<CombatSpellEffectApplication> Apply(
-        Character caster,
+        CombatantState caster,
         SpellId spell,
         IReadOnlyList<CombatantState> targets,
         sbyte saveModifier = 0,
-        sbyte mageRobeAdjustment = 0)
+        sbyte mageRobeAdjustment = 0,
+        string? targetMessage = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -31,7 +32,7 @@ public sealed class CombatSpellEffectApplicationService
                 nameof(spell));
         var effect = new EffectId(definition.Effect);
         var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
+            caster.Character,
             definition,
             mageRobeAdjustment));
         var applications = new List<CombatSpellEffectApplication>();
@@ -55,15 +56,28 @@ public sealed class CombatSpellEffectApplicationService
                 saved = true;
             }
 
-            var saveNegates = definition.SaveEffect == 1;
+            var saveNegates = definition.SaveEffect != 0;
             var applied = definition.Effect != 0 &&
                 !(saved && saveNegates);
             var duration = MagicSpellRules.CalculateSpellDuration(
-                caster,
+                caster.Character,
                 definition,
                 random,
                 inCombat: true,
                 mageRobeAdjustment);
+            var presentationEvents = new List<SpellPresentationEvent>();
+            if (index < targets.Count - 1)
+            {
+                // magic.pas:1147-1153 draws the bolt to every target except
+                // the final listed target, which is visited first.
+                presentationEvents.Add(new(
+                    SpellPresentationEventKind.ProjectileAnimation,
+                    caster.Character.Identity.Id,
+                    spell,
+                    target.Character.Identity.Id,
+                    Origin: caster.Position,
+                    Destination: target.Position));
+            }
             if (applied)
             {
                 var existing = target.Character.Effects.FirstOrDefault(
@@ -82,13 +96,26 @@ public sealed class CombatSpellEffectApplicationService
                     0));
             }
 
+            if (!applied || targetMessage is not null)
+            {
+                presentationEvents.Add(new(
+                    SpellPresentationEventKind.TargetMessage,
+                    caster.Character.Identity.Id,
+                    spell,
+                    target.Character.Identity.Id,
+                    Text: applied
+                        ? $"{target.Character.Identity.Name} {targetMessage}"
+                        : $"{target.Character.Identity.Name} is Unaffected"));
+            }
+
             applications.Add(new(
                 target,
                 applied,
                 saved,
                 effect,
                 duration,
-                strength));
+                strength,
+                presentationEvents));
         }
 
         return applications;

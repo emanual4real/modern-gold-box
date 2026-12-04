@@ -9,4 +9,5 @@ public sealed record CombatSpellEffectApplication(
     bool Saved,
     EffectId Effect,
     ushort Duration,
-    byte Strength);
+    byte Strength,
+    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null);

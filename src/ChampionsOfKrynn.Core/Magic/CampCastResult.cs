@@ -8,7 +8,8 @@ public sealed record CampCastResult(
     int EffectsRemoved = 0,
     int ItemsUnequipped = 0,
     bool TargetRestored = false,
-    string? FailureReason = null)
+    string? FailureReason = null,
+    IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null)
 {
     public static CampCastResult Success(
         SpellId spell,
@@ -30,4 +31,17 @@ public sealed record CampCastResult(
 
     public static CampCastResult Failure(SpellId spell, string reason) =>
         new(false, spell, FailureReason: reason);
+
+    public CampCastResult WithPresentationEvents(
+        params SpellPresentationEvent[] events)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        return this with
+        {
+            PresentationEvents =
+                PresentationEvents is { Count: > 0 }
+                    ? [.. events, .. PresentationEvents]
+                    : events,
+        };
+    }
 }

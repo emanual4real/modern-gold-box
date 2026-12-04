@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -28,6 +29,25 @@ public sealed class ConsoleCombatPresentation
             result.Hit
                 ? $"Attack hit for {result.DamageApplied} damage ({result.AttackRoll})."
                 : $"Attack missed ({result.AttackRoll}).");
+    }
+
+    public void WriteSpellEvents(
+        IReadOnlyList<SpellPresentationEvent>? events)
+    {
+        if (events is null)
+        {
+            return;
+        }
+
+        foreach (var presentationEvent in events.Where(presentationEvent =>
+                     presentationEvent.Kind == SpellPresentationEventKind.CastMessage ||
+                     presentationEvent.Kind == SpellPresentationEventKind.TargetMessage))
+        {
+            if (presentationEvent.Text is not null)
+            {
+                output.WriteLine(presentationEvent.Text);
+            }
+        }
     }
 
     public void WriteDecision(CombatAiDecision decision)
@@ -75,6 +95,8 @@ public sealed class ConsoleCombatPresentation
                 output.WriteLine(
                     $"Ranged attack consumed {action.Ranged.AmmunitionConsumed} ammunition.");
             }
+
+            WriteSpellEvents(action.Spell?.PresentationEvents);
         }
 
         foreach (var round in result.Rounds)

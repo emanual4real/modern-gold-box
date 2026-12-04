@@ -20,6 +20,20 @@ public sealed class CombatSpellCommandTests
         Assert.False(result.Delayed);
         Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
         Assert.Equal(0, caster.Initiative);
+        Assert.Collection(
+            Assert.IsAssignableFrom<IReadOnlyList<SpellPresentationEvent>>(
+                result.PresentationEvents),
+            message => Assert.Equal(
+                SpellPresentationEventKind.CastMessage,
+                message.Kind),
+            facing => Assert.Equal(
+                SpellPresentationEventKind.CasterFacesTarget,
+                facing.Kind),
+            projectile => Assert.Equal(
+                SpellPresentationEventKind.ProjectileAnimation,
+                projectile.Kind));
+        Assert.Equal(caster.Position, result.PresentationEvents![2].Origin);
+        Assert.Equal(target.Position, result.PresentationEvents[2].Destination);
     }
 
     [Fact]

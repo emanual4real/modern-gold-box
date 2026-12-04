@@ -12,20 +12,32 @@ public sealed class CombatSpellEffectApplicationServiceTests
     {
         // magic.pas:1144 applies spellTargetCount down to one; fxengine.pas:
         // 1047-1051 replaces an existing positive-duration effect.
-        var caster = Character(1);
-        caster.Progression.SetClassLevel(0, 3);
+        var caster = Combatant(1, Race.Human, CombatSide.Player);
+        caster.Character.Progression.SetClassLevel(0, 3);
         var first = Combatant(2);
         var last = Combatant(3);
         last.Character.AddEffect(new(KnownEffectIds.Bless, 1, 9, 0));
 
         var result = new CombatSpellEffectApplicationService(new FixedRandom(1))
-            .Apply(caster, new(1), [first, last]);
+            .Apply(
+                caster,
+                new(1),
+                [first, last],
+                targetMessage: "is affected");
 
         Assert.Equal([last, first], result.Select(application => application.Target));
         Assert.All(result, application => Assert.True(application.Applied));
         Assert.Single(last.Character.Effects);
         Assert.Equal(6, last.Character.Effects[0].Duration);
         Assert.Equal(3, last.Character.Effects[0].Strength);
+        Assert.Equal(
+            SpellPresentationEventKind.ProjectileAnimation,
+            result[1].PresentationEvents![0].Kind);
+        Assert.All(
+            result,
+            application => Assert.Equal(
+                SpellPresentationEventKind.TargetMessage,
+                application.PresentationEvents!.Last().Kind));
     }
 
     [Fact]
@@ -33,7 +45,7 @@ public sealed class CombatSpellEffectApplicationServiceTests
     {
         // magic.pas:1155-1158 forces the last-listed target to save before
         // reversing through the list.
-        var caster = Character(1);
+        var caster = Combatant(1, Race.Human, CombatSide.Player);
         var first = Combatant(2);
         var last = Combatant(3);
 
@@ -56,7 +68,10 @@ public sealed class CombatSpellEffectApplicationServiceTests
         var monster = Combatant(2, Race.Monster);
 
         var result = new CombatSpellEffectApplicationService(
-            new FixedRandom(1)).Apply(Character(1), new((byte)spellId), [monster]);
+            new FixedRandom(1)).Apply(
+                Combatant(1, Race.Human, CombatSide.Player),
+                new((byte)spellId),
+                [monster]);
 
         Assert.True(Assert.Single(result).Saved);
         Assert.False(result[0].Applied);
@@ -65,12 +80,13 @@ public sealed class CombatSpellEffectApplicationServiceTests
 
     private static CombatantState Combatant(
         int id,
-        Race race = Race.Human) =>
+        Race race = Race.Human,
+        CombatSide side = CombatSide.Enemy) =>
         new(
             Character(id, race),
-            CombatSide.Enemy,
+            side,
             new(id + 10, 10),
-            false);
+            side == CombatSide.Player);
 
     private static Character Character(
         int id,

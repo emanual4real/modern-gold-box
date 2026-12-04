@@ -77,7 +77,8 @@ public sealed class CombatSpellCommand
                 caster.Character.Identity.Id,
                 target.Character.Identity.Id,
                 false,
-                true);
+                true,
+                CreatePresentationEvents(caster, target, spell));
         }
 
         caster.QueuedSpell = spell;
@@ -114,7 +115,11 @@ public sealed class CombatSpellCommand
             caster.Character.Identity.Id,
             target,
             true,
-            true);
+            true,
+            CreatePresentationEvents(
+                caster,
+                session.GetCombatant(target),
+                spell));
     }
 
     private static void ConsumeSpell(Character caster, SpellId spell)
@@ -124,5 +129,40 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException(
                 "The pending memorized spell could not be consumed.");
         }
+    }
+
+    private static IReadOnlyList<SpellPresentationEvent> CreatePresentationEvents(
+        CombatantState caster,
+        CombatantState target,
+        SpellId spell)
+    {
+        var facing = (byte)CombatGeometry.DirectionToward(
+            caster.Position,
+            target.Position);
+        return
+        [
+            new(
+                SpellPresentationEventKind.CastMessage,
+                caster.Character.Identity.Id,
+                spell,
+                Text: $"{caster.Character.Identity.Name} Casts a Spell: " +
+                    (KnownSpellNames.Get(spell) ?? $"spell {spell.Value}")),
+            new(
+                SpellPresentationEventKind.CasterFacesTarget,
+                caster.Character.Identity.Id,
+                spell,
+                target.Character.Identity.Id,
+                Origin: caster.Position,
+                Destination: target.Position,
+                IconFacing: facing),
+            new(
+                SpellPresentationEventKind.ProjectileAnimation,
+                caster.Character.Identity.Id,
+                spell,
+                target.Character.Identity.Id,
+                Origin: caster.Position,
+                Destination: target.Position,
+                IconFacing: facing),
+        ];
     }
 }

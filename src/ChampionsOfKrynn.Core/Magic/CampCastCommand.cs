@@ -93,7 +93,9 @@ public sealed class CampCastCommand
         if (caster.HasEffect(KnownEffectIds.RandomDispelMagic) &&
             random.Next(1, 2) == 1)
         {
-            return CampCastResult.Failure(spell, "The spell miscasts.");
+            return CampCastResult.Failure(spell, "The spell miscasts.")
+                .WithPresentationEvents(
+                    CastMessage(caster, spell, "miscasts"));
         }
 
         while (caster.RemoveEffect(KnownEffectIds.Invisibility))
@@ -105,6 +107,18 @@ public sealed class CampCastCommand
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
-        return dispatcher.Dispatch(caster, targets, spell);
+        var result = dispatcher.Dispatch(caster, targets, spell);
+        return result.WithPresentationEvents(
+            CastMessage(caster, spell, "casts"));
     }
+
+    private static SpellPresentationEvent CastMessage(
+        Character caster,
+        SpellId spell,
+        string text) =>
+        new(
+            SpellPresentationEventKind.CastMessage,
+            caster.Identity.Id,
+            spell,
+            Text: $"{caster.Identity.Name} {text} {KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"}");
 }

@@ -222,6 +222,7 @@ public sealed class ConsoleCampPresentation
     public void WriteCastResult(CampCastResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
+        WriteSpellPresentationEvents(result.PresentationEvents);
         if (!result.Succeeded)
         {
             output.WriteLine($"Cannot cast spell {result.Spell.Value}: {result.FailureReason}");
@@ -243,6 +244,25 @@ public sealed class ConsoleCampPresentation
         output.WriteLine(
             $"Cast spell {result.Spell.Value}: removed {result.EffectsRemoved} effect(s)."
             + $"{itemText}{restored}");
+    }
+
+    public void WriteSpellPresentationEvents(
+        IReadOnlyList<SpellPresentationEvent>? events)
+    {
+        if (events is null)
+        {
+            return;
+        }
+
+        foreach (var presentationEvent in events.Where(presentationEvent =>
+                     presentationEvent.Kind == SpellPresentationEventKind.CastMessage ||
+                     presentationEvent.Kind == SpellPresentationEventKind.TargetMessage))
+        {
+            if (presentationEvent.Text is not null)
+            {
+                output.WriteLine(presentationEvent.Text);
+            }
+        }
     }
 
     public void WriteSpellActivityResult(

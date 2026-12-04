@@ -38,6 +38,9 @@ public sealed class CampCastCommandTests
         Assert.Equal(5, result.HealingApplied);
         Assert.Equal(10, target.CurrentHitPoints);
         Assert.Single(caster.Spells.Memorized, spell => spell is not null);
+        Assert.Contains(
+            "casts Cure Light Wounds",
+            Assert.Single(result.PresentationEvents!).Text);
     }
 
     [Fact]
@@ -133,6 +136,7 @@ public sealed class CampCastCommandTests
 
         Assert.False(result.Succeeded);
         Assert.Contains("miscasts", result.FailureReason);
+        Assert.Contains("miscasts", Assert.Single(result.PresentationEvents!).Text);
         Assert.NotNull(caster.Spells.Memorized[0]);
         Assert.True(caster.HasEffect(KnownEffectIds.Invisibility));
     }

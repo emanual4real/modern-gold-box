@@ -64,13 +64,15 @@ public sealed class CombatSpellEffectDispatcher
         if (target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
             spell is { Level: < 4 })
         {
-            return new(
+            return WithPresentationEvents(
                 cast,
-                null,
-                0,
-                0,
-                null,
-                MinorGlobeNullified: true);
+                new(
+                    cast,
+                    null,
+                    0,
+                    0,
+                    null,
+                    MinorGlobeNullified: true));
         }
         SavingThrowResult? save = null;
         if (profile.SaveType is { } saveType)
@@ -85,13 +87,15 @@ public sealed class CombatSpellEffectDispatcher
                 session.GetCombatant(cast.Caster).Character);
             if (save.Saved && profile.SaveNegates)
             {
-                return new(cast, save, 0, 0, null);
+                return WithPresentationEvents(
+                    cast,
+                    new(cast, save, 0, 0, null));
             }
         }
 
         var rolled = Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier;
         rolled = Math.Max(0, rolled);
-        return profile.EffectKind switch
+        var result = profile.EffectKind switch
         {
             CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
             CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled),
@@ -108,7 +112,16 @@ public sealed class CombatSpellEffectDispatcher
             CombatSpellEffectKind.AddEffect => DispatchEffect(session, cast, target, save, profile),
             _ => throw new InvalidOperationException("Unsupported combat spell effect kind."),
         };
+        return WithPresentationEvents(cast, result);
     }
+
+    private static CombatSpellEffectResult WithPresentationEvents(
+        CombatSpellCastOutcome cast,
+        CombatSpellEffectResult result) =>
+        result with
+        {
+            PresentationEvents = cast.PresentationEvents,
+        };
 
     private static CombatSpellEffectResult DispatchHealing(
         CombatSpellCastOutcome cast,
