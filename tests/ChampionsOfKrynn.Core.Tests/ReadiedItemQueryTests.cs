@@ -70,6 +70,31 @@ public sealed class ReadiedItemQueryTests
     }
 
     [Fact]
+    public void FindDamagingWeaponFallsBackToReadiedMeleeSlot()
+    {
+        var character = CreateCharacter();
+        var weapon = CreateItem(1);
+        character.AddItem(weapon);
+        var query = CreateQuery(
+            (1, Definition(slot: 0, range: 1, properties: 0x00)));
+
+        Assert.Same(weapon, query.FindDamagingWeapon(character));
+        Assert.Null(query.FindDamagingRangedWeapon(character));
+    }
+
+    [Fact]
+    public void FindDamagingWeaponPrefersRangedOrThrownWeapon()
+    {
+        var character = CreateCharacter();
+        var thrown = CreateItem(2);
+        character.AddItem(thrown);
+        var query = CreateQuery(
+            (2, Definition(slot: 0, range: 4, properties: 0x10)));
+
+        Assert.Same(thrown, query.FindDamagingWeapon(character));
+    }
+
+    [Fact]
     public void MissingAmmoCannotDamageAtRange()
     {
         var character = CreateCharacter();

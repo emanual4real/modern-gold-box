@@ -69,6 +69,13 @@ public sealed class ReadiedItemQuery
                 baseItems.Require(weapon.Type).Properties == 0x0A;
     }
 
+    public Item? FindDamagingWeapon(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var ranged = FindDamagingRangedWeapon(character);
+        return ranged ?? GetReadied(character, 0);
+    }
+
     private Item? GetReadied(Character character, byte slot)
     {
         ArgumentNullException.ThrowIfNull(character);
