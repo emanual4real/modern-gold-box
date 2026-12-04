@@ -17,7 +17,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetMemorized(2, new(15));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.Memorized);
+            .Build(character, SpellMenuMode.Memorized, false);
 
         Assert.Equal([1], selection.Spells.Select(spell => spell.Value));
     }
@@ -32,7 +32,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetMemorized(1, new(2));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.PendingMemorization);
+            .Build(character, SpellMenuMode.PendingMemorization, false);
 
         Assert.Equal([1], selection.Spells.Select(spell => spell.Value));
     }
@@ -49,7 +49,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetMemorized(3, new(1));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.Memorized);
+            .Build(character, SpellMenuMode.Memorized, false);
 
         Assert.Equal([1, 3], selection.Spells.Select(spell => spell.Value));
         Assert.Equal([3, 1], selection.Counts);
@@ -70,7 +70,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetMemorized(1, new(101), pending: true);
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.KnownNotMemorized);
+            .Build(character, SpellMenuMode.KnownNotMemorized, false);
 
         Assert.Contains(new(1), selection.Spells);
         Assert.DoesNotContain(new(101), selection.Spells);
@@ -107,9 +107,9 @@ public sealed class SpellMenuListBuilderTests
         character.AddItem(second);
 
         var current = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.CurrentScroll, first);
+            .Build(character, SpellMenuMode.CurrentScroll, false, first);
         var all = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.AllScrolls);
+            .Build(character, SpellMenuMode.AllScrolls, false);
 
         Assert.Equal([15, 21], current.Spells.Select(spell => spell.Value));
         Assert.Equal([15, 21, 31], all.Spells.Select(spell => spell.Value));
@@ -132,7 +132,7 @@ public sealed class SpellMenuListBuilderTests
         });
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.PendingScribing);
+            .Build(character, SpellMenuMode.PendingScribing, false);
 
         Assert.Equal([21, 31], selection.Spells.Select(spell => spell.Value));
     }
@@ -165,10 +165,12 @@ public sealed class SpellMenuListBuilderTests
 
         var cast = builder.Build(
             character,
-            SpellMenuMode.AllScrolls);
+            SpellMenuMode.AllScrolls,
+            false);
         var scribe = builder.Build(
             character,
-            SpellMenuMode.PendingScribing);
+            SpellMenuMode.PendingScribing,
+            false);
 
         if (expectedSpell is { } spell)
         {
@@ -206,6 +208,7 @@ public sealed class SpellMenuListBuilderTests
             .Build(
                 character,
                 SpellMenuMode.CurrentScroll,
+                false,
                 character.Inventory[0]);
 
         Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
@@ -241,7 +244,7 @@ public sealed class SpellMenuListBuilderTests
         character.AddItem(second);
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.AllScrolls);
+            .Build(character, SpellMenuMode.AllScrolls, false);
 
         Assert.Equal([15], selection.Spells.Select(spell => spell.Value));
         Assert.Collection(
@@ -288,7 +291,7 @@ public sealed class SpellMenuListBuilderTests
         character.AddItem(second);
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.AllScrolls);
+            .Build(character, SpellMenuMode.AllScrolls, false);
         var entries = Assert.IsAssignableFrom<IReadOnlyList<SpellMenuEntry>>(
             selection.Entries);
 
@@ -321,7 +324,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetMemorized(2, new(29));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.Memorized);
+            .Build(character, SpellMenuMode.Memorized, false);
 
         Assert.Equal(
             [19, 15, 29],
@@ -342,7 +345,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetMemorized(3, new(33));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.Memorized);
+            .Build(character, SpellMenuMode.Memorized, false);
 
         Assert.Equal(
             [19, 15, 34, 33],
@@ -350,6 +353,37 @@ public sealed class SpellMenuListBuilderTests
         Assert.Equal(
             [19, 15, 34, 33],
             selection.Entries!.Select(entry => entry.Spell.Value));
+    }
+
+    [Fact]
+    public void CombatContextRejectsArmoredHumanMageSpell()
+    {
+        var character = CreateCharacter();
+        character.Abilities[Ability.Intelligence] = new(9, 9);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        character.Runtime.SetEquipped(
+            2,
+            new(
+                new(1),
+                "Armor",
+                new(1),
+                new StandardItemData(0, new(0), 0)));
+        character.Spells.SetMemorized(0, new(9));
+        var builder = new SpellMenuListBuilder();
+
+        var camp = builder.Build(
+            character,
+            SpellMenuMode.Memorized,
+            inCombat: false);
+        var combat = builder.Build(
+            character,
+            SpellMenuMode.Memorized,
+            inCombat: true);
+
+        Assert.Equal([9], camp.Spells.Select(spell => spell.Value));
+        Assert.Empty(combat.Spells);
     }
 
     [Fact]
@@ -366,7 +400,7 @@ public sealed class SpellMenuListBuilderTests
                 new(new(0), false))));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.CurrentScroll);
+            .Build(character, SpellMenuMode.CurrentScroll, false);
 
         Assert.Empty(selection.Spells);
         Assert.Empty(selection.Entries!);
@@ -393,7 +427,7 @@ public sealed class SpellMenuListBuilderTests
         character.Spells.SetKnown(new(15), true);
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.Learn);
+            .Build(character, SpellMenuMode.Learn, false);
 
         Assert.DoesNotContain(new(15), selection.Spells);
         Assert.Contains(new(10), selection.Spells);
@@ -410,7 +444,7 @@ public sealed class SpellMenuListBuilderTests
         SpellMenuMode mode)
     {
         var selection = new SpellMenuListBuilder()
-            .Build(CreateCharacter(), mode);
+            .Build(CreateCharacter(), mode, false);
 
         Assert.NotNull(selection);
         Assert.Empty(selection.Spells);

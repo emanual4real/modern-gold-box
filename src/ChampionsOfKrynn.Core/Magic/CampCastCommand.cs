@@ -60,6 +60,17 @@ public sealed class CampCastCommand
                 "That spell has no source definition.");
         }
 
+        if (source.Kind == SpellCastSourceKind.Memorized &&
+            !MagicSpellRules.ClassCanCastSpell(
+                caster,
+                spell,
+                inCombat: false))
+        {
+            return CampCastResult.Failure(
+                spell,
+                "This character cannot cast that spell outside combat.");
+        }
+
         if (definition.Targeting == 0)
         {
             return CampCastResult.Failure(

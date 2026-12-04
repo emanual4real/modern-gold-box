@@ -25,7 +25,7 @@ public static class MagicSpellRules
     public static bool ClassCanCastSpell(
         Character character,
         SpellId spell,
-        bool inCombat = false)
+        bool inCombat)
     {
         ArgumentNullException.ThrowIfNull(character);
         var definition = KnownSpellDefinitions.All.FirstOrDefault(

@@ -46,6 +46,15 @@ public sealed class CombatSpellCommand
 
         source ??= SpellCastSource.Memorized;
         ValidateSource(caster.Character, source, spell);
+        if (source.Kind == SpellCastSourceKind.Memorized &&
+            !MagicSpellRules.ClassCanCastSpell(
+                caster.Character,
+                spell,
+                inCombat: true))
+        {
+            throw new InvalidOperationException(
+                "This character cannot cast that spell in combat.");
+        }
 
         var profile = catalog.Get(spell);
         if (!profile.CombatAllowed)

@@ -19,6 +19,7 @@ public sealed class SpellMenuListBuilder
     public SpellMenuSelection Build(
         Character character,
         SpellMenuMode mode,
+        bool inCombat,
         Item? currentScroll = null)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -30,7 +31,8 @@ public sealed class SpellMenuListBuilder
                     .Select(slot => slot!.Spell)
                     .Where(spell => MagicSpellRules.ClassCanCastSpell(
                         character,
-                        spell))
+                        spell,
+                        inCombat))
                     .Select(spell => new SpellMenuEntry(spell))
                     .ToList(),
             SpellMenuMode.KnownNotMemorized =>
@@ -39,7 +41,8 @@ public sealed class SpellMenuListBuilder
                         character.Spells.Known[definition.Id.Value - 1] &&
                         MagicSpellRules.ClassCanCastSpell(
                             character,
-                            definition.Id) &&
+                            definition.Id,
+                            inCombat) &&
                         !MagicSpellRules.SpellKnown(
                             character,
                             definition.Id))
@@ -52,7 +55,8 @@ public sealed class SpellMenuListBuilder
                     .Select(slot => slot!.Spell)
                     .Where(spell => MagicSpellRules.ClassCanCastSpell(
                         character,
-                        spell))
+                        spell,
+                        inCombat))
                     .Select(spell => new SpellMenuEntry(spell, Pending: true))
                     .ToList(),
             SpellMenuMode.Learn =>

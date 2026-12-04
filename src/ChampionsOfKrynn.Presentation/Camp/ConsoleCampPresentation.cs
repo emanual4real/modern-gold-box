@@ -155,7 +155,7 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definitions);
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.KnownNotMemorized);
+            .Build(character, SpellMenuMode.KnownNotMemorized, false);
         return ReadSpellSelection(
             "memorize",
             selection,
@@ -191,7 +191,7 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definitions);
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.AllScrolls);
+            .Build(character, SpellMenuMode.AllScrolls, false);
         var entries = selection.Entries!
             .Where(entry => definitions.ContainsKey(entry.Spell))
             .ToArray();
@@ -273,7 +273,7 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(definitions);
         var selections = new SpellCastSelectionBuilder()
-            .Build(caster)
+            .Build(caster, inCombat: false)
             .Where(selection => definitions.ContainsKey(selection.Spell))
             .ToArray();
         if (selections.Length == 0)

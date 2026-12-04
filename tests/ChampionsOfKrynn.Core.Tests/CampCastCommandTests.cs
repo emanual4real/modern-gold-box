@@ -56,6 +56,9 @@ public sealed class CampCastCommandTests
     public void FailedScrollCastDoesNotConsumeScroll()
     {
         var caster = CreateCharacter(1);
+        caster.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            0);
         caster.Progression.SetClassLevel((int)CharacterClass.Thief, 10);
         var scroll = CreateScroll(new(3));
         caster.AddItem(scroll);
@@ -532,14 +535,21 @@ public sealed class CampCastCommandTests
         Assert.True(cursedItem.Equipped);
     }
 
-    private static Character CreateCharacter(int id) =>
-        new(
+    private static Character CreateCharacter(int id)
+    {
+        var character = new Character(
             new CharacterIdentity(new(id), $"Character {id}", Race.Human, CharacterClass.Cleric, 0, 0),
             new(),
             new())
         {
             MaximumHitPoints = 10,
         };
+        character.Abilities[Ability.Wisdom] = new(9, 9);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            1);
+        return character;
+    }
 
     private static Item CreateCursedItem(int id) =>
         new(

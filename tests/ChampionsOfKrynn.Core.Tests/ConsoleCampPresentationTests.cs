@@ -67,6 +67,10 @@ public sealed class ConsoleCampPresentationTests
             new(),
             new());
         caster.Spells.SetMemorized(0, new(3));
+        caster.Abilities[Ability.Wisdom] = new(9, 9);
+        caster.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            1);
         var scroll = new Item(
             new(10),
             "Scroll",

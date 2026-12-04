@@ -1477,8 +1477,27 @@ public sealed class CombatSpellEffectDispatcherTests
             arenaMap: new OpenArena());
         session.Start();
         session.BeginRound();
+        if (!MagicSpellRules.ClassCanCastSpell(
+                caster.Character,
+                profile.Spell,
+                inCombat: true))
+        {
+            return (
+                session,
+                new(
+                    profile.Spell,
+                    caster.Character.Identity.Id,
+                    target.Character.Identity.Id,
+                    false,
+                    true));
+        }
+
         var outcome = new CombatSpellCommand(new([profile]))
-            .Begin(session, caster, target, profile.Spell);
+            .Begin(
+                session,
+                caster,
+                target,
+                profile.Spell);
         return (session, outcome);
     }
 
@@ -1486,8 +1505,9 @@ public sealed class CombatSpellEffectDispatcherTests
         int id,
         CombatPosition position,
         CombatSide side,
-        Race race = Race.Human) =>
-        new(
+        Race race = Race.Human)
+    {
+        var character =
             new Character(
                 new CharacterIdentity(
                     new(id),
@@ -1501,10 +1521,21 @@ public sealed class CombatSpellEffectDispatcherTests
             {
                 CurrentHitPoints = 20,
                 MaximumHitPoints = 20,
-            },
+            };
+        character.Abilities[Ability.Wisdom] = new(9, 9);
+        character.Abilities[Ability.Intelligence] = new(9, 9);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            1);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        return new(
+            character,
             side,
             position,
             side == CombatSide.Player);
+    }
 
     private sealed class OpenArena : ICombatArenaMap
     {

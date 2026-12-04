@@ -13,13 +13,19 @@ public sealed class SpellCastSelectionBuilder
         scrolls = new(baseItems);
     }
 
-    public IReadOnlyList<SpellCastSelection> Build(Character character)
+    public IReadOnlyList<SpellCastSelection> Build(
+        Character character,
+        bool inCombat)
     {
         ArgumentNullException.ThrowIfNull(character);
         var result = new List<SpellCastSelection>();
         foreach (var memorized in character.Spells.Memorized)
         {
-            if (memorized is { Pending: false })
+            if (memorized is { Pending: false } &&
+                MagicSpellRules.ClassCanCastSpell(
+                    character,
+                    memorized.Spell,
+                    inCombat))
             {
                 result.Add(new(
                     memorized.Spell,

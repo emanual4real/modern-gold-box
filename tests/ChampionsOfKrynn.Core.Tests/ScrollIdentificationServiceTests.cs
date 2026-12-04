@@ -94,7 +94,7 @@ public sealed class ScrollIdentificationServiceTests
         character.AddEffect(new(KnownEffectIds.ReadMagic, 10, 1, 0));
 
         var selection = new SpellMenuListBuilder()
-            .Build(character, SpellMenuMode.AllScrolls);
+            .Build(character, SpellMenuMode.AllScrolls, false);
 
         Assert.Equal([15, 21], selection.Spells.Select(spell => spell.Value));
         Assert.Equal(0x20, first.UnidentifiedMask);

@@ -38,6 +38,35 @@ public sealed class CombatSpellCommandTests
     }
 
     [Fact]
+    public void ArmoredHumanMageCannotCastClassThreeSpellInCombat()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        caster.Character.Runtime.SetEquipped(
+            2,
+            new(
+                new(10),
+                "Armor",
+                new(1),
+                new StandardItemData(0, new(0), 0)));
+        caster.Character.Spells.SetMemorized(0, new(9));
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => CreateCommand(new(new(9), 0, 6)).Begin(
+                session,
+                caster,
+                target,
+                new(9)));
+
+        Assert.Equal(
+            "This character cannot cast that spell in combat.",
+            exception.Message);
+        Assert.NotNull(caster.Character.Spells.Memorized[0]);
+    }
+
+    [Fact]
     public void DelayedCastQueuesReordersAndCompletesLater()
     {
         var (session, caster, target) = CreateEncounter();
@@ -223,8 +252,9 @@ public sealed class CombatSpellCommandTests
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,
-        CombatSide side) =>
-        new(
+        CombatSide side)
+    {
+        var character =
             new Character(
                 new CharacterIdentity(
                     new(id),
@@ -239,10 +269,21 @@ public sealed class CombatSpellCommandTests
                 CurrentHitPoints = 10,
                 MaximumHitPoints = 10,
                 Progression = new() { MovementBase = 12 },
-            },
+            };
+        character.Abilities[Ability.Wisdom] = new(9, 9);
+        character.Abilities[Ability.Intelligence] = new(9, 9);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            1);
+        character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        return new(
+            character,
             side,
             position,
             side == CombatSide.Player);
+    }
 
     private sealed class OpenArena : ICombatArenaMap
     {

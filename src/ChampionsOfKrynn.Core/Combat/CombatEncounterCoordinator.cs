@@ -106,7 +106,12 @@ public sealed class CombatEncounterCoordinator
         }
 
         var availableSpell = actor.Character.Spells.Memorized
-            .FirstOrDefault(slot => slot is { Pending: false })?.Spell;
+            .FirstOrDefault(slot =>
+                slot is { Pending: false } &&
+                MagicSpellRules.ClassCanCastSpell(
+                    actor.Character,
+                    slot.Spell,
+                    inCombat: true))?.Spell;
         var decision = ai.Decide(
             session,
             actor,

@@ -133,7 +133,8 @@ public sealed class MagicSpellRulesTests
             expected,
             MagicSpellRules.ClassCanCastSpell(
                 character,
-                spellId));
+                spellId,
+                inCombat: false));
     }
 
     [Theory]
