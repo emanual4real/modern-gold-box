@@ -118,6 +118,83 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
+    public void RandomDispelMagicMiscastsHalfTheTimeWithoutConsumingOrRemovingInvisibility()
+    {
+        // magic.pas:929-936 rolls 1d2 after the target checks and preserves the
+        // spell and all effects when the roll is one.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(3));
+        caster.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 1, 0));
+        caster.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
+        var target = CreateCharacter(2);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(3));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("miscasts", result.FailureReason);
+        Assert.NotNull(caster.Spells.Memorized[0]);
+        Assert.True(caster.HasEffect(KnownEffectIds.Invisibility));
+    }
+
+    [Fact]
+    public void RandomDispelMagicAllowsOtherHalfOfRolls()
+    {
+        // magic.pas:929-936: FxEngine.RollDice(1, 2) only fails on one.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(3));
+        caster.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 1, 0));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 5;
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(caster, target, new(3));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(7, target.CurrentHitPoints);
+        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    [Fact]
+    public void SuccessfulCastRemovesEveryInvisibilityCopyBeforeDispatch()
+    {
+        // magic.pas:962-970 removes all effect 25 nodes, consumes one
+        // memorized spell, then calls spellDispatch.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(3));
+        caster.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
+        caster.AddEffect(new(KnownEffectIds.Invisibility, 0, 1, 0));
+        var target = CreateCharacter(2);
+        target.CurrentHitPoints = 5;
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(caster, target, new(3));
+
+        Assert.True(result.Succeeded);
+        Assert.False(caster.HasEffect(KnownEffectIds.Invisibility));
+        Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        Assert.Equal(7, target.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void CombatOnlySpellIsRejectedOutsideCombatWithoutConsumingIt()
+    {
+        // magic.pas:918-930 offers only Lose it / Use it for targeting mode
+        // zero outside combat. The portable command exposes no discard UI, so
+        // it fails closed until the caller supplies that interaction.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(4));
+        var target = CreateCharacter(2);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(4));
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("outside combat", result.FailureReason);
+        Assert.NotNull(caster.Spells.Memorized[0]);
+    }
+
+    [Fact]
     public void UnsupportedSpellIsNotConsumed()
     {
         var caster = CreateCharacter(1);
@@ -206,7 +283,7 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
-    public void CureDiseaseRejectsUnsupportedEquipmentWithoutRemovingEffectsOrSpell()
+    public void CureDiseaseRejectsUnsupportedEquipmentAfterConsumingSpell()
     {
         var caster = CreateCharacter(1);
         caster.Spells.SetMemorized(0, new(39));
@@ -219,7 +296,7 @@ public sealed class CampCastCommandTests
             .Execute(caster, target, new(39)));
 
         Assert.Equal(2, target.Effects.Count);
-        Assert.NotNull(caster.Spells.Memorized[0]);
+        Assert.Null(caster.Spells.Memorized[0]);
     }
 
     [Fact]

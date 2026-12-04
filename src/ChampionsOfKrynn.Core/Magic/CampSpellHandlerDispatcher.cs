@@ -1,0 +1,223 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Magic;
+
+public sealed class CampSpellHandlerDispatcher
+{
+    private readonly IRandom random;
+    private readonly IReadOnlyDictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>> handlers;
+
+    public CampSpellHandlerDispatcher(IRandom random)
+    {
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
+        handlers = new Dictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>>
+        {
+            [new(3)] = CastCureLightWounds,
+            [new(26)] = CastSlowPoison,
+            [new(37)] = CastCureBlindness,
+            [new(39)] = CastCureDisease,
+            [new(43)] = CastRemoveCurse,
+            [new(58)] = CastCureSeriousWounds,
+            [new(67)] = CastNeutralizePoison,
+            [new(71)] = CastCureCriticalWounds,
+            [new(89)] = CastRemoveCurse,
+            [new(104)] = CastRemoveCurse,
+        };
+    }
+
+    public bool Supports(SpellId spell) =>
+        handlers.ContainsKey(spell);
+
+    public CampCastResult Dispatch(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(targets);
+        if (!handlers.TryGetValue(spell, out var handler))
+        {
+            throw new InvalidOperationException(
+                $"Spell {spell.Value} has no noncombat handler.");
+        }
+
+        if (targets.Count == 0)
+        {
+            throw new ArgumentException(
+                "A dispatched spell must have at least one target.",
+                nameof(targets));
+        }
+
+        return handler(caster, targets, spell);
+    }
+
+    private CampCastResult CastCureLightWounds(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CastHealing(
+            targets[0],
+            spell,
+            Roll(caster.Identity.Deity == 4 ? 2 : 1, 8));
+
+    private CampCastResult CastCureSeriousWounds(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CastHealing(
+            targets[0],
+            spell,
+            Roll(2, 8) + 1 + (caster.Identity.Deity == 4 ? Roll(1, 8) : 0));
+
+    private static CampCastResult CastCureCriticalWounds(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CampCastResult.Success(spell, 0);
+
+    private static CampCastResult CastHealing(
+        Character target,
+        SpellId spell,
+        int healing)
+    {
+        if (target.Status is not (
+                CreatureStatus.Okay or
+                CreatureStatus.Animated or
+                CreatureStatus.Unconscious or
+                CreatureStatus.Dying) ||
+            target.CurrentHitPoints >= target.MaximumHitPoints)
+        {
+            return CampCastResult.Success(spell, healing, 0);
+        }
+
+        var missing = target.MaximumHitPoints - target.CurrentHitPoints;
+        var applied = Math.Min(missing, healing);
+        target.CurrentHitPoints = checked((byte)(target.CurrentHitPoints + applied));
+        if (!target.InPlay && target.Status == CreatureStatus.Dying)
+        {
+            target.Status = CreatureStatus.Unconscious;
+        }
+
+        if (!target.InPlay && target.Status == CreatureStatus.Unconscious)
+        {
+            target.Status = CreatureStatus.Okay;
+            target.InPlay = true;
+        }
+
+        return CampCastResult.Success(spell, healing, applied);
+    }
+
+    private static CampCastResult CastSlowPoison(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.Status == CreatureStatus.Animated ||
+            !target.HasEffect(KnownEffectIds.Poisoned))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        if (target.CurrentHitPoints == 0)
+        {
+            target.CurrentHitPoints = 1;
+        }
+
+        target.Status = CreatureStatus.Okay;
+        target.InPlay = true;
+        target.RemoveEffect(KnownEffectIds.SlowPoison);
+        target.AddEffect(new(KnownEffectIds.SlowPoison, 3_780, 255, 1));
+        target.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 255, 1));
+        return CampCastResult.Success(spell, 0, targetRestored: true);
+    }
+
+    private static CampCastResult CastCureBlindness(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CampCastResult.Success(
+            spell,
+            targets[0].RemoveEffect(KnownEffectIds.Blind) ? 1 : 0);
+
+    private static CampCastResult CastCureDisease(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.DiseaseStrength))
+        {
+            foreach (var item in target.Inventory.Where(item => item.Equipped))
+            {
+                EquipmentItemEffect.ReadVariant(item);
+            }
+        }
+
+        var removed = 0;
+        using (target.LockEffects())
+        {
+            removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.Diseased, effectLocked: true) ? 1 : 0;
+            if (DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseStrength, effectLocked: true))
+            {
+                removed++;
+                removed += DiseaseEffectHandler.Remove(target, KnownEffectIds.DiseaseHitPoints, effectLocked: true) ? 1 : 0;
+                removed += target.RemoveEffect(KnownEffectIds.Helpless) ? 1 : 0;
+                new StrengthRecalculationService().Recalculate(target);
+            }
+        }
+
+        return CampCastResult.Success(spell, removed);
+    }
+
+    private static CampCastResult CastNeutralizePoison(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.Status == CreatureStatus.Animated ||
+            !target.HasEffect(KnownEffectIds.Poisoned))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        var removed = 0;
+        removed += target.RemoveEffect(KnownEffectIds.Poisoned) ? 1 : 0;
+        removed += target.RemoveEffect(KnownEffectIds.SlowPoison) ? 1 : 0;
+        removed += target.RemoveEffect(KnownEffectIds.PoisonDamage) ? 1 : 0;
+        if (target.CurrentHitPoints == 0)
+        {
+            target.CurrentHitPoints = 1;
+        }
+
+        target.InPlay = true;
+        target.Status = CreatureStatus.Okay;
+        return CampCastResult.Success(spell, removed, targetRestored: true);
+    }
+
+    private static CampCastResult CastRemoveCurse(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var result = new RemoveCurseService().Remove(targets[0]);
+        return CampCastResult.Success(
+            spell,
+            result.EffectRemoved ? 1 : 0,
+            itemsUnequipped: result.ItemsUnequipped);
+    }
+
+    private int Roll(int count, int sides)
+    {
+        var result = 0;
+        for (var index = 0; index < count; index++)
+        {
+            result += random.Next(1, sides);
+        }
+
+        return result;
+    }
+}
