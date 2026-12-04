@@ -31,6 +31,8 @@ public sealed class CharacterCreationService
                 nameof(request));
         }
 
+        // chargen.pas:306 draws the creature ID before any other roll.
+        var creatureId = checked((byte)random.Next(0, 255));
         var character = new Character(
             new(
                 request.Id,
@@ -38,14 +40,16 @@ public sealed class CharacterCreationService
                 request.Race,
                 request.CharacterClass,
                 request.Gender,
-                0),
+                0)
+            {
+                CreatureId = creatureId,
+            },
             new(),
             new());
         CharacterCreationInitializationService.ApplyRace(character);
         CharacterCreationInitializationService.ApplyClass(
             character,
             request.CharacterClass);
-        ResetRerolledClassLevels(character);
         CharacterCreationInitializationService.ApplyDeity(
             character,
             request.Deity);
@@ -56,13 +60,46 @@ public sealed class CharacterCreationService
             request.Race,
             request.CharacterClass,
             random);
+        Roll(character, random);
+        if (request.CharacterClass == CharacterClass.Knight)
+        {
+            knightEquipment.Initialize(
+                character,
+                request.KnightEquipmentFirstItemId ??
+                    throw new InvalidOperationException(
+                        "Knight equipment validation did not run."));
+        }
+
+        derivedStats.Recalculate(character);
+        CharacterIconRules.SetDefault(character);
+        CommitBaseAbilities(character);
+        return character;
+    }
+
+    // Repeats the "Reroll stats?" pass of chargen.pas:610-808. Only valid for
+    // a character returned by Create that has not been saved or played.
+    public void Reroll(Character character, IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(random);
+        Roll(character, random);
+        derivedStats.Recalculate(character);
+        CommitBaseAbilities(character);
+    }
+
+    private void Roll(Character character, IRandom random)
+    {
+        ResetRerolledClassLevels(character);
         StartingAbilityRules.Roll(
             character,
-            request.CharacterClass,
+            character.Identity.CharacterClass,
             random);
         CharacterCreationInitializationService.InitializeCombatProfile(
             character);
         startingMoney.Initialize(character, random);
+        // chargen.pas:778-780 clears hit points before the first-level roll.
+        character.MaximumHitPoints = 0;
+        character.CurrentHitPoints = 0;
         CharacterHitPointRules.RollLevelHitPoints(
             character,
             0xFF,
@@ -76,22 +113,13 @@ public sealed class CharacterCreationService
                    random).Kind == CharacterTrainingResultKind.Trained)
         {
         }
+    }
 
-        if (request.CharacterClass == CharacterClass.Knight)
-        {
-            knightEquipment.Initialize(
-                character,
-                request.KnightEquipmentFirstItemId ??
-                    throw new InvalidOperationException(
-                        "Knight equipment validation did not run."));
-        }
-
-        derivedStats.Recalculate(character);
-        CharacterIconRules.SetDefault(character);
+    private static void CommitBaseAbilities(Character character)
+    {
         character.Abilities.CommitCurrentToBase();
         character.Progression.BaseExceptionalStrength =
             character.Progression.ExceptionalStrength;
-        return character;
     }
 
     private static void ResetRerolledClassLevels(Character character)
