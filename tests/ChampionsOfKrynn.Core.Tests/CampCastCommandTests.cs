@@ -335,10 +335,10 @@ public sealed class CampCastCommandTests
     public void UnsupportedSpellIsNotConsumed()
     {
         var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(5));
+        caster.Spells.SetMemorized(0, new(6));
 
         var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(5));
+            .Execute(caster, caster, new(6));
 
         Assert.False(result.Succeeded);
         Assert.NotNull(caster.Spells.Memorized[0]);

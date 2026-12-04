@@ -97,6 +97,30 @@ public sealed class CombatSpellEffectDispatcher
                     null,
                     MinorGlobeNullified: true));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.ResolvedSingle)
+        {
+            var applications = new ResolveSpellService(random)
+                .Resolve(
+                    session.GetCombatant(cast.Caster),
+                    cast.Spell,
+                    [target],
+                    targetMessage: "is affected",
+                    usedItem:
+                        cast.Source?.Kind ==
+                        SpellCastSourceKind.Item);
+            var application = SingleApplication(
+                applications.Applications);
+            return WithPresentationEvents(
+                cast,
+                new(
+                    cast,
+                    null,
+                    0,
+                    application.EffectApplied ? 1 : 0,
+                    application.Effect,
+                    SideApplications:
+                        applications.Applications));
+        }
         SavingThrowResult? save = null;
         if (profile.SaveType is { } saveType)
         {

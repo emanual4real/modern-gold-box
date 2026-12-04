@@ -39,5 +39,20 @@ public static class SourceCombatSpellCatalog
                 DiceCount: 1,
                 DiceSides: 8,
                 ElementMask: 8),
+            new(
+                new(5),
+                1,
+                3,
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            new(
+                new(11),
+                1,
+                0,
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            new(
+                new(103),
+                0,
+                0,
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
         ]);
 }

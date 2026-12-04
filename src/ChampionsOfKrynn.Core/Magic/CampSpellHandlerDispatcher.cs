@@ -18,6 +18,9 @@ public sealed class CampSpellHandlerDispatcher
             [new(3)] = CastCureLightWounds,
             [new(1)] = CastBless,
             [new(105)] = CastBless,
+            [new(5)] = CastDetection,
+            [new(11)] = CastDetection,
+            [new(103)] = CastDetection,
             [new(26)] = CastSlowPoison,
             [new(37)] = CastCureBlindness,
             [new(39)] = CastCureDisease,
@@ -109,6 +112,43 @@ public sealed class CampSpellHandlerDispatcher
         }
 
         return CampCastResult.Success(spell, applied);
+    }
+
+    private CampCastResult CastDetection(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.MinorGlobe))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var strength = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition));
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var existing = target.Effects.FirstOrDefault(effect =>
+            effect.Id == KnownEffectIds.GenericNoOpFive &&
+            effect.Duration > 0);
+        if (existing is not null)
+        {
+            target.RemoveEffect(KnownEffectIds.GenericNoOpFive, existing);
+        }
+
+        target.AddEffectWithLifecycle(new(
+            KnownEffectIds.GenericNoOpFive,
+            duration,
+            strength,
+            0));
+        return CampCastResult.Success(spell, 1);
     }
 
     private CampCastResult CastCureSeriousWounds(
