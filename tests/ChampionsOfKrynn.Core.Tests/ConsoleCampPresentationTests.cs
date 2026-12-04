@@ -334,7 +334,7 @@ public sealed class ConsoleCampPresentationTests
         using var writer = new StringWriter();
 
         new ConsoleCampPresentation(reader, writer)
-            .EditAlterMenu(session, new CampCommandService());
+            .EditAlterMenu(session, new CampCommandService(new AlwaysCopyProtectionChallenge()));
 
         Assert.Equal(2, party.Current!.Identity.Id.Value);
         Assert.Equal([2, 1], party.Members.Select(member => member.Identity.Id.Value));
@@ -350,7 +350,7 @@ public sealed class ConsoleCampPresentationTests
         using var writer = new StringWriter();
 
         new ConsoleCampPresentation(reader, writer)
-            .EditAlterMenu(session, new CampCommandService());
+            .EditAlterMenu(session, new CampCommandService(new AlwaysCopyProtectionChallenge()));
 
         Assert.Single(party.Members);
         Assert.Equal(2, party.Current!.Identity.Id.Value);
@@ -366,7 +366,7 @@ public sealed class ConsoleCampPresentationTests
         using var writer = new StringWriter();
 
         new ConsoleCampPresentation(reader, writer)
-            .EditAlterMenu(session, new CampCommandService());
+            .EditAlterMenu(session, new CampCommandService(new AlwaysCopyProtectionChallenge()));
 
         Assert.False(session.IsActive);
         Assert.Single(session.Party.Members);

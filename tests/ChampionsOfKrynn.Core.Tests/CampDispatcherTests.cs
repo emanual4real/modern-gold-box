@@ -18,7 +18,7 @@ public sealed class CampDispatcherTests
         var session = CreateSession();
         session.Enter();
 
-        var result = new CampCommandService().Execute(session, command);
+        var result = new CampCommandService(new AlwaysCopyProtectionChallenge()).Execute(session, command);
 
         Assert.True(result.Succeeded);
         Assert.Equal(command, result.Request!.Command);
@@ -44,7 +44,7 @@ public sealed class CampDispatcherTests
     public void CommandsRequireActiveCamp()
     {
         Assert.Throws<InvalidOperationException>(
-            () => new CampCommandService().Execute(CreateSession(), CampCommand.View));
+            () => new CampCommandService(new AlwaysCopyProtectionChallenge()).Execute(CreateSession(), CampCommand.View));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class CampDispatcherTests
         var session = CreateSession();
         session.Enter();
 
-        var result = new CampCommandService().Execute(session, CampCommand.Exit);
+        var result = new CampCommandService(new AlwaysCopyProtectionChallenge()).Execute(session, CampCommand.Exit);
 
         Assert.True(result.Succeeded);
         Assert.Equal(CampCommand.Exit, result.Request!.Command);

@@ -2,11 +2,12 @@ namespace ChampionsOfKrynn.Core.Camp;
 
 public sealed class CampCommandService
 {
-    private readonly ICampCopyProtectionChallenge? copyProtectionChallenge;
+    private readonly ICampCopyProtectionChallenge copyProtectionChallenge;
 
-    public CampCommandService(ICampCopyProtectionChallenge? copyProtectionChallenge = null)
+    public CampCommandService(ICampCopyProtectionChallenge copyProtectionChallenge)
     {
-        this.copyProtectionChallenge = copyProtectionChallenge;
+        this.copyProtectionChallenge = copyProtectionChallenge ??
+            throw new ArgumentNullException(nameof(copyProtectionChallenge));
     }
 
     public CampCommandResult Execute(CampSession session, CampCommand command)
@@ -64,14 +65,6 @@ public sealed class CampCommandService
         if (!requiresChallenge)
         {
             return new(true, Request: new(CampCommand.Save), Message: "Save requested.");
-        }
-
-        if (copyProtectionChallenge is null)
-        {
-            return new(
-                false,
-                RequiresCopyProtectionChallenge: true,
-                Message: "Compatibility challenge is unavailable; save canceled.");
         }
 
         if (!copyProtectionChallenge.Verify())

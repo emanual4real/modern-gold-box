@@ -9,7 +9,8 @@ public sealed class CampCommandServiceTests
     public void TenthSaveRequiresCopyProtectionChallenge()
     {
         var session = new CampSession(new Party([CreateCharacter()]));
-        var service = new CampCommandService();
+        var challenge = new FixedCopyProtectionChallenge(false);
+        var service = new CampCommandService(challenge);
 
         for (var count = 1; count < 10; count++)
         {
@@ -83,7 +84,7 @@ public sealed class CampCommandServiceTests
     {
         var session = new CampSession(new Party([CreateCharacter()]));
 
-        var result = new CampCommandService().DropCurrent(session);
+        var result = new CampCommandService(new AlwaysCopyProtectionChallenge()).DropCurrent(session);
 
         Assert.False(result.Succeeded);
         Assert.True(result.RequiresQuitConfirmation);
@@ -94,7 +95,7 @@ public sealed class CampCommandServiceTests
     {
         var session = new CampSession(new Party([CreateCharacter()]));
 
-        var result = new CampCommandService().MoveUp(session);
+        var result = new CampCommandService(new AlwaysCopyProtectionChallenge()).MoveUp(session);
 
         Assert.False(result.Succeeded);
         Assert.Contains("unchanged", result.Message);
