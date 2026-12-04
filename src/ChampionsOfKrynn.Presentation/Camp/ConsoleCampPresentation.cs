@@ -154,11 +154,10 @@ public sealed class ConsoleCampPresentation
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(definitions);
-        var available = definitions.Values
-            .Where(definition =>
-                definition.Id.Value is > 0 &&
-                character.Spells.Known[definition.Id.Value - 1])
-            .Select(definition => definition.Id)
+        var selection = new SpellMenuListBuilder()
+            .Build(character, SpellMenuMode.KnownNotMemorized);
+        var available = selection.Spells
+            .Where(spell => definitions.ContainsKey(spell))
             .ToArray();
         return ReadSpellSelection("memorize", available, definitions);
     }

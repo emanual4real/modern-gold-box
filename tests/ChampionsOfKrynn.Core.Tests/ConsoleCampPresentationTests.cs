@@ -132,6 +132,8 @@ public sealed class ConsoleCampPresentationTests
             new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Cleric, 0, 0),
             new(),
             spells);
+        character.Abilities[Ability.Wisdom] = new(9, 9);
+        character.Progression.SetClassLevel(0, 1);
         using var reader = new StringReader("1\n");
         using var writer = new StringWriter();
         var presentation = new ConsoleCampPresentation(reader, writer);
