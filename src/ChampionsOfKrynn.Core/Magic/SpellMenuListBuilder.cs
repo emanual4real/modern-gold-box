@@ -35,9 +35,9 @@ public sealed class SpellMenuListBuilder
                         MagicSpellRules.ClassCanCastSpell(
                             character,
                             definition.Id) &&
-                        !character.Spells.Memorized
-                            .Any(slot => slot is { Pending: false } &&
-                                         slot.Spell == definition.Id))
+                        !MagicSpellRules.SpellKnown(
+                            character,
+                            definition.Id))
                     .Select(definition => definition.Id)
                     .ToList(),
             SpellMenuMode.PendingMemorization =>

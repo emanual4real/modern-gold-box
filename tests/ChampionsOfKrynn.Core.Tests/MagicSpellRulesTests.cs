@@ -75,18 +75,18 @@ public sealed class MagicSpellRulesTests
     }
 
     [Fact]
-    public void PendingSpellIsNotKnownForSpellKnown()
+    public void PendingBitIsIgnoredBySpellKnown()
     {
         var character = CreateCharacter();
         character.Spells.SetMemorized(
             56,
-            new(2),
+            new(102),
             pending: true);
 
-        Assert.False(
+        Assert.True(
             MagicSpellRules.SpellKnown(
                 character,
-                new(2)));
+                new(102)));
     }
 
     [Theory]

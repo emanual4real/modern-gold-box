@@ -38,24 +38,23 @@ public sealed class SpellMenuListBuilderTests
     }
 
     [Fact]
-    public void KnownNotMemorizedModeExcludesAlreadyMemorizedSpell()
+    public void KnownNotMemorizedModeUsesSourceSpellKnownSemantics()
     {
         var character = CreateCharacter();
         character.Abilities[Ability.Wisdom] = new(9, 9);
         character.Progression.SetClassLevel(0, 1);
         character.Spells.SetKnown(new(1), true);
-        character.Spells.SetKnown(new(2), true);
+        character.Spells.SetKnown(new(101), true);
+        character.Spells.SetKnown(new(102), true);
         character.Spells.SetMemorized(0, new(1));
+        character.Spells.SetMemorized(1, new(101), pending: true);
 
         var selection = new SpellMenuListBuilder()
             .Build(character, SpellMenuMode.KnownNotMemorized);
 
-        Assert.DoesNotContain(
-            new(1),
-            selection.Spells);
-        Assert.Contains(
-            new(2),
-            selection.Spells);
+        Assert.Contains(new(1), selection.Spells);
+        Assert.DoesNotContain(new(101), selection.Spells);
+        Assert.Contains(new(102), selection.Spells);
     }
 
     [Fact]
