@@ -802,6 +802,12 @@ public sealed class CombatSession
         {
             ProcessRemovalExplosion(effect.Character);
         }
+        else if (effect.Id == KnownEffectIds.RecalcLevelBucket)
+        {
+            var combatant = Find(effect.Character);
+            CharacterDerivedStatCalculator.RecalculateLevelBucket(
+                combatant.Character);
+        }
     }
 
     private static void ProcessExpiredRegeneration(

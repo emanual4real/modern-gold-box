@@ -729,6 +729,38 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundRecalculatesKnightLevelBucket()
+    {
+        // effhndlr.pas:2028-2031 recalculates the Knight bucket on removal.
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Knight,
+            8);
+        combatant.Character.Progression.SetEarlierClassLevel(
+            (int)CharacterClass.Knight,
+            7);
+        combatant.Character.Progression.DualClassThreshold = -1;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.RecalcLevelBucket,
+            1,
+            255,
+            1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.Equal(3, combatant.Character.Progression.LevelBucket);
+        Assert.Equal(
+            KnownEffectIds.RecalcLevelBucket,
+            Assert.Single(result.ExpiredEffects).Id);
+    }
+
+    [Fact]
     public void EndRoundDrainsExpiredAcidPoolNode()
     {
         // effhndlr.pas:1767-1815 drains the matching pool node when
