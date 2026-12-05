@@ -502,7 +502,9 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.ReviveAsMad)
         {
-            CombatHitPointZeroEffectService.ApplyReviveAsMad(target);
+            CombatHitPointZeroEffectService.ApplyReviveAsMad(
+                session,
+                target);
             return new(cast, save, 0, 1, effect);
         }
 

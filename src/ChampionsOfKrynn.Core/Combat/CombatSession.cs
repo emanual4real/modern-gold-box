@@ -466,6 +466,57 @@ public sealed class CombatSession
         return true;
     }
 
+    public bool CanOccupyCurrentPosition(CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        var iconSize = (byte)(
+            combatant.Character.Appearance.IconDimensions & 0x07);
+        if (iconSize == 0)
+        {
+            iconSize = 1;
+        }
+        var footprint = GridIconFootprint.GetTiles(
+            new(
+                combatant.Position.X,
+                combatant.Position.Y),
+            iconSize);
+        if (footprint.Count == 0)
+        {
+            return false;
+        }
+
+        var occupied = combatants
+            .Where(other =>
+                !ReferenceEquals(other, combatant) &&
+                other.IsInPlay)
+            .SelectMany(other =>
+            {
+                var size = (byte)(
+                    other.Character.Appearance.IconDimensions & 0x07);
+                return GridIconFootprint.GetTiles(
+                    new(other.Position.X, other.Position.Y),
+                    size == 0 ? (byte)1 : size);
+            })
+            .ToHashSet();
+        foreach (var tile in footprint)
+        {
+            if (tile.X is < 0 or > CombatPosition.MaximumX ||
+                tile.Y is < 0 or > CombatPosition.MaximumY)
+            {
+                return false;
+            }
+            if (occupied.Contains(tile) ||
+                arenaMap is not null &&
+                arenaMap.GetMovementCost(
+                    new(tile.X, tile.Y)) is null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public IReadOnlyList<CombatantState> OpportunityAttackers(
         CharacterId moverId,
         CombatPosition destination)

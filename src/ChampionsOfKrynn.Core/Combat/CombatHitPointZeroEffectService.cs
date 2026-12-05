@@ -36,11 +36,11 @@ public sealed class CombatHitPointZeroEffectService
         }
         else if (effect == KnownEffectIds.ReviveAsMad)
         {
-            ApplyReviveAsMad(creature);
+            ApplyReviveAsMad(session, creature);
         }
         else if (effect == KnownEffectIds.Animated)
         {
-            ApplyTransformOnDeath(creature);
+            ApplyTransformOnDeath(session, creature);
         }
         else if (effect == KnownEffectIds.CreateAcidPool)
         {
@@ -57,8 +57,11 @@ public sealed class CombatHitPointZeroEffectService
         return null;
     }
 
-    public static void ApplyReviveAsMad(CombatantState target)
+    public static void ApplyReviveAsMad(
+        CombatSession session,
+        CombatantState target)
     {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(target);
         if (target.Character.Status == CreatureStatus.Okay)
         {
@@ -68,6 +71,10 @@ public sealed class CombatHitPointZeroEffectService
         // effhndlr.pas:860-873
         target.Character.Status = CreatureStatus.Okay;
         target.Character.InPlay = true;
+        if (!session.CanOccupyCurrentPosition(target))
+        {
+            return;
+        }
         target.Character.CurrentHitPoints = 20;
         target.Character.AddEffect(new(
             KnownEffectIds.Animated,
@@ -93,8 +100,11 @@ public sealed class CombatHitPointZeroEffectService
         target.Character.Spells.ClearMemorized();
     }
 
-    public static void ApplyTransformOnDeath(CombatantState target)
+    public static void ApplyTransformOnDeath(
+        CombatSession session,
+        CombatantState target)
     {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(target);
         if (target.Character.Status == CreatureStatus.Okay)
         {
@@ -104,6 +114,10 @@ public sealed class CombatHitPointZeroEffectService
         // effhndlr.pas:1037-1056
         target.Character.Status = CreatureStatus.Okay;
         target.Character.InPlay = true;
+        if (!session.CanOccupyCurrentPosition(target))
+        {
+            return;
+        }
         target.Character.CurrentHitPoints = 20;
         target.Character.AddEffect(new(
             KnownEffectIds.CancelDamage,

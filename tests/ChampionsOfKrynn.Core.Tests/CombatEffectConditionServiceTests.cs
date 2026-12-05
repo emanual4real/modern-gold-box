@@ -1078,6 +1078,53 @@ public sealed class CombatEffectConditionServiceTests
             spell => spell is null));
     }
 
+    [Theory]
+    [InlineData(13)]
+    [InlineData(32)]
+    public void ConditionThirteenKeepsOccupiedLocationRevivalIncomplete(
+        byte effectId)
+    {
+        // fxengine.pas:1084-1103: handlers set Okay/InPlay before
+        // ReviveDeadCreature's occupied footprint check.
+        var creature = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(1, 1));
+        creature.Character.Appearance = new()
+        {
+            IconDimensions = 3,
+        };
+        var occupant = Combatant(
+            2,
+            CombatSide.Player,
+            new(2, 1));
+        var session = new CombatSession(
+            [creature, occupant],
+            new FixedRandom(1));
+        session.Start();
+        creature.Character.Status = CreatureStatus.Dead;
+        creature.Character.InPlay = false;
+        creature.Character.CurrentHitPoints = 0;
+        creature.Character.AddEffect(new(
+            new(effectId),
+            0,
+            1,
+            0));
+
+        session.ResolveHitPointZeroEffects(creature);
+
+        Assert.Equal(
+            CreatureStatus.Okay,
+            creature.Character.Status);
+        Assert.True(creature.IsInPlay);
+        Assert.Equal(0, creature.Character.CurrentHitPoints);
+        Assert.True(creature.Character.HasEffect(new(effectId)));
+        Assert.False(creature.Character.HasEffect(
+            KnownEffectIds.EndTransformation));
+        Assert.False(creature.Character.HasEffect(
+            KnownEffectIds.CancelDamage));
+    }
+
     [Fact]
     public void ConditionThirteenTransformsAnimatedCreatureOnDeath()
     {
