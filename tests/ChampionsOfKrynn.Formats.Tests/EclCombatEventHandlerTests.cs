@@ -47,6 +47,7 @@ public sealed class EclCombatEventHandlerTests
         encounter.LoadMonster(7, 1, 3);
         var arena = new CombatArenaState();
         var factoryCalls = 0;
+        var placementCalls = 0;
         var handler = new EclCombatEventHandler(
             party,
             encounter,
@@ -62,13 +63,19 @@ public sealed class EclCombatEventHandlerTests
             index => new(3 + index, 1),
             combatant => combatant.IsPartyMember
                 ? new(2, 1, 8)
-                : new(2, 1, 4));
+                : new(2, 1, 4),
+            placeCombatants: (_, combatants) =>
+            {
+                placementCalls++;
+                Assert.Equal(2, combatants.Count);
+            });
 
         handler.Handle(
             new(EclEventKind.Combat),
             CreateSession());
 
         Assert.Equal(1, factoryCalls);
+        Assert.Equal(1, placementCalls);
         Assert.Same(arena, handler.LastArena);
         Assert.NotNull(handler.LastTerrain);
     }

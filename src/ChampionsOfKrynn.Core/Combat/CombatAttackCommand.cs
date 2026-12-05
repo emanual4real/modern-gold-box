@@ -239,21 +239,29 @@ public sealed class CombatAttackCommand
                     defender);
                 weaponDisarmed = disarmedItemId is not null;
             }
-            var damage = Math.Max(
-                0,
+            // SOURCE DEFECT: currentDamage is a Pascal Byte. A negative
+            // expression wraps before the source's ineffective < 0 test.
+            var damage = unchecked((byte)(
                 effects.ModifyWeaponDamage(
                     attacker.Character,
-                    Roll(damageProfile.Dice, damageProfile.Sides) +
+                    unchecked((byte)(
+                        Roll(
+                            damageProfile.Dice,
+                            damageProfile.Sides) +
                         damageProfile.Modifier +
                         effects.GetModifier(
                             attacker.Character,
-                            EffectModifierKind.WeaponDamage),
+                            EffectModifierKind.WeaponDamage))),
                     defender.Character,
                     DragonSlayerReplacement(attacker.Character, defender.Character),
-                    SetAttackDamageReplacement(attacker, defender, damageProfile.Modifier)));
+                    SetAttackDamageReplacement(
+                        attacker,
+                        defender,
+                        damageProfile.Modifier))));
             if (backstab)
             {
-                damage = checked(damage * BackstabMultiplier(attacker));
+                damage = unchecked((byte)(
+                    damage * BackstabMultiplier(attacker)));
             }
 
             if (attacker.Character.HasEffect(KnownEffectIds.Disruption) &&

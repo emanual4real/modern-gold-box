@@ -16,6 +16,9 @@ public sealed class EclCombatEventHandler : IEclEventHandler
     private readonly Func<Character, int, CombatPosition> partyPosition;
     private readonly Func<int, CombatPosition> enemyPosition;
     private readonly Func<CombatantState, CombatWeaponProfile> weaponProfile;
+    private readonly Action<
+        ICombatArenaMap,
+        IReadOnlyList<CombatantState>>? placeCombatants;
     private readonly IEclEventHandler? next;
     private readonly ReadiedItemQuery? readiedItemQuery;
 
@@ -34,7 +37,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         Func<CombatantState, CombatWeaponProfile> weaponProfile,
         byte roundLimit = 15,
         IEclEventHandler? next = null,
-        ReadiedItemQuery? readiedItemQuery = null)
+        ReadiedItemQuery? readiedItemQuery = null,
+        Action<ICombatArenaMap, IReadOnlyList<CombatantState>>? placeCombatants = null)
         : this(
             party,
             encounter,
@@ -46,7 +50,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             weaponProfile,
             roundLimit,
             next,
-            readiedItemQuery)
+            readiedItemQuery,
+            placeCombatants)
     {
     }
 
@@ -61,7 +66,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         Func<CombatantState, CombatWeaponProfile> weaponProfile,
         byte roundLimit = 15,
         IEclEventHandler? next = null,
-        ReadiedItemQuery? readiedItemQuery = null)
+        ReadiedItemQuery? readiedItemQuery = null,
+        Action<ICombatArenaMap, IReadOnlyList<CombatantState>>? placeCombatants = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.encounter = encounter ??
@@ -82,6 +88,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             throw new ArgumentNullException(nameof(weaponProfile));
         this.next = next;
         this.readiedItemQuery = readiedItemQuery;
+        this.placeCombatants = placeCombatants;
     }
 
     public EclEventResponse? Handle(
@@ -116,6 +123,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             throw new InvalidOperationException(
                 "The combat arena factory returned null.");
         LastArena = arena;
+        placeCombatants?.Invoke(arena, combatants);
         var combat = new CombatSession(
             combatants,
             random,

@@ -20,6 +20,13 @@ public sealed class CombatTerrainState
     public IReadOnlyList<CombatStinkingCloudNode> Clouds => clouds;
     public IReadOnlyList<CombatAcidPoolNode> AcidPools => acidPools;
 
+    public void ClearTransient()
+    {
+        clouds.Clear();
+        acidPools.Clear();
+        baseOverrides.Clear();
+    }
+
     public CombatTerrainKind GetTerrain(CombatPosition position)
     {
         if (acidPools.Any(pool => pool.Position == position))

@@ -253,7 +253,15 @@ public sealed class CombatSession
                     : Round >= RoundLimit
                         ? CombatOutcome.RoundLimit
                         : CombatOutcome.Continuing;
-        return new(outcome, Round, players, enemies, expiredEffects);
+        return new(
+            outcome,
+            Round,
+            players,
+            enemies,
+            expiredEffects,
+            BandageDyingService.Process(
+                combatants,
+                applyBandage: false));
     }
 
     public bool CanTarget(
@@ -584,8 +592,18 @@ public sealed class CombatSession
         }
 
         var effectsRemoved = new Dictionary<CharacterId, IReadOnlyList<EffectId>>();
+        terrain.ClearTransient();
+        var enemyCount = CountInPlay(CombatSide.Enemy);
         foreach (var combatant in combatants)
         {
+            if (combatant.Character.HasEffect(KnownEffectIds.Charm) &&
+                combatant.Character.Status == CreatureStatus.Okay &&
+                enemyCount > 1)
+            {
+                combatant.Character.Status = CreatureStatus.Running;
+            }
+
+            combatant.Character.RemoveHitPointZeroEffects();
             if (combatant.IsPartyMember)
             {
                 effectsRemoved[combatant.Character.Identity.Id] =
@@ -815,7 +833,10 @@ public sealed class CombatSession
     private void InsertInInitiativeOrder(CombatantState combatant)
     {
         var index = 0;
-        while (index < order.Count)
+        // SOURCE DEFECT: OrderCreatures searches insertion slots 1..64 only,
+        // even though the following shift runs across all 72 slots.
+        var searchLimit = Math.Min(order.Count, 64);
+        while (index < searchLimit)
         {
             var existing = order[index];
             if (combatant.Initiative > existing.Initiative ||

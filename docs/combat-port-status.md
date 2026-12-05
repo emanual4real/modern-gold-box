@@ -20,6 +20,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Base arena terrain state | `CombatArenaState` / `SourceCombatTerrainCatalog` | Partial | Bounded 50×25 raw terrain storage, byte round trip, and all 65 source terrain movement/clearance/blocking/tile rows are ported; procedural dungeon/wilderness generation and production tile/resource loading remain |
 | Wilderness arena generation | `WildernessArenaGenerator` | Partial | All 32 terrain classes plus river, tree, scatter, and final build ordering are source-derived; production zone selection, map persistence, and tile/resource loading remain |
 | Dungeon arena generation | `DungeonArenaGenerator` / `GeoDungeonArenaSource` | Partial | Source 13×5 skewed wall/floor/corner/event generation consumes production GEO-compatible wall, barrier, and event planes; live exploration/ECL ownership, tile loading, and reference observation remain |
+| Encounter placement | `CombatPlacementService` | Partial | Source 11×6 team bands, ring quadrant traversal, skewed origins, icon footprints, occupied-cell rejection, passability, and wall-passage transitions are ported; corpse/downed handling, Removed status, and production ECL composition remain |
 | Weighted pathing | `GridPathfinder` | Implemented | Eight-direction weighted paths with injected passability and occupancy |
 | Direction cones | `GridDirectionPolicy` | Implemented | Source-accurate 90-degree target filtering, same/adjacent-cell inclusion, and 50×25 arena bounds; SouthWest exhaustively compared with the Pascal expression |
 | Target footprints/list | `GridIconFootprint` / `GridTargetListBuilder` | Implemented | 1×1, 1×2, 2×1, 2×2 footprints, nearest doubled-distance selection, and the Pascal exchange-sort tie behavior |
@@ -39,10 +40,12 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Safe effect handlers | `CombatSpellEffectDispatcher` | Partial | Explicit registry for portable timed/status/poison handlers, including Coughing action veto and AC floor; unknown IDs fail clearly |
 | Active effect modifiers | `EffectModifierService` | Partial | Attack roll, AC, saves, weapon damage, Haste/Slow rates, and fire/cold resistance/vulnerability; supported duplicate attack and save IDs apply once as in the source dispatcher |
 | Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
-| Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented, injected table | Highest-level targeting, turn/destroy, affected counts, movement comparison, tie roll, Running status |
+| Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented | Highest-level targeting, source turn table, turn/destroy, affected counts, movement comparison, tie roll, Running status |
+| Source turn-undead table | `SourceTurnUndeadTable` | Implemented | All 12×13 source requirements, including 99 impossible, zero automatic, and negative destroy entries |
 | Morale | `CombatMoralePolicy` / `CombatSession` / `CombatEncounterCoordinator` | Implemented | PC immunity, turned flight, own/group HP checks, first-match morale effects; hostile HP percentage refreshes from live combat state at setup and round boundaries using source Word arithmetic and 5% flooring |
 | Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Implemented, minimal | Intent selection and deterministic attack/round/end text; no renderer or autonomous loop |
 | Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
+| Combat completion cleanup | `CombatSession.EndAndCleanup` | Partial | Clears cloud/acid runtime state, applies Charm's source end-state, removes HP-zero effects for every combatant, restores disarmed weapons, and clears transient action state; renderer/palette/menu lifecycle remains |
 | Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` / `CombatDamageService` | Partial | Source list of 16 effects, one-copy removal, Charm/Confused Berserk callbacks, combat Silence/Fear and end-actions callbacks, and berserk side reset; other removal callbacks remain unported |
@@ -66,9 +69,9 @@ Charm and Confused Berserk removal restore the character's hostile byte and
 NPC fields, but do not change the separate immutable `CombatantState.Side` or
 rebuild combat team lists. Post-combat cleanup, other explicit `RemoveEffect`
 callers, and combat round-end effect aging do not yet dispatch these callbacks.
-The end-actions removal handlers have a combatant adapter only for HP-zero
-cleanup from `CombatDamageService`; camp death and other removal paths remain
-unconnected.
+The end-actions removal handlers have combatant adapters for HP-zero cleanup,
+timed combat expiry, and combat completion; camp death and other removal paths
+remain unconnected.
 Silence removal in that same combat path clears item-use and casting flags;
 the source's conditional "is silenced" message, other dispatch paths, and
 the camp combat-state adapter remain unported.
@@ -121,9 +124,10 @@ Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;
 that scratch state and its removal callbacks remain unmodeled.
-`CombatSession.EndAndCleanup` removes post-combat effects before the separate
-resolver runs, whereas `postcbt.pas:180-193` tests each member's side and NPC
-before removing effects. The resolver also does not yet test hostile side.
+`CombatSession.EndAndCleanup` now runs the source HP-zero cleanup first, then
+removes the separate party post-combat list before the resolver runs, whereas
+`postcbt.pas:180-193` tests each member's side and NPC before that list. The
+resolver still does not yet test hostile side.
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
@@ -133,14 +137,13 @@ before removing effects. The resolver also does not yet test hostile side.
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, source-compatible raw arena storage, deterministic wilderness/dungeon generation, and icon-size inputs | Production creature placement, live map/resource ownership, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
 | Shops/economy and post-combat loot | `PostCombatExperienceCalculator` operates on supplied `Money` and `Item` values | Treasure generation, plus-value XP, NPC shares, pooled/bank money flow, loot menus, inventory capacity, and item ownership are not wired end to end |
-| Production tables and data catalogs | Injected turn-undead table, weapon catalog, spell catalog, and deterministic random | The 12×13 turn-undead table, deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
+| Production tables and data catalogs | Source turn-undead table, injected weapon/spell catalogs, and deterministic random | Deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
 | Rendering/input/sound | Console and event/result types | Manual player commands, animations, sound timing, map cursor, and visual targeting |
 
-`EclCombatEventHandler` is no longer a source of fixed placement or weapon
-scaffolding: every caller supplies those policies. The exploration demo and
-tests still use synthetic policies, and a system claim that depends on their
-values must remain **Partial** until the prerequisite owners provide
-production equipment and placement data.
+`EclCombatEventHandler` accepts per-event arena and placement policies. The
+exploration demo uses a GEO-derived arena and the source ring/band placement
+service. Production equipment, corpse/removal handling, and production tile
+rendering still remain prerequisites.
 
 No open defects are recorded for the reviewed pathing slice. Future
 compatibility differences must be added here with source and
@@ -154,7 +157,7 @@ test evidence rather than hidden in the status table.
 - Encounters requiring map/ECL setup, inventory ammunition selection, and
   production turn-undead tables.
 - Autonomous AI morale consumption and zone/ECL morale-threshold ownership.
-- Actual turn-undead 12x13 production table and deity/ClassCal level mapping.
+- Deity/ClassCal turn-undead level ownership and production catalog wiring.
 - Production base-arena terrain/resource loading, terrain persistence, and
   complete line-of-sight clearance. Runtime cloud and acid-pool overlays are
   owned by `CombatTerrainState`.

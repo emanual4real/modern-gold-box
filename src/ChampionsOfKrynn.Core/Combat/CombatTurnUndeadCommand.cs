@@ -10,10 +10,10 @@ public sealed class CombatTurnUndeadCommand
 
     public CombatTurnUndeadCommand(
         IRandom random,
-        ITurnUndeadTable table)
+        ITurnUndeadTable? table = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
-        this.table = table ?? throw new ArgumentNullException(nameof(table));
+        this.table = table ?? new SourceTurnUndeadTable();
     }
 
     public CombatTurnResult Execute(

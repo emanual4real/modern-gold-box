@@ -380,7 +380,26 @@ public static class ExplorationDemoRunner
             combatant => combatant.IsPartyMember
                 ? new(2, 1, 8)
                 : new(2, 1, 4),
-            roundLimit: 5);
+            roundLimit: 5,
+            placeCombatants: (arena, combatants) =>
+            {
+                var unplaced = new CombatPlacementService(
+                        arena,
+                        new GeoDungeonArenaSource(
+                            mapState.Map),
+                        mapState.X,
+                        mapState.Y,
+                        overland: false)
+                    .PlaceAll(
+                        combatants,
+                        (GridDirection)mapState.Facing,
+                        encounter.Distance);
+                if (unplaced.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        $"{unplaced.Count} combatants could not be placed in the generated arena.");
+                }
+            });
         var encounterHandler = new EclEncounterEventHandler(
             encounter,
             view3d: true,

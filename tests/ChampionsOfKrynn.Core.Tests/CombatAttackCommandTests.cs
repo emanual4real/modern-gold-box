@@ -35,6 +35,30 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void WeaponDamagePreservesSourceByteUnderflowDefect()
+    {
+        // cbtacts.pas:272-286 assigns the expression to Byte currentDamage,
+        // making the following negative-total test ineffective.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(
+            2,
+            1,
+            2,
+            DamageModifier: -2));
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 1))
+            .ExecuteEquipped(
+                session,
+                attacker,
+                defender);
+
+        Assert.True(result.Hit);
+        Assert.Equal(255, result.DamageRolled);
+        Assert.Equal(10, result.DamageApplied);
+    }
+
+    [Fact]
     public void HitUsesThac0AgainstArmorClass()
     {
         var (session, attacker, defender) = CreateEncounter();

@@ -67,7 +67,8 @@ blocks. It does not read original game files or execute engine callbacks yet.
   camp-menu services. Entering camp opens the camp command menu and Exit returns
   to exploration.
 - The synthetic exploration shell also runs `B` battle, resolves a dungeon arena
-  from the current GEO/resource state, runs a synthetic ECL
+  from the current GEO/resource state, applies source ring/band placement from
+  current facing/map position, runs a synthetic ECL
   `LOAD MONSTER`/`COMBAT` script, transitions through Combat/PostCombat, prints
   the encounter outcome, and returns to Exploration.
 - The synthetic exploration shell discovers A-J party saves at startup, can
@@ -92,7 +93,7 @@ production slices, but the following prerequisites are still explicit:
 | Inventory and equipment | Party event handlers inspect domain `Item` records; the combat bridge ignores equipment | Source item destruction, special-item effects, shops/treasure, scroll semantics, equipped/cursed-item interactions, and production combat weapons/ammunition |
 | Complete magic/effects | A partial dispatcher and known effects exist in Core | Spell callbacks, broad effect application/removal, damage semantics, transformations, item-backed effects, and combat/map presentation side effects |
 | Resource and map ownership | Injected ECL resource loader, synthetic GEO data, and optional DAX codecs | Full DAX set loading, production area/map switching, WALLDEF/tiles/pictures, renderer state, and original resource lifetime |
-| Combat setup | `EclCombatEventHandler` resolves source-derived dungeon/wilderness arenas per encounter but still requires injected party/enemy placement and weapon policies | Production equipment selection, placement, tile rendering, and encounter UI |
+| Combat setup | `EclCombatEventHandler` resolves source-derived dungeon/wilderness arenas per encounter and accepts source ring/band placement from the live demo | Production equipment selection, corpse/removal handling, tile rendering, and encounter UI |
 | Game/session state | `EclScriptCoordinator`, map services, camp sessions, and demo code own separate clocks/state objects | Shared clock ownership, save restoration into map/ECL state, zone variables, callback result persistence, and resume-after-combat state |
 | ECL callbacks requiring external subsystems | Events are emitted for TREASURE, ROB, ENCOUNTER, PARLAY, PROGRAM, DAMAGE, and presentation operations | Their state transitions, UI, economy, shop/temple/party effects, sound, delay, and file/program behavior |
 | Production presentation/input | Console demo and event consumers | Menus, strings, pictures, clear/delay operations, mouse/keyboard flow, renderer-facing GEO data, and original timing |

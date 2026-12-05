@@ -25,6 +25,28 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void InitiativeInsertionSearchPreservesSourceFirstSixtyFourDefect()
+    {
+        // combat.pas:140-181 seeks an insertion point only in slots 1..64,
+        // then shifts the displaced tail through slot 72.
+        var combatants = Enumerable
+            .Range(1, 66)
+            .Select(id => CreateCombatant(
+                id,
+                new((id - 1) % 50, (id - 1) / 50)))
+            .ToArray();
+        var session = new CombatSession(
+            combatants,
+            new FixedRandom(2));
+
+        session.Start();
+        session.BeginRound();
+
+        Assert.Equal(66, session.Order[64].Character.Identity.Id.Value);
+        Assert.Equal(65, session.Order[65].Character.Identity.Id.Value);
+    }
+
+    [Fact]
     public void ResolvesInitiativeTiesThroughInjectedRandomness()
     {
         var first = CreateCombatant(1, new(1, 1));
@@ -1137,6 +1159,33 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundReportsDyingPartyMemberWithoutApplyingBandage()
+    {
+        // combat.pas:366-388 calls BandageDying(False) for the warning path.
+        var player = CreateCombatant(1, new(1, 1));
+        player.Character.Status = CreatureStatus.Dying;
+        player.Character.CurrentHitPoints = 0;
+        player.Character.InPlay = false;
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var session = new CombatSession(
+            [player, enemy],
+            new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var result = session.EndRound();
+
+        Assert.True(result.DyingPartyMember!.Found);
+        Assert.Null(result.DyingPartyMember.Bandaged);
+        Assert.Equal(
+            CreatureStatus.Dying,
+            player.Character.Status);
+    }
+
+    [Fact]
     public void EndAndCleanupRestoresBankedDisarmedWeapon()
     {
         var attacker = CreateCombatant(1, new(1, 1));
@@ -1191,8 +1240,38 @@ public sealed class CombatSessionTests
         Assert.Equal(0, player.TurnUses);
         Assert.Equal(CombatOutcome.PlayerVictory, result.Outcome);
         Assert.True(player.Character.InPlay);
-        Assert.Equal(new[] { new EffectId(11) }, result.EffectsRemoved[player.Character.Identity.Id]);
+        Assert.Empty(result.EffectsRemoved[player.Character.Identity.Id]);
+        Assert.False(player.Character.HasEffect(KnownEffectIds.Charm));
         Assert.True(player.Character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
+    [Fact]
+    public void EndAndCleanupAppliesSourceCharmAndHpZeroCleanup()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        player.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1, 0));
+        player.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 1, 0));
+        var first = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var second = CreateCombatant(3, new(3, 1), CombatSide.Enemy);
+        var session = new CombatSession(
+            [player, first, second],
+            new FixedRandom(1));
+        session.Start();
+        session.Terrain.CreateStinkingCloud(
+            player.Character.Identity.Id,
+            1,
+            player.Position);
+        session.Terrain.CreateAcidPool(
+            first.Character.Identity.Id,
+            0,
+            first.Position);
+
+        session.EndAndCleanup(CombatOutcome.RoundLimit);
+
+        Assert.Equal(CreatureStatus.Running, player.Character.Status);
+        Assert.False(player.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.Empty(session.Terrain.Clouds);
+        Assert.Empty(session.Terrain.AcidPools);
     }
 
     [Theory]
