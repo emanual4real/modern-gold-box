@@ -40,20 +40,23 @@ public sealed class CombatAiPolicy
             .FirstOrDefault();
         if (conditionTarget is not null)
         {
+            var targets = BuildConditionFourteenTargets(
+                session,
+                combatant,
+                conditionTarget);
             var special = conditions.Dispatch(
                 session,
                 combatant,
                 14,
                 aiContext: new(
                     conditionTarget.Position,
-                    [.. session.Combatants.Where(candidate =>
-                        candidate.IsInPlay &&
-                        candidate.Side != combatant.Side)]));
+                    targets));
             if (special.Applied.Count > 0 &&
                 combatant.Initiative == 0)
             {
                 return new(CombatAiIntent.Done);
             }
+
         }
 
         if (combatant.Fleeing)
@@ -149,5 +152,54 @@ public sealed class CombatAiPolicy
         return CombatActionPolicy.CanMove(combatant)
             ? new(CombatAiIntent.Move, target.Character.Identity.Id)
             : new(CombatAiIntent.Guard);
+    }
+
+    private static IReadOnlyList<CombatantState>
+        BuildConditionFourteenTargets(
+            CombatSession session,
+            CombatantState creature,
+            CombatantState nearest)
+    {
+        var firstEffect = creature.Character.Effects
+            .FirstOrDefault(effect =>
+                CombatEffectConditionService
+                    .GetEffectIds(14)
+                    .Contains(effect.Id));
+        if (firstEffect is null)
+        {
+            return [nearest];
+        }
+
+        (byte Rays, byte Reach) geometry = firstEffect.Id.Value switch
+        {
+            6 => (Rays: (byte)3, Reach: (byte)8),
+            83 => (3, 7),
+            104 => (3, 9),
+            84 => (255, 3),
+            78 => (255, 3),
+            85 => (1, 10),
+            90 => (1, 6),
+            4 => (1, 10),
+            _ => (0, 0),
+        };
+        if (geometry.Rays == 0)
+        {
+            return [nearest];
+        }
+        if (!session.HasArenaMap)
+        {
+            return [nearest];
+        }
+
+        var collected =
+            new CombatSpellConeTargetCollector().Collect(
+                session,
+                creature,
+                nearest.Position,
+                geometry.Rays,
+                geometry.Reach);
+        return collected.Targets.Count == 0
+            ? [nearest]
+            : collected.Targets;
     }
 }

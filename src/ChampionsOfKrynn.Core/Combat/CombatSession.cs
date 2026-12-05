@@ -78,6 +78,7 @@ public sealed class CombatSession
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
     public bool IsActive { get; private set; }
+    public bool HasArenaMap => arenaMap is not null;
     public CombatantState? Current =>
         currentIndex < 0 || currentIndex >= order.Count ? null : order[currentIndex];
     public CombatTeamCounts TeamCounts =>

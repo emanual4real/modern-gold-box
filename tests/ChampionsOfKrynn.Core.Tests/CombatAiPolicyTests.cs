@@ -8,6 +8,33 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatAiPolicyTests
 {
     [Fact]
+    public void ConditionFourteenUsesPortedConeCollector()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(10, 10),
+            CombatSide.Enemy);
+        var onCenterRay = CreateCombatant(
+            2,
+            new(12, 10),
+            CombatSide.Player);
+        var outsideCone = CreateCombatant(
+            3,
+            new(10, 20),
+            CombatSide.Player);
+        actor.Character.AddEffect(new(new(83), 0, 3, 0));
+        var session = CreateSession(actor, onCenterRay, outsideCone);
+
+        var decision = new CombatAiPolicy(
+            new FixedRandom(1))
+            .Decide(session, actor, 100, 100);
+
+        Assert.Equal(CombatAiIntent.Done, decision.Intent);
+        Assert.False(onCenterRay.IsInPlay);
+        Assert.True(outsideCone.IsInPlay);
+    }
+
+    [Fact]
     public void SelectsMeleeAgainstNearestAdjacentEnemy()
     {
         var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
