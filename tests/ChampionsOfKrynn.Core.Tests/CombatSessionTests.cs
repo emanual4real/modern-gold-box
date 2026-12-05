@@ -8,6 +8,50 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatSessionTests
 {
+    [Theory]
+    [InlineData(CreatureStatus.Running, 10)]
+    [InlineData(CreatureStatus.Gone, 0)]
+    public void PutOutOfPlayUsesSourceStatusHpAndActionRules(
+        CreatureStatus status,
+        int expectedHitPoints)
+    {
+        // fxengine.pas:658-677: non-Running statuses zero HP and
+        // EndActions triggers HP-zero effect removal.
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.CurrentHitPoints = 10;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Silence,
+            0,
+            1,
+            1));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1));
+        session.Start();
+        combatant.Initiative = 5;
+        combatant.Movement = 10;
+        combatant.Guarding = true;
+
+        var changed = session.PutOutOfPlayWithStatus(
+            combatant,
+            status);
+
+        Assert.True(changed);
+        Assert.False(combatant.IsInPlay);
+        Assert.Equal(status, combatant.Character.Status);
+        Assert.Equal(
+            expectedHitPoints,
+            combatant.Character.CurrentHitPoints);
+        Assert.Equal(0, combatant.Initiative);
+        Assert.Equal(0, combatant.Movement);
+        Assert.False(combatant.Guarding);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Silence));
+        Assert.False(session.PutOutOfPlayWithStatus(
+            combatant,
+            status));
+    }
+
     [Fact]
     public void ResolveHitPointZeroRecordsPartyBodyAndCorpseTerrainOnce()
     {

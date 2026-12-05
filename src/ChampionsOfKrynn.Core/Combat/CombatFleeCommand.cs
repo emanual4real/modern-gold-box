@@ -39,12 +39,18 @@ public sealed class CombatFleeCommand
             enemyMovement == creatureMovement && random.Next(1, 2) == 1;
         if (escaped)
         {
-            combatant.Character.Status = CreatureStatus.Running;
-            combatant.Character.InPlay = false;
-            combatant.Fleeing = true;
+            if (session.PutOutOfPlayWithStatus(
+                    combatant,
+                    CreatureStatus.Running))
+            {
+                combatant.Fleeing = true;
+            }
         }
 
-        combatant.EndActions();
+        else
+        {
+            combatant.EndActions();
+        }
         return new(escaped, creatureMovement, enemyMovement);
     }
 }

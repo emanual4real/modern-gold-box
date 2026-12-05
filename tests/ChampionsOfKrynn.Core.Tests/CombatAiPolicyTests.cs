@@ -42,7 +42,8 @@ public sealed class CombatAiPolicyTests
         var far = CreateCombatant(3, new(5, 5), CombatSide.Enemy);
         var session = CreateSession(actor, near, far);
 
-        var decision = new CombatAiPolicy().Decide(
+        var decision = new CombatAiPolicy(
+            new FixedRandom(1)).Decide(
             session,
             actor,
             hostileHitPointPercent: 100,
@@ -93,6 +94,30 @@ public sealed class CombatAiPolicyTests
 
         Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
         Assert.Equal(new SpellId(15), decision.Spell);
+    }
+
+    [Fact]
+    public void NpcSelectsMemorizedSpellThroughSourcePriorityBands()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Enemy);
+        actor.Character.Identity.SetNpc(0xb3);
+        actor.Character.Spells.SetMemorized(1, new(6));
+        actor.CanCast = true;
+        var target = CreateCombatant(
+            2,
+            new(3, 1),
+            CombatSide.Player);
+        var session = CreateSession(actor, target);
+
+        var decision = new CombatAiPolicy(
+            new FixedRandom(7))
+            .Decide(session, actor, 100, 100);
+
+        Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
+        Assert.Equal(new SpellId(6), decision.Spell);
     }
 
     [Fact]

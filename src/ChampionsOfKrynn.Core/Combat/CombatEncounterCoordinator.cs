@@ -7,6 +7,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatEncounterCoordinator
 {
     private readonly CombatAiPolicy ai;
+    private readonly CombatAiStepService aiSteps;
     private readonly CombatMoveCommand move;
     private readonly CombatAttackCommand attack;
     private readonly CombatRangedAttackCommand ranged;
@@ -16,15 +17,25 @@ public sealed class CombatEncounterCoordinator
     private readonly CombatFleeCommand flee;
     private readonly Func<CombatantState, Item?> ammunition;
     private readonly CombatSpellCatalog? spells;
+    private readonly CombatAiEquipmentService? equipment;
+    private readonly CombatWeaponCatalog? weapons;
 
     public CombatEncounterCoordinator(
         CombatAttackCommand attack,
         CombatSpellCatalog? spells = null,
         CombatTurnUndeadCommand? turnUndead = null,
-        Func<CombatantState, Item?>? ammunition = null)
+        Func<CombatantState, Item?>? ammunition = null,
+        BaseItemCatalog? baseItems = null,
+        CombatWeaponCatalog? weapons = null)
     {
         this.attack = attack ?? throw new ArgumentNullException(nameof(attack));
+        if ((baseItems is null) != (weapons is null))
+        {
+            throw new ArgumentException(
+                "AI equipment requires both base-item and weapon catalogs.");
+        }
         ai = new(attack.Random);
+        aiSteps = new(attack.Random);
         this.spells = spells;
         move = new(attack);
         ranged = new(attack);
@@ -37,6 +48,10 @@ public sealed class CombatEncounterCoordinator
 
         this.turnUndead = turnUndead;
         this.ammunition = ammunition ?? (_ => null);
+        equipment = baseItems is null
+            ? null
+            : new(baseItems);
+        this.weapons = weapons;
     }
 
     public CombatEncounterResult Run(
@@ -57,11 +72,29 @@ public sealed class CombatEncounterCoordinator
                 session.Round == 0 ? options.SurpriseMask : (byte)0);
             while (session.Current is { } current)
             {
-                actions.Add(ExecuteTurn(
-                    session,
-                    current,
-                    options,
-                    hostileHitPointPercent));
+                var navigation = new CombatAiNavigationState();
+                for (var policyIteration = 1;
+                     policyIteration <= 20 &&
+                     current.Initiative > 0;
+                     policyIteration++)
+                {
+                    actions.Add(ExecuteTurn(
+                        session,
+                        current,
+                        options,
+                        hostileHitPointPercent,
+                        navigation,
+                        prepare: policyIteration == 1));
+                    if (current.QueuedSpell is not null)
+                    {
+                        break;
+                    }
+                }
+
+                if (current.Initiative > 0)
+                {
+                    current.EndActions();
+                }
                 session.AdvanceTurn();
             }
 
@@ -91,10 +124,11 @@ public sealed class CombatEncounterCoordinator
         CombatSession session,
         CombatantState actor,
         CombatEncounterOptions options,
-        int hostileHitPointPercent)
+        int hostileHitPointPercent,
+        CombatAiNavigationState navigation,
+        bool prepare = true)
     {
-        var preparation = session.PrepareTurn(actor);
-        if (!preparation.CanAct)
+        if (prepare && !session.PrepareTurn(actor).CanAct)
         {
             return EndActions(
                 session,
@@ -122,6 +156,35 @@ public sealed class CombatEncounterCoordinator
                     actor.Character,
                     slot.Spell,
                     inCombat: true))?.Spell;
+        if (prepare &&
+            availableSpell is null &&
+            equipment is not null &&
+            weapons is not null)
+        {
+            var targetIsUndead =
+                actor.Target is { } targetId &&
+                session.Combatants
+                    .FirstOrDefault(candidate =>
+                        candidate.Character.Identity.Id ==
+                        targetId)?.UndeadLevel > 0;
+            var adjacentEnemy =
+                session.Combatants.Any(candidate =>
+                    candidate.IsInPlay &&
+                    candidate.Side != actor.Side &&
+                    CombatGeometry.ChebyshevDistance(
+                        actor.Position,
+                        candidate.Position) == 1);
+            var swap = equipment.Apply(
+                actor,
+                adjacentEnemy,
+                targetIsUndead);
+            if (swap.Changed)
+            {
+                session.ConfigurePrimaryWeapon(
+                    actor.Character.Identity.Id,
+                    weapons);
+            }
+        }
         var decision = ai.Decide(
             session,
             actor,
@@ -160,7 +223,8 @@ public sealed class CombatEncounterCoordinator
             CombatAiIntent.Move => ExecuteMove(
                 session,
                 actor,
-                decision),
+                decision,
+                navigation),
             CombatAiIntent.Guard => ExecuteGuard(
                 session,
                 actor,
@@ -250,10 +314,50 @@ public sealed class CombatEncounterCoordinator
     private CombatEncounterAction ExecuteMove(
         CombatSession session,
         CombatantState actor,
-        CombatAiDecision decision)
+        CombatAiDecision decision,
+        CombatAiNavigationState navigation)
     {
         var target = session.GetCombatant(RequireTarget(decision));
-        var destination = SelectStep(actor.Position, target.Position);
+        var direction =
+            (byte)CombatGeometry.DirectionToward(
+                actor.Position,
+                target.Position);
+        CombatAiStepResult? step = null;
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var candidate = aiSteps.Check(
+                session,
+                actor,
+                attempt,
+                direction);
+            if (candidate.CanStep)
+            {
+                step = candidate;
+                break;
+            }
+        }
+        if (step?.Destination is not { } destination)
+        {
+            RegisterStuck(actor, navigation);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                Movement: new(false, []));
+        }
+        if (navigation.LastMoveDirection != 8 &&
+            navigation.LastMoveDirection ==
+                (step.Direction + 4) % 8)
+        {
+            RegisterStuck(actor, navigation);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                Movement: new(false, []));
+        }
+
+        navigation.LastMoveDirection = step.Direction;
         var result = move.Execute(
             session,
             actor.Character.Identity.Id,
@@ -268,6 +372,23 @@ public sealed class CombatEncounterCoordinator
             actor.Character.Identity.Id,
             decision,
             Movement: result);
+    }
+
+    private static void RegisterStuck(
+        CombatantState actor,
+        CombatAiNavigationState navigation)
+    {
+        navigation.StuckCount++;
+        actor.ArtificialIntelligenceStance =
+            (byte)(actor.ArtificialIntelligenceStance % 6 + 1);
+        if (navigation.StuckCount > 1)
+        {
+            actor.Target = null;
+        }
+        if (navigation.StuckCount > 2)
+        {
+            actor.EndActions();
+        }
     }
 
     private CombatEncounterAction ExecuteTurnUndead(
@@ -333,4 +454,11 @@ public sealed class CombatEncounterCoordinator
                     session.PartyMovementModifier) / 2)
             .DefaultIfEmpty()
             .Max();
+
+    private sealed class CombatAiNavigationState
+    {
+        public byte LastMoveDirection { get; set; } = 8;
+
+        public byte StuckCount { get; set; }
+    }
 }

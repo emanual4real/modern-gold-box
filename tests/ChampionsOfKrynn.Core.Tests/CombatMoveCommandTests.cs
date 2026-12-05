@@ -31,6 +31,7 @@ public sealed class CombatMoveCommandTests
     [Fact]
     public void GuarderAttacksAfterMoverEntersAdjacency()
     {
+        // cbtacts.pas:370-393 consumes guarding before a free post-move attack.
         var mover = CreateCombatant(1, new(1, 1), CombatSide.Player);
         var enemy = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
         ConfigureWeapon(enemy);

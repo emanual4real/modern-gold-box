@@ -85,12 +85,15 @@ public sealed class CombatTurnUndeadCommand
 
             if (requirement > 0)
             {
-                target.Character.Status = CreatureStatus.Running;
-                target.Character.InPlay = false;
-                target.Fleeing = true;
-                target.Turned = true;
-                turned.Add(target.Character.Identity.Id);
-                affected++;
+                if (session.PutOutOfPlayWithStatus(
+                        target,
+                        CreatureStatus.Running))
+                {
+                    target.Fleeing = true;
+                    target.Turned = true;
+                    turned.Add(target.Character.Identity.Id);
+                    affected++;
+                }
             }
             else
             {

@@ -8,6 +8,10 @@ public sealed class CombatAiPolicy
 {
     private readonly CombatMoralePolicy morale = new();
     private readonly CombatEffectConditionService conditions;
+    private readonly CombatAiSpellSelectionService spellSelection;
+    private readonly CombatAiSpellDecisionService spellDecision;
+    private readonly CombatTargetAcquisitionService targetAcquisition;
+    private readonly IRandom random;
 
     public CombatAiPolicy()
         : this(new SystemRandom())
@@ -17,6 +21,10 @@ public sealed class CombatAiPolicy
     public CombatAiPolicy(IRandom random)
     {
         conditions = new(random);
+        spellSelection = new(random);
+        spellDecision = new(random);
+        targetAcquisition = new(random);
+        this.random = random;
     }
 
     public CombatAiDecision Decide(
@@ -64,6 +72,17 @@ public sealed class CombatAiPolicy
             return new(CombatAiIntent.Flee);
         }
 
+        if (combatant.ArtificialIntelligenceStance == 0 ||
+            combatant.ArtificialIntelligenceStance > 4 ||
+            random.Next(1, 4) == 1)
+        {
+            var stance = random.Next(1, 8);
+            combatant.ArtificialIntelligenceStance =
+                stance == 8
+                    ? (byte)(random.Next(1, 2) + 4)
+                    : (byte)random.Next(1, 4);
+        }
+
         var moraleResult = morale.Check(
             combatant,
             hostileHitPointPercent,
@@ -85,7 +104,18 @@ public sealed class CombatAiPolicy
             return new(CombatAiIntent.Done);
         }
 
-        var target = conditionTarget;
+        if (!targetAcquisition.Acquire(
+                session,
+                combatant,
+                range: 255,
+                relaxed: true))
+        {
+            return new(CombatAiIntent.Done);
+        }
+        var target = session.Combatants.FirstOrDefault(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                combatant.Target);
         if (target is null)
         {
             return new(CombatAiIntent.Done);
@@ -117,6 +147,19 @@ public sealed class CombatAiPolicy
                 turnTarget.Character.Identity.Id);
         }
 
+        availableSpell ??= CombatActionPolicy.CanCast(combatant)
+            ? spellSelection.Select(
+                combatant.Character,
+                magicEnabled: combatant.Character.Identity.Npc > 0x7f,
+                hasEnemies: session.Combatants.Any(candidate =>
+                    candidate.IsInPlay &&
+                    candidate.Side != combatant.Side),
+                (spell, priority) => spellDecision.Decide(
+                    session,
+                    combatant,
+                    spell,
+                    priority))
+            : null;
         if (availableSpell is not null && CombatActionPolicy.CanCast(combatant))
         {
             return new(

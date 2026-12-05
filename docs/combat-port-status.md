@@ -7,8 +7,8 @@ This document tracks the headless combat slice derived from
 `pathing.pas`, and `charhlp.pas`.
 
 The current slice owns deterministic state transitions and returns command
-results. Rendering, sound, full AI policy, ECL encounter inputs, morale, terrain
-effects, and broad effect dispatch remain adapter or future-core concerns.
+results. Rendering, sound, the remaining AI adapters, ECL encounter inputs,
+and broad effect dispatch remain adapter or future-core concerns.
 
 ## Completed behavior
 
@@ -28,7 +28,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, source 60-minus-AC hit comparison (including zero adjusted THAC0), damage, status transitions, attack phases, and pre-resolution direction/flank/facing updates |
 | Sweep attacks | `CombatSweepRules` / `CombatAttackCommand` / `CombatEncounterCoordinator` | Partial | Source-ordered adjacent enemy list and configured-weapon sweep execution before AI melee attacks; one attack per selected low-level target and action completion; manual player interaction, no-weapon profile sourcing, yell-target-specific ordering, and original sweep narration/sound remain |
-| Weapons | `CombatWeaponCatalog` / `CombatSession` / `EclCombatEventHandler` | Implemented, injected | Slot-zero readied-weapon profile lookup, source-aware round-start and explicit in-round ranged-rate/ammunition refresh, inventory fallback when runtime equipment is stale or uninitialized, and query-backed ranged ammunition; production base-item catalog provisioning and AI weapon swapping remain deferred |
+| Weapons | `CombatWeaponCatalog` / `CombatSession` / `EclCombatEventHandler` | Implemented, injected | Slot-zero readied-weapon profile lookup, source-aware round-start and explicit in-round ranged-rate/ammunition refresh, inventory fallback when runtime equipment is stale or uninitialized, and query-backed ranged ammunition; AI may swap through injected base-item and weapon catalogs |
 | Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, ranged-only rate-of-fire selection with the source minimum of two, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
 | Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
 | Flanking/backstab | Combat rules | Implemented | Facing, flank spread, rear AC, thief weapon eligibility, active earlier-class levels, and backstab multiplier; ordinary attacks apply source-ordered direction/facing changes before hit resolution |
@@ -43,8 +43,8 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented | Highest-level targeting, source turn table, turn/destroy, affected counts, movement comparison, tie roll, Running status |
 | Source turn-undead table | `SourceTurnUndeadTable` | Implemented | All 12×13 source requirements, including 99 impossible, zero automatic, and negative destroy entries |
 | Morale | `CombatMoralePolicy` / `CombatEffectConditionService` / `CombatEncounterCoordinator` | Implemented | PC immunity, turned flight, own/group HP checks, and condition-17 Bless/Curse/Charm effects in first-match source order; hostile HP percentage refreshes from live combat state at setup and round boundaries using source Word arithmetic and 5% flooring |
-| Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Implemented, minimal | Intent selection and deterministic attack/round/end text; no renderer or autonomous loop |
-| Encounter coordinator | `CombatEncounterCoordinator` | Implemented, headless | Dispatches AI intents across moves, attacks, ranged, spells, turning, flee, rounds, and cleanup |
+| Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Partial | Intent selection, source spell/equipment priority services, random two-pass target acquisition, condition-14 effects, morale, and deterministic attack/round/end text; item execution, taunt-yell selection, and autonomous presentation/input remain |
+| Encounter coordinator | `CombatEncounterCoordinator` | Partial, headless | Repeats up to 20 source move/attack policy passes per turn, tracks reversal/stuck state, and dispatches moves, attacks, ranged, spells, turning, flee, rounds, optional equipment swaps, and cleanup; flee-map completion, item use, bandaging, pure-missile re-equipping, and UI/runtime adapters remain |
 | Condition dispatch | `CombatEffectConditionService` / `CombatSession` | Partial | Exact 0–24 table is represented; every nonempty family is wired and conditions 0/22/23 are explicit no-ops. Condition 14 now uses the ported `CollectConeTargets` geometry through a headless aim context; original cursor selection, shared scratch, animation, and reference-runtime verification remain adapter work. |
 | Terrain effects | `CombatTerrainEffectService` | Partial | Movement and round-end footprint probes apply source cloud saves/coughing/helpless and acid 1d6 damage through combat state; cloud-owner lookup and original messages remain |
 | Combat completion cleanup | `CombatSession.EndAndCleanup` | Partial | Clears cloud/acid runtime state, applies Charm's source end-state, removes HP-zero effects for every combatant, restores disarmed weapons, and clears transient action state; renderer/palette/menu lifecycle remains |
@@ -134,7 +134,7 @@ resolver still does not yet test hostile side.
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
 | Character generation, progression, and complete derived-stat recalculation | Tests and demos construct `Character`/`CombatantState` directly with THAC0, AC, movement, HP, and attack fields | Original class/race generation, class progression, complete recalculation, drained levels, encumbrance, and save-table ownership |
-| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, optional `ReadiedItemQuery`, and test/demo-owned fixed 1d4/1d8 policies | Production base-item catalog provisioning, AI best-weapon/shield selection, quantities outside the injected query, thrown-item cleanup, and armor/equipment state |
+| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, optional `ReadiedItemQuery`, and `CombatAiEquipmentService` | Production base-item catalog ownership, AI item-use execution/consumption, quantities outside the injected query, thrown-item cleanup, armor/equipment presentation, and complete item-effect callbacks |
 | Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Portable and action-control `OnRemove` behavior is centralized and the remaining unsupported ID set is recorded in `effect-on-remove-status.md`; other trigger/callback ordering, transformations, clouds/pools, and broad targeting interactions remain |
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, source-compatible raw arena storage, deterministic wilderness/dungeon generation, and icon-size inputs | Production creature placement, live map/resource ownership, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
@@ -153,7 +153,9 @@ test evidence rather than hidden in the status table.
 
 ## Deferred
 
-- Full autonomous AI tactics, encounter setup, and ECL policy.
+- Remaining autonomous AI adapters: item-use execution, bandaging, pure-missile
+  re-equipping, effect-91 yell-target preference, flee-off-map completion,
+  encounter setup, and ECL policy.
 - Manual player sweep interaction, original narration/sound, no-weapon attack-profile sourcing,
   and yell-target-specific ordering for sweep target lists.
 - Encounters requiring map/ECL setup, inventory ammunition selection, and

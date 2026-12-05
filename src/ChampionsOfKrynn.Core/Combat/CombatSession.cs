@@ -109,6 +109,30 @@ public sealed class CombatSession
         return CombatTargetListRules.CountTargets(attacker, targets);
     }
 
+    public int? GetMovementCost(CombatPosition position) =>
+        arenaMap?.GetMovementCost(position) ?? 1;
+
+    public bool IsOccupied(
+        CombatPosition position,
+        CombatantState? except = null) =>
+        combatants.Any(candidate =>
+            candidate.IsInPlay &&
+            !ReferenceEquals(candidate, except) &&
+            GridIconFootprint.GetTiles(
+                new(
+                    candidate.Position.X,
+                    candidate.Position.Y),
+                NormalizeIconSize(candidate))
+                .Contains(
+                    new(position.X, position.Y)));
+
+    private static byte NormalizeIconSize(CombatantState combatant)
+    {
+        var size = (byte)(
+            combatant.Character.Appearance.IconDimensions & 0x07);
+        return size == 0 ? (byte)1 : size;
+    }
+
     public CombatAcidPoolNode? CreateAcidPool(
         CombatantState creature,
         byte? instanceId = null)
@@ -388,6 +412,33 @@ public sealed class CombatSession
             RecordDownedCreature(combatant);
         }
         return result;
+    }
+
+    public bool PutOutOfPlayWithStatus(
+        CombatantState combatant,
+        CreatureStatus status)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (!ReferenceEquals(Find(combatant.Character.Identity.Id), combatant) ||
+            !combatant.IsInPlay)
+        {
+            return false;
+        }
+
+        combatant.Character.InPlay = false;
+        combatant.Character.Status = status;
+        if (status != CreatureStatus.Running)
+        {
+            combatant.Character.CurrentHitPoints = 0;
+        }
+        if (combatant.EndActions())
+        {
+            combatant.Character.RemoveHitPointZeroEffects(effect =>
+                CombatEffectLifecycleService.ApplyRemoval(
+                    combatant,
+                    effect));
+        }
+        return true;
     }
 
     public int CalculateHostileHitPointPercent(int unchangedValue)
@@ -696,7 +747,8 @@ public sealed class CombatSession
         byte iconSize,
         int range,
         GridDirection filter = GridDirection.Any,
-        bool includeOutOfPlay = false)
+        bool includeOutOfPlay = false,
+        bool ignoreTerrain = false)
     {
         return GridTargetListBuilder.Build(
             new(origin.X, origin.Y),
@@ -714,7 +766,7 @@ public sealed class CombatSession
             point => arenaMap?.GetBlockingLevel(
                 new(point.X, point.Y)) ?? 0,
             arenaMap?.GetClearance(origin) ?? int.MaxValue,
-            ignoreTerrain: arenaMap is null);
+            ignoreTerrain: ignoreTerrain || arenaMap is null);
     }
 
     public int CountInPlay(CombatSide side) =>
@@ -1154,8 +1206,10 @@ public sealed class CombatSession
             combatant.Character.Identity.Id == id) ??
         throw new InvalidOperationException($"Combatant {id.Value} is not in this combat.");
 
-    private static byte GetIconSize(CombatantState combatant) =>
-        (byte)(combatant.Character.Appearance.IconDimensions & 0x7f);
+    public static byte GetIconSize(CombatantState combatant) =>
+        (byte)Math.Max(
+            1,
+            combatant.Character.Appearance.IconDimensions & 0x7f);
 
     private static int? StepCost(
         CombatPosition from,

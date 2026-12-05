@@ -21,7 +21,7 @@ public sealed class CombatEncounterCoordinatorTests
         var result = coordinator.Run(session, new(MaximumRounds: 3));
 
         Assert.Equal(CombatOutcome.PlayerVictory, result.Outcome.Outcome);
-        Assert.True(result.Rounds.Count >= 2);
+        Assert.Single(result.Rounds);
         Assert.Contains(
             result.Actions,
             action => action.Decision.Intent == CombatAiIntent.Move);
@@ -29,7 +29,7 @@ public sealed class CombatEncounterCoordinatorTests
             result.Actions,
             action => action.Decision.Intent == CombatAiIntent.MeleeAttack);
         Assert.False(session.IsActive);
-        Assert.Equal(6, player.Character.CurrentHitPoints);
+        Assert.Equal(10, player.Character.CurrentHitPoints);
     }
 
     [Fact]
@@ -85,14 +85,19 @@ public sealed class CombatEncounterCoordinatorTests
         var session = new CombatSession(
             [attacker, weakTarget, secondWeakTarget, veteran],
             new FixedRandom(1));
+        Assert.True(session.SetTarget(
+            attacker.Character.Identity.Id,
+            weakTarget.Character.Identity.Id));
         var coordinator = new CombatEncounterCoordinator(
-            new CombatAttackCommand(new FixedRandom(20)));
+            new CombatAttackCommand(new FixedRandom(1)));
 
         var result = coordinator.Run(session, new(MaximumRounds: 1));
 
         var action = Assert.Single(
             result.Actions,
-            candidate => candidate.Actor == attacker.Character.Identity.Id);
+            candidate =>
+                candidate.Actor == attacker.Character.Identity.Id &&
+                candidate.Sweep is not null);
         Assert.NotNull(action.Sweep);
         Assert.Null(action.Attack);
         Assert.Equal(2, action.Sweep.Attacks.Count);
