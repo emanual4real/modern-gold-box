@@ -89,7 +89,8 @@ handler-dependent spell or save state from being mistaken for complete
 portable behavior.
 
 Source routine definitions and dispatch order are in
-`origin source/champions-of-krynn/src/effhndlr.pas`. The next step is to port
-the dungeon/wilderness arena generation inputs into `CombatArenaState`, then
-add production tile/resource loading and persistence before enabling remaining
-trigger handlers whose source profiles depend on `OnRemove`.
+`origin source/champions-of-krynn/src/effhndlr.pas`. Wilderness arena generation
+is now source-derived; the next step is to port dungeon arena generation from
+the current GEO barrier state, then add production tile/resource loading and
+persistence before enabling remaining trigger handlers whose source profiles
+depend on `OnRemove`.
