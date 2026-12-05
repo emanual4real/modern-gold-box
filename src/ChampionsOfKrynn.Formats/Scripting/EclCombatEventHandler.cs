@@ -10,7 +10,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
     private readonly Party party;
     private readonly EclEncounterState encounter;
     private readonly EclCombatEncounterFactory factory;
-    private readonly ICombatArenaMap arena;
+    private readonly Func<ICombatArenaMap> arenaFactory;
     private readonly IRandom random;
     private readonly byte roundLimit;
     private readonly Func<Character, int, CombatPosition> partyPosition;
@@ -20,6 +20,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
     private readonly ReadiedItemQuery? readiedItemQuery;
 
     public CombatEncounterResult? LastEncounter { get; private set; }
+    public ICombatArenaMap? LastArena { get; private set; }
+    public CombatTerrainState? LastTerrain { get; private set; }
 
     public EclCombatEventHandler(
         Party party,
@@ -33,14 +35,41 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         byte roundLimit = 15,
         IEclEventHandler? next = null,
         ReadiedItemQuery? readiedItemQuery = null)
+        : this(
+            party,
+            encounter,
+            factory,
+            () => arena,
+            random,
+            partyPosition,
+            enemyPosition,
+            weaponProfile,
+            roundLimit,
+            next,
+            readiedItemQuery)
+    {
+    }
+
+    public EclCombatEventHandler(
+        Party party,
+        EclEncounterState encounter,
+        EclCombatEncounterFactory factory,
+        Func<ICombatArenaMap> arenaFactory,
+        IRandom random,
+        Func<Character, int, CombatPosition> partyPosition,
+        Func<int, CombatPosition> enemyPosition,
+        Func<CombatantState, CombatWeaponProfile> weaponProfile,
+        byte roundLimit = 15,
+        IEclEventHandler? next = null,
+        ReadiedItemQuery? readiedItemQuery = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.encounter = encounter ??
             throw new ArgumentNullException(nameof(encounter));
         this.factory = factory ??
             throw new ArgumentNullException(nameof(factory));
-        this.arena = arena ??
-            throw new ArgumentNullException(nameof(arena));
+        this.arenaFactory = arenaFactory ??
+            throw new ArgumentNullException(nameof(arenaFactory));
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
         ArgumentOutOfRangeException.ThrowIfZero(roundLimit);
@@ -83,12 +112,17 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 weaponProfile(combatant));
         }
 
+        var arena = arenaFactory() ??
+            throw new InvalidOperationException(
+                "The combat arena factory returned null.");
+        LastArena = arena;
         var combat = new CombatSession(
             combatants,
             random,
             roundLimit,
             arena,
             readiedItemQuery: readiedItemQuery);
+        LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(random),
             ammunition: combatant =>

@@ -40,6 +40,40 @@ public sealed class EclCombatEventHandlerTests
     }
 
     [Fact]
+    public void CombatEventResolvesAndRetainsArenaPerEncounter()
+    {
+        var party = new Party([CreatePlayer()]);
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var arena = new CombatArenaState();
+        var factoryCalls = 0;
+        var handler = new EclCombatEventHandler(
+            party,
+            encounter,
+            new EclCombatEncounterFactory(
+                new RecordingCatalog()),
+            () =>
+            {
+                factoryCalls++;
+                return arena;
+            },
+            new FixedRandom(),
+            (_, _) => new(1, 1),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? new(2, 1, 8)
+                : new(2, 1, 4));
+
+        handler.Handle(
+            new(EclEventKind.Combat),
+            CreateSession());
+
+        Assert.Equal(1, factoryCalls);
+        Assert.Same(arena, handler.LastArena);
+        Assert.NotNull(handler.LastTerrain);
+    }
+
+    [Fact]
     public void UsesCallerPartyPlacementAndWeaponResolution()
     {
         var party = new Party(

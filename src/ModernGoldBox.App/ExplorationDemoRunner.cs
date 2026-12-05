@@ -105,7 +105,8 @@ public static class ExplorationDemoRunner
                         gameLoop.StartCombat();
                         var combatResult = RunSyntheticEclEncounter(
                             party,
-                            clock);
+                            clock,
+                            mapState);
                         gameLoop.EnterPostCombat();
                         var resolution = PostCombatResolver.Resolve(
                             party,
@@ -354,17 +355,25 @@ public static class ExplorationDemoRunner
 
     private static CombatEncounterResult RunSyntheticEclEncounter(
         Party party,
-        GameClock clock)
+        GameClock clock,
+        ExplorationMapState mapState)
     {
         var random = new SystemRandom();
         var encounter = new EclEncounterState();
         var factory = new EclCombatEncounterFactory(
             new SyntheticCreatureCatalog());
+        var resources = new EclResourceState();
+        resources.LoadMap(0, mapState.Map);
+        var arenaProvider = new EclCombatArenaProvider(
+            resources,
+            mapState,
+            random,
+            view3d: true);
         var combatHandler = new EclCombatEventHandler(
             party,
             encounter,
             factory,
-            new FlatArena(),
+            arenaProvider.Create,
             random,
             (_, index) => new(1, 1 + index),
             index => new(3 + index, 1),
@@ -374,7 +383,8 @@ public static class ExplorationDemoRunner
             roundLimit: 5);
         var encounterHandler = new EclEncounterEventHandler(
             encounter,
-            view3d: false,
+            view3d: true,
+            mapState: mapState,
             next: combatHandler);
         var script = CreateSyntheticCombatScript();
         var coordinator = new EclScriptCoordinator(
@@ -445,21 +455,6 @@ public static class ExplorationDemoRunner
                     RolledHitPoints = 6,
                 },
             };
-    }
-
-    private sealed class FlatArena : ICombatArenaMap
-    {
-        public int? GetMovementCost(
-            CombatPosition position) => 1;
-
-        public int GetBlockingLevel(
-            CombatPosition position) => 0;
-
-        public int GetClearance(
-            CombatPosition position) => 1;
-
-        public bool IsStinkingCloud(
-            CombatPosition position) => false;
     }
 
     private static ExplorationMapState CreateMapState()

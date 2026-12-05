@@ -90,7 +90,8 @@ portable behavior.
 
 Source routine definitions and dispatch order are in
 `origin source/champions-of-krynn/src/effhndlr.pas`. Wilderness and dungeon
-arena generation are now source-derived; the next step is to connect the
-generated arena and GEO resource lifecycle to live ECL/exploration combat, then
-add production tile loading and persistence before enabling remaining trigger
-handlers whose source profiles depend on `OnRemove`.
+arena generation are source-derived and the ECL combat bridge now resolves an
+arena per encounter from live GEO/resource state. The next step is to add
+production tile loading and save/restore persistence for the retained arena and
+terrain state before enabling remaining trigger handlers whose source profiles
+depend on `OnRemove`.
