@@ -271,29 +271,7 @@ public sealed class EffectModifierService
     }
 
     public int ModifyRate(Character character, int rate, EffectModifierKind kind)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        if (kind is not (EffectModifierKind.MovementRate or EffectModifierKind.AttackRate))
-        {
-            throw new ArgumentException("Rate modifiers require movement or attack rate.", nameof(kind));
-        }
-
-        ArgumentOutOfRangeException.ThrowIfNegative(rate);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(rate, byte.MaxValue);
-        var adjustedRate = (byte)rate;
-        if (character.HasEffect(KnownEffectIds.Hasted))
-        {
-            // The Pascal movement/attack multiplier is a byte and wraps on haste.
-            adjustedRate = unchecked((byte)(adjustedRate * 2));
-        }
-
-        if (character.HasEffect(KnownEffectIds.Slowed))
-        {
-            adjustedRate /= 2;
-        }
-
-        return adjustedRate;
-    }
+        => new RateEffectService().Apply(character, rate, kind);
 
     public int GetElementalSaveModifier(Character character, DamageElement element) =>
         element switch

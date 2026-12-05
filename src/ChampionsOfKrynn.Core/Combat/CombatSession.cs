@@ -742,7 +742,7 @@ public sealed class CombatSession
             GetPrimaryAttackRate(combatant);
         var secondaryRate = checked((byte)Math.Min(
             byte.MaxValue,
-            effectModifiers.ModifyRate(
+            CombatEffectConditionService.ApplyRateCondition(
                 combatant.Character,
                 combatant.SecondaryHalfAttackRate,
                 EffectModifierKind.AttackRate)));
@@ -885,7 +885,7 @@ public sealed class CombatSession
 
         var rate = checked((byte)Math.Min(
             byte.MaxValue,
-            effectModifiers.ModifyRate(
+            CombatEffectConditionService.ApplyRateCondition(
                 combatant.Character,
                 primaryHalfAttackRate,
                 EffectModifierKind.AttackRate)));

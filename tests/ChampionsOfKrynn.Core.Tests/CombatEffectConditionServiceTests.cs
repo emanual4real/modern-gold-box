@@ -8,6 +8,48 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionEighteenAppliesHasteBeforeSlowAndAgesOnce()
+    {
+        // fxengine.pas:459-461 calls Haste 39 before Slow 42.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Slowed,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Hasted,
+            0,
+            0,
+            0));
+        combatant.Character.Identity.Age = 10;
+
+        var dispatch = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, combatant, 18);
+        var rate =
+            CombatEffectConditionService.ApplyRateCondition(
+                combatant.Character,
+                160,
+                EffectModifierKind.MovementRate);
+        var repeated =
+            CombatEffectConditionService.ApplyRateCondition(
+                combatant.Character,
+                160,
+                EffectModifierKind.MovementRate);
+
+        Assert.Equal(
+            [KnownEffectIds.Hasted, KnownEffectIds.Slowed],
+            dispatch.Applied);
+        Assert.Equal(32, rate);
+        Assert.Equal(32, repeated);
+        Assert.Equal(11, combatant.Character.Identity.Age);
+        Assert.Equal(0x10, combatant.Character.Effects
+            .Single(effect =>
+                effect.Id == KnownEffectIds.Hasted).Strength);
+    }
+
+    [Fact]
     public void ConditionTwentyOneRunsAwayOnConfusionRollOneThroughTen()
     {
         // effhndlr.pas:1071-1082 removes Confusion and adds ten-minute Fear.

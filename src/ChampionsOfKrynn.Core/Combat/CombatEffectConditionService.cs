@@ -150,6 +150,14 @@ public sealed class CombatEffectConditionService
         return morale;
     }
 
+    public static int ApplyRateCondition(
+        Character character,
+        int rate,
+        EffectModifierKind kind)
+    {
+        return new RateEffectService().Apply(character, rate, kind);
+    }
+
     public static int ApplyDefenderAttackRollCondition(
         CombatantState defender,
         Character? attacker,
@@ -222,6 +230,13 @@ public sealed class CombatEffectConditionService
                 effect.Id,
                 effect,
                 removed: false);
+        }
+
+        if (condition == 18 &&
+            (effect.Id == KnownEffectIds.Hasted ||
+             effect.Id == KnownEffectIds.Slowed))
+        {
+            return true;
         }
 
         if (condition == 21 &&

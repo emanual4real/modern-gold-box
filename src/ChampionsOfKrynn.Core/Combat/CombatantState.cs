@@ -104,7 +104,8 @@ public sealed class CombatantState
         }
 
         var halfSteps = checked((byte)(movement * 2));
-        return checked((byte)EffectModifiers.ModifyRate(
+        return checked((byte)CombatEffectConditionService
+            .ApplyRateCondition(
             character,
             halfSteps,
             EffectModifierKind.MovementRate));
