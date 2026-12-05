@@ -16,7 +16,8 @@ public sealed class CombatEffectConditionServiceTests
         combatant.Character.AddEffect(new(new(27), 0, 1, 0));
         combatant.Movement = 10;
 
-        var result = new CombatEffectConditionService()
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
             .Dispatch(
                 session,
                 combatant,
@@ -51,7 +52,8 @@ public sealed class CombatEffectConditionServiceTests
         combatant.CanCast = true;
         combatant.ItemUseAllowed = true;
 
-        var result = new CombatEffectConditionService()
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
             .Dispatch(
                 session,
                 combatant,
@@ -86,7 +88,8 @@ public sealed class CombatEffectConditionServiceTests
             0,
             0));
 
-        var result = new CombatEffectConditionService()
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
             .Dispatch(
                 session,
                 combatant,
@@ -120,6 +123,51 @@ public sealed class CombatEffectConditionServiceTests
                 effect =>
                     effect.Id ==
                     KnownEffectIds.Invisibility));
+    }
+
+    [Fact]
+    public void ConditionFifteenRunsZapThenImmolateInSourceOrder()
+    {
+        var emitter = Combatant(
+            1,
+            CombatSide.Player,
+            new(1, 1));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.ZapNearbyEnemy,
+            0,
+            1,
+            0));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.Immolate,
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [emitter, enemy],
+            new FixedRandom(2));
+        session.Start();
+        emitter.Movement = 10;
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(2))
+            .Dispatch(
+                    session,
+                    emitter,
+                    15);
+
+        Assert.Equal(
+            [
+                    KnownEffectIds.ZapNearbyEnemy,
+                    KnownEffectIds.Immolate,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.Equal(4, enemy.Character.CurrentHitPoints);
+        Assert.Equal(0, emitter.Movement);
     }
 
     [Fact]
@@ -239,6 +287,33 @@ public sealed class CombatEffectConditionServiceTests
         session.Start();
         return (session, combatant);
     }
+
+    private static CombatantState Combatant(
+        int id,
+        CombatSide side,
+        CombatPosition position) =>
+        new(
+            new Character(
+                new CharacterIdentity(
+                    new(id),
+                    $"Combatant {id}",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 10,
+                MaximumHitPoints = 10,
+                Appearance = new()
+                {
+                    IconDimensions = 1,
+                },
+            },
+            side,
+            position,
+            side == CombatSide.Player);
 
     private sealed class FixedRandom(int value) : IRandom
     {

@@ -199,7 +199,7 @@ public sealed class CombatSession
         combatant.Guarding = false;
         var conditions = new List<CombatEffectConditionResult>();
         var conditionService =
-            new CombatEffectConditionService();
+            new CombatEffectConditionService(random);
         conditions.Add(conditionService.Dispatch(
             this,
             combatant,
@@ -274,7 +274,7 @@ public sealed class CombatSession
         var terrainEffectService =
             new CombatTerrainEffectService(random);
         var conditionService =
-            new CombatEffectConditionService();
+            new CombatEffectConditionService(random);
         foreach (var combatant in combatants)
         {
             combatant.EndRound();

@@ -1,9 +1,19 @@
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatEffectConditionService
 {
+    private readonly CombatAdjacencyEffectService adjacency;
+
+    public CombatEffectConditionService(IRandom random)
+    {
+        adjacency = new(
+            random ?? throw new ArgumentNullException(
+                nameof(random)));
+    }
+
     public CombatEffectConditionResult Dispatch(
         CombatSession session,
         CombatantState combatant,
@@ -34,6 +44,7 @@ public sealed class CombatEffectConditionService
 
             encountered.Add(effectId);
             if (TryDispatch(
+                    session,
                     combatant,
                     condition,
                     effect))
@@ -86,7 +97,8 @@ public sealed class CombatEffectConditionService
                 nameof(condition)),
         };
 
-    private static bool TryDispatch(
+    private bool TryDispatch(
+        CombatSession session,
         CombatantState combatant,
         byte condition,
         ActiveEffect effect)
@@ -108,6 +120,25 @@ public sealed class CombatEffectConditionService
             CombatEffectLifecycleService.ApplyAddition(
                 combatant,
                 effect.Id);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id ==
+            KnownEffectIds.ZapNearbyEnemy)
+        {
+            adjacency.ApplyZapNearbyEnemy(
+                session,
+                combatant);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id == KnownEffectIds.Immolate)
+        {
+            adjacency.ApplyImmolate(
+                session,
+                combatant);
             return true;
         }
 

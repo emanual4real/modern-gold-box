@@ -10,6 +10,7 @@ public sealed class CombatSpellEffectDispatcher
     private readonly CombatSpellCatalog catalog;
     private readonly SavingThrowService savingThrows;
     private readonly IRandom random;
+    private readonly CombatAdjacencyEffectService adjacency;
     private readonly EffectModifierService effects = new();
     private readonly IReadOnlyDictionary<EffectId, Action<CombatantState, CombatSpellProfile>> handlers =
         new Dictionary<EffectId, Action<CombatantState, CombatSpellProfile>>
@@ -43,6 +44,7 @@ public sealed class CombatSpellEffectDispatcher
     {
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        adjacency = new(random);
         savingThrows = new(random);
     }
 
@@ -424,14 +426,19 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.Immolate)
         {
-            var damage = ApplyImmolate(session, target);
+            var damage = adjacency.ApplyImmolate(
+                session,
+                target);
             return new(cast, save, 0, 1, effect,
                 ImmolateDamage: damage);
         }
 
         if (effect == KnownEffectIds.ZapNearbyEnemy)
         {
-            var (nearby, damage) = ApplyZapNearbyEnemy(session, target);
+            var (nearby, damage) =
+                adjacency.ApplyZapNearbyEnemy(
+                    session,
+                    target);
             return new(cast, save, 0, 1, effect,
                 ZapNearbyTarget: nearby,
                 ZapNearbyDamage: damage);
@@ -515,54 +522,6 @@ public sealed class CombatSpellEffectDispatcher
             1));
         var node = session.CreateAcidPool(creature, ownedCount);
         return (node?.Position, duration);
-    }
-
-    private (CharacterId? Target, int Damage) ApplyZapNearbyEnemy(
-        CombatSession session,
-        CombatantState emitter)
-    {
-        // effhndlr.pas:1440-1469 finds the first opposing adjacent creature,
-        // deals 2d6, and ends the emitter's actions.
-        var target = session
-            .GetAdjacentEnemyTargets(emitter.Character.Identity.Id)
-            .FirstOrDefault()
-            ?.Target;
-        target ??= session.Combatants.FirstOrDefault(candidate =>
-            candidate.IsInPlay &&
-            !ReferenceEquals(candidate, emitter) &&
-            candidate.Side != emitter.Side &&
-            CombatGeometry.ChebyshevDistance(
-                emitter.Position,
-                candidate.Position) <= 1);
-        if (target is null)
-        {
-            return (null, 0);
-        }
-
-        var damage = Roll(2, 6);
-        var result = CombatDamageService.Apply(target, damage);
-        emitter.EndActions();
-        return (target.Character.Identity.Id, result.Applied);
-    }
-
-    private IReadOnlyDictionary<CharacterId, int> ApplyImmolate(
-        CombatSession session,
-        CombatantState emitter)
-    {
-        // effhndlr.pas:1278-1293 applies 1d6 to every in-play adjacent creature.
-        var damageById = new Dictionary<CharacterId, int>();
-        foreach (var nearby in session.Combatants.Where(candidate =>
-            candidate.IsInPlay &&
-            !ReferenceEquals(candidate, emitter) &&
-            CombatGeometry.ChebyshevDistance(
-                emitter.Position,
-                candidate.Position) <= 1))
-        {
-            var rolled = Roll(1, 6);
-            var result = CombatDamageService.Apply(nearby, rolled);
-            damageById[nearby.Character.Identity.Id] = result.Applied;
-        }
-        return damageById;
     }
 
     private static void ApplySpiritualHammer(
