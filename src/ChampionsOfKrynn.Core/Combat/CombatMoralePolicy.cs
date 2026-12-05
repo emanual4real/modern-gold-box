@@ -51,7 +51,9 @@ public sealed class CombatMoralePolicy
             morale = 0;
         }
 
-        morale = ApplyMoraleEffects(creature.Character, morale);
+        morale = CombatEffectConditionService.ApplyMoraleCondition(
+            creature.Character,
+            morale);
         var ownLoss = creature.Character.MaximumHitPoints == 0
             ? 100
             : 100 -
@@ -69,7 +71,7 @@ public sealed class CombatMoralePolicy
                 partyMovementModifier);
         }
 
-        var groupMorale = ApplyMoraleEffects(
+        var groupMorale = CombatEffectConditionService.ApplyMoraleCondition(
             creature.Character,
             hostileHitPointPercent);
         var groupCheck = creature.Side == CombatSide.Enemy;
@@ -102,26 +104,6 @@ public sealed class CombatMoralePolicy
             groupCheck,
             ownLoss,
             partyMovementModifier);
-    }
-
-    private static int ApplyMoraleEffects(Character character, int morale)
-    {
-        if (character.HasEffect(KnownEffectIds.Bless))
-        {
-            morale += 5;
-        }
-
-        if (character.HasEffect(KnownEffectIds.Curse))
-        {
-            morale = Math.Max(0, morale - 5);
-        }
-
-        if (character.HasEffect(new(11)))
-        {
-            morale = 100;
-        }
-
-        return morale;
     }
 
     private static CombatMoraleResult Complete(

@@ -8,6 +8,66 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionSeventeenAppliesBlessCurseAndCharmInSourceOrder()
+    {
+        // effhndlr.pas:752-765,835-853; fxengine.pas:455-456.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Charm,
+            0,
+            0,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Curse,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Bless,
+            0,
+            1,
+            0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, combatant, 17);
+        var morale =
+            CombatEffectConditionService.ApplyMoraleCondition(
+                combatant.Character,
+                2);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.Bless,
+                KnownEffectIds.Curse,
+                KnownEffectIds.Charm,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.Equal(100, morale);
+        Assert.Equal(0xb3, combatant.Character.Identity.Npc);
+        Assert.Equal(1, combatant.Character.Runtime.QuickFight);
+    }
+
+    [Fact]
+    public void ConditionSeventeenAppliesFirstNodeOnceAndClampsCurse()
+    {
+        // TriggerEffect selects the first effect node only, and Curse
+        // clamps morale below five to zero.
+        var character = Encounter().Combatant.Character;
+        character.AddEffect(new(KnownEffectIds.Bless, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Bless, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Curse, 0, 1, 0));
+
+        var morale =
+            CombatEffectConditionService.ApplyMoraleCondition(
+                character,
+                0);
+
+        Assert.Equal(0, morale);
+    }
+
+    [Fact]
     public void ConditionTwentyFourFrightensThroughSharedHandler()
     {
         // fxengine.pas:471 triggers effect 82 for condition 24.

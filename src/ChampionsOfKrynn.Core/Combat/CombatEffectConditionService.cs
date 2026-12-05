@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
@@ -111,6 +112,42 @@ public sealed class CombatEffectConditionService
                 nameof(condition)),
         };
 
+    public static int ApplyMoraleCondition(
+        Character character,
+        int morale)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentOutOfRangeException.ThrowIfNegative(morale);
+        foreach (var effectId in GetEffectIds(17))
+        {
+            var effect = character.Effects.FirstOrDefault(
+                candidate => candidate.Id == effectId);
+            if (effect is null)
+            {
+                continue;
+            }
+
+            if (effectId == KnownEffectIds.Bless)
+            {
+                morale += 5;
+            }
+            else if (effectId == KnownEffectIds.Curse)
+            {
+                morale = Math.Max(0, morale - 5);
+            }
+            else if (effectId == KnownEffectIds.Charm)
+            {
+                character.CallEffectHandler(
+                    effectId,
+                    effect,
+                    removed: false);
+                morale = 100;
+            }
+        }
+
+        return morale;
+    }
+
     private bool TryDispatch(
         CombatSession session,
         CombatantState combatant,
@@ -120,6 +157,15 @@ public sealed class CombatEffectConditionService
         out ItemId? disarmedItemId)
     {
         disarmedItemId = null;
+        if (condition == 17 &&
+            effect.Id.Value is 1 or 2 or 11)
+        {
+            return combatant.Character.CallEffectHandler(
+                effect.Id,
+                effect,
+                removed: false);
+        }
+
         if (condition == 13 &&
             effect.Id.Value is 68 or 67 or 13 or 32 or 70)
         {
