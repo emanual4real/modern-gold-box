@@ -131,6 +131,15 @@ public sealed class CombatEffectConditionService
             return true;
         }
 
+        if (condition == 19 &&
+            effect.Id ==
+            KnownEffectIds.SpiritualHammer)
+        {
+            SpiritualHammerService.EnsureItem(
+                combatant.Character);
+            return true;
+        }
+
         return false;
     }
 }

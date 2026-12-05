@@ -101,13 +101,15 @@ public sealed class CombatEffectConditionServiceTests
             result.Encountered);
         Assert.Equal(
             [
+                KnownEffectIds.SpiritualHammer,
                 KnownEffectIds.RenewInvisibility,
                 KnownEffectIds.Charm,
             ],
             result.Applied);
-        Assert.Equal(
-            [KnownEffectIds.SpiritualHammer],
-            result.Unsupported);
+        Assert.Empty(result.Unsupported);
+        var hammer = Assert.Single(
+            combatant.Character.Inventory);
+        Assert.False(hammer.Equipped);
         Assert.Equal(
             new ActiveEffect(
                 KnownEffectIds.Invisibility,

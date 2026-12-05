@@ -901,6 +901,9 @@ public sealed class CombatSpellEffectDispatcherTests
         var hammer = Assert.Single(target.Character.Inventory,
             item => item.Type.Value == 6 && item.ThirdNameId == 121);
         Assert.Equal(1, hammer.Plus);
+        // SOURCE DEFECT: the Pascal follow-up search advances past the
+        // newly appended tail item, so the readied branch sees nil.
+        Assert.False(hammer.Equipped);
     }
 
     [Fact]

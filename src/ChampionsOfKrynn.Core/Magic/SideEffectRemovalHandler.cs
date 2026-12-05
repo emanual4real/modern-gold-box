@@ -63,6 +63,8 @@ internal static class SideEffectRemovalHandler
             {
                 character.RemoveItem(hammer.Id);
             }
+            new AbilityRecalculationService()
+                .Recalculate(character);
             return true;
         }
 

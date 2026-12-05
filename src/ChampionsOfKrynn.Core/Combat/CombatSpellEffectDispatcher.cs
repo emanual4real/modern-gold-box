@@ -570,44 +570,7 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellProfile profile)
     {
         AddEffect(target, profile);
-        if (target.Character.Inventory.Count >= 16)
-        {
-            return;
-        }
-
-        var existing = target.Character.Inventory.FirstOrDefault(item =>
-            item.Type == KnownItemTypes.SpiritualHammer &&
-            item.ThirdNameId == 121);
-        if (existing is not null)
-        {
-            return;
-        }
-
-        var allocatedId = 0;
-        for (var candidate = 1; candidate <= byte.MaxValue; candidate++)
-        {
-            if (!target.Character.Inventory.Any(item => item.Id.Value == candidate))
-            {
-                allocatedId = candidate;
-                break;
-            }
-        }
-        if (allocatedId == 0)
-        {
-            return;
-        }
-        var hammer = new Item(
-            new(allocatedId),
-            "Spiritual Hammer",
-            KnownItemTypes.SpiritualHammer,
-            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
-            secondNameId: 6,
-            thirdNameId: 121)
-        {
-            Plus = 1,
-            Quantity = 1,
-        };
-        target.Character.AddItem(hammer);
+        SpiritualHammerService.EnsureItem(target.Character);
     }
 
     private static void ApplyReviveAsMad(CombatantState target)
