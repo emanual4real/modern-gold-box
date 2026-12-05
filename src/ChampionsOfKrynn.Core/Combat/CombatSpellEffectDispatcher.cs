@@ -370,7 +370,8 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.DragonFear)
         {
-            var affected = ApplyDragonFear(session, target);
+            var affected = new DragonFearEffectService(random)
+                .Apply(session, target);
             return new(cast, save, 0, 1, effect,
                 DragonFearAffectedCharacterIds: affected);
         }
@@ -788,62 +789,6 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         return null;
-    }
-
-    private IReadOnlyList<CharacterId> ApplyDragonFear(
-        CombatSession session,
-        CombatantState dragon)
-    {
-        // effhndlr.pas:409-415 frightens adjacent opposing creatures.
-        var affected = new List<CharacterId>();
-        var adjacent = session
-            .GetAdjacentEnemyTargets(dragon.Character.Identity.Id)
-            .Select(entry => entry.Target)
-            .ToList();
-        if (adjacent.Count == 0)
-        {
-            adjacent = session.Combatants
-                .Where(candidate =>
-                    candidate.IsInPlay &&
-                    candidate.Side != dragon.Side &&
-                    CombatGeometry.ChebyshevDistance(
-                        dragon.Position,
-                        candidate.Position) <= 1)
-                .ToList();
-        }
-
-        foreach (var target in adjacent)
-        {
-            if (target.Character.HasEffect(KnownEffectIds.GenericNoOpNinetyTwo))
-            {
-                continue;
-            }
-
-            var save = savingThrows.Roll(
-                target.Character,
-                4,
-                0,
-                dragon.Character);
-            if (save.Saved)
-            {
-                continue;
-            }
-
-            target.Character.AddEffect(new(
-                KnownEffectIds.Fear,
-                0,
-                0,
-                1));
-            target.Turned = true;
-            target.Target = null;
-            target.Character.Runtime.QuickFight = 1;
-            if (target.Character.Identity.Npc <= 0x7f)
-            {
-                target.Character.Identity.SetNpc(0xb3);
-            }
-            affected.Add(target.Character.Identity.Id);
-        }
-        return affected;
     }
 
     private static void ApplyCoughing(

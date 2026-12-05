@@ -6,12 +6,13 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatEffectConditionService
 {
     private readonly CombatAdjacencyEffectService adjacency;
+    private readonly IRandom random;
 
     public CombatEffectConditionService(IRandom random)
     {
-        adjacency = new(
-            random ?? throw new ArgumentNullException(
-                nameof(random)));
+        this.random = random ??
+            throw new ArgumentNullException(nameof(random));
+        adjacency = new(this.random);
     }
 
     public CombatEffectConditionResult Dispatch(
@@ -130,6 +131,14 @@ public sealed class CombatEffectConditionService
             adjacency.ApplyZapNearbyEnemy(
                 session,
                 combatant);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id == KnownEffectIds.DragonFear)
+        {
+            new DragonFearEffectService(random)
+                .Apply(session, combatant);
             return true;
         }
 

@@ -171,6 +171,46 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Fact]
+    public void ConditionFifteenRunsDragonFearBeforeAdjacencyEffects()
+    {
+        var dragon = Combatant(
+            1,
+            CombatSide.Player,
+            new(1, 1));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        dragon.Character.AddEffect(new(
+            KnownEffectIds.DragonFear,
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [dragon, enemy],
+            new FixedRandom(1));
+        session.Start();
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                dragon,
+                15);
+
+        Assert.Equal(
+            [KnownEffectIds.DragonFear],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.True(enemy.Turned);
+        Assert.Null(enemy.Target);
+        Assert.Equal(1, enemy.Character.Runtime.QuickFight);
+        Assert.Equal(0xb3, enemy.Character.Identity.Npc);
+        Assert.True(enemy.Character.HasEffect(
+            KnownEffectIds.Fear));
+    }
+
+    [Fact]
     public void EndRoundDispatchesConditionNineteen()
     {
         var (session, combatant) = Encounter();
