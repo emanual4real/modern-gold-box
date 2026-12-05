@@ -262,7 +262,7 @@ combatst,PlaceTrees,Not started,,,origin source/champions-of-krynn/src/combatst.
 combatst,ScatterFeatures,Not started,,,origin source/champions-of-krynn/src/combatst.pas:433,
 combatst,ScatterOneCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:440,
 combatst,BuildWildernessArena,Not started,,,origin source/champions-of-krynn/src/combatst.pas:479,
-combatst,LoadCombatTileSet,Not started,,,origin source/champions-of-krynn/src/combatst.pas:499,
+combatst,LoadCombatTileSet,Partial,CombatArenaState; CombatTerrainState; SourceCombatTerrainCatalog,CombatArenaStateTests; CombatTerrainStateTests; CombatSessionTests,origin source/champions-of-krynn/src/combatst.pas:499; origin source/champions-of-krynn/src/types.pas:100-105; origin source/champions-of-krynn/src/types.pas:394-408; origin source/champions-of-krynn/src/gdconsts.pas:488-554,The 50x25 raw arena store and complete 65-row movement/clearance/blocking/tile table are bounded and source-derived. Runtime cloud/acid overlays preserve base IDs. DUNGCOM/WILDCOM/RANDCOM tile loading and procedural dungeon/wilderness generation remain unported.
 combatst,InitCreatureCombatData,Partial,CombatSession.Start; CombatantState.ClearTransientState,CombatSessionTests,origin source/champions-of-krynn/src/combatst.pas:519,Encounter combat-local state is zeroed while placement/facing and character data are preserved; source stat recalculation and map-derived facing remain composition responsibilities.
 combatst,QuadFullyOff,Not started,,,origin source/champions-of-krynn/src/combatst.pas:549,
 combatst,TryPlaceAt,Not started,,,origin source/champions-of-krynn/src/combatst.pas:567,

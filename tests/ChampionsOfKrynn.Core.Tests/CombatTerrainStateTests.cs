@@ -17,12 +17,13 @@ public sealed class CombatTerrainStateTests
 
         terrain.CreateAcidPool(owner, 0, position);
 
-        Assert.Equal(CombatTerrainKind.AcidPool, arena.GetTerrain(position));
+        Assert.Equal(CombatTerrainKind.Normal, arena.GetTerrain(position));
+        Assert.Equal(CombatTerrainKind.AcidPool, terrain.GetTerrain(position));
         Assert.Equal(CombatTerrainKind.Normal,
             Assert.Single(terrain.AcidPools).UnderlyingTerrain);
 
         Assert.True(terrain.DrainAcidPool(owner, 0));
-        Assert.Equal(CombatTerrainKind.Normal, arena.GetTerrain(position));
+        Assert.Equal(CombatTerrainKind.Normal, terrain.GetTerrain(position));
         Assert.Empty(terrain.AcidPools);
     }
 
@@ -40,12 +41,14 @@ public sealed class CombatTerrainStateTests
         terrain.CreateAcidPool(owner, 0, poolPosition);
         terrain.CreateStinkingCloud(owner, 1, origin);
 
-        Assert.Equal(CombatTerrainKind.AcidPool,
+        Assert.Equal(CombatTerrainKind.Normal,
             arena.GetTerrain(poolPosition));
+        Assert.Equal(CombatTerrainKind.AcidPool,
+            terrain.GetTerrain(poolPosition));
 
         Assert.True(terrain.ClearStinkingCloud(owner, 1));
         Assert.Equal(CombatTerrainKind.AcidPool,
-            arena.GetTerrain(poolPosition));
+            terrain.GetTerrain(poolPosition));
         Assert.Empty(terrain.Clouds);
         Assert.Single(terrain.AcidPools);
     }
@@ -64,7 +67,8 @@ public sealed class CombatTerrainStateTests
         terrain.CreateStinkingCloud(owner, 1, origin, [corpse]);
 
         Assert.True(terrain.ClearStinkingCloud(owner, 1, [corpse]));
-        Assert.Equal(CombatTerrainKind.Corpse, arena.GetTerrain(corpse));
+        Assert.Equal(CombatTerrainKind.Normal, arena.GetTerrain(corpse));
+        Assert.Equal(CombatTerrainKind.Corpse, terrain.GetTerrain(corpse));
     }
 
     [Fact]

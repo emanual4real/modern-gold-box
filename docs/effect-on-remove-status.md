@@ -51,9 +51,10 @@ handlers appeared unimplemented only during camp aging.
 
 Combat expiration now also completes the remaining source state for IDs 80 and
 62 through `CombatSession` and marks the result applied. `CombatTerrainState`
-owns cloud/acid runtime overlays, so an injected arena no longer needs mutable
-terrain setters for correctness. Production base-arena generation, save
-persistence, and presentation still require composition adapters.
+owns cloud/acid runtime overlays while `CombatArenaState` owns the bounded
+50×25 base terrain IDs and the full 65-row source terrain table. Production
+dungeon/wilderness generation, tile loading, save persistence, and
+presentation still require composition adapters.
 
 ## Production caller audit
 
@@ -88,7 +89,7 @@ handler-dependent spell or save state from being mistaken for complete
 portable behavior.
 
 Source routine definitions and dispatch order are in
-`origin source/champions-of-krynn/src/effhndlr.pas`. The next step is to add
-production base-arena/resource loading and persistence for terrain-backed
-effects, then port additional trigger handlers only when a source profile
-actually depends on their `OnRemove` behavior.
+`origin source/champions-of-krynn/src/effhndlr.pas`. The next step is to port
+the dungeon/wilderness arena generation inputs into `CombatArenaState`, then
+add production tile/resource loading and persistence before enabling remaining
+trigger handlers whose source profiles depend on `OnRemove`.

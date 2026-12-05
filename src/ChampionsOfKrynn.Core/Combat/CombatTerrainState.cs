@@ -9,6 +9,7 @@ public sealed class CombatTerrainState
 
     private readonly List<CombatStinkingCloudNode> clouds = [];
     private readonly List<CombatAcidPoolNode> acidPools = [];
+    private readonly Dictionary<CombatPosition, CombatTerrainKind> baseOverrides = [];
     private readonly ICombatArenaMap? arenaMap;
 
     public CombatTerrainState(ICombatArenaMap? arenaMap = null)
@@ -30,6 +31,11 @@ public sealed class CombatTerrainState
                 cloud.UnderlyingTerrain.ContainsKey(position)))
         {
             return CombatTerrainKind.StinkingCloud;
+        }
+
+        if (baseOverrides.TryGetValue(position, out var overrideTerrain))
+        {
+            return overrideTerrain;
         }
 
         var baseTerrain = arenaMap?.GetTerrain(position) ??
@@ -67,10 +73,9 @@ public sealed class CombatTerrainState
                 }
             }
 
-            arenaMap?.SetTerrain(position, CombatTerrainKind.StinkingCloud);
             if (acidPools.Any(pool => pool.Position == position))
             {
-                arenaMap?.SetTerrain(position, CombatTerrainKind.AcidPool);
+                underlying[position] = CombatTerrainKind.AcidPool;
             }
         }
 
@@ -96,15 +101,16 @@ public sealed class CombatTerrainState
             var position = new CombatPosition(
                 node.Origin.X + offset.X,
                 node.Origin.Y + offset.Y);
-            var underlying = corpsePositions?.Contains(position) == true
+            var restored = corpsePositions?.Contains(position) == true
                 ? CombatTerrainKind.Corpse
                 : node.UnderlyingTerrain.TryGetValue(position, out var terrain)
                     ? terrain
                     : CombatTerrainKind.Normal;
-            arenaMap?.SetTerrain(position, underlying);
+            if (restored == CombatTerrainKind.Corpse)
+            {
+                baseOverrides[position] = CombatTerrainKind.Corpse;
+            }
         }
-
-        RedrawRemainingTerrain();
         return true;
     }
 
@@ -119,7 +125,6 @@ public sealed class CombatTerrainState
             : FindUnderlyingTerrain(position);
         var node = new CombatAcidPoolNode(owner, instanceId, position, underlying);
         acidPools.Add(node);
-        arenaMap?.SetTerrain(position, CombatTerrainKind.AcidPool);
         return node;
     }
 
@@ -139,8 +144,10 @@ public sealed class CombatTerrainState
         var restored = corpsePositions?.Contains(node.Position) == true
             ? CombatTerrainKind.Corpse
             : node.UnderlyingTerrain;
-        arenaMap?.SetTerrain(node.Position, restored);
-        RedrawRemainingTerrain();
+        if (restored == CombatTerrainKind.Corpse)
+        {
+            baseOverrides[node.Position] = CombatTerrainKind.Corpse;
+        }
         return true;
     }
 
@@ -177,19 +184,4 @@ public sealed class CombatTerrainState
         };
     }
 
-    private void RedrawRemainingTerrain()
-    {
-        foreach (var cloud in clouds)
-        {
-            foreach (var position in cloud.UnderlyingTerrain.Keys)
-            {
-                arenaMap?.SetTerrain(position, CombatTerrainKind.StinkingCloud);
-            }
-        }
-
-        foreach (var pool in acidPools)
-        {
-            arenaMap?.SetTerrain(pool.Position, CombatTerrainKind.AcidPool);
-        }
-    }
 }
