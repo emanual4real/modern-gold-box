@@ -7,6 +7,44 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Fact]
+    public void ConditionFivePreservesDefenderDamageOrder()
+    {
+        var (session, defender) = Encounter();
+        foreach (var id in new[]
+                 {
+                     KnownEffectIds.ZapAttacker,
+                     KnownEffectIds.HolyWater,
+                     KnownEffectIds.HalfPierceBash,
+                     KnownEffectIds.NeedMagicWeapon,
+                     KnownEffectIds.HalfSlashPierce,
+                     KnownEffectIds.ProtectionFromNormalMissiles,
+                     KnownEffectIds.MirrorImage,
+                     KnownEffectIds.CancelDamage,
+                 })
+        {
+            defender.Character.AddEffect(new(id, 0, 1, 0));
+        }
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(20))
+            .Dispatch(session, defender, 5);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.CancelDamage,
+                KnownEffectIds.MirrorImage,
+                KnownEffectIds.ProtectionFromNormalMissiles,
+                KnownEffectIds.HalfSlashPierce,
+                KnownEffectIds.NeedMagicWeapon,
+                KnownEffectIds.HalfPierceBash,
+                KnownEffectIds.HolyWater,
+                KnownEffectIds.ZapAttacker,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]

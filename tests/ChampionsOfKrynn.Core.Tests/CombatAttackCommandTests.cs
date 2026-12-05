@@ -315,7 +315,8 @@ public sealed class CombatAttackCommandTests
         defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
         defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
 
-        var result = new CombatAttackCommand(new SequenceRandom(20, 2))
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 2, 2))
             .Execute(
                 session,
                 attacker,
@@ -323,8 +324,10 @@ public sealed class CombatAttackCommandTests
                 new CombatAttackProfile(1, 1, 8));
 
         Assert.Equal(1, result.AttacksAttempted);
-        Assert.Equal(0, result.Hits);
-        Assert.Equal(0, result.DamageRolled);
+        Assert.True(result.Hit);
+        Assert.Equal(1, result.Hits);
+        Assert.Equal(2, result.DamageRolled);
+        Assert.Equal(0, result.DamageApplied);
         Assert.Equal(10, defender.Character.CurrentHitPoints);
         Assert.Equal(31, defender.Character.Effects
             .Where(effect => effect.Id == KnownEffectIds.MirrorImage)

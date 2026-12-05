@@ -263,10 +263,6 @@ public sealed class CombatAttackCommand
                 attacker.PrimaryWeapon,
                 profile,
                 defender);
-            if (TryMirrorImage(defender))
-            {
-                continue;
-            }
             // SOURCE DEFECT: currentDamage is a Pascal Byte. A negative
             // expression wraps before the source's ineffective < 0 test.
             var damage = unchecked((byte)(
@@ -530,10 +526,6 @@ public sealed class CombatAttackCommand
                     weapon,
                     weapon.ToAttackProfile(1),
                     defender);
-                if (TryMirrorImage(defender))
-                {
-                    continue;
-                }
                 var damage = Math.Max(
                     0,
                     CombatEffectConditionService.ApplyWeaponDamageCondition(
@@ -764,26 +756,6 @@ public sealed class CombatAttackCommand
         return true;
     }
 
-    private bool TryMirrorImage(CombatantState defender)
-    {
-        var image = defender.Character.Effects.FirstOrDefault(effect =>
-            effect.Id == KnownEffectIds.MirrorImage);
-        if (image is null)
-        {
-            return false;
-        }
-
-        var roll = random.Next(1, (image.Strength / 16) + 1);
-        if (roll <= 1)
-        {
-            return false;
-        }
-
-        defender.Character.TryDecrementEffectStrength(KnownEffectIds.MirrorImage);
-
-        return true;
-    }
-
     private static int SetAttackThac0(
         CombatantState attacker,
         CombatantState defender)
@@ -865,34 +837,19 @@ public sealed class CombatAttackCommand
         {
             damage = 0;
         }
-        if (defender.Character.HasEffect(KnownEffectIds.ProtectionFromNormalMissiles) &&
-            attacker.PrimaryWeapon?.Ranged == true)
-        {
-            damage = 0;
-        }
-        damage = effects.ModifyDefenderWeaponDamage(
-            defender.Character,
-            damage,
-            attacker.PrimaryWeapon?.DefenseFlags ?? 0);
-        var holyWaterDamage = defender.Character.HasEffect(KnownEffectIds.HolyWater) &&
-            attacker.Character.Inventory.Any(item =>
-                item.Equipped &&
-                item.Type == KnownItemTypes.HolyWaterVial)
-            ? random.Next(1, 6) + 1
-            : (int?)null;
+        damage =
+            new CombatDefenderDamageEffectService(random)
+                .Apply(
+                    session,
+                    attacker,
+                    defender,
+                    damage);
         var result = CombatDamageService.Apply(
             defender,
             damage,
             attacker.Character,
-            holyWaterDamage,
+            null,
             attacker.PrimaryWeapon);
-        if (CombatDamageService.ApplyZapAttacker(
-                attacker,
-                defender,
-                damage) is not null)
-        {
-            session.ResolveHitPointZeroEffects(attacker);
-        }
         var condition = session.ResolveHitPointZeroEffects(
             defender,
             attacker);

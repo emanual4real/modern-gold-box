@@ -369,6 +369,12 @@ public sealed class CombatEffectConditionService
             return true;
         }
 
+        if (condition == 5 &&
+            effect.Id.Value is 59 or 28 or 41 or 100 or 103 or 93 or 101 or 112)
+        {
+            return true;
+        }
+
         if (condition == 10 &&
             effect.Id.Value is
                 7 or 118 or 119 or 57 or 1 or 2 or
