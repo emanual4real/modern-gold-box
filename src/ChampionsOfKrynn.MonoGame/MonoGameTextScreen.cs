@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.Presentation;
 using ModernGoldBox.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,12 +14,18 @@ public sealed class MonoGameTextScreen : ITextScreen
 
     private readonly List<Cell> cells = [];
     private Texture2D? pixel;
+    private byte[]? gameFont;
 
-    public void Initialize(GraphicsDevice device)
+    public bool UsesOriginalFont => gameFont is not null;
+
+    public void Initialize(
+        GraphicsDevice device,
+        byte[]? originalFont = null)
     {
         pixel?.Dispose();
         pixel = new Texture2D(device, 1, 1);
         pixel.SetData([Color.White]);
+        gameFont = originalFont?.ToArray();
     }
 
     public void Clear()
@@ -79,13 +86,27 @@ public sealed class MonoGameTextScreen : ITextScreen
                     cell.Text.Length * CharacterWidth,
                     CharacterHeight),
                 background);
-            DrawSyntheticText(
-                spriteBatch,
-                pixel,
-                cell.Text,
-                x,
-                y,
-                foreground);
+            if (gameFont is null)
+            {
+                DrawSyntheticText(
+                    spriteBatch,
+                    pixel,
+                    cell.Text,
+                    x,
+                    y,
+                    foreground);
+            }
+            else
+            {
+                DrawGameFontText(
+                    spriteBatch,
+                    pixel,
+                    gameFont,
+                    cell.Text,
+                    x,
+                    y,
+                    foreground);
+            }
         }
     }
 
@@ -93,6 +114,7 @@ public sealed class MonoGameTextScreen : ITextScreen
     {
         pixel?.Dispose();
         pixel = null;
+        gameFont = null;
     }
 
     private static Color PaletteColor(byte index) =>
@@ -139,6 +161,42 @@ public sealed class MonoGameTextScreen : ITextScreen
                         pixel,
                         new Rectangle(
                             x + index * CharacterWidth + column + 1,
+                            y + row,
+                            1,
+                            1),
+                        color);
+                }
+            }
+        }
+    }
+
+    private static void DrawGameFontText(
+        SpriteBatch spriteBatch,
+        Texture2D pixel,
+        byte[] font,
+        string text,
+        int x,
+        int y,
+        Color color)
+    {
+        for (var index = 0; index < text.Length; index++)
+        {
+            var glyph = GameFontCodec.Glyph(font, text[index]);
+            for (var row = 0; row < CharacterHeight; row++)
+            {
+                for (var column = 0; column < CharacterWidth; column++)
+                {
+                    if (!GameFontCodec.IsPixelSet(
+                            glyph,
+                            row,
+                            column))
+                    {
+                        continue;
+                    }
+                    spriteBatch.Draw(
+                        pixel,
+                        new Rectangle(
+                            x + index * CharacterWidth + column,
                             y + row,
                             1,
                             1),

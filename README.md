@@ -73,6 +73,19 @@ line-by-line translation.
   to reroll or Enter again to add the character to the party. Press Escape to
   cancel creation.
 
+  To use the original 8x8 font, supply a user-owned DAX archive:
+
+  ```sh
+  dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+    --font-archive "/path/to/8X8D1.DAX"
+  ```
+
+  The application reads entry 201 at runtime and validates its exact 177-glyph,
+  1,416-byte layout. It keeps no copy of the font. If the path or archive is
+  invalid, it reports the error and uses the built-in fallback font. The
+  **Run MonoGame App** VS Code task supplies the workspace's original-content
+  path when that development copy is present.
+
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
   training, knight promotion, input initialization, and the main game-loop

@@ -68,6 +68,70 @@ public sealed class DaxArchiveCodec
         return archive.Entries.FirstOrDefault(entry => entry.Id == id);
     }
 
+    public DaxEntry ReadEntry(
+        ReadOnlySpan<byte> archive,
+        byte id,
+        int maximumDecodedSize)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maximumDecodedSize);
+        if (archive.Length < sizeof(ushort))
+        {
+            throw new EndOfStreamException(
+                "A DAX archive requires a two-byte directory length.");
+        }
+
+        var directoryLength = new LittleEndianReader(
+            archive[..sizeof(ushort)]).ReadUInt16();
+        var dataStart = sizeof(ushort) + directoryLength;
+        if (directoryLength == 0 ||
+            directoryLength % EntrySize != 0 ||
+            dataStart > archive.Length)
+        {
+            throw new InvalidDataException(
+                "The DAX directory length is invalid or truncated.");
+        }
+
+        var directory = new LittleEndianReader(
+            archive.Slice(sizeof(ushort), directoryLength));
+        while (directory.Remaining > 0)
+        {
+            var entryId = directory.ReadByte();
+            var relativeOffset = directory.ReadUInt32();
+            var decodedSize = directory.ReadUInt16();
+            var storedSize = directory.ReadUInt16();
+            if (entryId != id)
+            {
+                continue;
+            }
+            if (decodedSize > maximumDecodedSize)
+            {
+                throw new InvalidDataException(
+                    $"DAX entry {id} exceeds the allowed decoded size.");
+            }
+
+            var payloadOffset = checked((long)dataStart + relativeOffset);
+            if (payloadOffset > archive.Length ||
+                storedSize > archive.Length - payloadOffset)
+            {
+                throw new InvalidDataException(
+                    $"DAX entry {id} lies outside the archive.");
+            }
+
+            var payload = archive.Slice(
+                checked((int)payloadOffset),
+                storedSize);
+            return new(
+                id,
+                relativeOffset,
+                checked((int)payloadOffset),
+                decodedSize,
+                storedSize,
+                Decompress(payload, decodedSize, id));
+        }
+
+        throw new KeyNotFoundException($"DAX entry {id} was not found.");
+    }
+
     private static byte[] Decompress(
         ReadOnlySpan<byte> stored,
         int decodedSize,

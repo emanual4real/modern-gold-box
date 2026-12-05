@@ -9,11 +9,13 @@ public sealed class KrynnGame : Game
     private readonly GraphicsDeviceManager graphics;
     private readonly MonoGameTextScreen screen = new();
     private readonly MonoGameMainMenu menu = new();
+    private readonly byte[]? gameFont;
     private SpriteBatch? spriteBatch;
     private RenderTarget2D? framebuffer;
 
-    public KrynnGame()
+    public KrynnGame(byte[]? gameFont = null)
     {
+        this.gameFont = gameFont?.ToArray();
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -40,7 +42,7 @@ public sealed class KrynnGame : Game
             GraphicsDevice,
             MonoGameTextScreen.Width,
             MonoGameTextScreen.Height);
-        screen.Initialize(GraphicsDevice);
+        screen.Initialize(GraphicsDevice, gameFont);
         menu.Reset();
     }
 

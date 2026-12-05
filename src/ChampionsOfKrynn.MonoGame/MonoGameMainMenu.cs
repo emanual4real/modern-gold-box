@@ -9,6 +9,10 @@ namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameMainMenu
 {
+    private const byte QueryColor = 13;
+    private const byte MenuColor = 10;
+    private const byte HighlightColor = 15;
+
     private readonly StartupMenuSession session =
         CreateSession();
     private KeyboardState previousKeyboard;
@@ -192,7 +196,7 @@ public sealed class MonoGameMainMenu
 
     private void DrawMainMenu(MonoGameTextScreen screen)
     {
-        screen.Write(2, 3, 11, 0, "STARTUP");
+        screen.Write(2, 3, QueryColor, 0, "STARTUP");
         if (session.Party.Members.Count > 0)
         {
             screen.Write(
@@ -217,15 +221,15 @@ public sealed class MonoGameMainMenu
             screen.Write(
                 3,
                 6 + index,
-                active ? (byte)0 : (byte)7,
-                active ? (byte)14 : (byte)0,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
                 $"{index + 1,2} {session.Options[index].Label}");
         }
 
         screen.Write(
             2,
             22,
-            10,
+            MenuColor,
             0,
             Truncate(session.Status, 36));
         screen.Write(
@@ -241,7 +245,7 @@ public sealed class MonoGameMainMenu
         screen.Write(
             2,
             3,
-            11,
+            QueryColor,
             0,
             Truncate(session.DialogTitle.ToUpperInvariant(), 36));
         if (session.Mode is StartupMenuMode.EnterModifiedName or
@@ -250,7 +254,7 @@ public sealed class MonoGameMainMenu
             screen.Write(
                 2,
                 6,
-                7,
+                MenuColor,
                 0,
                 Truncate(session.TextInput + "_", 36));
             screen.Write(
@@ -270,8 +274,8 @@ public sealed class MonoGameMainMenu
                 screen.Write(
                     3,
                     5 + index,
-                    active ? (byte)0 : (byte)7,
-                    active ? (byte)14 : (byte)0,
+                    active ? (byte)0 : MenuColor,
+                    active ? HighlightColor : (byte)0,
                     $"{index + 1,2} " +
                     Truncate(session.DialogOptions[index], 32));
             }
@@ -290,7 +294,7 @@ public sealed class MonoGameMainMenu
             screen.Write(
                 2,
                 24,
-                10,
+                MenuColor,
                 0,
                 Truncate(session.Status, 36));
         }
@@ -300,14 +304,19 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         CharacterCreationSession creation)
     {
-        screen.Write(2, 3, 11, 0, creation.Title.ToUpperInvariant());
+        screen.Write(
+            2,
+            3,
+            QueryColor,
+            0,
+            creation.Title.ToUpperInvariant());
         if (creation.Step is
             CharacterCreationStep.Name)
         {
             screen.Write(
                 2,
                 6,
-                7,
+                MenuColor,
                 0,
                 Truncate(creation.Name + "_", 36));
             screen.Write(
@@ -339,8 +348,8 @@ public sealed class MonoGameMainMenu
                 screen.Write(
                     3,
                     5 + index,
-                    active ? (byte)0 : (byte)7,
-                    active ? (byte)14 : (byte)0,
+                    active ? (byte)0 : MenuColor,
+                    active ? HighlightColor : (byte)0,
                     $"{index + 1,2} {creation.Options[index]}");
             }
         }

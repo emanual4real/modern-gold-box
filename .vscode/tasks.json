@@ -40,7 +40,10 @@
         "run",
         "--project",
         "${workspaceFolder}/src/ChampionsOfKrynn.MonoGame/ChampionsOfKrynn.MonoGame.csproj",
-        "--no-build"
+        "--no-build",
+        "--",
+        "--font-archive",
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/8X8D1.DAX"
       ],
       "dependsOn": "Build Solution",
       "dependsOrder": "sequence",
