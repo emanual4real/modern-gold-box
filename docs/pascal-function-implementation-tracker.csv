@@ -3,8 +3,8 @@ blit,ComputeMask,Not started,,,origin source/champions-of-krynn/src/blit.pas:19,
 blit,SrcNibble,Not started,,,origin source/champions-of-krynn/src/blit.pas:26,
 blit,SetVideoMode,Not started,,,origin source/champions-of-krynn/src/blit.pas:31,
 blit,RestoreVideoMode,Not started,,,origin source/champions-of-krynn/src/blit.pas:35,
-blit,LoadPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:45,
-blit,ExpandPicFrames,Not started,,,origin source/champions-of-krynn/src/blit.pas:57,
+blit,LoadPic,Partial,DaxPictureCodec; MonoGameTitleSequence,DaxPictureCodecTests,origin source/champions-of-krynn/src/blit.pas:45,User-supplied DAX picture entries are decoded with bounded dimensions and exact packed-length validation for the title screens. Transparency masks
+blit,ExpandPicFrames,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/champions-of-krynn/src/blit.pas:57,Packed high-nibble-first EGA pixels are expanded to frame color indices. Mask generation
 blit,BlitTileCell,Not started,,,origin source/champions-of-krynn/src/blit.pas:71,
 blit,BlitTileClipped,Not started,,,origin source/champions-of-krynn/src/blit.pas:83,
 blit,MirrorBits,Not started,,,origin source/champions-of-krynn/src/blit.pas:88,
@@ -571,10 +571,10 @@ gametime,CheckScribeDone,Partial,CampSpellActivities.CompleteParty; ItemUseServi
 gametime,AdvanceSpellPrep,Not started,,,origin source/champions-of-krynn/src/gametime.pas:431,
 gametime,AdvanceSpellPrepBase,Not started,,,origin source/champions-of-krynn/src/gametime.pas:456,
 heaperr,HeapErrorHandler,Not started,,,origin source/champions-of-krynn/src/heaperr.pas:14,
-intro,Introduction,Not started,,,origin source/champions-of-krynn/src/intro.pas:12,
-intro,DelayOrKey,Not started,,,origin source/champions-of-krynn/src/intro.pas:21,
-intro,FinishIntroduction,Not started,,,origin source/champions-of-krynn/src/intro.pas:41,
-intro,Credits,Not started,,,origin source/champions-of-krynn/src/intro.pas:54,
+intro,Introduction,Partial,MonoGameTitleSequence; KrynnGame,DaxPictureCodecTests,origin source/champions-of-krynn/src/intro.pas:12,"MonoGame loads TITLE.DAX entries 1-4 at runtime and composites the source 1; 2+3; 4-over-2+3 sequence, holds for 5/10/10 seconds, then shows credits. A fresh key skips the remaining intro. Sound/music, resource animation cleanup and original mouse ownership remain adapter work."
+intro,DelayOrKey,Partial,MonoGameTitleSequence,,origin source/champions-of-krynn/src/intro.pas:21,Elapsed game time and edge-triggered keyboard input reproduce the wait/skip transition without BIOS key-buffer draining.
+intro,FinishIntroduction,Partial,KrynnGame; MonoGameTitleSequence,,origin source/champions-of-krynn/src/intro.pas:41,Completion clears the title path and enters the main menu. Sound shutdown
+intro,Credits,Partial,MonoGameTitleSequence,,origin source/champions-of-krynn/src/intro.pas:54,The original credit text and row colors are rendered using the exact runtime font; the banded credit frame and sound remain presentation work.
 joystick,ProbeJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:10,
 joystick,JoyZone,Not started,,,origin source/champions-of-krynn/src/joystick.pas:16,
 joystick,JoyButton,Not started,,,origin source/champions-of-krynn/src/joystick.pas:23,

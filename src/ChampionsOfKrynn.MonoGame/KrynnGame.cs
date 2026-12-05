@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -10,12 +11,16 @@ public sealed class KrynnGame : Game
     private readonly MonoGameTextScreen screen = new();
     private readonly MonoGameMainMenu menu = new();
     private readonly byte[]? gameFont;
+    private readonly MonoGameTitleSequence titleSequence;
     private SpriteBatch? spriteBatch;
     private RenderTarget2D? framebuffer;
 
-    public KrynnGame(byte[]? gameFont = null)
+    public KrynnGame(
+        byte[]? gameFont = null,
+        IReadOnlyList<DaxPicture>? titlePictures = null)
     {
         this.gameFont = gameFont?.ToArray();
+        titleSequence = new(titlePictures);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -43,12 +48,21 @@ public sealed class KrynnGame : Game
             MonoGameTextScreen.Width,
             MonoGameTextScreen.Height);
         screen.Initialize(GraphicsDevice, gameFont);
+        titleSequence.Initialize(GraphicsDevice);
         menu.Reset();
     }
 
     protected override void Update(GameTime gameTime)
     {
-        menu.Update(Keyboard.GetState());
+        var keyboard = Keyboard.GetState();
+        if (!titleSequence.Complete)
+        {
+            titleSequence.Update(gameTime, keyboard);
+        }
+        else
+        {
+            menu.Update(keyboard);
+        }
         if (menu.ExitRequested)
         {
             Exit();
@@ -67,7 +81,14 @@ public sealed class KrynnGame : Game
         GraphicsDevice.Clear(Color.Black);
         spriteBatch.Begin(
             samplerState: SamplerState.PointClamp);
-        menu.Draw(screen);
+        if (titleSequence.Complete)
+        {
+            menu.Draw(screen);
+        }
+        else
+        {
+            titleSequence.Draw(spriteBatch, screen);
+        }
         screen.Draw(spriteBatch);
         spriteBatch.End();
 
@@ -90,6 +111,7 @@ public sealed class KrynnGame : Game
     protected override void UnloadContent()
     {
         Window.TextInput -= menu.OnTextInput;
+        titleSequence.Dispose();
         screen.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();

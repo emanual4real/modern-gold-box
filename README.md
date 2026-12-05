@@ -77,14 +77,19 @@ line-by-line translation.
 
   ```sh
   dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
-    --font-archive "/path/to/8X8D1.DAX"
+    --font-archive "/path/to/8X8D1.DAX" \
+    --title-archive "/path/to/TITLE.DAX"
   ```
 
-  The application reads entry 201 at runtime and validates its exact 177-glyph,
-  1,416-byte layout. It keeps no copy of the font. If the path or archive is
-  invalid, it reports the error and uses the built-in fallback font. The
-  **Run MonoGame App** VS Code task supplies the workspace's original-content
-  path when that development copy is present.
+  The application reads font entry 201 at runtime and validates its exact
+  177-glyph, 1,416-byte layout. `TITLE.DAX` entries 1-4 are decoded for the
+  original 5/10/10-second title sequence. Entry 4 is composited over the
+  retained entry-2/entry-3 frame exactly as in the source, followed by the
+  credits. Press any
+  key to skip the sequence. The application keeps no copied font or picture
+  asset. Invalid paths or archives are reported explicitly and use text/synthetic
+  fallbacks. The **Run MonoGame App** VS Code task supplies the workspace's
+  original-content paths when that development copy is present.
 
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,

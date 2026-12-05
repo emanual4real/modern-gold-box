@@ -74,8 +74,8 @@ public sealed class MonoGameTextScreen : ITextScreen
 
         foreach (var cell in cells)
         {
-            var foreground = PaletteColor(cell.Foreground);
-            var background = PaletteColor(cell.Background);
+            var foreground = EgaPalette.Color(cell.Foreground);
+            var background = EgaPalette.Color(cell.Background);
             var x = cell.Column * CharacterWidth;
             var y = cell.Row * CharacterHeight;
             spriteBatch.Draw(
@@ -116,27 +116,6 @@ public sealed class MonoGameTextScreen : ITextScreen
         pixel = null;
         gameFont = null;
     }
-
-    private static Color PaletteColor(byte index) =>
-        index switch
-        {
-            0 => Color.Black,
-            1 => new Color(0, 0, 170),
-            2 => new Color(0, 170, 0),
-            3 => new Color(0, 170, 170),
-            4 => new Color(170, 0, 0),
-            5 => new Color(170, 0, 170),
-            6 => new Color(170, 85, 0),
-            7 => new Color(170, 170, 170),
-            8 => new Color(85, 85, 85),
-            9 => new Color(85, 85, 255),
-            10 => new Color(85, 255, 85),
-            11 => new Color(85, 255, 255),
-            12 => new Color(255, 85, 85),
-            13 => new Color(255, 85, 255),
-            14 => new Color(255, 255, 85),
-            _ => Color.White,
-        };
 
     private static void DrawSyntheticText(
         SpriteBatch spriteBatch,
