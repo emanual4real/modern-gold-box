@@ -7,6 +7,31 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Fact]
+    public void ConditionOnePreservesBlinkThenInvisibilityOrder()
+    {
+        var (session, target) = Encounter();
+        target.Character.AddEffect(new(
+            KnownEffectIds.Invisibility,
+            0,
+            1,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.Blinking,
+            0,
+            1,
+            0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, target, 1);
+
+        Assert.Equal(
+            [KnownEffectIds.Blinking, KnownEffectIds.Invisibility],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
     [Theory]
     [InlineData(50, DamageElement.Fire, DamageElement.Cold)]
     [InlineData(54, DamageElement.Cold, DamageElement.Fire)]

@@ -227,6 +227,36 @@ public sealed class CombatEffectConditionService
         return adjustedRoll;
     }
 
+    public static bool IsTargetVetoed(
+        CombatantState target,
+        Character attacker)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(attacker);
+        foreach (var effectId in GetEffectIds(1))
+        {
+            if (!target.Character.HasEffect(effectId))
+            {
+                continue;
+            }
+
+            if (effectId == KnownEffectIds.Blinking &&
+                unchecked((byte)target.Initiative) == 0)
+            {
+                return true;
+            }
+
+            if (effectId == KnownEffectIds.Invisibility &&
+                !attacker.HasEffect(
+                    KnownEffectIds.DetectInvisibility))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private bool TryDispatch(
         CombatSession session,
         CombatantState combatant,
@@ -243,6 +273,13 @@ public sealed class CombatEffectConditionService
                 effect.Id,
                 effect,
                 removed: false);
+        }
+
+        if (condition == 1 &&
+            (effect.Id == KnownEffectIds.Blinking ||
+             effect.Id == KnownEffectIds.Invisibility))
+        {
+            return true;
         }
 
         if (condition == 18 &&

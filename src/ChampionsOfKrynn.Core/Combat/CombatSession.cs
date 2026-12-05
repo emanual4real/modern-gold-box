@@ -355,14 +355,9 @@ public sealed class CombatSession
             return false;
         }
 
-        var targetHasNoInitiative =
-            unchecked((byte)targetState.Initiative) == 0;
-        var blinkVeto = targetHasNoInitiative &&
-            targetState.Character.HasEffect(KnownEffectIds.Blinking);
-        var invisibilityVeto =
-            targetState.Character.HasEffect(KnownEffectIds.Invisibility) &&
-            !actorState.Character.HasEffect(KnownEffectIds.DetectInvisibility);
-        return !blinkVeto && !invisibilityVeto;
+        return !CombatEffectConditionService.IsTargetVetoed(
+            targetState,
+            actorState.Character);
     }
 
     public CombatEffectConditionResult? ResolveHitPointZeroEffects(
