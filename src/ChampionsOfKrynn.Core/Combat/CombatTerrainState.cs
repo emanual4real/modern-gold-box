@@ -56,6 +56,11 @@ public sealed class CombatTerrainState
     public bool IsStinkingCloud(CombatPosition position) =>
         GetTerrain(position) == CombatTerrainKind.StinkingCloud;
 
+    public CharacterId? FindCloudOwner(CombatPosition position) =>
+        clouds.FirstOrDefault(cloud =>
+            cloud.UnderlyingTerrain.ContainsKey(position))
+            ?.Owner;
+
     public void CreateStinkingCloud(
         CharacterId owner,
         byte instanceId,

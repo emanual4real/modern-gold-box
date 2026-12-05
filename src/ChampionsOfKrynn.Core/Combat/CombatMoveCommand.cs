@@ -46,7 +46,18 @@ public sealed class CombatMoveCommand
             mover.Movement = 0;
         }
 
-        return new(true, attacks);
+        CombatTerrainEffectResult? terrainEffects = null;
+        if (mover.IsInPlay)
+        {
+            terrainEffects = new CombatTerrainEffectService(
+                attack.Random)
+                .Resolve(
+                    session,
+                    mover,
+                    allowCloudEffect: true);
+        }
+
+        return new(true, attacks, terrainEffects);
     }
 
     private void ResolveAttacks(

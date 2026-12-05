@@ -8,6 +8,7 @@ public sealed record CombatRoundResult(
     int PlayerSurvivors,
     int EnemySurvivors,
     IReadOnlyList<AgedEffect> ExpiredEffects,
+    IReadOnlyList<CombatTerrainEffectResult>? TerrainEffects = null,
     BandageDyingResult? DyingPartyMember = null)
 {
     public bool Complete => Outcome != CombatOutcome.Continuing;

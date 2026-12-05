@@ -34,6 +34,70 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(defender.Character.Identity.Id, attacker.Target);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(20, true)]
+    public void AttackerlessRollUsesNaturalOneAndTwentyRules(
+        int roll,
+        bool expected)
+    {
+        var (_, _, defender) = CreateEncounter();
+        defender.Character.Progression = new()
+        {
+            BaseArmorClass = 10,
+        };
+
+        var result = new CombatAttackCommand(
+            new FixedRandom(roll))
+            .RollNoAttacker(
+                defender,
+                20);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void AttackerlessRollUsesStrictComparisonAndDefenderModifier()
+    {
+        var (_, _, defender) = CreateEncounter();
+        defender.Character.Progression = new()
+        {
+            BaseArmorClass = 30,
+        };
+        defender.Character.AddEffect(new(
+            KnownEffectIds.AttackPenaltyTwo,
+            0,
+            1,
+            0));
+        var command = new CombatAttackCommand(
+            new FixedRandom(12));
+
+        Assert.False(command.RollNoAttacker(defender, 20));
+        Assert.True(command.RollNoAttacker(defender, 21));
+    }
+
+    [Fact]
+    public void AttackRemovesAllAttackerInvisibilityNodes()
+    {
+        // fxengine.pas:682-687 removes every effect 25 before AttackRoll.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.AddEffect(new(
+            KnownEffectIds.Invisibility,
+            10,
+            1,
+            0));
+        attacker.Character.AddEffect(new(
+            KnownEffectIds.Invisibility,
+            20,
+            2,
+            0));
+
+        Execute(session, attacker, defender, 1, 20);
+
+        Assert.False(attacker.Character.HasEffect(
+            KnownEffectIds.Invisibility));
+    }
+
     [Fact]
     public void WeaponDamagePreservesSourceByteUnderflowDefect()
     {

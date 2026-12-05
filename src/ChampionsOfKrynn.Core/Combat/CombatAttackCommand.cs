@@ -55,6 +55,26 @@ public sealed class CombatAttackCommand
             ConsumeDisplacedModifier(defender));
     }
 
+    public bool RollNoAttacker(
+        CombatantState defender,
+        byte sixtyMinusThac0)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        var roll = random.Next(1, 20);
+        if (roll == 1)
+        {
+            return false;
+        }
+
+        var adjustedRoll = roll == 20 ? 100 : roll;
+        adjustedRoll += effects.GetModifier(
+            defender.Character,
+            EffectModifierKind.AttackRoll);
+        return adjustedRoll >= 0 &&
+            adjustedRoll + sixtyMinusThac0 >
+            defender.FrontArmorClass;
+    }
+
     public CombatAttackResult ExecuteEquipped(
         CombatSession session,
         CombatantState attacker,
@@ -202,6 +222,7 @@ public sealed class CombatAttackCommand
                 break;
             }
 
+            RemoveInvisibility(attacker.Character);
             lastAttackRoll = random.Next(1, 20);
             attacks++;
             if (!RollHits(
@@ -324,6 +345,7 @@ public sealed class CombatAttackCommand
         ValidateAttack(session, attacker, defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(damage, byte.MaxValue);
+        RemoveInvisibility(attacker.Character);
         var roll = random.Next(1, 20);
         var hit = RollHits(
             roll,
@@ -585,6 +607,14 @@ public sealed class CombatAttackCommand
                 attacker.Position,
                 defender.Position) == defender.Facing;
         return isFromBehind ? defender.GetRearArmorClass() : defender.FrontArmorClass;
+    }
+
+    private static void RemoveInvisibility(Character character)
+    {
+        while (character.RemoveEffect(
+                   KnownEffectIds.Invisibility))
+        {
+        }
     }
 
     private static int EffectiveArmorClass(

@@ -4,6 +4,16 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class CombatEffectLifecycleService
 {
+    public static void ApplyAddition(
+        CombatantState combatant,
+        EffectId effect)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        ApplyAction(
+            combatant,
+            effect);
+    }
+
     public static AgedEffect ApplyExpired(
         CombatantState combatant,
         AgedEffect effect,
@@ -44,6 +54,13 @@ public static class CombatEffectLifecycleService
         EffectId effect)
     {
         ArgumentNullException.ThrowIfNull(combatant);
+        ApplyAction(combatant, effect);
+    }
+
+    private static void ApplyAction(
+        CombatantState combatant,
+        EffectId effect)
+    {
         if (effect == KnownEffectIds.Silence)
         {
             combatant.ItemUseAllowed = false;

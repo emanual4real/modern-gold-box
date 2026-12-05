@@ -223,6 +223,9 @@ public sealed class CombatSession
         }
 
         var expiredEffects = new List<AgedEffect>();
+        var terrainEffects = new List<CombatTerrainEffectResult>();
+        var terrainEffectService =
+            new CombatTerrainEffectService(random);
         foreach (var combatant in combatants)
         {
             combatant.EndRound();
@@ -238,6 +241,11 @@ public sealed class CombatSession
                     outerLayerHandled);
             });
             expiredEffects.AddRange(expired);
+            terrainEffects.Add(
+                terrainEffectService.Resolve(
+                    this,
+                    combatant,
+                    allowCloudEffect: false));
             QueueFeeblemindedExplosion(combatant);
         }
         ProcessExplosionQueue();
@@ -259,6 +267,7 @@ public sealed class CombatSession
             players,
             enemies,
             expiredEffects,
+            terrainEffects,
             BandageDyingService.Process(
                 combatants,
                 applyBandage: false));
