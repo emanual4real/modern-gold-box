@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Formats.Saves;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
@@ -22,6 +23,7 @@ public sealed class PartySaveReader
             .Select(stem => stem[0])
             .Select(char.ToUpperInvariant);
         return DiscoverModern(directory)
+            .Concat(DiscoverLegacyGame(directory))
             .Concat(legacySlots)
             .Where(slot => slot is >= 'A' and <= 'J')
             .Distinct()
@@ -47,6 +49,34 @@ public sealed class PartySaveReader
             .Where(name =>
                 name is { Length: 7 } &&
                 name.StartsWith("SAVGAM", StringComparison.OrdinalIgnoreCase))
+            .Select(name => name![6])
+            .Select(char.ToUpperInvariant)
+            .Where(slot => slot is >= 'A' and <= 'J')
+            .Distinct()
+            .Order()
+            .ToArray();
+    }
+
+    public IReadOnlyList<char> DiscoverLegacyGame(string directory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        if (!Directory.Exists(directory))
+        {
+            return [];
+        }
+
+        return Directory.EnumerateFiles(directory)
+            .Where(path =>
+                string.Equals(
+                    Path.GetExtension(path),
+                    ".DAT",
+                    StringComparison.OrdinalIgnoreCase))
+            .Select(Path.GetFileNameWithoutExtension)
+            .Where(name =>
+                name is { Length: 7 } &&
+                name.StartsWith(
+                    "SAVGAM",
+                    StringComparison.OrdinalIgnoreCase))
             .Select(name => name![6])
             .Select(char.ToUpperInvariant)
             .Where(slot => slot is >= 'A' and <= 'J')
@@ -89,6 +119,21 @@ public sealed class PartySaveReader
                 throw new FileNotFoundException(
                     $"Party save slot {slot} was not found.",
                     Path.Combine(fullDirectory, manifestName));
+            var legacyGamePath = Path.Combine(
+                fullDirectory,
+                $"SAVGAM{slot}.DAT");
+            if (Directory.Exists(fullDirectory) &&
+                Directory.EnumerateFiles(fullDirectory)
+                .Any(path =>
+                    string.Equals(
+                        Path.GetFileName(path),
+                        Path.GetFileName(legacyGamePath),
+                        StringComparison.OrdinalIgnoreCase)))
+            {
+                return new LegacyGameSaveReader().Read(
+                    fullDirectory,
+                    slot).Session;
+            }
             var legacyStem = characterReader.Discover(fullDirectory)
                 .SingleOrDefault(stem =>
                     stem.Length == 1 &&

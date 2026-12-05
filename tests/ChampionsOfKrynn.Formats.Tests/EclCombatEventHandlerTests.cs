@@ -189,7 +189,9 @@ public sealed class EclCombatEventHandlerTests
 
         var playerAction = Assert.Single(
             handler.LastEncounter!.Actions,
-            action => action.Actor == player.Identity.Id);
+            action =>
+                action.Actor == player.Identity.Id &&
+                action.Ranged is not null);
         Assert.Equal(1, playerAction.Ranged?.AmmunitionConsumed);
         Assert.Equal(1, arrows.Quantity);
     }

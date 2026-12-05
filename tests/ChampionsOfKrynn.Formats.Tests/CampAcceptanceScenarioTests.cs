@@ -19,6 +19,10 @@ public sealed class CampAcceptanceScenarioTests
         {
             var caster = CreateCharacter(1, "Healer", CharacterClass.Cleric);
             var target = CreateCharacter(2, "Patient", CharacterClass.Fighter);
+            caster.Progression.SetClassLevel(
+                (int)CharacterClass.Cleric,
+                1);
+            caster.Abilities[Ability.Wisdom] = new(10, 10);
             // gametime.pas:123-150,507,535: a sole renewed effect may lose its rest flag.
             caster.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
             target.MaximumHitPoints = 20;
@@ -39,6 +43,9 @@ public sealed class CampAcceptanceScenarioTests
 
             var castResult = new CampCastCommand(new FixedRandom(4))
                 .Execute(caster, target, new(3));
+            Assert.True(
+                castResult.Succeeded,
+                castResult.FailureReason);
             presentation.WriteCastResult(castResult);
             new PartySaveWriter().Write(session, directory, 'A');
             target.CurrentHitPoints = 6;

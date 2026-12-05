@@ -1,0 +1,142 @@
+using System.Buffers.Binary;
+using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Formats.Characters;
+
+namespace ChampionsOfKrynn.Formats.Saves;
+
+public sealed class LegacyGameSaveReader
+{
+    private readonly LegacyGameSaveCodec codec = new();
+    private readonly CharacterSaveReader characterReader = new();
+
+    public LegacyGameSaveLoadResult Read(
+        string directory,
+        char slot)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        if (slot is < 'A' or > 'J')
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(slot),
+                "A party save slot must be between A and J.");
+        }
+
+        var fullDirectory = Path.GetFullPath(directory);
+        var savePath = FindSaveFile(fullDirectory, slot);
+        using var stream = new FileStream(
+            savePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
+        if (stream.Length != LegacyGameSaveCodec.PayloadLength)
+        {
+            throw new InvalidDataException(
+                $"{Path.GetFileName(savePath)} must be exactly " +
+                $"{LegacyGameSaveCodec.PayloadLength} bytes; " +
+                $"found {stream.Length}.");
+        }
+        var data = new byte[LegacyGameSaveCodec.PayloadLength];
+        stream.ReadExactly(data);
+        if (stream.Length != data.Length)
+        {
+            throw new InvalidDataException(
+                $"{Path.GetFileName(savePath)} changed while it was read.");
+        }
+
+        var save = codec.Read(data);
+        var members = new List<Character>();
+        for (var index = 0; index < save.CharacterCount; index++)
+        {
+            var fileStem = save.GetCharacterName(index);
+            if (!IsSafeFileStem(fileStem))
+            {
+                throw new InvalidDataException(
+                    $"Saved character name {index + 1} is not a safe file stem.");
+            }
+            var characterId = new CharacterId(index + 1);
+            members.Add(characterReader.ReadLegacySavedGameCharacter(
+                fullDirectory,
+                fileStem,
+                characterId,
+                itemIndex => new Core.Items.ItemId(
+                    checked(characterId.Value * 1_000 + itemIndex))));
+        }
+        var session = new CampSession(new Party(members));
+        var clock = new long[]
+        {
+            0,
+            ReadZone0Word(save, 0x18e),
+            ReadZone0Word(save, 0x190),
+            ReadZone0Word(save, 0x192),
+            0,
+            0,
+            0,
+        };
+        session.RestoreModernState(
+            clock,
+            healingElapsedMinutes: 0,
+            saveCountSinceChallenge: 0,
+            preparationElapsedMinutes:
+                new Dictionary<int, int>());
+        return new(save, session);
+    }
+
+    private static string FindSaveFile(
+        string directory,
+        char slot)
+    {
+        if (!Directory.Exists(directory))
+        {
+            throw new DirectoryNotFoundException(
+                $"Save directory '{directory}' was not found.");
+        }
+
+        var expectedName = $"SAVGAM{slot}.DAT";
+        var matches = Directory.EnumerateFiles(directory)
+            .Where(path =>
+                string.Equals(
+                    Path.GetFileName(path),
+                    expectedName,
+                    StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+        if (matches.Length == 0)
+        {
+            throw new FileNotFoundException(
+                $"Original save slot {slot} was not found.",
+                Path.Combine(directory, expectedName));
+        }
+        if (matches.Length > 1)
+        {
+            throw new InvalidDataException(
+                $"Multiple files match {expectedName}.");
+        }
+        if (new FileInfo(matches[0]).LinkTarget is not null)
+        {
+            throw new IOException(
+                "Original save files cannot be symbolic links.");
+        }
+
+        return matches[0];
+    }
+
+    private static bool IsSafeFileStem(string stem) =>
+        stem.Length is > 0 and <= 8 &&
+        string.Equals(Path.GetFileName(stem), stem, StringComparison.Ordinal) &&
+        stem.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 &&
+        stem.All(character =>
+            character is >= 'A' and <= 'Z' or
+                >= 'a' and <= 'z' or
+                >= '0' and <= '9' or
+                '-' or
+                '_');
+
+    private static ushort ReadZone0Word(
+        LegacyGameSave save,
+        int byteOffset) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(
+            save.Zone0.AsSpan(
+                byteOffset,
+                sizeof(ushort)));
+}

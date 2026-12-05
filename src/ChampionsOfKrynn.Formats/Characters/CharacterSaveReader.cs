@@ -37,6 +37,31 @@ public sealed class CharacterSaveReader
         string fileStem,
         CharacterId id,
         Func<int, Core.Items.ItemId> itemIdFactory)
+        => Read(
+            directory,
+            fileStem,
+            ".who",
+            id,
+            itemIdFactory);
+
+    public Character ReadLegacySavedGameCharacter(
+        string directory,
+        string fileStem,
+        CharacterId id,
+        Func<int, Core.Items.ItemId> itemIdFactory) =>
+        Read(
+            directory,
+            fileStem,
+            ".sav",
+            id,
+            itemIdFactory);
+
+    private Character Read(
+        string directory,
+        string fileStem,
+        string characterExtension,
+        CharacterId id,
+        Func<int, Core.Items.ItemId> itemIdFactory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileStem);
@@ -47,12 +72,17 @@ public sealed class CharacterSaveReader
         }
 
         var fullDirectory = Path.GetFullPath(directory);
-        var characterPath = FindFile(fullDirectory, fileStem, ".who");
+        var characterPath = FindFile(
+            fullDirectory,
+            fileStem,
+            characterExtension);
         if (characterPath is null)
         {
             throw new FileNotFoundException(
                 $"Character save '{fileStem}' was not found.",
-                Path.Combine(fullDirectory, fileStem + ".who"));
+                Path.Combine(
+                    fullDirectory,
+                    fileStem + characterExtension));
         }
 
         var characterBytes = ReadExact(characterPath, CharacterRecordCodec.SerializedLength);

@@ -475,10 +475,12 @@ Pascal carries forward. The implementation and test were corrected together.
       This checks the milestone minimum, not complete combat behavior: the
       known defects and stubbed equipment, placement, effects, AI, and
       production tables remain open.
-- [ ] **M5: Save compatibility** — a supported disposable save can be loaded
-      and advanced. Modern `.COK` party bundles round-trip, and the demo can
-      load one and advance it with a shared camp/map/ECL clock, but the opaque
-      original `SAVGAMx.DAT` state is not supported.
+- [x] **M5: Save compatibility, minimum synthetic scenario** — a supported
+      disposable save can be loaded and advanced. Synthetic original-layout
+      `SAVGAMx.DAT` plus `SAV/STF/SFX` party files now decode read-only, restore
+      the source clock words, and advance through the camp session. Modern
+      `.COK` bundles still round-trip; opaque world-state semantics, original
+      save writing, graphics, and reference-runtime acceptance remain partial.
 - [ ] **M6: Presentation** — complete input, rendering, audio, and accessible
       modern UI options without changing engine behavior.
 
@@ -497,8 +499,8 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       next source-porting direction, but is not required to document the
       existing advanced slices.
 - [x] Reconcile the milestone checkboxes above with the status documents.
-      M1 and the minimum synthetic M4 scenario satisfy their stated milestone
-      text; M0, M2, M3, M5, and M6 remain incomplete for the reasons recorded
+      M1 and the minimum synthetic M3-M5 scenarios satisfy their stated
+      milestone text; M0, M2, and M6 remain incomplete for the reasons recorded
       in their milestone notes.
 - [x] Move the fixed weapons and party placement out of
       `EclCombatEventHandler`. The Formats handler now requires injected

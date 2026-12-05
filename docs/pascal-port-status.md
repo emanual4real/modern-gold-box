@@ -24,7 +24,7 @@ been re-audited against it.
 | `types.pas` | Character/item types and declarations needed by camp | Implemented | `ChampionsOfKrynn.Core`; all 86 declarations mapped in `step-4-types-map.md` |
 | `daxio.pas` | Bounded binary primitives and DAX directory/RLE extraction | Partial | `LittleEndianReader` / `LittleEndianWriter`; `DaxArchiveCodec` for the observed layout. Disk prompting, volume labels, and BIOS output are not ported |
 | `saveload.pas` | 409-byte character, 63-byte item, 9-byte effect, and companion collections | Implemented | `ChampionsOfKrynn.Formats`; synthetic round-trip and integration tests. Legacy `SAVGAMx.DAT` state is not ported |
-| `saveload.pas` | Main-menu save/load game | Partial | `PartySaveService`, `PartySaveReader`, and `ConsoleMainMenu` save and load modern party snapshots in slots A-J. Saves use overwrite confirmation and staged file replacement; loading retains modern session state for subsequent saves. DOS world state and `.DAT`/`.SAV` compatibility are not implemented. Existing standalone character files are preserved, unlike the original. |
+| `saveload.pas` | Main-menu save/load game | Partial | `PartySaveService` and `PartySaveReader` save and load modern party snapshots in A-J slots. `LegacyGameSaveReader` additionally loads synthetic/original-layout `SAVGAMx.DAT` plus named `SAV/STF/SFX` records read-only and restores source clock words for advancement. Full zone/map/wall semantics, graphics, original save writing, and source-runtime acceptance remain unported. Existing standalone character files are preserved. |
 | `money.pas` | Pool/share/trade/drop/take coin state and weight | Partial | `PartyMoneyService`; deterministic overload, remainder, NPC eligibility, and transfer tests. Menus, treasure generation, appraisal, and production capacity ownership remain |
 | `camp.pas` | Headless spell prep, memorization, scribing, party order, options, rest, Fix, and request dispatch | Implemented | `ChampionsOfKrynn.Core/Camp` and `Magic`; see `camp-port-status.md` |
 | `camp.pas` | Cast effects, display labels, save coordination, clock/effect aging, and console adapter | Partial | See "Remaining camp work" in `camp-port-status.md` |
@@ -64,5 +64,7 @@ Do not edit the generated Markdown or CSV by hand.
 - [ ] Full M2 Camp milestone.
 - [x] Minimum M3 synthetic GEO-event-to-ECL-exploration milestone.
 - [x] M4 minimum synthetic setup-to-post-combat encounter milestone.
-- [ ] M5 save compatibility and shared-state advancement.
+- [x] M5 minimum save compatibility: synthetic original-layout `SAVGAMx.DAT`
+      loads its party and advances restored shared clock state. Full opaque
+      world-state interpretation and original save writing remain partial.
 
