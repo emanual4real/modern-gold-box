@@ -4,4 +4,7 @@ public enum CombatSpellDamageMode
 {
     Fixed,
     CasterLevel,
+    CasterLevelDice,
+    CasterLevelBonus,
+    MagicMissiles,
 }

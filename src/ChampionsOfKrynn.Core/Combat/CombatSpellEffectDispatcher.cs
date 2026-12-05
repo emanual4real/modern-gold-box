@@ -162,19 +162,47 @@ public sealed class CombatSpellEffectDispatcher
         {
             var usedItem =
                 cast.Source?.Kind == SpellCastSourceKind.Item;
-            var damage = profile.DamageMode ==
-                         CombatSpellDamageMode.CasterLevel
-                ? checked((byte)CasterLevelRules.Calculate(
-                    session.GetCombatant(cast.Caster).Character,
-                    spell!,
-                    usedItem: usedItem))
-                : checked((byte)Math.Max(
+            var casterLevel = CasterLevelRules.Calculate(
+                session.GetCombatant(cast.Caster).Character,
+                spell!,
+                usedItem: usedItem);
+            var damage = profile.DamageMode switch
+            {
+                CombatSpellDamageMode.CasterLevel =>
+                    checked((byte)casterLevel),
+                CombatSpellDamageMode.CasterLevelDice =>
+                    checked((byte)Math.Max(
+                        0,
+                        Roll(
+                            checked((byte)casterLevel),
+                            profile.DiceSides) +
+                        profile.Modifier)),
+                CombatSpellDamageMode.CasterLevelBonus =>
+                    checked((byte)Math.Max(
+                        0,
+                        Roll(profile.DiceCount, profile.DiceSides) +
+                        casterLevel +
+                        profile.Modifier)),
+                CombatSpellDamageMode.MagicMissiles =>
+                    RollMagicMissiles(casterLevel),
+                _ => checked((byte)Math.Max(
                     0,
                     Roll(profile.DiceCount, profile.DiceSides) +
-                    profile.Modifier));
+                    profile.Modifier)),
+            };
+            var attackRoll = spell is { RangeBase: 255 }
+                ? new CombatAttackCommand(random)
+                : null;
             var applications = new ResolveSpellService(
                 random,
-                session: session)
+                attackRoll is null
+                    ? null
+                    : (_, defender) =>
+                        attackRoll.RollSpellHit(
+                            session,
+                            session.GetCombatant(cast.Caster),
+                            defender),
+                session)
                 .Resolve(
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
@@ -278,6 +306,14 @@ public sealed class CombatSpellEffectDispatcher
             ? applications[0]
             : throw new InvalidOperationException(
                 "A single-target spell produced an invalid application count.");
+
+    private byte RollMagicMissiles(int casterLevel)
+    {
+        var missileDice = checked((byte)(
+            (casterLevel + 1) / 2));
+        return checked((byte)(
+            Roll(missileDice, 4) + missileDice));
+    }
 
     private static CombatSpellEffectResult WithPresentationEvents(
         CombatSpellCastOutcome cast,

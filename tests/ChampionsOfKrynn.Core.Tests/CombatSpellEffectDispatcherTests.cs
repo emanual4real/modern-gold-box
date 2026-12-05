@@ -8,6 +8,31 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatSpellEffectDispatcherTests
 {
+    [Theory]
+    [InlineData(15, 3, 3, 8, 8)]
+    [InlineData(20, 3, 20, 11, 11)]
+    [InlineData(60, 1, 4, 24, 12)]
+    [InlineData(65, 1, 3, 8, 8)]
+    [InlineData(87, 1, 2, 6, 6)]
+    public void SourceDirectDamageProfilesUsePascalFormulas(
+        byte spellId,
+        sbyte casterLevel,
+        int roll,
+        int expectedRolled,
+        int expectedApplied)
+    {
+        var (session, outcome) =
+            CreateSourceCast(spellId, casterLevel);
+
+        var result = new CombatSpellEffectDispatcher(
+            SourceCombatSpellCatalog.Create(),
+            new FixedRandom(roll))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(expectedRolled, result.AmountRolled);
+        Assert.Equal(expectedApplied, result.AmountApplied);
+    }
+
     [Fact]
     public void DamageSpellHalvesDamageOnSuccessfulSave()
     {
@@ -1519,6 +1544,38 @@ public sealed class CombatSpellEffectDispatcherTests
                 target,
                 profile.Spell);
         return (session, outcome);
+    }
+
+    private static (CombatSession, CombatSpellCastOutcome) CreateSourceCast(
+        byte spellId,
+        sbyte casterLevel)
+    {
+        var caster = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player);
+        var target = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy);
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            casterLevel);
+        caster.InitiativeModifier = 10;
+        var session = new CombatSession(
+            [caster, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        return (
+            session,
+            new(
+                new(spellId),
+                caster.Character.Identity.Id,
+                target.Character.Identity.Id,
+                false,
+                true));
     }
 
     private static CombatantState CreateCombatant(
