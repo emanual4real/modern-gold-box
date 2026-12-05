@@ -9,6 +9,63 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatSessionTests
 {
     [Fact]
+    public void ResolveHitPointZeroRecordsPartyBodyAndCorpseTerrainOnce()
+    {
+        var combatant = CreateCombatant(1, new(3, 3));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1));
+        session.Start();
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+        combatant.Movement = 8;
+        combatant.Initiative = 4;
+        combatant.Guarding = true;
+        combatant.QueuedSpell = new(15);
+
+        session.ResolveHitPointZeroEffects(combatant);
+        session.ResolveHitPointZeroEffects(combatant);
+
+        var body = Assert.Single(session.DownedBodies);
+        Assert.Equal(combatant.Character.Identity.Id, body.Creature);
+        Assert.Equal(combatant.Position, body.Position);
+        Assert.Equal(CombatTerrainKind.Normal, body.UnderlyingTerrain);
+        Assert.Equal(
+            CombatTerrainKind.Corpse,
+            session.Terrain.GetTerrain(combatant.Position));
+        Assert.Equal(0, combatant.Initiative);
+        Assert.Equal(0, combatant.Movement);
+        Assert.False(combatant.Guarding);
+        Assert.Null(combatant.QueuedSpell);
+    }
+
+    [Fact]
+    public void ResolveHitPointZeroPreservesStinkingCloudUnderBody()
+    {
+        var combatant = CreateCombatant(1, new(3, 3));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1));
+        session.Start();
+        session.Terrain.CreateStinkingCloud(
+            combatant.Character.Identity.Id,
+            0,
+            combatant.Position);
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+
+        session.ResolveHitPointZeroEffects(combatant);
+
+        var body = Assert.Single(session.DownedBodies);
+        Assert.Equal(
+            CombatTerrainKind.StinkingCloud,
+            body.UnderlyingTerrain);
+        Assert.Equal(
+            CombatTerrainKind.StinkingCloud,
+            session.Terrain.GetTerrain(combatant.Position));
+    }
+
+    [Fact]
     public void BeginsRoundInDescendingInitiativeOrder()
     {
         var random = new SequenceRandom(5, 2);

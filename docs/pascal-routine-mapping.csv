@@ -121,7 +121,7 @@ cbtmap,CombatCellY,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas
 cbtmap,GetIconSize,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:91,
 cbtmap,CombatSlot,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:96,
 cbtmap,ProbeDirection,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:107,
-cbtmap,CreatureDowned,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:117,
+cbtmap,CreatureDowned,Partial,CombatSession.RecordDownedCreature; CombatTerrainState.MarkCorpse; CombatDownedBody,CombatSessionTests,origin source/champions-of-krynn/src/cbtmap.pas:516-571,"After condition 13 leaves a party member down and non-Exploded, the origin terrain is recorded once and overridden as Corpse unless a stinking cloud covers it; initiative, movement, queued spell, and guarding are cleared. Icon animation, view scrolling, arena icon-array removal, and original duplicate-check defect remain presentation/adapter work."
 cbtmap,IsValidCreatureLoc,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:129,
 cbtmap,DisplayMapViewCentered,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:136,
 cbtmap,PrimeCbtMap,Not started,,,origin source/champions-of-krynn/src/cbtmap.pas:139,

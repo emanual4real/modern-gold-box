@@ -26,6 +26,7 @@ public sealed class CombatSession
     private readonly IRandom random;
     private readonly EffectModifierService effectModifiers = new();
     private readonly List<CharacterId> explosionQueue = [];
+    private readonly List<CombatDownedBody> downedBodies = [];
     private readonly Dictionary<CharacterId, List<Item>> disarmedWeapons = [];
     private int currentIndex;
 
@@ -74,6 +75,7 @@ public sealed class CombatSession
     public CombatTerrainState Terrain => terrain;
     public bool IsExplosionBusy { get; private set; }
     public byte ExplosionCount => checked((byte)explosionQueue.Count);
+    public IReadOnlyList<CombatDownedBody> DownedBodies => downedBodies;
     public byte RoundLimit { get; }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
@@ -375,11 +377,17 @@ public sealed class CombatSession
             CombatEffectLifecycleService.ApplyRemoval(
                 combatant,
                 effect));
-        return new CombatEffectConditionService(random).Dispatch(
+        var result = new CombatEffectConditionService(random).Dispatch(
             this,
             combatant,
             13,
             attacker);
+        if (!combatant.IsInPlay &&
+            combatant.Character.Status != CreatureStatus.Exploded)
+        {
+            RecordDownedCreature(combatant);
+        }
+        return result;
     }
 
     public int CalculateHostileHitPointPercent(int unchangedValue)
@@ -863,6 +871,7 @@ public sealed class CombatSession
             exploded.Target = null;
             exploded.MadeAttack = false;
             exploded.EndActions();
+            RecordDownedCreature(exploded);
         }
         explosionQueue.Clear();
         IsExplosionBusy = false;
@@ -1102,6 +1111,31 @@ public sealed class CombatSession
                     CreatureStatus.Dead)
             .Select(candidate => candidate.Position)
             .ToArray();
+    }
+
+    private void RecordDownedCreature(CombatantState combatant)
+    {
+        if (!combatant.IsPartyMember ||
+            downedBodies.Any(body =>
+                body.Creature == combatant.Character.Identity.Id))
+        {
+            combatant.Initiative = 0;
+            combatant.Movement = 0;
+            combatant.QueuedSpell = null;
+            combatant.Guarding = false;
+            return;
+        }
+
+        var underlying = terrain.MarkCorpse(combatant.Position);
+        downedBodies.Add(new(
+            combatant.Character.Identity.Id,
+            combatant.Position,
+            underlying));
+        combatant.Initiative = 0;
+        combatant.Movement = 0;
+        combatant.QueuedSpell = null;
+        combatant.QueuedSpellSource = null;
+        combatant.Guarding = false;
     }
 
     private void EnsureActive()

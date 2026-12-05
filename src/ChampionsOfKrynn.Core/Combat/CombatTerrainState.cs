@@ -56,6 +56,17 @@ public sealed class CombatTerrainState
     public bool IsStinkingCloud(CombatPosition position) =>
         GetTerrain(position) == CombatTerrainKind.StinkingCloud;
 
+    public CombatTerrainKind MarkCorpse(CombatPosition position)
+    {
+        var underlying = GetTerrain(position);
+        if (underlying != CombatTerrainKind.StinkingCloud)
+        {
+            baseOverrides[position] = CombatTerrainKind.Corpse;
+        }
+
+        return underlying;
+    }
+
     public CharacterId? FindCloudOwner(CombatPosition position) =>
         clouds.FirstOrDefault(cloud =>
             cloud.UnderlyingTerrain.ContainsKey(position))
