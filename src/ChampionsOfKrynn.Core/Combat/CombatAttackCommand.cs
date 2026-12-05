@@ -252,14 +252,6 @@ public sealed class CombatAttackCommand
             {
                 continue;
             }
-            if (!weaponDisarmed)
-            {
-                disarmedItemId = TryDisarmAttacker(
-                    session,
-                    attacker,
-                    defender);
-                weaponDisarmed = disarmedItemId is not null;
-            }
             // SOURCE DEFECT: currentDamage is a Pascal Byte. A negative
             // expression wraps before the source's ineffective < 0 test.
             var damage = unchecked((byte)(
@@ -302,7 +294,16 @@ public sealed class CombatAttackCommand
 
             hits++;
             damageRolled += damage;
-            var damageResult = ApplyDamage(attacker, defender, damage);
+            var damageResult = ApplyDamage(
+                session,
+                attacker,
+                defender,
+                damage);
+            if (damageResult.DisarmedItemId is { } itemId)
+            {
+                disarmedItemId = itemId;
+                weaponDisarmed = true;
+            }
             damageApplied += damageResult.Applied;
             spellInterrupted ??= damageResult.SpellInterrupted;
             targetParalyzed |= damageResult.TargetParalyzed;
@@ -381,7 +382,11 @@ public sealed class CombatAttackCommand
                 Hits: 0);
         }
 
-        var damageResult = ApplyDamage(attacker, defender, damage);
+        var damageResult = ApplyDamage(
+            session,
+            attacker,
+            defender,
+            damage);
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
         session.RecordAttackDirection(
@@ -397,6 +402,8 @@ public sealed class CombatAttackCommand
             Hits: 1,
             Backstab: IsBackstab(attacker, defender),
             EffectsRemoved: damageResult.EffectsRemoved,
+            WeaponDisarmed: damageResult.DisarmedItemId is not null,
+            DisarmedItemId: damageResult.DisarmedItemId,
             TargetParalyzed: damageResult.TargetParalyzed);
     }
 
@@ -452,6 +459,7 @@ public sealed class CombatAttackCommand
         var effectsRemoved = new List<EffectId>();
         SpellId? spellInterrupted = null;
         var targetParalyzed = false;
+        ItemId? disarmedItemId = null;
         var selectedPhaseAttacks = attacker.GetAttacksRemaining(phase);
         if (selectedPhaseAttacks == 0)
         {
@@ -518,11 +526,16 @@ public sealed class CombatAttackCommand
 
                 hits++;
                 damageRolled += damage;
-                var damageResult = ApplyDamage(attacker, defender, damage);
+                var damageResult = ApplyDamage(
+                    session,
+                    attacker,
+                    defender,
+                    damage);
                 damageApplied += damageResult.Applied;
                 effectsRemoved.AddRange(damageResult.EffectsRemoved);
                 spellInterrupted ??= damageResult.SpellInterrupted;
                 targetParalyzed |= damageResult.TargetParalyzed;
+                disarmedItemId ??= damageResult.DisarmedItemId;
             }
         }
 
@@ -554,6 +567,8 @@ public sealed class CombatAttackCommand
             Backstab: backstab,
             EffectsRemoved: effectsRemoved,
             SpellInterrupted: spellInterrupted,
+            WeaponDisarmed: disarmedItemId is not null,
+            DisarmedItemId: disarmedItemId,
             TargetParalyzed: targetParalyzed);
     }
 
@@ -680,49 +695,6 @@ public sealed class CombatAttackCommand
             defender.Character.Appearance.IconDimensions;
         return dimensions > 0x80 ||
             (dimensions & 0x7f & 0x07) > 1;
-    }
-
-    private ItemId? TryDisarmAttacker(
-        CombatSession session,
-        CombatantState attacker,
-        CombatantState defender)
-    {
-        if (!defender.Character.HasEffect(KnownEffectIds.DisarmAttacker) ||
-            session.IsExplosionBusy ||
-            attacker.QueuedSpell is not null ||
-            attacker.PrimaryWeapon is { Ranged: true } ||
-            CombatGeometry.ChebyshevDistance(
-                attacker.Position,
-                defender.Position) != 1)
-        {
-            return null;
-        }
-
-        var dexterity = attacker.Character.Abilities[Ability.Dexterity].Current;
-        var rolled = random.Next(1, 20);
-        if (unchecked((sbyte)(dexterity - 3)) > rolled)
-        {
-            return null;
-        }
-
-        var weapon = attacker.Character.Inventory.FirstOrDefault(item =>
-            item.Equipped &&
-            (attacker.Character.Runtime.Equipped[0] == item ||
-             attacker.Character.Runtime.Equipped[0] is null));
-        if (weapon is null ||
-            weapon.Cursed ||
-            (weapon.Type == KnownItemTypes.SpiritualHammer &&
-             weapon.ThirdNameId == 121))
-        {
-            return null;
-        }
-
-        weapon.Equipped = false;
-        attacker.Character.RemoveItem(weapon.Id);
-        session.BankDisarmedWeapon(
-            attacker.Character.Identity.Id,
-            weapon);
-        return weapon.Id;
     }
 
     private static int ConsumeDisplacedModifier(CombatantState defender) =>
@@ -955,7 +927,9 @@ public sealed class CombatAttackCommand
         int Applied,
         IReadOnlyList<EffectId> EffectsRemoved,
         SpellId? SpellInterrupted,
-        bool TargetParalyzed) ApplyDamage(
+        bool TargetParalyzed,
+        ItemId? DisarmedItemId) ApplyDamage(
+        CombatSession session,
         CombatantState attacker,
         CombatantState defender,
         int damage)
@@ -992,12 +966,22 @@ public sealed class CombatAttackCommand
             attacker.Character,
             holyWaterDamage,
             attacker.PrimaryWeapon);
-        CombatDamageService.ApplyZapAttacker(attacker, defender, damage);
+        if (CombatDamageService.ApplyZapAttacker(
+                attacker,
+                defender,
+                damage) is not null)
+        {
+            session.ResolveHitPointZeroEffects(attacker);
+        }
+        var condition = session.ResolveHitPointZeroEffects(
+            defender,
+            attacker);
         return (
             result.Applied,
             result.EffectsRemoved,
             result.SpellInterrupted,
-            targetParalyzed);
+            targetParalyzed,
+            condition?.DisarmedItemId);
     }
 
     private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>

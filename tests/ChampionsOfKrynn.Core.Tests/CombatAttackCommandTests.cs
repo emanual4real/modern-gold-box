@@ -548,11 +548,12 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void DisarmAttackerRemovesUncursedReadiedWeaponAfterHit()
+    public void DisarmAttackerRemovesUncursedReadiedWeaponWhenHitGoesDown()
     {
-        // effhndlr.pas:1470-1500 disarms an uncursed melee weapon
-        // whose Dexterity-3 is at most a d20; Spiritual Hammer is kept.
+        // cbtacts.pas:350-356 calls condition 13 after the defender goes
+        // down; effhndlr.pas:1470-1500 then disarms an uncursed melee weapon.
         var (session, attacker, defender) = CreateEncounter();
+        defender.Character.CurrentHitPoints = 1;
         defender.Character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 1, 0));
         attacker.Character.Abilities[Ability.Dexterity] = new(3, 3);
         attacker.Character.AddItem(new(
@@ -590,6 +591,7 @@ public sealed class CombatAttackCommandTests
         // effhndlr.pas:1470-1500 rejects cursed and Spiritual Hammer items
         // and any attack with a queued/current spell.
         var (session, attacker, defender) = CreateEncounter();
+        defender.Character.CurrentHitPoints = 1;
         defender.Character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 1, 0));
         attacker.Character.Abilities[Ability.Dexterity] = new(3, 3);
         if (queuedSpell)

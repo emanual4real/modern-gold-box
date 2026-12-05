@@ -9,6 +9,7 @@ public sealed class ResolveSpellService
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
     private readonly EffectModifierService effects = new();
+    private readonly CombatSession? session;
     private readonly Func<
         CombatantState,
         CombatantState,
@@ -16,11 +17,13 @@ public sealed class ResolveSpellService
 
     public ResolveSpellService(
         IRandom random,
-        Func<CombatantState, CombatantState, bool>? attackRoll = null)
+        Func<CombatantState, CombatantState, bool>? attackRoll = null,
+        CombatSession? session = null)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
         this.attackRoll = attackRoll;
+        this.session = session;
         savingThrows = new(random);
     }
 
@@ -100,6 +103,7 @@ public sealed class ResolveSpellService
             var appliedDamage = remainingDamage == 0
                 ? 0
                 : CombatDamageService.Apply(target, reducedDamage).Applied;
+            session?.ResolveHitPointZeroEffects(target);
             var duration = definition.Effect == 0
                 ? (ushort)0
                 : MagicSpellRules.CalculateSpellDuration(

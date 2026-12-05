@@ -1,0 +1,195 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class CombatHitPointZeroEffectService
+{
+    private readonly IRandom random;
+
+    public CombatHitPointZeroEffectService(IRandom random)
+    {
+        this.random = random ??
+            throw new ArgumentNullException(nameof(random));
+    }
+
+    public ItemId? Apply(
+        CombatSession session,
+        CombatantState creature,
+        EffectId effect,
+        CombatantState? attacker)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(creature);
+
+        if (effect == KnownEffectIds.Feebleminded)
+        {
+            session.QueueFeeblemindedExplosion(creature);
+        }
+        else if (effect == KnownEffectIds.DisarmAttacker)
+        {
+            return attacker is null
+                ? null
+                : TryDisarmAttacker(session, attacker, creature);
+        }
+        else if (effect == KnownEffectIds.ReviveAsMad)
+        {
+            ApplyReviveAsMad(creature);
+        }
+        else if (effect == KnownEffectIds.Animated)
+        {
+            ApplyTransformOnDeath(creature);
+        }
+        else if (effect == KnownEffectIds.CreateAcidPool)
+        {
+            ApplyCreateAcidPool(session, creature);
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(effect),
+                effect,
+                "The effect is not owned by the hit-point-zero condition.");
+        }
+
+        return null;
+    }
+
+    public static void ApplyReviveAsMad(CombatantState target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Character.Status == CreatureStatus.Okay)
+        {
+            return;
+        }
+
+        // effhndlr.pas:860-873
+        target.Character.Status = CreatureStatus.Okay;
+        target.Character.InPlay = true;
+        target.Character.CurrentHitPoints = 20;
+        target.Character.AddEffect(new(
+            KnownEffectIds.Animated,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.Immolate,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.CombatBonus,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.EndTransformation,
+            6,
+            255,
+            1));
+        target.Character.RemoveEffect(KnownEffectIds.ReviveAsMad);
+        target.Character.Spells.ClearMemorized();
+    }
+
+    public static void ApplyTransformOnDeath(CombatantState target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Character.Status == CreatureStatus.Okay)
+        {
+            return;
+        }
+
+        // effhndlr.pas:1037-1056
+        target.Character.Status = CreatureStatus.Okay;
+        target.Character.InPlay = true;
+        target.Character.CurrentHitPoints = 20;
+        target.Character.AddEffect(new(
+            KnownEffectIds.CancelDamage,
+            0,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.ExplodeOnRemoval,
+            3,
+            255,
+            0));
+        target.Character.AddEffect(new(
+            KnownEffectIds.ZapNearbyEnemy,
+            0,
+            255,
+            0));
+        target.Character.RemoveEffect(KnownEffectIds.Animated);
+        target.Character.RemoveEffect(new(4));
+        target.Character.RemoveEffect(KnownEffectIds.Immolate);
+        target.Character.RemoveEffect(KnownEffectIds.CombatBonus);
+        target.Character.RemoveEffect(KnownEffectIds.EndTransformation);
+    }
+
+    public (CombatPosition? Position, byte? Duration) ApplyCreateAcidPool(
+        CombatSession session,
+        CombatantState creature)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(creature);
+        if (creature.Character.CurrentHitPoints > 0 &&
+            creature.IsInPlay)
+        {
+            return (null, null);
+        }
+
+        var ownedCount = (byte)creature.Character.Effects.Count(effect =>
+            effect.Id == KnownEffectIds.RemoveAcidPool);
+        var duration = (byte)random.Next(1, 6);
+        creature.Character.AddEffect(new(
+            KnownEffectIds.RemoveAcidPool,
+            duration,
+            ownedCount,
+            1));
+        var node = session.CreateAcidPool(creature, ownedCount);
+        return (node?.Position, duration);
+    }
+
+    private ItemId? TryDisarmAttacker(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender)
+    {
+        if (session.IsExplosionBusy ||
+            attacker.QueuedSpell is not null ||
+            attacker.PrimaryWeapon is { Ranged: true } ||
+            CombatGeometry.ChebyshevDistance(
+                attacker.Position,
+                defender.Position) != 1)
+        {
+            return null;
+        }
+
+        var dexterity =
+            attacker.Character.Abilities[Ability.Dexterity].Current;
+        if (unchecked((sbyte)(dexterity - 3)) > random.Next(1, 20))
+        {
+            return null;
+        }
+
+        var weapon = attacker.Character.Inventory.FirstOrDefault(item =>
+            item.Equipped &&
+            (attacker.Character.Runtime.Equipped[0] == item ||
+             attacker.Character.Runtime.Equipped[0] is null));
+        if (weapon is null ||
+            weapon.Cursed ||
+            (weapon.Type == KnownItemTypes.SpiritualHammer &&
+             weapon.ThirdNameId == 121))
+        {
+            return null;
+        }
+
+        weapon.Equipped = false;
+        attacker.Character.RemoveItem(weapon.Id);
+        session.BankDisarmedWeapon(
+            attacker.Character.Identity.Id,
+            weapon);
+        return weapon.Id;
+    }
+}

@@ -90,6 +90,7 @@ public sealed class CombatTerrainEffectService
             damageApplied = CombatDamageService
                 .Apply(combatant, damageRolled)
                 .Applied;
+            session.ResolveHitPointZeroEffects(combatant);
         }
 
         return new(

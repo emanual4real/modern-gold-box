@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -8,6 +9,7 @@ public sealed class CombatEffectConditionService
     private readonly CombatAdjacencyEffectService adjacency;
     private readonly CombatConditionFifteenTargetService conditionFifteen;
     private readonly FrightenAllEnemiesEffectService frightenAllEnemies;
+    private readonly CombatHitPointZeroEffectService hitPointZero;
     private readonly IRandom random;
 
     public CombatEffectConditionService(IRandom random)
@@ -17,12 +19,14 @@ public sealed class CombatEffectConditionService
         adjacency = new(this.random);
         conditionFifteen = new(this.random);
         frightenAllEnemies = new(this.random);
+        hitPointZero = new(this.random);
     }
 
     public CombatEffectConditionResult Dispatch(
         CombatSession session,
         CombatantState combatant,
-        byte condition)
+        byte condition,
+        CombatantState? attacker = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
@@ -36,6 +40,7 @@ public sealed class CombatEffectConditionService
         var encountered = new List<EffectId>();
         var applied = new List<EffectId>();
         var unsupported = new List<EffectId>();
+        ItemId? disarmedItemId = null;
 
         foreach (var effectId in GetEffectIds(condition))
         {
@@ -52,9 +57,12 @@ public sealed class CombatEffectConditionService
                     session,
                     combatant,
                     condition,
-                    effect))
+                    effect,
+                    attacker,
+                    out var dispatchedItemId))
             {
                 applied.Add(effectId);
+                disarmedItemId ??= dispatchedItemId;
             }
             else
             {
@@ -67,7 +75,8 @@ public sealed class CombatEffectConditionService
             combatant.Character.Identity.Id,
             encountered,
             applied,
-            unsupported);
+            unsupported,
+            disarmedItemId);
     }
 
     public static IReadOnlyList<EffectId> GetEffectIds(
@@ -106,8 +115,22 @@ public sealed class CombatEffectConditionService
         CombatSession session,
         CombatantState combatant,
         byte condition,
-        ActiveEffect effect)
+        ActiveEffect effect,
+        CombatantState? attacker,
+        out ItemId? disarmedItemId)
     {
+        disarmedItemId = null;
+        if (condition == 13 &&
+            effect.Id.Value is 68 or 67 or 13 or 32 or 70)
+        {
+            disarmedItemId = hitPointZero.Apply(
+                session,
+                combatant,
+                effect.Id,
+                attacker);
+            return true;
+        }
+
         if (condition == 8 &&
             effect.Id == KnownEffectIds.FrightenAllEnemies)
         {

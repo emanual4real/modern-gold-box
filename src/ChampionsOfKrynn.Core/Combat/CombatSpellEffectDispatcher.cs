@@ -172,7 +172,9 @@ public sealed class CombatSpellEffectDispatcher
                     0,
                     Roll(profile.DiceCount, profile.DiceSides) +
                     profile.Modifier));
-            var applications = new ResolveSpellService(random)
+            var applications = new ResolveSpellService(
+                random,
+                session: session)
                 .Resolve(
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
@@ -228,7 +230,8 @@ public sealed class CombatSpellEffectDispatcher
                 (_, defender) => attack.RollSpellHit(
                     session,
                     session.GetCombatant(cast.Caster),
-                    defender))
+                    defender),
+                session)
                 .Resolve(
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
@@ -256,6 +259,7 @@ public sealed class CombatSpellEffectDispatcher
             CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
             CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled),
             CombatSpellEffectKind.Damage => DispatchDamage(
+                session,
                 cast,
                 target,
                 save,
@@ -305,23 +309,17 @@ public sealed class CombatSpellEffectDispatcher
         return new(cast, save, rolled, applied, null);
     }
 
-    private static CombatSpellEffectResult DispatchDamage(
+    private CombatSpellEffectResult DispatchDamage(
+        CombatSession session,
         CombatSpellCastOutcome cast,
         CombatantState target,
         SavingThrowResult? save,
         int rolled)
     {
         var damage = save is { Saved: true } ? rolled / 2 : rolled;
-        var applied = Math.Min(damage, target.Character.CurrentHitPoints);
-        target.Character.CurrentHitPoints = checked(
-            (byte)(target.Character.CurrentHitPoints - applied));
-        if (target.Character.CurrentHitPoints == 0)
-        {
-            target.Character.Status = CreatureStatus.Unconscious;
-            target.Character.InPlay = false;
-        }
-
-        return new(cast, save, rolled, applied, null);
+        var applied = CombatDamageService.Apply(target, damage);
+        session.ResolveHitPointZeroEffects(target);
+        return new(cast, save, rolled, applied.Applied, null);
     }
 
     private CombatSpellEffectResult DispatchEffect(
@@ -470,7 +468,9 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.CreateAcidPool)
         {
-            var pool = ApplyCreateAcidPool(session, target);
+            var pool =
+                new CombatHitPointZeroEffectService(random)
+                    .ApplyCreateAcidPool(session, target);
             return new(cast, save, 0, 1, effect,
                 AcidPoolPosition: pool.Position,
                 AcidPoolDuration: pool.Duration);
@@ -478,7 +478,7 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.ReviveAsMad)
         {
-            ApplyReviveAsMad(target);
+            CombatHitPointZeroEffectService.ApplyReviveAsMad(target);
             return new(cast, save, 0, 1, effect);
         }
 
@@ -524,72 +524,12 @@ public sealed class CombatSpellEffectDispatcher
         AddEffect(target, profile);
     }
 
-    private (CombatPosition? Position, byte? Duration) ApplyCreateAcidPool(
-        CombatSession session,
-        CombatantState creature)
-    {
-        // effhndlr.pas:1522-1569 creates a pool only for a down/out-of-play
-        // creature, counts owned pools, and adds effect 80 for 1d6 minutes.
-        if (creature.Character.CurrentHitPoints > 0 &&
-            creature.IsInPlay)
-        {
-            return (null, null);
-        }
-
-        var ownedCount = (byte)creature.Character.Effects.Count(effect =>
-            effect.Id == KnownEffectIds.RemoveAcidPool);
-        var duration = (byte)Math.Clamp(Roll(1, 6), 1, 6);
-        creature.Character.AddEffect(new(
-            KnownEffectIds.RemoveAcidPool,
-            duration,
-            ownedCount,
-            1));
-        var node = session.CreateAcidPool(creature, ownedCount);
-        return (node?.Position, duration);
-    }
-
     private static void ApplySpiritualHammer(
         CombatantState target,
         CombatSpellProfile profile)
     {
         AddEffect(target, profile);
         SpiritualHammerService.EnsureItem(target.Character);
-    }
-
-    private static void ApplyReviveAsMad(CombatantState target)
-    {
-        if (target.Character.Status == CreatureStatus.Okay)
-        {
-            return;
-        }
-
-        // effhndlr.pas:860-873 revives the down creature at 20 HP,
-        // adds the animated transformation effects, and clears memorized spells.
-        target.Character.Status = CreatureStatus.Okay;
-        target.Character.InPlay = true;
-        target.Character.CurrentHitPoints = 20;
-        target.Character.AddEffect(new(
-            KnownEffectIds.Animated,
-            0,
-            255,
-            0));
-        target.Character.AddEffect(new(
-            KnownEffectIds.Immolate,
-            0,
-            255,
-            0));
-        target.Character.AddEffect(new(
-            KnownEffectIds.CombatBonus,
-            0,
-            255,
-            0));
-        target.Character.AddEffect(new(
-            KnownEffectIds.EndTransformation,
-            6,
-            255,
-            1));
-        target.Character.RemoveEffect(KnownEffectIds.ReviveAsMad);
-        target.Character.Spells.ClearMemorized();
     }
 
     private static void AddEffect(

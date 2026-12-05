@@ -40,6 +40,7 @@ public sealed class CombatAdjacencyEffectService
         var result = CombatDamageService.Apply(
             target,
             damage);
+        session.ResolveHitPointZeroEffects(target, emitter);
         emitter.EndActions();
         return (
             target.Character.Identity.Id,
@@ -65,6 +66,7 @@ public sealed class CombatAdjacencyEffectService
             var result = CombatDamageService.Apply(
                 nearby,
                 damage);
+            session.ResolveHitPointZeroEffects(nearby, emitter);
             damageById[nearby.Character.Identity.Id] =
                 result.Applied;
         }

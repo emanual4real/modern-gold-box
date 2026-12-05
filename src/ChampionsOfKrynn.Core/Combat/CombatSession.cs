@@ -361,6 +361,27 @@ public sealed class CombatSession
         return !blinkVeto && !invisibilityVeto;
     }
 
+    public CombatEffectConditionResult? ResolveHitPointZeroEffects(
+        CombatantState combatant,
+        CombatantState? attacker = null)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (combatant.IsInPlay)
+        {
+            return null;
+        }
+
+        combatant.Character.RemoveHitPointZeroEffects(effect =>
+            CombatEffectLifecycleService.ApplyRemoval(
+                combatant,
+                effect));
+        return new CombatEffectConditionService(random).Dispatch(
+            this,
+            combatant,
+            13,
+            attacker);
+    }
+
     public int CalculateHostileHitPointPercent(int unchangedValue)
     {
         ushort maximumTotal = 0;
@@ -782,6 +803,7 @@ public sealed class CombatSession
             {
                 var damage = RollDamage(1, 6);
                 CombatDamageService.Apply(nearby, damage);
+                ResolveHitPointZeroEffects(nearby);
             }
 
             exploded.Character.Status = CreatureStatus.Dead;
@@ -805,7 +827,7 @@ public sealed class CombatSession
         return total;
     }
 
-    private void QueueFeeblemindedExplosion(CombatantState combatant)
+    internal void QueueFeeblemindedExplosion(CombatantState combatant)
     {
         if (combatant.IsInPlay ||
             !combatant.Character.HasEffect(KnownEffectIds.Feebleminded))
@@ -1002,6 +1024,7 @@ public sealed class CombatSession
         {
             var damage = RollDamage(3, 6);
             CombatDamageService.Apply(nearby, damage);
+            ResolveHitPointZeroEffects(nearby);
 
             var savingThrow = new SavingThrowService(random).Roll(
                 nearby.Character,

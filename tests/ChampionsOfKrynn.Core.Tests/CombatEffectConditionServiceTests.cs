@@ -8,6 +8,163 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionThirteenPreservesSourceOrder()
+    {
+        // fxengine.pas:424-428 triggers effects 68, 67, 13, 32, and 70.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Animated, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.DisarmAttacker, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 1, 0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(3))
+            .Dispatch(session, combatant, 13);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.Feebleminded,
+                KnownEffectIds.DisarmAttacker,
+                KnownEffectIds.ReviveAsMad,
+                KnownEffectIds.Animated,
+                KnownEffectIds.CreateAcidPool,
+            ],
+            result.Encountered);
+        Assert.Equal(result.Encountered, result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
+    [Fact]
+    public void ConditionThirteenQueuesAndRemovesFeeblemindedExplosion()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Feebleminded,
+            0,
+            1,
+            0));
+
+        var result = session.ResolveHitPointZeroEffects(combatant);
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            CreatureStatus.Exploded,
+            combatant.Character.Status);
+        Assert.Equal(
+            combatant.Character.Identity.Id,
+            Assert.Single(session.ExplosionQueue));
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Feebleminded));
+    }
+
+    [Fact]
+    public void ConditionThirteenRevivesMadCreature()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+        combatant.Character.CurrentHitPoints = 0;
+        combatant.Character.Spells.SetMemorized(0, new(7));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.ReviveAsMad,
+            0,
+            1,
+            0));
+
+        var result = session.ResolveHitPointZeroEffects(combatant);
+
+        Assert.NotNull(result);
+        Assert.Equal(CreatureStatus.Okay, combatant.Character.Status);
+        Assert.True(combatant.IsInPlay);
+        Assert.Equal(20, combatant.Character.CurrentHitPoints);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.ReviveAsMad));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.Animated));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.Immolate));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.CombatBonus));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.EndTransformation));
+        Assert.True(combatant.Character.Spells.Memorized.All(
+            spell => spell is null));
+    }
+
+    [Fact]
+    public void ConditionThirteenTransformsAnimatedCreatureOnDeath()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+        combatant.Character.CurrentHitPoints = 0;
+        combatant.Character.AddEffect(new(KnownEffectIds.Animated, 0, 1, 0));
+        combatant.Character.AddEffect(new(new(4), 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Immolate, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.CombatBonus, 0, 1, 0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.EndTransformation,
+            6,
+            1,
+            1));
+
+        var result = session.ResolveHitPointZeroEffects(combatant);
+
+        Assert.NotNull(result);
+        Assert.Equal(CreatureStatus.Okay, combatant.Character.Status);
+        Assert.True(combatant.IsInPlay);
+        Assert.Equal(20, combatant.Character.CurrentHitPoints);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Animated));
+        Assert.False(combatant.Character.HasEffect(new(4)));
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Immolate));
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.CombatBonus));
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.EndTransformation));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.CancelDamage));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.ExplodeOnRemoval));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.ZapNearbyEnemy));
+    }
+
+    [Fact]
+    public void ConditionThirteenCreatesAcidPoolForDownCreature()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.Status = CreatureStatus.Dead;
+        combatant.Character.InPlay = false;
+        combatant.Character.CurrentHitPoints = 0;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.CreateAcidPool,
+            0,
+            1,
+            0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(4))
+            .Dispatch(session, combatant, 13);
+
+        Assert.Equal(
+            [KnownEffectIds.CreateAcidPool],
+            result.Applied);
+        var removal = Assert.Single(
+            combatant.Character.Effects,
+            effect =>
+                effect.Id == KnownEffectIds.RemoveAcidPool);
+        Assert.Equal(4, removal.Duration);
+        Assert.Equal(
+            CombatTerrainKind.AcidPool,
+            session.Terrain.GetTerrain(combatant.Position));
+    }
+
+    [Fact]
     public void ConditionEightAppliesAllHandlersInSourceOrder()
     {
         // fxengine.pas:408-410 orders effects 82, 89, and 56;
