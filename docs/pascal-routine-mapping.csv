@@ -246,15 +246,15 @@ combatai,EquipWeaponAndArmor,Not started,,,origin source/champions-of-krynn/src/
 combatai,AreaHitsNonEnemy,Not started,,,origin source/champions-of-krynn/src/combatai.pas:150,
 combatst,CombatStart,Partial,CombatSession.Start,CombatTurnUndeadCommandTests,origin source/champions-of-krynn/src/combatst.pas:13,"Session activation and turn-use reset are implemented; arena placement, effect priming, and presentation setup remain."
 combatst,PrimeCombatSt,Not started,,,origin source/champions-of-krynn/src/combatst.pas:16,
-combatst,PlotCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:49,
-combatst,DecorateCell,Not started,,,origin source/champions-of-krynn/src/combatst.pas:64,
-combatst,WallBetween,Not started,,,origin source/champions-of-krynn/src/combatst.pas:110,
-combatst,GetWallKind,Not started,,,origin source/champions-of-krynn/src/combatst.pas:117,
-combatst,BuildDungeonArena,Not started,,,origin source/champions-of-krynn/src/combatst.pas:145,
-combatst,DrawFloorWestWall,Not started,,,origin source/champions-of-krynn/src/combatst.pas:153,
-combatst,DrawNorthWall,Not started,,,origin source/champions-of-krynn/src/combatst.pas:174,
-combatst,FillCornerNorthWest,Not started,,,origin source/champions-of-krynn/src/combatst.pas:193,
-combatst,FillCornerNorthEast,Not started,,,origin source/champions-of-krynn/src/combatst.pas:256,
+combatst,PlotCell,Implemented,DungeonArenaGenerator,DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:49,Skewed six-by-five cell coordinates use the 13x5 source offsets and explicitly discard coordinates outside 50x25.
+combatst,DecorateCell,Partial,DungeonArenaGenerator, DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:64,Enclosure equation event-bit check source d10 chances neighbor redraw and terrain IDs are ported; production GEO observation and whole-domain wall-corner combinations remain.
+combatst,WallBetween,Implemented,DungeonArenaGenerator.WallBetween,DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:110,In-map cardinal edge pairs are ORed and off-map east/west openings on the party row follow the source boundary rule.
+combatst,GetWallKind,Implemented,DungeonArenaGenerator; GeoDungeonArenaSource,DungeonArenaGeneratorTests; GeoDungeonArenaSourceTests,origin source/champions-of-krynn/src/combatst.pas:117,Barrier-zero walls are solid wall-zero edges are open and other nonzero wall types are doors; GEO nibble/barrier planes are covered.
+combatst,BuildDungeonArena,Partial,DungeonArenaGenerator; GeoDungeonArenaSource,DungeonArenaGeneratorTests; GeoDungeonArenaSourceTests,origin source/champions-of-krynn/src/combatst.pas:145,The 13x5 skewed sweep walls floors corners and event decoration are generated from an abstract source with a GEO adapter. Live ECL/exploration ownership production resources and reference observation remain.
+combatst,DrawFloorWestWall,Implemented,DungeonArenaGenerator,DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:153,Three floor rows plus open solid and door west-wall branches match the source terrain IDs.
+combatst,DrawNorthWall,Implemented,DungeonArenaGenerator,DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:174,Solid north-wall terrain and open-floor fallback branches are ported.
+combatst,FillCornerNorthWest,Partial,DungeonArenaGenerator,DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:193,The source wall/door/open and neighbor-passage decision tree is ported; only representative all-open/all-solid paths currently have focused tests.
+combatst,FillCornerNorthEast,Partial,DungeonArenaGenerator,DungeonArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:256,The source north/east neighbor decision tree is ported; production reference comparison and exhaustive corner-state coverage remain.
 combatst,TerrainClassOf,Implemented,SourceWildernessTerrainCatalog,WildernessArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:355; origin source/champions-of-krynn/src/gdconsts.pas:129-132,All 32 overland terrain-class bytes are ported and source-cited tests cover the full index domain.
 combatst,PlaceRiver,Implemented,WildernessArenaGenerator.PlaceRiver,WildernessArenaGeneratorTests,origin source/champions-of-krynn/src/combatst.pas:363-400,Threshold precedence 5d4 start 7-column alignment rightward drift two bank terrain rolls ford 1-in-20 chance and arena bounds are implemented with injected randomness.
 combatst,PlotFord,Not started,,,origin source/champions-of-krynn/src/combatst.pas:372,
