@@ -16,6 +16,9 @@ public static class EffectHandlerDispatcher
         id == KnownEffectIds.ClearStinkingCloud ||
         id == KnownEffectIds.SpiritualHammer ||
         id == KnownEffectIds.ConfusedBerserk ||
+        id == KnownEffectIds.Silence ||
+        id == KnownEffectIds.Coughing ||
+        IsCombatActionEffect(id) ||
         id == KnownEffectIds.Fear ||
         id == KnownEffectIds.ExplodeOnRemoval;
 
@@ -78,6 +81,9 @@ public static class EffectHandlerDispatcher
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
             16 or 17 or 19 or 20 or 24 or 25 or 36 or 55 or 91 or
             92 or 102 or 109 or 113 or 116;
+
+    private static bool IsCombatActionEffect(EffectId id) =>
+        id.Value is 27 or 31 or 51 or 52 or 53 or 106;
 
     private static bool Apply(
         Character character,

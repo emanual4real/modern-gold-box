@@ -14,7 +14,8 @@ internal static class EquipmentItemEffect
         // Item grants use the normal effect handler when the item is removed.
         return (special & 0x7F) switch
         {
-            0 or 2 => EffectHandlerDispatcher.CanHandleRemoval(effect),
+            0 or 2 => EffectHandlerDispatcher.CanHandleRemoval(effect) &&
+                !EffectHandlerDispatcher.RemovalNeedsOuterLayer(effect),
             9 => EffectHandlerDispatcher.CanHandleRemoval(
                 KnownEffectIds.SpiritualHammer),
             1 or 3 or 5 or 8 or 10 or 12 or 13 => true,

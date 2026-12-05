@@ -22,6 +22,7 @@ Unknown handlers are never silently treated as successful.
 | 56, 108 | `SideEffectRemovalHandler` | Implemented visibility renewal |
 | 58 | `SideEffectRemovalHandler` | Implemented transformation cleanup |
 | 110, 118, 119 | `SideEffectRemovalHandler` | Implemented character runtime update |
+| 21, 27, 30, 31, 51, 52, 53, 106, 111 | `CombatEffectLifecycleService` | Implemented combat action-state removal |
 
 The camp expiration path now calls the same dispatcher used by explicit
 `RemoveEffect` operations. That closes the previous gap where source no-op
@@ -43,10 +44,30 @@ handlers appeared unimplemented only during camp aging.
 |---|---|---|
 | 11 Charm | Character hostile/NPC state restored | Synchronize immutable combat side/team lists |
 | 23 Spiritual Hammer | Generated hammer item is removed | Recalculate production equipment-derived combat stats |
-| 40 Clear Stinking Cloud | Camp terrain clears its cloud | Other removal callers need a terrain adapter |
+| 40 Clear Stinking Cloud | Bounded camp/combat terrain clears its cloud | Production arena and persistence ownership |
 | 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |
 | 107 Confused Berserk | Character side/NPC state restored | Synchronize combatant side and target |
-| 111 Fear | Character NPC/quick-fight state restored | Clear the combatant's turned state |
+| 111 Fear | Character NPC/quick-fight and combat `Turned` state restored | Noncombat callers have no combat action adapter |
+
+Combat expiration now also completes the remaining source state for IDs 80 and
+62 through `CombatSession` and marks the result applied. Production map/arena
+ownership is still a composition prerequisite.
+
+## Production caller audit
+
+`SourceCombatSpellCatalog` currently contains no production combat profile
+with `OnRemove != 0`. The explicit production callback paths that do create
+removal-bearing effects use IDs already owned by the current registry:
+
+- item grants use the effect's registered removal path;
+- Enlarge/Friends and transformation handling use IDs 12/14/58;
+- camp Slow Poison, disease, regeneration, and visibility renewal are
+  represented by their camp-specific handlers; and
+- combat expiration routes terrain/action cleanup through `CombatSession`.
+
+No current production spell profile silently reaches the unsupported-ID set.
+Original save files and future spell-profile additions still require explicit
+validation because their `OnRemove` bytes are externally supplied.
 
 ## Recorded missing removal handlers
 
@@ -54,10 +75,10 @@ The following registered source handlers are not accepted by the removal
 registry yet. Their source routines are trigger-, combat-, item-, or
 presentation-dependent:
 
-`3, 13, 18, 21, 26, 27, 28, 29, 30, 31, 32, 33, 35, 37, 39, 41, 42, 45, 46,
-47, 48, 49, 50, 51, 52, 53, 54, 57, 59, 61, 63, 64, 65, 66, 67, 68, 69, 70,
+`3, 13, 18, 26, 28, 29, 32, 33, 35, 37, 39, 41, 42, 45, 46,
+47, 48, 49, 50, 54, 57, 59, 61, 63, 64, 65, 66, 67, 68, 69, 70,
 71, 72, 73, 74, 75, 76, 77, 79, 81, 82, 86, 87, 88, 89, 93, 94, 95, 96, 97,
-98, 99, 100, 101, 103, 105, 106, 112, 114, 115, 117`.
+98, 99, 100, 101, 103, 105, 112, 114, 115, 117`.
 
 If one of these IDs has `OnRemove != 0`, the node is removed but
 `HandlerIncomplete` is true. This explicit failure boundary prevents a
@@ -65,11 +86,6 @@ handler-dependent spell or save state from being mistaken for complete
 portable behavior.
 
 Source routine definitions and dispatch order are in
-`origin source/champions-of-krynn/src/effhndlr.pas`. The smallest next steps
-are:
-
-1. implement the combat-action adapters for effects 21, 27, 30, 31, 51, 52,
-   53, 106, and 111;
-2. connect arena terrain cleanup for effects 40 and 80; and
-3. audit production spell definitions before enabling remaining trigger
-   handlers as accepted `OnRemove` behavior.
+`origin source/champions-of-krynn/src/effhndlr.pas`. The next step is to add production arena/resource ownership for terrain-backed
+effects, then port additional trigger handlers only when a source profile
+actually depends on their `OnRemove` behavior.

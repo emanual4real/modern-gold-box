@@ -696,6 +696,136 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundSilenceExpiryCompletesCombatActionAdapter()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Silence,
+            1,
+            1,
+            1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var expired = Assert.Single(session.EndRound().ExpiredEffects);
+
+        Assert.False(combatant.CanCast);
+        Assert.False(combatant.ItemUseAllowed);
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void EndRoundCoughingExpiryCompletesActionAndArmorAdapter()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Coughing,
+            1,
+            1,
+            1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var expired = Assert.Single(session.EndRound().ExpiredEffects);
+
+        Assert.False(combatant.CanCast);
+        Assert.False(combatant.ItemUseAllowed);
+        Assert.Equal(50, combatant.Character.Runtime.FrontArmorClass);
+        Assert.Equal(50, combatant.Character.Runtime.RearArmorClass);
+        Assert.Equal(50, combatant.RearArmorClass);
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+    }
+
+    [Theory]
+    [InlineData(27)]
+    [InlineData(31)]
+    [InlineData(51)]
+    [InlineData(52)]
+    [InlineData(53)]
+    [InlineData(106)]
+    public void EndRoundActionEndingExpiryCompletesCombatAdapter(byte effectId)
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.AddEffect(new(new(effectId), 1, 1, 1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        combatant.Movement = 12;
+        combatant.Guarding = true;
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var expired = Assert.Single(session.EndRound().ExpiredEffects);
+
+        Assert.Equal(0, combatant.Movement);
+        Assert.False(combatant.Guarding);
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void EndRoundFearExpiryClearsCombatTurnedState()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.Identity.SetNpc(0xB3);
+        combatant.Character.Runtime.QuickFight = 1;
+        combatant.Turned = true;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Fear,
+            1,
+            1,
+            1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        combatant.Turned = true;
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var expired = Assert.Single(session.EndRound().ExpiredEffects);
+
+        Assert.False(combatant.Turned);
+        Assert.Equal(0, combatant.Character.Identity.Npc);
+        Assert.Equal(0, combatant.Character.Runtime.QuickFight);
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void EndRoundUnknownOnRemoveRemainsIncomplete()
+    {
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.AddEffect(new(new(254), 1, 1, 1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var expired = Assert.Single(session.EndRound().ExpiredEffects);
+
+        Assert.False(expired.HandlerApplied);
+        Assert.True(expired.HandlerIncomplete);
+    }
+
+    [Fact]
     public void EndRoundRegenerationRenewAndRestoresOneHitPoint()
     {
         // effhndlr.pas:1395-1399 renews effect 62 for 60 minutes

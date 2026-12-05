@@ -12,6 +12,9 @@ internal static class SideEffectRemovalHandler
         id == KnownEffectIds.RecalcLevelBucket ||
         id == KnownEffectIds.SpiritualHammer ||
         id == KnownEffectIds.Fear ||
+        id == KnownEffectIds.Silence ||
+        id == KnownEffectIds.Coughing ||
+        IsCombatActionEffect(id) ||
         id == KnownEffectIds.AttackPenaltyTwo ||
         id == KnownEffectIds.AttackPenaltyOne ||
         id == KnownEffectIds.RenewInvisibility ||
@@ -73,6 +76,13 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        if (id == KnownEffectIds.Silence ||
+            id == KnownEffectIds.Coughing ||
+            IsCombatActionEffect(id))
+        {
+            return true;
+        }
+
         if (id == KnownEffectIds.AttackPenaltyTwo)
         {
             character.Runtime.AttackRollPenaltyAdjustment += 2;
@@ -125,4 +135,7 @@ internal static class SideEffectRemovalHandler
 
         return false;
     }
+
+    private static bool IsCombatActionEffect(EffectId id) =>
+        id.Value is 27 or 31 or 51 or 52 or 53 or 106;
 }

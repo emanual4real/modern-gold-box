@@ -148,7 +148,7 @@ therefore valid only within these explicit boundaries:
 | Complete spell dispatch from `magic.pas` | `CampCastCommand` implements the listed cures, Slow/Neutralize Poison, Remove Curse, Enlarge, Reduce, and Friends | Other noncombat spell handlers, remaining item-backed callback kinds, caster state, animation, target selection, and stat recalculation after effects |
 | Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; readiness, Remove Curse, and camp callback paths share the implemented item-effect grant/removal dispatcher; Scribe examines `ScrollData`; save/load preserves supported record bytes | Unimplemented item-effect handlers and full ability recalculation, scroll-item edge cases, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
-| Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and expiry cleanup | All `OnRemove` handlers that require combat maps, items, animation, transformations, or broader character state |
+| Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and generic expiry cleanup | Combat action effects now report their missing action-state adapter explicitly; maps, animation, transformations, and broader character state remain |
 | Legacy game state from `saveload.pas` | Versioned `.COK` sidecars/manifests own party clock, healing carry, save cadence, and preparation progress | Opaque `SAVGAMx.DAT` zone/map/runtime state and compatibility with an original playable save |
 | Rule-book copy-protection content | `ICampCopyProtectionChallenge` fail-closed invocation | Exact questions, answers, cadence observations, and the documented source defect in the 25-question selection |
 | Production presentation/device flow | Console input/output and `CampRequest` values | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
@@ -181,11 +181,10 @@ recording a new stand-in here.
 - [x] Add an exact rule-book question provider to the injectable copy-protection
       policy. The 50-entry source table and journal-only `Random(1)` defect are implemented, all 25 reachable journal questions have source-derived tests, and `RuleBookCheck` is injected into both production camp shells; exact runtime acceptance remains pending.
 - [ ] Implement the remaining `OnRemove` handlers that require combat-map,
-      action, item, animation, or broader character-state adapters before
-      claiming full effect aging. Portable no-op, ability, renewal,
-      transformation, and item callbacks are now routed through the shared
-      handler registry and the exact remaining ID set is recorded in
-      `effect-on-remove-status.md`.
+      item, map, animation, or broader character-state adapters before
+      claiming full effect aging. Portable and combat action-state callbacks
+      are now routed through the shared registries and the exact remaining ID
+      set is recorded in `effect-on-remove-status.md`.
 - [ ] Port noncombat Cast handlers requiring item, combat-map, animation, or
       broader spell-caster state. Remove Curse's special-item callback and
       ability recalculation are connected.

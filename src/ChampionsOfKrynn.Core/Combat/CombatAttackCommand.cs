@@ -264,21 +264,9 @@ public sealed class CombatAttackCommand
                 defender.Character.InPlay = false;
                 defender.Character.CurrentHitPoints = 0;
                 defender.Character.RemoveHitPointZeroEffects(effect =>
-                {
-                    if (effect.Id == KnownEffectIds.Silence)
-                    {
-                        defender.ItemUseAllowed = false;
-                        defender.CanCast = false;
-                    }
-                    else if (effect.Id == KnownEffectIds.Fear)
-                    {
-                        defender.Turned = false;
-                    }
-                    else if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
-                    {
-                        defender.EndActions();
-                    }
-                });
+                    CombatEffectLifecycleService.ApplyRemoval(
+                        defender,
+                        effect));
                 defender.EndActions();
                 continue;
             }
@@ -833,26 +821,9 @@ public sealed class CombatAttackCommand
                 defenderCharacter.CurrentHitPoints = 0;
                 defenderCharacter.InPlay = false;
                 defenderCharacter.RemoveHitPointZeroEffects(effect =>
-                {
-                    if (effect.Id == KnownEffectIds.Silence)
-                    {
-                        defender.ItemUseAllowed = false;
-                        defender.CanCast = false;
-                    }
-                    else if (effect.Id == KnownEffectIds.Fear)
-                    {
-                        if (defenderCharacter.Identity.Npc == 0xB3)
-                        {
-                            defenderCharacter.Identity.SetNpc(0);
-                            defenderCharacter.Runtime.QuickFight = 0;
-                        }
-                        defender.Turned = false;
-                    }
-                    else if (effect.Id.Value is 27 or 31 or 51 or 52 or 53 or 106)
-                    {
-                        defender.EndActions();
-                    }
-                });
+                    CombatEffectLifecycleService.ApplyRemoval(
+                        defender,
+                        effect));
             }
         }
     }

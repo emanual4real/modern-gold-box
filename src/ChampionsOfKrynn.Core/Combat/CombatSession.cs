@@ -228,9 +228,14 @@ public sealed class CombatSession
             combatant.EndRound();
             var expired = combatant.Character.AdvanceEffects(1, effect =>
             {
-                ProcessExpiredTerrainEffect(effect);
-                ProcessExpiredRegeneration(combatant, effect);
-                return effect;
+                var outerLayerHandled =
+                    ProcessExpiredTerrainEffect(effect);
+                outerLayerHandled |=
+                    ProcessExpiredRegeneration(combatant, effect);
+                return CombatEffectLifecycleService.ApplyExpired(
+                    combatant,
+                    effect,
+                    outerLayerHandled);
             });
             expiredEffects.AddRange(expired);
             QueueFeeblemindedExplosion(combatant);
@@ -825,33 +830,42 @@ public sealed class CombatSession
         order.Insert(index, combatant);
     }
 
-    private void ProcessExpiredTerrainEffect(AgedEffect effect)
+    private bool ProcessExpiredTerrainEffect(AgedEffect effect)
     {
         if (effect.Id == KnownEffectIds.ClearStinkingCloud)
         {
             ClearStinkingCloud(effect.Character, effect.Strength);
+            return true;
         }
         else if (effect.Id == KnownEffectIds.RemoveAcidPool)
         {
             DrainAcidPool(effect.Character, effect.Strength);
+            return true;
         }
         else if (effect.Id == KnownEffectIds.ExplodeOnRemoval)
         {
             ProcessRemovalExplosion(effect.Character);
+            return true;
         }
         else if (effect.Id == KnownEffectIds.RecalcLevelBucket)
         {
             var combatant = Find(effect.Character);
             CharacterDerivedStatCalculator.RecalculateLevelBucket(
                 combatant.Character);
+            return true;
         }
+        return false;
     }
 
-    private static void ProcessExpiredRegeneration(
+    private static bool ProcessExpiredRegeneration(
         CombatantState combatant,
         AgedEffect effect)
     {
-        if (effect.Id != KnownEffectIds.Regeneration ||
+        if (effect.Id != KnownEffectIds.Regeneration)
+        {
+            return false;
+        }
+        if (
             combatant.Character.Abilities[Ability.Constitution].Current < 20 ||
             combatant.Character.Status is not (
                 CreatureStatus.Okay or
@@ -861,7 +875,7 @@ public sealed class CombatSession
             combatant.Character.CurrentHitPoints >=
                 combatant.Character.MaximumHitPoints)
         {
-            return;
+            return true;
         }
 
         combatant.Character.AddEffectIfNoLock(new(
@@ -879,6 +893,7 @@ public sealed class CombatSession
             combatant.Character.Status = CreatureStatus.Unconscious;
         }
         combatant.Character.InPlay = true;
+        return true;
     }
 
     private void ProcessRemovalExplosion(CharacterId ownerId)
