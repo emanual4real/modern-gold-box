@@ -39,7 +39,8 @@ line-by-line translation.
   Use **Load Saved Game** from the empty-party main menu to restore a modern
   slot by number or letter. The `--camp-demo` can also load these party slots.
   **View Character** shows a character sheet and an Items menu. To ready or
-  unready supported items, provide your own original `ITEMS` file, for example:
+  unready supported ordinary and special items, provide your own original
+  `ITEMS` file, for example:
 
   ```sh
   dotnet run --project src/ModernGoldBox.App -- --items-file "/path/to/ITEMS"
@@ -49,9 +50,11 @@ line-by-line translation.
   movement estimate; recalculation is incomplete and does not include every
   original effect. The character sheet also shows these estimates when returning
   from Items; its main AC and THAC0 values are base values.
-  Special-effect items cannot yet be readied or unreadied. Other item actions,
-  spells, and money actions are not yet connected. Equipment changes remain
-  in the party until the game is saved or the character is removed.
+  Special items are accepted when their removal callback is implemented;
+  unsupported callbacks are reported without changing equipment state. Other
+  item actions, spells, and money actions are not yet connected. Equipment
+  changes remain in the party until the game is saved or the character is
+  removed.
   **Modify Character** lets eligible party members edit abilities, maximum hit
   points, and name. Kept edits remain in the party; save the game or remove the
   character to write them to disk.

@@ -78,16 +78,45 @@ public sealed class ConsoleCharacterItemsTests
     }
 
     [Fact]
-    public void SpecialEffectItemIsNotToggledWithoutItsHandler()
+    public void ImplementedSpecialEffectItemCanBeToggled()
     {
         // viewchar.pas:620-628,659-663 invokes a special-effect handler.
         var character = CreateCharacter();
-        var item = AddItem(character, 3, special: 0x80);
+        var item = AddItem(
+            character,
+            3,
+            special: 0x80,
+            effect: 24);
         using var output = new StringWriter();
-        Run(new([character]), "4\n1\ni\nr\n1\n\n\n9\ny\n", output, () => Catalog());
+        Run(new([character]), "4\n1\ni\nr\n1\nr\n1\n\n\n9\ny\n", output, () => Catalog());
 
         Assert.False(item.Equipped);
-        Assert.Contains("special effect is not implemented", output.ToString());
+        Assert.Empty(character.Effects);
+        Assert.Contains("Item 3 readied.", output.ToString());
+        Assert.Contains("Item 3 unreadied.", output.ToString());
+    }
+
+    [Fact]
+    public void UnsupportedSpecialCallbackIsReportedWithoutMutation()
+    {
+        var character = CreateCharacter();
+        var item = AddItem(
+            character,
+            3,
+            special: 0x80,
+            effect: 13);
+        using var output = new StringWriter();
+        Run(
+            new([character]),
+            "4\n1\ni\nr\n1\n\n\n9\ny\n",
+            output,
+            () => Catalog());
+
+        Assert.False(item.Equipped);
+        Assert.Empty(character.Effects);
+        Assert.Contains(
+            "This item's special effect is not implemented.",
+            output.ToString());
     }
 
     [Fact]
@@ -103,7 +132,7 @@ public sealed class ConsoleCharacterItemsTests
     }
 
     [Fact]
-    public void PendingThirdScrollByteIsGuardedAsSpecialEffect()
+    public void PendingThirdScrollByteUsesItsNoOpSpecialEffectHandler()
     {
         // viewchar.pas:620: the high bit of the variant's third byte triggers ToggleItemEffect.
         var character = CreateCharacter();
@@ -113,8 +142,8 @@ public sealed class ConsoleCharacterItemsTests
         using var output = new StringWriter();
         Run(new([character]), "4\n1\ni\nr\n1\n\n\n9\ny\n", output, () => Catalog());
 
-        Assert.False(item.Equipped);
-        Assert.Contains("special effect is not implemented", output.ToString());
+        Assert.True(item.Equipped);
+        Assert.Contains("Scroll readied.", output.ToString());
     }
 
     [Fact]
@@ -145,9 +174,15 @@ public sealed class ConsoleCharacterItemsTests
         return character;
     }
 
-    private static Item AddItem(Character character, byte type, bool equipped = false, bool cursed = false, byte special = 0)
+    private static Item AddItem(
+        Character character,
+        byte type,
+        bool equipped = false,
+        bool cursed = false,
+        byte special = 0,
+        byte effect = 0)
     {
-        var item = new Item(new(type), $"Item {type}", new(type), new StandardItemData(0, new(0), special))
+        var item = new Item(new(type), $"Item {type}", new(type), new StandardItemData(0, new(effect), special))
         {
             Equipped = equipped,
             Cursed = cursed,
@@ -159,6 +194,7 @@ public sealed class ConsoleCharacterItemsTests
 
     private static BaseItemCatalog Catalog() => new([
         new(new(3), new(0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 8, 0, 1, 0x08, 0)),
+        new(new(40), new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 1, 0x08, 0)),
     ]);
 
     private static void Run(Party party, string text, TextWriter output, Func<BaseItemCatalog>? catalog = null)

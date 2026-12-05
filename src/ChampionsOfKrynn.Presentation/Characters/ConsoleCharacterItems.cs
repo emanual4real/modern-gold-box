@@ -53,11 +53,6 @@ public sealed class ConsoleCharacterItems(Func<BaseItemCatalog>? loadCatalog)
                 output.WriteLine("It's cursed.");
                 continue;
             }
-            if (HasUnimplementedReadyEffect(itemToToggle))
-            {
-                output.WriteLine("Cannot change readiness: this item's special effect is not implemented.");
-                continue;
-            }
             if (loadCatalog is null)
             {
                 output.WriteLine("Ready/unready requires an ITEMS file; restart with --items-file <path>.");
@@ -147,11 +142,4 @@ public sealed class ConsoleCharacterItems(Func<BaseItemCatalog>? loadCatalog)
         }
     }
 
-    private static bool HasUnimplementedReadyEffect(Item item) =>
-        item.Variant switch
-        {
-            StandardItemData standard => (standard.Special & 0x80) != 0,
-            ScrollData scroll => scroll.Third.Pending,
-            _ => throw new InvalidOperationException($"Unsupported item variant {item.Variant.GetType().Name}."),
-        };
 }

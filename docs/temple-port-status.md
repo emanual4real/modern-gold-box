@@ -51,9 +51,10 @@ condition; those calls return `NoEffect` after payment.
   does not dispatch other source damage conditions or combat interruption,
   and other removal callbacks remain incomplete. Intelligence/Wisdom
   recalculations are also unported.
-- Item-based Remove Curse unequips the first cursed item and dispatches
-  supported special kinds 0/1/2/3/5/6/8/10/12/13. Unknown callback kinds fail
-  explicitly and broader item-handler presentation remains unported.
+- Item-based Remove Curse unequips the first cursed item and uses the shared
+  item-effect removal callback path, followed by all six ability
+  recalculations. Unknown item variants fail explicitly; callback-bearing
+  handlers outside the implemented effect registry remain unported.
 - Appraisal, treasure/menu state, and character-navigation behavior are not
   owned by `TempleService`.
 

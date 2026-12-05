@@ -583,6 +583,45 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
+    public void RemoveCurseRunsImplementedItemRemovalCallback()
+    {
+        // magic.pas:1722-1727 removes through the override item callback, then
+        // the granted effect's normal handler runs before all abilities recalc.
+        var caster = CreateCharacter(1);
+        caster.Spells.SetMemorized(0, new(43));
+        var target = CreateCharacter(2);
+        target.Abilities[Ability.Strength] = new(10, 20);
+        target.Progression.BaseExceptionalStrength = 0;
+        var item = new Item(
+            new(1),
+            "Cursed strength effect",
+            new(1),
+            new StandardItemData(
+                0,
+                KnownEffectIds.StrengthBonusTwelve,
+                0x82))
+        {
+            Cursed = true,
+            Equipped = true,
+        };
+        target.AddItem(item);
+        target.AddEffect(new(
+            KnownEffectIds.StrengthBonusTwelve,
+            0,
+            119,
+            1));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(43));
+
+        Assert.True(result.Succeeded);
+        Assert.False(item.Equipped);
+        Assert.False(target.HasEffect(
+            KnownEffectIds.StrengthBonusTwelve));
+        Assert.Equal(10, target.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
     public void RemoveCursePrefersActiveCurseEffectOverCursedItem()
     {
         var caster = CreateCharacter(1);

@@ -5,6 +5,18 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 internal static class SideEffectRemovalHandler
 {
+    public static bool CanHandle(EffectId id) =>
+        id == KnownEffectIds.ClearStinkingCloud ||
+        id == KnownEffectIds.Charm ||
+        id == KnownEffectIds.ConfusedBerserk ||
+        id == KnownEffectIds.RecalcLevelBucket ||
+        id == KnownEffectIds.SpiritualHammer ||
+        id == KnownEffectIds.Fear ||
+        id == KnownEffectIds.AttackPenaltyTwo ||
+        id == KnownEffectIds.AttackPenaltyOne ||
+        id == KnownEffectIds.EndTransformation ||
+        id == KnownEffectIds.ExplodeOnRemoval;
+
     public static bool TryApply(Character character, EffectId id, byte strength)
     {
         if (id == KnownEffectIds.ClearStinkingCloud)

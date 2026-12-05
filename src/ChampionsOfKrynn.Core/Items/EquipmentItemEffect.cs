@@ -11,10 +11,12 @@ internal static class EquipmentItemEffect
         if ((special & 0x80) == 0)
             return true;
 
-        // These effect IDs have empty removal handlers in effhndlr.pas.
+        // Item grants use the normal effect handler when the item is removed.
         return (special & 0x7F) switch
         {
-            0 or 2 => effect.Value is 5 or 19 or 24 or 92 or 102 or 109,
+            0 or 2 => EffectHandlerDispatcher.CanHandleRemoval(effect),
+            9 => EffectHandlerDispatcher.CanHandleRemoval(
+                KnownEffectIds.SpiritualHammer),
             1 or 3 or 5 or 8 or 10 or 12 or 13 => true,
             _ => false,
         };
@@ -32,7 +34,7 @@ internal static class EquipmentItemEffect
                 if (equipping)
                     character.AddEffect(new(effect, 0, 255, 1));
                 else
-                    character.RemoveEffect(effect);
+                    RemoveGrantedEffect(character, effect);
                 break;
             case 3 or 5:
                 new AbilityRecalculationService().Recalculate(character, Ability.Strength);
@@ -42,6 +44,11 @@ internal static class EquipmentItemEffect
                 break;
             case 8:
                 new AbilityRecalculationService().Recalculate(character);
+                break;
+            case 9 when !equipping:
+                RemoveGrantedEffect(
+                    character,
+                    KnownEffectIds.SpiritualHammer);
                 break;
             case 10:
                 new AbilityRecalculationService().Recalculate(character, Ability.Dexterity);
@@ -53,6 +60,14 @@ internal static class EquipmentItemEffect
                 new AbilityRecalculationService().Recalculate(character, Ability.Intelligence);
                 break;
         }
+    }
+
+    public static void RemoveGrantedEffect(
+        Character character,
+        EffectId effect)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        character.RemoveEffect(effect);
     }
 
     internal static (byte Special, EffectId Effect) ReadVariant(Item item) =>

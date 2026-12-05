@@ -49,7 +49,7 @@ public sealed class RemoveCurseService
         Item item)
     {
         var (_, effect) = EquipmentItemEffect.ReadVariant(item);
-        target.RemoveEffect(effect);
+        EquipmentItemEffect.RemoveGrantedEffect(target, effect);
         for (var ability = (int)Ability.Strength;
              ability <= (int)Ability.Charisma;
              ability++)

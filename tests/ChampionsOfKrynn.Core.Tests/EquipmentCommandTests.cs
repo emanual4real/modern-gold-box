@@ -234,9 +234,8 @@ public sealed class EquipmentCommandTests
     }
 
     [Theory]
-    [InlineData(0x80, 23)]
-    [InlineData(0x82, 25)]
-    [InlineData(0x89, 24)]
+    [InlineData(0x80, 13)]
+    [InlineData(0x82, 15)]
     [InlineData(0x86, 24)]
     public void UnsupportedSpecialEffectsAreRejectedWithoutMutation(byte special, byte effectId)
     {
@@ -256,6 +255,69 @@ public sealed class EquipmentCommandTests
         Assert.True(item.Equipped);
         Assert.Empty(character.Effects);
         Assert.Equal(1, character.Runtime.HandsEquipped);
+    }
+
+    [Fact]
+    public void EquipmentRemovalRunsImplementedItemBackedCallback()
+    {
+        // viewchar.pas:598-603 and effhndlr.pas:2111-2119 route kind 0/2
+        // through the item override; fxengine.pas:274-304 then dispatches the
+        // granted node's normal removal handler.
+        var character = CreateCharacter();
+        character.Abilities[Ability.Strength] = new(10, 20);
+        character.AddEffect(new(
+            KnownEffectIds.StrengthBonusTwelve,
+            1,
+            120,
+            0));
+        var item = new Item(
+            new(3),
+            "Strength item",
+            new(3),
+            new StandardItemData(
+                0,
+                KnownEffectIds.StrengthBonusTwelve,
+                0x82));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.Equal(2, character.Effects.Count);
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.Single(character.Effects);
+        Assert.Equal(
+            new ActiveEffect(
+                KnownEffectIds.StrengthBonusTwelve,
+                0,
+                255,
+                1),
+            Assert.Single(character.Effects));
+        Assert.Equal(27, character.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
+    public void SpecialKindNineRemovesSpiritualHammerEffectOnlyOnUnequip()
+    {
+        // viewchar.pas:605-606 leaves kind 9 alone when equipped and removes
+        // effect 23 through its handler when unequipped.
+        var character = CreateCharacter();
+        var item = new Item(
+            new(3),
+            "Hammer relic",
+            new(3),
+            new StandardItemData(0, new(0), 0x89));
+        character.AddItem(item);
+        character.AddEffect(new(
+            KnownEffectIds.SpiritualHammer,
+            0,
+            255,
+            1));
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.True(character.HasEffect(KnownEffectIds.SpiritualHammer));
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.False(character.HasEffect(KnownEffectIds.SpiritualHammer));
     }
 
     [Fact]
