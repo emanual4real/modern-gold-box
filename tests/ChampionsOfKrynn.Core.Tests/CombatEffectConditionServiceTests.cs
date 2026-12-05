@@ -8,6 +8,133 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionSixPreservesIncomingDamageOrder()
+    {
+        var (session, target) = Encounter();
+        foreach (var id in new[]
+                 {
+                     KnownEffectIds.MinorGlobe,
+                     KnownEffectIds.ImmuneBreath,
+                     KnownEffectIds.ImmuneCold,
+                     KnownEffectIds.MirrorImage,
+                     KnownEffectIds.Shield,
+                     KnownEffectIds.GenericNoOpNinetyTwo,
+                     new EffectId(102),
+                     new EffectId(20),
+                     KnownEffectIds.ResistCold,
+                     KnownEffectIds.RingFireRes,
+                     KnownEffectIds.CancelDamage,
+                     KnownEffectIds.ReflectSpell,
+                 })
+        {
+            target.Character.AddEffect(new(id, 0, 1, 0));
+        }
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, target, 6);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.ReflectSpell,
+                KnownEffectIds.CancelDamage,
+                KnownEffectIds.RingFireRes,
+                KnownEffectIds.ResistCold,
+                new EffectId(20),
+                new EffectId(102),
+                KnownEffectIds.Shield,
+                KnownEffectIds.MirrorImage,
+                KnownEffectIds.ImmuneCold,
+                KnownEffectIds.ImmuneBreath,
+                KnownEffectIds.MinorGlobe,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
+    [Fact]
+    public void ConditionSixAppliesMagicResistanceAndShieldCancellation()
+    {
+        var target = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(2, 1));
+        var caster = Combatant(
+            2,
+            CombatSide.Player,
+            new(1, 1));
+        target.Character.Runtime.MagicResistance = 90;
+        target.Character.AddEffect(new(
+            KnownEffectIds.Shield,
+            0,
+            1,
+            0));
+        var spell = KnownSpellDefinitions.All.Single(
+            definition => definition.Id == new SpellId(15));
+
+        var result =
+            new CombatIncomingDamageEffectService(
+                new SequenceRandom(1))
+                .Apply(
+                    target,
+                    caster,
+                    spell,
+                    10,
+                    1,
+                    8,
+                    new(55),
+                    11,
+                    saved: false,
+                    multiTarget: false);
+
+        Assert.Equal(0, result.Damage);
+        Assert.Null(result.PendingEffect);
+        Assert.Same(target, result.Target);
+    }
+
+    [Fact]
+    public void ConditionSixReflectsLargeAreaSpell()
+    {
+        var target = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(2, 1));
+        var caster = Combatant(
+            2,
+            CombatSide.Player,
+            new(1, 1));
+        target.Character.AddEffect(new(
+            KnownEffectIds.ReflectSpell,
+            0,
+            1,
+            0));
+        var spell = new SpellDefinition(
+            new(200),
+            3,
+            Area: 15,
+            Effect: 55);
+
+        var result =
+            new CombatIncomingDamageEffectService(
+                new FixedRandom(1))
+                .Apply(
+                    target,
+                    caster,
+                    spell,
+                    10,
+                    1,
+                    8,
+                    new(55),
+                    3,
+                    saved: false,
+                    multiTarget: false);
+
+        Assert.Same(caster, result.Target);
+        Assert.Equal(10, result.Damage);
+        Assert.Equal(new EffectId(55), result.PendingEffect);
+    }
+
+    [Fact]
     public void ConditionFivePreservesDefenderDamageOrder()
     {
         var (session, defender) = Encounter();

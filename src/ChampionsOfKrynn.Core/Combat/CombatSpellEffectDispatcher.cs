@@ -182,7 +182,8 @@ public sealed class CombatSpellEffectDispatcher
                     damage: damage,
                     elementMask: profile.ElementMask,
                     targetMessage: profile.EffectMessage,
-                    usedItem: usedItem);
+                    usedItem: usedItem,
+                    diceCount: profile.DiceCount);
             var application = SingleApplication(
                 applications.Applications);
             return WithPresentationEvents(
@@ -238,7 +239,8 @@ public sealed class CombatSpellEffectDispatcher
                     elementMask: profile.ElementMask,
                     usedItem:
                         cast.Source?.Kind ==
-                        SpellCastSourceKind.Item);
+                        SpellCastSourceKind.Item,
+                    diceCount: profile.DiceCount);
             var application = SingleApplication(applications.Applications);
             return WithPresentationEvents(
                 cast,
@@ -261,12 +263,9 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 target,
                 save,
-                effects.ModifyDamage(
-                    target.Character,
-                    rolled,
-                    profile.DiceCount,
-                    profile.Element,
-                    save is { Saved: true })),
+                rolled,
+                profile,
+                spell!),
             CombatSpellEffectKind.AddEffect => DispatchEffect(session, cast, target, save, profile),
             _ => throw new InvalidOperationException("Unsupported combat spell effect kind."),
         };
@@ -312,11 +311,34 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellCastOutcome cast,
         CombatantState target,
         SavingThrowResult? save,
-        int rolled)
+        int rolled,
+        CombatSpellProfile profile,
+        SpellDefinition spell)
     {
-        var damage = save is { Saved: true } ? rolled / 2 : rolled;
-        var applied = CombatDamageService.Apply(target, damage);
-        session.ResolveHitPointZeroEffects(target);
+        var incoming =
+            new CombatIncomingDamageEffectService(random).Apply(
+                target,
+                session.GetCombatant(cast.Caster),
+                spell,
+                rolled,
+                profile.DiceCount,
+                profile.ElementMask,
+                null,
+                CasterLevelRules.Calculate(
+                    session.GetCombatant(cast.Caster).Character,
+                    spell,
+                    usedItem:
+                        cast.Source?.Kind ==
+                        SpellCastSourceKind.Item),
+                save is { Saved: true },
+                multiTarget: false);
+        var damage = save is { Saved: true } ?
+            incoming.Damage / 2 :
+            incoming.Damage;
+        var applied = CombatDamageService.Apply(
+            incoming.Target,
+            damage);
+        session.ResolveHitPointZeroEffects(incoming.Target);
         return new(cast, save, rolled, applied.Applied, null);
     }
 

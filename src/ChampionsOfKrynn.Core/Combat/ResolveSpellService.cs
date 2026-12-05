@@ -8,7 +8,7 @@ public sealed class ResolveSpellService
 {
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
-    private readonly EffectModifierService effects = new();
+    private readonly CombatIncomingDamageEffectService incomingDamage;
     private readonly CombatSession? session;
     private readonly Func<
         CombatantState,
@@ -24,6 +24,7 @@ public sealed class ResolveSpellService
             throw new ArgumentNullException(nameof(random));
         this.attackRoll = attackRoll;
         this.session = session;
+        incomingDamage = new(random);
         savingThrows = new(random);
     }
 
@@ -37,7 +38,8 @@ public sealed class ResolveSpellService
         byte elementMask = 0,
         string? targetMessage = null,
         bool usedItem = false,
-        sbyte mageRobeAdjustment = 0)
+        sbyte mageRobeAdjustment = 0,
+        byte diceCount = 0)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -88,12 +90,25 @@ public sealed class ResolveSpellService
                 }
             }
 
-            var damageAfterEffects = effects.ModifyDamage(
-                target.Character,
+            var incoming = incomingDamage.Apply(
+                target,
+                caster,
+                definition,
                 remainingDamage,
-                0,
-                ToDamageElement(activeElementMask),
-                saved);
+                diceCount,
+                activeElementMask,
+                definition.Effect == 0
+                    ? null
+                    : effect,
+                CasterLevelRules.Calculate(
+                    caster.Character,
+                    definition,
+                    mageRobeAdjustment,
+                    usedItem),
+                saved,
+                targets.Count > 1);
+            var resolvedTarget = incoming.Target;
+            var damageAfterEffects = incoming.Damage;
             var reducedDamage = saved
                 ? definition.SaveEffect switch
                 {
@@ -104,8 +119,10 @@ public sealed class ResolveSpellService
                 : damageAfterEffects;
             var appliedDamage = remainingDamage == 0
                 ? 0
-                : CombatDamageService.Apply(target, reducedDamage).Applied;
-            session?.ResolveHitPointZeroEffects(target);
+                : CombatDamageService.Apply(
+                    resolvedTarget,
+                    reducedDamage).Applied;
+            session?.ResolveHitPointZeroEffects(resolvedTarget);
             var duration = definition.Effect == 0
                 ? (ushort)0
                 : MagicSpellRules.CalculateSpellDuration(
@@ -115,21 +132,21 @@ public sealed class ResolveSpellService
                     inCombat: true,
                     mageRobeAdjustment,
                     usedItem);
-            var effectApplied = definition.Effect != 0 &&
+            var effectApplied = incoming.PendingEffect is not null &&
                 !(saved && definition.SaveEffect != 0);
             var events = new List<SpellPresentationEvent>();
             if (effectApplied)
             {
-                var existing = target.Character.Effects.FirstOrDefault(
+                var existing = resolvedTarget.Character.Effects.FirstOrDefault(
                     candidate =>
                         candidate.Id == effect &&
                         candidate.Duration > 0);
                 if (existing is not null)
                 {
-                    target.Character.RemoveEffect(effect, existing);
+                    resolvedTarget.Character.RemoveEffect(effect, existing);
                 }
 
-                target.Character.AddEffectWithLifecycle(new(
+                resolvedTarget.Character.AddEffectWithLifecycle(new(
                     effect,
                     duration,
                     strength,
@@ -143,14 +160,14 @@ public sealed class ResolveSpellService
                     SpellPresentationEventKind.TargetMessage,
                     caster.Character.Identity.Id,
                     spell,
-                    target.Character.Identity.Id,
+                    resolvedTarget.Character.Identity.Id,
                     Text: effectApplied
-                        ? $"{target.Character.Identity.Name} {targetMessage}"
-                        : $"{target.Character.Identity.Name} is Unaffected"));
+                        ? $"{resolvedTarget.Character.Identity.Name} {targetMessage}"
+                        : $"{resolvedTarget.Character.Identity.Name} is Unaffected"));
             }
 
             applications.Add(new(
-                target,
+                resolvedTarget,
                 saved,
                 attackHit,
                 appliedDamage,

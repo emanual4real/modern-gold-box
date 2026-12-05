@@ -1,0 +1,163 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class CombatIncomingDamageEffectService
+{
+    private readonly IRandom random;
+
+    public CombatIncomingDamageEffectService(IRandom random)
+    {
+        this.random = random ??
+            throw new ArgumentNullException(nameof(random));
+    }
+
+    public CombatIncomingDamageResult Apply(
+        CombatantState target,
+        CombatantState caster,
+        SpellDefinition spell,
+        int damage,
+        byte diceCount,
+        byte elementMask,
+        EffectId? pendingEffect,
+        int casterLevel,
+        bool saved,
+        bool multiTarget)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(spell);
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        var resolvedTarget = target;
+        var resolvedEffect = pendingEffect;
+        if ((damage > 0 &&
+             (elementMask & 0x08) != 0) ||
+            (damage == 0 && pendingEffect is not null))
+        {
+            var resistance = target.Character.Runtime.MagicResistance;
+            if (resistance != 0)
+            {
+                var chance = unchecked((byte)(
+                    resistance + (11 - casterLevel) * 5));
+                if (random.Next(1, 100) <= chance)
+                {
+                    damage = 0;
+                    if (pendingEffect != new EffectId(91) &&
+                        pendingEffect != new EffectId(82))
+                    {
+                        resolvedEffect = null;
+                    }
+                }
+            }
+        }
+
+        foreach (var effectId in
+                 CombatEffectConditionService.GetEffectIds(6))
+        {
+            if (!resolvedTarget.Character.HasEffect(effectId))
+            {
+                continue;
+            }
+
+            if (effectId == KnownEffectIds.ReflectSpell &&
+                (spell.Area > 14 ||
+                 spell.Area < 8 && random.Next(1, 10) == 1))
+            {
+                resolvedTarget = caster;
+            }
+            else if (effectId == KnownEffectIds.CancelDamage)
+            {
+                damage = 0;
+                resolvedEffect = null;
+            }
+            else if (effectId == KnownEffectIds.RingFireRes &&
+                (elementMask & 0x01) != 0)
+            {
+                damage = Math.Max(
+                    diceCount,
+                    damage - diceCount * 2);
+                if ((elementMask & 0x08) == 0)
+                {
+                    damage = 0;
+                    resolvedEffect = null;
+                }
+            }
+            else if (effectId == KnownEffectIds.ResistCold &&
+                (elementMask & 0x02) != 0)
+            {
+                damage >>= 1;
+            }
+            else if (effectId == new EffectId(20) &&
+                (elementMask & 0x01) != 0)
+            {
+                damage >>= 1;
+            }
+            else if (effectId == KnownEffectIds.Shield &&
+                spell.Id.Value == 15)
+            {
+                damage = 0;
+                resolvedEffect = null;
+            }
+            else if (effectId == KnownEffectIds.MirrorImage &&
+                !multiTarget &&
+                TryMirrorImage(resolvedTarget))
+            {
+                damage = 0;
+                resolvedEffect = null;
+            }
+            else if (effectId == KnownEffectIds.ImmuneCold &&
+                (elementMask & 0x02) != 0)
+            {
+                damage = 0;
+                resolvedEffect = null;
+            }
+            else if (effectId == KnownEffectIds.ImmuneBreath &&
+                (elementMask & 0x20) != 0)
+            {
+                damage = 0;
+                resolvedEffect = null;
+            }
+            else if (effectId == KnownEffectIds.MinorGlobe &&
+                spell.Level < 4)
+            {
+                damage = 0;
+                resolvedEffect = null;
+            }
+        }
+
+        return new(
+            resolvedTarget,
+            saved
+                ? damage
+                : new ElementVulnerabilityService().Apply(
+                    resolvedTarget.Character,
+                    Math.Min(damage, byte.MaxValue),
+                    ToDamageElement(elementMask),
+                    false),
+            resolvedEffect);
+    }
+
+    private bool TryMirrorImage(CombatantState target)
+    {
+        var image = target.Character.Effects.FirstOrDefault(effect =>
+            effect.Id == KnownEffectIds.MirrorImage);
+        if (image is null ||
+            random.Next(1, (image.Strength >> 4) + 1) <= 1)
+        {
+            return false;
+        }
+
+        target.Character.TryDecrementEffectStrength(
+            KnownEffectIds.MirrorImage);
+        return true;
+    }
+
+    private static DamageElement ToDamageElement(byte elementMask) =>
+        (elementMask & 0x02) != 0
+            ? DamageElement.Cold
+            : (elementMask & 0x01) != 0
+                ? DamageElement.Fire
+                : DamageElement.None;
+}

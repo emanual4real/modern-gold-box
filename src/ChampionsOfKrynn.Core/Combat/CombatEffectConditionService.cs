@@ -341,6 +341,14 @@ public sealed class CombatEffectConditionService
         out ItemId? disarmedItemId)
     {
         disarmedItemId = null;
+        if (condition == 6 &&
+            effect.Id.Value is
+                71 or 59 or 61 or 10 or 20 or 102 or
+                17 or 28 or 98 or 73 or 63)
+        {
+            return true;
+        }
+
         if (condition == 17 &&
             effect.Id.Value is 1 or 2 or 11)
         {
