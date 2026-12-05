@@ -270,7 +270,7 @@ public sealed class CombatAttackCommand
             // SOURCE DEFECT: currentDamage is a Pascal Byte. A negative
             // expression wraps before the source's ineffective < 0 test.
             var damage = unchecked((byte)(
-                effects.ModifyWeaponDamage(
+                CombatEffectConditionService.ApplyWeaponDamageCondition(
                     attacker.Character,
                     unchecked((byte)(
                         Roll(
@@ -536,7 +536,7 @@ public sealed class CombatAttackCommand
                 }
                 var damage = Math.Max(
                     0,
-                    effects.ModifyWeaponDamage(
+                    CombatEffectConditionService.ApplyWeaponDamageCondition(
                         attacker.Character,
                         Roll(damageProfile.Dice, damageProfile.Sides) +
                             damageProfile.Modifier,

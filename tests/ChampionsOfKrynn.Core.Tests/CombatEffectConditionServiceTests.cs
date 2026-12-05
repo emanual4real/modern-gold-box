@@ -8,6 +8,42 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionFourAppliesWeaponDamageEffectsInSourceOrder()
+    {
+        // fxengine.pas:383-386: 7,29,75,105,114,115,117.
+        var attacker = Encounter().Combatant.Character;
+        var defender = Combatant(
+                2,
+                CombatSide.Enemy,
+                new(2, 1),
+                characterType: 0x2a)
+            .Character;
+        attacker.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.TypeDamageBonus, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.Dragonlance, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.RangerDamageBonus, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
+        attacker.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+        attacker.Progression.SetClassLevel(
+            (int)CharacterClass.Ranger,
+            2);
+        attacker.CurrentHitPoints = 7;
+        defender.Runtime.TargetFlags = 1;
+        defender.Runtime.LevelUndead = 0;
+
+        var damage =
+            CombatEffectConditionService.ApplyWeaponDamageCondition(
+                attacker,
+                100,
+                defender,
+                dragonSlayerReplacement: 50,
+                setAttackReplacement: 80);
+
+        Assert.Equal(20, damage);
+    }
+
+    [Fact]
     public void ConditionTwelvePreservesSavingThrowOrder()
     {
         var (session, combatant) = Encounter();
@@ -1241,7 +1277,8 @@ public sealed class CombatEffectConditionServiceTests
         int id,
         CombatSide side,
         CombatPosition position,
-        sbyte alignment = 0) =>
+        sbyte alignment = 0,
+        byte characterType = 0) =>
         new(
             new Character(
                 new CharacterIdentity(
@@ -1250,7 +1287,10 @@ public sealed class CombatEffectConditionServiceTests
                     Race.Human,
                     CharacterClass.Fighter,
                     0,
-                    alignment),
+                    alignment)
+                {
+                    CharacterType = characterType,
+                },
                 new(),
                 new())
             {

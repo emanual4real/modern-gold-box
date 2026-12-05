@@ -317,6 +317,21 @@ public sealed class CombatEffectConditionService
         return modifier;
     }
 
+    public static int ApplyWeaponDamageCondition(
+        Character attacker,
+        int damage,
+        Character defender,
+        int? dragonSlayerReplacement = null,
+        int? setAttackReplacement = null)
+    {
+        return new EffectModifierService().ModifyWeaponDamage(
+            attacker,
+            damage,
+            defender,
+            dragonSlayerReplacement,
+            setAttackReplacement);
+    }
+
     private bool TryDispatch(
         CombatSession session,
         CombatantState combatant,
@@ -338,6 +353,12 @@ public sealed class CombatEffectConditionService
         if (condition == 1 &&
             (effect.Id == KnownEffectIds.Blinking ||
              effect.Id == KnownEffectIds.Invisibility))
+        {
+            return true;
+        }
+
+        if (condition == 4 &&
+            effect.Id.Value is 7 or 29 or 75 or 105 or 114 or 115 or 117)
         {
             return true;
         }

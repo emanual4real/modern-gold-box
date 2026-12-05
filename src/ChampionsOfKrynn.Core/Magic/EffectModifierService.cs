@@ -193,6 +193,12 @@ public sealed class EffectModifierService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        if (setAttackReplacement is { } setReplacement &&
+            character.HasEffect(KnownEffectIds.SetAttackDamage))
+        {
+            damage = setReplacement;
+        }
+
         if (character.HasEffect(KnownEffectIds.Enfeebled))
         {
             // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1.
@@ -207,12 +213,6 @@ public sealed class EffectModifierService
             damage = replacement;
         }
 
-        if (setAttackReplacement is { } setReplacement &&
-            character.HasEffect(KnownEffectIds.SetAttackDamage))
-        {
-            damage = setReplacement;
-        }
-
         if (defender is not null &&
             character.HasEffect(KnownEffectIds.RangerDamageBonus) &&
             (defender.Identity.CharacterType & 0x08) != 0)
@@ -222,19 +222,19 @@ public sealed class EffectModifierService
         }
 
         if (defender is not null &&
-            character.HasEffect(KnownEffectIds.TypeDamageBonus) &&
-            (defender.Identity.CharacterType & 0x20) != 0)
-        {
-            // effhndlr.pas:2076-2080 adds 3 to the damage.
-            damage += 3;
-        }
-
-        if (defender is not null &&
             character.HasEffect(KnownEffectIds.Dragonlance) &&
             (defender.Runtime.TargetFlags & 0x01) != 0)
         {
             // effhndlr.pas:2067-2071 replaces damage with wielder current HP.
             damage = character.CurrentHitPoints;
+        }
+
+        if (defender is not null &&
+            character.HasEffect(KnownEffectIds.TypeDamageBonus) &&
+            (defender.Identity.CharacterType & 0x20) != 0)
+        {
+            // effhndlr.pas:2076-2080 adds 3 to the damage.
+            damage += 3;
         }
 
         if (defender is not null &&
