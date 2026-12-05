@@ -8,6 +8,38 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionTwentyFourFrightensThroughSharedHandler()
+    {
+        // fxengine.pas:471 triggers effect 82 for condition 24.
+        var emitter = Combatant(
+            1,
+            CombatSide.Player,
+            new(1, 1));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.FrightenAllEnemies,
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [emitter, enemy],
+            new FixedRandom(1));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, emitter, 24);
+
+        Assert.Equal(
+            [KnownEffectIds.FrightenAllEnemies],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
+    }
+
+    [Fact]
     public void ConditionThirteenPreservesSourceOrder()
     {
         // fxengine.pas:424-428 triggers effects 68, 67, 13, 32, and 70.

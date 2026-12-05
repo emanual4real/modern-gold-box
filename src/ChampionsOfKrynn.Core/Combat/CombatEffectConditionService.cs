@@ -131,7 +131,7 @@ public sealed class CombatEffectConditionService
             return true;
         }
 
-        if (condition == 8 &&
+        if (condition is 8 or 24 &&
             effect.Id == KnownEffectIds.FrightenAllEnemies)
         {
             frightenAllEnemies.Apply(session, combatant);

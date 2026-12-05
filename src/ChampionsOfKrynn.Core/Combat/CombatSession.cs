@@ -156,6 +156,10 @@ public sealed class CombatSession
         {
             conditionService.Dispatch(this, combatant, 8);
         }
+        foreach (var combatant in combatants)
+        {
+            conditionService.Dispatch(this, combatant, 24);
+        }
 
         IsActive = true;
         Round = 0;

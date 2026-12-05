@@ -215,6 +215,33 @@ public sealed class CombatSessionTests
         Assert.True(player.Turned);
     }
 
+    [Fact]
+    public void StartRepeatsFrightenAllEnemiesForConditionTwentyFour()
+    {
+        // combatst.pas:859 calls condition 8, then combat.pas:108-113
+        // calls condition 24 after CombatStart completes.
+        var emitter = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy);
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.FrightenAllEnemies,
+            0,
+            1,
+            0));
+        enemy.Character.Progression.HighestLevel = 4;
+        enemy.Character.SavingThrows.Set(4, 20);
+        var session = new CombatSession(
+            [emitter, enemy],
+            new SequenceRandom(20, 1));
+
+        session.Start();
+
+        Assert.True(enemy.Character.HasEffect(
+            KnownEffectIds.AttackPenaltyOne));
+    }
+
     [Theory]
     [InlineData(0, 3, 3, true)]
     [InlineData(1, 3, 3, false)]
