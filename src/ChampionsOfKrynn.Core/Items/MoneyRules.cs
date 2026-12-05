@@ -53,6 +53,32 @@ public static class MoneyRules
     public static long CarryingCapacity(Character character) =>
         checked((long)WeightAllowance(character) + 1500);
 
+    public static void SetCharacterMoney(
+        Character character,
+        Money money)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(money);
+        var oldWeight = character.Money.Weight;
+        var newWeight = money.Weight;
+        character.Money = money;
+        if (newWeight >= oldWeight)
+        {
+            character.Runtime.Encumbrance = checked((ushort)(
+                character.Runtime.Encumbrance +
+                newWeight -
+                oldWeight));
+            return;
+        }
+
+        var removed = oldWeight - newWeight;
+        character.Runtime.Encumbrance =
+            removed >= character.Runtime.Encumbrance
+                ? (ushort)0
+                : checked((ushort)(
+                    character.Runtime.Encumbrance - removed));
+    }
+
     public static bool CheckOverload(
         Character character,
         long weight,

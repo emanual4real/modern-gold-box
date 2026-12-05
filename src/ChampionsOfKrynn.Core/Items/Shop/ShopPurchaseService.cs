@@ -71,9 +71,11 @@ public sealed class ShopPurchaseService
         }
         else
         {
-            buyer.Money = MoneyRules.CoinsInSteel(
-                buyer.Money,
-                unchecked((ushort)(characterValue - price)));
+            MoneyRules.SetCharacterMoney(
+                buyer,
+                MoneyRules.CoinsInSteel(
+                    buyer.Money,
+                    unchecked((ushort)(characterValue - price))));
         }
 
         return new(ShopPurchaseOutcome.Bought, pool, price, copy);

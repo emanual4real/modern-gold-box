@@ -111,4 +111,64 @@ public sealed class BaseItemRecordCodecTests
 
         Assert.Equal(0x2A, catalog.Require(new(42)));
     }
+
+    [Fact]
+    public void CatalogReaderComposesBoundedFileCodecAndDomainCatalog()
+    {
+        var data = new byte[BaseItemRecordCodec.FileLength];
+        var codec = new BaseItemRecordCodec();
+        var definition = new BaseItemRecordDto(
+            1,
+            1,
+            2,
+            6,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1,
+            8,
+            1,
+            3,
+            0xff,
+            0x14,
+            0);
+        codec.Write(definition).CopyTo(
+            data,
+            BaseItemRecordCodec.HeaderLength +
+            42 * BaseItemRecordCodec.SerializedLength);
+
+        var catalog = new BaseItemCatalogReader().Read(data);
+
+        var loaded = catalog.Require(new ItemTypeId(42));
+        Assert.Equal(1, loaded.Hands);
+        Assert.Equal(3, loaded.Range);
+        Assert.Equal(0x14, loaded.Properties);
+    }
+
+    [Fact]
+    public void CatalogReaderLoadsAUserSuppliedPathReadOnly()
+    {
+        var path = Path.Combine(
+            Path.GetTempPath(),
+            $"items-{Guid.NewGuid():N}");
+        File.WriteAllBytes(
+            path,
+            new byte[BaseItemRecordCodec.ObservedFileLength]);
+        try
+        {
+            var catalog = new BaseItemCatalogReader().Read(path);
+
+            Assert.NotNull(catalog.Require(new ItemTypeId(0)));
+            Assert.True(File.Exists(path));
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
 }

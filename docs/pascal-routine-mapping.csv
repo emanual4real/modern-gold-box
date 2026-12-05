@@ -541,7 +541,7 @@ fxengine,StrengthEffectToStrength,Implemented,StrengthRecalculationService,Stren
 fxengine,StrClamp,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:782,
 fxengine,StatBonus,Not started,,,origin source/champions-of-krynn/src/fxengine.pas:791,
 gameboot,ReadDigit,Not started,,,origin source/champions-of-krynn/src/gameboot.pas:44,
-gameinit,InitializeGame,Partial,BaseItemRecordCodec; BaseItemRecordMapper; ItemsCatalogLoader,BaseItemRecordCodecTests; ConsolePartyLoadIntegrationTests,origin source/champions-of-krynn/src/gameinit.pas:222,"The 16-byte TBaseItem stream and two-byte ITEMS header are modeled; 128-row observed and 129-row source-sized tables are accepted without filling missing row 128. DOS startup, device probes, and artwork loading remain."
+gameinit,InitializeGame,Partial,BaseItemRecordCodec; BaseItemCatalogReader; BaseItemRecordMapper; ItemsCatalogLoader,BaseItemRecordCodecTests; ConsolePartyLoadIntegrationTests,origin source/champions-of-krynn/src/gameinit.pas:222,"The reusable Formats reader validates and composes the 16-byte TBaseItem stream after the two-byte header; 128-row observed and 129-row source-sized tables are accepted without filling missing row 128. DOS startup, device probes, and artwork loading remain."
 gameinit,ResetGameState,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:17,
 gameinit,PrimeGameInit,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:20,
 gameio,ExitGame,Not started,,,origin source/champions-of-krynn/src/gameio.pas:16,
@@ -808,11 +808,11 @@ saveload,CStrToStr,Not started,,,origin source/champions-of-krynn/src/saveload.p
 saveload,ScanSaveFiles,Implemented,CharacterSaveReader.Discover; PartySaveReader.Discover,CharacterSaveReaderTests; PartySaveWriterTests,origin source/champions-of-krynn/src/saveload.pas:117,Discovers legacy and modern save stems.
 saveload,MergeIcon,Not started,,,origin source/champions-of-krynn/src/saveload.pas:253,
 saveload,ComputePartySaveSize,Partial,ModernPartySaveCodec,PartySaveWriterTests,origin source/champions-of-krynn/src/saveload.pas:730,Modern manifest is bounded; original DAT sizing is unclaimed.
-shop,ShopMainMenu,Not started,,,origin source/champions-of-krynn/src/shop.pas:13,
+shop,ShopMainMenu,Partial,ShopSession; ShopPurchaseService; ItemSaleService; ItemIdentificationService; PartyMoneyService,ShopSessionTests; ShopPurchaseServiceTests; ItemSaleServiceTests; ItemIdentificationServiceTests; PartyMoneyServiceTests,origin source/champions-of-krynn/src/shop.pas:13,Headless Buy, sell/appraise, identify, pool/share, and take operations now share one session/pool and catalog-backed recalculation. Menu dispatch and text remain in the deferred console/presentation layer.
 shop,GiveItemCopyToCreature,Partial,ShopPurchaseService,ShopPurchaseServiceTests,origin source/champions-of-krynn/src/shop.pas:19,Carry check item copy and stat recalculation are ported; overloaded message presentation is not.
-shop,PrimeShop,Not started,,,origin source/champions-of-krynn/src/shop.pas:22,
+shop,PrimeShop,Not applicable,,,origin source/champions-of-krynn/src/shop.pas:22,The native project has no Pascal overlay-priming lifecycle.
 shop,ShopBuyItemSelection,Partial,ShopPricingRules,ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:53,Price scaling and zero-value normalization are ported; menu formatting and cursor persistence remain unported.
-shop,ShopBuyMenu,Partial,ShopPurchaseService; ShopPricingRules,ShopPurchaseServiceTests; ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:131,Purchase costs funding priority and carry checks are ported; UI loop and messages remain, and undefined invalid price levels fail explicitly.
+shop,ShopBuyMenu,Partial,ShopSession; ShopPurchaseService; ShopPricingRules,ShopSessionTests; ShopPurchaseServiceTests; ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:131,Purchase costs, funding priority, carry checks, catalog-backed copy/recalculation, and shared-pool updates are ported. UI loop and messages remain, and undefined invalid price levels fail explicitly.
 sndload,LoadMidiDriver,Not started,,,origin source/champions-of-krynn/src/sndload.pas:13,
 sndload,ShutdownSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:16,
 sndload,LoadSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:22,
@@ -832,8 +832,8 @@ sounddrv,DriverData,Not started,,,origin source/champions-of-krynn/src/sounddrv.
 sym8x8,Load8x8Set,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:13,
 sym8x8,Put8x8Sym,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:24,
 sym8x8,PrimeSym8x8,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:27,
-temple,TempleMainMenu,Not started,,,origin source/champions-of-krynn/src/temple.pas:10,
-temple,PrimeTemple,Not started,,,origin source/champions-of-krynn/src/temple.pas:13,
+temple,TempleMainMenu,Partial,TempleSession; TempleService; PartyMoneyService,TempleSessionTests; TempleServiceTests; PartyMoneyServiceTests,origin source/champions-of-krynn/src/temple.pas:10,Headless service requests, confirmation/payment ordering, repeated cures, and shared pool/share/take state are composed in TempleSession. Original menu dispatch and text remain in the deferred presentation layer.
+temple,PrimeTemple,Not applicable,,,origin source/champions-of-krynn/src/temple.pas:13,The native project has no Pascal overlay-priming lifecycle.
 temple,ConfirmCureAnyway,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:36,Confirmation is an explicit caller decision; original prompt and message presentation remain unported.
 temple,ConfirmCureCost,Partial,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:49,Source price and character-then-pool payment rules are ported; prompt text and presentation remain unported.
 temple,CureBlindness,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:82,
@@ -843,7 +843,7 @@ temple,RaiseDead,Implemented,TempleService,TempleServiceTests,origin source/cham
 temple,NeutralizePoison,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:264,
 temple,RemoveCurse,Partial,TempleService; RemoveCurseService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:298-325,Cursed effect removal and first cursed-item unequipping are ported with RemoveCurseService. Payment and menu presentation remain in TempleService; unsupported callback kinds fail explicitly.
 temple,StoneToFlesh,Implemented,TempleService,TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:330,
-temple,HealMenu,Not started,,,origin source/champions-of-krynn/src/temple.pas:355,
+temple,HealMenu,Partial,TempleSession; TempleService,TempleSessionTests; TempleServiceTests,origin source/champions-of-krynn/src/temple.pas:355,All cure requests can be dispatched headlessly with shared payment state; original menu selection, prompts, and display refresh remain presentation work.
 textrend,ResetEgaGc,Not started,,,origin source/champions-of-krynn/src/textrend.pas:17,
 textrend,SetupEgaCurrentPage,Not started,,,origin source/champions-of-krynn/src/textrend.pas:21,
 textrend,SetupEgaOtherPage,Not started,,,origin source/champions-of-krynn/src/textrend.pas:25,

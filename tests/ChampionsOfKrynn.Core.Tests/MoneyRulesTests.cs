@@ -33,6 +33,22 @@ public sealed class MoneyRulesTests
             replaced);
     }
 
+    [Fact]
+    public void ReplacingCharacterMoneyUpdatesCoinEncumbrance()
+    {
+        var member = CreateCharacter(18, 0);
+        member.Money = new(10, 0, 0, 0, 40, 0, 0);
+        member.Runtime.Encumbrance = checked(
+            (ushort)(500 + member.Money.Weight));
+
+        MoneyRules.SetCharacterMoney(
+            member,
+            MoneyRules.CoinsInSteel(20));
+
+        Assert.Equal(20, member.Money.Weight);
+        Assert.Equal(520, member.Runtime.Encumbrance);
+    }
+
     [Theory]
     [InlineData(3, 0, -350)]
     [InlineData(7, 0, -150)]

@@ -19,6 +19,7 @@ perform overlay loading.
 | Neutralize Poison | `TempleService` | Implemented | `temple.pas:264-291`; poison removal and revival state are tested |
 | Remove Curse | `TempleService` / `RemoveCurseService` | Partial | `temple.pas:298-327`, `magic.pas:1707-1727`; curse effect and first cursed-item unequipping are ported. Supported special-item callbacks and ability recalculation are connected; unsupported callback kinds and presentation remain |
 | Stone to Flesh | `TempleService` | Implemented | `temple.pas:330-352`; status, in-play, and HP restoration are tested |
+| Headless temple composition | `TempleSession` | Partial | Repeated service calls, shared payment/pool updates, and pool/share state are covered by `TempleSessionTests` |
 
 `TempleService.Execute` receives payment and unnecessary-cure decisions from
 its caller. This preserves the source ordering without embedding unported
@@ -33,9 +34,9 @@ condition; those calls return `NoEffect` after payment.
 
 ## Deferred or partial behavior
 
-- `TempleMainMenu` and `HealMenu`: menu selection, view/take/pool/share/appraise
-  delegation, exit-with-pool prompt, and display refresh remain presentation
-  work.
+- `TempleMainMenu` and `HealMenu`: service dispatch and shared pool state now
+  live in `TempleSession`; only original menu selection, prompts, redraw, and
+  display timing remain presentation work.
 - `PrimeTemple`: DOS overlay priming has no current .NET equivalent.
 - `ConfirmCureAnyway` and `ConfirmCureCost`: decisions and payment are modeled;
   original text, keys, and display timing are not.
@@ -63,7 +64,7 @@ condition; those calls return `NoEffect` after payment.
 Focused synthetic tests:
 
 ```sh
-dotnet test tests/ChampionsOfKrynn.Core.Tests/ChampionsOfKrynn.Core.Tests.csproj --filter "FullyQualifiedName~TempleServiceTests"
+dotnet test tests/ChampionsOfKrynn.Core.Tests/ChampionsOfKrynn.Core.Tests.csproj --filter "FullyQualifiedName~TempleServiceTests|FullyQualifiedName~TempleSessionTests"
 ```
 
 No reference-game comparison has been performed; this slice is not **Verified**.

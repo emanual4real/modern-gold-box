@@ -14,6 +14,7 @@ and payment. It does not reproduce menu drawing or overlay loading.
 | Price scaling | `ShopPricingRules` | Partial | `shop.pas:53-99`, `131-157`; `ShopPricingRulesTests` covers all eight named levels, zero-value normalization, unknown listing fallback, explicit invalid purchase rejection, and Word multiplication wrap |
 | Give item copy | `ShopPurchaseService.GiveItemCopyToCreature` | Partial | `shop.pas:100-123`; `ShopPurchaseServiceTests` covers an appended copy, carry limit, and recalculated inventory; overloaded text is not emitted |
 | Buy item | `ShopPurchaseService.Buy` | Partial | `shop.pas:131-200`; tests cover character-first payment, pool fallback, no combining, overload refusal without charge, and retained stock |
+| Headless shop composition | `ShopSession` | Partial | `ShopSessionTests` covers buy, identify, sell, pool, and share through one catalog-backed session/pool |
 
 Shop value zero is normalized to one, as the listing routine does. Listing
 prices use the source's base-value fallback for unrecognized price levels.
@@ -33,14 +34,16 @@ mutation are not ported; only the zero-value normalization is retained.
 
 ## Deferred or partial behavior
 
-- `ShopMainMenu`: menu dispatch for Buy/View/Take/Pool/Share/Appraise, party
-  redraw, pool reset, and exit-with-money confirmation remain unported.
+- `ShopMainMenu`: headless Buy/View-appraise/Take/Pool/Share behavior is owned
+  by `ShopSession`; original menu dispatch, redraw, and exit-with-money
+  confirmation remain presentation work.
 - `ShopBuyItemSelection`: cursor persistence, keyboard handling, and
   30-character menu-line formatting remain presentation work.
 - `PrimeShop`: DOS overlay priming has no current .NET equivalent.
 - Overloaded and insufficient-funds messages are not emitted by Core.
-- Purchase recalculation depends on the injected `BaseItemCatalog`; production
-  catalog provisioning and menu composition remain outside this slice.
+- `BaseItemCatalogReader` provides bounded production/synthetic ITEMS loading
+  from `ChampionsOfKrynn.Formats`; caller ownership of the user-supplied path
+  and original menu presentation remain outside this slice.
 - A purchase price level outside the eight named values is not determined by
   the Pascal buy-menu branch. The C# refusal is an explicit safe boundary, not
   a verified compatibility result.
@@ -50,7 +53,7 @@ mutation are not ported; only the zero-value normalization is retained.
 Focused synthetic tests:
 
 ```sh
-dotnet test tests/ChampionsOfKrynn.Core.Tests/ChampionsOfKrynn.Core.Tests.csproj --filter "FullyQualifiedName~ShopPricingRulesTests|FullyQualifiedName~ShopPurchaseServiceTests"
+dotnet test tests/ChampionsOfKrynn.Core.Tests/ChampionsOfKrynn.Core.Tests.csproj --filter "FullyQualifiedName~ShopPricingRulesTests|FullyQualifiedName~ShopPurchaseServiceTests|FullyQualifiedName~ShopSessionTests"
 ```
 
 No reference-game comparison has been performed; this slice is not **Verified**.

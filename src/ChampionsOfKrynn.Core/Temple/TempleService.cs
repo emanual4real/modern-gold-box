@@ -87,9 +87,11 @@ public sealed class TempleService
                 pool,
                 unchecked((ushort)(poolValue - cost)));
         else
-            character.Money = MoneyRules.CoinsInSteel(
-                character.Money,
-                unchecked((ushort)(characterValue - cost)));
+            MoneyRules.SetCharacterMoney(
+                character,
+                MoneyRules.CoinsInSteel(
+                    character.Money,
+                    unchecked((ushort)(characterValue - cost))));
 
         var outcome = Apply(character, service, out var healingAmount);
         return new(outcome, pool, cost, paidFromPool, healingAmount);
