@@ -8,6 +8,133 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionEightAppliesAllHandlersInSourceOrder()
+    {
+        // fxengine.pas:408-410 orders effects 82, 89, and 56;
+        // effhndlr.pas:1326,1839-1867,1887-1894 defines their state changes.
+        var emitter = Combatant(
+            1,
+            CombatSide.Player,
+            new(1, 1));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.RenewInvisibility,
+            0,
+            1,
+            0));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.Displaced,
+            0,
+            0x1f,
+            0));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.FrightenAllEnemies,
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [emitter, enemy],
+            new FixedRandom(1));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, emitter, 8);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.FrightenAllEnemies,
+                KnownEffectIds.Displaced,
+                KnownEffectIds.RenewInvisibility,
+            ],
+            result.Encountered);
+        Assert.Equal(result.Encountered, result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.Equal(
+            0x0f,
+            Assert.Single(
+                emitter.Character.Effects,
+                effect =>
+                    effect.Id == KnownEffectIds.Displaced).Strength);
+        Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.Contains(
+            emitter.Character.Effects,
+            effect =>
+                effect.Id == KnownEffectIds.Invisibility &&
+                effect.Duration == 1 &&
+                effect.Strength == 12);
+    }
+
+    [Theory]
+    [InlineData(92)]
+    [InlineData(111)]
+    [InlineData(119)]
+    public void ConditionEightSkipsFrightenProtectionEffects(
+        byte protectionId)
+    {
+        // effhndlr.pas:1846-1850 checks protection IDs 92, 111, and 119.
+        var emitter = Combatant(
+            1,
+            CombatSide.Player,
+            new(1, 1));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.FrightenAllEnemies,
+            0,
+            1,
+            0));
+        enemy.Character.AddEffect(new(
+            new(protectionId),
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [emitter, enemy],
+            new FixedRandom(1));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, emitter, 8);
+
+        Assert.Equal(
+            [KnownEffectIds.FrightenAllEnemies],
+            result.Applied);
+        Assert.Equal(
+            protectionId == 111 ? 1 : 0,
+            enemy.Character.Effects.Count(
+                effect => effect.Id == KnownEffectIds.Fear));
+        Assert.Equal(
+            protectionId == 119 ? 1 : 0,
+            enemy.Character.Effects.Count(
+                effect =>
+                    effect.Id ==
+                    KnownEffectIds.AttackPenaltyOne));
+        Assert.False(enemy.Turned);
+        Assert.Equal(0, enemy.Character.Runtime.QuickFight);
+    }
+
+    [Fact]
+    public void ConditionEightWithNoOwnedEffectsReportsNoHandlers()
+    {
+        // fxengine.pas:408-410 calls TriggerEffect for each ID, which
+        // performs no work when none of the three effects is present.
+        var (session, combatant) = Encounter();
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, combatant, 8);
+
+        Assert.Empty(result.Encountered);
+        Assert.Empty(result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
+    [Fact]
     public void ConditionSevenPreservesSourceOrderAndReportsUnsupported()
     {
         var (session, combatant) = Encounter();

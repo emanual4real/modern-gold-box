@@ -37,41 +37,41 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Optional reverse-engineering tool: Rizin.
-RUN wget -q https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz \
-       -O /tmp/rizin.tar.xz \
-    && echo "9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf  /tmp/rizin.tar.xz" \
-       | sha256sum -c - \
-    && mkdir -p /opt/rizin \
-    && tar -xJf /tmp/rizin.tar.xz -C /opt/rizin \
-    && rm /tmp/rizin.tar.xz
+# RUN wget -q https://github.com/rizinorg/rizin/releases/download/v0.9.1/rizin-v0.9.1-static-x86_64.tar.xz \
+#        -O /tmp/rizin.tar.xz \
+#     && echo "9102249a9f0b6319c5334a2e5cf8d9cc3f2035e1d3def027c41f6a90f647e8cf  /tmp/rizin.tar.xz" \
+#        | sha256sum -c - \
+#     && mkdir -p /opt/rizin \
+#     && tar -xJf /tmp/rizin.tar.xz -C /opt/rizin \
+#     && rm /tmp/rizin.tar.xz
 
 # Optional reverse-engineering runtime and tool: Java plus Ghidra.
-RUN install -d -m 0755 /etc/apt/keyrings \
-    && wget -qO- https://packages.adoptium.net/artifactory/api/gpg/key/public \
-       | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg \
-    && chmod a+r /etc/apt/keyrings/adoptium.gpg \
-    && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb focal main" \
-       > /etc/apt/sources.list.d/adoptium.list \
-    && apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-       temurin-25-jdk \
-    && wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip \
-       -O /tmp/ghidra.zip \
-    && echo "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67  /tmp/ghidra.zip" \
-       | sha256sum -c - \
-    && unzip -q /tmp/ghidra.zip -d /opt \
-    && ln -s /opt/ghidra_12.2_PUBLIC/ghidraRun /usr/local/bin/ghidra \
-    && rm /tmp/ghidra.zip \
-    && rm -rf /var/lib/apt/lists/*
+# RUN install -d -m 0755 /etc/apt/keyrings \
+#     && wget -qO- https://packages.adoptium.net/artifactory/api/gpg/key/public \
+#        | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg \
+#     && chmod a+r /etc/apt/keyrings/adoptium.gpg \
+#     && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb focal main" \
+#        > /etc/apt/sources.list.d/adoptium.list \
+#     && apt-get update \
+#     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+#        temurin-25-jdk \
+#     && wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip \
+#        -O /tmp/ghidra.zip \
+#     && echo "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67  /tmp/ghidra.zip" \
+#        | sha256sum -c - \
+#     && unzip -q /tmp/ghidra.zip -d /opt \
+#     && ln -s /opt/ghidra_12.2_PUBLIC/ghidraRun /usr/local/bin/ghidra \
+#     && rm /tmp/ghidra.zip \
+#     && rm -rf /var/lib/apt/lists/*
 
 # Optional agent tooling; place last so it can be removed independently.
-RUN wget -qO- https://deb.nodesource.com/setup_26.x | bash - \
-    && apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nodejs \
-    && npm i -g rea-agents \
-    && rm -rf /var/lib/apt/lists/*
+# RUN wget -qO- https://deb.nodesource.com/setup_26.x | bash - \
+#     && apt-get update \
+#     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nodejs \
+#     && npm i -g rea-agents \
+#     && rm -rf /var/lib/apt/lists/*
 
-ENV PATH="/opt/rizin/bin:${PATH}"
+# ENV PATH="/opt/rizin/bin:${PATH}"
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1 \
     NUGET_XMLDOC_MODE=skip

@@ -172,6 +172,49 @@ public sealed class CombatSessionTests
         Assert.Equal(new CombatPosition(1, 1), combatant.Position);
     }
 
+    [Fact]
+    public void StartDispatchesConditionEightForEveryCombatant()
+    {
+        // combatst.pas:857-861 runs condition 8 once for every party-list
+        // creature before combat UI initialization.
+        var player = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy);
+        player.Character.AddEffect(new(
+            KnownEffectIds.Displaced,
+            0,
+            0x10,
+            0));
+        player.Character.AddEffect(new(
+            KnownEffectIds.RenewInvisibility,
+            0,
+            1,
+            0));
+        enemy.Character.AddEffect(new(
+            KnownEffectIds.FrightenAllEnemies,
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [player, enemy],
+            new FixedRandom(1));
+
+        session.Start();
+
+        Assert.Equal(
+            0,
+            Assert.Single(
+                player.Character.Effects,
+                effect =>
+                    effect.Id == KnownEffectIds.Displaced).Strength);
+        Assert.True(player.Character.HasEffect(
+            KnownEffectIds.Invisibility));
+        Assert.True(player.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.True(player.Turned);
+    }
+
     [Theory]
     [InlineData(0, 3, 3, true)]
     [InlineData(1, 3, 3, false)]

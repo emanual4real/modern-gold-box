@@ -148,9 +148,13 @@ public sealed class CombatSession
         foreach (var combatant in combatants)
         {
             combatant.ClearTransientState();
-            combatant.Character.ClearEffectStrengthBit(
-                KnownEffectIds.Displaced,
-                0x10);
+        }
+
+        var conditionService =
+            new CombatEffectConditionService(random);
+        foreach (var combatant in combatants)
+        {
+            conditionService.Dispatch(this, combatant, 8);
         }
 
         IsActive = true;

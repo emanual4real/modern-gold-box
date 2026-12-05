@@ -7,6 +7,7 @@ public sealed class CombatEffectConditionService
 {
     private readonly CombatAdjacencyEffectService adjacency;
     private readonly CombatConditionFifteenTargetService conditionFifteen;
+    private readonly FrightenAllEnemiesEffectService frightenAllEnemies;
     private readonly IRandom random;
 
     public CombatEffectConditionService(IRandom random)
@@ -15,6 +16,7 @@ public sealed class CombatEffectConditionService
             throw new ArgumentNullException(nameof(random));
         adjacency = new(this.random);
         conditionFifteen = new(this.random);
+        frightenAllEnemies = new(this.random);
     }
 
     public CombatEffectConditionResult Dispatch(
@@ -106,6 +108,33 @@ public sealed class CombatEffectConditionService
         byte condition,
         ActiveEffect effect)
     {
+        if (condition == 8 &&
+            effect.Id == KnownEffectIds.FrightenAllEnemies)
+        {
+            frightenAllEnemies.Apply(session, combatant);
+            return true;
+        }
+
+        if (condition == 8 &&
+            effect.Id == KnownEffectIds.Displaced)
+        {
+            combatant.Character.ClearEffectStrengthBit(
+                KnownEffectIds.Displaced,
+                0x10);
+            return true;
+        }
+
+        if ((condition == 8 || condition == 19) &&
+            effect.Id == KnownEffectIds.RenewInvisibility)
+        {
+            combatant.Character.AddEffect(new(
+                KnownEffectIds.Invisibility,
+                1,
+                12,
+                0));
+            return true;
+        }
+
         if (condition == 7 &&
             effect.Id.Value is 27 or 31 or 51 or 52 or 53)
         {
@@ -187,17 +216,6 @@ public sealed class CombatEffectConditionService
                 effect.Id,
                 effect,
                 removed: false);
-        }
-
-        if (condition == 19 &&
-            effect.Id == KnownEffectIds.RenewInvisibility)
-        {
-            combatant.Character.AddEffect(new(
-                KnownEffectIds.Invisibility,
-                1,
-                12,
-                0));
-            return true;
         }
 
         if (condition == 19 &&
