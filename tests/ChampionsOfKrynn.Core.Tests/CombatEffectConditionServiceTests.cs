@@ -8,6 +8,87 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionNinePreservesEffectApplicationOrder()
+    {
+        var (session, target) = Encounter();
+        foreach (var id in new[]
+                 {
+                     KnownEffectIds.MinorGlobe,
+                     KnownEffectIds.HalfElfResistance,
+                     KnownEffectIds.ImmuneParalysisPoison,
+                     KnownEffectIds.ImmuneCold,
+                     KnownEffectIds.ImmuneParalysis,
+                     KnownEffectIds.ImmuneSleepCharm,
+                     KnownEffectIds.ElfResistance,
+                     KnownEffectIds.CancelDamage,
+                     KnownEffectIds.GenericNoOpNinetyTwo,
+                     KnownEffectIds.PoisonResistance,
+                     KnownEffectIds.ReflectSpell,
+                 })
+        {
+            target.Character.AddEffect(new(id, 0, 1, 0));
+        }
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, target, 9);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.ReflectSpell,
+                KnownEffectIds.PoisonResistance,
+                KnownEffectIds.GenericNoOpNinetyTwo,
+                KnownEffectIds.CancelDamage,
+                KnownEffectIds.ElfResistance,
+                KnownEffectIds.ImmuneSleepCharm,
+                KnownEffectIds.ImmuneParalysis,
+                KnownEffectIds.ImmuneCold,
+                KnownEffectIds.ImmuneParalysisPoison,
+                KnownEffectIds.HalfElfResistance,
+                KnownEffectIds.MinorGlobe,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
+    [Fact]
+    public void ConditionNineCancelsParalysis()
+    {
+        var target = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(2, 1));
+        var caster = Combatant(
+            2,
+            CombatSide.Player,
+            new(1, 1));
+        target.Character.AddEffect(new(
+            KnownEffectIds.ImmuneParalysisPoison,
+            0,
+            1,
+            0));
+        var spell = new SpellDefinition(
+            new(200),
+            3,
+            Area: 4,
+            Effect: 52);
+
+        var result =
+            new CombatEffectApplicationConditionService(
+                new FixedRandom(1))
+                .Apply(
+                    target,
+                    caster,
+                    spell,
+                    new(52),
+                    3,
+                    DamageElement.None);
+
+        Assert.Same(target, result.Target);
+        Assert.Null(result.PendingEffect);
+    }
+
+    [Fact]
     public void ConditionSixPreservesIncomingDamageOrder()
     {
         var (session, target) = Encounter();

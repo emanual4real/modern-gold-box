@@ -354,23 +354,30 @@ public sealed class CombatSpellEffectDispatcher
             throw new InvalidOperationException("Add-effect spells require an effect ID.");
         }
 
-        if ((effect.Value is 11 or 31 or 53 &&
-            target.Character.HasEffect(KnownEffectIds.ImmuneSleepCharm)) ||
-            (effect.Value == 52 &&
-            target.Character.HasEffect(KnownEffectIds.ImmuneParalysis)) ||
-            (effect.Value is 52 or 55 &&
-            target.Character.HasEffect(KnownEffectIds.ImmuneParalysisPoison)) ||
-            (effect.Value is 11 or 31 or 53 &&
-            target.Character.Identity.Race is
-                Race.SilvanestiElf or Race.QualinestiElf or Race.HalfElf &&
-            target.Character.HasEffect(KnownEffectIds.ElfResistance) &&
-            random.Next(1, 100) <= 90) ||
-            (effect.Value is 11 or 31 or 53 &&
-            target.Character.Identity.Race == Race.HalfElf &&
-            target.Character.HasEffect(KnownEffectIds.HalfElfResistance) &&
-            random.Next(1, 100) <= 30))
+        var caster = session.GetCombatant(cast.Caster);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == cast.Spell);
+        if (definition is not null)
         {
-            return new(cast, save, 0, 0, null);
+            var application =
+                new CombatEffectApplicationConditionService(random).Apply(
+                    target,
+                    caster,
+                    definition,
+                    effect,
+                    CasterLevelRules.Calculate(
+                        caster.Character,
+                        definition,
+                        usedItem:
+                            cast.Source?.Kind ==
+                            SpellCastSourceKind.Item),
+                    profile.Element);
+            if (application.PendingEffect is null)
+            {
+                return new(cast, save, 0, 0, null);
+            }
+            target = application.Target;
+            effect = application.PendingEffect.Value;
         }
 
         if (effect == KnownEffectIds.Confusion)

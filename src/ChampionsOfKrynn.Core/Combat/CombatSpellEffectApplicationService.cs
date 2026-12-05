@@ -62,6 +62,20 @@ public sealed class CombatSpellEffectApplicationService
             var saveNegates = definition.SaveEffect != 0;
             var applied = definition.Effect != 0 &&
                 !(saved && saveNegates);
+            if (applied)
+            {
+                var condition =
+                    new CombatEffectApplicationConditionService(
+                        random).Apply(
+                            target,
+                            caster,
+                            definition,
+                            effect,
+                            strength,
+                            DamageElement.None);
+                target = condition.Target;
+                applied = condition.PendingEffect is not null;
+            }
             var duration = MagicSpellRules.CalculateSpellDuration(
                 caster.Character,
                 definition,

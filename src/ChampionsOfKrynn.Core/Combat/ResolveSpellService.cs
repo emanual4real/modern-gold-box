@@ -90,6 +90,11 @@ public sealed class ResolveSpellService
                 }
             }
 
+            var casterLevel = CasterLevelRules.Calculate(
+                caster.Character,
+                definition,
+                mageRobeAdjustment,
+                usedItem);
             var incoming = incomingDamage.Apply(
                 target,
                 caster,
@@ -100,14 +105,25 @@ public sealed class ResolveSpellService
                 definition.Effect == 0
                     ? null
                     : effect,
-                CasterLevelRules.Calculate(
-                    caster.Character,
-                    definition,
-                    mageRobeAdjustment,
-                    usedItem),
+                casterLevel,
                 saved,
                 targets.Count > 1);
             var resolvedTarget = incoming.Target;
+            var pendingEffect = incoming.PendingEffect;
+            if (pendingEffect is not null)
+            {
+                var application =
+                    new CombatEffectApplicationConditionService(
+                        random).Apply(
+                            resolvedTarget,
+                            caster,
+                            definition,
+                            pendingEffect.Value,
+                            casterLevel,
+                            ToDamageElement(activeElementMask));
+                resolvedTarget = application.Target;
+                pendingEffect = application.PendingEffect;
+            }
             var damageAfterEffects = incoming.Damage;
             var reducedDamage = saved
                 ? definition.SaveEffect switch
@@ -132,7 +148,7 @@ public sealed class ResolveSpellService
                     inCombat: true,
                     mageRobeAdjustment,
                     usedItem);
-            var effectApplied = incoming.PendingEffect is not null &&
+            var effectApplied = pendingEffect is not null &&
                 !(saved && definition.SaveEffect != 0);
             var events = new List<SpellPresentationEvent>();
             if (effectApplied)
