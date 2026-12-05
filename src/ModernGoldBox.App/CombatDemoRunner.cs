@@ -1,13 +1,15 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Console.Combat;
+using ChampionsOfKrynn.Presentation.Combat;
 using ModernGoldBox.Engine;
 
 namespace ModernGoldBox.App;
 
 public static class CombatDemoRunner
 {
-    public static void Run()
+    public static void Run(
+        ICombatPresentation? presentation = null)
     {
         var player = CreateCombatant(
             1,
@@ -33,7 +35,9 @@ public static class CombatDemoRunner
             new CombatAttackCommand(new SystemRandom()));
 
         var result = coordinator.Run(combat, new(MaximumRounds: 5));
-        new ConsoleCombatPresentation(Console.Out).WriteEncounter(result);
+        (presentation ??
+            new ConsoleCombatPresentation(Console.Out))
+            .WriteEncounter(result);
     }
 
     private static CombatantState CreateCombatant(

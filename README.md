@@ -147,6 +147,7 @@ modern-gold-box/
     ChampionsOfKrynn.Formats/         Game-specific records and formats
     ChampionsOfKrynn.Presentation/    Game-specific screens and interaction flow
     ChampionsOfKrynn.Console/         Temporary console-only fake presentation
+    ChampionsOfKrynn.MonoGame/        DesktopGL 2D presentation shell
     ModernGoldBox.App/                Application composition and lifecycle
   tests/
     ModernGoldBox.Engine.Tests/
@@ -165,6 +166,10 @@ Architectural rules:
 - Temporary console/demo adapters live in `ChampionsOfKrynn.Console`, so they
   remain useful without becoming the dependency boundary for the future
   graphical presentation.
+- Presentation-facing code should target reusable contracts in
+  `ModernGoldBox.Presentation` and game-specific contracts in
+  `ChampionsOfKrynn.Presentation`; console implementations belong in
+  `ChampionsOfKrynn.Console`.
 - Preserve byte layouts only at format boundaries. Use named modern types
   internally rather than unions, absolute offsets, and implicit packing.
 - Represent original limits explicitly with `checked` arithmetic, integer

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Console.Characters;
 
@@ -10,23 +11,35 @@ public static class ConsolePartyMemberSelection
         TextWriter output,
         string title,
         string prompt,
+        Character? defaultSelection = null) =>
+        Read(
+            party,
+            new TextReaderWriterTerminal(input, output),
+            title,
+            prompt,
+            defaultSelection);
+
+    public static Character? Read(
+        Party party,
+        ITextTerminal terminal,
+        string title,
+        string prompt,
         Character? defaultSelection = null)
     {
         ArgumentNullException.ThrowIfNull(party);
-        ArgumentNullException.ThrowIfNull(input);
-        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(terminal);
         if (party.Members.Count == 0) return null;
 
-        output.WriteLine(title);
+        terminal.WriteLine(title);
         for (var index = 0; index < party.Members.Count; index++)
         {
-            output.WriteLine($"  {index + 1}: {party.Members[index].Identity.Name}");
+            terminal.WriteLine($"  {index + 1}: {party.Members[index].Identity.Name}");
         }
 
         while (true)
         {
-            output.Write(prompt);
-            var response = input.ReadLine();
+            terminal.Write(prompt);
+            var response = terminal.ReadLine();
             if (response is null) return null;
             if (string.IsNullOrWhiteSpace(response) &&
                 defaultSelection is not null)
@@ -41,7 +54,7 @@ public static class ConsolePartyMemberSelection
                 return party.Members[selected - 1];
             }
 
-            output.WriteLine("Choose a party member.");
+            terminal.WriteLine("Choose a party member.");
         }
     }
 }

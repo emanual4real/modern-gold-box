@@ -13,13 +13,33 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Run App",
+      "label": "Run Console App",
       "type": "process",
       "command": "dotnet",
       "args": [
         "run",
         "--project",
         "${workspaceFolder}/src/ModernGoldBox.App/ModernGoldBox.App.csproj",
+        "--no-build"
+      ],
+      "dependsOn": "Build Solution",
+      "dependsOrder": "sequence",
+      "problemMatcher": "$msCompile",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true,
+        "clear": false
+      }
+    },
+    {
+      "label": "Run MonoGame App",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/src/ChampionsOfKrynn.MonoGame/ChampionsOfKrynn.MonoGame.csproj",
         "--no-build"
       ],
       "dependsOn": "Build Solution",

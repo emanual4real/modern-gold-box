@@ -1,13 +1,21 @@
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Console;
+using ChampionsOfKrynn.Presentation.Combat;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Console.Combat;
 
-public sealed class ConsoleCombatPresentation
+public sealed class ConsoleCombatPresentation : ICombatPresentation
 {
-    private readonly TextWriter output;
+    private readonly ITextOutput output;
 
     public ConsoleCombatPresentation(TextWriter output)
+        : this(new TextWriterOutput(output))
+    {
+    }
+
+    public ConsoleCombatPresentation(ITextOutput output)
     {
         this.output = output ?? throw new ArgumentNullException(nameof(output));
     }

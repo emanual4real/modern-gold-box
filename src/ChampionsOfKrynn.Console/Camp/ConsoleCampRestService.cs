@@ -1,16 +1,21 @@
 using ChampionsOfKrynn.Core.Camp;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Console.Camp;
 
 public sealed class ConsoleCampRestService : ICampRestService
 {
-    private readonly TextReader input;
-    private readonly TextWriter output;
+    private readonly ITextTerminal terminal;
 
     public ConsoleCampRestService(TextReader input, TextWriter output)
+        : this(new TextReaderWriterTerminal(input, output))
     {
-        this.input = input ?? throw new ArgumentNullException(nameof(input));
-        this.output = output ?? throw new ArgumentNullException(nameof(output));
+    }
+
+    public ConsoleCampRestService(ITextTerminal terminal)
+    {
+        this.terminal =
+            terminal ?? throw new ArgumentNullException(nameof(terminal));
     }
 
     public CampRestOutcome Rest(int minutes)
@@ -23,8 +28,8 @@ public sealed class ConsoleCampRestService : ICampRestService
 
         while (true)
         {
-            output.Write($"Was the {minutes}-minute rest interrupted? [y/N]: ");
-            var response = input.ReadLine()
+            terminal.Write($"Was the {minutes}-minute rest interrupted? [y/N]: ");
+            var response = terminal.ReadLine()
                 ?? throw new IOException("Cannot determine whether the rest was interrupted because input ended.");
 
             if (response.Trim().Equals("y", StringComparison.OrdinalIgnoreCase) ||
@@ -40,7 +45,7 @@ public sealed class ConsoleCampRestService : ICampRestService
                 return new(minutes, false);
             }
 
-            output.WriteLine("Enter yes or no.");
+            terminal.WriteLine("Enter yes or no.");
         }
     }
 
@@ -48,8 +53,8 @@ public sealed class ConsoleCampRestService : ICampRestService
     {
         while (true)
         {
-            output.Write($"Minutes completed before interruption (0-{plannedMinutes}): ");
-            var response = input.ReadLine()
+            terminal.Write($"Minutes completed before interruption (0-{plannedMinutes}): ");
+            var response = terminal.ReadLine()
                 ?? throw new IOException("Cannot determine elapsed rest time because input ended.");
             if (int.TryParse(response.Trim(), out var elapsed) &&
                 elapsed >= 0 &&
@@ -58,7 +63,7 @@ public sealed class ConsoleCampRestService : ICampRestService
                 return elapsed;
             }
 
-            output.WriteLine($"Enter a number from 0 to {plannedMinutes}.");
+            terminal.WriteLine($"Enter a number from 0 to {plannedMinutes}.");
         }
     }
 }

@@ -3,6 +3,7 @@
     <Project Path="src/ChampionsOfKrynn.Core/ChampionsOfKrynn.Core.csproj" />
     <Project Path="src/ChampionsOfKrynn.Console/ChampionsOfKrynn.Console.csproj" />
     <Project Path="src/ChampionsOfKrynn.Formats/ChampionsOfKrynn.Formats.csproj" />
+    <Project Path="src/ChampionsOfKrynn.MonoGame/ChampionsOfKrynn.MonoGame.csproj" />
     <Project Path="src/ChampionsOfKrynn.Presentation/ChampionsOfKrynn.Presentation.csproj" />
     <Project Path="src/ModernGoldBox.App/ModernGoldBox.App.csproj" />
     <Project Path="src/ModernGoldBox.Emulation/ModernGoldBox.Emulation.csproj" />

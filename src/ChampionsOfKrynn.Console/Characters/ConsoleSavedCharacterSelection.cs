@@ -1,3 +1,5 @@
+using ModernGoldBox.Presentation;
+
 namespace ChampionsOfKrynn.Console.Characters;
 
 public static class ConsoleSavedCharacterSelection
@@ -6,24 +8,32 @@ public static class ConsoleSavedCharacterSelection
         IReadOnlyList<string> fileStems,
         TextReader input,
         TextWriter output,
+        string cancelDescription) =>
+        Read(
+            fileStems,
+            new TextReaderWriterTerminal(input, output),
+            cancelDescription);
+
+    public static string? Read(
+        IReadOnlyList<string> fileStems,
+        ITextTerminal terminal,
         string cancelDescription)
     {
         ArgumentNullException.ThrowIfNull(fileStems);
-        ArgumentNullException.ThrowIfNull(input);
-        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(terminal);
         ArgumentException.ThrowIfNullOrWhiteSpace(cancelDescription);
         if (fileStems.Count == 0) return null;
 
-        output.WriteLine("Saved characters:");
+        terminal.WriteLine("Saved characters:");
         for (var index = 0; index < fileStems.Count; index++)
         {
-            output.WriteLine($"  {index + 1}: {fileStems[index]}");
+            terminal.WriteLine($"  {index + 1}: {fileStems[index]}");
         }
 
         while (true)
         {
-            output.Write($"Load number, or Enter for {cancelDescription}: ");
-            var response = input.ReadLine();
+            terminal.Write($"Load number, or Enter for {cancelDescription}: ");
+            var response = terminal.ReadLine();
             if (response is null || string.IsNullOrWhiteSpace(response)) return null;
             if (int.TryParse(response.Trim(), out var selected) &&
                 selected >= 1 && selected <= fileStems.Count)
@@ -31,7 +41,7 @@ public static class ConsoleSavedCharacterSelection
                 return fileStems[selected - 1];
             }
 
-            output.WriteLine("Choose a listed save.");
+            terminal.WriteLine("Choose a listed save.");
         }
     }
 }

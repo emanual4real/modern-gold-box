@@ -3,29 +3,35 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Console.Characters;
+using ChampionsOfKrynn.Presentation.Camp;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Console.Camp;
 
-public sealed class ConsoleCampPresentation
+public sealed class ConsoleCampPresentation : ICampPresentation
 {
-    private readonly TextReader input;
-    private readonly TextWriter output;
+    private readonly ITextTerminal terminal;
 
     public ConsoleCampPresentation(TextReader input, TextWriter output)
+        : this(new TextReaderWriterTerminal(input, output))
     {
-        this.input = input ?? throw new ArgumentNullException(nameof(input));
-        this.output = output ?? throw new ArgumentNullException(nameof(output));
+    }
+
+    public ConsoleCampPresentation(ITextTerminal terminal)
+    {
+        this.terminal =
+            terminal ?? throw new ArgumentNullException(nameof(terminal));
     }
 
     public string? ReadCopyProtectionAnswer(
         CopyProtectionQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        output.WriteLine($"what is word # {question.WordNumber}");
-        output.WriteLine($"of journal entry # {question.EntryNumber}");
-        output.WriteLine($"(journal, page {question.PageNumber})?");
-        output.Write("Enter ");
-        var answer = input.ReadLine();
+        terminal.WriteLine($"what is word # {question.WordNumber}");
+        terminal.WriteLine($"of journal entry # {question.EntryNumber}");
+        terminal.WriteLine($"(journal, page {question.PageNumber})?");
+        terminal.Write("Enter ");
+        var answer = terminal.ReadLine();
         return answer is null
             ? null
             : answer.Length <= 20
@@ -35,10 +41,10 @@ public sealed class ConsoleCampPresentation
 
     public CampCommand? ReadCommand()
     {
-        output.WriteLine();
-        output.WriteLine("Camp: [V]iew [C]ast [M]emorize [S]cribe [R]est [F]ix [A]lter Save [E]xit");
-        output.Write("Selection: ");
-        var choice = input.ReadLine();
+        terminal.WriteLine();
+        terminal.WriteLine("Camp: [V]iew [C]ast [M]emorize [S]cribe [R]est [F]ix [A]lter Save [E]xit");
+        terminal.Write("Selection: ");
+        var choice = terminal.ReadLine();
         if (choice is null)
         {
             return CampCommand.Exit;
@@ -65,21 +71,21 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(result);
         if (!result.Succeeded)
         {
-            output.WriteLine($"Camp command failed: {result.Message ?? "No reason supplied."}");
+            terminal.WriteLine($"Camp command failed: {result.Message ?? "No reason supplied."}");
         }
         else if (result.Message is not null)
         {
-            output.WriteLine(result.Message);
+            terminal.WriteLine(result.Message);
         }
 
         if (result.RequiresCopyProtectionChallenge)
         {
-            output.WriteLine("Compatibility challenge requested.");
+            terminal.WriteLine("Compatibility challenge requested.");
         }
 
         if (result.RequiresQuitConfirmation)
         {
-            output.WriteLine("Quit confirmation requested.");
+            terminal.WriteLine("Quit confirmation requested.");
         }
     }
 
@@ -87,23 +93,23 @@ public sealed class ConsoleCampPresentation
     {
         ArgumentNullException.ThrowIfNull(character);
 
-        output.WriteLine();
-        output.WriteLine(character.Identity.Name);
-        output.WriteLine(
+        terminal.WriteLine();
+        terminal.WriteLine(character.Identity.Name);
+        terminal.WriteLine(
             $"{character.Identity.Race} {character.Identity.CharacterClass} | Status: {character.Status}");
-        output.WriteLine(
+        terminal.WriteLine(
             $"HP: {character.CurrentHitPoints}/{character.MaximumHitPoints} | " +
             $"AC: {character.Progression.BaseArmorClass} | " +
             $"THAC0: {60 - character.Progression.BaseThac0} | " +
             $"XP: {character.Progression.Experience:N0}");
-        output.WriteLine(
+        terminal.WriteLine(
             $"STR: {FormatAbility(character.Abilities[Ability.Strength])}  " +
             $"INT: {FormatAbility(character.Abilities[Ability.Intelligence])}  " +
             $"WIS: {FormatAbility(character.Abilities[Ability.Wisdom])}  " +
             $"DEX: {FormatAbility(character.Abilities[Ability.Dexterity])}  " +
             $"CON: {FormatAbility(character.Abilities[Ability.Constitution])}  " +
             $"CHA: {FormatAbility(character.Abilities[Ability.Charisma])}");
-        output.WriteLine(
+        terminal.WriteLine(
             $"Money: {character.Money.Platinum} pp, {character.Money.Steel} sp*, " +
             $"{character.Money.Silver} sp, {character.Money.Bronze} bp, " +
             $"{character.Money.Copper} cp; gems {character.Money.Gems}; " +
@@ -118,17 +124,17 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(result);
         if (result.Interrupted)
         {
-            output.WriteLine(
+            terminal.WriteLine(
                 $"Rest interrupted after {result.ElapsedMinutes} of the planned " +
                 $"{result.Minutes} minutes.");
         }
         else if (result.Minutes == 0)
         {
-            output.WriteLine("The party has no pending spell preparation to rest for.");
+            terminal.WriteLine("The party has no pending spell preparation to rest for.");
         }
         else
         {
-            output.WriteLine($"The party completed {result.Minutes} minutes of rest.");
+            terminal.WriteLine($"The party completed {result.Minutes} minutes of rest.");
         }
     }
 
@@ -144,7 +150,7 @@ public sealed class ConsoleCampPresentation
                 .Single(member => member.Identity.Id == completion.Character)
                 .Identity.Name;
             var activity = completion.Scribed ? "scribed" : "memorized";
-            output.WriteLine($"{name} has {activity} spell {completion.Spell.Value}.");
+            terminal.WriteLine($"{name} has {activity} spell {completion.Spell.Value}.");
         }
     }
 
@@ -197,18 +203,18 @@ public sealed class ConsoleCampPresentation
             .ToArray();
         if (entries.Length == 0)
         {
-            output.WriteLine("No spells are available to scribe.");
+            terminal.WriteLine("No spells are available to scribe.");
             return null;
         }
 
-        output.WriteLine();
-        output.WriteLine("Spells available to scribe:");
+        terminal.WriteLine();
+        terminal.WriteLine("Spells available to scribe:");
         var displayedEntry = 0;
         foreach (var row in selection.Rows!)
         {
             if (row.IsHeader)
             {
-                output.WriteLine($"  {row.LevelName}");
+                terminal.WriteLine($"  {row.LevelName}");
                 continue;
             }
 
@@ -223,15 +229,15 @@ public sealed class ConsoleCampPresentation
                 ? "Unnamed spell"
                 : definition.Name;
             var pending = entry.Pending ? " * " : " ";
-            output.WriteLine(
+            terminal.WriteLine(
                 $"  {++displayedEntry}:{pending}{name} from {entry.SourceItem!.Name} " +
                 $"slot {entry.SourceSlot!.Value + 1}");
         }
 
         while (true)
         {
-            output.Write("Selection, or 0 to cancel: ");
-            var response = input.ReadLine();
+            terminal.Write("Selection, or 0 to cancel: ");
+            var response = terminal.ReadLine();
             if (response is null)
             {
                 return null;
@@ -259,7 +265,7 @@ public sealed class ConsoleCampPresentation
 
             if (!int.TryParse(value, out var selected))
             {
-                output.WriteLine("Enter a numeric selection.");
+                terminal.WriteLine("Enter a numeric selection.");
                 continue;
             }
 
@@ -281,7 +287,7 @@ public sealed class ConsoleCampPresentation
                     .Entry;
             }
 
-            output.WriteLine("Select a listed spell.");
+            terminal.WriteLine("Select a listed spell.");
         }
     }
 
@@ -319,12 +325,12 @@ public sealed class ConsoleCampPresentation
             .ToArray();
         if (selections.Length == 0)
         {
-            output.WriteLine("No spells are available to cast.");
+            terminal.WriteLine("No spells are available to cast.");
             return null;
         }
 
-        output.WriteLine();
-        output.WriteLine("Spells available to cast:");
+        terminal.WriteLine();
+        terminal.WriteLine("Spells available to cast:");
         for (var index = 0; index < selections.Length; index++)
         {
             var selection = selections[index];
@@ -335,14 +341,14 @@ public sealed class ConsoleCampPresentation
             var source = selection.Source.Kind == SpellCastSourceKind.Item
                 ? $"scroll {selection.Source.Item!.Name}"
                 : "memorized";
-            output.WriteLine(
+            terminal.WriteLine(
                 $"  {index + 1}: {name} (level {definition.Level}, {source})");
         }
 
         while (true)
         {
-            output.Write("Selection, or 0 to cancel: ");
-            var response = input.ReadLine();
+            terminal.Write("Selection, or 0 to cancel: ");
+            var response = terminal.ReadLine();
             if (response is null)
             {
                 return null;
@@ -350,7 +356,7 @@ public sealed class ConsoleCampPresentation
 
             if (!int.TryParse(response.Trim(), out var selectionIndex))
             {
-                output.WriteLine("Enter a numeric selection.");
+                terminal.WriteLine("Enter a numeric selection.");
                 continue;
             }
 
@@ -364,12 +370,16 @@ public sealed class ConsoleCampPresentation
                 return selections[selectionIndex - 1];
             }
 
-            output.WriteLine("Select a listed spell.");
+            terminal.WriteLine("Select a listed spell.");
         }
     }
 
     public Character? ReadCastTarget(Party party)
-        => ConsolePartyMemberSelection.Read(party, input, output, "Target:", "Target number, or Enter to cancel: ");
+        => ConsolePartyMemberSelection.Read(
+            party,
+            terminal,
+            "Target:",
+            "Target number, or Enter to cancel: ");
 
     public Character? ReadCastTarget(
         Party party,
@@ -382,8 +392,7 @@ public sealed class ConsoleCampPresentation
             1 => party.Current,
             2 => ConsolePartyMemberSelection.Read(
                 party,
-                input,
-                output,
+                terminal,
                 "Cast Spell on whom:",
                 rememberedTarget is null
                     ? "Target number, or Enter to cancel: "
@@ -426,13 +435,13 @@ public sealed class ConsoleCampPresentation
         WriteSpellPresentationEvents(result.PresentationEvents);
         if (!result.Succeeded)
         {
-            output.WriteLine($"Cannot cast spell {result.Spell.Value}: {result.FailureReason}");
+            terminal.WriteLine($"Cannot cast spell {result.Spell.Value}: {result.FailureReason}");
             return;
         }
 
         if (result.HealingRolled > 0)
         {
-            output.WriteLine(
+            terminal.WriteLine(
                 $"Cast spell {result.Spell.Value}: restored {result.HealingApplied} hit points " +
                 $"({result.HealingRolled} rolled).");
             return;
@@ -442,7 +451,7 @@ public sealed class ConsoleCampPresentation
         var itemText = result.ItemsUnequipped > 0
             ? $" Unequipped {result.ItemsUnequipped} cursed item(s)."
             : string.Empty;
-        output.WriteLine(
+        terminal.WriteLine(
             $"Cast spell {result.Spell.Value}: removed {result.EffectsRemoved} effect(s)."
             + $"{itemText}{restored}");
     }
@@ -461,7 +470,7 @@ public sealed class ConsoleCampPresentation
         {
             if (presentationEvent.Text is not null)
             {
-                output.WriteLine(presentationEvent.Text);
+                terminal.WriteLine(presentationEvent.Text);
             }
         }
     }
@@ -474,11 +483,11 @@ public sealed class ConsoleCampPresentation
         ArgumentException.ThrowIfNullOrWhiteSpace(activity);
         if (succeeded)
         {
-            output.WriteLine($"Spell queued for {activity}.");
+            terminal.WriteLine($"Spell queued for {activity}.");
         }
         else
         {
-            output.WriteLine($"Cannot {activity} that spell: {failureReason ?? "Unknown failure."}");
+            terminal.WriteLine($"Cannot {activity} that spell: {failureReason ?? "Unknown failure."}");
         }
     }
 
@@ -487,19 +496,19 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(result);
         if (result.MissingHitPoints == 0)
         {
-            output.WriteLine("The party is already at full hit points.");
+            terminal.WriteLine("The party is already at full hit points.");
             return;
         }
 
         if (result.Interrupted)
         {
-            output.WriteLine(
+            terminal.WriteLine(
                 $"Healing was interrupted after planning {result.RestMinutes} minutes of rest; " +
                 "no hit points were restored.");
             return;
         }
 
-        output.WriteLine(
+        terminal.WriteLine(
             $"Restored {result.HealingApplied} hit points after {result.RestMinutes} minutes " +
             $"({result.HealingRolled} rolled for {result.MissingHitPoints} missing).");
     }
@@ -510,15 +519,15 @@ public sealed class ConsoleCampPresentation
         foreach (var effect in expiredEffects)
         {
             var name = KnownEffectNames.Get(effect.Id) ?? $"effect {effect.Id.Value}";
-            output.WriteLine($"{name} has expired.");
+            terminal.WriteLine($"{name} has expired.");
             if (effect.DamageApplied > 0)
             {
-                output.WriteLine($"The effect dealt {effect.DamageApplied} damage.");
+                terminal.WriteLine($"The effect dealt {effect.DamageApplied} damage.");
             }
 
             if (effect.HandlerIncomplete || (effect.OnRemove != 0 && !effect.HandlerApplied))
             {
-                output.WriteLine(
+                terminal.WriteLine(
                     "Warning: the effect-removal handler is not fully implemented; removal side effects are pending.");
             }
         }
@@ -534,7 +543,7 @@ public sealed class ConsoleCampPresentation
         {
             var member = party.Members.Single(
                 character => character.Identity.Id == result.Character);
-            output.WriteLine(
+            terminal.WriteLine(
                 $"{member.Identity.Name} recovered {result.HitPointsRestored} hit points during rest.");
         }
     }
@@ -546,17 +555,17 @@ public sealed class ConsoleCampPresentation
         while (session.IsActive)
         {
             var options = session.Options;
-            output.WriteLine();
+            terminal.WriteLine();
             WriteParty(session.Party);
-            output.WriteLine(
+            terminal.WriteLine(
                 $"Alter: Difficulty {options.Difficulty}; Delay {options.GameDelay}; " +
                 $"Pictures {(options.PicturesEnabled ? "On" : "Off")}; " +
                 $"Animations {(options.AnimationsEnabled ? "On" : "Off")}");
-            output.WriteLine(
+            terminal.WriteLine(
                 "[L]evel [C]hoose [O]rder [D]rop [F]aster [S]lower " +
                 "[P]ictures [A]nimations [E]xit");
-            output.Write("Option: ");
-            var choice = input.ReadLine();
+            terminal.Write("Option: ");
+            var choice = terminal.ReadLine();
             if (choice is null || choice.Trim().Equals("E", StringComparison.OrdinalIgnoreCase))
             {
                 return;
@@ -578,20 +587,20 @@ public sealed class ConsoleCampPresentation
                     break;
                 case "F":
                     options.SpeedUp();
-                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    terminal.WriteLine($"Game delay is now {options.GameDelay}.");
                     break;
                 case "S":
                     options.SlowDown();
-                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    terminal.WriteLine($"Game delay is now {options.GameDelay}.");
                     break;
                 case "P":
-                    output.WriteLine($"Pictures are now {(options.TogglePictures() ? "on" : "off")}.");
+                    terminal.WriteLine($"Pictures are now {(options.TogglePictures() ? "on" : "off")}.");
                     break;
                 case "A":
-                    output.WriteLine($"Animations are now {(options.ToggleAnimations() ? "on" : "off")}.");
+                    terminal.WriteLine($"Animations are now {(options.ToggleAnimations() ? "on" : "off")}.");
                     break;
                 default:
-                    output.WriteLine("Unknown alter option.");
+                    terminal.WriteLine("Unknown alter option.");
                     break;
             }
         }
@@ -602,14 +611,14 @@ public sealed class ConsoleCampPresentation
         ArgumentNullException.ThrowIfNull(options);
         while (true)
         {
-            output.WriteLine();
-            output.WriteLine(
+            terminal.WriteLine();
+            terminal.WriteLine(
                 $"Alter: Difficulty {options.Difficulty}; Delay {options.GameDelay}; " +
                 $"Pictures {(options.PicturesEnabled ? "On" : "Off")}; " +
                 $"Animations {(options.AnimationsEnabled ? "On" : "Off")}");
-            output.WriteLine("[L]evel [F]aster [S]lower [P]ictures [A]nimations [E]xit");
-            output.Write("Option: ");
-            var choice = input.ReadLine();
+            terminal.WriteLine("[L]evel [F]aster [S]lower [P]ictures [A]nimations [E]xit");
+            terminal.Write("Option: ");
+            var choice = terminal.ReadLine();
             if (choice is null || choice.Trim().Equals("E", StringComparison.OrdinalIgnoreCase))
             {
                 return;
@@ -622,20 +631,20 @@ public sealed class ConsoleCampPresentation
                     break;
                 case "F":
                     options.SpeedUp();
-                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    terminal.WriteLine($"Game delay is now {options.GameDelay}.");
                     break;
                 case "S":
                     options.SlowDown();
-                    output.WriteLine($"Game delay is now {options.GameDelay}.");
+                    terminal.WriteLine($"Game delay is now {options.GameDelay}.");
                     break;
                 case "P":
-                    output.WriteLine($"Pictures are now {(options.TogglePictures() ? "on" : "off")}.");
+                    terminal.WriteLine($"Pictures are now {(options.TogglePictures() ? "on" : "off")}.");
                     break;
                 case "A":
-                    output.WriteLine($"Animations are now {(options.ToggleAnimations() ? "on" : "off")}.");
+                    terminal.WriteLine($"Animations are now {(options.ToggleAnimations() ? "on" : "off")}.");
                     break;
                 default:
-                    output.WriteLine("Unknown alter option.");
+                    terminal.WriteLine("Unknown alter option.");
                     break;
             }
         }
@@ -645,8 +654,8 @@ public sealed class ConsoleCampPresentation
     {
         while (true)
         {
-            output.Write("Save file name (1-8 letters, digits, '-' or '_'), or Enter to cancel: ");
-            var response = input.ReadLine();
+            terminal.Write("Save file name (1-8 letters, digits, '-' or '_'), or Enter to cancel: ");
+            var response = terminal.ReadLine();
             if (response is null || string.IsNullOrWhiteSpace(response))
             {
                 return null;
@@ -661,31 +670,31 @@ public sealed class ConsoleCampPresentation
                 return stem;
             }
 
-            output.WriteLine("Invalid file name.");
+            terminal.WriteLine("Invalid file name.");
         }
     }
 
     public char? ReadPartySaveSlot()
-        => ConsolePartySaveSlotSelection.Read(input, output);
+        => ConsolePartySaveSlotSelection.Read(terminal);
 
     public char? ReadPartyLoadSlot(IReadOnlyList<char> slots)
-        => ConsolePartyLoadSlotSelection.Read(slots, input, output, "a new game");
+        => ConsolePartyLoadSlotSelection.Read(slots, terminal, "a new game");
 
     public string? ReadLoadFileStem(IReadOnlyList<string> fileStems)
-        => ConsoleSavedCharacterSelection.Read(fileStems, input, output, "a new character");
+        => ConsoleSavedCharacterSelection.Read(fileStems, terminal, "a new character");
 
     public void WriteMessage(string message)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
-        output.WriteLine(message);
+        terminal.WriteLine(message);
     }
 
     private void WriteInventory(Character character)
     {
-        output.WriteLine("Inventory:");
+        terminal.WriteLine("Inventory:");
         if (character.Inventory.Count == 0)
         {
-            output.WriteLine("  (empty)");
+            terminal.WriteLine("  (empty)");
             return;
         }
 
@@ -693,7 +702,7 @@ public sealed class ConsoleCampPresentation
         {
             var quantity = item.Quantity > 1 ? $" x{item.Quantity}" : string.Empty;
             var equipped = item.Equipped ? " [equipped]" : string.Empty;
-            output.WriteLine($"  {item.Name}{quantity}{equipped}");
+            terminal.WriteLine($"  {item.Name}{quantity}{equipped}");
         }
     }
 
@@ -710,8 +719,8 @@ public sealed class ConsoleCampPresentation
                 $"{FormatSpell(spell!.Spell)}{(spell.Pending ? " (pending)" : string.Empty)}")
             .ToArray();
 
-        output.WriteLine($"Known spells: {(known.Length == 0 ? "(none)" : string.Join(", ", known))}");
-        output.WriteLine($"Memorized spells: {(memorized.Length == 0 ? "(none)" : string.Join(", ", memorized))}");
+        terminal.WriteLine($"Known spells: {(known.Length == 0 ? "(none)" : string.Join(", ", known))}");
+        terminal.WriteLine($"Memorized spells: {(memorized.Length == 0 ? "(none)" : string.Join(", ", memorized))}");
     }
 
     private void WriteEffects(Character character)
@@ -720,7 +729,7 @@ public sealed class ConsoleCampPresentation
             .Select(effect => KnownEffectNames.Get(effect.Id))
             .Where(name => name is not null)
             .ToArray();
-        output.WriteLine(
+        terminal.WriteLine(
             $"Active effects: {(effects.Length == 0 ? "<No Spell Effects>" : string.Join(", ", effects))}");
     }
 
@@ -734,12 +743,12 @@ public sealed class ConsoleCampPresentation
 
     private void WriteParty(Party party)
     {
-        output.WriteLine("Party:");
+        terminal.WriteLine("Party:");
         for (var index = 0; index < party.Members.Count; index++)
         {
             var member = party.Members[index];
             var current = ReferenceEquals(member, party.Current) ? " [selected]" : string.Empty;
-            output.WriteLine($"  {index + 1}: {member.Identity.Name}{current}");
+            terminal.WriteLine($"  {index + 1}: {member.Identity.Name}{current}");
         }
     }
 
@@ -749,7 +758,7 @@ public sealed class ConsoleCampPresentation
         if (selected is not null)
         {
             party.Select(selected.Identity.Id);
-            output.WriteLine($"{selected.Identity.Name} is selected.");
+            terminal.WriteLine($"{selected.Identity.Name} is selected.");
         }
     }
 
@@ -758,9 +767,9 @@ public sealed class ConsoleCampPresentation
         while (true)
         {
             WriteParty(session.Party);
-            output.WriteLine("[U]p [D]own [C]hoose [E]xit");
-            output.Write("Order: ");
-            var choice = input.ReadLine();
+            terminal.WriteLine("[U]p [D]own [C]hoose [E]xit");
+            terminal.Write("Order: ");
+            var choice = terminal.ReadLine();
             if (choice is null || choice.Trim().Equals("E", StringComparison.OrdinalIgnoreCase))
             {
                 return;
@@ -782,7 +791,7 @@ public sealed class ConsoleCampPresentation
             }
             else
             {
-                output.WriteLine("Unknown party-order option.");
+                terminal.WriteLine("Unknown party-order option.");
             }
         }
     }
@@ -792,7 +801,7 @@ public sealed class ConsoleCampPresentation
         var current = session.Party.Current;
         if (current is null)
         {
-            output.WriteLine("There is no selected party member.");
+            terminal.WriteLine("There is no selected party member.");
             return;
         }
 
@@ -811,7 +820,7 @@ public sealed class ConsoleCampPresentation
 
         if (!ConfirmYesNo($"Drop {current.Identity.Name} from the party?"))
         {
-            output.WriteLine("The character remains in the party.");
+            terminal.WriteLine("The character remains in the party.");
             return;
         }
 
@@ -822,8 +831,8 @@ public sealed class ConsoleCampPresentation
     {
         while (true)
         {
-            output.Write($"{prompt} [y/N]: ");
-            var response = input.ReadLine();
+            terminal.Write($"{prompt} [y/N]: ");
+            var response = terminal.ReadLine();
             if (response is null || string.IsNullOrWhiteSpace(response) ||
                 response.Trim().Equals("n", StringComparison.OrdinalIgnoreCase) ||
                 response.Trim().Equals("no", StringComparison.OrdinalIgnoreCase))
@@ -837,7 +846,7 @@ public sealed class ConsoleCampPresentation
                 return true;
             }
 
-            output.WriteLine("Enter yes or no.");
+            terminal.WriteLine("Enter yes or no.");
         }
     }
 
@@ -845,10 +854,10 @@ public sealed class ConsoleCampPresentation
     {
         while (true)
         {
-            output.Write(
+            terminal.Write(
                 "Difficulty [1] Novice [2] Standard [3] Veteran " +
                 "[4] Adventurer [5] Champion: ");
-            var response = input.ReadLine();
+            var response = terminal.ReadLine();
             if (response is null || response.Length == 0)
             {
                 return;
@@ -858,11 +867,11 @@ public sealed class ConsoleCampPresentation
                 value is >= (byte)Difficulty.Novice and <= (byte)Difficulty.Champion)
             {
                 options.SetDifficulty((Difficulty)value);
-                output.WriteLine($"Difficulty is now {options.Difficulty}.");
+                terminal.WriteLine($"Difficulty is now {options.Difficulty}.");
                 return;
             }
 
-            output.WriteLine("Choose a difficulty from 1 to 5.");
+            terminal.WriteLine("Choose a difficulty from 1 to 5.");
         }
     }
 
@@ -877,12 +886,12 @@ public sealed class ConsoleCampPresentation
             .ToArray();
         if (available.Length == 0)
         {
-            output.WriteLine($"No spells are available to {activity}.");
+            terminal.WriteLine($"No spells are available to {activity}.");
             return null;
         }
 
-        output.WriteLine();
-        output.WriteLine($"Spells available to {activity}:");
+        terminal.WriteLine();
+        terminal.WriteLine($"Spells available to {activity}:");
         var rows = selection.Rows?
             .Where(row =>
                 row.IsHeader ||
@@ -893,7 +902,7 @@ public sealed class ConsoleCampPresentation
         {
             if (row.IsHeader)
             {
-                output.WriteLine($"  {row.LevelName}");
+                terminal.WriteLine($"  {row.LevelName}");
                 continue;
             }
 
@@ -902,7 +911,7 @@ public sealed class ConsoleCampPresentation
             var name = string.IsNullOrEmpty(definition.Name) ? "Unnamed spell" : definition.Name;
             var count = row.Count > 1 ? $" ({row.Count})" : string.Empty;
             var pending = entry.Pending ? " * " : " ";
-            output.WriteLine(
+            terminal.WriteLine(
                 $"  {entry.Spell.Value}:{pending}{name}{count} (level {definition.Level})");
         }
         if (rows.Length == 0)
@@ -914,15 +923,15 @@ public sealed class ConsoleCampPresentation
                     ? "Unnamed spell"
                     : definition.Name;
                 var count = row.Count > 1 ? $" ({row.Count})" : string.Empty;
-                output.WriteLine(
+                terminal.WriteLine(
                     $"  {row.Spell.Value}: {name}{count} (level {definition.Level})");
             }
         }
 
         while (true)
         {
-            output.Write("Spell ID, or 0 to cancel: ");
-            var response = input.ReadLine();
+            terminal.Write("Spell ID, or 0 to cancel: ");
+            var response = terminal.ReadLine();
             if (response is null)
             {
                 return null;
@@ -944,7 +953,7 @@ public sealed class ConsoleCampPresentation
 
             if (!byte.TryParse(valueText, out var value))
             {
-                output.WriteLine("Enter a numeric spell ID.");
+                terminal.WriteLine("Enter a numeric spell ID.");
                 continue;
             }
 
@@ -959,7 +968,7 @@ public sealed class ConsoleCampPresentation
                 return selected;
             }
 
-            output.WriteLine("That spell is not available.");
+            terminal.WriteLine("That spell is not available.");
         }
     }
 

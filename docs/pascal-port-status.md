@@ -37,7 +37,7 @@ been re-audited against it.
 | `temple.pas` | Temple service rules and menus | Partial | `ChampionsOfKrynn.Core/Temple/TempleService`; see `temple-port-status.md` for implemented rules and missing presentation/effect integrations |
 | `gameboot.pas` | DOS boot/configuration and overlays | Intentionally deferred | Native .NET startup will not reproduce DOS overlays |
 | `fixmain.pas` | Program lifecycle | Partial | `ModernGoldBox.App` starts at an empty main menu; `--camp-demo` preserves the camp loop, and `--exploration-demo` runs the synthetic exploration demo; `GameLoopSession` owns phase transitions |
-| UI/graphics/audio units | Presentation and emulation | Not started | Console adapters only; `ModernGoldBox.Presentation`, `ChampionsOfKrynn.Presentation`, and adapters |
+| UI/graphics/audio units | Presentation and emulation | Partial | `ModernGoldBox.Presentation` now owns the reusable `ITextTerminal`; `ChampionsOfKrynn.Presentation` owns `ICampPresentation`/`ICombatPresentation`, and `ChampionsOfKrynn.Console` implements them as the temporary shell. Graphical rendering, input devices, map targeting, animation, and audio remain deferred |
 
 ## Function-level tracking
 
