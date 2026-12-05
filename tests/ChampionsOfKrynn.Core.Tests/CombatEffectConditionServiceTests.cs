@@ -1,0 +1,251 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+public sealed class CombatEffectConditionServiceTests
+{
+    [Fact]
+    public void ConditionSevenPreservesSourceOrderAndReportsUnsupported()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(new(51), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(3), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(27), 0, 1, 0));
+        combatant.Movement = 10;
+
+        var result = new CombatEffectConditionService()
+            .Dispatch(
+                session,
+                combatant,
+                7);
+
+        Assert.Equal(
+            [new EffectId(51), new(3), new(27)],
+            result.Encountered);
+        Assert.Equal(
+            [new EffectId(51), new(27)],
+            result.Applied);
+        Assert.Equal(
+            [new EffectId(3)],
+            result.Unsupported);
+        Assert.Equal(0, combatant.Movement);
+    }
+
+    [Fact]
+    public void ConditionFifteenAppliesOwnedSilenceAndCoughingActions()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Silence,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Coughing,
+            0,
+            1,
+            0));
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+
+        var result = new CombatEffectConditionService()
+            .Dispatch(
+                session,
+                combatant,
+                15);
+
+        Assert.Equal(
+            [KnownEffectIds.Silence, KnownEffectIds.Coughing],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.False(combatant.CanCast);
+        Assert.False(combatant.ItemUseAllowed);
+        Assert.Equal(50, combatant.Character.Runtime.RearArmorClass);
+    }
+
+    [Fact]
+    public void ConditionNineteenRenewsInvisibilityAndAppliesCharm()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.SpiritualHammer,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.RenewInvisibility,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Charm,
+            0,
+            0,
+            0));
+
+        var result = new CombatEffectConditionService()
+            .Dispatch(
+                session,
+                combatant,
+                19);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.SpiritualHammer,
+                KnownEffectIds.RenewInvisibility,
+                KnownEffectIds.Charm,
+            ],
+            result.Encountered);
+        Assert.Equal(
+            [
+                KnownEffectIds.RenewInvisibility,
+                KnownEffectIds.Charm,
+            ],
+            result.Applied);
+        Assert.Equal(
+            [KnownEffectIds.SpiritualHammer],
+            result.Unsupported);
+        Assert.Equal(
+            new ActiveEffect(
+                KnownEffectIds.Invisibility,
+                1,
+                12,
+                0),
+            combatant.Character.Effects.Single(
+                effect =>
+                    effect.Id ==
+                    KnownEffectIds.Invisibility));
+    }
+
+    [Fact]
+    public void EndRoundDispatchesConditionNineteen()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.RenewInvisibility,
+            0,
+            1,
+            0));
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var condition = Assert.Single(
+            session.EndRound().ConditionEffects!,
+            result =>
+                result.Character ==
+                combatant.Character.Identity.Id);
+
+        Assert.Equal(
+            [KnownEffectIds.RenewInvisibility],
+            condition.Applied);
+    }
+
+    [Fact]
+    public void PrepareTurnRunsSevenFifteenAndTwentyOneInSourceOrder()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Coughing,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            0,
+            1,
+            0));
+        combatant.Guarding = true;
+        combatant.FlankCount = 2;
+        combatant.FlankSpread = 3;
+        session.BeginRound();
+
+        var result = session.PrepareTurn(combatant);
+
+        Assert.True(result.CanAct);
+        Assert.Equal(
+            [7, 15, 21],
+            result.Conditions.Select(
+                condition => (int)condition.Condition));
+        Assert.False(combatant.Guarding);
+        Assert.Equal(0, combatant.FlankCount);
+        Assert.Equal(0, combatant.FlankSpread);
+        Assert.Equal(
+            KnownEffectIds.Confusion,
+            Assert.Single(
+                result.Conditions[2].Unsupported));
+    }
+
+    [Fact]
+    public void PrepareTurnStopsWhenConditionSevenEndsActions()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Helpless,
+            0,
+            1,
+            0));
+        session.BeginRound();
+
+        var result = session.PrepareTurn(combatant);
+
+        Assert.False(result.CanAct);
+        Assert.Single(result.Conditions);
+        Assert.Equal(
+            KnownEffectIds.Helpless,
+            Assert.Single(
+                result.Conditions[0].Applied));
+        Assert.Equal(0, combatant.Initiative);
+    }
+
+    [Fact]
+    public void SourceConditionTableRejectsUnknownCondition()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => CombatEffectConditionService
+                .GetEffectIds(25));
+    }
+
+    private static (CombatSession Session, CombatantState Combatant)
+        Encounter()
+    {
+        var combatant = new CombatantState(
+            new Character(
+                new CharacterIdentity(
+                    new(1),
+                    "Combatant",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 10,
+                MaximumHitPoints = 10,
+            },
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1));
+        session.Start();
+        return (session, combatant);
+    }
+
+    private sealed class FixedRandom(int value) : IRandom
+    {
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            Math.Clamp(
+                value,
+                minimumInclusive,
+                maximumInclusive);
+    }
+}

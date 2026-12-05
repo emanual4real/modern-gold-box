@@ -1,0 +1,136 @@
+using ChampionsOfKrynn.Core.Magic;
+
+namespace ChampionsOfKrynn.Core.Combat;
+
+public sealed class CombatEffectConditionService
+{
+    public CombatEffectConditionResult Dispatch(
+        CombatSession session,
+        CombatantState combatant,
+        byte condition)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (!session.Combatants.Any(candidate =>
+                ReferenceEquals(candidate, combatant)))
+        {
+            throw new ArgumentException(
+                "The combatant does not belong to the session.",
+                nameof(combatant));
+        }
+        var encountered = new List<EffectId>();
+        var applied = new List<EffectId>();
+        var unsupported = new List<EffectId>();
+
+        foreach (var effectId in GetEffectIds(condition))
+        {
+            var effect = combatant.Character.Effects
+                .FirstOrDefault(candidate =>
+                    candidate.Id == effectId);
+            if (effect is null)
+            {
+                continue;
+            }
+
+            encountered.Add(effectId);
+            if (TryDispatch(
+                    combatant,
+                    condition,
+                    effect))
+            {
+                applied.Add(effectId);
+            }
+            else
+            {
+                unsupported.Add(effectId);
+            }
+        }
+
+        return new(
+            condition,
+            combatant.Character.Identity.Id,
+            encountered,
+            applied,
+            unsupported);
+    }
+
+    public static IReadOnlyList<EffectId> GetEffectIds(
+        byte condition) =>
+        condition switch
+        {
+            0 => [],
+            1 => [new(37), new(25)],
+            2 => [new(88), new(87), new(86), new(81), new(69), new(64), new(65)],
+            3 => [new(69), new(64), new(65), new(81), new(86), new(87)],
+            4 => [new(7), new(29), new(75), new(105), new(114), new(115), new(117)],
+            5 => [new(59), new(28), new(41), new(100), new(103), new(93), new(101), new(112)],
+            6 => [new(71), new(59), new(61), new(10), new(20), new(102), new(17), new(28), new(98), new(73), new(63)],
+            7 => [new(51), new(52), new(53), new(31), new(3), new(27)],
+            8 => [new(82), new(89), new(56)],
+            9 => [new(71), new(116), new(92), new(59), new(95), new(96), new(97), new(98), new(99), new(18), new(63)],
+            10 => [new(7), new(118), new(119), new(57), new(1), new(2), new(33), new(36), new(49), new(26), new(75)],
+            11 => [new(33), new(17), new(8), new(9), new(45), new(46), new(30)],
+            12 => [new(94), new(8), new(9), new(10), new(17), new(20), new(33), new(36), new(45), new(46), new(49), new(61), new(99), new(50), new(54)],
+            13 => [new(68), new(67), new(13), new(32), new(70)],
+            14 => [new(6), new(85), new(84), new(83), new(78), new(74), new(4), new(90), new(104)],
+            15 => [new(79), new(76), new(72), new(66), new(48), new(21), new(30), new(11), new(77)],
+            16 => [new(25), new(37), new(47), new(89)],
+            17 => [new(1), new(2), new(11)],
+            18 => [KnownEffectIds.Hasted, KnownEffectIds.Slowed],
+            19 => [new(23), new(56), new(11)],
+            20 => [new(50), new(54)],
+            21 => [new(35)],
+            22 or 23 => [],
+            24 => [new(82)],
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(condition)),
+        };
+
+    private static bool TryDispatch(
+        CombatantState combatant,
+        byte condition,
+        ActiveEffect effect)
+    {
+        if (condition == 7 &&
+            effect.Id.Value is 27 or 31 or 51 or 52 or 53)
+        {
+            CombatEffectLifecycleService.ApplyAddition(
+                combatant,
+                effect.Id);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id is var id &&
+            (id == KnownEffectIds.Silence ||
+             id == KnownEffectIds.Coughing))
+        {
+            CombatEffectLifecycleService.ApplyAddition(
+                combatant,
+                effect.Id);
+            return true;
+        }
+
+        if ((condition == 15 || condition == 19) &&
+            effect.Id == KnownEffectIds.Charm)
+        {
+            return combatant.Character.CallEffectHandler(
+                effect.Id,
+                effect,
+                removed: false);
+        }
+
+        if (condition == 19 &&
+            effect.Id == KnownEffectIds.RenewInvisibility)
+        {
+            combatant.Character.AddEffect(new(
+                KnownEffectIds.Invisibility,
+                1,
+                12,
+                0));
+            return true;
+        }
+
+        return false;
+    }
+}

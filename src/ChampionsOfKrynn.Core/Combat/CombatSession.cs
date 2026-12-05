@@ -184,6 +184,52 @@ public sealed class CombatSession
         return currentIndex < order.Count;
     }
 
+    public CombatTurnPreparationResult PrepareTurn(
+        CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (!ReferenceEquals(Current, combatant))
+        {
+            throw new InvalidOperationException(
+                "Only the current combatant can prepare its turn.");
+        }
+
+        combatant.FlankCount = 0;
+        combatant.FlankSpread = 0;
+        combatant.Guarding = false;
+        var conditions = new List<CombatEffectConditionResult>();
+        var conditionService =
+            new CombatEffectConditionService();
+        conditions.Add(conditionService.Dispatch(
+            this,
+            combatant,
+            7));
+        if (combatant.Initiative == 0)
+        {
+            return new(conditions, false);
+        }
+
+        if (combatant.Initiative ==
+            TurnFinishedInitiative)
+        {
+            combatant.Initiative = 19;
+        }
+        conditions.Add(conditionService.Dispatch(
+            this,
+            combatant,
+            15));
+        if (combatant.QueuedSpell is null)
+        {
+            conditions.Add(conditionService.Dispatch(
+                this,
+                combatant,
+                21));
+        }
+        return new(
+            conditions,
+            combatant.Initiative > 0);
+    }
+
     public void ReorderCurrentAfterCastDelay()
     {
         var current = Current ??
@@ -224,8 +270,11 @@ public sealed class CombatSession
 
         var expiredEffects = new List<AgedEffect>();
         var terrainEffects = new List<CombatTerrainEffectResult>();
+        var conditionEffects = new List<CombatEffectConditionResult>();
         var terrainEffectService =
             new CombatTerrainEffectService(random);
+        var conditionService =
+            new CombatEffectConditionService();
         foreach (var combatant in combatants)
         {
             combatant.EndRound();
@@ -246,6 +295,11 @@ public sealed class CombatSession
                     this,
                     combatant,
                     allowCloudEffect: false));
+            conditionEffects.Add(
+                conditionService.Dispatch(
+                    this,
+                    combatant,
+                    19));
             QueueFeeblemindedExplosion(combatant);
         }
         ProcessExplosionQueue();
@@ -268,6 +322,7 @@ public sealed class CombatSession
             enemies,
             expiredEffects,
             terrainEffects,
+            conditionEffects,
             BandageDyingService.Process(
                 combatants,
                 applyBandage: false));

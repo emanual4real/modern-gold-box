@@ -92,6 +92,15 @@ public sealed class CombatEncounterCoordinator
         CombatEncounterOptions options,
         int hostileHitPointPercent)
     {
+        var preparation = session.PrepareTurn(actor);
+        if (!preparation.CanAct)
+        {
+            return EndActions(
+                session,
+                actor,
+                new(CombatAiIntent.Done));
+        }
+
         if (actor.QueuedSpell is { } queuedSpell)
         {
             var completed = spell?.Complete(session, actor) ??
