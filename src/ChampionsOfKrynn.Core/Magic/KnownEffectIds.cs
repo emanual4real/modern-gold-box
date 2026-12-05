@@ -56,6 +56,8 @@ public static class KnownEffectIds
     public static EffectId ImmuneParalysis { get; } = new(97);
     public static EffectId Enfeebled { get; } = new(29);
     public static EffectId Cursed { get; } = new(36);
+    public static EffectId FireVulnerable { get; } = new(50);
+    public static EffectId ColdVulnerable { get; } = new(54);
     public static EffectId Hasted { get; } = new(39);
     public static EffectId Slowed { get; } = new(42);
     public static EffectId GhoulParalysis { get; } = new(88);

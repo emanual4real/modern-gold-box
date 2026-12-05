@@ -146,6 +146,12 @@ public sealed class EffectModifierService
 
         foreach (var effect in character.Effects)
         {
+            if (effect.Id == KnownEffectIds.FireVulnerable ||
+                effect.Id == KnownEffectIds.ColdVulnerable)
+            {
+                continue;
+            }
+
             var modifier = GetModifier(effect.Id, modifierKind.Value, character, null, null);
             if (modifier < 0)
             {
@@ -153,13 +159,13 @@ public sealed class EffectModifierService
                     ? Math.Max(diceCount, damage - diceCount * 2)
                     : damage / 2;
             }
-            else if (modifier > 0 && !saved)
-            {
-                damage *= 2;
-            }
         }
 
-        return damage;
+        return new ElementVulnerabilityService().Apply(
+            character,
+            damage,
+            element,
+            saved);
     }
 
     public int ModifyWeaponDamage(

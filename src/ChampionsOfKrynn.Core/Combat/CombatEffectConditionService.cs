@@ -158,6 +158,19 @@ public sealed class CombatEffectConditionService
         return new RateEffectService().Apply(character, rate, kind);
     }
 
+    public static int ApplyDamageCondition(
+        Character character,
+        int damage,
+        DamageElement element,
+        bool saved)
+    {
+        return new ElementVulnerabilityService().Apply(
+            character,
+            damage,
+            element,
+            saved);
+    }
+
     public static int ApplyDefenderAttackRollCondition(
         CombatantState defender,
         Character? attacker,
@@ -235,6 +248,13 @@ public sealed class CombatEffectConditionService
         if (condition == 18 &&
             (effect.Id == KnownEffectIds.Hasted ||
              effect.Id == KnownEffectIds.Slowed))
+        {
+            return true;
+        }
+
+        if (condition == 20 &&
+            (effect.Id == KnownEffectIds.FireVulnerable ||
+             effect.Id == KnownEffectIds.ColdVulnerable))
         {
             return true;
         }

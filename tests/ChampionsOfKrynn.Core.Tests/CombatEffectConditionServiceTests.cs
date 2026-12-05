@@ -7,6 +7,46 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Theory]
+    [InlineData(50, DamageElement.Fire, DamageElement.Cold)]
+    [InlineData(54, DamageElement.Cold, DamageElement.Fire)]
+    public void ConditionTwentyDoublesVulnerabilityDamageOnceWithByteWrap(
+        byte effectId,
+        DamageElement element,
+        DamageElement oppositeElement)
+    {
+        // effhndlr.pas:1308-1321 doubles currentDamage through its Byte type.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(new(effectId), 0, 1, 0));
+        combatant.Character.AddEffect(new(new(effectId), 0, 2, 0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, combatant, 20);
+        var failedSave =
+            CombatEffectConditionService.ApplyDamageCondition(
+                combatant.Character,
+                200,
+                element,
+                false);
+        var saved = CombatEffectConditionService.ApplyDamageCondition(
+            combatant.Character,
+            200,
+            element,
+            true);
+
+        Assert.Single(result.Applied);
+        Assert.Equal(144, failedSave);
+        Assert.Equal(200, saved);
+        Assert.Equal(
+            200,
+            CombatEffectConditionService.ApplyDamageCondition(
+                combatant.Character,
+                200,
+                oppositeElement,
+                false));
+    }
+
     [Fact]
     public void ConditionEighteenAppliesHasteBeforeSlowAndAgesOnce()
     {
