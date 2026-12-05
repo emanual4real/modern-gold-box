@@ -124,7 +124,14 @@ public sealed class CombatMoralePolicy
 
         if (creature.Fleeing)
         {
-            creature.Initiative = 0;
+            while (creature.Character.RemoveEffect(
+                       KnownEffectIds.RandomDispelMagic))
+            {
+            }
+            while (creature.Character.RemoveEffect(
+                       KnownEffectIds.DragonSlayer))
+            {
+            }
             creature.Movement =
                 creature.CalculateMovementRate(partyMovementModifier);
         }

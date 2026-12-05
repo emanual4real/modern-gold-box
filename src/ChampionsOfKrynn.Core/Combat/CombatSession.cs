@@ -476,6 +476,21 @@ public sealed class CombatSession
         return true;
     }
 
+    public void TurnOnAuto(CharacterId actor)
+    {
+        var combatant = Find(actor);
+        combatant.Character.Runtime.QuickFight = 1;
+        if (combatant.Target is { } targetId)
+        {
+            var target = combatants.FirstOrDefault(candidate =>
+                candidate.Character.Identity.Id == targetId);
+            if (target?.Side == combatant.Side)
+            {
+                combatant.Target = null;
+            }
+        }
+    }
+
     public void RecordAttackDirection(
         CharacterId attacker,
         CharacterId defender)

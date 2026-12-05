@@ -8,6 +8,8 @@ public sealed class CombatEncounterCoordinator
 {
     private readonly CombatAiPolicy ai;
     private readonly CombatAiStepService aiSteps;
+    private readonly CombatAiItemSelectionService itemSelection;
+    private readonly CombatAiSpellDecisionService itemSpellDecision;
     private readonly CombatMoveCommand move;
     private readonly CombatAttackCommand attack;
     private readonly CombatRangedAttackCommand ranged;
@@ -29,26 +31,33 @@ public sealed class CombatEncounterCoordinator
         CombatWeaponCatalog? weapons = null)
     {
         this.attack = attack ?? throw new ArgumentNullException(nameof(attack));
-        if ((baseItems is null) != (weapons is null))
+        if (weapons is not null && baseItems is null)
         {
             throw new ArgumentException(
-                "AI equipment requires both base-item and weapon catalogs.");
+                "The weapon catalog requires a base-item catalog.");
         }
         ai = new(attack.Random);
         aiSteps = new(attack.Random);
+        itemSelection = new(attack.Random);
+        itemSpellDecision = new(attack.Random);
         this.spells = spells;
         move = new(attack);
         ranged = new(attack);
         flee = new(attack.Random);
         if (spells is not null)
         {
-            spell = new(spells);
+            var itemUse = baseItems is null
+                ? null
+                : new ItemUseService(
+                    new ItemInventoryService(
+                        new CharacterInventoryCalculator(baseItems)));
+            spell = new(spells, attack.Random, itemUse);
             spellEffects = new(spells, attack.Random);
         }
 
         this.turnUndead = turnUndead;
         this.ammunition = ammunition ?? (_ => null);
-        equipment = baseItems is null
+        equipment = baseItems is null || weapons is null
             ? null
             : new(baseItems);
         this.weapons = weapons;
@@ -60,6 +69,12 @@ public sealed class CombatEncounterCoordinator
     {
         ArgumentNullException.ThrowIfNull(session);
         options ??= new();
+        if (options.PartyFacing is > 7)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "The party facing must be a source direction from 0 through 7.");
+        }
         var actions = new List<CombatEncounterAction>();
         var rounds = new List<CombatRoundResult>();
         session.Start();
@@ -93,7 +108,7 @@ public sealed class CombatEncounterCoordinator
 
                 if (current.Initiative > 0)
                 {
-                    current.EndActions();
+                    FinishAiTurn(current);
                 }
                 session.AdvanceTurn();
             }
@@ -136,6 +151,27 @@ public sealed class CombatEncounterCoordinator
                 new(CombatAiIntent.Done));
         }
 
+        if (spell is not null &&
+            itemSelection.Select(
+                actor,
+                session.Combatants.Any(candidate =>
+                    candidate.IsInPlay &&
+                    candidate.Side != actor.Side),
+                options.AntiMagic,
+                (candidate, priority) =>
+                    itemSpellDecision.Decide(
+                        session,
+                        actor,
+                        candidate,
+                        priority,
+                        castByItem: true)) is { } selectedItem)
+        {
+            return ExecuteItem(
+                session,
+                actor,
+                selectedItem);
+        }
+
         if (actor.QueuedSpell is { } queuedSpell)
         {
             var completed = spell?.Complete(session, actor) ??
@@ -149,15 +185,7 @@ public sealed class CombatEncounterCoordinator
                 Spell: effect);
         }
 
-        var availableSpell = actor.Character.Spells.Memorized
-            .FirstOrDefault(slot =>
-                slot is { Pending: false } &&
-                MagicSpellRules.ClassCanCastSpell(
-                    actor.Character,
-                    slot.Spell,
-                    inCombat: true))?.Spell;
         if (prepare &&
-            availableSpell is null &&
             equipment is not null &&
             weapons is not null)
         {
@@ -191,15 +219,38 @@ public sealed class CombatEncounterCoordinator
             hostileHitPointPercent,
             options.HostileMoraleBase,
             GetFastestEnemyMovement(session, actor),
-            availableSpell,
-            options.AllowTurnUndead && turnUndead is not null);
+            availableSpell: null,
+            canTurnUndead:
+                options.AllowTurnUndead && turnUndead is not null,
+            magicEnabled: options.MagicEnabled);
+        if (actor.Side == CombatSide.Player &&
+            decision.Intent is CombatAiIntent.MeleeAttack
+                or CombatAiIntent.RangedAttack
+                or CombatAiIntent.Move
+                or CombatAiIntent.Guard &&
+            BandageDyingService.Process(
+                session.Combatants,
+                applyBandage: true).Bandaged is not null)
+        {
+            return EndActions(
+                session,
+                actor,
+                new(CombatAiIntent.Done));
+        }
         return decision.Intent switch
         {
-            CombatAiIntent.Flee => new(
-                session.Round,
-                actor.Character.Identity.Id,
-                decision,
-                Flee: flee.Execute(session, actor)),
+            CombatAiIntent.Flee => options.PartyFacing is { } partyFacing
+                ? ExecuteFleeStep(
+                    session,
+                    actor,
+                    decision,
+                    partyFacing,
+                    navigation)
+                : new(
+                    session.Round,
+                    actor.Character.Identity.Id,
+                    decision,
+                    Flee: flee.Execute(session, actor)),
             CombatAiIntent.Surrender => EndActions(
                 session,
                 actor,
@@ -311,6 +362,37 @@ public sealed class CombatEncounterCoordinator
             Spell: effect);
     }
 
+    private CombatEncounterAction ExecuteItem(
+        CombatSession session,
+        CombatantState actor,
+        CombatAiItemSelection selection)
+    {
+        var target = itemSpellDecision.SelectTarget(
+                session,
+                actor,
+                selection.Spell) ??
+            throw new InvalidOperationException(
+                "The selected item spell has no available target.");
+        var spellResult = spell!.Begin(
+            session,
+            actor,
+            target,
+            selection.Spell,
+            SpellCastSource.FromItem(selection.Item));
+        var effect = spellResult.Succeeded && spellResult.Completed
+            ? spellEffects!.Dispatch(session, spellResult)
+            : null;
+        return new(
+            session.Round,
+            actor.Character.Identity.Id,
+            new(
+                CombatAiIntent.UseItem,
+                target.Character.Identity.Id,
+                selection.Spell,
+                selection.Item),
+            Spell: effect);
+    }
+
     private CombatEncounterAction ExecuteMove(
         CombatSession session,
         CombatantState actor,
@@ -374,6 +456,82 @@ public sealed class CombatEncounterCoordinator
             Movement: result);
     }
 
+    private CombatEncounterAction ExecuteFleeStep(
+        CombatSession session,
+        CombatantState actor,
+        CombatAiDecision decision,
+        byte partyFacing,
+        CombatAiNavigationState navigation)
+    {
+        actor.ArtificialIntelligenceStance =
+            (byte)attack.Random.Next(1, 2);
+        var direction = unchecked((byte)(
+            partyFacing -
+            ((partyFacing + 2) % 4) / 2));
+        if (actor.Side == CombatSide.Player)
+        {
+            direction = (byte)(direction + 4);
+        }
+        direction = (byte)(direction % 8);
+        CombatAiStepResult? step = null;
+        for (var attempt = 1; attempt <= 5; attempt++)
+        {
+            var candidate = aiSteps.Check(
+                session,
+                actor,
+                attempt,
+                direction);
+            if (candidate.LeavesMap)
+            {
+                return new(
+                    session.Round,
+                    actor.Character.Identity.Id,
+                    decision,
+                    Flee: flee.Execute(session, actor));
+            }
+            if (candidate.CanStep)
+            {
+                step = candidate;
+                break;
+            }
+        }
+        if (step?.Destination is not { } destination)
+        {
+            RegisterStuck(actor, navigation);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                Movement: new(false, []));
+        }
+        if (navigation.LastMoveDirection != 8 &&
+            navigation.LastMoveDirection ==
+                (step.Direction + 4) % 8)
+        {
+            RegisterStuck(actor, navigation);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                Movement: new(false, []));
+        }
+
+        navigation.LastMoveDirection = step.Direction;
+        var result = move.Execute(
+            session,
+            actor.Character.Identity.Id,
+            destination);
+        if (!result.Moved)
+        {
+            actor.TryGuard();
+        }
+        return new(
+            session.Round,
+            actor.Character.Identity.Id,
+            decision,
+            Movement: result);
+    }
+
     private static void RegisterStuck(
         CombatantState actor,
         CombatAiNavigationState navigation)
@@ -425,6 +583,16 @@ public sealed class CombatEncounterCoordinator
     {
         actor.EndActions();
         return new(session.Round, actor.Character.Identity.Id, decision);
+    }
+
+    private static void FinishAiTurn(CombatantState actor)
+    {
+        if (CombatActionPolicy.IsHelpless(actor) ||
+            actor.PrimaryWeapon is { Ranged: true } ||
+            !actor.TryGuard())
+        {
+            actor.EndActions();
+        }
     }
 
     private static CharacterId RequireTarget(CombatAiDecision decision) =>

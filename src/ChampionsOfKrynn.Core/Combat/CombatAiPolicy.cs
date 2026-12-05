@@ -34,7 +34,8 @@ public sealed class CombatAiPolicy
         int hostileMoraleBase,
         int fastestEnemyMovement = 0,
         SpellId? availableSpell = null,
-        bool canTurnUndead = false)
+        bool canTurnUndead = false,
+        bool magicEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
@@ -150,7 +151,9 @@ public sealed class CombatAiPolicy
         availableSpell ??= CombatActionPolicy.CanCast(combatant)
             ? spellSelection.Select(
                 combatant.Character,
-                magicEnabled: combatant.Character.Identity.Npc > 0x7f,
+                magicEnabled:
+                    magicEnabled ||
+                    combatant.Character.Identity.Npc > 0x7f,
                 hasEnemies: session.Combatants.Any(candidate =>
                     candidate.IsInPlay &&
                     candidate.Side != combatant.Side),
@@ -192,7 +195,29 @@ public sealed class CombatAiPolicy
             }
         }
 
-        return CombatActionPolicy.CanMove(combatant)
+        if (combatant.Character.Identity.CharacterClass ==
+                CharacterClass.Mage &&
+            combatant.Character.Runtime.Equipped[2] is null &&
+            !combatant.Fleeing)
+        {
+            return new(CombatAiIntent.Guard);
+        }
+        if (combatant.Side == CombatSide.Player &&
+            combatant.Character.Identity.Npc >= 0x80)
+        {
+            var groupMorale =
+                CombatEffectConditionService.ApplyMoraleCondition(
+                    combatant.Character,
+                    hostileHitPointPercent);
+            if (hostileHitPointPercent >
+                random.Next(1, 100) + groupMorale)
+            {
+                return new(CombatAiIntent.Guard);
+            }
+        }
+
+        return CombatActionPolicy.CanMove(combatant) &&
+                combatant.Movement / 2 > 0
             ? new(CombatAiIntent.Move, target.Character.Identity.Id)
             : new(CombatAiIntent.Guard);
     }

@@ -22,11 +22,19 @@ public sealed class CombatMoralePolicyTests
     {
         var combatant = CreateCombatant();
         combatant.Turned = true;
+        combatant.Character.AddEffect(
+            new(KnownEffectIds.RandomDispelMagic, 0, 1, 0));
+        combatant.Character.AddEffect(
+            new(KnownEffectIds.DragonSlayer, 0, 1, 0));
 
         var result = new CombatMoralePolicy().Check(combatant, 100, 50, 100);
 
         Assert.Equal(CombatMoraleOutcome.Flees, result.Outcome);
         Assert.True(combatant.Fleeing);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.RandomDispelMagic));
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.DragonSlayer));
     }
 
     [Fact]

@@ -9,13 +9,16 @@ public sealed class CombatSpellCommand
 {
     private readonly CombatSpellCatalog catalog;
     private readonly IRandom random;
+    private readonly ItemUseService? itemUse;
 
     public CombatSpellCommand(
         CombatSpellCatalog catalog,
-        IRandom? random = null)
+        IRandom? random = null,
+        ItemUseService? itemUse = null)
     {
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         this.random = random ?? new SystemRandom();
+        this.itemUse = itemUse;
     }
 
     public CombatSpellCastOutcome Begin(
@@ -226,22 +229,43 @@ public sealed class CombatSpellCommand
             FailureReason: "The spell was aborted.");
     }
 
-    private static void ConsumeSpell(
+    private void ConsumeSpell(
         Character caster,
         SpellId spell,
         SpellCastSource source)
     {
         var consumed = source.Kind == SpellCastSourceKind.Memorized
             ? caster.Spells.RemoveMemorized(spell)
-            : ItemUseService.CompleteScrollUse(
-                caster,
-                source.Item!,
-                spell) != ItemUseResult.Unchanged;
+            : CompleteItemUse(caster, source.Item!, spell);
         if (!consumed)
         {
             throw new InvalidOperationException(
                 "The pending spell source could not be consumed.");
         }
+    }
+
+    private bool CompleteItemUse(
+        Character caster,
+        Item item,
+        SpellId spell)
+    {
+        if (item.Type.Value is 39 or 40)
+        {
+            return ItemUseService.CompleteScrollUse(
+                caster,
+                item,
+                spell) != ItemUseResult.Unchanged;
+        }
+        if (itemUse is null)
+        {
+            throw new InvalidOperationException(
+                "Non-scroll item spells require an item-use service.");
+        }
+
+        return itemUse.CompleteSuccessfulUse(
+            caster,
+            item,
+            spell) != ItemUseResult.Unchanged;
     }
 
     private void ValidateSource(
@@ -264,18 +288,38 @@ public sealed class CombatSpellCommand
         var item = source.Item ??
             throw new InvalidOperationException(
                 "The item spell source has no item.");
-        if (!caster.Inventory.Contains(item) ||
-            !ScrollCastingRules.IsReadable(item) ||
-            !ScrollCastingRules.ContainsSpell(item, spell))
+        if (!caster.Inventory.Contains(item))
         {
             throw new InvalidOperationException(
-                "That scroll does not contain the selected spell.");
+                "The item spell source is not in the caster inventory.");
+        }
+        if (ScrollCastingRules.IsReadable(item))
+        {
+            if (!ScrollCastingRules.ContainsSpell(item, spell))
+            {
+                throw new InvalidOperationException(
+                    "That scroll does not contain the selected spell.");
+            }
+            if (!ScrollCastingRules.CanUse(caster, random))
+            {
+                throw new InvalidOperationException(
+                    "The character could not read the scroll.");
+            }
+            return;
         }
 
-        if (!ScrollCastingRules.CanUse(caster, random))
+        var itemSpell = item.Variant is StandardItemData standard &&
+            standard.Effect.Value > 0
+                ? (SpellId?)new SpellId(
+                    checked((byte)(
+                        standard.Effect.Value > 56
+                            ? standard.Effect.Value - 23
+                            : standard.Effect.Value)))
+                : null;
+        if (itemSpell != spell || !item.Equipped)
         {
             throw new InvalidOperationException(
-                "The character could not read the scroll.");
+                "That item cannot cast the selected spell.");
         }
     }
 

@@ -66,6 +66,55 @@ public sealed class CombatAiPolicyTests
     }
 
     [Fact]
+    public void UnarmoredMagicUserGuardsInsteadOfAdvancing()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            CharacterClass.Mage);
+        var target = CreateCombatant(
+            2,
+            new(5, 5),
+            CombatSide.Enemy);
+        var session = CreateSession(actor, target);
+
+        var decision = new CombatAiPolicy(
+            new FixedRandom(2)).Decide(
+            session,
+            actor,
+            100,
+            100);
+
+        Assert.Equal(CombatAiIntent.Guard, decision.Intent);
+    }
+
+    [Fact]
+    public void NonPlayerPartyCharacterCanFailAdvanceMoraleRoll()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player);
+        actor.Character.Identity.SetNpc(0xb3);
+        actor.Character.AddEffect(new(new(2), 0, 1, 0));
+        var target = CreateCombatant(
+            2,
+            new(5, 5),
+            CombatSide.Enemy);
+        var session = CreateSession(actor, target);
+
+        var decision = new CombatAiPolicy(
+            new FixedRandom(2)).Decide(
+            session,
+            actor,
+            hostileHitPointPercent: 100,
+            hostileMoraleBase: 100);
+
+        Assert.Equal(CombatAiIntent.Guard, decision.Intent);
+    }
+
+    [Fact]
     public void HelplessCreatureDoesNothing()
     {
         var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
@@ -215,14 +264,15 @@ public sealed class CombatAiPolicyTests
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,
-        CombatSide side) =>
+        CombatSide side,
+        CharacterClass characterClass = CharacterClass.Fighter) =>
         new(
             new Character(
                 new CharacterIdentity(
                     new(id),
                     $"Combatant {id}",
                     Race.Human,
-                    CharacterClass.Fighter,
+                    characterClass,
                     0,
                     0),
                 new(),

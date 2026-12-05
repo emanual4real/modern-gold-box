@@ -11,4 +11,5 @@ public enum CombatAiIntent : byte
     CastSpell = 6,
     Move = 7,
     Guard = 8,
+    UseItem = 9,
 }

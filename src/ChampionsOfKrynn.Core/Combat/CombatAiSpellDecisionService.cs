@@ -18,7 +18,8 @@ public sealed class CombatAiSpellDecisionService
         CombatSession session,
         CombatantState caster,
         SpellId spell,
-        int minimumPriority)
+        int minimumPriority,
+        bool castByItem = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -46,7 +47,8 @@ public sealed class CombatAiSpellDecisionService
                 1,
                 MagicSpellRules.CalculateSpellRange(
                     caster.Character,
-                    definition))
+                    definition,
+                    castByItem))
             .Select(entry => entry.Target)
             .Where(target =>
                 target.IsInPlay &&
@@ -88,6 +90,40 @@ public sealed class CombatAiSpellDecisionService
         }
 
         return true;
+    }
+
+    public CombatantState? SelectTarget(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell) ??
+            throw new ArgumentOutOfRangeException(
+                nameof(spell),
+                "The spell has no source definition.");
+        if (definition.Id.Value == 3)
+        {
+            return FindCureTarget(session, caster);
+        }
+        if (definition.Offensive == 0)
+        {
+            return caster;
+        }
+
+        return session.CollectSpellTargets(
+                caster.Position,
+                1,
+                MagicSpellRules.CalculateSpellRange(
+                    caster.Character,
+                    definition,
+                    castByItem: true))
+            .Select(entry => entry.Target)
+            .FirstOrDefault(target =>
+                target.IsInPlay &&
+                target.Side != caster.Side);
     }
 
     private static CombatantState? FindCureTarget(

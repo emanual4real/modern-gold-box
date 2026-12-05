@@ -8,6 +8,34 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatSessionTests
 {
+    [Fact]
+    public void TurnOnAutoSetsQuickFightAndDropsOnlySameSideTarget()
+    {
+        var actor = CreateCombatant(1, new(1, 1));
+        var ally = CreateCombatant(2, new(2, 1));
+        var enemy = CreateCombatant(
+            3,
+            new(3, 1),
+            CombatSide.Enemy);
+        var session = new CombatSession(
+            [actor, ally, enemy],
+            new FixedRandom(1));
+        Assert.True(session.SetTarget(
+            actor.Character.Identity.Id,
+            ally.Character.Identity.Id,
+            allowSameSide: true));
+
+        session.TurnOnAuto(actor.Character.Identity.Id);
+
+        Assert.Equal((byte)1, actor.Character.Runtime.QuickFight);
+        Assert.Null(actor.Target);
+        Assert.True(session.SetTarget(
+            actor.Character.Identity.Id,
+            enemy.Character.Identity.Id));
+        session.TurnOnAuto(actor.Character.Identity.Id);
+        Assert.Equal(enemy.Character.Identity.Id, actor.Target);
+    }
+
     [Theory]
     [InlineData(CreatureStatus.Running, 10)]
     [InlineData(CreatureStatus.Gone, 0)]

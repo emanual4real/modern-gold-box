@@ -1,5 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -131,6 +133,151 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Equal(CombatAiIntent.Flee, enemyAction.Decision.Intent);
     }
 
+    [Fact]
+    public void UsesAndConsumesAiItemSpell()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            100);
+        var target = CreateCombatant(
+            2,
+            new(3, 1),
+            CombatSide.Enemy,
+            100);
+        var item = new Item(
+            new(10),
+            "Magic Device",
+            new(1),
+            new StandardItemData(1, new(16), 0))
+        {
+            Equipped = true,
+        };
+        actor.Character.AddItem(item);
+        var baseItems = new BaseItemCatalog(
+        [
+            new(
+                new(1),
+                new(
+                    9,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0xff,
+                    0)),
+        ]);
+        var session = new CombatSession(
+            [actor, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(7)),
+            SourceCombatSpellCatalog.Create(),
+            baseItems: baseItems);
+
+        var result = coordinator.Run(session, new(MaximumRounds: 1));
+
+        var action = Assert.Single(
+            result.Actions,
+            candidate =>
+                candidate.Actor == actor.Character.Identity.Id &&
+                candidate.Decision.Intent == CombatAiIntent.UseItem);
+        Assert.Equal(new SpellId(16), action.Decision.Spell);
+        Assert.Same(item, action.Decision.Item);
+        Assert.DoesNotContain(item, actor.Character.Inventory);
+    }
+
+    [Fact]
+    public void PlayerAiBandagesDyingTeammateBeforeMoveAttack()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            100);
+        actor.InitiativeModifier = 10;
+        var dying = CreateCombatant(
+            2,
+            new(1, 2),
+            CombatSide.Player,
+            0);
+        dying.Character.Status = CreatureStatus.Dying;
+        var enemy = CreateCombatant(
+            3,
+            new(5, 5),
+            CombatSide.Enemy,
+            100);
+        actor.SetPrimaryWeapon(new(2, 1, 4));
+        var session = new CombatSession(
+            [actor, dying, enemy],
+            new FixedRandom(1));
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        var result = coordinator.Run(session, new(MaximumRounds: 1));
+
+        Assert.Equal(
+            CreatureStatus.Unconscious,
+            dying.Character.Status);
+        Assert.Equal(0, dying.Overkill);
+        var action = Assert.Single(
+            result.Actions,
+            candidate =>
+                candidate.Actor == actor.Character.Identity.Id);
+        Assert.Equal(CombatAiIntent.Done, action.Decision.Intent);
+    }
+
+    [Fact]
+    public void FleeingAiUsesSourceFacingAndEscapesAtArenaEdge()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(0, 0),
+            CombatSide.Enemy,
+            1);
+        actor.Character.Identity.SetNpc(180);
+        actor.Character.CurrentHitPoints = 0;
+        actor.InitiativeModifier = 10;
+        var target = CreateCombatant(
+            2,
+            new(10, 10),
+            CombatSide.Player,
+            10);
+        var session = new CombatSession(
+            [actor, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        var result = coordinator.Run(
+            session,
+            new(
+                HostileHitPointPercent: 0,
+                HostileMoraleBase: 100,
+                MaximumRounds: 1,
+                PartyFacing: 1));
+
+        var action = Assert.Single(
+            result.Actions,
+            candidate =>
+                candidate.Actor == actor.Character.Identity.Id);
+        Assert.Equal(CombatAiIntent.Flee, action.Decision.Intent);
+        Assert.NotNull(action.Flee);
+        Assert.True(action.Flee.Escaped);
+        Assert.Equal(CreatureStatus.Running, actor.Character.Status);
+    }
+
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,
@@ -172,5 +319,16 @@ public sealed class CombatEncounterCoordinatorTests
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class OpenArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+
+        public int GetBlockingLevel(CombatPosition position) => 0;
+
+        public int GetClearance(CombatPosition position) => 1;
+
+        public bool IsStinkingCloud(CombatPosition position) => false;
     }
 }

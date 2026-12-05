@@ -43,8 +43,8 @@ and broad effect dispatch remain adapter or future-core concerns.
 | Turn undead and flee | `CombatTurnUndeadCommand` / `CombatFleeCommand` | Implemented | Highest-level targeting, source turn table, turn/destroy, affected counts, movement comparison, tie roll, Running status |
 | Source turn-undead table | `SourceTurnUndeadTable` | Implemented | All 12×13 source requirements, including 99 impossible, zero automatic, and negative destroy entries |
 | Morale | `CombatMoralePolicy` / `CombatEffectConditionService` / `CombatEncounterCoordinator` | Implemented | PC immunity, turned flight, own/group HP checks, and condition-17 Bless/Curse/Charm effects in first-match source order; hostile HP percentage refreshes from live combat state at setup and round boundaries using source Word arithmetic and 5% flooring |
-| Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Partial | Intent selection, source spell/equipment priority services, random two-pass target acquisition, condition-14 effects, morale, and deterministic attack/round/end text; item execution, taunt-yell selection, and autonomous presentation/input remain |
-| Encounter coordinator | `CombatEncounterCoordinator` | Partial, headless | Repeats up to 20 source move/attack policy passes per turn, tracks reversal/stuck state, and dispatches moves, attacks, ranged, spells, turning, flee, rounds, optional equipment swaps, and cleanup; flee-map completion, item use, bandaging, pure-missile re-equipping, and UI/runtime adapters remain |
+| Headless AI/presentation | `CombatAiPolicy` / `ConsoleCombatPresentation` | Partial | Intent selection, source item/spell/equipment priority services, random two-pass target acquisition, condition-14 effects, morale, bandaging, finish-round behavior, unarmored-Mage/NPC advance gates, and deterministic attack/round/end text; scroll reliability, taunt-yell selection, and autonomous presentation/input remain |
+| Encounter coordinator | `CombatEncounterCoordinator` | Partial, headless | Repeats up to 20 source move/attack policy passes per turn, tracks reversal/stuck state, dispatches item/spell/equipment/move/attack/ranged/turn/flee actions, and can walk fleeing creatures to the arena edge when `PartyFacing` is supplied; pure-missile edge cases and UI/runtime adapters remain |
 | Condition dispatch | `CombatEffectConditionService` / `CombatSession` | Partial | Exact 0–24 table is represented; every nonempty family is wired and conditions 0/22/23 are explicit no-ops. Condition 14 now uses the ported `CollectConeTargets` geometry through a headless aim context; original cursor selection, shared scratch, animation, and reference-runtime verification remain adapter work. |
 | Terrain effects | `CombatTerrainEffectService` | Partial | Movement and round-end footprint probes apply source cloud saves/coughing/helpless and acid 1d6 damage through combat state; cloud-owner lookup and original messages remain |
 | Combat completion cleanup | `CombatSession.EndAndCleanup` | Partial | Clears cloud/acid runtime state, applies Charm's source end-state, removes HP-zero effects for every combatant, restores disarmed weapons, and clears transient action state; renderer/palette/menu lifecycle remains |
@@ -134,7 +134,7 @@ resolver still does not yet test hostile side.
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
 | Character generation, progression, and complete derived-stat recalculation | Tests and demos construct `Character`/`CombatantState` directly with THAC0, AC, movement, HP, and attack fields | Original class/race generation, class progression, complete recalculation, drained levels, encumbrance, and save-table ownership |
-| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, optional `ReadiedItemQuery`, and `CombatAiEquipmentService` | Production base-item catalog ownership, AI item-use execution/consumption, quantities outside the injected query, thrown-item cleanup, armor/equipment presentation, and complete item-effect callbacks |
+| Inventory and equipment | `CombatWeaponCatalog`, injected profiles, optional `ReadiedItemQuery`, `CombatAiEquipmentService`, `CombatAiItemSelectionService`, and `ItemUseService` | Production base-item catalog ownership, scroll AI reliability, quantities outside the injected query, thrown-item cleanup, armor/equipment presentation, and complete item-effect callbacks |
 | Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Portable and action-control `OnRemove` behavior is centralized and the remaining unsupported ID set is recorded in `effect-on-remove-status.md`; other trigger/callback ordering, transformations, clouds/pools, and broad targeting interactions remain |
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, source-compatible raw arena storage, deterministic wilderness/dungeon generation, and icon-size inputs | Production creature placement, live map/resource ownership, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
@@ -153,9 +153,9 @@ test evidence rather than hidden in the status table.
 
 ## Deferred
 
-- Remaining autonomous AI adapters: item-use execution, bandaging, pure-missile
-  re-equipping, effect-91 yell-target preference, flee-off-map completion,
-  encounter setup, and ECL policy.
+- Remaining autonomous AI adapters: scroll reliability, pure-missile
+  re-equipping edge cases, effect-91 yell-target state, production
+  `PartyFacing`/zone ownership, encounter setup, and ECL policy.
 - Manual player sweep interaction, original narration/sound, no-weapon attack-profile sourcing,
   and yell-target-specific ordering for sweep target lists.
 - Encounters requiring map/ECL setup, inventory ammunition selection, and
