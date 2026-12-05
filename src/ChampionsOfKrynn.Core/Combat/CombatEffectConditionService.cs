@@ -98,7 +98,7 @@ public sealed class CombatEffectConditionService
             9 => [new(71), new(116), new(92), new(59), new(95), new(96), new(97), new(98), new(99), new(18), new(63)],
             10 => [new(7), new(118), new(119), new(57), new(1), new(2), new(33), new(36), new(49), new(26), new(75)],
             11 => [new(33), new(17), new(8), new(9), new(45), new(46), new(30)],
-            12 => [new(94), new(8), new(9), new(10), new(17), new(20), new(33), new(36), new(45), new(46), new(49), new(61), new(99), new(50), new(54)],
+            12 => SavingThrowConditionService.EffectIds,
             13 => [new(68), new(67), new(13), new(32), new(70)],
             14 => [new(6), new(85), new(84), new(83), new(78), new(74), new(4), new(90), new(104)],
             15 => [new(79), new(76), new(72), new(66), new(48), new(21), new(30), new(11), new(77)],
@@ -355,6 +355,13 @@ public sealed class CombatEffectConditionService
              effect.Id == KnownEffectIds.Shield ||
              effect.Id.Value is 8 or 9 or 45 or 46 ||
              effect.Id == KnownEffectIds.Coughing))
+        {
+            return true;
+        }
+
+        if (condition == 12 &&
+            SavingThrowConditionService.EffectIds.Contains(
+                effect.Id))
         {
             return true;
         }

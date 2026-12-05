@@ -55,6 +55,51 @@ public sealed class SavingThrowServiceTests
         Assert.Equal(11, result.AdjustedRoll);
     }
 
+    [Fact]
+    public void ConditionTwelveAppliesElementalModifiersAfterImmunity()
+    {
+        // fxengine.pas:432-437: 99 sets 100 before 54's Fire-save modifier.
+        var character = CreateCharacter();
+        character.AddEffect(new(
+            KnownEffectIds.ImmuneParalysisPoison,
+            0,
+            1,
+            0));
+        character.AddEffect(new(
+            KnownEffectIds.ColdVulnerable,
+            0,
+            1,
+            0));
+
+        var result = new SavingThrowService(new FixedRandom(10))
+            .Roll(
+                character,
+                0,
+                element: DamageElement.Fire);
+
+        Assert.Equal(102, result.AdjustedRoll);
+    }
+
+    [Fact]
+    public void ConditionTwelveAppliesResistanceThenVulnerability()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.ResistCold, 0, 1, 0));
+        character.AddEffect(new(
+            KnownEffectIds.FireVulnerable,
+            0,
+            1,
+            0));
+
+        var result = new SavingThrowService(new FixedRandom(10))
+            .Roll(
+                character,
+                0,
+                element: DamageElement.Cold);
+
+        Assert.Equal(15, result.AdjustedRoll);
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]

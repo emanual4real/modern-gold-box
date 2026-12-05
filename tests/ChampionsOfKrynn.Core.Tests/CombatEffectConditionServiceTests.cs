@@ -8,6 +8,40 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionTwelvePreservesSavingThrowOrder()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.ColdVulnerable,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.ImmuneParalysisPoison,
+            0,
+            1,
+            0));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Shield,
+            0,
+            1,
+            0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, combatant, 12);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.Shield,
+                KnownEffectIds.ImmuneParalysisPoison,
+                KnownEffectIds.ColdVulnerable,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
+    [Fact]
     public void ConditionElevenAppliesBlindAndProtectionArmorClassHandlers()
     {
         var (session, defender) = Encounter();

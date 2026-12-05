@@ -6,7 +6,7 @@ namespace ChampionsOfKrynn.Core.Magic;
 public sealed class SavingThrowService
 {
     private readonly IRandom random;
-    private readonly EffectModifierService effects = new();
+    private readonly SavingThrowConditionService conditionEffects = new();
 
     public SavingThrowService(IRandom random)
     {
@@ -17,7 +17,8 @@ public sealed class SavingThrowService
         Character character,
         int saveType,
         int modifier = 0,
-        Character? opposingCharacter = null)
+        Character? opposingCharacter = null,
+        DamageElement element = DamageElement.None)
     {
         ArgumentNullException.ThrowIfNull(character);
         var roll = random.Next(1, 20);
@@ -31,18 +32,13 @@ public sealed class SavingThrowService
             return new(true, roll, roll);
         }
 
-        // Effect 99 replaces saveRoll with 100 for save type 0.
-        var adjusted = character.HasEffect(KnownEffectIds.ImmuneParalysisPoison) &&
-            saveType == 0
-            ? 100
-            : unchecked((byte)(roll +
-                character.SavingThrows.Bonus +
-                modifier +
-                effects.GetModifier(
-                    character,
-                    EffectModifierKind.SavingThrow,
-                    saveType,
-                    opposingCharacter)));
+        var adjusted = conditionEffects.Apply(
+            character,
+            roll,
+            saveType,
+            modifier,
+            opposingCharacter,
+            element);
         return new(
             adjusted >= character.SavingThrows.Get(saveType),
             roll,

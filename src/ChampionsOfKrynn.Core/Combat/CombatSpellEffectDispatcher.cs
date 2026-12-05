@@ -206,11 +206,9 @@ public sealed class CombatSpellEffectDispatcher
             save = savingThrows.Roll(
                 target.Character,
                 saveType,
-                (sbyte)Math.Clamp(
-                    effects.GetElementalSaveModifier(target.Character, profile.Element),
-                    sbyte.MinValue,
-                    sbyte.MaxValue),
-                session.GetCombatant(cast.Caster).Character);
+                opposingCharacter:
+                    session.GetCombatant(cast.Caster).Character,
+                element: profile.Element);
             if (save.Saved && profile.SaveNegates)
             {
                 return WithPresentationEvents(

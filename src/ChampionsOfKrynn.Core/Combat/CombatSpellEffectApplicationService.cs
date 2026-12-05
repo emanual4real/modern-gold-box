@@ -51,7 +51,8 @@ public sealed class CombatSpellEffectApplicationService
                 savingThrows.Roll(
                     target.Character,
                     definition.SaveType,
-                    saveModifier).Saved;
+                    saveModifier,
+                    caster.Character).Saved;
             if (target.Character.Identity.Race == Race.Monster &&
                 spell.Value is 23 or 49)
             {

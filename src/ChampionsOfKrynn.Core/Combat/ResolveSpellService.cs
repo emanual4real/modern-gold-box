@@ -72,7 +72,9 @@ public sealed class ResolveSpellService
             var saved = definition.SaveEffect != 0 &&
                 savingThrows.Roll(
                     target.Character,
-                    definition.SaveType).Saved;
+                    definition.SaveType,
+                    opposingCharacter: caster.Character,
+                    element: ToDamageElement(activeElementMask)).Saved;
             var attackHit = true;
             if (definition.RangeBase == 255)
             {
