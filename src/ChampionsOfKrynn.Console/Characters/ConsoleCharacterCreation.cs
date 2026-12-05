@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 
-namespace ChampionsOfKrynn.Presentation.Characters;
+namespace ChampionsOfKrynn.Console.Characters;
 
 public sealed class ConsoleCharacterCreation
 {

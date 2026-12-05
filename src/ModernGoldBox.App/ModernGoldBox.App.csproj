@@ -6,7 +6,7 @@
     <ProjectReference Include="..\ModernGoldBox.Emulation\ModernGoldBox.Emulation.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Core\ChampionsOfKrynn.Core.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
-    <ProjectReference Include="..\ChampionsOfKrynn.Presentation\ChampionsOfKrynn.Presentation.csproj" />
+    <ProjectReference Include="..\ChampionsOfKrynn.Console\ChampionsOfKrynn.Console.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

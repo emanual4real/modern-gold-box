@@ -2,9 +2,9 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Console.Characters;
 
-namespace ChampionsOfKrynn.Presentation.Camp;
+namespace ChampionsOfKrynn.Console.Camp;
 
 public sealed class ConsoleCampPresentation
 {

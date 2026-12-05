@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -196,6 +197,69 @@ public sealed class CharacterTrainingServiceTests
             result.Kind);
         Assert.Equal(12, character.Progression.ClassLevels[2]);
         Assert.Equal(int.MaxValue, character.Progression.Experience);
+    }
+
+    [Fact]
+    public void RangerAboveLevelEightRequiresMageSpellSelection()
+    {
+        // chargen.pas:1804-1816: after any training, a Ranger above level 8
+        // enters the same level-up spell menu path as a Mage.
+        var character = new Character(
+            new(
+                new(1),
+                "Ranger",
+                Race.Human,
+                CharacterClass.Ranger,
+                0,
+                0),
+            new(),
+            new());
+        character.Progression.SetClassLevel(4, 8);
+        character.Progression.Experience = 1_000_000;
+        character.Abilities[Ability.Constitution] = new(14, 14);
+
+        var result = new CharacterTrainingService().Complete(
+            character,
+            0x20,
+            creationMode: false,
+            random: new SequenceRandom(2, 8));
+
+        Assert.Equal(9, character.Progression.ClassLevels[4]);
+        Assert.True(result.SpellSelectionRequired);
+        Assert.Empty(new LevelUpSpellService()
+            .GetAvailableSpells(character));
+    }
+
+    [Fact]
+    public void ExistingHighLevelRangerKeepsSourceSelectionTrigger()
+    {
+        // The source checks current Ranger level > 8, not whether that
+        // particular class advanced in the current training call.
+        var character = new Character(
+            new(
+                new(1),
+                "Ranger",
+                Race.Human,
+                CharacterClass.Ranger,
+                0,
+                0),
+            new(),
+            new());
+        character.Progression.SetClassLevel(4, 9);
+        character.Progression.SetClassLevel(2, 1);
+        character.Progression.Experience = 10_000;
+        character.Abilities[Ability.Constitution] = new(14, 14);
+
+        var prepared = new CharacterTrainingService().Complete(
+            character,
+            0x08,
+            creationMode: false,
+            random: new SequenceRandom(2, 8));
+
+        Assert.Equal(
+            CharacterTrainingResultKind.Trained,
+            prepared.Kind);
+        Assert.True(prepared.SpellSelectionRequired);
     }
 
     private static Character CreateFighter(

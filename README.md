@@ -146,6 +146,7 @@ modern-gold-box/
     ChampionsOfKrynn.Core/            Game-specific state and rules
     ChampionsOfKrynn.Formats/         Game-specific records and formats
     ChampionsOfKrynn.Presentation/    Game-specific screens and interaction flow
+    ChampionsOfKrynn.Console/         Temporary console-only fake presentation
     ModernGoldBox.App/                Application composition and lifecycle
   tests/
     ModernGoldBox.Engine.Tests/
@@ -161,6 +162,9 @@ Architectural rules:
   *Champions of Krynn*-specific menus, layouts, terminology, or asset behavior.
 - Game-specific presentation belongs in `ChampionsOfKrynn.Presentation` and
   consumes reusable presentation services rather than duplicating them.
+- Temporary console/demo adapters live in `ChampionsOfKrynn.Console`, so they
+  remain useful without becoming the dependency boundary for the future
+  graphical presentation.
 - Preserve byte layouts only at format boundaries. Use named modern types
   internally rather than unions, absolute offsets, and implicit packing.
 - Represent original limits explicitly with `checked` arithmetic, integer

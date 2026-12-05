@@ -7,8 +7,8 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Scripting;
-using ChampionsOfKrynn.Presentation.Camp;
-using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Console.Camp;
+using ChampionsOfKrynn.Console.Combat;
 using ModernGoldBox.Engine;
 
 namespace ModernGoldBox.App;

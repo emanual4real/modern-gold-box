@@ -4,9 +4,9 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
-using ChampionsOfKrynn.Presentation.Camp;
-using ChampionsOfKrynn.Presentation.Combat;
-using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Console.Camp;
+using ChampionsOfKrynn.Console.Combat;
+using ChampionsOfKrynn.Console.MainMenu;
 using ModernGoldBox.App;
 using ModernGoldBox.Engine;
 

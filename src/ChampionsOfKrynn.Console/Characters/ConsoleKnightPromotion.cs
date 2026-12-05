@@ -1,6 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 
-namespace ChampionsOfKrynn.Presentation.Characters;
+namespace ChampionsOfKrynn.Console.Characters;
 
 public sealed class ConsoleKnightPromotion
 {

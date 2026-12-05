@@ -29,6 +29,22 @@ public sealed class GameLoopSessionTests
     }
 
     [Fact]
+    public void BeginAdventuringClearsTrainingMaskAndEntersExploration()
+    {
+        // chargen.pas:221 clears the training mask immediately before the
+        // main-menu Begin Adventuring transition.
+        var session = new GameLoopSession(GameLoopPhase.MainMenu)
+        {
+            TrainingMask = 0xff,
+        };
+
+        Assert.Equal(
+            GameLoopPhase.Exploration,
+            session.BeginAdventuring().Current);
+        Assert.Equal((ushort)0, session.TrainingMask);
+    }
+
+    [Fact]
     public void CampToExplorationToCombatPostCombatLoop()
     {
         var session = new GameLoopSession();

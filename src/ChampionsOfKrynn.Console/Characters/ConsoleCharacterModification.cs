@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 
-namespace ChampionsOfKrynn.Presentation.Characters;
+namespace ChampionsOfKrynn.Console.Characters;
 
 public sealed class ConsoleCharacterModification
 {

@@ -2,7 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Console.MainMenu;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;

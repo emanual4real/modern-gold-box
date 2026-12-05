@@ -2,7 +2,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
-using ChampionsOfKrynn.Presentation.Camp;
+using ChampionsOfKrynn.Console.Camp;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Tests;

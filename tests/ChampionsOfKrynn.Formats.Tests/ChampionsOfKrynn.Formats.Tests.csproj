@@ -21,7 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ModernGoldBox.App\ModernGoldBox.App.csproj" />
     <ProjectReference Include="..\..\src\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
-    <ProjectReference Include="..\..\src\ChampionsOfKrynn.Presentation\ChampionsOfKrynn.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\ChampionsOfKrynn.Console\ChampionsOfKrynn.Console.csproj" />
   </ItemGroup>
 
 </Project>

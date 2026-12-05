@@ -34,6 +34,13 @@ public sealed class GameLoopSession
         return TransitionTo(GameLoopPhase.MainMenu);
     }
 
+    public GameLoopTransition BeginAdventuring()
+    {
+        RequirePhase(GameLoopPhase.MainMenu);
+        TrainingMask = 0;
+        return TransitionTo(GameLoopPhase.Exploration);
+    }
+
     public GameLoopTransition EnterExploration()
     {
         RequirePhase(

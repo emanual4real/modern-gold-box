@@ -3,11 +3,11 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
-using ChampionsOfKrynn.Presentation.Camp;
-using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Console.Camp;
+using ChampionsOfKrynn.Console.Characters;
 using ModernGoldBox.Engine;
 
-namespace ChampionsOfKrynn.Presentation.MainMenu;
+namespace ChampionsOfKrynn.Console.MainMenu;
 
 public sealed class ConsoleMainMenu(
     Func<CampSession, char, bool, string> saveParty,

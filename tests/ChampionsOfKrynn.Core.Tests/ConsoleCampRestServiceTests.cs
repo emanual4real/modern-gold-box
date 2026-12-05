@@ -1,4 +1,4 @@
-using ChampionsOfKrynn.Presentation.Camp;
+using ChampionsOfKrynn.Console.Camp;
 
 namespace ChampionsOfKrynn.Core.Tests;
 

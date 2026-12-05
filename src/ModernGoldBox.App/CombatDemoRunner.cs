@@ -1,6 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
-using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Console.Combat;
 using ModernGoldBox.Engine;
 
 namespace ModernGoldBox.App;

@@ -1,5 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Console.Characters;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Core.Magic;
 

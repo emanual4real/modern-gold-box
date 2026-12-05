@@ -1,6 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 
-namespace ChampionsOfKrynn.Presentation.Camp;
+namespace ChampionsOfKrynn.Console.Camp;
 
 public sealed class ConsoleCampRestService : ICampRestService
 {

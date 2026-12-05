@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 
-namespace ChampionsOfKrynn.Presentation.Combat;
+namespace ChampionsOfKrynn.Console.Combat;
 
 public sealed class ConsoleCombatPresentation
 {

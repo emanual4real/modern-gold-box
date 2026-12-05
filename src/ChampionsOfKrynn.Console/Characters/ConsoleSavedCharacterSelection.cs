@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Characters;
+namespace ChampionsOfKrynn.Console.Characters;
 
 public static class ConsoleSavedCharacterSelection
 {

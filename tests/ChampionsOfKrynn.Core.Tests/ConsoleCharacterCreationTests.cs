@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
-using ChampionsOfKrynn.Presentation.Characters;
-using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Console.Characters;
+using ChampionsOfKrynn.Console.MainMenu;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
