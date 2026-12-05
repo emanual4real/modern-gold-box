@@ -8,6 +8,136 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionFourteenAppliesDragonBreathAndEndsActions()
+    {
+        var creature = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(1, 1));
+        var target = Combatant(
+            2,
+            CombatSide.Player,
+            new(2, 1));
+        creature.Character.AddEffect(new(
+            new(6),
+            0,
+            5,
+            0));
+        var session = new CombatSession(
+            [creature, target],
+            new FixedRandom(1));
+        session.Start();
+        creature.Initiative = 5;
+        creature.Movement = 10;
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                creature,
+                14,
+                aiContext: new(
+                    target.Position,
+                    [target]));
+
+        Assert.Equal(
+            [new EffectId(6)],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.False(target.IsInPlay);
+        Assert.Equal(0, creature.Initiative);
+        Assert.Equal(0, creature.Movement);
+        Assert.Equal(0, Assert.Single(
+            creature.Character.Effects,
+            effect => effect.Id == new EffectId(6)).Strength);
+    }
+
+    [Fact]
+    public void ConditionFourteenRemovesOneUseFireballEffect()
+    {
+        var creature = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(1, 1));
+        var target = Combatant(
+            2,
+            CombatSide.Player,
+            new(2, 1));
+        creature.Character.AddEffect(new(
+            new(78),
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [creature, target],
+            new FixedRandom(1));
+        session.Start();
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                creature,
+                14,
+                aiContext: new(
+                    target.Position,
+                    [target]));
+
+        Assert.Equal(
+            [new EffectId(78)],
+            result.Applied);
+        Assert.False(creature.Character.HasEffect(new(78)));
+        Assert.False(target.IsInPlay);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(74)]
+    [InlineData(84)]
+    [InlineData(85)]
+    [InlineData(83)]
+    [InlineData(90)]
+    [InlineData(104)]
+    public void ConditionFourteenRunsRemainingSpecialEffectHandlers(
+        byte effectId)
+    {
+        var creature = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(1, 1));
+        var target = Combatant(
+            2,
+            CombatSide.Player,
+            new(2, 1));
+        creature.Character.AddEffect(new(
+            new(effectId),
+            0,
+            effectId == 4 ? (byte)3 : (byte)1,
+            0));
+        var session = new CombatSession(
+            [creature, target],
+            new FixedRandom(1));
+        session.Start();
+        creature.Initiative = 5;
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                creature,
+                14,
+                aiContext: new(
+                    target.Position,
+                    [target]));
+
+        Assert.Equal(
+            [new EffectId(effectId)],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.Equal(0, creature.Initiative);
+    }
+
+    [Fact]
     public void ConditionNinePreservesEffectApplicationOrder()
     {
         var (session, target) = Encounter();

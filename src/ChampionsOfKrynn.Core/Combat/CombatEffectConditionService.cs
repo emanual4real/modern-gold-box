@@ -12,6 +12,7 @@ public sealed class CombatEffectConditionService
     private readonly FrightenAllEnemiesEffectService frightenAllEnemies;
     private readonly CombatHitPointZeroEffectService hitPointZero;
     private readonly CombatConfusionEffectService confusion;
+    private readonly CombatAiSpecialEffectService aiSpecialEffects;
     private readonly IRandom random;
 
     public CombatEffectConditionService(IRandom random)
@@ -23,13 +24,15 @@ public sealed class CombatEffectConditionService
         frightenAllEnemies = new(this.random);
         hitPointZero = new(this.random);
         confusion = new(this.random);
+        aiSpecialEffects = new(this.random);
     }
 
     public CombatEffectConditionResult Dispatch(
         CombatSession session,
         CombatantState combatant,
         byte condition,
-        CombatantState? attacker = null)
+        CombatantState? attacker = null,
+        CombatAiSpecialEffectContext? aiContext = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
@@ -62,6 +65,7 @@ public sealed class CombatEffectConditionService
                     condition,
                     effect,
                     attacker,
+                    aiContext,
                     out var dispatchedItemId))
             {
                 applied.Add(effectId);
@@ -338,9 +342,26 @@ public sealed class CombatEffectConditionService
         byte condition,
         ActiveEffect effect,
         CombatantState? attacker,
+        CombatAiSpecialEffectContext? aiContext,
         out ItemId? disarmedItemId)
     {
         disarmedItemId = null;
+        if (condition == 14 &&
+            effect.Id.Value is 6 or 85 or 84 or 83 or 78 or 74 or 4 or 90 or 104)
+        {
+            if (aiContext is null)
+            {
+                return false;
+            }
+
+            _ = aiSpecialEffects.Apply(
+                    session,
+                    combatant,
+                    effect.Id,
+                    aiContext);
+            return true;
+        }
+
         if (condition == 6 &&
             effect.Id.Value is
                 71 or 59 or 61 or 10 or 20 or 102 or

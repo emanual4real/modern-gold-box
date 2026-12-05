@@ -6,7 +6,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatEncounterCoordinator
 {
-    private readonly CombatAiPolicy ai = new();
+    private readonly CombatAiPolicy ai;
     private readonly CombatMoveCommand move;
     private readonly CombatAttackCommand attack;
     private readonly CombatRangedAttackCommand ranged;
@@ -24,6 +24,7 @@ public sealed class CombatEncounterCoordinator
         Func<CombatantState, Item?>? ammunition = null)
     {
         this.attack = attack ?? throw new ArgumentNullException(nameof(attack));
+        ai = new(attack.Random);
         this.spells = spells;
         move = new(attack);
         ranged = new(attack);

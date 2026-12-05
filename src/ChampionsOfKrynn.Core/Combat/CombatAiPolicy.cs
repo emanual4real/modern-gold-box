@@ -1,11 +1,23 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatAiPolicy
 {
     private readonly CombatMoralePolicy morale = new();
+    private readonly CombatEffectConditionService conditions;
+
+    public CombatAiPolicy()
+        : this(new SystemRandom())
+    {
+    }
+
+    public CombatAiPolicy(IRandom random)
+    {
+        conditions = new(random);
+    }
 
     public CombatAiDecision Decide(
         CombatSession session,
@@ -18,6 +30,32 @@ public sealed class CombatAiPolicy
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
+        var conditionTarget = session.Combatants
+            .Where(candidate =>
+                candidate.IsInPlay &&
+                candidate.Side != combatant.Side)
+            .OrderBy(candidate => CombatGeometry.ChebyshevDistance(
+                combatant.Position,
+                candidate.Position))
+            .FirstOrDefault();
+        if (conditionTarget is not null)
+        {
+            var special = conditions.Dispatch(
+                session,
+                combatant,
+                14,
+                aiContext: new(
+                    conditionTarget.Position,
+                    [.. session.Combatants.Where(candidate =>
+                        candidate.IsInPlay &&
+                        candidate.Side != combatant.Side)]));
+            if (special.Applied.Count > 0 &&
+                combatant.Initiative == 0)
+            {
+                return new(CombatAiIntent.Done);
+            }
+        }
+
         if (combatant.Fleeing)
         {
             return new(CombatAiIntent.Flee);
@@ -44,14 +82,7 @@ public sealed class CombatAiPolicy
             return new(CombatAiIntent.Done);
         }
 
-        var target = session.Combatants
-            .Where(candidate =>
-                candidate.IsInPlay &&
-                candidate.Side != combatant.Side)
-            .OrderBy(candidate => CombatGeometry.ChebyshevDistance(
-                combatant.Position,
-                candidate.Position))
-            .FirstOrDefault();
+        var target = conditionTarget;
         if (target is null)
         {
             return new(CombatAiIntent.Done);
