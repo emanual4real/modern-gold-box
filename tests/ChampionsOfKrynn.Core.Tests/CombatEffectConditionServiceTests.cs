@@ -7,6 +7,100 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Theory]
+    [InlineData(0x04, 6)]
+    [InlineData(0, 10)]
+    public void ConditionSixteenPenalizesGiantAttacker(
+        byte attackerCharacterType,
+        int expected)
+    {
+        // effhndlr.pas:1270-1275 subtracts 4 for attacker CharacterType bit $04.
+        var defender = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(2, 1));
+        var attackerCharacter = Combatant(
+            2,
+            CombatSide.Player,
+            new(1, 1))
+            .Character;
+        attackerCharacter.Identity.CharacterType =
+            attackerCharacterType;
+        defender.Character.AddEffect(new(
+            KnownEffectIds.DwarfGiantDefense,
+            0,
+            1,
+            0));
+
+        var roll =
+            CombatEffectConditionService
+                .ApplyDefenderAttackRollCondition(
+                    defender,
+                    attackerCharacter,
+                    10);
+
+        Assert.Equal(expected, roll);
+    }
+
+    [Fact]
+    public void ConditionSixteenUsesInvisibleBlinkAndDisplacedHandlers()
+    {
+        // effhndlr.pas:985-992,1116-1122,1887-1894.
+        var defender = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(2, 1));
+        var attacker = Combatant(
+            2,
+            CombatSide.Player,
+            new(1, 1));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.Invisibility,
+            0,
+            1,
+            0));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.Blinking,
+            0,
+            1,
+            0));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.Displaced,
+            0,
+            0,
+            0));
+
+        var roll =
+            CombatEffectConditionService
+                .ApplyDefenderAttackRollCondition(
+                    defender,
+                    attacker.Character,
+                    20);
+
+        Assert.Equal(-1, roll);
+        Assert.Equal(0x10, Assert.Single(
+            defender.Character.Effects,
+            effect =>
+                effect.Id == KnownEffectIds.Displaced).Strength);
+        attacker.Character.AddEffect(new(
+            KnownEffectIds.DetectInvisibility,
+            0,
+            1,
+            0));
+        defender.Initiative = 1;
+        Assert.Equal(
+            10,
+            CombatEffectConditionService
+                .ApplyDefenderAttackRollCondition(
+                    defender,
+                    attacker.Character,
+                    10));
+        Assert.Equal(0x10, defender.Character.Effects
+            .Single(effect =>
+                effect.Id == KnownEffectIds.Displaced)
+            .Strength);
+    }
+
     [Fact]
     public void ConditionSeventeenAppliesBlessCurseAndCharmInSourceOrder()
     {

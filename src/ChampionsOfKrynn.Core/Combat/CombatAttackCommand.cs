@@ -36,6 +36,11 @@ public sealed class CombatAttackCommand
             defender,
             melee: false);
         var roll = random.Next(1, 20);
+        roll = CombatEffectConditionService
+            .ApplyDefenderAttackRollCondition(
+                defender,
+                attacker.Character,
+                roll);
         return RollHits(
             roll,
             attacker,
@@ -51,8 +56,7 @@ public sealed class CombatAttackCommand
             effects.GetModifier(
                 defender.Character,
                 EffectModifierKind.AttackRoll,
-                opposingCharacter: attacker.Character) +
-            ConsumeDisplacedModifier(defender));
+                opposingCharacter: attacker.Character));
     }
 
     public bool RollNoAttacker(
@@ -67,6 +71,12 @@ public sealed class CombatAttackCommand
         }
 
         var adjustedRoll = roll == 20 ? 100 : roll;
+        adjustedRoll =
+            CombatEffectConditionService
+                .ApplyDefenderAttackRollCondition(
+                    defender,
+                    null,
+                    adjustedRoll);
         adjustedRoll += effects.GetModifier(
             defender.Character,
             EffectModifierKind.AttackRoll);
@@ -224,6 +234,12 @@ public sealed class CombatAttackCommand
 
             RemoveInvisibility(attacker.Character);
             lastAttackRoll = random.Next(1, 20);
+            lastAttackRoll =
+                CombatEffectConditionService
+                    .ApplyDefenderAttackRollCondition(
+                        defender,
+                        attacker.Character,
+                        lastAttackRoll);
             attacks++;
             if (!RollHits(
                 lastAttackRoll,
@@ -238,8 +254,7 @@ public sealed class CombatAttackCommand
                     effects.GetModifier(
                         defender.Character,
                         EffectModifierKind.AttackRoll,
-                        opposingCharacter: attacker.Character) +
-                    ConsumeDisplacedModifier(defender)))
+                        opposingCharacter: attacker.Character)))
             {
                 continue;
             }
@@ -348,6 +363,11 @@ public sealed class CombatAttackCommand
         ArgumentOutOfRangeException.ThrowIfGreaterThan(damage, byte.MaxValue);
         RemoveInvisibility(attacker.Character);
         var roll = random.Next(1, 20);
+        roll = CombatEffectConditionService
+            .ApplyDefenderAttackRollCondition(
+                defender,
+                attacker.Character,
+                roll);
         var hit = RollHits(
             roll,
             attacker,
@@ -360,8 +380,7 @@ public sealed class CombatAttackCommand
             effects.GetModifier(
                 defender.Character,
                 EffectModifierKind.AttackRoll,
-                opposingCharacter: attacker.Character) +
-            ConsumeDisplacedModifier(defender));
+                opposingCharacter: attacker.Character));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -483,6 +502,12 @@ public sealed class CombatAttackCommand
                 remaining--;
                 attacker.AttackPhase = (byte)currentPhase;
                 lastAttackRoll = random.Next(1, 20);
+                lastAttackRoll =
+                    CombatEffectConditionService
+                        .ApplyDefenderAttackRollCondition(
+                            defender,
+                            attacker.Character,
+                            lastAttackRoll);
                 attacksAttempted++;
                 if (!RollHits(
                     lastAttackRoll,
@@ -496,8 +521,7 @@ public sealed class CombatAttackCommand
                         effects.GetModifier(
                             defender.Character,
                             EffectModifierKind.AttackRoll,
-                            opposingCharacter: attacker.Character) +
-                        ConsumeDisplacedModifier(defender)))
+                            opposingCharacter: attacker.Character)))
                 {
                     continue;
                 }
@@ -605,7 +629,6 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int armorClass,
         int attackModifier = 0) =>
-        roll == 20 ||
         roll > 1 &&
         roll + attackModifier + SetAttackThac0(attacker, defender) >=
             60 - armorClass;
@@ -696,13 +719,6 @@ public sealed class CombatAttackCommand
         return dimensions > 0x80 ||
             (dimensions & 0x7f & 0x07) > 1;
     }
-
-    private static int ConsumeDisplacedModifier(CombatantState defender) =>
-        defender.Character.TryMarkEffectStrengthBit(
-            KnownEffectIds.Displaced,
-            0x10)
-            ? -1
-            : 0;
 
     private static int BackstabMultiplier(CombatantState attacker) =>
         (Math.Max(1, (int)attacker.Character.Progression.EffectiveLevel(6)) - 1) / 4 + 2;

@@ -148,6 +148,62 @@ public sealed class CombatEffectConditionService
         return morale;
     }
 
+    public static int ApplyDefenderAttackRollCondition(
+        CombatantState defender,
+        Character? attacker,
+        int roll)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        if (roll == 1)
+        {
+            return 1;
+        }
+
+        var adjustedRoll = roll == 20 ? 100 : roll;
+        foreach (var effectId in GetEffectIds(16))
+        {
+            var effect = defender.Character.Effects.FirstOrDefault(
+                candidate => candidate.Id == effectId);
+            if (effect is null)
+            {
+                continue;
+            }
+
+            if (effectId == KnownEffectIds.Invisibility)
+            {
+                if (attacker is null ||
+                    !attacker.HasEffect(
+                        KnownEffectIds.DetectInvisibility))
+                {
+                    adjustedRoll -= 4;
+                }
+            }
+            else if (effectId == KnownEffectIds.Blinking)
+            {
+                if (unchecked((byte)defender.Initiative) == 0)
+                {
+                    adjustedRoll = -1;
+                }
+            }
+            else if (effectId == KnownEffectIds.DwarfGiantDefense &&
+                attacker is not null &&
+                (attacker.Identity.CharacterType & 0x04) != 0)
+            {
+                adjustedRoll -= 4;
+            }
+            else if (effectId == KnownEffectIds.Displaced &&
+                adjustedRoll != 0 &&
+                defender.Character.TryMarkEffectStrengthBit(
+                    KnownEffectIds.Displaced,
+                    0x10))
+            {
+                adjustedRoll = -1;
+            }
+        }
+
+        return adjustedRoll;
+    }
+
     private bool TryDispatch(
         CombatSession session,
         CombatantState combatant,
@@ -164,6 +220,12 @@ public sealed class CombatEffectConditionService
                 effect.Id,
                 effect,
                 removed: false);
+        }
+
+        if (condition == 16 &&
+            effect.Id.Value is 25 or 37 or 47 or 89)
+        {
+            return true;
         }
 
         if (condition == 13 &&

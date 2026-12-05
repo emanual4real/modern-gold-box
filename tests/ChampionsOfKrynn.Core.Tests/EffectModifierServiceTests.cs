@@ -69,37 +69,6 @@ public sealed class EffectModifierServiceTests
     }
 
     [Theory]
-    [InlineData(0x04, -4)]
-    [InlineData(0, 0)]
-    public void DwarfGiantDefensePenalizesGiantAttacker(
-        byte attackerCharacterType,
-        int expected)
-    {
-        // effhndlr.pas:1270-1275 subtracts 4 for attacker CharacterType bit $04.
-        var defender = CreateCharacter();
-        defender.AddEffect(new(KnownEffectIds.DwarfGiantDefense, 0, 1, 0));
-        var attacker = CreateCharacter();
-        attacker = new Character(
-            new CharacterIdentity(
-                new(2),
-                "Giant",
-                Race.Human,
-                CharacterClass.Fighter,
-                0,
-                0)
-            {
-                CharacterType = attackerCharacterType,
-            },
-            new(),
-            new());
-
-        Assert.Equal(expected, new EffectModifierService().GetModifier(
-            defender,
-            EffectModifierKind.AttackRoll,
-            opposingCharacter: attacker));
-    }
-
-    [Theory]
     [InlineData(1, 1)]
     [InlineData(2, -1)]
     [InlineData(33, -4)]

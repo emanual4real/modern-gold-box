@@ -664,6 +664,32 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DisplacedEffectOverridesNaturalTwentyAfterSourceConversion()
+    {
+        // fxengine.pas:568-574 converts natural 20 to 100 before condition 16;
+        // effhndlr.pas:1891-1893 then replaces the first attack roll with -1.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(
+            KnownEffectIds.Displaced,
+            0,
+            0,
+            0));
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.False(result.Hit);
+        Assert.Equal(-1, result.AttackRoll);
+        Assert.Equal(0x10, Assert.Single(
+            defender.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Displaced).Strength);
+    }
+
+    [Fact]
     public void WeaponProfileDoesNotRollDamageAfterMiss()
     {
         var (session, attacker, defender) = CreateEncounter();
