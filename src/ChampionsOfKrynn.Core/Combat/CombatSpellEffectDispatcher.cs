@@ -32,7 +32,6 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.HelplessFiftyThree] = ApplyHelpless,
             [KnownEffectIds.Hasted] = ApplyHaste,
             [KnownEffectIds.Slowed] = AddEffect,
-            [KnownEffectIds.Berserk] = ApplyBerserk,
             [KnownEffectIds.ConfusedBerserk] = AddEffect,
             [KnownEffectIds.RenewInvisibility] = RenewInvisibility,
             [KnownEffectIds.LastingInvisibility] = AddLastingInvisibility,
@@ -358,7 +357,10 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.Confusion)
         {
-            var berserkApplied = ApplyConfusion(target, profile);
+            var berserkApplied = ApplyConfusion(
+                session,
+                target,
+                profile);
             return new(
                 cast,
                 save,
@@ -366,6 +368,21 @@ public sealed class CombatSpellEffectDispatcher
                 1,
                 effect,
                 BerserkApplied: berserkApplied);
+        }
+
+        if (effect == KnownEffectIds.Berserk)
+        {
+            AddEffect(target, profile);
+            BerserkEffectService.Apply(
+                session,
+                target);
+            return new(
+                cast,
+                save,
+                0,
+                1,
+                effect,
+                BerserkApplied: true);
         }
 
         if (effect == KnownEffectIds.DragonFear)
@@ -406,14 +423,18 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.GateInDeadAllies)
         {
-            var gated = GateInDeadAllies(session, target);
+            var gated =
+                new CombatConditionFifteenTargetService(random)
+                    .GateInDeadAllies(session, target);
             return new(cast, save, 0, 1, effect,
                 GatedInCharacterIds: gated);
         }
 
         if (effect == KnownEffectIds.EvilStench)
         {
-            var affected = ApplyEvilStench(session, target);
+            var affected =
+                new CombatConditionFifteenTargetService(random)
+                    .ApplyEvilStench(session, target);
             return new(cast, save, 0, 1, effect,
                 StenchAffectedCharacterIds: affected);
         }
@@ -635,60 +656,6 @@ public sealed class CombatSpellEffectDispatcher
         return affected;
     }
 
-    private IReadOnlyList<CharacterId> ApplyEvilStench(
-        CombatSession session,
-        CombatantState emitter)
-    {
-        // effhndlr.pas:1747-1764 applies effect 118 to the emitter,
-        // not the affected enemy, after a failed type-4 save.
-        var affected = new List<CharacterId>();
-        var adjacent = session
-            .GetAdjacentEnemyTargets(emitter.Character.Identity.Id)
-            .Select(entry => entry.Target)
-            .ToList();
-        if (adjacent.Count == 0)
-        {
-            adjacent = session.Combatants
-                .Where(candidate =>
-                    candidate.IsInPlay &&
-                    candidate.Side != emitter.Side &&
-                    CombatGeometry.ChebyshevDistance(
-                        emitter.Position,
-                        candidate.Position) <= 1)
-                .ToList();
-        }
-
-        foreach (var target in adjacent)
-        {
-            if (target.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo))
-            {
-                continue;
-            }
-
-            var save = savingThrows.Roll(
-                target.Character,
-                4,
-                0,
-                emitter.Character);
-            if (save.Saved)
-            {
-                continue;
-            }
-
-            if (!emitter.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo))
-            {
-                emitter.Character.AddEffect(new(
-                    KnownEffectIds.AttackPenaltyTwo,
-                    0,
-                    255,
-                    0));
-            }
-            affected.Add(target.Character.Identity.Id);
-        }
-
-        return affected;
-    }
-
     private IReadOnlyList<EffectId> DispelMagic(
         CombatSession session,
         CharacterId casterId,
@@ -724,73 +691,6 @@ public sealed class CombatSpellEffectDispatcher
         return removed;
     }
 
-    private static IReadOnlyList<CharacterId> GateInDeadAllies(
-        CombatSession session,
-        CombatantState creature)
-    {
-        if (creature.Character.CurrentHitPoints >=
-            creature.Character.MaximumHitPoints / 2)
-        {
-            return [];
-        }
-
-        var gated = new List<CharacterId>();
-        foreach (var candidate in session.Combatants
-            .Where(candidate =>
-                candidate.Side != creature.Side &&
-                !candidate.IsInPlay &&
-                candidate.Character.Status == CreatureStatus.Removed))
-        {
-            var position = FindGatePlacement(session, creature.Position);
-            if (position is null)
-            {
-                continue;
-            }
-
-            candidate.Character.Status = CreatureStatus.Okay;
-            candidate.Character.InPlay = true;
-            candidate.Character.CurrentHitPoints =
-                candidate.Character.MaximumHitPoints;
-            candidate.MoveTo(position.Value);
-            gated.Add(candidate.Character.Identity.Id);
-            creature.Character.RemoveEffect(KnownEffectIds.GateInDeadAllies);
-            break;
-        }
-
-        return gated;
-    }
-
-    private static CombatPosition? FindGatePlacement(
-        CombatSession session,
-        CombatPosition origin)
-    {
-        var offsets = new[]
-        {
-            (1, 0), (1, 1), (0, 1), (-1, 1),
-            (-1, 0), (-1, -1), (0, -1), (1, -1),
-        };
-        foreach (var (dx, dy) in offsets)
-        {
-            var position = new CombatPosition(origin.X + dx, origin.Y + dy);
-            if (position.X is < 0 or > 49 ||
-                position.Y is < 0 or > 24)
-            {
-                continue;
-            }
-
-            if (session.Combatants.Any(candidate =>
-                candidate.IsInPlay &&
-                candidate.Position == position))
-            {
-                continue;
-            }
-
-            return position;
-        }
-
-        return null;
-    }
-
     private static void ApplyCoughing(
         CombatantState target,
         CombatSpellProfile profile)
@@ -804,6 +704,7 @@ public sealed class CombatSpellEffectDispatcher
     }
 
     private bool ApplyConfusion(
+        CombatSession session,
         CombatantState target,
         CombatSpellProfile profile)
     {
@@ -838,34 +739,17 @@ public sealed class CombatSpellEffectDispatcher
         }
         else if (roll <= 80)
         {
-            ApplyBerserk(target, profile);
+            target.Character.AddEffect(new(
+                KnownEffectIds.Berserk,
+                profile.EffectDuration,
+                profile.EffectStrength,
+                profile.OnRemove));
+            BerserkEffectService.Apply(
+                session,
+                target);
             return true;
         }
         return false;
-    }
-
-    private static void ApplyBerserk(
-        CombatantState target,
-        CombatSpellProfile profile)
-    {
-        target.Character.AddEffect(new(
-            KnownEffectIds.Berserk,
-            profile.EffectDuration,
-            profile.EffectStrength,
-            profile.OnRemove));
-        target.Character.Runtime.QuickFight = 1;
-        target.Target = null;
-        if (target.Character.Identity.Npc <= 0x7f ||
-            target.Character.Identity.Npc == 0xb3)
-        {
-            target.Character.Identity.SetNpc(0xb3);
-        }
-        else
-        {
-            target.Character.Identity.SetNpc(0xb2);
-        }
-        target.Character.Runtime.Hostile =
-            unchecked((sbyte)(target.Character.Runtime.Hostile ^ 1));
     }
 
     private static void ApplyHaste(

@@ -210,6 +210,132 @@ public sealed class CombatEffectConditionServiceTests
             KnownEffectIds.Fear));
     }
 
+    [Theory]
+    [InlineData(0, 0xb3)]
+    [InlineData(0xb4, 0xb2)]
+    public void ConditionFifteenRunsBerserkNpcAndTargetBranches(
+        byte npc,
+        byte expectedNpc)
+    {
+        var combatant = Combatant(
+            1,
+            CombatSide.Player,
+            new(1, 1));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        combatant.Character.Identity.SetNpc(npc);
+        enemy.Character.Runtime.Hostile = 0;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Berserk,
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [combatant, enemy],
+            new FixedRandom(1));
+        session.Start();
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                combatant,
+                15);
+
+        Assert.Equal(
+            [KnownEffectIds.Berserk],
+            result.Applied);
+        Assert.Equal(expectedNpc, combatant.Character.Identity.Npc);
+        Assert.Equal(1, combatant.Character.Runtime.QuickFight);
+        Assert.False(combatant.CanCast);
+        Assert.Equal(
+            enemy.Character.Identity.Id,
+            combatant.Target);
+        Assert.Equal(1, combatant.Character.Runtime.Hostile);
+    }
+
+    [Fact]
+    public void ConditionFifteenGatesRemovedOpposingCreature()
+    {
+        var creature = Combatant(
+            1,
+            CombatSide.Player,
+            new(5, 5));
+        creature.Character.CurrentHitPoints = 4;
+        creature.Character.MaximumHitPoints = 10;
+        creature.Character.AddEffect(new(
+            KnownEffectIds.GateInDeadAllies,
+            0,
+            1,
+            1));
+        var removed = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(20, 20));
+        removed.Character.Status =
+            CreatureStatus.Removed;
+        removed.Character.InPlay = false;
+        var session = new CombatSession(
+            [creature, removed],
+            new FixedRandom(1));
+        session.Start();
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                creature,
+                15);
+
+        Assert.Equal(
+            [KnownEffectIds.GateInDeadAllies],
+            result.Applied);
+        Assert.True(removed.IsInPlay);
+        Assert.Equal(CreatureStatus.Okay, removed.Character.Status);
+        Assert.Equal(
+            removed.Character.MaximumHitPoints,
+            removed.Character.CurrentHitPoints);
+        Assert.False(creature.Character.HasEffect(
+            KnownEffectIds.GateInDeadAllies));
+    }
+
+    [Fact]
+    public void ConditionFifteenAppliesEvilStenchPenaltyToEmitter()
+    {
+        var emitter = Combatant(
+            1,
+            CombatSide.Player,
+            new(5, 5));
+        emitter.Character.AddEffect(new(
+            KnownEffectIds.EvilStench,
+            0,
+            1,
+            0));
+        var enemy = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(6, 5));
+        var session = new CombatSession(
+            [emitter, enemy],
+            new FixedRandom(1));
+        session.Start();
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                emitter,
+                15);
+
+        Assert.Equal(
+            [KnownEffectIds.EvilStench],
+            result.Applied);
+        Assert.True(emitter.Character.HasEffect(
+            KnownEffectIds.AttackPenaltyTwo));
+    }
+
     [Fact]
     public void EndRoundDispatchesConditionNineteen()
     {

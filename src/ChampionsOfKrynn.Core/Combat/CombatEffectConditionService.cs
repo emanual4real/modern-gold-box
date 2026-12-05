@@ -6,6 +6,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatEffectConditionService
 {
     private readonly CombatAdjacencyEffectService adjacency;
+    private readonly CombatConditionFifteenTargetService conditionFifteen;
     private readonly IRandom random;
 
     public CombatEffectConditionService(IRandom random)
@@ -13,6 +14,7 @@ public sealed class CombatEffectConditionService
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
         adjacency = new(this.random);
+        conditionFifteen = new(this.random);
     }
 
     public CombatEffectConditionResult Dispatch(
@@ -139,6 +141,33 @@ public sealed class CombatEffectConditionService
         {
             new DragonFearEffectService(random)
                 .Apply(session, combatant);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id == KnownEffectIds.GateInDeadAllies)
+        {
+            conditionFifteen.GateInDeadAllies(
+                session,
+                combatant);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id == KnownEffectIds.EvilStench)
+        {
+            conditionFifteen.ApplyEvilStench(
+                session,
+                combatant);
+            return true;
+        }
+
+        if (condition == 15 &&
+            effect.Id == KnownEffectIds.Berserk)
+        {
+            BerserkEffectService.Apply(
+                session,
+                combatant);
             return true;
         }
 

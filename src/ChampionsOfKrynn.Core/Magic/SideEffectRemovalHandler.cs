@@ -9,6 +9,7 @@ internal static class SideEffectRemovalHandler
         id == KnownEffectIds.ClearStinkingCloud ||
         id == KnownEffectIds.Charm ||
         id == KnownEffectIds.ConfusedBerserk ||
+        id == KnownEffectIds.Berserk ||
         id == KnownEffectIds.RecalcLevelBucket ||
         id == KnownEffectIds.SpiritualHammer ||
         id == KnownEffectIds.Fear ||
@@ -45,6 +46,17 @@ internal static class SideEffectRemovalHandler
             if (character.Identity.Npc == 0xB3)
                 character.Identity.SetNpc(0);
             character.Runtime.Hostile = unchecked((sbyte)strength);
+            return true;
+        }
+
+        if (id == KnownEffectIds.Berserk)
+        {
+            if (character.Identity.Npc == 0xb3)
+            {
+                character.Identity.SetNpc(0);
+                character.Runtime.QuickFight = 0;
+            }
+            character.Runtime.Hostile = 0;
             return true;
         }
 
