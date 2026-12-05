@@ -7,6 +7,29 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(22)]
+    [InlineData(23)]
+    public void SourceNoOpConditionsDispatchNothing(byte condition)
+    {
+        // fxengine.pas:374, condition values 0/22/23 have no TriggerEffect calls.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Berserk,
+            0,
+            1,
+            0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, combatant, condition);
+
+        Assert.Empty(result.Encountered);
+        Assert.Empty(result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
     [Fact]
     public void ConditionFourteenAppliesDragonBreathAndEndsActions()
     {
