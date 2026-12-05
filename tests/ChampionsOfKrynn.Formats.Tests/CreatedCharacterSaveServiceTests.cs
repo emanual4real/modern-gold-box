@@ -1,6 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Characters;
-using ModernGoldBox.App;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 

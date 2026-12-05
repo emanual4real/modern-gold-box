@@ -2,7 +2,6 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Console.MainMenu;
-using ModernGoldBox.App;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Tests;

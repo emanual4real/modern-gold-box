@@ -1,8 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Formats.Characters;
 
-namespace ModernGoldBox.App;
+namespace ChampionsOfKrynn.Formats.Characters;
 
 public sealed class PartySaveService(string directory)
 {

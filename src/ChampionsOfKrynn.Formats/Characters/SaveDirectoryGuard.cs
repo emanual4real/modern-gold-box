@@ -1,4 +1,4 @@
-namespace ModernGoldBox.App;
+namespace ChampionsOfKrynn.Formats.Characters;
 
 internal static class SaveDirectoryGuard
 {

@@ -1,7 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
-using ChampionsOfKrynn.Formats.Characters;
 
-namespace ModernGoldBox.App;
+namespace ChampionsOfKrynn.Formats.Characters;
 
 public sealed class CreatedCharacterSaveService(string directory)
 {

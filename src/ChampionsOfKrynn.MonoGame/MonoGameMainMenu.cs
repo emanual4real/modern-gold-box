@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -9,7 +10,7 @@ namespace ChampionsOfKrynn.MonoGame;
 public sealed class MonoGameMainMenu
 {
     private readonly StartupMenuSession session =
-        new(new SystemRandom());
+        CreateSession();
     private KeyboardState previousKeyboard;
 
     public bool ExitRequested => session.ExitRequested;
@@ -21,20 +22,7 @@ public sealed class MonoGameMainMenu
 
     public void Update(KeyboardState keyboard)
     {
-        if (session.ConfirmingExit)
-        {
-            if (Pressed(keyboard, Keys.Y) ||
-                Pressed(keyboard, Keys.Enter))
-            {
-                session.ConfirmExit();
-            }
-            else if (Pressed(keyboard, Keys.N) ||
-                     Pressed(keyboard, Keys.Escape))
-            {
-                session.CancelExit();
-            }
-        }
-        else if (session.CharacterCreation is { } creation)
+        if (session.CharacterCreation is { } creation)
         {
             if (Pressed(keyboard, Keys.Escape))
             {
@@ -77,26 +65,54 @@ public sealed class MonoGameMainMenu
         }
         else
         {
-            if (Pressed(keyboard, Keys.Up))
+            if (session.Mode is StartupMenuMode.EnterModifiedName or
+                StartupMenuMode.EnterCharacterSaveName)
             {
-                session.MoveSelection(-1);
+                if (Pressed(keyboard, Keys.Back))
+                {
+                    session.Backspace();
+                }
+                if (Pressed(keyboard, Keys.Enter))
+                {
+                    session.Activate();
+                }
             }
-            if (Pressed(keyboard, Keys.Down))
+            else
             {
-                session.MoveSelection(1);
+                if (Pressed(keyboard, Keys.Up))
+                {
+                    session.MoveSelection(-1);
+                }
+                if (Pressed(keyboard, Keys.Down))
+                {
+                    session.MoveSelection(1);
+                }
+                if (session.Mode == StartupMenuMode.ModifyCharacter)
+                {
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        session.AdjustModification(false);
+                    }
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        session.AdjustModification(true);
+                    }
+                }
+                if (Pressed(keyboard, Keys.Enter) ||
+                    Pressed(keyboard, Keys.Space))
+                {
+                    session.Activate();
+                }
             }
-            if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Space))
-            {
-                session.Activate();
-            }
-            if (Pressed(keyboard, Keys.F1))
+
+            if (session.Mode == StartupMenuMode.MainMenu &&
+                Pressed(keyboard, Keys.F1))
             {
                 session.BeginCharacterCreation();
             }
             if (Pressed(keyboard, Keys.Escape))
             {
-                session.ActivateExit();
+                session.Cancel();
             }
         }
 
@@ -107,28 +123,61 @@ public sealed class MonoGameMainMenu
         object? sender,
         TextInputEventArgs args)
     {
-        session.CharacterCreation?.Type(args.Character);
+        session.Type(args.Character);
     }
 
     public void Draw(MonoGameTextScreen screen)
     {
         screen.Clear();
         DrawHeader(screen);
-        if (session.ConfirmingExit)
-        {
-            screen.Write(2, 3, 14, 0, "EXIT TO DOS");
-            screen.Write(2, 5, 7, 0, "Exit without saving?");
-            screen.Write(2, 7, 10, 0, "Y - YES     N - NO");
-            return;
-        }
-
         if (session.CharacterCreation is { } creation)
         {
             DrawCharacterCreation(screen, creation);
             return;
         }
 
-        DrawMainMenu(screen);
+        if (session.Mode == StartupMenuMode.MainMenu)
+        {
+            DrawMainMenu(screen);
+        }
+        else if (session.Mode == StartupMenuMode.ViewCharacter &&
+                 session.SelectedCharacter is { } character)
+        {
+            screen.Write(
+                2,
+                3,
+                11,
+                0,
+                "VIEW CHARACTER");
+            DrawCharacterSummary(screen, character);
+            screen.Write(
+                2,
+                22,
+                8,
+                0,
+                "ENTER OR ESC RETURN");
+        }
+        else if (session.Mode == StartupMenuMode.Adventure)
+        {
+            screen.Write(2, 3, 11, 0, "EXPLORATION");
+            screen.Write(
+                2,
+                6,
+                7,
+                0,
+                "MAIN MENU ADVENTURE TRANSITION");
+            screen.Write(
+                2,
+                7,
+                7,
+                0,
+                "RENDERER ADAPTER PENDING");
+            screen.Write(2, 22, 8, 0, "ENTER OR ESC EXIT");
+        }
+        else
+        {
+            DrawDialog(screen);
+        }
     }
 
     private void DrawHeader(MonoGameTextScreen screen)
@@ -185,6 +234,66 @@ public sealed class MonoGameMainMenu
             8,
             0,
             "UP/DOWN SELECT  ENTER ACTIVATE");
+    }
+
+    private void DrawDialog(MonoGameTextScreen screen)
+    {
+        screen.Write(
+            2,
+            3,
+            11,
+            0,
+            Truncate(session.DialogTitle.ToUpperInvariant(), 36));
+        if (session.Mode is StartupMenuMode.EnterModifiedName or
+            StartupMenuMode.EnterCharacterSaveName)
+        {
+            screen.Write(
+                2,
+                6,
+                7,
+                0,
+                Truncate(session.TextInput + "_", 36));
+            screen.Write(
+                2,
+                8,
+                8,
+                0,
+                "ENTER CONFIRM  ESC CANCEL");
+        }
+        else
+        {
+            for (var index = 0;
+                 index < session.DialogOptions.Count;
+                 index++)
+            {
+                var active = index == session.Selection;
+                screen.Write(
+                    3,
+                    5 + index,
+                    active ? (byte)0 : (byte)7,
+                    active ? (byte)14 : (byte)0,
+                    $"{index + 1,2} " +
+                    Truncate(session.DialogOptions[index], 32));
+            }
+            screen.Write(
+                2,
+                22,
+                8,
+                0,
+                session.Mode == StartupMenuMode.ModifyCharacter
+                    ? "LEFT/RIGHT ADJUST  ENTER SELECT"
+                    : "UP/DOWN SELECT  ENTER CONFIRM");
+        }
+
+        if (session.Status.Length > 0)
+        {
+            screen.Write(
+                2,
+                24,
+                10,
+                0,
+                Truncate(session.Status, 36));
+        }
     }
 
     private static void DrawCharacterCreation(
@@ -299,4 +408,31 @@ public sealed class MonoGameMainMenu
         value.Length <= length
             ? value
             : value[..length];
+
+    private static StartupMenuSession CreateSession()
+    {
+        var saveDirectory = Path.Combine(
+            Environment.CurrentDirectory,
+            "saves");
+        var creationSaves = new CreatedCharacterSaveService(saveDirectory);
+        var partySaves = new PartySaveService(saveDirectory);
+        var partyReader = new PartySaveReader();
+        var savedCharacters = new SavedCharacterAdditionService(
+            new CharacterSaveReader(),
+            new CharacterDerivedStatCalculator());
+        return new(
+            new SystemRandom(),
+            new(
+                creationSaves.Save,
+                creationSaves.Delete,
+                () => savedCharacters.DiscoverSavedCharacters(
+                    saveDirectory),
+                (party, stem) => savedCharacters.AddToParty(
+                    party,
+                    saveDirectory,
+                    stem),
+                partySaves.Save,
+                () => partyReader.DiscoverModern(saveDirectory),
+                slot => partyReader.ReadModern(saveDirectory, slot)));
+    }
 }

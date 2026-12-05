@@ -1,5 +1,8 @@
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
@@ -50,26 +53,55 @@ public sealed class StartupMenuSession
     ];
 
     private readonly IRandom random;
+    private readonly StartupMenuServices? services;
+    private readonly CharacterTrainingService training = new();
+    private readonly LevelUpSpellService levelUpSpells = new();
+    private readonly KnightPromotionService promotion =
+        new(new CharacterDerivedStatCalculator());
+    private StartupMenuAction pendingAction;
+    private Character? selectedCharacter;
+    private CharacterModificationService? modification;
+    private CharacterModificationSnapshot? modificationSnapshot;
+    private CharacterTrainingResult? preparedTraining;
+    private IReadOnlyList<string> savedCharacters = [];
+    private IReadOnlyList<char> partySaves = [];
+    private IReadOnlyList<SpellId> availableSpells = [];
+    private string originalCharacterName = string.Empty;
+    private char pendingPartySlot;
+    private int dropConfirmation;
 
-    public StartupMenuSession(IRandom random)
+    public StartupMenuSession(
+        IRandom random,
+        StartupMenuServices? services = null)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
+        this.services = services;
+        Party = new();
+        Camp = new(Party);
     }
 
     public GameLoopSession GameLoop { get; } =
         new(GameLoopPhase.MainMenu);
 
-    public Party Party { get; } = new();
+    public Party Party { get; private set; }
+
+    public CampSession Camp { get; private set; }
+
+    public StartupMenuMode Mode { get; private set; }
 
     public int Selection { get; private set; }
 
     public string Status { get; private set; } =
-        "F1 CHARGEN  F2 MENU  ESC EXIT";
+        "UP/DOWN SELECT  ENTER ACTIVATE";
+
+    public string TextInput { get; private set; } = string.Empty;
 
     public CharacterCreationSession? CharacterCreation { get; private set; }
 
-    public bool ConfirmingExit { get; private set; }
+    public Character? SelectedCharacter => selectedCharacter;
+
+    public IReadOnlyList<SpellId> AvailableSpells => availableSpells;
 
     public bool ExitRequested =>
         GameLoop.Phase == GameLoopPhase.Ended;
@@ -81,38 +113,325 @@ public sealed class StartupMenuSession
                 ? TrainingPartyOptions
                 : PartyOptions;
 
+    public IReadOnlyList<string> DialogOptions =>
+        Mode switch
+        {
+            StartupMenuMode.ChoosePartyMember =>
+                Party.Members
+                    .Select(member => member.Identity.Name)
+                    .ToArray(),
+            StartupMenuMode.ChooseSavedCharacter => savedCharacters,
+            StartupMenuMode.ChoosePartySave => partySaves
+                .Select(slot => $"Slot {slot}")
+                .ToArray(),
+            StartupMenuMode.ChoosePartySaveSlot =>
+                Enumerable.Range('A', 10)
+                    .Select(value => ((char)value).ToString())
+                    .ToArray(),
+            StartupMenuMode.ModifyCharacter =>
+                Enum.GetValues<Ability>()
+                    .Select(AbilityLabel)
+                    .Concat(
+                    [
+                        $"Maximum hit points: " +
+                        selectedCharacter!.MaximumHitPoints,
+                        $"Name: {selectedCharacter.Identity.Name}",
+                        "Keep",
+                        "Cancel",
+                    ])
+                    .ToArray(),
+            StartupMenuMode.ChooseLevelUpSpell =>
+                availableSpells
+                    .Select(spell =>
+                        $"{spell.Value}: {SpellName(spell)}")
+                    .ToArray(),
+            StartupMenuMode.ConfirmDrop or
+                StartupMenuMode.ConfirmCharacterSaveOverwrite or
+                StartupMenuMode.ConfirmPartySaveOverwrite or
+                StartupMenuMode.ConfirmTraining or
+                StartupMenuMode.ConfirmKnightPromotion or
+                StartupMenuMode.ConfirmExit => ["Yes", "No"],
+            _ => [],
+        };
+
+    public string DialogTitle =>
+        Mode switch
+        {
+            StartupMenuMode.ChoosePartyMember => $"{ActionVerb(pendingAction)} which character?",
+            StartupMenuMode.ChooseSavedCharacter => "Choose Saved Character",
+            StartupMenuMode.ChoosePartySave => "Load Party Save",
+            StartupMenuMode.ChoosePartySaveSlot => "Save Current Game",
+            StartupMenuMode.ViewCharacter => "View Character",
+            StartupMenuMode.ModifyCharacter => $"Modify {selectedCharacter?.Identity.Name}",
+            StartupMenuMode.EnterModifiedName => "Enter New Character Name",
+            StartupMenuMode.ConfirmDrop => dropConfirmation == 0
+                ? $"Drop {selectedCharacter?.Identity.Name} forever?"
+                : "Are you sure?",
+            StartupMenuMode.ConfirmCharacterSaveOverwrite =>
+                $"Overwrite {CharacterCreationSession.SaveFileStem(selectedCharacter?.Identity.Name ?? string.Empty)}?",
+            StartupMenuMode.EnterCharacterSaveName => "Enter New Save Name",
+            StartupMenuMode.ConfirmPartySaveOverwrite =>
+                $"Overwrite party save {pendingPartySlot}?",
+            StartupMenuMode.ConfirmTraining =>
+                $"Train {selectedCharacter?.Identity.Name}?",
+            StartupMenuMode.ChooseLevelUpSpell => "Choose a New Spell",
+            StartupMenuMode.ConfirmKnightPromotion =>
+                KnightPromotionQuestion(),
+            StartupMenuMode.ConfirmExit => "Exit to DOS?",
+            StartupMenuMode.Adventure => "Exploration",
+            _ => "Startup",
+        };
+
     public void MoveSelection(int amount)
     {
-        Selection =
-            (Selection + amount % Options.Count + Options.Count) %
-            Options.Count;
+        if (CharacterCreation is not null)
+        {
+            CharacterCreation.MoveSelection(amount);
+            return;
+        }
+
+        var options = ActiveOptions();
+        if (options.Count == 0)
+        {
+            return;
+        }
+
+        Selection = (Selection + amount % options.Count + options.Count) %
+            options.Count;
         Status = string.Empty;
     }
 
     public void Activate()
     {
-        var option = Options[Selection];
-        if (option.Action == StartupMenuAction.CreateCharacter)
+        if (CharacterCreation is not null)
         {
-            BeginCharacterCreation();
+            SubmitCharacterCreation();
             return;
         }
 
-        if (option.Action == StartupMenuAction.Exit)
+        switch (Mode)
         {
-            if (Party.Members.Count == 0)
+            case StartupMenuMode.MainMenu:
+                ActivateMainMenu();
+                return;
+            case StartupMenuMode.ChoosePartyMember:
+                SelectPartyMember();
+                return;
+            case StartupMenuMode.ChooseSavedCharacter:
+                AddSavedCharacter();
+                return;
+            case StartupMenuMode.ChoosePartySave:
+                LoadPartySave();
+                return;
+            case StartupMenuMode.ChoosePartySaveSlot:
+                pendingPartySlot = (char)('A' + Selection);
+                SaveParty(overwrite: false);
+                return;
+            case StartupMenuMode.ModifyCharacter:
+                ActivateModification();
+                return;
+            case StartupMenuMode.EnterModifiedName or
+                StartupMenuMode.EnterCharacterSaveName:
+                SubmitText();
+                return;
+            case StartupMenuMode.ConfirmDrop:
+                ConfirmDrop();
+                return;
+            case StartupMenuMode.ConfirmCharacterSaveOverwrite:
+                if (Selection == 0)
+                {
+                    RemoveCharacter(overwrite: true);
+                }
+                else
+                {
+                    BeginCharacterSaveRename();
+                }
+                return;
+            case StartupMenuMode.ConfirmPartySaveOverwrite:
+                if (Selection == 0)
+                {
+                    SaveParty(overwrite: true);
+                }
+                else
+                {
+                    ReturnToMainMenu("Save canceled.");
+                }
+                return;
+            case StartupMenuMode.ConfirmTraining:
+                if (Selection == 0)
+                {
+                    CompleteTraining();
+                }
+                else
+                {
+                    ReturnToMainMenu("Training canceled.");
+                }
+                return;
+            case StartupMenuMode.ChooseLevelUpSpell:
+                LearnSpell();
+                return;
+            case StartupMenuMode.ConfirmKnightPromotion:
+                if (Selection == 0)
+                {
+                    var character = selectedCharacter!;
+                    promotion.Advance(character);
+                    ReturnToMainMenu(
+                        $"{character.Identity.Name} changed orders.");
+                }
+                else
+                {
+                    ReturnToMainMenu("Promotion canceled.");
+                }
+                return;
+            case StartupMenuMode.ConfirmExit:
+                if (Selection == 0)
+                {
+                    GameLoop.Quit();
+                }
+                else
+                {
+                    ReturnToMainMenu("Exit canceled.");
+                }
+                return;
+            case StartupMenuMode.ViewCharacter or
+                StartupMenuMode.Adventure:
+                if (Mode == StartupMenuMode.Adventure)
+                {
+                    GameLoop.Quit();
+                }
+                else
+                {
+                    ReturnToMainMenu();
+                }
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Cannot activate {Mode}.");
+        }
+    }
+
+    public void Cancel()
+    {
+        if (CharacterCreation is not null)
+        {
+            CancelCharacterCreation();
+            return;
+        }
+
+        if (Mode == StartupMenuMode.EnterModifiedName)
+        {
+            Mode = StartupMenuMode.ModifyCharacter;
+            Selection = 0;
+            Status = "Name change canceled.";
+            return;
+        }
+
+        if (Mode == StartupMenuMode.ModifyCharacter &&
+            selectedCharacter is not null &&
+            modification is not null &&
+            modificationSnapshot is not null)
+        {
+            modification.Cancel(
+                selectedCharacter,
+                modificationSnapshot);
+        }
+
+        if (Mode == StartupMenuMode.EnterCharacterSaveName &&
+            selectedCharacter is not null)
+        {
+            selectedCharacter.Identity.Rename(originalCharacterName);
+        }
+
+        if (Mode == StartupMenuMode.MainMenu)
+        {
+            ActivateExit();
+            return;
+        }
+
+        if (Mode == StartupMenuMode.Adventure)
+        {
+            GameLoop.Quit();
+            return;
+        }
+
+        ReturnToMainMenu(
+            Mode is StartupMenuMode.ConfirmDrop
+                ? "Drop canceled; character remains in the party."
+                : "Action canceled.");
+    }
+
+    public void Type(char character)
+    {
+        if (CharacterCreation is not null)
+        {
+            CharacterCreation.Type(character);
+            return;
+        }
+
+        if (Mode is StartupMenuMode.EnterModifiedName)
+        {
+            if (TextInput.Length < 15 &&
+                character is >= ' ' and <= 'z')
             {
-                GameLoop.Quit();
-            }
-            else
-            {
-                ConfirmingExit = true;
-                Status = "Exit without saving? (Y/N)";
+                TextInput += character;
+                Status = string.Empty;
             }
             return;
         }
 
-        Status = $"{option.Label} is not yet available.";
+        if (Mode is StartupMenuMode.EnterCharacterSaveName)
+        {
+            if (TextInput.Length < 8 &&
+                (char.IsAsciiLetterOrDigit(character) ||
+                 character is '-' or '_'))
+            {
+                TextInput += character;
+                Status = string.Empty;
+            }
+        }
+    }
+
+    public void Backspace()
+    {
+        if (CharacterCreation is not null)
+        {
+            CharacterCreation.Backspace();
+            return;
+        }
+
+        if (Mode is StartupMenuMode.EnterModifiedName or
+                StartupMenuMode.EnterCharacterSaveName &&
+            TextInput.Length > 0)
+        {
+            TextInput = TextInput[..^1];
+            Status = string.Empty;
+        }
+    }
+
+    public void AdjustModification(bool increase)
+    {
+        if (Mode != StartupMenuMode.ModifyCharacter ||
+            selectedCharacter is null ||
+            modification is null)
+        {
+            return;
+        }
+
+        if (Selection < 6)
+        {
+            modification.AdjustAbility(
+                selectedCharacter,
+                (Ability)Selection,
+                increase);
+        }
+        else if (Selection == 6)
+        {
+            modification.SetMaximumHitPoints(
+                selectedCharacter,
+                selectedCharacter.MaximumHitPoints +
+                (increase ? 1 : -1));
+        }
+        Status = string.Empty;
     }
 
     public void BeginCharacterCreation()
@@ -123,14 +442,8 @@ public sealed class StartupMenuSession
         }
 
         GameLoop.BeginCharacterCreation();
-        var id = 1;
-        while (Party.Members.Any(
-                   member => member.Identity.Id.Value == id))
-        {
-            id = checked(id + 1);
-        }
-
-        CharacterCreation = new(new(id), random);
+        CharacterCreation = new(NextCharacterId(), random);
+        Mode = StartupMenuMode.CharacterCreation;
         Status = "Character creation started.";
     }
 
@@ -153,12 +466,32 @@ public sealed class StartupMenuSession
             return true;
         }
 
+        var stem = CharacterCreationSession.SaveFileStem(
+            character.Identity.Name);
+        if (services is not null)
+        {
+            try
+            {
+                services.SaveCharacter(character, stem, false);
+            }
+            catch (Exception exception) when (
+                IsSaveException(exception))
+            {
+                CharacterCreation = null;
+                Mode = StartupMenuMode.MainMenu;
+                GameLoop.ReturnToMainMenu();
+                Status = $"Save failed: {exception.Message}";
+                return false;
+            }
+        }
+
         var failure = Party.Members.Count >= Party.MaximumMembers
             ? PartyAdditionFailure.PartyLimit
             : PartyAdditionPolicy.Check(Party, character);
         if (failure != PartyAdditionFailure.None)
         {
             CharacterCreation = null;
+            Mode = StartupMenuMode.MainMenu;
             GameLoop.ReturnToMainMenu();
             Status = $"Character could not join the party: {failure}.";
             return false;
@@ -167,15 +500,31 @@ public sealed class StartupMenuSession
         Party.Add(character);
         Party.Select(character.Identity.Id);
         CharacterCreation = null;
+        Mode = StartupMenuMode.MainMenu;
         GameLoop.ReturnToMainMenu();
         Selection = 0;
-        Status = $"{character.Identity.Name} joined the party.";
+        Status = services is null
+            ? $"{character.Identity.Name} joined the party."
+            : $"{character.Identity.Name} saved and joined the party.";
         return true;
+    }
+
+    public void CancelCharacterCreation()
+    {
+        if (CharacterCreation is null)
+        {
+            return;
+        }
+
+        CharacterCreation = null;
+        Mode = StartupMenuMode.MainMenu;
+        GameLoop.ReturnToMainMenu();
+        Status = "Character creation canceled.";
     }
 
     public void ActivateExit()
     {
-        if (ConfirmingExit ||
+        if (Mode != StartupMenuMode.MainMenu ||
             CharacterCreation is not null ||
             ExitRequested)
         {
@@ -188,37 +537,587 @@ public sealed class StartupMenuSession
         }
         else
         {
-            ConfirmingExit = true;
-            Status = "Exit without saving? (Y/N)";
+            Mode = StartupMenuMode.ConfirmExit;
+            Selection = 0;
+            Status = "Exit without saving?";
         }
     }
 
-    public void CancelCharacterCreation()
+    private void ActivateMainMenu()
     {
-        if (CharacterCreation is null)
+        var action = Options[Selection].Action;
+        pendingAction = action;
+        switch (action)
+        {
+            case StartupMenuAction.CreateCharacter:
+                BeginCharacterCreation();
+                return;
+            case StartupMenuAction.AddCharacter:
+                if (!RequireServices())
+                {
+                    return;
+                }
+                DiscoverCharacters();
+                return;
+            case StartupMenuAction.LoadSavedGame:
+                if (!RequireServices())
+                {
+                    return;
+                }
+                DiscoverPartySaves();
+                return;
+            case StartupMenuAction.InitializeInput:
+                Status = "Keyboard and mouse initialized.";
+                return;
+            case StartupMenuAction.DropCharacter or
+                StartupMenuAction.ModifyCharacter or
+                StartupMenuAction.ViewCharacter or
+                StartupMenuAction.RemoveCharacter or
+                StartupMenuAction.TrainCharacter or
+                StartupMenuAction.ChangeKnightClass:
+                BeginPartyMemberChoice();
+                return;
+            case StartupMenuAction.SaveCurrentGame:
+                Mode = StartupMenuMode.ChoosePartySaveSlot;
+                Selection = 0;
+                Status = string.Empty;
+                return;
+            case StartupMenuAction.BeginAdventuring:
+                GameLoop.BeginAdventuring();
+                Mode = StartupMenuMode.Adventure;
+                Status = "Exploration renderer is the next adapter slice.";
+                return;
+            case StartupMenuAction.Exit:
+                ActivateExit();
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown main menu action {action}.");
+        }
+    }
+
+    private void BeginPartyMemberChoice()
+    {
+        if (Party.Members.Count == 0)
+        {
+            Status = "The party is empty.";
+            return;
+        }
+
+        Mode = StartupMenuMode.ChoosePartyMember;
+        Selection = Party.Current is null
+            ? 0
+            : Party.Members
+                .Select((member, index) => (member, index))
+                .First(pair =>
+                    ReferenceEquals(pair.member, Party.Current))
+                .index;
+        Status = string.Empty;
+    }
+
+    private void SelectPartyMember()
+    {
+        selectedCharacter = Party.Members[Selection];
+        Party.Select(selectedCharacter.Identity.Id);
+        switch (pendingAction)
+        {
+            case StartupMenuAction.ViewCharacter:
+                Mode = StartupMenuMode.ViewCharacter;
+                return;
+            case StartupMenuAction.DropCharacter:
+                Mode = StartupMenuMode.ConfirmDrop;
+                dropConfirmation = 0;
+                Selection = 0;
+                return;
+            case StartupMenuAction.RemoveCharacter:
+                originalCharacterName = selectedCharacter.Identity.Name;
+                RemoveCharacter(overwrite: false);
+                return;
+            case StartupMenuAction.ModifyCharacter:
+                BeginModification();
+                return;
+            case StartupMenuAction.TrainCharacter:
+                PrepareTraining();
+                return;
+            case StartupMenuAction.ChangeKnightClass:
+                PreparePromotion();
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Cannot select a character for {pendingAction}.");
+        }
+    }
+
+    private void DiscoverCharacters()
+    {
+        try
+        {
+            savedCharacters = services!.DiscoverCharacters();
+            if (savedCharacters.Count == 0)
+            {
+                Status = "No saved characters found.";
+                return;
+            }
+            Mode = StartupMenuMode.ChooseSavedCharacter;
+            Selection = 0;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Could not list saved characters: {exception.Message}";
+        }
+    }
+
+    private void AddSavedCharacter()
+    {
+        var stem = savedCharacters[Selection];
+        try
+        {
+            var failure = services!.AddCharacter(Party, stem);
+            if (failure != PartyAdditionFailure.None)
+            {
+                Status = $"Character could not join the party: {failure}.";
+                return;
+            }
+            ReturnToMainMenu(
+                $"{Party.Current!.Identity.Name} joined the party.");
+        }
+        catch (Exception exception) when (
+            IsSaveException(exception))
+        {
+            Status = $"Could not load {stem}: {exception.Message}";
+        }
+    }
+
+    private void DiscoverPartySaves()
+    {
+        try
+        {
+            partySaves = services!.DiscoverPartySaves();
+            if (partySaves.Count == 0)
+            {
+                Status = "No saved games found.";
+                return;
+            }
+            Mode = StartupMenuMode.ChoosePartySave;
+            Selection = 0;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Could not list party saves: {exception.Message}";
+        }
+    }
+
+    private void LoadPartySave()
+    {
+        var slot = partySaves[Selection];
+        try
+        {
+            var loaded = services!.LoadParty(slot);
+            if (loaded.Party.Members.Count == 0 ||
+                loaded.Party.Current is null)
+            {
+                throw new InvalidDataException(
+                    "The selected save contains no selected party member.");
+            }
+            Camp = loaded;
+            Party = loaded.Party;
+            ReturnToMainMenu($"Loaded party save {slot}.");
+        }
+        catch (Exception exception) when (
+            IsLoadException(exception))
+        {
+            Status = $"Load failed: {exception.Message}";
+        }
+    }
+
+    private void SaveParty(bool overwrite)
+    {
+        if (!RequireServices())
         {
             return;
         }
 
-        CharacterCreation = null;
-        GameLoop.ReturnToMainMenu();
-        Status = "Character creation canceled.";
+        try
+        {
+            var path = services!.SaveParty(
+                Camp,
+                pendingPartySlot,
+                overwrite);
+            ReturnToMainMenu($"Saved party to {Path.GetFileName(path)}.");
+        }
+        catch (PartySaveConflictException)
+        {
+            Mode = StartupMenuMode.ConfirmPartySaveOverwrite;
+            Selection = 0;
+            Status = string.Empty;
+        }
+        catch (Exception exception) when (
+            IsSaveException(exception))
+        {
+            Status = $"Save failed: {exception.Message}";
+        }
     }
 
-    public void ConfirmExit()
+    private void ConfirmDrop()
     {
-        if (!ConfirmingExit)
+        if (Selection != 0)
+        {
+            ReturnToMainMenu(
+                "Drop canceled; character remains in the party.");
+            return;
+        }
+
+        if (dropConfirmation == 0)
+        {
+            dropConfirmation++;
+            Selection = 0;
+            Status = string.Empty;
+            return;
+        }
+
+        var character = selectedCharacter!;
+        var stem = CharacterCreationSession.SaveFileStem(
+            character.Identity.Name);
+        if (!RequireServices())
+        {
+            return;
+        }
+        try
+        {
+            services!.DeleteCharacter(character, stem);
+        }
+        catch (Exception exception) when (
+            IsSaveException(exception))
+        {
+            ReturnToMainMenu(
+                $"Drop failed; character remains in the party: {exception.Message}");
+            return;
+        }
+
+        RemoveSelectedCharacter();
+        ReturnToMainMenu(
+            $"{character.Identity.Name} was dropped from the party.");
+    }
+
+    private void RemoveCharacter(bool overwrite)
+    {
+        var character = selectedCharacter!;
+        if (character.Identity.Npc >= 0x80)
+        {
+            Mode = StartupMenuMode.ConfirmDrop;
+            dropConfirmation = 0;
+            Selection = 0;
+            return;
+        }
+        if (!RequireServices())
         {
             return;
         }
 
-        ConfirmingExit = false;
-        GameLoop.Quit();
+        var stem = CharacterCreationSession.SaveFileStem(
+            character.Identity.Name);
+        try
+        {
+            services!.SaveCharacter(character, stem, overwrite);
+        }
+        catch (CharacterSaveConflictException)
+        {
+            Mode = StartupMenuMode.ConfirmCharacterSaveOverwrite;
+            Selection = 0;
+            return;
+        }
+        catch (Exception exception) when (
+            IsSaveException(exception))
+        {
+            character.Identity.Rename(originalCharacterName);
+            ReturnToMainMenu(
+                $"Save failed; character remains in the party: {exception.Message}");
+            return;
+        }
+
+        RemoveSelectedCharacter();
+        ReturnToMainMenu(
+            $"{character.Identity.Name} was saved and removed from the party.");
     }
 
-    public void CancelExit()
+    private void BeginCharacterSaveRename()
     {
-        ConfirmingExit = false;
-        Status = "Exit canceled.";
+        Mode = StartupMenuMode.EnterCharacterSaveName;
+        TextInput = string.Empty;
+        Selection = 0;
+        Status = "1-8 ASCII letters, digits, '-' or '_'.";
     }
+
+    private void SubmitText()
+    {
+        if (Mode == StartupMenuMode.EnterModifiedName)
+        {
+            if (selectedCharacter is null ||
+                TextInput.Length is < 1 or > 15 ||
+                CharacterCreationSession.SaveFileStem(TextInput).Length == 0)
+            {
+                Status = "Enter 1-15 characters with a valid file name.";
+                return;
+            }
+            selectedCharacter.Identity.Rename(TextInput);
+            Mode = StartupMenuMode.ModifyCharacter;
+            Selection = 7;
+            Status = string.Empty;
+            return;
+        }
+
+        if (TextInput.Length is < 1 or > 8)
+        {
+            Status = "Enter 1-8 valid filename characters.";
+            return;
+        }
+
+        selectedCharacter!.Identity.Rename(TextInput);
+        RemoveCharacter(overwrite: false);
+    }
+
+    private void BeginModification()
+    {
+        var character = selectedCharacter!;
+        var service = new CharacterModificationService();
+        modification = service;
+        if (!service.CanModify(character))
+        {
+            ReturnToMainMenu(
+                $"{character.Identity.Name} can't be modified.");
+            return;
+        }
+
+        modificationSnapshot = service.Capture(character);
+        Mode = StartupMenuMode.ModifyCharacter;
+        Selection = 0;
+        Status = "LEFT/RIGHT ADJUST  ENTER EDIT/KEEP/CANCEL";
+    }
+
+    private void ActivateModification()
+    {
+        if (Selection == 7)
+        {
+            Mode = StartupMenuMode.EnterModifiedName;
+            TextInput = selectedCharacter!.Identity.Name;
+            Status = string.Empty;
+            return;
+        }
+        if (Selection == 8)
+        {
+            modification!.Finalize(selectedCharacter!);
+            ReturnToMainMenu(
+                "Changes kept in the party. Save to persist them.");
+            return;
+        }
+        if (Selection == 9)
+        {
+            modification!.Cancel(
+                selectedCharacter!,
+                modificationSnapshot!);
+            ReturnToMainMenu("Changes canceled.");
+        }
+    }
+
+    private void PrepareTraining()
+    {
+        var character = selectedCharacter!;
+        preparedTraining = training.Prepare(
+            character,
+            unchecked((byte)GameLoop.TrainingMask),
+            creationMode: false,
+            freeTraining: false);
+        if (preparedTraining.Kind != CharacterTrainingResultKind.Trained)
+        {
+            ReturnToMainMenu(
+                TrainingMessage(preparedTraining.Kind));
+            return;
+        }
+
+        Mode = StartupMenuMode.ConfirmTraining;
+        Selection = 0;
+        Status = string.Join(
+            ", ",
+            CharacterTrainingService.TrainedClassIndexes(
+                    character,
+                    preparedTraining.TrainedClassMask)
+                .Select(index =>
+                    $"level {character.Progression.ClassLevels[index] + 1}"));
+    }
+
+    private void CompleteTraining()
+    {
+        var character = selectedCharacter!;
+        var result = training.Complete(
+            character,
+            preparedTraining!.TrainedClassMask,
+            creationMode: false,
+            random);
+        if (result.SpellSelectionRequired)
+        {
+            availableSpells =
+                levelUpSpells.GetAvailableSpells(character);
+            if (availableSpells.Count > 0)
+            {
+                Mode = StartupMenuMode.ChooseLevelUpSpell;
+                Selection = 0;
+                Status = string.Empty;
+                return;
+            }
+        }
+
+        ReturnToMainMenu("Training complete.");
+    }
+
+    private void LearnSpell()
+    {
+        levelUpSpells.Learn(
+            selectedCharacter!,
+            availableSpells[Selection]);
+        ReturnToMainMenu("Training complete; spell learned.");
+    }
+
+    private void PreparePromotion()
+    {
+        var character = selectedCharacter!;
+        var eligibility = promotion.Eligibility(character);
+        switch (eligibility)
+        {
+            case KnightPromotionEligibility.Unavailable:
+                ReturnToMainMenu();
+                return;
+            case KnightPromotionEligibility.Inexperienced:
+                ReturnToMainMenu(
+                    $"{character.Identity.Name} is too inexperienced.");
+                return;
+            case KnightPromotionEligibility.Unqualified:
+                ReturnToMainMenu(
+                    $"{character.Identity.Name} does not qualify.");
+                return;
+            case KnightPromotionEligibility.Qualified:
+                Mode = StartupMenuMode.ConfirmKnightPromotion;
+                Selection = 0;
+                Status = string.Empty;
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown promotion eligibility {eligibility}.");
+        }
+    }
+
+    private void RemoveSelectedCharacter()
+    {
+        Party.Select(selectedCharacter!.Identity.Id);
+        if (!Party.RemoveCurrentCreature())
+        {
+            throw new InvalidOperationException(
+                "The selected character could not be removed.");
+        }
+    }
+
+    private void ReturnToMainMenu(string? status = null)
+    {
+        if (CharacterCreation is not null)
+        {
+            GameLoop.ReturnToMainMenu();
+            CharacterCreation = null;
+        }
+        Mode = StartupMenuMode.MainMenu;
+        Selection = 0;
+        TextInput = string.Empty;
+        Status = status ?? "UP/DOWN SELECT  ENTER ACTIVATE";
+        selectedCharacter = null;
+        modification = null;
+        modificationSnapshot = null;
+        preparedTraining = null;
+        availableSpells = [];
+        originalCharacterName = string.Empty;
+    }
+
+    private IReadOnlyList<string> ActiveOptions() =>
+        Mode == StartupMenuMode.MainMenu
+            ? Options.Select(option => option.Label).ToArray()
+            : DialogOptions;
+
+    private bool RequireServices()
+    {
+        if (services is not null)
+        {
+            return true;
+        }
+
+        Status = "Save services are not configured.";
+        return false;
+    }
+
+    private CharacterId NextCharacterId()
+    {
+        var value = 1;
+        while (Party.Members.Any(
+                   member => member.Identity.Id.Value == value))
+        {
+            value = checked(value + 1);
+        }
+        return new(value);
+    }
+
+    private string AbilityLabel(Ability ability)
+    {
+        var exceptional = ability == Ability.Strength &&
+            selectedCharacter?.Progression.ExceptionalStrength > 0
+            ? $" ({selectedCharacter.Progression.ExceptionalStrength})"
+            : string.Empty;
+        return $"{ability}: {selectedCharacter?.Abilities[ability].Current}" +
+            exceptional;
+    }
+
+    private string KnightPromotionQuestion()
+    {
+        var next = selectedCharacter?.Identity.KnightOrder == 1
+            ? "Sword"
+            : "Rose";
+        return $"{selectedCharacter?.Identity.Name}: become Knight of the {next}?";
+    }
+
+    private static string ActionVerb(StartupMenuAction action) =>
+        action switch
+        {
+            StartupMenuAction.DropCharacter => "Drop",
+            StartupMenuAction.ModifyCharacter => "Modify",
+            StartupMenuAction.ViewCharacter => "View",
+            StartupMenuAction.RemoveCharacter => "Remove",
+            StartupMenuAction.TrainCharacter => "Train",
+            StartupMenuAction.ChangeKnightClass => "Change",
+            _ => "Select",
+        };
+
+    private static string TrainingMessage(
+        CharacterTrainingResultKind kind) =>
+        kind switch
+        {
+            CharacterTrainingResultKind.Unconscious =>
+                "We only train conscious people.",
+            CharacterTrainingResultKind.ClassUnavailable =>
+                "We don't train that class here.",
+            CharacterTrainingResultKind.InsufficientExperience =>
+                "Not Enough Experience.",
+            _ => "Training unavailable.",
+        };
+
+    private static string SpellName(SpellId spell) =>
+        KnownSpellDefinitions.All[(int)spell.Value - 1] is { Name: var name } &&
+        !string.IsNullOrEmpty(name)
+            ? name
+            : "Unnamed spell";
+
+    private static bool IsSaveException(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or
+            InvalidDataException or FormatException or ArgumentException or
+            InvalidOperationException or OverflowException;
+
+    private static bool IsLoadException(Exception exception) =>
+        IsSaveException(exception) ||
+        exception is System.Text.Json.JsonException;
 }

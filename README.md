@@ -73,9 +73,12 @@ line-by-line translation.
   to reroll or Enter again to add the character to the party. Press Escape to
   cancel creation.
 
-  The MonoGame startup slice currently supports creation and party population.
-  Loading, saving, item management, exploration, and camp actions remain
-  adapter work; their menu entries report that they are not yet available.
+  The MonoGame startup menu now connects character creation, saved-character
+  addition, party-member drop/remove/modify/view, modern party save/load,
+  training, knight promotion, input initialization, and the main game-loop
+  transition for adventuring. View currently shows a character summary;
+  inventory, money, camp, and the exploration renderer remain separate
+  adapter work.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it

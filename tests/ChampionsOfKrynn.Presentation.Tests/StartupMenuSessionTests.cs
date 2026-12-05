@@ -1,4 +1,8 @@
+using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Engine;
 
@@ -7,13 +11,21 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class StartupMenuSessionTests
 {
     [Fact]
-    public void CreationRequiresConfirmationBeforeJoiningParty()
+    public void CreationRequiresConfirmationAndSaveBeforeJoiningParty()
     {
-        var session = new StartupMenuSession(new FixedRandom());
+        var saves = new List<string>();
+        var session = CreateSession(
+            saveCharacter: (character, stem, overwrite) =>
+            {
+                saves.Add(stem);
+                return $"{stem}.who";
+            });
 
         session.BeginCharacterCreation();
         CompleteHumanFighter(session);
 
+        Assert.Single(saves);
+        Assert.Equal("ARIN", saves[0]);
         Assert.Single(session.Party.Members);
         Assert.Equal("ARIN", session.Party.Current?.Identity.Name);
         Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
@@ -22,7 +34,7 @@ public sealed class StartupMenuSessionTests
     [Fact]
     public void InvalidNameRemainsInNameStep()
     {
-        var session = new StartupMenuSession(new FixedRandom());
+        var session = CreateSession();
 
         session.BeginCharacterCreation();
         var creation = session.CharacterCreation!;
@@ -38,7 +50,7 @@ public sealed class StartupMenuSessionTests
     [Fact]
     public void CancelingCreationReturnsToMainMenuWithoutPartyMember()
     {
-        var session = new StartupMenuSession(new FixedRandom());
+        var session = CreateSession();
 
         session.BeginCharacterCreation();
         session.CancelCharacterCreation();
@@ -48,7 +60,264 @@ public sealed class StartupMenuSessionTests
         Assert.Empty(session.Party.Members);
     }
 
-    private static void CompleteHumanFighter(StartupMenuSession session)
+    [Fact]
+    public void AddAndViewSavedCharacterAreWired()
+    {
+        var imported = CreateCharacter(9, "Tika");
+        var session = CreateSession(
+            discoverCharacters: () => ["TIKA"],
+            addCharacter: (party, stem) =>
+            {
+                party.Add(imported);
+                party.Select(imported.Identity.Id);
+                return PartyAdditionFailure.None;
+            });
+
+        ActivateAction(session, StartupMenuAction.AddCharacter);
+        Assert.Equal(
+            StartupMenuMode.ChooseSavedCharacter,
+            session.Mode);
+        session.Activate();
+
+        Assert.Single(session.Party.Members);
+        ActivateAction(session, StartupMenuAction.ViewCharacter);
+        session.Activate();
+
+        Assert.Equal(StartupMenuMode.ViewCharacter, session.Mode);
+        Assert.Same(imported, session.SelectedCharacter);
+    }
+
+    [Fact]
+    public void LoadAndSavePartyUseRequestedSlots()
+    {
+        var loaded = new CampSession(
+            new Party([CreateCharacter(1, "Loaded")]));
+        char? savedSlot = null;
+        var session = CreateSession(
+            saveParty: (party, slot, overwrite) =>
+            {
+                savedSlot = slot;
+                return $"SAVGAM{slot}.COK";
+            },
+            discoverPartySaves: () => ['C'],
+            loadParty: slot => loaded);
+
+        ActivateAction(session, StartupMenuAction.LoadSavedGame);
+        session.Activate();
+
+        Assert.Same(loaded.Party, session.Party);
+        Assert.Same(loaded, session.Camp);
+
+        ActivateAction(session, StartupMenuAction.SaveCurrentGame);
+        session.MoveSelection(1);
+        session.Activate();
+
+        Assert.Equal('B', savedSlot);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+    }
+
+    [Fact]
+    public void SaveConflictsOfferOverwriteOrAReplacementCharacterStem()
+    {
+        var partyOverwrite = false;
+        var creationSaved = false;
+        var session = CreateSession(
+            saveCharacter: (character, stem, overwrite) =>
+            {
+                if (!creationSaved || stem == "RENAMED" || overwrite)
+                {
+                    creationSaved = true;
+                    return $"{stem}.who";
+                }
+                throw new CharacterSaveConflictException("Exists.");
+            },
+            saveParty: (party, slot, overwrite) =>
+            {
+                partyOverwrite |= overwrite;
+                return overwrite
+                    ? $"SAVGAM{slot}.COK"
+                    : throw new PartySaveConflictException("Exists.");
+            });
+        CreatePartyMember(session);
+
+        ActivateAction(session, StartupMenuAction.SaveCurrentGame);
+        session.Activate();
+        Assert.Equal(
+            StartupMenuMode.ConfirmPartySaveOverwrite,
+            session.Mode);
+        session.Activate();
+        Assert.True(partyOverwrite);
+
+        session.BeginCharacterCreation();
+        session.CancelCharacterCreation();
+        ActivateAction(session, StartupMenuAction.RemoveCharacter);
+        session.Activate();
+        Assert.Equal(
+            StartupMenuMode.ConfirmCharacterSaveOverwrite,
+            session.Mode);
+
+        session.MoveSelection(1);
+        session.Activate();
+        foreach (var character in "RENAMED")
+        {
+            session.Type(character);
+        }
+        session.Activate();
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Empty(session.Party.Members);
+    }
+
+    [Fact]
+    public void RemoveSavesCharacterAndDropDeletesCharacter()
+    {
+        var saved = new List<Character>();
+        var deleted = new List<Character>();
+        var session = CreateSession(
+            saveCharacter: (character, stem, overwrite) =>
+            {
+                saved.Add(character);
+                return $"{stem}.who";
+            },
+            deleteCharacter: (character, stem) =>
+                deleted.Add(character));
+        CreatePartyMember(session);
+        var removed = session.Party.Current!;
+        saved.Clear();
+
+        ActivateAction(session, StartupMenuAction.RemoveCharacter);
+        session.Activate();
+
+        Assert.Empty(session.Party.Members);
+        Assert.Same(removed, Assert.Single(saved));
+
+        saved.Clear();
+        CreatePartyMember(session, "SECOND");
+        var dropped = session.Party.Current!;
+        ActivateAction(session, StartupMenuAction.DropCharacter);
+        session.Activate();
+        session.Activate();
+        session.Activate();
+
+        Assert.Empty(session.Party.Members);
+        Assert.Same(dropped, Assert.Single(deleted));
+    }
+
+    [Fact]
+    public void ModificationCanAdjustAndKeepEligibleCharacter()
+    {
+        var session = CreateSession();
+        CreatePartyMember(session);
+        var character = session.Party.Current!;
+        var hp = character.MaximumHitPoints;
+
+        ActivateAction(session, StartupMenuAction.ModifyCharacter);
+        session.Activate();
+        Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
+
+        session.MoveSelection(6);
+        session.AdjustModification(true);
+        session.MoveSelection(2);
+        session.Activate();
+
+        Assert.Equal(hp + 1, character.MaximumHitPoints);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(1, character.Runtime.Modified);
+    }
+
+    [Fact]
+    public void TrainingAndPromotionActionsUseCoreServices()
+    {
+        var session = CreateSession();
+        CreatePartyMember(session);
+        session.GameLoop.TrainingMask = 0xff;
+        var fighter = session.Party.Current!;
+        fighter.Progression.Experience = 50_000;
+        var level = fighter.Progression.ClassLevels[2];
+
+        ActivateAction(session, StartupMenuAction.TrainCharacter);
+        session.Activate();
+        Assert.Equal(StartupMenuMode.ConfirmTraining, session.Mode);
+        session.Activate();
+
+        Assert.Equal(level + 1, fighter.Progression.ClassLevels[2]);
+
+        var knight = CreateKnight();
+        session = CreateSession(
+            discoverCharacters: () => ["KNIGHT"],
+            addCharacter: (party, stem) =>
+            {
+                party.Add(knight);
+                party.Select(knight.Identity.Id);
+                return PartyAdditionFailure.None;
+            });
+        ActivateAction(session, StartupMenuAction.AddCharacter);
+        session.Activate();
+        session.GameLoop.TrainingMask = 0xff;
+
+        ActivateAction(
+            session,
+            StartupMenuAction.ChangeKnightClass);
+        session.Activate();
+        Assert.Equal(
+            StartupMenuMode.ConfirmKnightPromotion,
+            session.Mode);
+        session.Activate();
+
+        Assert.Equal(2, knight.Identity.KnightOrder);
+    }
+
+    [Fact]
+    public void BeginAdventuringTransitionsTheGameLoop()
+    {
+        var session = CreateSession();
+        CreatePartyMember(session);
+
+        ActivateAction(session, StartupMenuAction.BeginAdventuring);
+
+        Assert.Equal(GameLoopPhase.Exploration, session.GameLoop.Phase);
+        Assert.Equal(StartupMenuMode.Adventure, session.Mode);
+    }
+
+    private static StartupMenuSession CreateSession(
+        Func<Character, string, bool, string>? saveCharacter = null,
+        Action<Character, string>? deleteCharacter = null,
+        Func<IReadOnlyList<string>>? discoverCharacters = null,
+        Func<Party, string, PartyAdditionFailure>? addCharacter = null,
+        Func<CampSession, char, bool, string>? saveParty = null,
+        Func<IReadOnlyList<char>>? discoverPartySaves = null,
+        Func<char, CampSession>? loadParty = null) =>
+        new(
+            new FixedRandom(),
+            new(
+                saveCharacter ??
+                    ((character, stem, overwrite) => $"{stem}.who"),
+                deleteCharacter ?? ((character, stem) => { }),
+                discoverCharacters ?? (() => []),
+                addCharacter ?? ((party, stem) => PartyAdditionFailure.None),
+                saveParty ??
+                    ((party, slot, overwrite) => $"SAVGAM{slot}.COK"),
+                discoverPartySaves ?? (() => []),
+                loadParty ??
+                    (slot => new CampSession(new Party()))));
+
+    private static void CreatePartyMember(
+        StartupMenuSession session,
+        string name = "ARIN")
+    {
+        session.BeginCharacterCreation();
+        var creation = session.CharacterCreation!;
+        MoveToName(creation);
+        foreach (var character in name)
+        {
+            creation.Type(character);
+        }
+        session.SubmitCharacterCreation();
+        session.SubmitCharacterCreation();
+    }
+
+    private static void CompleteHumanFighter(
+        StartupMenuSession session)
     {
         var creation = session.CharacterCreation!;
         MoveToName(creation);
@@ -60,7 +329,6 @@ public sealed class StartupMenuSessionTests
         Assert.True(session.SubmitCharacterCreation());
         Assert.Equal(CharacterCreationStep.Confirm, creation.Step);
         Assert.Empty(session.Party.Members);
-
         Assert.True(session.SubmitCharacterCreation());
     }
 
@@ -68,14 +336,58 @@ public sealed class StartupMenuSessionTests
     {
         creation.MoveSelection(6);
         Assert.True(creation.Submit());
-
         Assert.True(creation.Submit());
-
         creation.MoveSelection(1);
         Assert.True(creation.Submit());
-
         Assert.True(creation.Submit());
         Assert.Equal(CharacterCreationStep.Name, creation.Step);
+    }
+
+    private static void ActivateAction(
+        StartupMenuSession session,
+        StartupMenuAction action)
+    {
+        var index = session.Options
+            .Select((option, position) => (option, position))
+            .Single(pair => pair.option.Action == action)
+            .position;
+        session.MoveSelection(index - session.Selection);
+        session.Activate();
+    }
+
+    private static Character CreateCharacter(
+        int id,
+        string name) =>
+        new(
+            new(new CharacterId(id), name, Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new SpellbookState());
+
+    private static Character CreateKnight()
+    {
+        var character = new CharacterCreationService().Create(
+            new(
+                new(1),
+                "Knight",
+                Race.Human,
+                CharacterClass.Knight,
+                0,
+                0,
+                0,
+                new(1)),
+            new FixedRandom());
+        foreach (var ability in Enum.GetValues<Ability>())
+        {
+            character.Abilities[ability] =
+                character.Abilities[ability] with
+                {
+                    Base = 18,
+                    Current = 18,
+                };
+        }
+        character.Progression.SetClassLevel(7, 3);
+        character.Progression.Experience = 12_000;
+        return character;
     }
 
     private sealed class FixedRandom : IRandom

@@ -1,8 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
-using ChampionsOfKrynn.Formats.Characters;
 
-namespace ModernGoldBox.App;
+namespace ChampionsOfKrynn.Formats.Characters;
 
 public sealed class SavedCharacterAdditionService
 {

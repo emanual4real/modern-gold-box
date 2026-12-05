@@ -2,9 +2,9 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
+using ModernGoldBox.App;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Console.MainMenu;
-using ModernGoldBox.App;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Tests;
