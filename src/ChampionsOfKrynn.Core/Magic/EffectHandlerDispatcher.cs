@@ -11,6 +11,14 @@ public static class EffectHandlerDispatcher
         id == KnownEffectIds.StrengthBonusTwelve ||
         SideEffectRemovalHandler.CanHandle(id);
 
+    public static bool RemovalNeedsOuterLayer(EffectId id) =>
+        id == KnownEffectIds.Charm ||
+        id == KnownEffectIds.ClearStinkingCloud ||
+        id == KnownEffectIds.SpiritualHammer ||
+        id == KnownEffectIds.ConfusedBerserk ||
+        id == KnownEffectIds.Fear ||
+        id == KnownEffectIds.ExplodeOnRemoval;
+
     public static bool Call(
         Character character,
         EffectId id,
@@ -68,7 +76,8 @@ public static class EffectHandlerDispatcher
 
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
-            17 or 19 or 24 or 25 or 36 or 92 or 102 or 109;
+            16 or 17 or 19 or 20 or 24 or 25 or 36 or 55 or 91 or
+            92 or 102 or 109 or 113 or 116;
 
     private static bool Apply(
         Character character,

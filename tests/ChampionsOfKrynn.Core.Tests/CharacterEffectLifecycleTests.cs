@@ -457,6 +457,26 @@ public sealed class CharacterEffectLifecycleTests
         Assert.Empty(character.Effects);
     }
 
+    [Theory]
+    [InlineData(11)]
+    [InlineData(23)]
+    [InlineData(40)]
+    [InlineData(60)]
+    [InlineData(107)]
+    [InlineData(111)]
+    public void DirectRemovalRecordsOuterLayerHandlerRequirements(byte effectId)
+    {
+        var character = CreateCharacter();
+        var node = new ActiveEffect(new(effectId), 0, 1, 1);
+        character.AddEffect(node);
+
+        var result = character.RemoveEffectWithResult(node.Id, node);
+
+        Assert.True(result.Removed);
+        Assert.True(result.HandlerApplied);
+        Assert.True(result.HandlerIncomplete);
+    }
+
     [Fact]
     public void FirstLevelBlessAndCurseApplyAndRemoveThroughTheModifierLayer()
     {

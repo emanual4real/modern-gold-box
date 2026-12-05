@@ -133,11 +133,6 @@ public sealed class CampSession
                         DamageApplied = damage,
                     };
                 }
-                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.RenewInvisibility)
-                {
-                    member.AddEffect(new(KnownEffectIds.Invisibility, 1, 12, 0));
-                    return expired with { HandlerApplied = true };
-                }
                 else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
                 {
                     ApplyRegeneration(member, expired.Strength);
@@ -174,15 +169,28 @@ public sealed class CampSession
                         HandlerIncomplete = true,
                     };
                 }
-                else if (expired.OnRemove != 0 &&
-                         SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+                else if (expired.OnRemove != 0)
                 {
-                    return expired with { HandlerApplied = true };
+                    var handlerApplied = EffectHandlerDispatcher.Call(
+                        member,
+                        expired.Id,
+                        new(
+                            expired.Id,
+                            0,
+                            expired.Strength,
+                            expired.OnRemove),
+                        removed: true);
+                    return expired with
+                    {
+                        HandlerApplied = handlerApplied,
+                        HandlerIncomplete =
+                            !handlerApplied ||
+                            EffectHandlerDispatcher.RemovalNeedsOuterLayer(
+                                expired.Id),
+                    };
                 }
-                else
-                {
-                    return expired;
-                }
+
+                return expired;
             }, out hasTimedEffects);
         }
     }

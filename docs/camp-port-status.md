@@ -180,8 +180,12 @@ recording a new stand-in here.
 
 - [x] Add an exact rule-book question provider to the injectable copy-protection
       policy. The 50-entry source table and journal-only `Random(1)` defect are implemented, all 25 reachable journal questions have source-derived tests, and `RuleBookCheck` is injected into both production camp shells; exact runtime acceptance remains pending.
-- [ ] Implement `OnRemove` handlers that require combat-map, item, animation, or
-      broader character-state adapters before claiming full effect aging.
+- [ ] Implement the remaining `OnRemove` handlers that require combat-map,
+      action, item, animation, or broader character-state adapters before
+      claiming full effect aging. Portable no-op, ability, renewal,
+      transformation, and item callbacks are now routed through the shared
+      handler registry and the exact remaining ID set is recorded in
+      `effect-on-remove-status.md`.
 - [ ] Port noncombat Cast handlers requiring item, combat-map, animation, or
       broader spell-caster state. Remove Curse's special-item callback and
       ability recalculation are connected.

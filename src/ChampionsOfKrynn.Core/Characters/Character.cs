@@ -411,7 +411,9 @@ public sealed class Character
             true,
             selected,
             handlerApplied,
-            selected.OnRemove != 0 && !handlerApplied);
+            selected.OnRemove != 0 &&
+            (!handlerApplied ||
+             EffectHandlerDispatcher.RemovalNeedsOuterLayer(id)));
     }
 
     public bool CallEffectHandler(

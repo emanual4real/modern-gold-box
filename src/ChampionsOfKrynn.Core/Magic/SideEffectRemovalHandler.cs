@@ -14,6 +14,8 @@ internal static class SideEffectRemovalHandler
         id == KnownEffectIds.Fear ||
         id == KnownEffectIds.AttackPenaltyTwo ||
         id == KnownEffectIds.AttackPenaltyOne ||
+        id == KnownEffectIds.RenewInvisibility ||
+        id == KnownEffectIds.LastingInvisibility ||
         id == KnownEffectIds.EndTransformation ||
         id == KnownEffectIds.ExplodeOnRemoval;
 
@@ -80,6 +82,26 @@ internal static class SideEffectRemovalHandler
         if (id == KnownEffectIds.AttackPenaltyOne)
         {
             character.Runtime.AttackRollPenaltyAdjustment += 1;
+            return true;
+        }
+
+        if (id == KnownEffectIds.RenewInvisibility)
+        {
+            character.AddEffect(new(
+                KnownEffectIds.Invisibility,
+                1,
+                12,
+                0));
+            return true;
+        }
+
+        if (id == KnownEffectIds.LastingInvisibility)
+        {
+            character.AddEffect(new(
+                KnownEffectIds.Invisibility,
+                255,
+                255,
+                0));
             return true;
         }
 

@@ -280,7 +280,7 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void ReportsOnRemoveRequirementForExpiredEffect()
+    public void PortableOnRemoveHandlerCompletesForPoisoned()
     {
         var character = CreateCharacter();
         character.AddEffect(new(new(55), 5, 1, 1));
@@ -290,7 +290,73 @@ public sealed class CampSessionTests
 
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.Equal(1, expired.OnRemove);
-        Assert.False(expired.HandlerApplied);
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(20)]
+    [InlineData(55)]
+    [InlineData(91)]
+    [InlineData(113)]
+    [InlineData(116)]
+    public void CampExpiryRunsSourceNoStateRemovalHandlers(byte effectId)
+    {
+        // effhndlr.pas:890,908-914,1324,1897,2065,2084 are source no-op on
+        // removal because the handler has no stateful removed branch.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(effectId), 5, 1, 1));
+
+        var expired = Assert.Single(
+            new CampSession(new Party([character]))
+                .AdvanceTime(5)
+                .ExpiredEffects);
+
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void RenewAndLastingInvisibilityRemovalHandlersAddSourceNodes()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(
+            KnownEffectIds.RenewInvisibility,
+            5,
+            1,
+            1));
+        character.AddEffect(new(
+            KnownEffectIds.LastingInvisibility,
+            5,
+            1,
+            1));
+
+        var expired = new CampSession(new Party([character]))
+            .AdvanceTime(5)
+            .ExpiredEffects;
+
+        Assert.All(expired, effect =>
+        {
+            Assert.True(effect.HandlerApplied);
+            Assert.False(effect.HandlerIncomplete);
+        });
+        Assert.Collection(
+            character.Effects,
+            effect => Assert.Equal(
+                new ActiveEffect(
+                    KnownEffectIds.Invisibility,
+                    1,
+                    12,
+                    0),
+                effect),
+            effect => Assert.Equal(
+                new ActiveEffect(
+                    KnownEffectIds.Invisibility,
+                    255,
+                    255,
+                    0),
+                effect));
     }
 
     [Fact]
