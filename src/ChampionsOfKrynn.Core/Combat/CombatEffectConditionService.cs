@@ -284,6 +284,39 @@ public sealed class CombatEffectConditionService
         return modifier;
     }
 
+    public static int ApplyDefenderArmorClassCondition(
+        Character defender,
+        Character attacker)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentNullException.ThrowIfNull(attacker);
+        var modifier = 0;
+        foreach (var effectId in GetEffectIds(11))
+        {
+            if (!defender.HasEffect(effectId))
+            {
+                continue;
+            }
+
+            if (effectId == KnownEffectIds.Blind)
+            {
+                modifier -= 4;
+            }
+            else if (effectId.Value is 8 or 45 &&
+                attacker.Identity.Alignment is 2 or 5 or 8)
+            {
+                modifier -= 2;
+            }
+            else if (effectId.Value is 9 or 46 &&
+                attacker.Identity.Alignment is 0 or 3 or 6)
+            {
+                modifier -= 2;
+            }
+        }
+
+        return modifier;
+    }
+
     private bool TryDispatch(
         CombatSession session,
         CombatantState combatant,
@@ -313,6 +346,15 @@ public sealed class CombatEffectConditionService
             effect.Id.Value is
                 7 or 118 or 119 or 57 or 1 or 2 or
                 33 or 36 or 49 or 26 or 75)
+        {
+            return true;
+        }
+
+        if (condition == 11 &&
+            (effect.Id == KnownEffectIds.Blind ||
+             effect.Id == KnownEffectIds.Shield ||
+             effect.Id.Value is 8 or 9 or 45 or 46 ||
+             effect.Id == KnownEffectIds.Coughing))
         {
             return true;
         }

@@ -8,6 +8,43 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionElevenAppliesBlindAndProtectionArmorClassHandlers()
+    {
+        var (session, defender) = Encounter();
+        var attacker = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1),
+            2);
+        defender.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 1, 0));
+        defender.Character.AddEffect(new(new(45), 0, 1, 0));
+        defender.Character.AddEffect(new(new(8), 0, 1, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, defender, 11);
+        var modifier =
+            CombatEffectConditionService
+                .ApplyDefenderArmorClassCondition(
+                    defender.Character,
+                    attacker.Character);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.Blind,
+                KnownEffectIds.Shield,
+                new EffectId(8),
+                new EffectId(45),
+                KnownEffectIds.Coughing,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.Equal(-8, modifier);
+    }
+
+    [Fact]
     public void ConditionTenUsesSourceAttackModifierOrderAndFirstNode()
     {
         var (session, attacker) = Encounter();
@@ -1169,7 +1206,8 @@ public sealed class CombatEffectConditionServiceTests
     private static CombatantState Combatant(
         int id,
         CombatSide side,
-        CombatPosition position) =>
+        CombatPosition position,
+        sbyte alignment = 0) =>
         new(
             new Character(
                 new CharacterIdentity(
@@ -1178,7 +1216,7 @@ public sealed class CombatEffectConditionServiceTests
                     Race.Human,
                     CharacterClass.Fighter,
                     0,
-                    0),
+                    alignment),
                 new(),
                 new())
             {

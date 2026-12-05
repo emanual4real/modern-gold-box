@@ -53,10 +53,10 @@ public sealed class CombatAttackCommand
                 .ApplyAttackerAttackRollCondition(
                     attacker.Character,
                     defender.Character) +
-            effects.GetModifier(
-                defender.Character,
-                EffectModifierKind.AttackRoll,
-                opposingCharacter: attacker.Character));
+            CombatEffectConditionService
+                .ApplyDefenderArmorClassCondition(
+                    defender.Character,
+                    attacker.Character));
     }
 
     public bool RollNoAttacker(
@@ -251,10 +251,10 @@ public sealed class CombatAttackCommand
                     .ApplyAttackerAttackRollCondition(
                         attacker.Character,
                         defender.Character) +
-                    effects.GetModifier(
-                        defender.Character,
-                        EffectModifierKind.AttackRoll,
-                        opposingCharacter: attacker.Character)))
+                    CombatEffectConditionService
+                        .ApplyDefenderArmorClassCondition(
+                            defender.Character,
+                            attacker.Character)))
             {
                 continue;
             }
@@ -377,10 +377,10 @@ public sealed class CombatAttackCommand
                 .ApplyAttackerAttackRollCondition(
                     attacker.Character,
                     defender.Character) +
-            effects.GetModifier(
-                defender.Character,
-                EffectModifierKind.AttackRoll,
-                opposingCharacter: attacker.Character));
+            CombatEffectConditionService
+                .ApplyDefenderArmorClassCondition(
+                    defender.Character,
+                    attacker.Character));
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -518,10 +518,10 @@ public sealed class CombatAttackCommand
                         .ApplyAttackerAttackRollCondition(
                             attacker.Character,
                             defender.Character) +
-                        effects.GetModifier(
-                            defender.Character,
-                            EffectModifierKind.AttackRoll,
-                            opposingCharacter: attacker.Character)))
+                        CombatEffectConditionService
+                            .ApplyDefenderArmorClassCondition(
+                                defender.Character,
+                                attacker.Character)))
                 {
                     continue;
                 }
