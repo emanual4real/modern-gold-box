@@ -5,4 +5,5 @@ public enum CombatSpellTargetMode
     Single,
     ResolvedSingle,
     OneSide,
+    AbilityEffect,
 }

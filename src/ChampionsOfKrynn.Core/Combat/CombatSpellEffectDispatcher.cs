@@ -97,6 +97,66 @@ public sealed class CombatSpellEffectDispatcher
                     null,
                     MinorGlobeNullified: true));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.AbilityEffect)
+        {
+            var usedItem = cast.Source?.Kind ==
+                SpellCastSourceKind.Item;
+            var service = new AbilityEffectSpellService(random);
+            SavingThrowResult? abilitySave = null;
+            var applied = false;
+            switch (cast.Spell.Value)
+            {
+                case 12:
+                    applied = service.ApplyEnlarge(
+                        session.GetCombatant(cast.Caster).Character,
+                        target.Character,
+                        inCombat: true,
+                        usedItem);
+                    break;
+                case 13:
+                    (applied, abilitySave) =
+                        service.TryApplyReduce(target.Character);
+                    break;
+                case 14:
+                    applied = service.ApplyFriends(
+                        session.GetCombatant(cast.Caster).Character,
+                        target.Character,
+                        inCombat: true,
+                        usedItem) != 0;
+                    break;
+            }
+            var effect = cast.Spell.Value switch
+            {
+                12 => KnownEffectIds.StrengthBonusTwelve,
+                14 => KnownEffectIds.Friends,
+                _ => (EffectId?)null,
+            };
+            var targetMessage = cast.Spell.Value switch
+            {
+                12 => applied ? "is stronger" : "is Unaffected",
+                13 => applied ? "has been reduced" : null,
+                14 => "is friendly",
+                _ => null,
+            };
+            return WithPresentationEvents(
+                cast,
+                new(
+                    cast,
+                    abilitySave,
+                    0,
+                    applied ? 1 : 0,
+                    applied ? effect : null,
+                    PresentationEvents: targetMessage is null
+                        ? null
+                        : [
+                            new(
+                                SpellPresentationEventKind.TargetMessage,
+                                cast.Caster,
+                                cast.Spell,
+                                cast.Target,
+                                Text: $"{target.Character.Identity.Name} {targetMessage}"),
+                        ]));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.ResolvedSingle)
         {
             var usedItem =
@@ -222,7 +282,12 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellEffectResult result) =>
         result with
         {
-            PresentationEvents = cast.PresentationEvents,
+            PresentationEvents = result.PresentationEvents is { Count: > 0 }
+                ? [
+                    .. cast.PresentationEvents ?? [],
+                    .. result.PresentationEvents,
+                ]
+                : cast.PresentationEvents,
         };
 
     private static CombatSpellEffectResult DispatchHealing(

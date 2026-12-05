@@ -142,7 +142,7 @@ public sealed class CampCastCommand
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
-        var result = dispatcher.Dispatch(caster, targets, spell);
+        var result = dispatcher.Dispatch(caster, targets, spell, source);
         return source.Kind == SpellCastSourceKind.Memorized
             ? result.WithPresentationEvents(
                 CastMessage(caster, spell, "casts"))

@@ -30,6 +30,9 @@ public sealed class CampSpellHandlerDispatcher
             [new(69)] = CastProtection,
             [new(101)] = CastProtection,
             [new(8)] = CastResistCold,
+            [new(12)] = CastEnlarge,
+            [new(13)] = CastReduce,
+            [new(14)] = CastFriends,
             [new(26)] = CastSlowPoison,
             [new(37)] = CastCureBlindness,
             [new(39)] = CastCureDisease,
@@ -48,7 +51,8 @@ public sealed class CampSpellHandlerDispatcher
     public CampCastResult Dispatch(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell)
+        SpellId spell,
+        SpellCastSource? source = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -63,6 +67,18 @@ public sealed class CampSpellHandlerDispatcher
             throw new ArgumentException(
                 "A dispatched spell must have at least one target.",
                 nameof(targets));
+        }
+
+        if (source?.Kind == SpellCastSourceKind.Item)
+        {
+            if (spell.Value == 12)
+            {
+                return CastEnlarge(caster, targets, spell, true);
+            }
+            if (spell.Value == 14)
+            {
+                return CastFriends(caster, targets, spell, true);
+            }
         }
 
         return handler(caster, targets, spell);
@@ -237,6 +253,103 @@ public sealed class CampSpellHandlerDispatcher
         return CampCastResult.Success(spell, 1);
     }
 
+    private CampCastResult CastEnlarge(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CastEnlarge(caster, targets, spell, false);
+
+    private CampCastResult CastEnlarge(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell,
+        bool usedItem)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.MinorGlobe) ||
+            !new AbilityEffectSpellService(random).ApplyEnlarge(
+                caster,
+                target,
+                inCombat: false,
+                usedItem))
+        {
+            return CampCastResult.Success(spell, 0)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
+        }
+
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is stronger"));
+    }
+
+    private CampCastResult CastReduce(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.MinorGlobe) ||
+            !new AbilityEffectSpellService(random).ApplyReduce(target))
+        {
+            return CampCastResult.Success(spell, 0)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
+        }
+
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "has been reduced"));
+    }
+
+    private CampCastResult CastFriends(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CastFriends(caster, targets, spell, false);
+
+    private CampCastResult CastFriends(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell,
+        bool usedItem)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.MinorGlobe))
+        {
+            return CampCastResult.Success(spell, 0)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
+        }
+
+        new AbilityEffectSpellService(random).ApplyFriends(
+            caster,
+            target,
+            inCombat: false,
+            usedItem);
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is friendly"));
+    }
+
     private CampCastResult CastCureSeriousWounds(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -254,6 +367,18 @@ public sealed class CampSpellHandlerDispatcher
         // SOURCE DEFECT: the original routine has no effect.
         return CampCastResult.Success(spell, 0);
     }
+
+    private static SpellPresentationEvent TargetMessage(
+        Character caster,
+        Character target,
+        SpellId spell,
+        string message) =>
+        new(
+            SpellPresentationEventKind.TargetMessage,
+            caster.Identity.Id,
+            spell,
+            target.Identity.Id,
+            Text: $"{target.Identity.Name} {message}");
 
     private static CampCastResult CastHealing(
         Character target,

@@ -33,6 +33,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
 | `CampFixMenu` rule portion | `CampFixCommand` | Implemented | Cure rolls, slot healing, rest, interruption, party order |
 | `NoncombatCastMenu` portable subset | `CampCastCommand` / `RemoveCurseService` | Implemented | Cure Light/Serious, Cure Blindness/Disease, Slow/Neutralize Poison, Remove Curse effect/item callbacks, slot consumption |
+| First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Implemented | Enlarge's 11-level Strength table and effect 12, Reduce's save/remove path, Friends' 2d4 Charisma effect, messages, replacement, item level, and Minor Globe behavior |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Implemented | Active lifecycle, request dispatch, exit cleanup |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Implemented | Round trip, malformed lengths, bounded reads, no overwrite, protected paths |
 | Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
@@ -144,7 +145,7 @@ therefore valid only within these explicit boundaries:
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
-| Complete spell dispatch from `magic.pas` | `CampCastCommand` implements Cure Light/Serious, Cure Blindness/Disease, Slow/Neutralize Poison, and Remove Curse effect/item callbacks | Other noncombat spell handlers, remaining item-backed callback kinds, caster state, animation, target selection, and stat recalculation after effects |
+| Complete spell dispatch from `magic.pas` | `CampCastCommand` implements the listed cures, Slow/Neutralize Poison, Remove Curse, Enlarge, Reduce, and Friends | Other noncombat spell handlers, remaining item-backed callback kinds, caster state, animation, target selection, and stat recalculation after effects |
 | Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; Core supports a bounded special-item effect and Strength recalculation slice; Scribe examines `ScrollData`; save/load preserves supported record bytes | Other item-effect handlers and ability recalculation, scroll-item edge cases, curse removal from equipped items, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and expiry cleanup | All `OnRemove` handlers that require combat maps, items, animation, transformations, or broader character state |

@@ -86,5 +86,30 @@ public static class SourceCombatSpellCatalog
                 ElementMask: 9,
                 DamageMode: CombatSpellDamageMode.CasterLevel,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            new(
+                new(12),
+                1,
+                0,
+                EffectKind: CombatSpellEffectKind.AddEffect,
+                Effect: KnownEffectIds.StrengthBonusTwelve,
+                TargetMode: CombatSpellTargetMode.AbilityEffect,
+                EffectMessage: "is stronger"),
+            new(
+                new(13),
+                1,
+                0,
+                EffectKind: CombatSpellEffectKind.AddEffect,
+                Effect: new(13),
+                TargetMode: CombatSpellTargetMode.AbilityEffect,
+                EffectMessage: "has been reduced"),
+            new(
+                new(14),
+                1,
+                0,
+                CombatAllowed: false,
+                EffectKind: CombatSpellEffectKind.AddEffect,
+                Effect: KnownEffectIds.Friends,
+                TargetMode: CombatSpellTargetMode.AbilityEffect,
+                EffectMessage: "is friendly"),
         ]);
 }
