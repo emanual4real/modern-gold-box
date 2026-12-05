@@ -257,6 +257,33 @@ public sealed class CombatEffectConditionService
         return false;
     }
 
+    public static int ApplyAttackerAttackRollCondition(
+        Character attacker,
+        Character defender)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        var modifier =
+            attacker.Runtime.AttackRollPenaltyAdjustment +
+            attacker.Runtime.AttackRollScratchAdjustment;
+        var modifiers = new EffectModifierService();
+        foreach (var effectId in GetEffectIds(10))
+        {
+            if (!attacker.HasEffect(effectId))
+            {
+                continue;
+            }
+
+            modifier += modifiers.GetEffectModifier(
+                attacker,
+                effectId,
+                EffectModifierKind.AttackRoll,
+                opposingCharacter: defender);
+        }
+
+        return modifier;
+    }
+
     private bool TryDispatch(
         CombatSession session,
         CombatantState combatant,
@@ -278,6 +305,14 @@ public sealed class CombatEffectConditionService
         if (condition == 1 &&
             (effect.Id == KnownEffectIds.Blinking ||
              effect.Id == KnownEffectIds.Invisibility))
+        {
+            return true;
+        }
+
+        if (condition == 10 &&
+            effect.Id.Value is
+                7 or 118 or 119 or 57 or 1 or 2 or
+                33 or 36 or 49 or 26 or 75)
         {
             return true;
         }

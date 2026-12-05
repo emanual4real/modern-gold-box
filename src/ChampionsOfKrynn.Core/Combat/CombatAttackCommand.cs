@@ -49,10 +49,10 @@ public sealed class CombatAttackCommand
                 attacker,
                 defender,
                 fromBehind: false),
-            effects.GetModifier(
-                attacker.Character,
-                EffectModifierKind.AttackRoll,
-                opposingCharacter: defender.Character) +
+            CombatEffectConditionService
+                .ApplyAttackerAttackRollCondition(
+                    attacker.Character,
+                    defender.Character) +
             effects.GetModifier(
                 defender.Character,
                 EffectModifierKind.AttackRoll,
@@ -247,10 +247,10 @@ public sealed class CombatAttackCommand
                 defender,
                 checked(EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
                     armorClassPenalty),
-                effects.GetModifier(
-                    attacker.Character,
-                    EffectModifierKind.AttackRoll,
-                    opposingCharacter: defender.Character) +
+                CombatEffectConditionService
+                    .ApplyAttackerAttackRollCondition(
+                        attacker.Character,
+                        defender.Character) +
                     effects.GetModifier(
                         defender.Character,
                         EffectModifierKind.AttackRoll,
@@ -373,10 +373,10 @@ public sealed class CombatAttackCommand
             attacker,
             defender,
             EffectiveArmorClass(attacker, defender, fromBehind: false),
-            effects.GetModifier(
-                attacker.Character,
-                EffectModifierKind.AttackRoll,
-                opposingCharacter: defender.Character) +
+            CombatEffectConditionService
+                .ApplyAttackerAttackRollCondition(
+                    attacker.Character,
+                    defender.Character) +
             effects.GetModifier(
                 defender.Character,
                 EffectModifierKind.AttackRoll,
@@ -514,10 +514,10 @@ public sealed class CombatAttackCommand
                     attacker,
                     defender,
                     EffectiveArmorClass(attacker, defender, fromBehind, backstab),
-                    effects.GetModifier(
-                        attacker.Character,
-                        EffectModifierKind.AttackRoll,
-                        opposingCharacter: defender.Character) +
+                    CombatEffectConditionService
+                        .ApplyAttackerAttackRollCondition(
+                            attacker.Character,
+                            defender.Character) +
                         effects.GetModifier(
                             defender.Character,
                             EffectModifierKind.AttackRoll,

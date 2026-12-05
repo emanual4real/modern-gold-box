@@ -30,6 +30,22 @@ public sealed class EffectModifierService
             GetModifier(effect.Id, kind, character, saveType, opposingCharacter));
     }
 
+    public int GetEffectModifier(
+        Character character,
+        EffectId effect,
+        EffectModifierKind kind,
+        int? saveType = null,
+        Character? opposingCharacter = null)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return GetModifier(
+            effect,
+            kind,
+            character,
+            saveType,
+            opposingCharacter);
+    }
+
     private static int GetModifier(
         EffectId effect,
         EffectModifierKind kind,

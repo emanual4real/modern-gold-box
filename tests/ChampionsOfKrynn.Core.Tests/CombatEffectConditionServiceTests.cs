@@ -8,6 +8,42 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatEffectConditionServiceTests
 {
     [Fact]
+    public void ConditionTenUsesSourceAttackModifierOrderAndFirstNode()
+    {
+        var (session, attacker) = Encounter();
+        var defender = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1));
+        attacker.Character.AddEffect(new(KnownEffectIds.Curse, 0, 1, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.Bless, 0, 1, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.Bless, 0, 2, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.CombatBonus, 0, 1, 0));
+        attacker.Character.Runtime.AttackRollPenaltyAdjustment = 1;
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(session, attacker, 10);
+        var modifier =
+            CombatEffectConditionService
+                .ApplyAttackerAttackRollCondition(
+                    attacker.Character,
+                    defender.Character);
+
+        Assert.Equal(
+            [
+                KnownEffectIds.CombatBonus,
+                KnownEffectIds.Bless,
+                KnownEffectIds.Curse,
+                KnownEffectIds.Blind,
+            ],
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+        Assert.Equal(-1, modifier);
+    }
+
+    [Fact]
     public void ConditionOnePreservesBlinkThenInvisibilityOrder()
     {
         var (session, target) = Encounter();
