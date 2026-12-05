@@ -755,7 +755,10 @@ public sealed class CombatSession
             if (combatant.IsPartyMember)
             {
                 effectsRemoved[combatant.Character.Identity.Id] =
-                    combatant.Character.RemovePostCombatEffects();
+                    combatant.Character.RemovePostCombatEffects(effect =>
+                        CombatEffectLifecycleService.ApplyRemoval(
+                            combatant,
+                            effect));
             }
 
             if (disarmedWeapons.Remove(

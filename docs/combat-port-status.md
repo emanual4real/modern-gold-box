@@ -51,7 +51,7 @@ effects, and broad effect dispatch remain adapter or future-core concerns.
 | Surprise and mapped runtime state | `CombatSession` / `CombatantState` | Partial | Source side bits (enemy 1, player 2), first-round surprise, runtime movement/AC/THAC0/attack/sweep/undead fields, and stinking-cloud casting veto across source icon footprints; arena terrain data and terrain-effect setup remain composition responsibilities |
 | Console demo | `--combat-demo` | Implemented | Runs a synthetic encounter through the coordinator and prints decisions, results, rounds, and outcome |
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` / `CombatHitPointZeroEffectService` / `CombatDownedBody` | Partial | Source list of 16 effects, removal callbacks, and condition-13 handlers run across combat damage. Revive/Transform validate footprint occupancy/passability; downed party members are recorded once, preserve underlying terrain, and become Corpse unless covered by a stinking cloud. Icon/view reconstruction and presentation remain unported |
-| Post-combat cleanup | `Character.RemovePostCombatEffects` | Partial | Source list of 11 effects removed from party members; removal callbacks remain unported |
+| Post-combat cleanup | `Character.RemovePostCombatEffects` / `CombatSession.EndAndCleanup` | Partial | Source list of 11 effects is removed through the shared OnRemove dispatcher and combat lifecycle adapter; noncombat callers and team-list synchronization remain |
 | Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
 | Post-combat party resolution | `PostCombatResolver` | Partial | Source-derived flee detection, victory/defeat checks, Running/Dying/Unconscious restoration, revive-zone behavior, and abandonment/destruction removal; effect cleanup remains incomplete |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
@@ -69,8 +69,8 @@ construct and populate its combatants:
 
 Charm and Confused Berserk removal restore the character's hostile byte and
 NPC fields, but do not change the separate immutable `CombatantState.Side` or
-rebuild combat team lists. Post-combat cleanup, other explicit `RemoveEffect`
-callers, and combat round-end effect aging do not yet dispatch these callbacks.
+rebuild combat team lists. Combat cleanup now dispatches the shared removal
+callbacks; unrelated explicit callers still need individual adapter audits.
 The end-actions removal handlers have combatant adapters for HP-zero cleanup,
 timed combat expiry, and combat completion; camp death and other removal paths
 remain unconnected.

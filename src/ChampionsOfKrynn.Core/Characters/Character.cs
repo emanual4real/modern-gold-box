@@ -441,9 +441,16 @@ public sealed class Character
         return removed;
     }
 
-    public IReadOnlyList<EffectId> RemovePostCombatEffects()
+    public IReadOnlyList<EffectId> RemovePostCombatEffects() =>
+        RemovePostCombatEffects(null);
+
+    public IReadOnlyList<EffectId> RemovePostCombatEffects(
+        Action<ActiveEffect>? onRemoving)
     {
-        return RemoveEffects(PostCombatEffectIds);
+        return RemoveEffects(
+            PostCombatEffectIds,
+            applySideCallbacks: true,
+            onRemoving);
     }
 
     private IReadOnlyList<EffectId> RemoveEffects(

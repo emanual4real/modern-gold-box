@@ -6,6 +6,27 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CharacterEffectLifecycleTests
 {
     [Fact]
+    public void PostCombatRemovalReportsOnRemoveCallbacks()
+    {
+        var character = CreateCharacter();
+        character.AddEffect(new(
+            KnownEffectIds.Silence,
+            0,
+            1,
+            1));
+        var callbackCount = 0;
+
+        var removed = character.RemovePostCombatEffects(
+            _ => callbackCount++);
+
+        Assert.Equal(
+            [KnownEffectIds.Silence],
+            removed);
+        Assert.Equal(1, callbackCount);
+        Assert.Empty(character.Effects);
+    }
+
+    [Fact]
     public void RemovesOneCopyOfEveryHitPointZeroEffect()
     {
         var character = CreateCharacter();
