@@ -56,7 +56,6 @@ public sealed class CombatAiSpecialEffectService
                 creature,
                 context.Targets);
             creature.Character.RemoveEffect(effectId);
-            creature.EndActions();
             return true;
         }
 
@@ -68,7 +67,6 @@ public sealed class CombatAiSpecialEffectService
             }
 
             ApplyDispelMagic(creature, context.Targets[0]);
-            creature.EndActions();
             return true;
         }
 
@@ -156,6 +154,10 @@ public sealed class CombatAiSpecialEffectService
                     0));
             }
             strength--;
+            if (!saved)
+            {
+                creature.EndActions();
+            }
         }
         else
         {
@@ -168,12 +170,12 @@ public sealed class CombatAiSpecialEffectService
                 session.ResolveHitPointZeroEffects(target);
                 bolts++;
             }
+            creature.EndActions();
         }
 
         creature.Character.ReplaceEffectNode(
             effect,
             effect with { Strength = strength });
-        creature.EndActions();
         return true;
     }
 

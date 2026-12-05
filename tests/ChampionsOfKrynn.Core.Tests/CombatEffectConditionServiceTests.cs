@@ -157,7 +157,9 @@ public sealed class CombatEffectConditionServiceTests
             [new EffectId(effectId)],
             result.Applied);
         Assert.Empty(result.Unsupported);
-        Assert.Equal(0, creature.Initiative);
+        Assert.Equal(
+            effectId == 74 ? 5 : 0,
+            creature.Initiative);
     }
 
     [Fact]
