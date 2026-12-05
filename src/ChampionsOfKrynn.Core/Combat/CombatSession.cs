@@ -782,7 +782,7 @@ public sealed class CombatSession
 
     private bool IsInStinkingCloud(CombatantState combatant)
     {
-        if (arenaMap is null || !combatant.IsInPlay)
+        if (!combatant.IsInPlay)
         {
             return false;
         }
@@ -803,7 +803,7 @@ public sealed class CombatSession
             var y = combatant.Position.Y + yOffset;
             if (x is >= 0 and <= CombatPosition.MaximumX &&
                 y is >= 0 and <= CombatPosition.MaximumY &&
-                arenaMap.IsStinkingCloud(new(x, y)))
+                terrain.IsStinkingCloud(new(x, y)))
             {
                 return true;
             }

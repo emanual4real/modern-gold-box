@@ -19,6 +19,30 @@ public sealed class CombatTerrainState
     public IReadOnlyList<CombatStinkingCloudNode> Clouds => clouds;
     public IReadOnlyList<CombatAcidPoolNode> AcidPools => acidPools;
 
+    public CombatTerrainKind GetTerrain(CombatPosition position)
+    {
+        if (acidPools.Any(pool => pool.Position == position))
+        {
+            return CombatTerrainKind.AcidPool;
+        }
+
+        if (clouds.Any(cloud =>
+                cloud.UnderlyingTerrain.ContainsKey(position)))
+        {
+            return CombatTerrainKind.StinkingCloud;
+        }
+
+        var baseTerrain = arenaMap?.GetTerrain(position) ??
+            CombatTerrainKind.Normal;
+        return baseTerrain == CombatTerrainKind.Normal &&
+            arenaMap?.IsStinkingCloud(position) == true
+                ? CombatTerrainKind.StinkingCloud
+                : baseTerrain;
+    }
+
+    public bool IsStinkingCloud(CombatPosition position) =>
+        GetTerrain(position) == CombatTerrainKind.StinkingCloud;
+
     public void CreateStinkingCloud(
         CharacterId owner,
         byte instanceId,

@@ -202,6 +202,28 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void BeginRoundUsesOwnedTerrainOverlayForCloudCastingVeto()
+    {
+        var combatant = CreateCombatant(1, new(3, 3));
+        combatant.Character.Appearance = new()
+        {
+            IconDimensions = 1,
+        };
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1));
+        session.Terrain.CreateStinkingCloud(
+            new(2),
+            1,
+            combatant.Position);
+
+        session.Start();
+        session.BeginRound();
+
+        Assert.False(combatant.CanCast);
+    }
+
+    [Fact]
     public void BeginRoundDoesNotProbeOutOfPlayCombatantFootprints()
     {
         var combatant = CreateCombatant(1, new(3, 3));

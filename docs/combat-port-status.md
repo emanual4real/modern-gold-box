@@ -152,7 +152,9 @@ test evidence rather than hidden in the status table.
   production turn-undead tables.
 - Autonomous AI morale consumption and zone/ECL morale-threshold ownership.
 - Actual turn-undead 12x13 production table and deity/ClassCal level mapping.
-- Terrain clouds, acid pools, and line-of-sight clearance.
+- Production base-arena terrain/resource loading, terrain persistence, and
+  complete line-of-sight clearance. Runtime cloud and acid-pool overlays are
+  owned by `CombatTerrainState`.
 - Thrown-item cleanup and weapon-specific ammunition item selection.
 - Full active-effect dispatch, other effect-condition dispatch, damage modifiers, and handlers
   requiring item, map, animation, or broader combat state.

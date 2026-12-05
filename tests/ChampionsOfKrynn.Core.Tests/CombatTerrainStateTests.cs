@@ -67,6 +67,42 @@ public sealed class CombatTerrainStateTests
         Assert.Equal(CombatTerrainKind.Corpse, arena.GetTerrain(corpse));
     }
 
+    [Fact]
+    public void OwnedOverlayTracksCloudWithoutMutableArenaSupport()
+    {
+        var terrain = new CombatTerrainState(new ReadOnlyArena());
+        var owner = new CharacterId(7);
+        var position = new CombatPosition(3, 4);
+
+        terrain.CreateStinkingCloud(owner, 1, position);
+
+        Assert.Equal(
+            CombatTerrainKind.StinkingCloud,
+            terrain.GetTerrain(position));
+        Assert.True(terrain.IsStinkingCloud(position));
+
+        Assert.True(terrain.ClearStinkingCloud(owner, 1));
+        Assert.Equal(
+            CombatTerrainKind.Normal,
+            terrain.GetTerrain(position));
+        Assert.False(terrain.IsStinkingCloud(position));
+    }
+
+    [Fact]
+    public void OwnedAcidPoolTakesPrecedenceOverCloudOverlay()
+    {
+        var terrain = new CombatTerrainState(new ReadOnlyArena());
+        var owner = new CharacterId(7);
+        var position = new CombatPosition(3, 4);
+        terrain.CreateStinkingCloud(owner, 1, position);
+        terrain.CreateAcidPool(owner, 0, position);
+
+        Assert.Equal(
+            CombatTerrainKind.AcidPool,
+            terrain.GetTerrain(position));
+        Assert.False(terrain.IsStinkingCloud(position));
+    }
+
     private sealed class MutableArena : ICombatArenaMap
     {
         private readonly Dictionary<CombatPosition, CombatTerrainKind> terrain = [];
@@ -80,5 +116,13 @@ public sealed class CombatTerrainStateTests
             terrain.GetValueOrDefault(position);
         public void SetTerrain(CombatPosition position, CombatTerrainKind kind) =>
             terrain[position] = kind;
+    }
+
+    private sealed class ReadOnlyArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+        public int GetBlockingLevel(CombatPosition position) => 0;
+        public int GetClearance(CombatPosition position) => 1;
+        public bool IsStinkingCloud(CombatPosition position) => false;
     }
 }

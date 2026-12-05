@@ -36,7 +36,7 @@ handlers appeared unimplemented only during camp aging.
 | 22 | `CampSession.ApplySlowPoisonEnd` | Broader HP-zero cleanup and combat/presentation adapters |
 | 34, 43, 44 | `DiseaseEffectHandler` | Other removal callers and presentation |
 | 62 | `CampSession.ApplyRegeneration` | Full effect/clock dispatch outside camp aging |
-| 80 | `CombatTerrainState` through `CampSession` | Production arena ownership |
+| 80 | `CombatTerrainState` through `CampSession` / `CombatSession` | Production base-arena and persistence ownership |
 
 ## Applied but adapter-incomplete
 
@@ -44,14 +44,16 @@ handlers appeared unimplemented only during camp aging.
 |---|---|---|
 | 11 Charm | Character hostile/NPC state restored | Synchronize immutable combat side/team lists |
 | 23 Spiritual Hammer | Generated hammer item is removed | Recalculate production equipment-derived combat stats |
-| 40 Clear Stinking Cloud | Bounded camp/combat terrain clears its cloud | Production arena and persistence ownership |
+| 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
 | 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |
 | 107 Confused Berserk | Character side/NPC state restored | Synchronize combatant side and target |
 | 111 Fear | Character NPC/quick-fight and combat `Turned` state restored | Noncombat callers have no combat action adapter |
 
 Combat expiration now also completes the remaining source state for IDs 80 and
-62 through `CombatSession` and marks the result applied. Production map/arena
-ownership is still a composition prerequisite.
+62 through `CombatSession` and marks the result applied. `CombatTerrainState`
+owns cloud/acid runtime overlays, so an injected arena no longer needs mutable
+terrain setters for correctness. Production base-arena generation, save
+persistence, and presentation still require composition adapters.
 
 ## Production caller audit
 
@@ -86,6 +88,7 @@ handler-dependent spell or save state from being mistaken for complete
 portable behavior.
 
 Source routine definitions and dispatch order are in
-`origin source/champions-of-krynn/src/effhndlr.pas`. The next step is to add production arena/resource ownership for terrain-backed
+`origin source/champions-of-krynn/src/effhndlr.pas`. The next step is to add
+production base-arena/resource loading and persistence for terrain-backed
 effects, then port additional trigger handlers only when a source profile
 actually depends on their `OnRemove` behavior.
