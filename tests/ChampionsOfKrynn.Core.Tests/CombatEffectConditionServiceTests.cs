@@ -7,6 +7,104 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Fact]
+    public void ConditionTwentyOneRunsAwayOnConfusionRollOneThroughTen()
+    {
+        // effhndlr.pas:1071-1082 removes Confusion and adds ten-minute Fear.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            5,
+            1,
+            0));
+
+        var result = new CombatEffectConditionService(
+            new SequenceRandom(10, 1))
+            .Dispatch(session, combatant, 21);
+
+        Assert.Equal(
+            [KnownEffectIds.Confusion],
+            result.Applied);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Confusion));
+        Assert.True(combatant.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.Equal(10, Assert.Single(
+            combatant.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Fear).Duration);
+        Assert.True(combatant.Turned);
+        Assert.Null(combatant.Target);
+        Assert.Equal(1, combatant.Character.Runtime.QuickFight);
+        Assert.Equal(0xb3, combatant.Character.Identity.Npc);
+    }
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(60)]
+    public void ConditionTwentyOneEndsActionsWithoutAddingHelpless(
+        int roll)
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            5,
+            1,
+            0));
+        combatant.Movement = 10;
+        combatant.Initiative = 5;
+
+        new CombatEffectConditionService(
+            new SequenceRandom(roll, 1))
+            .Dispatch(session, combatant, 21);
+
+        Assert.Equal(0, combatant.Movement);
+        Assert.Equal(0, combatant.Initiative);
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Helpless));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.Confusion));
+    }
+
+    [Fact]
+    public void ConditionTwentyOneAddsBerserkOnRollSixtyOneThroughEighty()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            5,
+            1,
+            0));
+
+        new CombatEffectConditionService(
+            new SequenceRandom(80, 1))
+            .Dispatch(session, combatant, 21);
+
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.Confusion));
+        Assert.True(combatant.Character.HasEffect(
+            KnownEffectIds.Berserk));
+        Assert.Equal(1, combatant.Character.Runtime.QuickFight);
+        Assert.Equal(0xb3, combatant.Character.Identity.Npc);
+    }
+
+    [Fact]
+    public void ConditionTwentyOneSuccessfulSaveRemovesConfusion()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            5,
+            1,
+            0));
+
+        new CombatEffectConditionService(
+            new SequenceRandom(100, 20))
+            .Dispatch(session, combatant, 21);
+
+        Assert.False(combatant.Character.HasEffect(
+            KnownEffectIds.Confusion));
+        Assert.Empty(combatant.Character.Effects);
+    }
+
     [Theory]
     [InlineData(0x04, 6)]
     [InlineData(0, 10)]
@@ -863,7 +961,8 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(
             KnownEffectIds.Confusion,
             Assert.Single(
-                result.Conditions[2].Unsupported));
+                result.Conditions[2].Applied));
+        Assert.Empty(result.Conditions[2].Unsupported);
     }
 
     [Fact]
@@ -958,6 +1057,20 @@ public sealed class CombatEffectConditionServiceTests
             int maximumInclusive) =>
             Math.Clamp(
                 value,
+                minimumInclusive,
+                maximumInclusive);
+    }
+
+    private sealed class SequenceRandom(
+        params int[] values) : IRandom
+    {
+        private int index;
+
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            Math.Clamp(
+                values[index++ % values.Length],
                 minimumInclusive,
                 maximumInclusive);
     }

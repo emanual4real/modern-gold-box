@@ -11,6 +11,7 @@ public sealed class CombatEffectConditionService
     private readonly CombatConditionFifteenTargetService conditionFifteen;
     private readonly FrightenAllEnemiesEffectService frightenAllEnemies;
     private readonly CombatHitPointZeroEffectService hitPointZero;
+    private readonly CombatConfusionEffectService confusion;
     private readonly IRandom random;
 
     public CombatEffectConditionService(IRandom random)
@@ -21,6 +22,7 @@ public sealed class CombatEffectConditionService
         conditionFifteen = new(this.random);
         frightenAllEnemies = new(this.random);
         hitPointZero = new(this.random);
+        confusion = new(this.random);
     }
 
     public CombatEffectConditionResult Dispatch(
@@ -220,6 +222,13 @@ public sealed class CombatEffectConditionService
                 effect.Id,
                 effect,
                 removed: false);
+        }
+
+        if (condition == 21 &&
+            effect.Id == KnownEffectIds.Confusion)
+        {
+            confusion.Trigger(session, combatant);
+            return true;
         }
 
         if (condition == 16 &&

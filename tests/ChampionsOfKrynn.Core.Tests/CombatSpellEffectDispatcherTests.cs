@@ -351,23 +351,17 @@ public sealed class CombatSpellEffectDispatcherTests
             effect => effect.Id == KnownEffectIds.Cursed).Duration);
     }
 
-    [Theory]
-    [InlineData(35, 10, 111)]
-    [InlineData(35, 60, 31)]
-    [InlineData(35, 80, 77)]
-    [InlineData(77, 100, 77)]
-    public void ConfusionAndBerserkApplyBoundedCombatState(
-        byte effectId,
-        int roll,
-        int expectedEffectId)
+    [Fact]
+    public void ConfusionSpellAddsEffectWithoutTriggeringConditionEarly()
     {
-        // effhndlr.pas:1090-1102 d100 branches; 61-80 adds Berserk.
+        // The source spell application adds effect 35; its d100 handler
+        // runs only from condition 21 during a turn.
         var profile = new CombatSpellProfile(
-            new(effectId),
+            new(35),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: new(effectId),
+            Effect: KnownEffectIds.Confusion,
             EffectDuration: 100,
             EffectStrength: 1);
         var (session, outcome) = CreateCast(profile);
@@ -375,25 +369,40 @@ public sealed class CombatSpellEffectDispatcherTests
 
         var result = new CombatSpellEffectDispatcher(
             new([profile]),
-            new FixedRandom(roll))
+            new FixedRandom(1))
             .Dispatch(session, outcome);
 
-        Assert.Equal(new(effectId), result.EffectApplied);
-        if (effectId == 35)
-        {
-            Assert.True(target.Character.HasEffect(new((byte)expectedEffectId)));
-            if (expectedEffectId == 77)
-            {
-                Assert.True(result.BerserkApplied);
-            }
-            if (roll <= 10)
-                Assert.True(target.Turned);
-        }
-        else
-        {
-            Assert.True(target.Character.HasEffect(KnownEffectIds.Berserk));
-            Assert.Equal(1, target.Character.Runtime.QuickFight);
-        }
+        Assert.Equal(KnownEffectIds.Confusion, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(
+            KnownEffectIds.Confusion));
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Berserk));
+        Assert.False(result.BerserkApplied);
+    }
+
+    [Fact]
+    public void BerserkSpellAppliesBoundedCombatState()
+    {
+        var profile = new CombatSpellProfile(
+            new(77),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Berserk,
+            EffectDuration: 100,
+            EffectStrength: 1);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(100))
+            .Dispatch(session, outcome);
+
+        Assert.True(result.BerserkApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Berserk));
+        Assert.Equal(1, target.Character.Runtime.QuickFight);
     }
 
     [Fact]

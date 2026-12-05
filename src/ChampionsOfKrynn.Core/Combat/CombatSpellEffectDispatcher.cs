@@ -355,17 +355,14 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.Confusion)
         {
-            var berserkApplied = ApplyConfusion(
-                session,
-                target,
-                profile);
+            AddEffect(target, profile);
             return new(
                 cast,
                 save,
                 0,
                 1,
                 effect,
-                BerserkApplied: berserkApplied);
+                BerserkApplied: false);
         }
 
         if (effect == KnownEffectIds.Berserk)
@@ -588,55 +585,6 @@ public sealed class CombatSpellEffectDispatcher
         target.Character.Runtime.FrontArmorClass = 50;
         target.Character.Runtime.RearArmorClass = 50;
         target.RearArmorClass = 50;
-    }
-
-    private bool ApplyConfusion(
-        CombatSession session,
-        CombatantState target,
-        CombatSpellProfile profile)
-    {
-        target.Character.AddEffect(new(
-            KnownEffectIds.Confusion,
-            profile.EffectDuration,
-            profile.EffectStrength,
-            profile.OnRemove));
-        var roll = random.Next(1, 100);
-        if (roll <= 10)
-        {
-            target.Turned = true;
-            target.Target = null;
-            target.Character.Runtime.QuickFight = 1;
-            if (target.Character.Identity.Npc <= 0x7f)
-            {
-                target.Character.Identity.SetNpc(0xb3);
-            }
-            target.Character.AddEffect(new(
-                KnownEffectIds.Fear,
-                profile.EffectDuration,
-                255,
-                1));
-        }
-        else if (roll <= 60)
-        {
-            target.Character.AddEffect(new(
-                KnownEffectIds.Helpless,
-                profile.EffectDuration,
-                0,
-                0));
-        }
-        else if (roll <= 80)
-        {
-            target.Character.AddEffect(new(
-                KnownEffectIds.Berserk,
-                profile.EffectDuration,
-                profile.EffectStrength,
-                profile.OnRemove));
-            BerserkEffectService.Apply(
-                session,
-                target);
-            return true;
-        }
-        return false;
     }
 
     private static void ApplyHaste(
