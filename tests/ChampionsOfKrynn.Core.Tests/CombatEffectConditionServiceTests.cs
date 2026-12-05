@@ -7,6 +7,55 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatEffectConditionServiceTests
 {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void PostHitConditionsPreservePhaseOrder(byte condition)
+    {
+        var (session, attacker) = Encounter();
+        foreach (var id in new[]
+                 {
+                     KnownEffectIds.GhoulParalysis,
+                     KnownEffectIds.StrongPoisonAttack,
+                     KnownEffectIds.SlightPoisonAttack,
+                     KnownEffectIds.ParalyzingStrike,
+                     KnownEffectIds.ParalyzingHit,
+                     KnownEffectIds.PoisonAttack,
+                     KnownEffectIds.WeakPoisonAttack,
+                 })
+        {
+            attacker.Character.AddEffect(new(id, 0, 1, 0));
+        }
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(20))
+            .Dispatch(session, attacker, condition);
+
+        Assert.Equal(
+            condition == 2
+                ? new[]
+                {
+                    KnownEffectIds.GhoulParalysis,
+                    KnownEffectIds.StrongPoisonAttack,
+                    KnownEffectIds.SlightPoisonAttack,
+                    KnownEffectIds.ParalyzingStrike,
+                    KnownEffectIds.ParalyzingHit,
+                    KnownEffectIds.PoisonAttack,
+                    KnownEffectIds.WeakPoisonAttack,
+                }
+                : new[]
+                {
+                    KnownEffectIds.ParalyzingHit,
+                    KnownEffectIds.PoisonAttack,
+                    KnownEffectIds.WeakPoisonAttack,
+                    KnownEffectIds.ParalyzingStrike,
+                    KnownEffectIds.SlightPoisonAttack,
+                    KnownEffectIds.StrongPoisonAttack,
+                },
+            result.Applied);
+        Assert.Empty(result.Unsupported);
+    }
+
     [Fact]
     public void ConditionFourAppliesWeaponDamageEffectsInSourceOrder()
     {

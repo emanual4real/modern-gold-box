@@ -360,9 +360,10 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void ParalyzingStrikeCancelsDamageAndAddsParalysisAfterFailedSave()
+    public void ParalyzingStrikeAddsParalysisAfterDamageIsApplied()
     {
-        // effhndlr.pas:1833-1836 sets damage to zero and calls ParalyzeTarget.
+        // cbtacts.pas:343-350 inflicts damage before condition 2/3;
+        // effhndlr.pas:1833-1836 then calls ParalyzeTarget and clears scratch.
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
         defender.Initiative = 5;
@@ -378,10 +379,10 @@ public sealed class CombatAttackCommandTests
                 new CombatAttackProfile(1, 1, 8));
 
         Assert.True(result.Hit);
-        Assert.Equal(0, result.DamageApplied);
+        Assert.Equal(4, result.DamageApplied);
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
         Assert.True(result.TargetParalyzed);
-        Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(6, defender.Character.CurrentHitPoints);
         Assert.Equal(0, defender.Initiative);
         Assert.Equal(0, defender.Movement);
         Assert.False(defender.Guarding);

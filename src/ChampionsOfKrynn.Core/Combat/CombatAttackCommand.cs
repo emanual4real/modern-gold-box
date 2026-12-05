@@ -764,96 +764,6 @@ public sealed class CombatAttackCommand
         return true;
     }
 
-    private (int Damage, bool Applied) ApplyParalyzingStrike(
-        CombatantState attacker,
-        CombatantState defender,
-        int damage)
-    {
-        if (!attacker.Character.HasEffect(KnownEffectIds.ParalyzingStrike))
-        {
-            return (damage, false);
-        }
-
-        var applied = TryParalyzeTarget(defender, 100);
-
-        return (0, applied);
-    }
-
-    private bool ApplyParalyzingHit(
-        CombatantState attacker,
-        CombatantState defender)
-    {
-        if (!attacker.Character.HasEffect(KnownEffectIds.ParalyzingHit))
-        {
-            return false;
-        }
-
-        return TryParalyzeTarget(defender, 100);
-    }
-
-    private bool ApplyGhoulParalysis(
-        CombatantState attacker,
-        CombatantState defender)
-    {
-        if (!attacker.Character.HasEffect(KnownEffectIds.GhoulParalysis) ||
-            defender.Character.Identity.Race <= Race.QualinestiElf)
-        {
-            return false;
-        }
-
-        return TryParalyzeTarget(defender, 100);
-    }
-
-    private void ApplyPoisonHitEffects(
-        CombatantState attacker,
-        CombatantState defender)
-    {
-        var attackerCharacter = attacker.Character;
-        var defenderCharacter = defender.Character;
-        var poisonModifiers = new[]
-        {
-            (KnownEffectIds.StrongPoisonAttack, (sbyte)-2),
-            (KnownEffectIds.SlightPoisonAttack, (sbyte)1),
-            (KnownEffectIds.PoisonAttack, (sbyte)0),
-            (KnownEffectIds.WeakPoisonAttack, (sbyte)4),
-        };
-        var savingThrows = new SavingThrowService(random);
-        foreach (var (effect, modifier) in poisonModifiers)
-        {
-            if (!attackerCharacter.HasEffect(effect))
-            {
-                continue;
-            }
-
-            var poisonSaveModifier = (int)modifier;
-            var resistance = defenderCharacter.Effects.FirstOrDefault(
-                effectNode =>
-                    effectNode.Id == KnownEffectIds.PoisonResistance);
-            if (resistance is not null)
-            {
-                poisonSaveModifier = modifier < 0
-                    ? 0
-                    : poisonSaveModifier + resistance.Strength;
-            }
-
-            if (!savingThrows.Roll(
-                    defenderCharacter,
-                    0,
-                    poisonSaveModifier).Saved &&
-                !defenderCharacter.HasEffect(KnownEffectIds.Poisoned))
-            {
-                defenderCharacter.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
-                defenderCharacter.Status = CreatureStatus.Dead;
-                defenderCharacter.CurrentHitPoints = 0;
-                defenderCharacter.InPlay = false;
-                defenderCharacter.RemoveHitPointZeroEffects(effect =>
-                    CombatEffectLifecycleService.ApplyRemoval(
-                        defender,
-                        effect));
-            }
-        }
-    }
-
     private bool TryMirrorImage(CombatantState defender)
     {
         var image = defender.Character.Effects.FirstOrDefault(effect =>
@@ -950,12 +860,6 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         int damage)
     {
-        var strike = ApplyParalyzingStrike(attacker, defender, damage);
-        damage = strike.Damage;
-        var targetParalyzed = strike.Applied ||
-            ApplyParalyzingHit(attacker, defender) ||
-            ApplyGhoulParalysis(attacker, defender);
-        ApplyPoisonHitEffects(attacker, defender);
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
         {
@@ -992,6 +896,18 @@ public sealed class CombatAttackCommand
         var condition = session.ResolveHitPointZeroEffects(
             defender,
             attacker);
+        var targetParalyzed = false;
+        if (result.Applied > 0 && defender.IsInPlay)
+        {
+            targetParalyzed =
+                new CombatPostHitEffectService(random).Apply(
+                    session,
+                    attacker,
+                    defender,
+                    attacker.AttackPhase == 2
+                        ? (byte)3
+                        : (byte)2);
+        }
         return (
             result.Applied,
             result.EffectsRemoved,
