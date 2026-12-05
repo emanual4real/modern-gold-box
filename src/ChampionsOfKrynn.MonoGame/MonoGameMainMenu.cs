@@ -1,193 +1,291 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Presentation.MainMenu;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameMainMenu
 {
-    private static readonly Page[] Pages =
-    [
-        new(
-            "STARTUP",
-            "Create New Character",
-            "Add Character to Party",
-            "Load Saved Game",
-            "Initialize Mouse/Joystick",
-            "Exit to DOS"),
-        new(
-            "PARTY",
-            "Create New Character",
-            "Drop Character",
-            "Modify Character",
-            "View Character",
-            "Add Character to Party",
-            "Remove Character from Party",
-            "Save Current Game",
-            "Begin Adventuring",
-            "Exit to DOS"),
-        new(
-            "TRAINING",
-            "Create New Character",
-            "Drop Character",
-            "Modify Character",
-            "Train Character",
-            "Knight Change Classes",
-            "View Character",
-            "Add Character to Party",
-            "Remove Character from Party",
-            "Save Current Game",
-            "Begin Adventuring",
-            "Exit to DOS"),
-        new(
-            "CAMP",
-            "Save",
-            "View",
-            "Magic",
-            "Rest",
-            "Alter",
-            "Fix",
-            "Exit"),
-        new(
-            "COMBAT",
-            "Move",
-            "View",
-            "Aim",
-            "Use",
-            "Cast",
-            "Turn",
-            "Yell",
-            "Done"),
-        new(
-            "SHOP",
-            "Buy",
-            "View",
-            "Take",
-            "Pool",
-            "Share",
-            "Appraise",
-            "Exit"),
-        new(
-            "TEMPLE",
-            "Heal",
-            "View",
-            "Take",
-            "Pool",
-            "Share",
-            "Appraise",
-            "Exit"),
-        new(
-            "CAMP MAGIC",
-            "Cast",
-            "Memorize",
-            "Scribe",
-            "Display",
-            "Rest",
-            "Exit"),
-    ];
-
-    private int pageIndex;
-    private int selection;
-    private string status = "F1-F8 SWITCH MENUS  UP/DOWN SELECT  ENTER ACTIVATE";
+    private readonly StartupMenuSession session =
+        new(new SystemRandom());
     private KeyboardState previousKeyboard;
 
-    public bool ExitRequested { get; private set; }
+    public bool ExitRequested => session.ExitRequested;
 
     public void Reset()
     {
-        pageIndex = 0;
-        selection = 0;
-        ExitRequested = false;
-        status = "F1-F8 SWITCH MENUS  UP/DOWN SELECT  ENTER ACTIVATE";
+        previousKeyboard = default;
     }
 
     public void Update(KeyboardState keyboard)
     {
-        var pageKeys = new[]
+        if (session.ConfirmingExit)
         {
-            Keys.F1,
-            Keys.F2,
-            Keys.F3,
-            Keys.F4,
-            Keys.F5,
-            Keys.F6,
-            Keys.F7,
-            Keys.F8,
-        };
-        for (var index = 0; index < pageKeys.Length; index++)
-        {
-            if (Pressed(keyboard, pageKeys[index]))
+            if (Pressed(keyboard, Keys.Y) ||
+                Pressed(keyboard, Keys.Enter))
             {
-                pageIndex = index;
-                selection = 0;
-                status =
-                    $"SOURCE MENU: {Pages[pageIndex].Title}";
+                session.ConfirmExit();
+            }
+            else if (Pressed(keyboard, Keys.N) ||
+                     Pressed(keyboard, Keys.Escape))
+            {
+                session.CancelExit();
             }
         }
-
-        if (Pressed(keyboard, Keys.Up))
+        else if (session.CharacterCreation is { } creation)
         {
-            selection =
-                (selection - 1 + Current.Options.Count) %
-                Current.Options.Count;
+            if (Pressed(keyboard, Keys.Escape))
+            {
+                session.CancelCharacterCreation();
+            }
+            else if (creation.Step == CharacterCreationStep.Name)
+            {
+                if (Pressed(keyboard, Keys.Back))
+                {
+                    creation.Backspace();
+                }
+                if (Pressed(keyboard, Keys.Enter))
+                {
+                    session.SubmitCharacterCreation();
+                }
+            }
+            else
+            {
+                if (Pressed(keyboard, Keys.Up))
+                {
+                    creation.MoveSelection(-1);
+                }
+                if (Pressed(keyboard, Keys.Down))
+                {
+                    creation.MoveSelection(1);
+                }
+                if (Pressed(
+                        keyboard,
+                        Keys.R) &&
+                    creation.Step == CharacterCreationStep.Confirm)
+                {
+                    creation.Reroll();
+                }
+                if (Pressed(keyboard, Keys.Enter) ||
+                    Pressed(keyboard, Keys.Space))
+                {
+                    session.SubmitCharacterCreation();
+                }
+            }
         }
-        if (Pressed(keyboard, Keys.Down))
+        else
         {
-            selection =
-                (selection + 1) % Current.Options.Count;
-        }
-        if (Pressed(keyboard, Keys.Enter) ||
-            Pressed(keyboard, Keys.Space))
-        {
-            status =
-                $"{Current.Title}: {Current.Options[selection]} (ADAPTER DEFERRED)";
-        }
-        if (Pressed(keyboard, Keys.Escape))
-        {
-            ExitRequested = true;
+            if (Pressed(keyboard, Keys.Up))
+            {
+                session.MoveSelection(-1);
+            }
+            if (Pressed(keyboard, Keys.Down))
+            {
+                session.MoveSelection(1);
+            }
+            if (Pressed(keyboard, Keys.Enter) ||
+                Pressed(keyboard, Keys.Space))
+            {
+                session.Activate();
+            }
+            if (Pressed(keyboard, Keys.F1))
+            {
+                session.BeginCharacterCreation();
+            }
+            if (Pressed(keyboard, Keys.Escape))
+            {
+                session.ActivateExit();
+            }
         }
 
         previousKeyboard = keyboard;
     }
 
+    public void OnTextInput(
+        object? sender,
+        TextInputEventArgs args)
+    {
+        session.CharacterCreation?.Type(args.Character);
+    }
+
     public void Draw(MonoGameTextScreen screen)
     {
         screen.Clear();
+        DrawHeader(screen);
+        if (session.ConfirmingExit)
+        {
+            screen.Write(2, 3, 14, 0, "EXIT TO DOS");
+            screen.Write(2, 5, 7, 0, "Exit without saving?");
+            screen.Write(2, 7, 10, 0, "Y - YES     N - NO");
+            return;
+        }
+
+        if (session.CharacterCreation is { } creation)
+        {
+            DrawCharacterCreation(screen, creation);
+            return;
+        }
+
+        DrawMainMenu(screen);
+    }
+
+    private void DrawHeader(MonoGameTextScreen screen)
+    {
         screen.Write(
             2,
             1,
             14,
             0,
             "CHAMPIONS OF KRYNN");
-        screen.Write(
-            2,
-            3,
-            11,
-            0,
-            Current.Title);
-        for (var index = 0; index < Current.Options.Count; index++)
+    }
+
+    private void DrawMainMenu(MonoGameTextScreen screen)
+    {
+        screen.Write(2, 3, 11, 0, "STARTUP");
+        if (session.Party.Members.Count > 0)
         {
-            var active = index == selection;
+            screen.Write(
+                2,
+                4,
+                8,
+                0,
+                Truncate(
+                    "PARTY " +
+                    string.Join(
+                        ", ",
+                        session.Party.Members.Select(
+                            member => member.Identity.Name)),
+                    36));
+        }
+
+        for (var index = 0;
+             index < session.Options.Count;
+             index++)
+        {
+            var active = index == session.Selection;
             screen.Write(
                 3,
-                5 + index,
+                6 + index,
                 active ? (byte)0 : (byte)7,
                 active ? (byte)14 : (byte)0,
-                $"{index + 1,2} {Current.Options[index]}");
+                $"{index + 1,2} {session.Options[index].Label}");
         }
+
         screen.Write(
             2,
             22,
             10,
             0,
-            Truncate(status, 36));
+            Truncate(session.Status, 36));
         screen.Write(
             2,
             24,
             8,
             0,
-            "ESC EXIT");
+            "UP/DOWN SELECT  ENTER ACTIVATE");
     }
 
-    private Page Current => Pages[pageIndex];
+    private static void DrawCharacterCreation(
+        MonoGameTextScreen screen,
+        CharacterCreationSession creation)
+    {
+        screen.Write(2, 3, 11, 0, creation.Title.ToUpperInvariant());
+        if (creation.Step is
+            CharacterCreationStep.Name)
+        {
+            screen.Write(
+                2,
+                6,
+                7,
+                0,
+                Truncate(creation.Name + "_", 36));
+            screen.Write(
+                2,
+                8,
+                8,
+                0,
+                "1-15 CHARACTERS  ENTER CONTINUE");
+        }
+        else if (creation.Step is
+                 CharacterCreationStep.Confirm &&
+                 creation.Candidate is { } character)
+        {
+            DrawCharacterSummary(screen, character);
+            screen.Write(
+                2,
+                20,
+                10,
+                0,
+                "ENTER ADD TO PARTY  R REROLL");
+        }
+        else
+        {
+            for (var index = 0;
+                 index < creation.Options.Count;
+                 index++)
+            {
+                var active = index == creation.Selection;
+                screen.Write(
+                    3,
+                    5 + index,
+                    active ? (byte)0 : (byte)7,
+                    active ? (byte)14 : (byte)0,
+                    $"{index + 1,2} {creation.Options[index]}");
+            }
+        }
+
+        if (creation.Status.Length > 0)
+        {
+            screen.Write(
+                2,
+                22,
+                12,
+                0,
+                Truncate(creation.Status, 36));
+        }
+        screen.Write(
+            2,
+            24,
+            8,
+            0,
+            "ESC CANCEL");
+    }
+
+    private static void DrawCharacterSummary(
+        MonoGameTextScreen screen,
+        Character character)
+    {
+        screen.Write(
+            2,
+            5,
+            14,
+            0,
+            Truncate(character.Identity.Name, 36));
+        screen.Write(
+            2,
+            7,
+            7,
+            0,
+            $"{character.Identity.Race} {character.Identity.CharacterClass}");
+        var row = 9;
+        foreach (var ability in Enum.GetValues<Ability>())
+        {
+            screen.Write(
+                2,
+                row++,
+                7,
+                0,
+                $"{ability,-12} {character.Abilities[ability].Current,2}");
+        }
+        screen.Write(
+            2,
+            row,
+            7,
+            0,
+            $"HP {character.CurrentHitPoints}/{character.MaximumHitPoints}");
+    }
 
     private bool Pressed(
         KeyboardState keyboard,
@@ -201,19 +299,4 @@ public sealed class MonoGameMainMenu
         value.Length <= length
             ? value
             : value[..length];
-
-    private sealed class Page
-    {
-        public Page(
-            string title,
-            params string[] options)
-        {
-            Title = title;
-            Options = options;
-        }
-
-        public string Title { get; }
-
-        public IReadOnlyList<string> Options { get; }
-    }
 }

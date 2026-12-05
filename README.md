@@ -64,6 +64,19 @@ line-by-line translation.
   them, for example `-- --training-mask 255` to train every class. A mage who
   gains a level is offered only spells allowed by its robe and available slot level.
 
+  ## MonoGame startup
+
+  Run `dotnet run --project src/ChampionsOfKrynn.MonoGame` to open the
+  DesktopGL shell. The game starts with an empty party. Select **Create New
+  Character**, choose race, gender, class, deity and alignment when applicable,
+  enter a name, and press Enter to preview the generated character. Press `R`
+  to reroll or Enter again to add the character to the party. Press Escape to
+  cancel creation.
+
+  The MonoGame startup slice currently supports creation and party population.
+  Loading, saving, item management, exploration, and camp actions remain
+  adapter work; their menu entries report that they are not yet available.
+
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it
 unchanged. New implementation belongs in the modern C# project and should

@@ -29,6 +29,7 @@ public sealed class KrynnGame : Game
     protected override void Initialize()
     {
         Window.AllowUserResizing = true;
+        Window.TextInput += menu.OnTextInput;
         base.Initialize();
     }
 
@@ -86,6 +87,7 @@ public sealed class KrynnGame : Game
 
     protected override void UnloadContent()
     {
+        Window.TextInput -= menu.OnTextInput;
         screen.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();

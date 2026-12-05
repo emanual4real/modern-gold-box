@@ -14,6 +14,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/ChampionsOfKrynn.Core.Tests/ChampionsOfKrynn.Core.Tests.csproj" />
     <Project Path="tests/ChampionsOfKrynn.Formats.Tests/ChampionsOfKrynn.Formats.Tests.csproj" />
+    <Project Path="tests/ChampionsOfKrynn.Presentation.Tests/ChampionsOfKrynn.Presentation.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Engine.Tests/ModernGoldBox.Engine.Tests.csproj" />
     <Project Path="tests/ModernGoldBox.Formats.Tests/ModernGoldBox.Formats.Tests.csproj" />
   </Folder>
