@@ -32,7 +32,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Pictures/animation toggles | `CampOptions` | Implemented | Independent toggles |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
 | `CampFixMenu` rule portion | `CampFixCommand` | Implemented | Cure rolls, slot healing, rest, interruption, party order |
-| `NoncombatCastMenu` portable subset | `CampCastCommand` / `RemoveCurseService` | Implemented | Cure Light/Serious, Cure Blindness/Disease, Slow/Neutralize Poison, Remove Curse effect/item callbacks, slot consumption |
+| `NoncombatCastMenu` portable subset | `CampCastCommand` / `CampSpellHandlerDispatcher` | Implemented, headless | Every source definition with camp targeting 1/2/4 and CombatOk 0/2 has a handler: healing/cures, detection/protection, Strength/Mirror/Prayer/Haste, item/potion spells, Dispel Magic, Fire Shield, and exact reconstructed no-ops |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Implemented | Enlarge's 11-level Strength table and effect 12, Reduce's save/remove path, Friends' 2d4 Charisma effect, messages, replacement, item level, and Minor Globe behavior |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Implemented | Active lifecycle, request dispatch, exit cleanup |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Implemented | Round trip, malformed lengths, bounded reads, no overwrite, protected paths |
@@ -149,7 +149,7 @@ therefore valid only within these explicit boundaries:
 | Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; readiness, Remove Curse, and camp callback paths share the implemented item-effect grant/removal dispatcher; Scribe examines `ScrollData`; save/load preserves supported record bytes | Unimplemented item-effect handlers and full ability recalculation, scroll-item edge cases, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and generic expiry cleanup | Combat action effects now report their missing action-state adapter explicitly; maps, animation, transformations, and broader character state remain |
-| Legacy game state from `saveload.pas` | Versioned `.COK` sidecars/manifests own party clock, healing carry, save cadence, and preparation progress | Opaque `SAVGAMx.DAT` zone/map/runtime state and compatibility with an original playable save |
+| Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load read-only; `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation, original save writing, and operator reference acceptance |
 | Rule-book copy-protection content | `ICampCopyProtectionChallenge` fail-closed invocation | Exact questions, answers, cadence observations, and the documented source defect in the 25-question selection |
 | Production presentation/device flow | Console input/output and `CampRequest` values | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
 
@@ -185,14 +185,15 @@ recording a new stand-in here.
       claiming full effect aging. Portable and combat action-state callbacks
       are now routed through the shared registries and the exact remaining ID
       set is recorded in `effect-on-remove-status.md`.
-- [ ] Port noncombat Cast handlers requiring item, combat-map, animation, or
-      broader spell-caster state. Remove Curse's special-item callback and
-      ability recalculation are connected.
+- [x] Port every camp-capable `magic.pas` spell definition into the headless
+      dispatcher. Combat-map-only semantics stay in combat; item casting is
+      injected when inventory recalculation requires a production catalog.
 - [x] Review the documented Fix-loop defects: preserve deterministic timing
       guards, but intentionally reject stale/uninitialized state.
 - [x] Map active-effects display labels and spell names.
-- [ ] Port opaque legacy `SAVGAMx.DAT` zone/map/runtime state without guessing
-      unknown bytes. Modern `SAVGAMx.COK` coordination is implemented.
+- [x] Implement the bounded original `SAVGAMx.DAT` load slice. The fixed
+      payload, named `SAV/STF/SFX` party records, and source clock words load
+      read-only; remaining opaque world semantics stay intentionally preserved.
 - [x] Add a deterministic acceptance scenario for observable camp messages,
       timing, casting, and multi-slot persistence.
 
@@ -205,8 +206,12 @@ recording a new stand-in here.
 
 The headless camp flow and console adapter are executable and deterministic.
 Camp-time effect expiry now covers the portable poison, disease, regeneration,
-and invisibility-renewal behaviors. M2 remains incomplete because
-combat/map/item-dependent removal handlers, complete spell-effect dispatch,
-copy-protection question content, and legacy `.DAT` state compatibility remain
-pending. Party coordination is available through versioned `.COK` manifests.
+and invisibility-renewal behaviors. Every source spell definition that can be
+cast in camp now has a native handler, including exact no-op routines and
+injected ordinary-item consumption. M2's headless deterministic boundary is
+complete. Remaining work is outer composition: combat/map-dependent removal
+callbacks, production item-catalog injection, opaque world-state semantics,
+original-runtime acceptance, and the deliberately deferred graphics/audio UI.
+Party coordination is available through modern `.COK` and original-layout load
+paths.
 

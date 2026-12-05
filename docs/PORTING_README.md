@@ -459,9 +459,12 @@ Pascal carries forward. The implementation and test were corrected together.
       round-trip synthetic fixtures. Character, item, effect, DAX, GEO, and
       ECL format slices have focused synthetic round-trip or malformed-input
       coverage.
-- [ ] **M2: Camp** — complete camp behavior runs headlessly and deterministically.
-      Headless character/item/save and core camp transitions are implemented;
-      Cast/effect aging/save/UI compatibility remain. See
+- [x] **M2: Camp, headless completion** — camp behavior runs headlessly and
+      deterministically at its native rule boundary. Character/item/save and
+      core camp transitions are implemented, and every camp-capable source
+      spell has a handler or preserves an exact source no-op. Combat/map-only
+      removal callbacks, production item-catalog composition, original runtime
+      acceptance, and graphics/audio remain outer adapters. See
       `camp-port-status.md`.
 - [x] **M3: Exploration, minimum synthetic scenario** — one map and supported
       ECL scenario run end to end. `UnifiedGameLoopAcceptanceTests` moves onto
@@ -499,8 +502,8 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       next source-porting direction, but is not required to document the
       existing advanced slices.
 - [x] Reconcile the milestone checkboxes above with the status documents.
-      M1 and the minimum synthetic M3-M5 scenarios satisfy their stated
-      milestone text; M0, M2, and M6 remain incomplete for the reasons recorded
+      M1, M2's headless boundary, and the minimum synthetic M3-M5 scenarios
+      satisfy their stated milestone text; M0 and M6 remain incomplete for the reasons recorded
       in their milestone notes.
 - [x] Move the fixed weapons and party placement out of
       `EclCombatEventHandler`. The Formats handler now requires injected

@@ -61,7 +61,8 @@ Do not edit the generated Markdown or CSV by hand.
 - [x] M1 types/formats milestone satisfied with synthetic round-trip coverage.
 - [ ] User acceptance of observable camp behavior.
 - [ ] Complete camp presentation/save/copy-protection adapters.
-- [ ] Full M2 Camp milestone.
+- [x] M2 headless Camp milestone; graphics/audio and outer combat/map adapters
+      remain deferred.
 - [x] Minimum M3 synthetic GEO-event-to-ECL-exploration milestone.
 - [x] M4 minimum synthetic setup-to-post-combat encounter milestone.
 - [x] M5 minimum save compatibility: synthetic original-layout `SAVGAMx.DAT`

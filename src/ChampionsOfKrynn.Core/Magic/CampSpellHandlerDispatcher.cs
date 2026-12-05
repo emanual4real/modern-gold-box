@@ -25,11 +25,22 @@ public sealed class CampSpellHandlerDispatcher
             [new(7)] = CastProtection,
             [new(16)] = CastProtection,
             [new(17)] = CastProtection,
+            [new(18)] = CastDetection,
+            [new(22)] = CastDetection,
             [new(52)] = CastProtection,
             [new(53)] = CastProtection,
             [new(69)] = CastProtection,
             [new(101)] = CastProtection,
             [new(8)] = CastResistCold,
+            [new(19)] = CastProtection,
+            [new(24)] = CastProtection,
+            [new(28)] = CastSpiritualHammer,
+            [new(29)] = CastDetection,
+            [new(30)] = CastProtection,
+            [new(32)] = CastMirrorImage,
+            [new(35)] = CastStrength,
+            [new(36)] = CastNoOp,
+            [new(42)] = CastPrayer,
             [new(12)] = CastEnlarge,
             [new(13)] = CastReduce,
             [new(14)] = CastFriends,
@@ -37,10 +48,30 @@ public sealed class CampSpellHandlerDispatcher
             [new(37)] = CastCureBlindness,
             [new(39)] = CastCureDisease,
             [new(43)] = CastRemoveCurse,
+            [new(41)] = CastDispelMagic,
+            [new(46)] = CastDispelMagic,
+            [new(48)] = CastHaste,
+            [new(50)] = CastInvisibilityRadius,
+            [new(54)] = CastProtection,
+            [new(56)] = CastRestoration,
+            [new(57)] = CastPotionOfSpeed,
             [new(58)] = CastCureSeriousWounds,
+            [new(59)] = CastGiantStrength,
+            [new(62)] = CastPotionOfHealing,
+            [new(63)] = CastProtection,
             [new(67)] = CastNeutralizePoison,
             [new(71)] = CastCureCriticalWounds,
+            [new(75)] = CastNoOp,
+            [new(77)] = CastDetection,
+            [new(80)] = CastNoOp,
+            [new(85)] = CastNoOp,
+            [new(88)] = CastProtection,
             [new(89)] = CastRemoveCurse,
+            [new(95)] = CastProtection,
+            [new(96)] = CastProtection,
+            [new(97)] = CastProtection,
+            [new(99)] = CastPotionOfHealing,
+            [new(90)] = CastNoOp,
             [new(104)] = CastRemoveCurse,
         };
     }
@@ -52,7 +83,8 @@ public sealed class CampSpellHandlerDispatcher
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell,
-        SpellCastSource? source = null)
+        SpellCastSource? source = null,
+        bool? fireShieldHot = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -67,6 +99,17 @@ public sealed class CampSpellHandlerDispatcher
             throw new ArgumentException(
                 "A dispatched spell must have at least one target.",
                 nameof(targets));
+        }
+        if (spell.Value == 85)
+        {
+            return CastFireShield(
+                caster,
+                targets,
+                spell,
+                fireShieldHot ??
+                    (caster.Runtime.QuickFight != 0
+                        ? random.Next(1, 10) > 5
+                        : (bool?)null));
         }
 
         if (source?.Kind == SpellCastSourceKind.Item)
@@ -160,44 +203,7 @@ public sealed class CampSpellHandlerDispatcher
             definition,
             random,
             inCombat: false);
-        var existing = target.Effects.FirstOrDefault(effect =>
-            effect.Id == KnownEffectIds.GenericNoOpFive &&
-            effect.Duration > 0);
-        if (existing is not null)
-        {
-            target.RemoveEffect(KnownEffectIds.GenericNoOpFive, existing);
-        }
-
-        target.AddEffectWithLifecycle(new(
-            KnownEffectIds.GenericNoOpFive,
-            duration,
-            strength,
-            0));
-        return CampCastResult.Success(spell, 1);
-    }
-
-    private CampCastResult CastProtection(
-        Character caster,
-        IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe))
-        {
-            return CampCastResult.Success(spell, 0);
-        }
-
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
         var effect = new EffectId(definition.Effect);
-        var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
-            definition));
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
         var existing = target.Effects.FirstOrDefault(node =>
             node.Id == effect &&
             node.Duration > 0);
@@ -212,6 +218,46 @@ public sealed class CampSpellHandlerDispatcher
             strength,
             0));
         return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastProtection(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var selected = definition.Targeting == 4
+            ? new CastOneSideTargetSelector().Select(
+                targets,
+                spell,
+                (byte)caster.Runtime.Hostile)
+            : [targets[0]];
+        var effect = new EffectId(definition.Effect);
+        var strength = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition));
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var applied = 0;
+        foreach (var target in selected.Where(
+                     target => target is not null))
+        {
+            if (target!.HasEffect(KnownEffectIds.MinorGlobe))
+            {
+                continue;
+            }
+            ApplyTimedEffect(
+                target,
+                effect,
+                duration,
+                strength);
+            applied++;
+        }
+        return CampCastResult.Success(spell, applied);
     }
 
     private CampCastResult CastResistCold(
@@ -251,6 +297,379 @@ public sealed class CampSpellHandlerDispatcher
             strength,
             0));
         return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastMirrorImage(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.HasEffect(KnownEffectIds.MinorGlobe))
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var strength = unchecked((byte)(
+            random.Next(1, 4) * 16 |
+            CasterLevelRules.Calculate(caster, definition)));
+        var effect = KnownEffectIds.MirrorImage;
+        var existing = target.Effects.FirstOrDefault(node =>
+            node.Id == effect &&
+            node.Duration > 0);
+        if (existing is not null)
+        {
+            target.RemoveEffect(effect, existing);
+        }
+        target.AddEffectWithLifecycle(new(
+            effect,
+            duration,
+            strength,
+            0));
+        return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastSpiritualHammer(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        ApplyTimedEffect(
+            target,
+            KnownEffectIds.SpiritualHammer,
+            duration,
+            strength: 0);
+        SpiritualHammerService.EnsureItem(target);
+        return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastPrayer(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var selected = new CastOneSideTargetSelector()
+            .Select(
+                targets,
+                spell,
+                (byte)caster.Runtime.Hostile);
+        var strength = checked((byte)(
+            CasterLevelRules.Calculate(caster, definition) +
+            caster.Runtime.Hostile * 16));
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var applied = 0;
+        foreach (var target in selected.Where(
+                     target => target is not null))
+        {
+            ApplyTimedEffect(
+                target!,
+                KnownEffectIds.Prayer,
+                duration,
+                strength);
+            applied++;
+        }
+        return CampCastResult.Success(spell, applied);
+    }
+
+    private CampCastResult CastInvisibilityRadius(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var selected = new CastOneSideTargetSelector()
+            .Select(
+                targets,
+                spell,
+                (byte)caster.Runtime.Hostile);
+        var strength = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition));
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var applied = 0;
+        foreach (var target in selected.Where(
+                     target => target is not null))
+        {
+            if (target!.HasEffect(KnownEffectIds.MinorGlobe))
+            {
+                continue;
+            }
+            ApplyTimedEffect(
+                target,
+                KnownEffectIds.Invisibility,
+                duration,
+                strength);
+            applied++;
+        }
+        return CampCastResult.Success(spell, applied);
+    }
+
+    private CampCastResult CastHaste(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var casterLevel = CasterLevelRules.Calculate(
+            caster,
+            definition);
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        var applied = 0;
+        foreach (var target in targets)
+        {
+            if (target is null ||
+                target.Runtime.Hostile != caster.Runtime.Hostile ||
+                casterLevel <= 0)
+            {
+                continue;
+            }
+            casterLevel--;
+            if (target.RemoveEffect(KnownEffectIds.Slowed))
+            {
+                continue;
+            }
+            if (target.HasEffect(KnownEffectIds.MinorGlobe))
+            {
+                continue;
+            }
+
+            ApplyTimedEffect(
+                target,
+                KnownEffectIds.Hasted,
+                duration,
+                strength: 0);
+            applied++;
+        }
+        return CampCastResult.Success(spell, applied);
+    }
+
+    private static CampCastResult CastRestoration(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CampCastResult.Success(spell, 0);
+
+    private CampCastResult CastPotionOfSpeed(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        if (target.RemoveEffect(KnownEffectIds.Slowed))
+        {
+            return CampCastResult.Success(spell, 1);
+        }
+
+        return CastProtection(caster, targets, spell);
+    }
+
+    private CampCastResult CastPotionOfHealing(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CastHealing(
+            targets[0],
+            spell,
+            Roll(2, 4) + 2);
+
+    private static CampCastResult CastNoOp(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell) =>
+        CampCastResult.Success(spell, 0);
+
+    private CampCastResult CastStrength(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        var dice = 0;
+        if (HasActiveLevel(target, CharacterClass.Mage))
+        {
+            dice = random.Next(1, 4);
+        }
+        if (HasActiveLevel(target, CharacterClass.Cleric) ||
+            HasActiveLevel(target, CharacterClass.Thief))
+        {
+            dice = random.Next(1, 6);
+        }
+        if (HasActiveLevel(target, CharacterClass.Fighter))
+        {
+            dice = random.Next(1, 8);
+        }
+        if (dice == 0)
+        {
+            return CampCastResult.Failure(
+                spell,
+                "The target has no source Strength hit-die class.");
+        }
+
+        var strength = target.Abilities[Ability.Strength].Base + dice;
+        var exceptional = 0;
+        var warrior = HasActiveLevel(target, CharacterClass.Fighter) ||
+            HasActiveLevel(target, CharacterClass.Knight) ||
+            HasActiveLevel(target, CharacterClass.Ranger);
+        if (strength > 18)
+        {
+            if (warrior)
+            {
+                exceptional = Math.Min(
+                    100,
+                    target.Progression.ExceptionalStrength +
+                    (strength - 18) * 10);
+                strength = 18;
+            }
+            else
+            {
+                strength = 18;
+            }
+        }
+
+        var improves =
+            strength > target.Abilities[Ability.Strength].Base ||
+            strength == 18 &&
+            exceptional > target.Progression.BaseExceptionalStrength;
+        if (!improves)
+        {
+            return CampCastResult.Success(spell, 0);
+        }
+
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        target.AddEffect(new(
+            KnownEffectIds.StrengthBonus,
+            duration,
+            checked((byte)(dice + 100)),
+            1));
+        new StrengthRecalculationService().Recalculate(target);
+        return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastGiantStrength(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        var duration = random.Next(1, 4) * 10 + 40;
+        target.AddEffect(new(
+            KnownEffectIds.GiantStrength,
+            checked((ushort)duration),
+            121,
+            1));
+        new StrengthRecalculationService().Recalculate(target);
+        return CampCastResult.Success(spell, 1);
+    }
+
+    private CampCastResult CastDispelMagic(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell)
+    {
+        var target = targets[0];
+        var casterLevel = CasterLevelRules.Calculate(
+            caster,
+            KnownSpellDefinitions.All.Single(
+                candidate => candidate.Id == spell));
+        var removed = 0;
+        foreach (var effect in target.Effects
+                     .Where(effect =>
+                         effect.Strength < 255)
+                     .ToArray())
+        {
+            var effectLevel = effect.Strength & 0x0f;
+            var chance = casterLevel > effectLevel
+                ? (casterLevel - effectLevel) * 5 + 50
+                : casterLevel < effectLevel
+                    ? 50 - (effectLevel - casterLevel) * 2
+                    : 50;
+            if (random.Next(1, 100) <=
+                unchecked((byte)chance) &&
+                target.RemoveEffect(effect.Id, effect))
+            {
+                removed++;
+            }
+        }
+        return CampCastResult.Success(spell, removed);
+    }
+
+    private CampCastResult CastFireShield(
+        Character caster,
+        IReadOnlyList<Character> targets,
+        SpellId spell,
+        bool? hot)
+    {
+        if (hot is null)
+        {
+            return CampCastResult.Failure(
+                spell,
+                "Fire Shield requires a hot or cold flame choice.");
+        }
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster,
+            definition,
+            random,
+            inCombat: false);
+        ApplyTimedEffect(
+            targets[0],
+            new(hot.Value ? (byte)50 : (byte)54),
+            duration,
+            strength: 0);
+        ApplyTimedEffect(
+            targets[0],
+            new(112),
+            duration,
+            strength: 0);
+        return CampCastResult.Success(spell, 2);
+    }
+
+    private static bool HasActiveLevel(
+        Character character,
+        CharacterClass characterClass)
+    {
+        var index = (int)characterClass;
+        return character.Progression.ClassLevels[index] > 0 ||
+            character.Progression.EarlierClassLevels[index] >
+                character.Progression.DualClassThreshold;
     }
 
     private CampCastResult CastEnlarge(
@@ -503,6 +922,26 @@ public sealed class CampSpellHandlerDispatcher
             spell,
             result.EffectRemoved ? 1 : 0,
             itemsUnequipped: result.ItemsUnequipped);
+    }
+
+    private static void ApplyTimedEffect(
+        Character target,
+        EffectId effect,
+        ushort duration,
+        byte strength)
+    {
+        var existing = target.Effects.FirstOrDefault(node =>
+            node.Id == effect &&
+            node.Duration > 0);
+        if (existing is not null)
+        {
+            target.RemoveEffect(effect, existing);
+        }
+        target.AddEffectWithLifecycle(new(
+            effect,
+            duration,
+            strength,
+            0));
     }
 
     private int Roll(int count, int sides)

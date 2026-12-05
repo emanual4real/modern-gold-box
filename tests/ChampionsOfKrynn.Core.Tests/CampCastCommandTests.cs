@@ -8,6 +8,365 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CampCastCommandTests
 {
     [Fact]
+    public void SupportsEveryCampCapableSourceSpellDefinition()
+    {
+        var dispatcher = new CampSpellHandlerDispatcher(
+            new FixedRandom(1));
+
+        foreach (var definition in KnownSpellDefinitions.All.Where(
+                     definition =>
+                         definition.CombatOk is 0 or 2 &&
+                         definition.Targeting is 1 or 2 or 4))
+        {
+            Assert.True(
+                dispatcher.Supports(definition.Id),
+                $"Spell {definition.Id.Value} has no camp handler.");
+        }
+    }
+
+    [Theory]
+    [InlineData(19, 17, CharacterClass.Mage)]
+    [InlineData(24, 20, CharacterClass.Cleric)]
+    [InlineData(29, 24, CharacterClass.Mage)]
+    [InlineData(30, 25, CharacterClass.Mage)]
+    [InlineData(54, 41, CharacterClass.Mage)]
+    [InlineData(88, 63, CharacterClass.Mage)]
+    public void AppliesPortableProtectionAndDetectionSpellFamily(
+        byte spellId,
+        byte effectId,
+        CharacterClass characterClass)
+    {
+        var caster = CreateCaster(1, characterClass);
+        var target = CreateCaster(2, CharacterClass.Fighter);
+        caster.Spells.SetMemorized(0, new(spellId));
+        var definition = KnownSpellDefinitions.All.Single(
+            spell => spell.Id.Value == spellId);
+        var selectedTarget =
+            definition.Targeting == 1 ? caster : target;
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                selectedTarget,
+                new(spellId));
+
+        Assert.True(result.Succeeded);
+        Assert.Contains(
+            selectedTarget.Effects,
+            effect => effect.Id == new EffectId(effectId));
+    }
+
+    [Fact]
+    public void MirrorImageUsesSourceImageCountAndCasterLevelStrength()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Spells.SetMemorized(0, new(32));
+
+        var result = new CampCastCommand(new FixedRandom(3))
+            .Execute(caster, caster, new(32));
+
+        Assert.True(result.Succeeded);
+        var image = Assert.Single(
+            caster.Effects,
+            effect =>
+                effect.Id == KnownEffectIds.MirrorImage);
+        Assert.Equal((byte)0x31, image.Strength);
+        Assert.Equal((ushort)2, image.Duration);
+    }
+
+    [Fact]
+    public void PrayerAndRadiusInvisibilityApplyToSelectedSide()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var ally = CreateCaster(2, CharacterClass.Fighter);
+        caster.Spells.SetMemorized(0, new(42));
+
+        var prayer = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [caster, ally], new(42));
+
+        Assert.Equal(2, prayer.EffectsRemoved);
+        Assert.True(caster.HasEffect(KnownEffectIds.Prayer));
+        Assert.True(ally.HasEffect(KnownEffectIds.Prayer));
+
+        var mage = CreateCaster(3, CharacterClass.Mage);
+        mage.Spells.SetMemorized(0, new(50));
+        var mageAlly = CreateCaster(4, CharacterClass.Fighter);
+        var invisible = new CampCastCommand(new FixedRandom(1))
+            .Execute(mage, [mage, mageAlly], new(50));
+
+        Assert.Equal(2, invisible.EffectsRemoved);
+        Assert.True(mage.HasEffect(KnownEffectIds.Invisibility));
+        Assert.True(mageAlly.HasEffect(KnownEffectIds.Invisibility));
+    }
+
+    [Fact]
+    public void HasteCancelsSlowBeforeApplyingAndHonorsCasterLevelCap()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        var slowed = CreateCaster(2, CharacterClass.Fighter);
+        slowed.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
+        var uncapped = CreateCaster(3, CharacterClass.Fighter);
+        caster.Spells.SetMemorized(0, new(48));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [slowed, uncapped],
+                new(48));
+
+        Assert.Equal(0, result.EffectsRemoved);
+        Assert.False(slowed.HasEffect(KnownEffectIds.Slowed));
+        Assert.False(slowed.HasEffect(KnownEffectIds.Hasted));
+        Assert.False(uncapped.HasEffect(KnownEffectIds.Hasted));
+    }
+
+    [Fact]
+    public void SpiritualHammerAddsTimedEffectAndGeneratedItem()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        caster.Spells.SetMemorized(0, new(28));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, caster, new(28));
+
+        Assert.True(result.Succeeded);
+        Assert.True(caster.HasEffect(KnownEffectIds.SpiritualHammer));
+        Assert.Contains(
+            caster.Inventory,
+            item =>
+                item.Type == KnownItemTypes.SpiritualHammer &&
+                item.ThirdNameId == 121);
+    }
+
+    [Fact]
+    public void PortableItemSpellWrappersApplySourceState()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var speedScroll = CreateScroll(new(57), id: 11);
+        caster.AddItem(speedScroll);
+        caster.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
+
+        var speed = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [caster],
+                new(57),
+                SpellCastSource.FromItem(speedScroll));
+
+        Assert.True(speed.Succeeded);
+        Assert.False(caster.HasEffect(KnownEffectIds.Slowed));
+
+        var healingScroll = CreateScroll(new(62), id: 12);
+        caster.AddItem(healingScroll);
+        caster.CurrentHitPoints = 2;
+        var healing = new CampCastCommand(new FixedRandom(2))
+            .Execute(
+                caster,
+                [caster],
+                new(62),
+                SpellCastSource.FromItem(healingScroll));
+
+        Assert.True(healing.Succeeded);
+        Assert.Equal(8, caster.CurrentHitPoints);
+
+        var dustScroll = CreateScroll(new(63), id: 13);
+        caster.AddItem(dustScroll);
+        var dust = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [caster],
+                new(63),
+                SpellCastSource.FromItem(dustScroll));
+
+        Assert.True(dust.Succeeded);
+        Assert.True(caster.HasEffect(new EffectId(71)));
+    }
+
+    [Fact]
+    public void OrdinaryChargedItemCastsAndIsConsumedThroughInventoryService()
+    {
+        var baseItems = new BaseItemCatalog(
+        [
+            new(
+                new(1),
+                new(
+                    9,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0xff,
+                    0)),
+        ]);
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var item = new Item(
+            new(20),
+            "Potion of Speed",
+            new(1),
+            new StandardItemData(1, new(57), 0));
+        caster.AddItem(item);
+        caster.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
+        var itemUse = new ItemUseService(
+            new ItemInventoryService(
+                new CharacterInventoryCalculator(baseItems)));
+
+        var result = new CampCastCommand(
+            new FixedRandom(1),
+            itemUse).Execute(
+            caster,
+            [caster],
+            new(57),
+            SpellCastSource.FromItem(item));
+
+        Assert.True(result.Succeeded);
+        Assert.False(caster.HasEffect(KnownEffectIds.Slowed));
+        Assert.DoesNotContain(item, caster.Inventory);
+    }
+
+    [Fact]
+    public void RestorationPreservesSourceNoOpBehavior()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        caster.Spells.SetMemorized(0, new(56));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, caster, new(56));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, result.EffectsRemoved);
+        Assert.Null(caster.Spells.Memorized[0]);
+    }
+
+    [Fact]
+    public void StrengthUsesTargetHitDieRollAndRecalculatesAbility()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        var target = CreateCaster(2, CharacterClass.Fighter);
+        target.Abilities[Ability.Strength] = new(16, 16);
+        target.Progression.BaseExceptionalStrength = 0;
+        caster.Spells.SetMemorized(0, new(35));
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(caster, target, new(35));
+
+        Assert.True(result.Succeeded);
+        var effect = Assert.Single(
+            target.Effects,
+            candidate => candidate.Id == KnownEffectIds.StrengthBonus);
+        Assert.Equal((byte)102, effect.Strength);
+        Assert.Equal(18, target.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
+    public void GiantStrengthUsesDeterministicStrength21Encoding()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var scroll = CreateScroll(new(59), id: 14);
+        caster.AddItem(scroll);
+        caster.Abilities[Ability.Strength] = new(10, 10);
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(
+                caster,
+                [caster],
+                new(59),
+                SpellCastSource.FromItem(scroll));
+
+        Assert.True(result.Succeeded);
+        var effect = Assert.Single(
+            caster.Effects,
+            candidate => candidate.Id == KnownEffectIds.GiantStrength);
+        Assert.Equal((ushort)60, effect.Duration);
+        Assert.Equal((byte)121, effect.Strength);
+        Assert.Equal(21, caster.Abilities[Ability.Strength].Current);
+    }
+
+    [Fact]
+    public void DispelMagicRollsTimedEffectsAndPreservesPermanentStrength()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var target = CreateCaster(2, CharacterClass.Fighter);
+        target.AddEffect(new(new(24), 10, 1, 0));
+        target.AddEffect(new(new(24), 10, 255, 0));
+        caster.Spells.SetMemorized(0, new(41));
+
+        var result = new CampCastCommand(new FixedRandom(50))
+            .Execute(caster, target, new(41));
+
+        Assert.True(result.Succeeded, result.FailureReason);
+        Assert.Equal(1, result.EffectsRemoved);
+        Assert.Single(
+            target.Effects,
+            effect => effect.Id == new EffectId(24));
+    }
+
+    [Theory]
+    [InlineData(true, 50)]
+    [InlineData(false, 54)]
+    public void FireShieldUsesExplicitFlameChoice(
+        bool hot,
+        byte elementEffect)
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Spells.SetMemorized(0, new(85));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [caster],
+                new(85),
+                decision: new(FireShieldHot: hot));
+
+        Assert.True(result.Succeeded);
+        Assert.True(caster.HasEffect(new EffectId(elementEffect)));
+        Assert.True(caster.HasEffect(new EffectId(112)));
+    }
+
+    [Fact]
+    public void FireShieldWithoutChoiceIsNotConsumed()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Spells.SetMemorized(0, new(85));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [caster], new(85));
+
+        Assert.False(result.Succeeded);
+        Assert.NotNull(caster.Spells.Memorized[0]);
+    }
+
+    [Theory]
+    [InlineData(36)]
+    [InlineData(75)]
+    [InlineData(80)]
+    [InlineData(90)]
+    public void ReconstructedEmptyCampSpellsRemainNoOps(byte spellId)
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var scroll = CreateScroll(new(spellId));
+        caster.AddItem(scroll);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [caster],
+                new(spellId),
+                SpellCastSource.FromItem(scroll));
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(caster.Effects);
+        Assert.Empty(caster.Inventory);
+    }
+
+    [Fact]
     public void BlessAppliesToAllSelectedPartyMembers()
     {
         var caster = CreateCharacter(1);
@@ -332,20 +691,6 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
-    public void UnsupportedSpellIsNotConsumed()
-    {
-        var caster = CreateCharacter(1);
-        caster.Spells.SetMemorized(0, new(22));
-
-        var result = new CampCastCommand(new FixedRandom(1))
-            .Execute(caster, caster, new(22));
-
-        Assert.False(result.Succeeded);
-        Assert.NotNull(caster.Spells.Memorized[0]);
-        Assert.Contains("not implemented", result.FailureReason);
-    }
-
-    [Fact]
     public void AnimatedCasterCannotCast()
     {
         var caster = CreateCharacter(1);
@@ -655,6 +1000,31 @@ public sealed class CampCastCommandTests
         return character;
     }
 
+    private static Character CreateCaster(
+        int id,
+        CharacterClass characterClass)
+    {
+        var character = new Character(
+            new CharacterIdentity(
+                new(id),
+                $"Caster {id}",
+                Race.Human,
+                characterClass,
+                0,
+                0),
+            new(),
+            new())
+        {
+            MaximumHitPoints = 10,
+        };
+        character.Abilities[Ability.Wisdom] = new(10, 10);
+        character.Abilities[Ability.Intelligence] = new(10, 10);
+        character.Progression.SetClassLevel(
+            (int)characterClass,
+            1);
+        return character;
+    }
+
     private static Item CreateCursedItem(int id) =>
         new(
             new(id),
@@ -666,9 +1036,12 @@ public sealed class CampCastCommandTests
             Equipped = true,
         };
 
-    private static Item CreateScroll(SpellId first, SpellId? second = null) =>
+    private static Item CreateScroll(
+        SpellId first,
+        SpellId? second = null,
+        int id = 10) =>
         new(
-            new(10),
+            new(id),
             "Scroll",
             new(40),
             new ScrollData(

@@ -8,10 +8,14 @@ public sealed class CampCastCommand
 {
     private readonly IRandom random;
     private readonly CampSpellHandlerDispatcher dispatcher;
+    private readonly ItemUseService? itemUse;
 
-    public CampCastCommand(IRandom random)
+    public CampCastCommand(
+        IRandom random,
+        ItemUseService? itemUse = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        this.itemUse = itemUse;
         dispatcher = new(random);
     }
 
@@ -137,12 +141,26 @@ public sealed class CampCastCommand
         {
         }
 
+        if (spell.Value == 85 &&
+            decision.FireShieldHot is null &&
+            caster.Runtime.QuickFight == 0)
+        {
+            return CampCastResult.Failure(
+                spell,
+                "Fire Shield requires a hot or cold flame choice.");
+        }
+
         if (!ConsumeSource(caster, source, spell))
         {
             throw new InvalidOperationException("The selected memorized spell could not be consumed.");
         }
 
-        var result = dispatcher.Dispatch(caster, targets, spell, source);
+        var result = dispatcher.Dispatch(
+            caster,
+            targets,
+            spell,
+            source,
+            decision.FireShieldHot);
         return source.Kind == SpellCastSourceKind.Memorized
             ? result.WithPresentationEvents(
                 CastMessage(caster, spell, "casts"))
@@ -167,19 +185,34 @@ public sealed class CampCastCommand
             return "The item spell source has no item.";
         }
 
-        if (!caster.Inventory.Contains(item) ||
-            !ScrollCastingRules.IsReadable(item) ||
-            !ScrollCastingRules.ContainsSpell(item, spell))
+        if (!caster.Inventory.Contains(item))
         {
-            return "That scroll does not contain the selected spell.";
+            return "The item cast source is not in the caster inventory.";
+        }
+        if (ScrollCastingRules.IsReadable(item))
+        {
+            if (!ScrollCastingRules.ContainsSpell(item, spell))
+            {
+                return "That scroll does not contain the selected spell.";
+            }
+            return ScrollCastingRules.CanUse(caster, random)
+                    ? null
+                    : "The character could not read the scroll.";
+        }
+        if (item.Variant is not StandardItemData standard ||
+            standard.Special >= 0x80 ||
+            standard.Effect.Value != spell.Value ||
+            itemUse is null)
+        {
+            return
+                "That item cannot cast the selected spell with the " +
+                "current item catalog.";
         }
 
-        return ScrollCastingRules.CanUse(caster, random)
-                ? null
-                : "The character could not read the scroll.";
+        return null;
     }
 
-    private static bool ConsumeSource(
+    private bool ConsumeSource(
         Character caster,
         SpellCastSource source,
         SpellId spell)
@@ -192,10 +225,15 @@ public sealed class CampCastCommand
         var item = source.Item ??
             throw new InvalidOperationException(
                 "An item cast requires a source item.");
-        return ItemUseService.CompleteScrollUse(
-            caster,
-            item,
-            spell) != ItemUseResult.Unchanged;
+        return item.Type.Value is 39 or 40
+            ? ItemUseService.CompleteScrollUse(
+                caster,
+                item,
+                spell) != ItemUseResult.Unchanged
+            : itemUse?.CompleteSuccessfulUse(
+                caster,
+                item,
+                spell) != ItemUseResult.Unchanged;
     }
 
     private static SpellPresentationEvent CastMessage(
