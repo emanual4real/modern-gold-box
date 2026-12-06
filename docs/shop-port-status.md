@@ -48,6 +48,11 @@ mutation are not ported; only the zero-value normalization is retained.
   the Pascal buy-menu branch. The C# refusal is an explicit safe boundary, not
   a verified compatibility result.
 
+The headless prerequisite slice is complete: pricing, purchase, sale,
+identification, pool/share/take, carry checks, and shared session state are
+owned and tested. Remaining work is menu/text presentation or depends on the
+broader item-effect prerequisite.
+
 ## Validation
 
 Focused synthetic tests:

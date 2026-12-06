@@ -733,18 +733,18 @@ menucore,MoveLine,Not started,,,origin source/champions-of-krynn/src/menucore.pa
 money,CheckOverload,Implemented,MoneyRules.CheckOverload,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:22,Source capacity plus takable amount behavior is tested.
 money,PoolMoney,Implemented,PartyMoneyService.Pool,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:26,Collects NPC 0/0xB3 coin arrays and removes each coin's weight.
 money,ShareMoney,Implemented,PartyMoneyService.Share,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:34,Divides each coin type; grants remainders in party order; moves rejected overflow to pool remainder.
-money,TakeMoneyMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:38,
+money,TakeMoneyMenu,Partial,PartyMoneyService.Take; MoneyTypeParser,PartyMoneyServiceTests; MoneyTypeParserTests,origin source/champions-of-krynn/src/money.pas:401,Pool amount selection
 money,ParseMoneyType,Implemented,MoneyTypeParser,MoneyTypeParserTests,origin source/champions-of-krynn/src/money.pas:45,
-money,InputNumberMax,Not started,,,origin source/champions-of-krynn/src/money.pas:54,
+money,InputNumberMax,Partial,BoundedNumberInput,BoundedNumberInputTests,origin source/champions-of-krynn/src/money.pas:216,Digit entry
 money,TradeMoney,Implemented,PartyMoneyService.Trade,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:62,Whole transfer succeeds only when receiver capacity is sufficient.
 money,DropMoney,Implemented,PartyMoneyService.Drop,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:69,Removes coin and encumbrance and optionally retains it in the current pool.
 money,DetermineTreasure,Implemented,MoneyRules.DetermineTreasure; TreasureState,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:74,Money and item presence are detected independently.
 money,SetCreatureCoinsInSteel,Implemented,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:78,
 money,SetTreasureCoinsInSteel,Implemented,MoneyRules.CoinsInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:82,
 money,CoinValueInSteel,Implemented,MoneyRules.CoinValueInSteel,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:87,Uses source 1/5/10/25/50 weights and integer division by steel value.
-money,GenerateRandomItem,Not started,,,origin source/champions-of-krynn/src/money.pas:96,
-money,AppraiseMenu,Not started,,,origin source/champions-of-krynn/src/money.pas:103,
-money,PrimeMoney,Not started,,,origin source/champions-of-krynn/src/money.pas:106,
+money,GenerateRandomItem,Implemented,RandomItemGenerator,RandomItemGeneratorTests,origin source/champions-of-krynn/src/money.pas:549,Equipment plus/name IDs/weight/quantity/value
+money,AppraiseMenu,Partial,ItemAppraisalService; PartyMoneyService,ItemAppraisalServiceTests; PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:760,One-at-a-time gem/jewelry value tables
+money,PrimeMoney,Not applicable,,,origin source/champions-of-krynn/src/money.pas:118,The native project has no Pascal overlay-priming lifecycle.
 money,CarryingCapacity,Implemented,MoneyRules.CarryingCapacity,MoneyRulesTests,origin source/champions-of-krynn/src/money.pas:129,Uses TranslatedStrength allowance plus 1500.
 money,RemoveWeight,Implemented,PartyMoneyService,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:137,Pool; transfer; and drop paths subtract coin weight with explicit underflow errors.
 money,AddWeight,Implemented,PartyMoneyService,PartyMoneyServiceTests,origin source/champions-of-krynn/src/money.pas:145,Share; transfer; and take paths add coin weight with checked arithmetic.
@@ -899,10 +899,10 @@ viewchar,SellItem,Partial,ItemSaleService,ItemSaleServiceTests,origin source/cha
 viewchar,IdentifyItem,Partial,ItemIdentificationService,ItemIdentificationServiceTests,origin source/champions-of-krynn/src/viewchar.pas:108,100-steel character/pool payment and identification-mask mutation are implemented; shop confirmation and messages remain in Presentation/App.
 viewchar,TradeTreasureMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:110,
 viewchar,DropMoneyMenu,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:112,
-viewchar,CanHeal,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:114,
-viewchar,CanCure,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:116,
-viewchar,PaladinLayOnHands,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:118,
-viewchar,PaladinCureDisease,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:120,
+viewchar,CanHeal,Implemented,PaladinCharacterService,PaladinCharacterServiceTests,origin source/champions-of-krynn/src/viewchar.pas:1155,
+viewchar,CanCure,Implemented,PaladinCharacterService,PaladinCharacterServiceTests,origin source/champions-of-krynn/src/viewchar.pas:1166,
+viewchar,PaladinLayOnHands,Implemented,PaladinCharacterService,PaladinCharacterServiceTests,origin source/champions-of-krynn/src/viewchar.pas:1173,
+viewchar,PaladinCureDisease,Implemented,PaladinCharacterService,PaladinCharacterServiceTests,origin source/champions-of-krynn/src/viewchar.pas:1181,
 viewchar,RightAlignField,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:243,
 viewchar,CheckItemAvail,Partial,ItemInventoryService,ItemInventoryServiceTests,origin source/champions-of-krynn/src/viewchar.pas:392,Pure availability and pending-scribing decision are implemented; message and confirmation UI remain in Presentation/App.
 viewchar,ViewItemDetail,Not started,,,origin source/champions-of-krynn/src/viewchar.pas:414,

@@ -59,6 +59,12 @@ condition; those calls return `NoEffect` after payment.
 - Appraisal, treasure/menu state, and character-navigation behavior are not
   owned by `TempleService`.
 
+The headless prerequisite slice is complete for every source temple command:
+payment, repeated-service composition, cure/raise/poison/curse/stone-to-flesh
+requests, and shared pool state are owned and tested. Remaining rule gaps are
+the broader effect-removal/ability-recalculation prerequisite; remaining
+original interaction work is presentation.
+
 ## Validation
 
 Focused synthetic tests:
