@@ -139,7 +139,10 @@ public sealed class ExplorationSession
             new EclPartyEventHandler(
                 party,
                 creatureCatalog,
-                encounterHandler),
+                encounterHandler,
+                random: random,
+                damageCompleted: (eclEvent, session) =>
+                    throw new EclInteractionRequiredException(eclEvent, session)),
             Map);
         coordinator = new(
             doors,
@@ -183,6 +186,7 @@ public sealed class ExplorationSession
     public bool AwaitingEclInput => pendingInteraction is not null;
 
     public bool SceneCompleted { get; private set; }
+    public bool PartyDefeated { get; private set; }
 
     public bool CampEntryReady => campEntryReady;
 
@@ -190,6 +194,11 @@ public sealed class ExplorationSession
         pendingInteraction?.EclEvent.Kind;
 
     public string InteractionTitle =>
+        InteractionKind == EclEventKind.Damage
+            ? pendingInteraction!.Session.State.PartyDefeated
+                ? "The entire party is killed!"
+                : "Damage suffered."
+            :
         pendingInteraction?.EclEvent.Text ??
         "ECL INPUT";
 
@@ -252,6 +261,10 @@ public sealed class ExplorationSession
 
     public bool BeginCamp()
     {
+        if (AwaitingEclInput || PartyDefeated)
+        {
+            return false;
+        }
         campEntryReady = false;
         campEntryPending = true;
         if (sceneScript is null)
@@ -383,8 +396,8 @@ public sealed class ExplorationSession
         var messages = new List<string>();
         try
         {
-            if (interaction.EclEvent.Kind ==
-                EclEventKind.Print)
+            if (interaction.EclEvent.Kind is
+                EclEventKind.Print or EclEventKind.Damage)
             {
                 scripts.Continue(interaction.Session);
             }
@@ -396,7 +409,16 @@ public sealed class ExplorationSession
                     response);
             }
             ApplyEclResults(messages);
-            RunNewScriptTransitions(messages);
+            if (interaction.Session.State.PartyDefeated)
+            {
+                PartyDefeated = true;
+                campEntryPending = false;
+                campEntryReady = false;
+            }
+            else
+            {
+                RunNewScriptTransitions(messages);
+            }
         }
         catch (EclInteractionRequiredException next)
         {
@@ -426,7 +448,11 @@ public sealed class ExplorationSession
         }
 
         SceneText = string.Join(" ", messages);
-        if (campEntryPending)
+        if (PartyDefeated)
+        {
+            Status = "The entire party is killed!";
+        }
+        else if (campEntryPending)
         {
             campEntryPending = false;
             campEntryReady = true;
@@ -442,6 +468,15 @@ public sealed class ExplorationSession
 
     public bool SubmitAutomaticInteraction()
     {
+        if (InteractionKind == EclEventKind.Damage)
+        {
+            var completed = SubmitInteraction();
+            if (completed && !AwaitingEclInput)
+            {
+                SceneCompleted = true;
+            }
+            return completed;
+        }
         if (pendingInteraction?.EclEvent.Kind is not
             (EclEventKind.Print or
              EclEventKind.Delay or
@@ -581,6 +616,10 @@ public sealed class ExplorationSession
 
     public void Execute(ExplorationAction action)
     {
+        if (AwaitingEclInput || PartyDefeated)
+        {
+            return;
+        }
         switch (action)
         {
             case ExplorationAction.MoveForward:

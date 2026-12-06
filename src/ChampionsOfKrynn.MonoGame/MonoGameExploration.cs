@@ -62,6 +62,8 @@ public sealed class MonoGameExploration
         session?.InteractionKind == EclEventKind.Combat;
     public bool SceneCompleted =>
         session?.SceneCompleted == true;
+    public bool PartyDefeated =>
+        session?.PartyDefeated == true;
     public Party CombatParty =>
         session?.Party ??
         throw new InvalidOperationException("Exploration has not started.");
@@ -233,7 +235,8 @@ public sealed class MonoGameExploration
                 session.InteractionKind is
                     EclEventKind.Print or
                     EclEventKind.Delay or
-                    EclEventKind.AdvancePictureFrame)
+                    EclEventKind.AdvancePictureFrame or
+                    EclEventKind.Damage)
             {
                 if (session.InteractionKind ==
                         EclEventKind.Print &&
@@ -563,6 +566,11 @@ public sealed class MonoGameExploration
             Truncate(
                 session.InteractionTitle.ToUpperInvariant(),
                 36));
+        if (session.InteractionKind == EclEventKind.Damage)
+        {
+            screen.Write(2, 24, 8, 0, "ENTER CONTINUE");
+            return;
+        }
         if (session.InteractionOptions.Count > 0)
         {
             for (var index = 0;

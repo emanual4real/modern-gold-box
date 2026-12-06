@@ -27,6 +27,9 @@ M7 connects original-format world state to the active native session:
 - `types.pas:475-481` maps clock words at save-zone byte offsets.
 - `postcbt.pas:527-539` sets Zone 0 `bankFlag` only if the first removed
   creature is out of play; otherwise its prior word is unchanged.
+- `eclvm.pas:1516-1520,1560-1574` rolls a target before the
+  non-area damage branches, checks all party members' in-play flags, and
+  pauses after damage, displaying a death message when nobody remains in play.
 - `eclvm.pas:2005,2144-2152` stops ECL on party destruction, exits the
   exploration loop, and removes remaining party creatures; `fixmain.pas:131-135`
   then resets the game before returning to the main menu. `gameinit.pas:240-246,266-274`
@@ -45,6 +48,10 @@ Focused synthetic tests cover:
 - automatic `PartySaveService` routing to original format when world state is
   active.
 - ECL DAMAGE whole-party, current, random, save, and no-attacker branches.
+- ECL DAMAGE acknowledgement, source target-roll order, and in-play party
+  defeat across initial, movement, pre-camp, and resumed combat scripts;
+  a surviving party resumes the script, while a destroyed party returns to
+  the empty menu after acknowledgement.
 - ECL ROB retained-fraction money and weight-adjusted item removal branches.
 - ECL TREASURE seven-money, fixed-block, and `$80+n` random-item branches.
 - combat distance, morale, result, defeated-creature count, movement lock, search,
@@ -82,7 +89,9 @@ The bytes outside currently named fields remain opaque and preserved:
   IDs (GEO, previous ECL, and wall sets are now restored by the MonoGame
   startup path);
 - original standalone-file deletion policy;
-- ECL damage presentation/defeat messaging and broader callback families;
+- per-character ECL damage messages, exact death-message timing and broader
+  callback families; paused NEW ECL transitions do not yet resume the full
+  remaining entry-point sequence;
 - treasure item naming, production ITEM block loading, and loot handoff;
 - equipped-item effect callbacks for stolen equipment;
 - remaining post-combat cleanup, including loot and XP award ordering;

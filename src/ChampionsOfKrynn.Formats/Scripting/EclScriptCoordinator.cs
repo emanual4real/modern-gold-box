@@ -175,7 +175,7 @@ public sealed class EclScriptCoordinator
 
             if (response.PartyDefeated)
             {
-                session.State.Stop();
+                session.State.DefeatParty();
             }
             return;
         }

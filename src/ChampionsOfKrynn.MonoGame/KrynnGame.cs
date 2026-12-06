@@ -210,6 +210,20 @@ public sealed class KrynnGame : Game
                         : explorationStart,
                     menu.IsDemo);
             }
+            if (exploration.PartyDefeated)
+            {
+                exploration.Reset();
+                if (menu.IsDemo)
+                {
+                    menu.ReturnFromDemo(keyboard);
+                    titleSequence.Restart(keyboard);
+                }
+                else
+                {
+                    menu.ReturnAfterPartyDefeat(keyboard);
+                }
+                return;
+            }
             if (exploration.CampRequested)
             {
                 exploration.AcknowledgeCamp();

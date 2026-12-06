@@ -14,6 +14,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     private readonly EclDamageService damage;
     private readonly EclRobService rob;
     private readonly EclTreasureService treasure;
+    private readonly Action<EclEvent, EclSession>? damageCompleted;
 
     public EclPartyEventHandler(
         Party party,
@@ -22,12 +23,14 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         EclEncounterState? encounter = null,
         IRandom? random = null,
         Func<byte, IReadOnlyList<Item>>?
-            fixedTreasureLoader = null)
+            fixedTreasureLoader = null,
+        Action<EclEvent, EclSession>? damageCompleted = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.catalog = catalog;
         this.next = next;
         this.encounter = encounter;
+        this.damageCompleted = damageCompleted;
         var sourceRandom =
             random ?? new SystemRandom();
         damage = new(sourceRandom);
@@ -98,6 +101,11 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                         RequireValues(
                             eclEvent,
                             5));
+                if (!party.Members.Any(member => member.InPlay))
+                {
+                    session.State.DefeatParty();
+                }
+                damageCompleted?.Invoke(eclEvent, session);
                 return null;
             case EclEventKind.Rob:
                 RobResults =

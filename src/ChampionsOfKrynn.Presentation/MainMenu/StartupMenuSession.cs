@@ -488,6 +488,22 @@ public sealed class StartupMenuSession
             return;
         }
 
+        ResetDefeatedParty();
+    }
+
+    public void ReturnAfterPartyDefeat()
+    {
+        if (GameLoop.Phase != GameLoopPhase.Exploration || IsDemo)
+        {
+            throw new InvalidOperationException(
+                "A non-demo exploration session is required.");
+        }
+        GameLoop.ReturnToMainMenu();
+        ResetDefeatedParty();
+    }
+
+    private void ResetDefeatedParty()
+    {
         Party.RemoveWhere(_ => true);
         Party = new();
         Camp = new(Party);

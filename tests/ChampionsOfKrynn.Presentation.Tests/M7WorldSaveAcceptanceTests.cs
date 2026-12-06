@@ -16,6 +16,163 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class M7WorldSaveAcceptanceTests
 {
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    public void EclDamageAcknowledgementControlsResumeAndDefeat(
+        int entry, bool fatal)
+    {
+        // EclDamage, eclvm.pas:1560-1574; CallEclScript:2005;
+        // GameLoop:2144-2152; fixmain.pas:131-135.
+        var startup = new StartupMenuSession(new FixedRandom());
+        var hero = CreateCharacter();
+        startup.Party.Add(hero);
+        var world = new KrynnWorldState();
+        startup.Camp.RestoreWorldState(world);
+        var begin = startup.Options
+            .Select((option, index) => (option, index))
+            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
+            .index;
+        startup.MoveSelection(begin);
+        startup.Activate();
+
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, fatal ? (byte)10 : (byte)9, 0, 0,
+            0x09, 0, 9, 2, 0, 0x4B, 0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        ushort[] entries = [0x8000, 0x8000, 0x8000, 0x8000, 0x8000];
+        entries[entry == 0 ? 4 : entry == 1 ? 2 : 1] = 0x8020;
+        var events = new byte[256];
+        events[4 * 16 + 5] = 1;
+        var map = new GeoMap(new byte[256], new byte[256], events, new byte[256]);
+        var exploration = new ExplorationSession(
+            startup.Party, startup.Camp.Clock, map, 5, 5, MapFacing.North,
+            new FixedRandom(), new EclScript(entries, code, 0), worldState: world);
+
+        Assert.True(exploration.InitializeScene(), exploration.Status);
+        if (entry == 1)
+        {
+            Assert.False(exploration.BeginCamp());
+        }
+        else if (entry == 2)
+        {
+            exploration.Execute(ExplorationAction.MoveForward);
+        }
+
+        Assert.Equal(EclEventKind.Damage, exploration.InteractionKind);
+        Assert.Equal(0, exploration.WorldMemory.ReadWord(0x4B00));
+        Assert.Equal(fatal ? "The entire party is killed!" : "Damage suffered.",
+            exploration.InteractionTitle);
+        Assert.False(exploration.PartyDefeated);
+        var position = (exploration.Map.X, exploration.Map.Y);
+        exploration.Execute(ExplorationAction.MoveForward);
+        Assert.Equal(position, (exploration.Map.X, exploration.Map.Y));
+        Assert.False(exploration.BeginCamp());
+        Assert.True(exploration.SubmitInteraction(), exploration.Status);
+        Assert.Equal(fatal, exploration.PartyDefeated);
+        Assert.Equal(fatal ? 0 : 9, exploration.WorldMemory.ReadWord(0x4B00));
+        Assert.Equal(!fatal, hero.InPlay);
+        Assert.Equal(entry == 1 && !fatal, exploration.ConsumeCampEntry());
+        if (fatal)
+        {
+            startup.ReturnAfterPartyDefeat();
+            Assert.Empty(startup.Party.Members);
+            Assert.Null(startup.Camp.WorldState);
+            Assert.Equal(StartupMenuMode.MainMenu, startup.Mode);
+            Assert.False(startup.ExitRequested);
+        }
+        else
+        {
+            Assert.Same(world, startup.Camp.WorldState);
+            Assert.Equal(StartupMenuMode.Adventure, startup.Mode);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DemoDamageAutomaticallyAcknowledgesAndReportsDefeat(bool fatal)
+    {
+        // EclDamage always pauses; fixmain.pas:136-148 restarts the demo selector.
+        var hero = CreateCharacter();
+        var startup = new StartupMenuSession(new FixedRandom());
+        startup.BeginDemo();
+        startup.Party.Add(hero);
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, fatal ? (byte)10 : (byte)9, 0, 0,
+            0x09, 0, 9, 2, 0, 0x4B, 0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript([0x8000, 0x8000, 0x8000, 0x8000, 0x8020], code, 0);
+        var exploration = new ExplorationSession(
+            startup.Party, startup.Camp.Clock, OpenMap(), 5, 5,
+            MapFacing.North, new FixedRandom(), script, automatic: true);
+
+        Assert.True(exploration.InitializeScene());
+        Assert.Equal(EclEventKind.Damage, exploration.InteractionKind);
+        Assert.True(exploration.SubmitAutomaticInteraction());
+        Assert.True(exploration.SceneCompleted);
+        Assert.Equal(fatal, exploration.PartyDefeated);
+        Assert.Equal(fatal ? 0 : 9, exploration.WorldMemory.ReadWord(0x4B00));
+        startup.ReturnFromDemo();
+        Assert.False(startup.IsDemo);
+        Assert.Empty(startup.Party.Members);
+    }
+
+    [Fact]
+    public void LethalDamageAfterCombatWaitsBeforeReturningToMenu()
+    {
+        // EclDamage and CallEclScript, eclvm.pas:1560-1574, 2005.
+        var startup = new StartupMenuSession(new FixedRandom());
+        startup.Party.Add(CreateCharacter());
+        var world = new KrynnWorldState();
+        startup.Camp.RestoreWorldState(world);
+        var begin = startup.Options
+            .Select((option, index) => (option, index))
+            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
+            .index;
+        startup.MoveSelection(begin);
+        startup.Activate();
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x24,
+            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, 10, 0, 0,
+            0x09, 0, 9, 2, 0, 0x4B, 0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript([0x8000, 0x8000, 0x8000, 0x8000, 0x8020], code, 0);
+        var exploration = new ExplorationSession(
+            startup.Party, startup.Camp.Clock, OpenMap(), 5, 5,
+            MapFacing.North, new FixedRandom(), script, worldState: world);
+
+        Assert.True(exploration.InitializeScene());
+        Assert.Equal(EclEventKind.Combat, exploration.InteractionKind);
+        startup.GameLoop.StartCombat();
+        startup.GameLoop.EnterPostCombat();
+        Assert.True(exploration.SubmitCombat(
+            CombatOutcome.PlayerVictory, 0, 0, bankFlagRaised: false));
+        startup.CompletePostCombat(CombatOutcome.PlayerVictory);
+        Assert.Equal(EclEventKind.Damage, exploration.InteractionKind);
+        Assert.False(exploration.PartyDefeated);
+        Assert.True(exploration.SubmitInteraction());
+        Assert.True(exploration.PartyDefeated);
+        Assert.Equal(0, exploration.WorldMemory.ReadWord(0x4B00));
+        startup.ReturnAfterPartyDefeat();
+        Assert.Equal(StartupMenuMode.MainMenu, startup.Mode);
+        Assert.Empty(startup.Party.Members);
+        Assert.Null(startup.Camp.WorldState);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void CombatLossStopsOrResumesEclBeforeMenuTransition(bool reviveZone)

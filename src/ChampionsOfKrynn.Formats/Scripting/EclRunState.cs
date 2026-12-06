@@ -12,6 +12,7 @@ public sealed class EclRunState
     public ushort InstructionPointer { get; private set; }
     public int ReturnDepth => returns.Count;
     public bool Stopped { get; private set; }
+    public bool PartyDefeated { get; private set; }
 
     public void SetInstructionPointer(ushort address)
     {
@@ -45,6 +46,11 @@ public sealed class EclRunState
     }
 
     public void Stop() => Stopped = true;
+    public void DefeatParty()
+    {
+        PartyDefeated = true;
+        Stop();
+    }
     public void ClearReturnStack() => returns.Clear();
 
     private static void SetInstructionPointerBounds(ushort address)

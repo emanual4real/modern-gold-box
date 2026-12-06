@@ -105,12 +105,23 @@ public sealed class MonoGameMainMenu
         session.CompletePostCombat(outcome);
         if (outcome == CombatOutcome.PlayerDefeat)
         {
-            input.Reset(keyboard.GetPressedKeys());
-            pointer.Reset(
-                Mouse.GetState().LeftButton == ButtonState.Pressed
-                    ? [true]
-                    : []);
+            ResetInput(keyboard);
         }
+    }
+
+    public void ReturnAfterPartyDefeat(KeyboardState keyboard)
+    {
+        session.ReturnAfterPartyDefeat();
+        ResetInput(keyboard);
+    }
+
+    private void ResetInput(KeyboardState keyboard)
+    {
+        input.Reset(keyboard.GetPressedKeys());
+        pointer.Reset(
+            Mouse.GetState().LeftButton == ButtonState.Pressed
+                ? [true]
+                : []);
     }
 
     public void LeaveCamp()

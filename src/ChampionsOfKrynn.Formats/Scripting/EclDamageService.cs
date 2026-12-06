@@ -53,6 +53,9 @@ public sealed class EclDamageService
             bonus);
         var savedCurrent =
             party.Current ?? party.Members[0];
+        var targetIndex = (attackFlags & 0x40) != 0
+            ? 0
+            : random.Next(1, party.Members.Count) - 1;
 
         if ((attackFlags & 0x80) != 0)
         {
@@ -102,12 +105,7 @@ public sealed class EclDamageService
             }
             else
             {
-                var target =
-                    party.Members[
-                        random.Next(
-                            1,
-                            party.Members.Count) -
-                        1];
+                var target = party.Members[targetIndex];
                 ApplySaveDamage(
                     target,
                     damage,

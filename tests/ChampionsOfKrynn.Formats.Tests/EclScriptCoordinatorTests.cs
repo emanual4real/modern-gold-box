@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Formats.Maps;
 
@@ -7,6 +8,65 @@ namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class EclScriptCoordinatorTests
 {
+    [Theory]
+    [InlineData(9, false, 9)]
+    [InlineData(10, true, 0)]
+    public void DamageStopsScriptOnlyWhenNoPartyMemberIsInPlay(
+        byte damage, bool defeated, ushort expected)
+    {
+        // EclDamage, eclvm.pas:1504-1508, 1520-1531, 1560-1565;
+        // CallEclScript, eclvm.pas:2005.
+        var hero = new Character(
+            new(new(1), "Hero", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(), new())
+        {
+            CurrentHitPoints = 10,
+            MaximumHitPoints = 10,
+        };
+        var party = new Party([hero]);
+        var session = CreateSession(
+        [
+            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, damage, 0, 0,
+            0x09, 0, 9, 2, 0, 0x4B, 0x00,
+        ]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()), new GameClock(),
+            new EclPartyEventHandler(party, random: new FixedRandom()));
+
+        coordinator.Run(session);
+
+        Assert.Equal(defeated, session.State.PartyDefeated);
+        Assert.Equal(expected, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(!defeated, hero.InPlay);
+    }
+
+    [Fact]
+    public void DamageContinuesWhenAnotherPartyMemberRemainsInPlay()
+    {
+        // EclDamage, eclvm.pas:1560-1565, tests every party member.
+        var first = new Character(
+            new(new(1), "First", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(), new()) { CurrentHitPoints = 10, MaximumHitPoints = 10 };
+        var second = new Character(
+            new(new(2), "Second", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(), new()) { CurrentHitPoints = 20, MaximumHitPoints = 20 };
+        var session = CreateSession(
+        [
+            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, 10, 0, 0,
+            0x09, 0, 9, 2, 0, 0x4B, 0x00,
+        ]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()), new GameClock(),
+            new EclPartyEventHandler(new Party([first, second]), random: new FixedRandom()));
+
+        coordinator.Run(session);
+
+        Assert.False(first.InPlay);
+        Assert.True(second.InPlay);
+        Assert.False(session.State.PartyDefeated);
+        Assert.Equal(9, session.Memory.ReadWord(0x4B00));
+    }
+
     [Theory]
     [InlineData(true, false, 1)]
     [InlineData(false, false, 0x4321)]

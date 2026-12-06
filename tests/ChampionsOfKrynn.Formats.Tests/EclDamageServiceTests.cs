@@ -76,6 +76,7 @@ public sealed class EclDamageServiceTests
                 new SequenceRandom(
                     4,
                     2,
+                    2,
                     20,
                     2,
                     1,
@@ -93,6 +94,23 @@ public sealed class EclDamageServiceTests
             [4, 2],
             results.Select(
                 result => result.Damage));
+    }
+
+    [Fact]
+    public void CurrentCharacterDamageStillRollsUnusedRandomTarget()
+    {
+        // EclDamage, eclvm.pas:1516-1520, 1532-1538 rolls a target
+        // before selecting the current-character branch.
+        var current = Character(1, 10);
+        var other = Character(2, 10);
+        var party = new Party([current, other]);
+        var random = new SequenceRandom(2, 1);
+        var results = new EclDamageService(random).Apply(
+            party, [0x80, 0, 0, 1, 0x81]);
+
+        Assert.False(Assert.Single(results).Saved);
+        Assert.Equal(9, current.CurrentHitPoints);
+        Assert.Equal(10, other.CurrentHitPoints);
     }
 
     [Fact]
