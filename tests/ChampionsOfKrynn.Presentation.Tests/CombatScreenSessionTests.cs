@@ -68,6 +68,81 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void SpeedMenuAdjustsCombatPacingWithinSourceBounds()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            gameDelay: 8);
+
+        screen.Activate();
+        SelectOption(screen, "Done");
+        SelectOption(screen, "Speed");
+
+        Assert.Equal(CombatScreenMode.Speed, screen.Mode);
+        Assert.Equal(
+            ["Slower", "Faster", "Exit"],
+            screen.Options);
+        SelectOption(screen, "Slower");
+        Assert.Equal(9, screen.GameDelay);
+        Assert.DoesNotContain("Slower", screen.Options);
+        SelectOption(screen, "Faster");
+        Assert.Equal(8, screen.GameDelay);
+        SelectOption(screen, "Exit");
+        Assert.Equal(CombatScreenMode.Done, screen.Mode);
+    }
+
+    [Fact]
+    public void AimIncludesInRangeRangedWeaponTargets()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Archer",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var archer = screen.Current!;
+        var enemy = screen.Combatants.Single(
+            candidate => !candidate.IsPartyMember);
+        archer.SetPrimaryWeapon(new(
+            2,
+            1,
+            6,
+            Range: 8,
+            Ranged: true,
+            ConsumesAmmunition: false));
+        enemy.MoveTo(new(
+            archer.Position.X + 5,
+            archer.Position.Y));
+
+        SelectOption(screen, "Aim");
+
+        Assert.Equal(
+            CombatScreenMode.Target,
+            screen.Mode);
+        Assert.Same(
+            enemy,
+            screen.FocusedCombatant);
+        screen.Activate();
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Attack is not null &&
+                action.Decision.Target ==
+                    enemy.Character.Identity.Id);
+    }
+
+    [Fact]
     public void YellEndsTheKenderTurnAndRemovesTheOption()
     {
         var kender = CreateCharacter(

@@ -111,6 +111,30 @@ public sealed class CombatSession
         return CombatTargetListRules.CountTargets(attacker, targets);
     }
 
+    public IReadOnlyList<CombatantState> GetAimTargets(
+        CharacterId attackerId)
+    {
+        var attacker = Find(attackerId);
+        var weapon = attacker.PrimaryWeapon;
+        var range = weapon?.Ranged == true
+            ? weapon.Range
+            : 1;
+        return combatants
+            .Where(candidate =>
+                candidate != attacker &&
+                candidate.IsInPlay &&
+                candidate.Side != attacker.Side &&
+                WalkLine(
+                        attackerId,
+                        candidate.Position,
+                        range)
+                    .Reached &&
+                CanTarget(
+                    attackerId,
+                    candidate.Character.Identity.Id))
+            .ToArray();
+    }
+
     public int? GetMovementCost(CombatPosition position) =>
         arenaMap?.GetMovementCost(position) ?? 1;
 

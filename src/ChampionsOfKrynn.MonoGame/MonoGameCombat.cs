@@ -895,17 +895,26 @@ public sealed class MonoGameCombat
 
     private void DrawOptions(MonoGameTextScreen screen)
     {
+        var column = 2;
         for (var index = 0;
              index < session!.Options.Count;
              index++)
         {
             var selected = index == session.Selection;
+            var option = session.Options[index];
+            var available = Math.Max(0, 39 - column);
+            if (available == 0)
+            {
+                break;
+            }
+            option = Truncate(option, available);
             screen.Write(
-                25,
-                5 + index,
+                column,
+                23,
                 selected ? (byte)0 : (byte)10,
                 selected ? (byte)15 : (byte)0,
-                Truncate(session.Options[index], 14));
+                option);
+            column += option.Length + 1;
         }
     }
 
@@ -1286,6 +1295,8 @@ public sealed class MonoGameCombat
                     cue.ProjectileFrameCount *
                     cue.ProjectilePaceSeconds)
                 : 0.35;
+        animationDuration *=
+            1 + session.GameDelay * 0.12;
         animationActor = null;
         animationRemaining = 0;
         if (cue.AnimationActor is { } actor)

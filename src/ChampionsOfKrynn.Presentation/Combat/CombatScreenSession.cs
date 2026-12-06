@@ -24,6 +24,7 @@ public sealed class CombatScreenSession
     private readonly List<CombatEncounterAction> actions = [];
     private readonly List<CombatRoundResult> rounds = [];
     private CombatAttackCommand? attack;
+    private CombatRangedAttackCommand? rangedAttack;
     private CombatMoveCommand? move;
     private CombatEncounterCoordinator? coordinator;
     private CombatSession? combat;
@@ -48,7 +49,8 @@ public sealed class CombatScreenSession
         IRandom random,
         ExplorationMapState? mapState = null,
         BaseItemCatalog? baseItems = null,
-        bool automatic = false)
+        bool automatic = false,
+        byte gameDelay = 0)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -63,6 +65,7 @@ public sealed class CombatScreenSession
         this.automatic = automatic;
         this.mapState = mapState;
         this.baseItems = baseItems;
+        GameDelay = gameDelay > 9 ? (byte)9 : gameDelay;
         readiedItems = null;
         weapons = null;
         if (baseItems is not null)
@@ -95,6 +98,8 @@ public sealed class CombatScreenSession
     public CombatOutcome? Outcome => result?.Outcome.Outcome;
 
     public bool Automatic => automatic;
+
+    public byte GameDelay { get; private set; }
 
     public int EnemyCount => encounter.CreatureCount;
 
@@ -178,6 +183,7 @@ public sealed class CombatScreenSession
         {
             CombatScreenMode.Commands => CommandOptions(),
             CombatScreenMode.Done => DoneOptions(),
+            CombatScreenMode.Speed => SpeedOptions(),
             CombatScreenMode.Target =>
                 targets.Select(target =>
                     target.Character.Identity.Name).ToArray(),
@@ -239,6 +245,9 @@ public sealed class CombatScreenSession
             case CombatScreenMode.Done:
                 ActivateDoneCommand(Selection);
                 return;
+            case CombatScreenMode.Speed:
+                ActivateSpeedCommand(Selection);
+                return;
             case CombatScreenMode.Target:
                 AttackTarget(targets[Selection]);
                 return;
@@ -286,6 +295,12 @@ public sealed class CombatScreenSession
             Mode = CombatScreenMode.Commands;
             Selection = 0;
             Status = "Choose a combat action.";
+        }
+        else if (Mode == CombatScreenMode.Speed)
+        {
+            Mode = CombatScreenMode.Done;
+            Selection = 0;
+            Status = "Choose how to finish this turn.";
         }
         else if (Mode == CombatScreenMode.Done)
         {
@@ -409,6 +424,7 @@ public sealed class CombatScreenSession
 
         combatants = expanded;
         attack = new(random);
+        rangedAttack = new(attack);
         move = new(attack);
         coordinator = new(
             attack,
@@ -589,9 +605,9 @@ public sealed class CombatScreenSession
                 ViewCurrent();
                 return;
             case "Aim":
-                targets = combat!.GetAdjacentEnemyTargets(
-                    Current!.Character.Identity.Id)
-                    .Select(entry => entry.Target)
+                targets = combat!.GetAimTargets(
+                        Current!.Character.Identity.Id)
+                    .Where(IsWeaponAimAllowed)
                     .ToArray();
                 if (targets.Count == 0)
                 {
@@ -664,6 +680,45 @@ public sealed class CombatScreenSession
         return options;
     }
 
+    private IReadOnlyList<string> SpeedOptions()
+    {
+        var options = new List<string>();
+        if (GameDelay < 9)
+        {
+            options.Add("Slower");
+        }
+        if (GameDelay > 0)
+        {
+            options.Add("Faster");
+        }
+        options.Add("Exit");
+        return options;
+    }
+
+    private void ActivateSpeedCommand(int command)
+    {
+        var option = Options.ElementAtOrDefault(command);
+        switch (option)
+        {
+            case "Slower":
+                GameDelay = checked((byte)(GameDelay + 1));
+                Status = $"GAME SPEED ({GameDelay})";
+                break;
+            case "Faster":
+                GameDelay = checked((byte)(GameDelay - 1));
+                Status = $"GAME SPEED ({GameDelay})";
+                break;
+            case "Exit":
+                Mode = CombatScreenMode.Done;
+                Selection = 0;
+                Status = "Choose how to finish this turn.";
+                break;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown Speed command {option}.");
+        }
+    }
+
     private IReadOnlyList<string> DoneOptions()
     {
         var current = Current;
@@ -726,7 +781,9 @@ public sealed class CombatScreenSession
                 FinishPlayerActions();
                 return;
             case "Speed":
-                Status = "Combat speed menu is not yet wired.";
+                Mode = CombatScreenMode.Speed;
+                Selection = 0;
+                Status = $"GAME SPEED ({GameDelay})";
                 return;
             case "Exit":
                 Mode = CombatScreenMode.Commands;
@@ -800,15 +857,37 @@ public sealed class CombatScreenSession
     private void AttackTarget(CombatantState target)
     {
         var current = Current!;
-        var outcome = attack!.ExecuteEquipped(
-            combat!,
-            current,
-            target);
+        CombatAttackResult outcome;
+        var distance =
+            CombatGeometry.ChebyshevDistance(
+                current.Position,
+                target.Position);
+        var usedRangedAttack = current.PrimaryWeapon is
+            { Ranged: true } rangedWeapon &&
+            (distance > 1 || !rangedWeapon.Throwable);
+        if (usedRangedAttack)
+        {
+            outcome = rangedAttack!.Execute(
+                combat!,
+                current,
+                target,
+                readiedItems?.FindDamagingRangedWeapon(
+                    current.Character)).Attack;
+        }
+        else
+        {
+            outcome = attack!.ExecuteEquipped(
+                combat!,
+                current,
+                target);
+        }
         actions.Add(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(
-                CombatAiIntent.MeleeAttack,
+                usedRangedAttack
+                    ? CombatAiIntent.RangedAttack
+                    : CombatAiIntent.MeleeAttack,
                 target.Character.Identity.Id),
             Attack: outcome));
         Mode = CombatScreenMode.Commands;
@@ -820,6 +899,35 @@ public sealed class CombatScreenSession
         {
             FinishPlayerActions();
         }
+    }
+
+    private bool IsWeaponAimAllowed(CombatantState target)
+    {
+        var current = Current!;
+        if (current.PrimaryWeapon is not
+            { Ranged: true } weapon)
+        {
+            return true;
+        }
+        if (weapon.ConsumesAmmunition)
+        {
+            var ammunition =
+                readiedItems?.FindDamagingRangedWeapon(
+                    current.Character);
+            if (ammunition is null ||
+                ammunition.Quantity <= 0)
+            {
+                return false;
+            }
+        }
+        if (!weapon.Throwable &&
+            combat!.GetAdjacentEnemyTargets(
+                    current.Character.Identity.Id)
+                .Count > 0)
+        {
+            return false;
+        }
+        return true;
     }
 
     private void ConfirmManualTarget()
