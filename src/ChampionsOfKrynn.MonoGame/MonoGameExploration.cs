@@ -19,6 +19,8 @@ public sealed class MonoGameExploration
     private GraphicsDevice? graphics;
     private Texture2D? scenePicture;
     private DaxPicture? scenePictureSource;
+    private DaxPicture? commonWallSymbols;
+    private Texture2D? commonWallAtlas;
     private readonly DaxPicture?[] wallSymbolSources =
         new DaxPicture?[3];
     private readonly Texture2D?[] wallAtlases =
@@ -72,6 +74,8 @@ public sealed class MonoGameExploration
             start?.SymbolLoader);
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
+        commonWallSymbols =
+            start?.SymbolLoader?.Invoke(203);
         session.InitializeScene();
         previousKeyboard = default;
         ExitRequested = false;
@@ -299,6 +303,9 @@ public sealed class MonoGameExploration
         scenePicture?.Dispose();
         scenePicture = null;
         scenePictureSource = null;
+        commonWallAtlas?.Dispose();
+        commonWallAtlas = null;
+        commonWallSymbols = null;
         pixel?.Dispose();
         pixel = null;
         for (var slot = 0; slot < wallAtlases.Length; slot++)
@@ -457,18 +464,21 @@ public sealed class MonoGameExploration
 
         if (!session.AutomapVisible)
         {
-            screen.Write(
-                2,
-                8,
-                13,
-                0,
-                $"AHEAD: {WallLabel(session.Map.WallAhead)}");
-            screen.Write(
-                2,
-                10,
-                8,
-                0,
-                "M - SHOW FULL AUTOMAP");
+            if (!HasWallAssets(session))
+            {
+                screen.Write(
+                    2,
+                    8,
+                    13,
+                    0,
+                    $"AHEAD: {WallLabel(session.Map.WallAhead)}");
+                screen.Write(
+                    2,
+                    10,
+                    8,
+                    0,
+                    "M - SHOW FULL AUTOMAP");
+            }
         }
     }
 
@@ -478,6 +488,14 @@ public sealed class MonoGameExploration
         ExplorationSession session)
     {
         var view = viewport.Build(session.Map);
+        if (DrawWallArtwork(
+                spriteBatch,
+                session,
+                view))
+        {
+            return;
+        }
+
         screen.Write(2, 5, 11, 0, "DUNGEON VIEW");
         for (var row = 7; row <= 19; row++)
         {
@@ -512,14 +530,6 @@ public sealed class MonoGameExploration
         if (view.FrontDistance >= 3)
         {
             screen.Write(10, 14, 8, 0, "...");
-            return;
-        }
-
-        if (DrawWallArtwork(
-                spriteBatch,
-                session,
-                view))
-        {
             return;
         }
 
@@ -560,6 +570,10 @@ public sealed class MonoGameExploration
         }
     }
 
+    private static bool HasWallAssets(
+        ExplorationSession session) =>
+        session.WallSets.Any(definition => definition is not null);
+
     private bool DrawWallArtwork(
         SpriteBatch spriteBatch,
         ExplorationSession session,
@@ -575,7 +589,7 @@ public sealed class MonoGameExploration
                 0);
             if (view.FarLeftFrontWall != 0)
             {
-                DrawWallSlice(
+                drewFront |= DrawWallSlice(
                     spriteBatch,
                     session,
                     view.FarLeftFrontWall,
@@ -583,7 +597,7 @@ public sealed class MonoGameExploration
                     -2);
                 if (view.FrontWall != 0)
                 {
-                    DrawWallSlice(
+                    drewFront |= DrawWallSlice(
                         spriteBatch,
                         session,
                         view.FrontWall,
@@ -593,7 +607,7 @@ public sealed class MonoGameExploration
             }
             if (view.FarRightFrontWall != 0)
             {
-                DrawWallSlice(
+                drewFront |= DrawWallSlice(
                     spriteBatch,
                     session,
                     view.FarRightFrontWall,
@@ -601,7 +615,7 @@ public sealed class MonoGameExploration
                     2);
                 if (view.FrontWall != 0)
                 {
-                    DrawWallSlice(
+                    drewFront |= DrawWallSlice(
                         spriteBatch,
                         session,
                         view.FrontWall,
@@ -610,6 +624,13 @@ public sealed class MonoGameExploration
                 }
             }
         }
+        drewFront |= DrawSideWalls(
+            spriteBatch,
+            session,
+            view.LeftWalls[2],
+            view.RightWalls[2],
+            leftForm: 1,
+            rightForm: 2);
 
         var midOffsets = new[] { -6, -3, 0, 3, 6 };
         for (var index = 0;
@@ -626,6 +647,13 @@ public sealed class MonoGameExploration
                     midOffsets[index]);
             }
         }
+        drewFront |= DrawSideWalls(
+            spriteBatch,
+            session,
+            view.LeftWalls[1],
+            view.RightWalls[1],
+            leftForm: 4,
+            rightForm: 5);
 
         var nearOffsets = new[] { -7, 0, 7 };
         for (var index = 0;
@@ -642,28 +670,42 @@ public sealed class MonoGameExploration
                     nearOffsets[index]);
             }
         }
-        var leftForms = new[] { 7, 4, 1 };
-        var rightForms = new[] { 8, 5, 2 };
-        for (var distance = 0; distance < 3; distance++)
-        {
-            if (view.LeftWalls[distance] != 0)
-            {
-                DrawWallSlice(
-                    spriteBatch,
-                    session,
-                    view.LeftWalls[distance],
-                    leftForms[distance]);
-            }
-            if (view.RightWalls[distance] != 0)
-            {
-                DrawWallSlice(
-                    spriteBatch,
-                    session,
-                    view.RightWalls[distance],
-                    rightForms[distance]);
-            }
-        }
+        drewFront |= DrawSideWalls(
+            spriteBatch,
+            session,
+            view.LeftWalls[0],
+            view.RightWalls[0],
+            leftForm: 7,
+            rightForm: 8);
         return drewFront;
+    }
+
+    private bool DrawSideWalls(
+        SpriteBatch spriteBatch,
+        ExplorationSession session,
+        byte leftWall,
+        byte rightWall,
+        int leftForm,
+        int rightForm)
+    {
+        var drew = false;
+        if (leftWall != 0)
+        {
+            drew |= DrawWallSlice(
+                spriteBatch,
+                session,
+                leftWall,
+                leftForm);
+        }
+        if (rightWall != 0)
+        {
+            drew |= DrawWallSlice(
+                spriteBatch,
+                session,
+                rightWall,
+                rightForm);
+        }
+        return drew;
     }
 
     private bool DrawWallSlice(
@@ -679,8 +721,7 @@ public sealed class MonoGameExploration
         }
         var slot = (wallType - 1) / 5;
         var definition = session.WallSets[slot];
-        var atlas = WallAtlas(slot, session.WallSymbols[slot]);
-        if (definition is null || atlas is null)
+        if (definition is null)
         {
             return false;
         }
@@ -697,7 +738,6 @@ public sealed class MonoGameExploration
             stackalloc int[] { 4, 3, 3, 3, 1, 1, 1, 0, 0, 4 };
         var source = definition.Blocks[0];
         var sourceRow = ((wallType - 1) % 5) * 156;
-        var firstSymbol = slot * 70 + 46;
         var drew = false;
         for (var row = 0; row < rows[form]; row++)
         {
@@ -709,15 +749,32 @@ public sealed class MonoGameExploration
                     starts[form] +
                     row * columns[form] +
                     column;
+                var viewX =
+                    xColumns[form] +
+                    horizontalOffset +
+                    column;
+                var viewY = yRows[form] + row;
+                if (viewX is < 0 or > 10 ||
+                    viewY is < 0 or > 10)
+                {
+                    continue;
+                }
                 var symbol = (int)source[
                     sourceRow + symbolIndex];
-                if (symbol >= 45)
+                if (!WallSymbolResolver.TryResolve(
+                        (byte)symbol,
+                        slot,
+                        out var symbolSet,
+                        out var frame))
                 {
-                    symbol += slot * 70;
+                    continue;
                 }
-                var frame = symbol - firstSymbol;
-                if (symbol == 0 ||
-                    (uint)frame >= 70u)
+                var atlas = symbolSet < 0
+                    ? CommonWallAtlas()
+                    : WallAtlas(
+                        symbolSet,
+                        session.WallSymbols[symbolSet]);
+                if (atlas is null)
                 {
                     continue;
                 }
@@ -725,11 +782,9 @@ public sealed class MonoGameExploration
                 spriteBatch.Draw(
                     atlas,
                     new Rectangle(
-                        (2 + xColumns[form] + column) *
-                        MonoGameTextScreen.CharacterWidth +
-                        horizontalOffset *
+                        (2 + viewX) *
                         MonoGameTextScreen.CharacterWidth,
-                        (5 + yRows[form] + row) *
+                        (5 + viewY) *
                         MonoGameTextScreen.CharacterHeight,
                         MonoGameTextScreen.CharacterWidth,
                         MonoGameTextScreen.CharacterHeight),
@@ -743,6 +798,24 @@ public sealed class MonoGameExploration
             }
         }
         return drew;
+    }
+
+    private Texture2D? CommonWallAtlas()
+    {
+        if (commonWallSymbols is null ||
+            commonWallSymbols.Frames.Count < 45)
+        {
+            return null;
+        }
+        if (commonWallAtlas is not null)
+        {
+            return commonWallAtlas;
+        }
+
+        commonWallAtlas = RenderSymbolAtlas(
+            commonWallSymbols,
+            frameCount: 45);
+        return commonWallAtlas;
     }
 
     private Texture2D? WallAtlas(
@@ -762,8 +835,18 @@ public sealed class MonoGameExploration
         }
 
         wallAtlases[slot]?.Dispose();
-        var pixels = new Color[70 * 8 * 8];
-        for (var frame = 0; frame < 70; frame++)
+        var atlas = RenderSymbolAtlas(symbols, frameCount: 70);
+        wallSymbolSources[slot] = symbols;
+        wallAtlases[slot] = atlas;
+        return atlas;
+    }
+
+    private Texture2D RenderSymbolAtlas(
+        DaxPicture symbols,
+        int frameCount)
+    {
+        var pixels = new Color[frameCount * 8 * 8];
+        for (var frame = 0; frame < frameCount; frame++)
         {
             var source = symbols.Frames[frame];
             for (var y = 0; y < 8; y++)
@@ -772,7 +855,7 @@ public sealed class MonoGameExploration
                 {
                     var color = source[y * 8 + x];
                     pixels[
-                        y * 70 * 8 +
+                        y * frameCount * 8 +
                         frame * 8 +
                         x] = color == 13
                             ? Color.Transparent
@@ -784,11 +867,9 @@ public sealed class MonoGameExploration
             graphics ??
                 throw new InvalidOperationException(
                     "Exploration has not been initialized."),
-            70 * 8,
+            frameCount * 8,
             8);
         atlas.SetData(pixels);
-        wallSymbolSources[slot] = symbols;
-        wallAtlases[slot] = atlas;
         return atlas;
     }
 

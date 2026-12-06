@@ -7,10 +7,10 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Formats;
 using ModernGoldBox.Engine;
 
-if (args.Length is < 1 or > 2)
+if (args.Length is < 1 or > 3)
 {
     Console.Error.WriteLine(
-        "Usage: dotnet run --project tools/ModernGoldBox.Validation -- <game-data-directory> [script-id]");
+        "Usage: dotnet run --project tools/ModernGoldBox.Validation -- <game-data-directory> [script-id] [entry-point]");
     return 2;
 }
 
@@ -52,6 +52,11 @@ var targetScript = args.Length > 1
         args[1],
         System.Globalization.CultureInfo.InvariantCulture)
     : (byte?)null;
+var targetEntry = args.Length > 2
+    ? Enum.Parse<EclEntryPoint>(
+        args[2],
+        ignoreCase: true)
+    : EclEntryPoint.SearchLocation;
 
 foreach (var path in files)
 {
@@ -78,7 +83,8 @@ foreach (var path in files)
                     effectCodec,
                     eclTotals,
                     traceTotals,
-                    targetScript);
+                    targetScript,
+                    targetEntry);
                 validEntries++;
             }
             catch (Exception exception) when (
@@ -146,7 +152,8 @@ static void ValidateEntry(
     EffectCollectionCodec effectCodec,
     EclValidationTotals eclTotals,
     EclTraceTotals traceTotals,
-    byte? targetScript)
+    byte? targetScript,
+    EclEntryPoint targetEntry)
 {
     if (fileName.StartsWith("ECL", StringComparison.OrdinalIgnoreCase))
     {
@@ -155,7 +162,11 @@ static void ValidateEntry(
         traceTotals.AddScript(fileName, entry.Id, script);
         if (entry.Id == targetScript)
         {
-            TraceTarget(fileName, entry.Id, script);
+            TraceTarget(
+                fileName,
+                entry.Id,
+                script,
+                targetEntry);
         }
 
         return;
@@ -210,11 +221,15 @@ static void ValidateEntry(
     }
 }
 
-static void TraceTarget(string fileName, byte scriptId, EclScript script)
+static void TraceTarget(
+    string fileName,
+    byte scriptId,
+    EclScript script,
+    EclEntryPoint entryPoint)
 {
     Console.WriteLine(
-        $"target-script={fileName}:{scriptId} entries={string.Join(',', script.EntryPoints.Select(value => value.ToString("X4")))}");
-    var session = new EclSession(script);
+        $"target-script={fileName}:{scriptId} entry={entryPoint} entries={string.Join(',', script.EntryPoints.Select(value => value.ToString("X4")))}");
+    var session = new EclSession(script, entryPoint);
     var machine = new EclVirtualMachine(new TargetRandom());
     for (var step = 0; step < 512 && !session.State.Stopped; step++)
     {

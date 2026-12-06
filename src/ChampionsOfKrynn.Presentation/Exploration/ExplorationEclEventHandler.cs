@@ -76,12 +76,24 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 return null;
             case EclEventKind.Picture:
                 if (eclEvent.Value is not { } pictureId ||
-                    pictureId > byte.MaxValue ||
-                    pictureLoader is null)
+                    pictureId > byte.MaxValue)
+                {
+                    break;
+                }
+                // eclvm.pas:EclPicture: 255 redraws the area and clears
+                // the ECL picture/monster graphics; it is not a DAX ID.
+                if (pictureId == 255)
+                {
+                    PendingPicture = null;
+                    ClearPicture = true;
+                    return null;
+                }
+                if (pictureLoader is null)
                 {
                     break;
                 }
                 PendingPicture = pictureLoader((byte)pictureId);
+                ClearPicture = false;
                 return null;
             case EclEventKind.LoadFiles:
                 if (eclEvent.Values is not { Count: >= 1 } values ||
@@ -97,7 +109,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 PendingMap = mapLoader((byte)values[0]);
                 return null;
             case EclEventKind.LoadPieces:
-                return LoadPieces(eclEvent);
+                return LoadPieces(eclEvent, session);
             case EclEventKind.NewScript:
                 if (eclEvent.Value is not { } scriptId ||
                     scriptId > byte.MaxValue ||
@@ -124,7 +136,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             $"ECL event {eclEvent.Kind} is not yet supported by MonoGame exploration.");
     }
 
-    private EclEventResponse? LoadPieces(EclEvent eclEvent)
+    private EclEventResponse? LoadPieces(
+        EclEvent eclEvent,
+        EclSession session)
     {
         if (eclEvent.Values is not { Count: 3 } values ||
             wallSetLoader is null ||
@@ -136,6 +150,23 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         if (values[0] == 127)
         {
             LoadWallSet(0, 1);
+            return null;
+        }
+
+        // eclvm.pas:EclLoadFiles: when both area-graphics words are set,
+        // arguments 1 and 3 alone load slots 1 and 3.
+        if (session.Memory.ReadWord(0x4BE7) != 0 &&
+            session.Memory.ReadWord(0x4BE8) != 0)
+        {
+            LoadWallSlot((byte)values[0], 1);
+            if (values[2] is not 127)
+            {
+                LoadWallSlot((byte)values[2], 3);
+            }
+            else
+            {
+                wallSetChanges[3] = null;
+            }
             return null;
         }
 

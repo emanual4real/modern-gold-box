@@ -182,6 +182,39 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void AreaGraphicsLoadPiecesUsesFirstAndThirdArguments()
+    {
+        var definition = new WallSetDefinition(
+            1,
+            1,
+            [
+                new byte[DaxWallSetCodec.BlockLength],
+                new byte[DaxWallSetCodec.BlockLength],
+            ]);
+        var handler = new ExplorationEclEventHandler(
+            wallSetLoader: id =>
+                id == 1
+                    ? definition
+                    : throw new InvalidOperationException(
+                        $"WALLDEF {id} must not be requested."));
+        var scriptSession = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+        scriptSession.Memory.WriteWord(0x4BE7, 1);
+        scriptSession.Memory.WriteWord(0x4BE8, 1);
+
+        handler.Handle(
+            new(EclEventKind.LoadPieces, Values: [1, 2, 255]),
+            scriptSession);
+
+        Assert.NotNull(handler.WallSetChanges[1]);
+        Assert.NotNull(handler.WallSetChanges[2]);
+        Assert.Null(handler.WallSetChanges[3]);
+    }
+
+    [Fact]
     public void NewScriptLoadsAndRunsOriginalEntrySequence()
     {
         var events = new byte[256];
@@ -319,6 +352,61 @@ public sealed class ExplorationSessionTests
 
         Assert.True(session.InitializeScene());
         Assert.Same(picture, session.ScenePicture);
+    }
+
+    [Fact]
+    public void Picture255PreservesInitialWallAssets()
+    {
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x37, 0, 1, 0, 2, 0, 255, 0,
+            0x0E, 0, 255,
+            0x00,
+        ];
+        Array.Copy(
+            instructions,
+            0,
+            code,
+            0x20,
+            instructions.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8020,
+        ],
+            code,
+            0);
+        var first = new WallSetDefinition(
+            1,
+            1,
+            [new byte[DaxWallSetCodec.BlockLength]]);
+        var second = new WallSetDefinition(
+            2,
+            2,
+            [new byte[DaxWallSetCodec.BlockLength]]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            wallSetLoader: id => id switch
+            {
+                1 => first,
+                2 => second,
+                _ => throw new KeyNotFoundException(),
+            },
+            pictureLoader: _ =>
+                throw new InvalidOperationException(
+                    "PICTURE 255 must not load a DAX entry."));
+
+        Assert.True(session.InitializeScene());
+        Assert.NotNull(session.WallSets[0]);
+        Assert.NotNull(session.WallSets[1]);
+        Assert.Null(session.ScenePicture);
     }
 
     [Fact]
@@ -460,7 +548,8 @@ public sealed class ExplorationSessionTests
         int y,
         EclScript? sceneScript = null,
         Func<byte, EclScript>? scriptLoader = null,
-        Func<byte, DaxPicture>? pictureLoader = null) =>
+        Func<byte, DaxPicture>? pictureLoader = null,
+        Func<byte, WallSetDefinition>? wallSetLoader = null) =>
         new(
             new Party([new Character(
                 new(
@@ -480,7 +569,8 @@ public sealed class ExplorationSessionTests
             new FixedRandom(),
             sceneScript,
             scriptLoader: scriptLoader,
-            pictureLoader: pictureLoader);
+            pictureLoader: pictureLoader,
+            wallSetLoader: wallSetLoader);
 
     private static GeoMap CreateOpenMap() =>
         new(
