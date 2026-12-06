@@ -91,6 +91,10 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             new CombatPosition(start.X + 1, start.Y),
             screen.Current?.Position);
+        Assert.Equal(
+            128,
+            screen.SpriteFrameOffset(
+                screen.Current!.Character.Identity.Id));
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         screen.Activate();
         Assert.Equal(CombatScreenMode.Target, screen.Mode);

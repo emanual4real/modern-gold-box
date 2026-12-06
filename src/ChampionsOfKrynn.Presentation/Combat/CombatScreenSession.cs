@@ -127,6 +127,17 @@ public sealed class CombatScreenSession
     public byte CombatPictureId(CharacterId id) =>
         combatPictureIds.GetValueOrDefault(id);
 
+    public byte SpriteFrameOffset(CharacterId id)
+    {
+        var action = actions.LastOrDefault();
+        return action?.Actor == id &&
+            action.Decision.Intent is not
+                (CombatAiIntent.Done or
+                 CombatAiIntent.Guard)
+            ? (byte)128
+            : (byte)0;
+    }
+
     public string Status { get; private set; } =
         "Press Enter to begin combat.";
 

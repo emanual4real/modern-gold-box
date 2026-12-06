@@ -460,7 +460,8 @@ public sealed class MonoGameCombat
         }
 
         var frameOffset =
-            (byte)((session!.Round & 1) == 0 ? 0 : 128);
+            session!.SpriteFrameOffset(
+                combatant.Character.Identity.Id);
         DaxPicture? body = null;
         DaxPicture? head = null;
         string key;
@@ -509,7 +510,12 @@ public sealed class MonoGameCombat
             return texture;
         }
 
-        texture = RenderSprite(body, head);
+        texture = RenderSprite(
+            body,
+            head,
+            combatant.IsPartyMember
+                ? combatant.Character.Appearance.IconColors
+                : null);
         spriteCache.Add(key, texture);
         return texture;
     }
@@ -548,11 +554,15 @@ public sealed class MonoGameCombat
 
     private Texture2D RenderSprite(
         DaxPicture body,
-        DaxPicture? head)
+        DaxPicture? head,
+        IReadOnlyList<byte>? iconColors)
     {
         var width = body.PixelWidth;
         var height = body.Height;
-        var source = CombatSpriteCompositor.Compose(body, head);
+        var source = CombatSpriteCompositor.Compose(
+            body,
+            head,
+            iconColors);
         var pixels = new Color[width * height];
         for (var index = 0; index < pixels.Length; index++)
         {

@@ -33,4 +33,23 @@ public sealed class CombatSpriteCompositorTests
             composed.Skip(8),
             color => Assert.Equal(1, color));
     }
+
+    [Fact]
+    public void RemapsSixSourceIconColorPairs()
+    {
+        var body = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[1, 9, 2, 10, 3, 11, 4, 12]]);
+        byte[] colors = [0xF5, 0xE6, 0xD7, 0xC8, 0xB9, 0xAA];
+
+        var composed = CombatSpriteCompositor.Compose(
+            body,
+            null,
+            colors);
+
+        Assert.Equal([5, 15, 6, 14, 7, 13, 8, 12], composed);
+    }
 }

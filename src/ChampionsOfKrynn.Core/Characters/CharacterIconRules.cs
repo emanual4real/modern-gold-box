@@ -11,6 +11,16 @@ public static class CharacterIconRules
                 character.Appearance.IconSize);
         character.Appearance.IconBody =
             SelectBody(character.Progression);
+        byte[] defaults = [1, 2, 3, 4, 6, 7];
+        for (var index = 0;
+             index < defaults.Length;
+             index++)
+        {
+            var color = defaults[index];
+            character.Appearance.SetIconColor(
+                index,
+                (byte)(color + (color + 8) * 16));
+        }
     }
 
     private static byte SelectHead(
