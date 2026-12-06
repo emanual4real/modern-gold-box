@@ -6,4 +6,6 @@ public sealed record EclEventResponse(
     ushort? Number = null,
     string? Text = null,
     CombatOutcome? CombatOutcome = null,
-    bool? Found = null);
+    bool? Found = null,
+    ushort? SourceCombatResult = null,
+    ushort? MonstersDefeated = null);

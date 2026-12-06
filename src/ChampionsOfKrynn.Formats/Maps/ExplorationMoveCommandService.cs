@@ -133,10 +133,10 @@ public sealed class ExplorationMoveCommandService
             search.IsLookPending);
     }
 
-    public EclSession StartSearch(EclScript script)
+    public EclSession StartSearch(EclScript script, GbvmMemory? memory = null)
     {
         ArgumentNullException.ThrowIfNull(script);
-        return new(script, EclEntryPoint.SearchLocation);
+        return new(script, EclEntryPoint.SearchLocation, memory);
     }
 
     public ExplorationSearchRunResult CompleteSearch(

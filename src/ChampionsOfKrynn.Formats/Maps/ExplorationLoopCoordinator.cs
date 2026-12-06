@@ -10,12 +10,14 @@ public sealed class ExplorationLoopCoordinator
     private readonly ExplorationMoveCommandService movement;
     private readonly EclScriptCoordinator scripts;
     private readonly Func<byte, EclScript?> eventScript;
+    private readonly GbvmMemory? worldMemory;
 
     public ExplorationLoopCoordinator(
         ExplorationDoorCommandService doors,
         ExplorationMoveCommandService movement,
         EclScriptCoordinator scripts,
-        Func<byte, EclScript?>? eventScript = null)
+        Func<byte, EclScript?>? eventScript = null,
+        GbvmMemory? worldMemory = null)
     {
         this.doors = doors ?? throw new ArgumentNullException(nameof(doors));
         this.movement = movement ??
@@ -23,6 +25,7 @@ public sealed class ExplorationLoopCoordinator
         this.scripts = scripts ??
             throw new ArgumentNullException(nameof(scripts));
         this.eventScript = eventScript ?? (_ => null);
+        this.worldMemory = worldMemory;
     }
 
     public ExplorationLoopResult Resolve(
@@ -88,7 +91,7 @@ public sealed class ExplorationLoopCoordinator
         EclCoordinatorResult? search = null;
         if (searchScript is not null)
         {
-            var session = movement.StartSearch(searchScript);
+            var session = movement.StartSearch(searchScript, worldMemory);
             search = scripts.Run(session);
             movement.CompleteSearch(search);
         }
@@ -99,7 +102,8 @@ public sealed class ExplorationLoopCoordinator
         {
             mapEvent = scripts.Run(new(
                 eventSessionScript,
-                EclEntryPoint.SearchLocation));
+                EclEntryPoint.SearchLocation,
+                worldMemory));
         }
 
         return new(

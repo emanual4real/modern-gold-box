@@ -6,6 +6,65 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class PostCombatResolverTests
 {
+    [Theory]
+    [InlineData(CreatureStatus.Okay, CreatureStatus.Dead, 0)]
+    [InlineData(CreatureStatus.Okay, CreatureStatus.Running, 1)]
+    [InlineData(CreatureStatus.Dead, CreatureStatus.Running, 0x80)]
+    [InlineData(CreatureStatus.Running, CreatureStatus.Running, 0x81)]
+    public void SourceResultDistinguishesEnemyEscapePartyFleeAndDefeat(
+        CreatureStatus partyStatus,
+        CreatureStatus enemyStatus,
+        ushort expected)
+    {
+        // PostCbt.DetermineCombatResults:153-226, PostCombatCreatureCleanup:523-542,
+        // PostCombat:650-685.
+        var hero = CreateMember(1, partyStatus);
+        var enemy = CreateMember(2, enemyStatus);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+
+        Assert.Equal(expected, PostCombatResolver.GetSourceCombatResult(
+            new Party([hero]), combatants, duel: false, reviveZone: false));
+    }
+
+    [Fact]
+    public void SourceDefeatedCountIncludesOutOfPlayHostilesButNotPartyMembers()
+    {
+        // PostCbt.PostCombatCreatureCleanup, postcbt.pas:530-541.
+        var hero = CreateMember(1, CreatureStatus.Dead);
+        var enemy = CreateMember(2, CreatureStatus.Dead);
+        var runner = CreateMember(3, CreatureStatus.Running);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+            new CombatantState(runner, CombatSide.Enemy, new(3, 1), false),
+        };
+
+        Assert.Equal(1, PostCombatResolver.CountDefeatedCreatures(combatants));
+    }
+
+    [Fact]
+    public void HostilePartyMemberDoesNotPreventDefeat()
+    {
+        // PostCbt.DetermineCombatResults, postcbt.pas:184-188.
+        var hero = CreateMember(1, CreatureStatus.Okay);
+        hero.Runtime.Hostile = 1;
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Enemy, new(1, 1), true),
+        };
+
+        Assert.Equal(0x80, PostCombatResolver.GetSourceCombatResult(
+            party, combatants, duel: false, reviveZone: false));
+        Assert.True(PostCombatResolver.Resolve(
+            party, duel: false, reviveZone: false).PartyDestroyed);
+    }
+
     [Fact]
     public void VictoryRestoresRunningAndCleansPostCombatEffects()
     {

@@ -144,8 +144,17 @@ public sealed class KrynnGame : Game
                 if (menu.IsDemo)
                 {
                     var outcome = combat.Result.Outcome.Outcome;
+                    var sourceResult = PostCombatResolver.GetSourceCombatResult(
+                        exploration.CombatParty,
+                        combat.Combatants,
+                        duel: false,
+                        reviveZone: false,
+                        demo: true);
                     menu.CompletePostCombat(outcome);
-                    exploration.ResolveCombat(outcome);
+                    exploration.ResolveCombat(
+                        outcome,
+                        sourceResult,
+                        PostCombatResolver.CountDefeatedCreatures(combat.Combatants));
                     combat.Reset();
                     if (outcome == CombatOutcome.PlayerDefeat ||
                         exploration.SceneCompleted)
@@ -174,7 +183,10 @@ public sealed class KrynnGame : Game
                 menu.CompletePostCombat(outcome);
                 if (!menu.ExitRequested)
                 {
-                    exploration.ResolveCombat(outcome);
+                    exploration.ResolveCombat(
+                        outcome,
+                        postCombat.SourceCombatResult,
+                        postCombat.MonstersDefeated);
                 }
                 postCombat.Reset();
             }

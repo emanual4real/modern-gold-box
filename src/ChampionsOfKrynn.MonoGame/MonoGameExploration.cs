@@ -354,9 +354,13 @@ public sealed class MonoGameExploration
         session?.RunCampInterrupted();
     }
 
-    public bool ResolveCombat(CombatOutcome outcome)
+    public bool ResolveCombat(
+        CombatOutcome outcome,
+        ushort sourceCombatResult,
+        ushort monstersDefeated)
     {
-        var resumed = session?.SubmitCombat(outcome) == true;
+        var resumed = session?.SubmitCombat(
+            outcome, sourceCombatResult, monstersDefeated) == true;
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;

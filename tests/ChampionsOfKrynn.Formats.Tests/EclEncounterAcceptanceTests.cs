@@ -209,7 +209,15 @@ public sealed class EclEncounterAcceptanceTests
                         SurpriseMask: encounter.SurpriseMask));
             Outcome = result.Outcome.Outcome;
             Actions = result.Actions;
-            return new(CombatOutcome: Outcome);
+            return new(
+                CombatOutcome: Outcome,
+                SourceCombatResult: PostCombatResolver.GetSourceCombatResult(
+                    new Party(combatants.Where(c => c.IsPartyMember)
+                        .Select(c => c.Character)),
+                    combatants,
+                    duel: false,
+                    reviveZone: false),
+                MonstersDefeated: PostCombatResolver.CountDefeatedCreatures(combatants));
         }
     }
 }

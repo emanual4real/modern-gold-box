@@ -255,9 +255,9 @@ public sealed class EclScriptCoordinatorTests
             session.Memory.ReadWord(
                 KrynnZone1Registers.EncounterDistance));
         Assert.Equal(
-            63,
+            0,
             session.Memory.ReadWord(
-                KrynnZone1Registers.MonstersDefined));
+                KrynnZone1Registers.MonstersDefeated));
     }
 
     [Fact]
@@ -284,6 +284,7 @@ public sealed class EclScriptCoordinatorTests
 
     [Theory]
     [InlineData(CombatOutcome.PlayerVictory, 0)]
+    [InlineData(CombatOutcome.PlayerVictory, 1)]
     [InlineData(CombatOutcome.PlayerDefeat, 0x80)]
     [InlineData(CombatOutcome.Continuing, 0x81)]
     public void EncounterCombatWritesSourceResultRegister(
@@ -296,8 +297,14 @@ public sealed class EclScriptCoordinatorTests
             encounter,
             view3d: false,
             next: new ResponseHandler(
-                new(CombatOutcome: outcome)));
+                new(
+                    CombatOutcome: outcome,
+                    SourceCombatResult: expected,
+                    MonstersDefeated: 2)));
         var session = CreateSession([]);
+        session.Memory.WriteWord(KrynnZone1Registers.SearchFlags, 3);
+        session.Memory.WriteWord(KrynnZone1Registers.EncounterDistance, 4);
+        session.Memory.WriteWord(KrynnZone1Registers.SurpriseMask, 2);
 
         handler.Handle(
             new(EclEventKind.Combat),
@@ -307,7 +314,25 @@ public sealed class EclScriptCoordinatorTests
             expected,
             session.Memory.ReadWord(
                 KrynnZone1Registers.CombatResult));
+        Assert.Equal(2, session.Memory.ReadWord(
+            KrynnZone1Registers.MonstersDefeated));
+        // EclCombat, eclvm.pas:997-999 retains only search bit 0.
+        Assert.Equal(1, session.Memory.ReadWord(KrynnZone1Registers.SearchFlags));
+        Assert.Equal(4, session.Memory.ReadWord(KrynnZone1Registers.EncounterDistance));
+        Assert.Equal(2, session.Memory.ReadWord(KrynnZone1Registers.SurpriseMask));
         Assert.Empty(encounter.Monsters);
+    }
+
+    [Fact]
+    public void EncounterCombatRejectsMissingSourceResult()
+    {
+        var handler = new EclEncounterEventHandler(
+            new EclEncounterState(),
+            view3d: false,
+            next: new ResponseHandler(new(CombatOutcome: CombatOutcome.Continuing)));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            handler.Handle(new(EclEventKind.Combat), CreateSession([])));
     }
 
     [Fact]
@@ -347,7 +372,7 @@ public sealed class EclScriptCoordinatorTests
         Assert.Equal(
             0,
             session.Memory.ReadWord(
-                KrynnZone1Registers.MonstersDefined));
+                KrynnZone1Registers.MonstersDefeated));
     }
 
     [Fact]

@@ -21,6 +21,16 @@ public sealed class MonoGamePostCombat
         throw new InvalidOperationException(
             "Post-combat has not resolved.");
 
+    public ushort SourceCombatResult =>
+        session?.SourceCombatResult ??
+        throw new InvalidOperationException(
+            "Post-combat has not resolved.");
+
+    public ushort MonstersDefeated =>
+        session?.MonstersDefeated ??
+        throw new InvalidOperationException(
+            "Post-combat has not resolved.");
+
     public void Start(
         Party party,
         CombatEncounterResult combat,

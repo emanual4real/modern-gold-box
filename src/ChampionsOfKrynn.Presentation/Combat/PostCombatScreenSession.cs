@@ -18,6 +18,9 @@ public sealed class PostCombatScreenSession
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(combatants);
         Combat = combat;
+        SourceCombatResult = PostCombatResolver.GetSourceCombatResult(
+            party, combatants, duel: false, reviveZone: false);
+        MonstersDefeated = PostCombatResolver.CountDefeatedCreatures(combatants);
         Resolution = PostCombatResolver.Resolve(
             party,
             duel: false,
@@ -28,6 +31,8 @@ public sealed class PostCombatScreenSession
     public CombatEncounterResult Combat { get; }
 
     public PostCombatResolution Resolution { get; }
+    public ushort SourceCombatResult { get; }
+    public ushort MonstersDefeated { get; }
 
     public IReadOnlyDictionary<CharacterId, int>
         ExperienceAwards { get; }

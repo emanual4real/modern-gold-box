@@ -15,9 +15,11 @@ public sealed class ExplorationSession
     private readonly Party party;
     private readonly GameClock clock;
     private readonly ExplorationMoveCommandService movement;
+    private readonly ExplorationSearchState search = new();
     private readonly ExplorationLoopCoordinator coordinator;
     private readonly EclScriptCoordinator scripts;
     private readonly EclEncounterState encounter = new();
+    private readonly EclEncounterEventHandler encounterHandler;
     private EclScript? sceneScript;
     private byte movementLock;
     private MovementDisposition lastDisposition =
@@ -43,11 +45,17 @@ public sealed class ExplorationSession
     public byte CombatMovementModifier =>
         worldState?.PartyMovementModifier ?? 0;
 
-    public void SetCombatGameDelay(byte value) =>
+    public void SetCombatGameDelay(byte value)
+    {
         worldState?.SetGameDelay(value);
+        worldMemory.WriteWord(0x4BFC, value);
+    }
 
-    public void SetCombatAttackedAlly(bool value) =>
+    public void SetCombatAttackedAlly(bool value)
+    {
         worldState?.SetAttackedAlly(value);
+        worldMemory.WriteWord(0x7F33, value ? (ushort)1 : (ushort)0);
+    }
 
     public ExplorationSession(
         Party party,
@@ -97,7 +105,11 @@ public sealed class ExplorationSession
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
         Map = new(map, startX, startY, facing);
-        movement = new(Map, clock);
+        if (Searching)
+        {
+            search.ToggleSearch();
+        }
+        movement = new(Map, clock, search);
         movement.Enter3DMovementMode();
         var doors = new ExplorationDoorCommandService(
             new PickLockCommand(random),
@@ -112,17 +124,18 @@ public sealed class ExplorationSession
             pauseOnDelay: automatic,
             soundCommand: soundCommand);
         this.sceneScript = sceneScript;
+        encounterHandler = new EclEncounterEventHandler(
+            encounter,
+            view3d: true,
+            Map,
+            Ecl);
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,
             new EclPartyEventHandler(
                 party,
                 creatureCatalog,
-                new EclEncounterEventHandler(
-                    encounter,
-                    view3d: true,
-                    Map,
-                    Ecl)),
+                encounterHandler),
             Map);
         coordinator = new(
             doors,
@@ -130,7 +143,8 @@ public sealed class ExplorationSession
             scripts,
             eventId => this.sceneScript is not null && eventId != 0
                 ? this.sceneScript
-                : null);
+                : null,
+            worldMemory);
     }
 
     public ExplorationMapState Map { get; }
@@ -474,7 +488,10 @@ public sealed class ExplorationSession
         return true;
     }
 
-    public bool SubmitCombat(CombatOutcome outcome)
+    public bool SubmitCombat(
+        CombatOutcome outcome,
+        ushort sourceCombatResult,
+        ushort monstersDefeated)
     {
         if (pendingInteraction is null ||
             pendingInteraction.EclEvent.Kind !=
@@ -485,15 +502,19 @@ public sealed class ExplorationSession
 
         var interaction = pendingInteraction;
         pendingInteraction = null;
-        encounter.Clear();
         Ecl.Reset();
         var messages = new List<string>();
         try
         {
+            var response = new EclEventResponse(
+                CombatOutcome: outcome,
+                SourceCombatResult: sourceCombatResult,
+                MonstersDefeated: monstersDefeated);
+            encounterHandler.CompleteCombat(interaction.Session, response);
             scripts.Resume(
                 interaction.Session,
                 interaction.EclEvent,
-                new(CombatOutcome: outcome));
+                response);
             ApplyEclResults(messages);
             RunNewScriptTransitions(messages);
             SceneCompleted = true;
@@ -780,6 +801,15 @@ public sealed class ExplorationSession
     private void ApplyEclResults(
         List<string> messages)
     {
+        movementLock = unchecked((byte)worldMemory.ReadWord(
+            KrynnZone1Registers.MoveLocked));
+        var searching = (worldMemory.ReadWord(
+            KrynnZone1Registers.SearchFlags) & 1) != 0;
+        if (search.IsSearching != searching)
+        {
+            search.ToggleSearch();
+        }
+        Searching = searching;
         messages.AddRange(Ecl.Messages);
         if (Ecl.PendingMap is { } map)
         {

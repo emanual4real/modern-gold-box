@@ -32,9 +32,6 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             case EclEventKind.LoadMonster:
                 var load = RequireByteValues(eclEvent, 3);
                 state.LoadMonster(load[0], load[1], load[2]);
-                session.Memory.WriteWord(
-                    KrynnZone1Registers.MonstersDefined,
-                    checked((ushort)state.CreatureCount));
                 return null;
             case EclEventKind.SetupMonster:
                 var setup = RequireByteValues(eclEvent, 3);
@@ -52,7 +49,6 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 return null;
             case EclEventKind.ClearMonsters:
                 state.Clear();
-                ClearEncounterRegisters(session.Memory);
                 return null;
             case EclEventKind.Surprise:
                 if (eclEvent.Value is not { } surprise ||
@@ -76,13 +72,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     throw new InvalidOperationException(
                         "ECL combat requires a combat outcome response.");
                 }
-                session.Memory.WriteWord(
-                    KrynnZone1Registers.CombatResult,
-                    SourceCombatResult(
-                        response.CombatOutcome.Value));
-                ClearEncounterRegisters(session.Memory);
-
-                state.Clear();
+                CompleteCombat(session, response);
                 return response;
             default:
                 if (next is null)
@@ -100,35 +90,37 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             KrynnZone1Registers.EncounterDistance,
             state.Distance);
         memory.WriteWord(
-            KrynnZone1Registers.MonstersDefined,
-            checked((ushort)state.CreatureCount));
-        memory.WriteWord(
             KrynnZone1Registers.SurpriseMask,
             state.SurpriseMask);
     }
 
-    private static void ClearEncounterRegisters(
-        GbvmMemory memory)
+    public void CompleteCombat(
+        EclSession session,
+        EclEventResponse response)
     {
-        memory.WriteWord(
-            KrynnZone1Registers.EncounterDistance,
-            0);
-        memory.WriteWord(
-            KrynnZone1Registers.MonstersDefined,
-            0);
-        memory.WriteWord(
-            KrynnZone1Registers.SurpriseMask,
-            0);
-    }
-
-    private static ushort SourceCombatResult(
-        CombatOutcome outcome) =>
-        outcome switch
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(response);
+        if (response.SourceCombatResult is not (0 or 1 or 0x80 or 0x81))
         {
-            CombatOutcome.PlayerVictory => 0,
-            CombatOutcome.PlayerDefeat => 0x80,
-            _ => 0x81,
-        };
+            throw new InvalidOperationException(
+                "ECL combat requires a source post-combat result (0, 1, 128, or 129).");
+        }
+        if (response.MonstersDefeated is null)
+        {
+            throw new InvalidOperationException(
+                "ECL combat requires the source count of defeated creatures.");
+        }
+        session.Memory.WriteWord(
+            KrynnZone1Registers.CombatResult,
+            response.SourceCombatResult.Value);
+        session.Memory.WriteWord(
+            KrynnZone1Registers.MonstersDefeated,
+            response.MonstersDefeated.Value);
+        session.Memory.WriteWord(
+            KrynnZone1Registers.SearchFlags,
+            (ushort)(session.Memory.ReadWord(KrynnZone1Registers.SearchFlags) & 1));
+        state.Clear();
+    }
 
     private static byte[] RequireByteValues(
         EclEvent eclEvent,

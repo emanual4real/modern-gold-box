@@ -1,8 +1,11 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Saves;
+using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Presentation.Combat;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ModernGoldBox.Engine;
 
@@ -10,6 +13,125 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class M7WorldSaveAcceptanceTests
 {
+    [Fact]
+    public void LoadedWorldSurvivesMovementScriptCombatCampAndReload()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"m7-flow-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var zone0 = new byte[KrynnWorldState.Zone0Length];
+            zone0[0x40] = 7;
+            var seed = new CampSession(new Party([CreateCharacter()]));
+            seed.RestoreWorldState(new(
+                zone0,
+                new byte[KrynnWorldState.Zone1Length],
+                new byte[KrynnWorldState.Zone2Length],
+                1, 5, 5, (byte)MapFacing.North, 0, 0, 1, 4,
+                [-1, -1, -1], [0, 0, 0]));
+            seed.WorldState!.SetSearchFlags(3);
+            new LegacyGameSaveWriter().Write(seed, directory, 'A');
+
+            var camp = new LegacyGameSaveReader().Read(directory, 'A').Session;
+            var world = camp.WorldState!;
+            var events = new byte[256];
+            events[4 * 16 + 5] = 7;
+            var map = new GeoMap(new byte[256], new byte[256], events, new byte[256]);
+            var code = new byte[0x60];
+            // EclArithmetic/EclSave, eclvm.pas:115-163; EclCombat:909-1004.
+            byte[] onMove =
+            [
+                0x04, 1, 0x20, 0x4B, 0, 1, 2, 0x20, 0x4B,
+                0x0B, 0, 7, 0, 1, 0, 3,
+                0x24,
+                0x09, 0, 9, 2, 0x21, 0x4B,
+                0x00,
+            ];
+            byte[] preCamp = [0x09, 0, 11, 2, 0x22, 0x4B, 0x00];
+            Array.Copy(onMove, 0, code, 0x14, onMove.Length);
+            Array.Copy(preCamp, 0, code, 0x40, preCamp.Length);
+            var script = new EclScript(
+                [0x8000, 0x8014, 0x8040, 0x8000, 0x8000], code, 0);
+            var exploration = new ExplorationSession(
+                camp.Party, camp.Clock, map, world.MapX, world.MapY,
+                (MapFacing)world.Facing, new FixedRandom(), script, worldState: world);
+
+            exploration.Execute(ExplorationAction.MoveForward);
+            Assert.Equal(EclEventKind.Combat, exploration.InteractionKind);
+            Assert.Equal(8, exploration.WorldMemory.ReadWord(0x4B20));
+            Assert.Equal(1, exploration.Encounter.CreatureCount);
+            Assert.Equal((5, 4), (world.MapX, world.MapY));
+
+            var hero = camp.Party.Members[0];
+            var enemy = new Character(
+                new(new(2), "Enemy", Race.Monster, CharacterClass.Fighter, 0, 0),
+                new(), new())
+            {
+                CurrentHitPoints = 2,
+                MaximumHitPoints = 2,
+            };
+            var player = new CombatantState(hero, CombatSide.Player, new(1, 1), true)
+            {
+                InitiativeModifier = 10,
+            };
+            var monster = new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false);
+            var combat = new CombatSession([player, monster], new FixedRandom());
+            combat.Start();
+            combat.BeginRound();
+            var attack = new CombatAttackCommand(new MaximumRandom()).Execute(
+                combat, player, monster, 4);
+            Assert.True(attack.Hit);
+            while (combat.AdvanceTurn()) { }
+            var round = combat.EndRound();
+            Assert.Equal(CombatOutcome.PlayerVictory, round.Outcome);
+            var result = new CombatEncounterResult(combat.EndAndCleanup(round.Outcome), [], [round]);
+            var postCombat = new PostCombatScreenSession(camp.Party, result, [player, monster]);
+            exploration.SetCombatGameDelay(4);
+            exploration.SetCombatAttackedAlly(true);
+            Assert.True(exploration.SubmitCombat(
+                postCombat.Resolution.Outcome,
+                postCombat.SourceCombatResult,
+                postCombat.MonstersDefeated));
+
+            Assert.Equal(9, exploration.WorldMemory.ReadWord(0x4B21));
+            Assert.True(exploration.BeginCamp());
+            Assert.True(exploration.ConsumeCampEntry());
+            camp.Enter();
+            camp.AdvanceTime(7);
+            new LegacyGameSaveWriter().Write(camp, directory, 'B');
+            camp.Exit();
+
+            // SaveLoad.SaveGame and LoadGame, saveload.pas:625-713, 759-825.
+            var reloaded = new LegacyGameSaveReader().Read(directory, 'B').Session;
+            var restored = reloaded.WorldState!;
+            var resumed = new ExplorationSession(
+                reloaded.Party, reloaded.Clock, map, restored.MapX, restored.MapY,
+                (MapFacing)restored.Facing, new FixedRandom(), worldState: restored);
+            Assert.Equal((5, 4, MapFacing.North), (resumed.Map.X, resumed.Map.Y, resumed.Map.Facing));
+            Assert.Equal(8, resumed.WorldMemory.ReadWord(0x4B20));
+            Assert.Equal(9, resumed.WorldMemory.ReadWord(0x4B21));
+            Assert.Equal(11, resumed.WorldMemory.ReadWord(0x4B22));
+            Assert.Equal(0, restored.CombatResult);
+            Assert.Equal(1, restored.MonstersDefeated);
+            Assert.Equal(1, restored.SearchFlags);
+            Assert.Equal(4, restored.GameDelay);
+            Assert.True(restored.AttackedAlly);
+            Assert.Equal(hero.CurrentHitPoints, Assert.Single(reloaded.Party.Members).CurrentHitPoints);
+            Assert.Equal(camp.Clock[GameClockUnit.Minute], reloaded.Clock[GameClockUnit.Minute]);
+            Assert.Equal(camp.Clock[GameClockUnit.TenMinutes], reloaded.Clock[GameClockUnit.TenMinutes]);
+            Assert.True(resumed.Searching);
+            resumed.Execute(ExplorationAction.ToggleSearch);
+            Assert.False(resumed.Searching);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
     [Fact]
     public void MoveEclSaveReloadRestoresOneWorldState()
     {
@@ -42,7 +164,7 @@ public sealed class M7WorldSaveAcceptanceTests
             world.SetEncounterDistance(4);
             world.SetEncounterMorale(73);
             world.SetCombatResult(0x81);
-            world.SetMonstersDefined(5);
+            world.SetMonstersDefeated(5);
             world.SetMoveLocked(0);
             world.SetSearchFlags(3);
             world.SetSurpriseMask(2);
@@ -107,7 +229,7 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.Equal(6, resumed.CombatMovementModifier);
             Assert.True(restored.IsRestored);
             Assert.Equal(0x81, restored.CombatResult);
-            Assert.Equal(5, restored.MonstersDefined);
+            Assert.Equal(5, restored.MonstersDefeated);
             Assert.Equal(255, restored.MoveLocked);
             Assert.Equal(3, restored.SearchFlags);
             Assert.Equal(27, restored.PreviousEclId);
@@ -155,5 +277,11 @@ public sealed class M7WorldSaveAcceptanceTests
             int minimumInclusive,
             int maximumInclusive) =>
             minimumInclusive;
+    }
+
+    private sealed class MaximumRandom : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            maximumInclusive;
     }
 }

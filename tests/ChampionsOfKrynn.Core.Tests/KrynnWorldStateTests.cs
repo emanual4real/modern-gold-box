@@ -46,7 +46,7 @@ public sealed class KrynnWorldStateTests
         state.SetEncounterDistance(7);
         state.SetEncounterMorale(73);
         state.SetCombatResult(0x81);
-        state.SetMonstersDefined(12);
+        state.SetMonstersDefeated(12);
         state.SetMoveLocked(255);
         state.SetSearchFlags(3);
         state.SetSurpriseMask(2);
@@ -56,7 +56,7 @@ public sealed class KrynnWorldStateTests
         Assert.Equal(7, state.EncounterDistance);
         Assert.Equal(73, state.EncounterMorale);
         Assert.Equal(0x81, state.CombatResult);
-        Assert.Equal(12, state.MonstersDefined);
+        Assert.Equal(12, state.MonstersDefeated);
         Assert.Equal(255, state.MoveLocked);
         Assert.Equal(3, state.SearchFlags);
         Assert.Equal(2, state.SurpriseMask);

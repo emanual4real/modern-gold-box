@@ -23,37 +23,8 @@ public static class PostCombatResolver
             }
         }
 
-        var partyFled = party.Members.Any(
-            member => member.Status == CreatureStatus.Running);
-        var alive = party.Members.Any(member =>
-            member.InPlay ||
-            member.Status is
-                CreatureStatus.Unconscious or
-                CreatureStatus.Running or
-                CreatureStatus.Dying);
-        var partyDefeated = !duel &&
-            !(reviveZone && alive);
-
-        foreach (var member in party.Members)
-        {
-            if (member.Status is (
-                    CreatureStatus.Running or
-                    CreatureStatus.Animated or
-                    CreatureStatus.Okay) &&
-                member.Identity.Npc < 0x80)
-            {
-                partyDefeated = false;
-            }
-        }
-
-        var combatWon = party.Members.Any(member =>
-            member.Status is
-                CreatureStatus.Animated or
-                CreatureStatus.Okay);
-        if (combatWon)
-        {
-            partyFled = false;
-        }
+        var (partyFled, partyDefeated, combatWon) =
+            DetermineResults(party, duel, reviveZone);
 
         var removedMembers = new List<CharacterId>();
         if (partyDefeated)
@@ -98,6 +69,83 @@ public static class PostCombatResolver
             false,
             effectsRemoved,
             removedMembers);
+    }
+
+    public static ushort GetSourceCombatResult(
+        Party party,
+        IEnumerable<CombatantState> combatants,
+        bool duel,
+        bool reviveZone,
+        bool demo = false)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(combatants);
+        var (fled, defeated, _) = DetermineResults(party, duel, reviveZone);
+        if (!demo && defeated)
+        {
+            return 0x80;
+        }
+        if (!demo && fled)
+        {
+            return 0x81;
+        }
+        return combatants.Any(combatant =>
+            IsRemovedCreature(combatant) &&
+            combatant.Character.Status == CreatureStatus.Running)
+            ? (ushort)1
+            : (ushort)0;
+    }
+
+    public static ushort CountDefeatedCreatures(
+        IEnumerable<CombatantState> combatants)
+    {
+        ArgumentNullException.ThrowIfNull(combatants);
+        return checked((ushort)combatants.Count(combatant =>
+            IsRemovedCreature(combatant) && !combatant.Character.InPlay));
+    }
+
+    private static bool IsRemovedCreature(CombatantState combatant) =>
+        !combatant.IsPartyMember || combatant.Character.Runtime.Hostile == 1;
+
+    private static (bool Fled, bool Defeated, bool Won) DetermineResults(
+        Party party,
+        bool duel,
+        bool reviveZone)
+    {
+        var partyFled = party.Members.Any(
+            member => member.Status == CreatureStatus.Running);
+        var alive = party.Members.Any(member =>
+            member.InPlay ||
+            member.Status is
+                CreatureStatus.Unconscious or
+                CreatureStatus.Running or
+                CreatureStatus.Dying);
+        var partyDefeated = !duel &&
+            !(reviveZone && alive);
+
+        foreach (var member in party.Members)
+        {
+            if (member.Status is (
+                    CreatureStatus.Running or
+                    CreatureStatus.Animated or
+                    CreatureStatus.Okay) &&
+                    member.Runtime.Hostile == 0 &&
+                member.Identity.Npc < 0x80)
+            {
+                partyDefeated = false;
+            }
+        }
+
+        var combatWon = party.Members.Any(member =>
+            member.Status is
+                CreatureStatus.Animated or
+                CreatureStatus.Okay);
+        if (combatWon)
+        {
+            partyFled = false;
+        }
+
+        return (partyFled, partyDefeated, combatWon);
     }
 
     private static void RestoreSurvivors(

@@ -41,13 +41,16 @@ Focused synthetic tests cover:
 - ECL DAMAGE whole-party, current, random, save, and no-attacker branches.
 - ECL ROB retained-fraction money and weight-adjusted item removal branches.
 - ECL TREASURE seven-money, fixed-block, and `$80+n` random-item branches.
-- combat distance, morale, result, monster count, movement lock, search,
+- combat distance, morale, result, defeated-creature count, movement lock, search,
   surprise, attacked-ally, and party movement modifier words;
+- movement-triggered ECL and paused combat resume use the shared world memory;
 - ECL setup/approach/surprise/combat writes into shared Zone 1 memory;
 - restored encounter distance/surprise preload plus morale/movement combat
   inputs;
-- source combat-result register values for victory, defeat, and flee/continued
-  outcomes.
+- source combat-result values for ordinary victory, enemy escape, party
+  defeat, and party flight, and the defeated-creature count;
+- a synthetic load, movement, ECL event, combat, camp, save and reload flow,
+  including restored search state and combat settings;
 - restored `moveLocked`/search behavior and original `prevEcl` ID/wall-set
   resource selection.
 
@@ -66,6 +69,9 @@ The bytes outside currently named fields remain opaque and preserved:
 - ECL damage presentation/defeat messaging and broader callback families;
 - treasure item naming, production ITEM block loading, and loot handoff;
 - equipped-item effect callbacks for stolen equipment;
+- full post-combat cleanup and ordering, including effect-driven hostility
+  changes, duel/revive inputs, and defeat-path ECL handoff; combat-result
+  classification currently uses the existing partial post-combat policy;
 - crash-atomic multi-file durability beyond staged rollback;
 - original-runtime acceptance and version/migration behavior.
 

@@ -730,7 +730,9 @@ public sealed class ExplorationSessionTests
         Assert.Equal(1, session.Encounter.CreatureCount);
 
         Assert.True(session.SubmitCombat(
-            CombatOutcome.PlayerVictory));
+            CombatOutcome.PlayerVictory,
+            sourceCombatResult: 0,
+            monstersDefeated: 1));
 
         Assert.Equal(0, session.Encounter.CreatureCount);
         Assert.True(session.ConsumeCampEntry());

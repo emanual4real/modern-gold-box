@@ -142,6 +142,9 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 MaximumRounds: roundLimit,
                 SurpriseMask: encounter.SurpriseMask));
         return new(
-            CombatOutcome: LastEncounter.Outcome.Outcome);
+            CombatOutcome: LastEncounter.Outcome.Outcome,
+            SourceCombatResult: PostCombatResolver.GetSourceCombatResult(
+                party, combatants, duel: false, reviveZone: false),
+            MonstersDefeated: PostCombatResolver.CountDefeatedCreatures(combatants));
     }
 }

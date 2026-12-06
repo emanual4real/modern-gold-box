@@ -105,7 +105,7 @@ public sealed class KrynnWorldState
     public ushort CombatResult =>
         ReadWord(zone1, 0x58E);
 
-    public ushort MonstersDefined =>
+    public ushort MonstersDefeated =>
         ReadWord(zone1, 0x590);
 
     public byte MoveLocked =>
@@ -129,7 +129,7 @@ public sealed class KrynnWorldState
     public void SetCombatResult(ushort value) =>
         WriteWord(zone1, 0x58E, value);
 
-    public void SetMonstersDefined(ushort value) =>
+    public void SetMonstersDefeated(ushort value) =>
         WriteWord(zone1, 0x590, value);
 
     public void SetMoveLocked(byte value) =>
