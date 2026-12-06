@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.MonoGame;
 
 const long maximumArchiveBytes = 1024 * 1024;
@@ -11,6 +12,7 @@ var fontArchiveIndex = Array.FindIndex(
         "--font-archive",
         StringComparison.OrdinalIgnoreCase));
 byte[]? gameFont = null;
+Func<byte, DaxPicture>? symbolLoader = null;
 if (fontArchiveIndex >= 0)
 {
     if (fontArchiveIndex + 1 >= args.Length ||
@@ -29,7 +31,10 @@ if (fontArchiveIndex >= 0)
             throw new InvalidDataException(
                 $"Font archive exceeds the {maximumArchiveBytes}-byte limit.");
         }
-        gameFont = new GameFontCodec().Read(File.ReadAllBytes(path));
+        var archive = File.ReadAllBytes(path);
+        gameFont = new GameFontCodec().Read(archive);
+        var pictureCodec = new DaxPictureCodec();
+        symbolLoader = id => pictureCodec.Read(archive, id);
         Console.WriteLine($"Loaded original game font from {path}.");
     }
     catch (Exception exception) when (
@@ -91,6 +96,7 @@ if (titleArchiveIndex >= 0)
 }
 
 MonoGameExplorationStart? explorationStart = null;
+Func<byte, GeoMap>? geoMapLoader = null;
 var geoArchiveIndex = Array.FindIndex(
     args,
     argument => string.Equals(
@@ -153,15 +159,17 @@ if (geoArchiveIndex >= 0)
             throw new InvalidDataException(
                 $"GEO archive exceeds the {maximumArchiveBytes}-byte limit.");
         }
-        var map = new DaxGeoMapCodec().Read(
-            File.ReadAllBytes(path),
-            mapId);
+        var archive = File.ReadAllBytes(path);
+        var codec = new DaxGeoMapCodec();
+        geoMapLoader = id => codec.Read(archive, id);
+        var map = geoMapLoader(mapId);
         explorationStart = new(
             map,
             x,
             y,
             facing,
-            $"{Path.GetFileName(path)}:{mapId}");
+            $"{Path.GetFileName(path)}:{mapId}",
+            MapLoader: geoMapLoader);
         Console.WriteLine(
             $"Loaded original GEO map {mapId} from {path}.");
     }
@@ -173,6 +181,179 @@ if (geoArchiveIndex >= 0)
         Console.Error.WriteLine(
             $"Could not load original GEO map from {path}: " +
             $"{exception.Message} Using the synthetic dungeon.");
+    }
+}
+
+var eclArchiveIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--ecl-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (eclArchiveIndex >= 0)
+{
+    var pathValue = args.Length > eclArchiveIndex + 1
+        ? args[eclArchiveIndex + 1]
+        : throw new ArgumentException(
+            "--ecl-archive requires a path to an ECL DAX archive.");
+    if (pathValue.StartsWith("--"))
+    {
+        throw new ArgumentException(
+            "--ecl-archive requires a path to an ECL DAX archive.");
+    }
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--ecl-archive requires a configured --geo-archive.");
+    }
+
+    var path = Path.GetFullPath(pathValue);
+    var scriptValue = OptionValue(
+        "--ecl-script",
+        OptionValue("--geo-map", "32"));
+    if (!byte.TryParse(
+            scriptValue,
+            System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out var scriptId))
+    {
+        throw new ArgumentException(
+            "--ecl-script must be between 0 and 255.");
+    }
+    try
+    {
+        var length = new FileInfo(path).Length;
+        if (length > maximumArchiveBytes)
+        {
+            throw new InvalidDataException(
+                $"ECL archive exceeds the {maximumArchiveBytes}-byte limit.");
+        }
+        var archive = File.ReadAllBytes(path);
+        var codec = new DaxEclScriptCodec();
+        Func<byte, EclScript> scriptLoader =
+            id => codec.Read(archive, id);
+        var script = scriptLoader(scriptId);
+        explorationStart = explorationStart with
+        {
+            SceneScript = script,
+            ScriptLoader = scriptLoader,
+        };
+        Console.WriteLine(
+            $"Loaded original ECL script {scriptId} from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not load original ECL script from {path}: " +
+            $"{exception.Message} Continuing without ECL events.");
+    }
+}
+
+var pictureArchiveIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--pic-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (pictureArchiveIndex >= 0)
+{
+    var pathValue = args.Length > pictureArchiveIndex + 1
+        ? args[pictureArchiveIndex + 1]
+        : throw new ArgumentException(
+            "--pic-archive requires a path to a PIC DAX archive.");
+    if (pathValue.StartsWith("--"))
+    {
+        throw new ArgumentException(
+            "--pic-archive requires a path to a PIC DAX archive.");
+    }
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--pic-archive requires a configured --geo-archive.");
+    }
+
+    var path = Path.GetFullPath(pathValue);
+    try
+    {
+        var length = new FileInfo(path).Length;
+        if (length > maximumArchiveBytes)
+        {
+            throw new InvalidDataException(
+                $"Picture archive exceeds the {maximumArchiveBytes}-byte limit.");
+        }
+        var archive = File.ReadAllBytes(path);
+        var codec = new DaxPictureCodec();
+        explorationStart = explorationStart with
+        {
+            PictureLoader = id => codec.Read(archive, id),
+        };
+        Console.WriteLine(
+            $"Loaded original ECL picture archive from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the ECL picture archive at {path}: " +
+            $"{exception.Message} Picture events will report as unsupported.");
+    }
+}
+
+var wallSetArchiveIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--walldef-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (wallSetArchiveIndex >= 0)
+{
+    var pathValue = args.Length > wallSetArchiveIndex + 1
+        ? args[wallSetArchiveIndex + 1]
+        : throw new ArgumentException(
+            "--walldef-archive requires a path to a WALLDEF DAX archive.");
+    if (pathValue.StartsWith("--"))
+    {
+        throw new ArgumentException(
+            "--walldef-archive requires a path to a WALLDEF DAX archive.");
+    }
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--walldef-archive requires a configured --geo-archive.");
+    }
+
+    var path = Path.GetFullPath(pathValue);
+    try
+    {
+        var length = new FileInfo(path).Length;
+        if (length > maximumArchiveBytes)
+        {
+            throw new InvalidDataException(
+                $"Wall-definition archive exceeds the {maximumArchiveBytes}-byte limit.");
+        }
+        var archive = File.ReadAllBytes(path);
+        var codec = new DaxWallSetCodec();
+        explorationStart = explorationStart with
+        {
+            WallSetLoader = id => codec.Read(archive, id),
+            SymbolLoader = symbolLoader,
+        };
+        Console.WriteLine(
+            $"Loaded original ECL wall sets from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the wall-definition archive at {path}: " +
+            $"{exception.Message} LOAD PIECES will report as unsupported.");
     }
 }
 

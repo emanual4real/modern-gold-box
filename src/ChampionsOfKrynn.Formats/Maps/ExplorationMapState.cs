@@ -24,6 +24,12 @@ public sealed class ExplorationMapState
     public byte WallAhead { get; private set; }
     public bool LeaveMap { get; private set; }
 
+    public void LoadMap(GeoMap map)
+    {
+        Map = map ?? throw new ArgumentNullException(nameof(map));
+        RefreshCell();
+    }
+
     public void SetFacing(MapFacing facing)
     {
         EnsureFacing(facing);

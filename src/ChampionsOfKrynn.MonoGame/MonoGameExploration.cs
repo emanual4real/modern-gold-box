@@ -1,7 +1,10 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Exploration;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
 
@@ -10,6 +13,14 @@ namespace ChampionsOfKrynn.MonoGame;
 public sealed class MonoGameExploration
 {
     private readonly ExplorationViewportService viewport = new();
+    private GraphicsDevice? graphics;
+    private Texture2D? scenePicture;
+    private DaxPicture? scenePictureSource;
+    private readonly DaxPicture?[] wallSymbolSources =
+        new DaxPicture?[3];
+    private readonly Texture2D?[] wallAtlases =
+        new Texture2D?[3];
+    private Texture2D? pixel;
     private ExplorationSession? session;
     private string mapLabel = "SYNTHETIC MAP";
     private KeyboardState previousKeyboard;
@@ -17,6 +28,14 @@ public sealed class MonoGameExploration
     public bool Started => session is not null;
 
     public bool ExitRequested { get; private set; }
+
+    public void Initialize(GraphicsDevice device)
+    {
+        graphics = device ?? throw new ArgumentNullException(nameof(device));
+        pixel?.Dispose();
+        pixel = new(device, 1, 1);
+        pixel.SetData([Color.White]);
+    }
 
     public void Start(
         CampSession camp,
@@ -30,7 +49,13 @@ public sealed class MonoGameExploration
             start?.X ?? 8,
             start?.Y ?? 8,
             start?.Facing ?? MapFacing.North,
-            new SystemRandom());
+            new SystemRandom(),
+            start?.SceneScript,
+            start?.MapLoader,
+            start?.PictureLoader,
+            start?.ScriptLoader,
+            start?.WallSetLoader,
+            start?.SymbolLoader);
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         previousKeyboard = default;
         ExitRequested = false;
@@ -40,6 +65,31 @@ public sealed class MonoGameExploration
     {
         if (session is null)
         {
+            return;
+        }
+
+        if (session.AwaitingEclInput)
+        {
+            if (session.InteractionOptions.Count > 0)
+            {
+                if (Pressed(keyboard, Keys.Up))
+                {
+                    session.MoveInteractionSelection(-1);
+                }
+                if (Pressed(keyboard, Keys.Down))
+                {
+                    session.MoveInteractionSelection(1);
+                }
+            }
+            else if (Pressed(keyboard, Keys.Back))
+            {
+                session.BackspaceInteraction();
+            }
+            if (Pressed(keyboard, Keys.Enter))
+            {
+                session.SubmitInteraction();
+            }
+            previousKeyboard = keyboard;
             return;
         }
 
@@ -92,7 +142,16 @@ public sealed class MonoGameExploration
         previousKeyboard = keyboard;
     }
 
-    public void Draw(MonoGameTextScreen screen)
+    public void OnTextInput(
+        object? sender,
+        TextInputEventArgs args)
+    {
+        session?.TypeInteraction(args.Character);
+    }
+
+    public void Draw(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
     {
         if (session is null)
         {
@@ -100,6 +159,11 @@ public sealed class MonoGameExploration
         }
 
         screen.Clear();
+        if (session.AwaitingEclInput)
+        {
+            DrawInteraction(screen, session);
+            return;
+        }
         screen.Write(
             2,
             1,
@@ -128,9 +192,32 @@ public sealed class MonoGameExploration
 
         if (!session.AutomapVisible)
         {
-            DrawViewport(screen, session);
+            DrawBackdrop(spriteBatch);
+            DrawViewport(spriteBatch, screen, session);
         }
         DrawMap(screen, session);
+        DrawScenePicture(spriteBatch, session);
+        if (session.SceneText.Length > 0)
+        {
+            screen.Write(
+                2,
+                21,
+                14,
+                0,
+                Truncate(session.SceneText, 36));
+        }
+        screen.Write(
+            2,
+            20,
+            8,
+            0,
+            $"WALL SETS " +
+            string.Join(
+                " ",
+                session.WallSets.Select(
+                    definition => definition is null
+                        ? "-"
+                        : "*")));
         screen.Write(
             2,
             22,
@@ -149,6 +236,118 @@ public sealed class MonoGameExploration
             8,
             0,
             "B BASH P PICK K KNOCK  Q EXIT");
+    }
+
+    public void Dispose()
+    {
+        scenePicture?.Dispose();
+        scenePicture = null;
+        scenePictureSource = null;
+        pixel?.Dispose();
+        pixel = null;
+        for (var slot = 0; slot < wallAtlases.Length; slot++)
+        {
+            wallAtlases[slot]?.Dispose();
+            wallAtlases[slot] = null;
+            wallSymbolSources[slot] = null;
+        }
+        graphics = null;
+    }
+
+    private void DrawBackdrop(SpriteBatch spriteBatch)
+    {
+        var layout = ExplorationBackdropLayout.Ega;
+        var x = 2 * MonoGameTextScreen.CharacterWidth;
+        var y = 5 * MonoGameTextScreen.CharacterHeight;
+        DrawBackdropBand(
+            spriteBatch,
+            x,
+            y,
+            layout.Width,
+            layout.SkyHeight,
+            11);
+        DrawBackdropBand(
+            spriteBatch,
+            x,
+            y + layout.SkyHeight,
+            layout.Width,
+            layout.HorizonHeight,
+            7);
+        DrawBackdropBand(
+            spriteBatch,
+            x,
+            y + layout.SkyHeight + layout.HorizonHeight,
+            layout.Width,
+            layout.FloorHeight,
+            8);
+    }
+
+    private void DrawBackdropBand(
+        SpriteBatch spriteBatch,
+        int x,
+        int y,
+        int width,
+        int height,
+        byte color)
+    {
+        spriteBatch.Draw(
+            pixel,
+            new Rectangle(x, y, width, height),
+            EgaPalette.Color(color));
+    }
+
+    private static void DrawInteraction(
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        screen.Write(2, 1, 14, 0, "ECL SCENE INPUT");
+        screen.Write(
+            2,
+            3,
+            13,
+            0,
+            Truncate(
+                session.InteractionTitle.ToUpperInvariant(),
+                36));
+        if (session.InteractionOptions.Count > 0)
+        {
+            for (var index = 0;
+                 index < session.InteractionOptions.Count;
+                 index++)
+            {
+                var active =
+                    index == session.InteractionSelection;
+                screen.Write(
+                    3,
+                    6 + index,
+                    active ? (byte)0 : (byte)10,
+                    active ? (byte)15 : (byte)0,
+                    $"{index + 1,2} " +
+                    Truncate(
+                        session.InteractionOptions[index],
+                        32));
+            }
+            screen.Write(
+                2,
+                24,
+                8,
+                0,
+                "UP/DOWN SELECT  ENTER CONFIRM");
+            return;
+        }
+
+        screen.Write(
+            2,
+            7,
+            10,
+            0,
+            Truncate(session.InteractionInput + "_", 36));
+        screen.Write(
+            2,
+            24,
+            8,
+            0,
+            "TYPE RESPONSE  ENTER CONFIRM");
     }
 
     private static void DrawMap(
@@ -218,6 +417,7 @@ public sealed class MonoGameExploration
     }
 
     private void DrawViewport(
+        SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
@@ -259,6 +459,14 @@ public sealed class MonoGameExploration
             return;
         }
 
+        if (DrawWallArtwork(
+                spriteBatch,
+                session,
+                view))
+        {
+            return;
+        }
+
         var width = view.FrontDistance switch
         {
             0 => 22,
@@ -294,6 +502,297 @@ public sealed class MonoGameExploration
                 0,
                 wallLine);
         }
+    }
+
+    private bool DrawWallArtwork(
+        SpriteBatch spriteBatch,
+        ExplorationSession session,
+        ExplorationViewport view)
+    {
+        var drewFront = false;
+        if (view.FrontDistance == 2)
+        {
+            drewFront |= DrawWallSlice(
+                spriteBatch,
+                session,
+                view.FrontWall,
+                0);
+            if (view.FarLeftFrontWall != 0)
+            {
+                DrawWallSlice(
+                    spriteBatch,
+                    session,
+                    view.FarLeftFrontWall,
+                    0,
+                    -2);
+                if (view.FrontWall != 0)
+                {
+                    DrawWallSlice(
+                        spriteBatch,
+                        session,
+                        view.FrontWall,
+                        9,
+                        -1);
+                }
+            }
+            if (view.FarRightFrontWall != 0)
+            {
+                DrawWallSlice(
+                    spriteBatch,
+                    session,
+                    view.FarRightFrontWall,
+                    0,
+                    2);
+                if (view.FrontWall != 0)
+                {
+                    DrawWallSlice(
+                        spriteBatch,
+                        session,
+                        view.FrontWall,
+                        9,
+                        1);
+                }
+            }
+        }
+
+        var midOffsets = new[] { -6, -3, 0, 3, 6 };
+        for (var index = 0;
+             index < view.MidFrontWalls.Count;
+             index++)
+        {
+            if (view.MidFrontWalls[index] != 0)
+            {
+                drewFront |= DrawWallSlice(
+                    spriteBatch,
+                    session,
+                    view.MidFrontWalls[index],
+                    3,
+                    midOffsets[index]);
+            }
+        }
+
+        var nearOffsets = new[] { -7, 0, 7 };
+        for (var index = 0;
+             index < view.NearFrontWalls.Count;
+             index++)
+        {
+            if (view.NearFrontWalls[index] != 0)
+            {
+                drewFront |= DrawWallSlice(
+                    spriteBatch,
+                    session,
+                    view.NearFrontWalls[index],
+                    6,
+                    nearOffsets[index]);
+            }
+        }
+        var leftForms = new[] { 7, 4, 1 };
+        var rightForms = new[] { 8, 5, 2 };
+        for (var distance = 0; distance < 3; distance++)
+        {
+            if (view.LeftWalls[distance] != 0)
+            {
+                DrawWallSlice(
+                    spriteBatch,
+                    session,
+                    view.LeftWalls[distance],
+                    leftForms[distance]);
+            }
+            if (view.RightWalls[distance] != 0)
+            {
+                DrawWallSlice(
+                    spriteBatch,
+                    session,
+                    view.RightWalls[distance],
+                    rightForms[distance]);
+            }
+        }
+        return drewFront;
+    }
+
+    private bool DrawWallSlice(
+        SpriteBatch spriteBatch,
+        ExplorationSession session,
+        byte wallType,
+        int form,
+        int horizontalOffset = 0)
+    {
+        if (wallType is < 1 or > 15)
+        {
+            return false;
+        }
+        var slot = (wallType - 1) / 5;
+        var definition = session.WallSets[slot];
+        var atlas = WallAtlas(slot, session.WallSymbols[slot]);
+        if (definition is null || atlas is null)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<int> starts =
+            stackalloc int[] { 0, 2, 6, 10, 22, 38, 54, 110, 132, 154 };
+        ReadOnlySpan<int> columns =
+            stackalloc int[] { 1, 1, 1, 3, 2, 2, 7, 2, 2, 1 };
+        ReadOnlySpan<int> rows =
+            stackalloc int[] { 2, 4, 4, 4, 8, 8, 8, 11, 11, 2 };
+        ReadOnlySpan<int> xColumns =
+            stackalloc int[] { 5, 4, 6, 4, 2, 7, 2, 0, 9, 5 };
+        ReadOnlySpan<int> yRows =
+            stackalloc int[] { 4, 3, 3, 3, 1, 1, 1, 0, 0, 4 };
+        var source = definition.Blocks[0];
+        var sourceRow = ((wallType - 1) % 5) * 156;
+        var firstSymbol = slot * 70 + 46;
+        var drew = false;
+        for (var row = 0; row < rows[form]; row++)
+        {
+            for (var column = 0;
+                 column < columns[form];
+                 column++)
+            {
+                var symbolIndex =
+                    starts[form] +
+                    row * columns[form] +
+                    column;
+                var symbol = (int)source[
+                    sourceRow + symbolIndex];
+                if (symbol >= 45)
+                {
+                    symbol += slot * 70;
+                }
+                var frame = symbol - firstSymbol;
+                if (symbol == 0 ||
+                    (uint)frame >= 70u)
+                {
+                    continue;
+                }
+
+                spriteBatch.Draw(
+                    atlas,
+                    new Rectangle(
+                        (2 + xColumns[form] + column) *
+                        MonoGameTextScreen.CharacterWidth +
+                        horizontalOffset *
+                        MonoGameTextScreen.CharacterWidth,
+                        (5 + yRows[form] + row) *
+                        MonoGameTextScreen.CharacterHeight,
+                        MonoGameTextScreen.CharacterWidth,
+                        MonoGameTextScreen.CharacterHeight),
+                    new Rectangle(
+                        frame * MonoGameTextScreen.CharacterWidth,
+                        0,
+                        MonoGameTextScreen.CharacterWidth,
+                        MonoGameTextScreen.CharacterHeight),
+                    Color.White);
+                drew = true;
+            }
+        }
+        return drew;
+    }
+
+    private Texture2D? WallAtlas(
+        int slot,
+        DaxPicture? symbols)
+    {
+        if (symbols is null ||
+            symbols.Frames.Count < 70)
+        {
+            return null;
+        }
+        if (ReferenceEquals(
+                wallSymbolSources[slot],
+                symbols))
+        {
+            return wallAtlases[slot];
+        }
+
+        wallAtlases[slot]?.Dispose();
+        var pixels = new Color[70 * 8 * 8];
+        for (var frame = 0; frame < 70; frame++)
+        {
+            var source = symbols.Frames[frame];
+            for (var y = 0; y < 8; y++)
+            {
+                for (var x = 0; x < 8; x++)
+                {
+                    var color = source[y * 8 + x];
+                    pixels[
+                        y * 70 * 8 +
+                        frame * 8 +
+                        x] = color == 13
+                            ? Color.Transparent
+                            : EgaPalette.Color(color);
+                }
+            }
+        }
+        var atlas = new Texture2D(
+            graphics ??
+                throw new InvalidOperationException(
+                    "Exploration has not been initialized."),
+            70 * 8,
+            8);
+        atlas.SetData(pixels);
+        wallSymbolSources[slot] = symbols;
+        wallAtlases[slot] = atlas;
+        return atlas;
+    }
+
+    private void DrawScenePicture(
+        SpriteBatch spriteBatch,
+        ExplorationSession session)
+    {
+        if (session.ScenePicture is null)
+        {
+            scenePicture?.Dispose();
+            scenePicture = null;
+            scenePictureSource = null;
+            return;
+        }
+        if (!ReferenceEquals(
+                scenePictureSource,
+                session.ScenePicture))
+        {
+            scenePicture?.Dispose();
+            scenePicture = RenderPicture(
+                graphics ??
+                    throw new InvalidOperationException(
+                        "Exploration has not been initialized."),
+                session.ScenePicture);
+            scenePictureSource = session.ScenePicture;
+        }
+
+        spriteBatch.Draw(
+            scenePicture,
+            new Rectangle(
+                3 * MonoGameTextScreen.CharacterWidth,
+                3 * MonoGameTextScreen.CharacterHeight,
+                scenePicture!.Width,
+                scenePicture.Height),
+            Color.White);
+    }
+
+    private static Texture2D RenderPicture(
+        GraphicsDevice device,
+        DaxPicture picture)
+    {
+        if (picture.Frames.Count == 0)
+        {
+            throw new InvalidDataException(
+                "An ECL picture must contain a frame.");
+        }
+        var pixels = new Color[
+            picture.PixelWidth * picture.Height];
+        var frame = picture.Frames[0];
+        for (var index = 0; index < pixels.Length; index++)
+        {
+            pixels[index] = EgaPalette.Color(frame[index]);
+        }
+
+        var texture = new Texture2D(
+            device,
+            picture.PixelWidth,
+            picture.Height);
+        texture.SetData(pixels);
+        return texture;
     }
 
     private bool Pressed(

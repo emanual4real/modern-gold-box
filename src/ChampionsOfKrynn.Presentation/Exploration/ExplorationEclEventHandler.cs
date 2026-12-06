@@ -1,0 +1,182 @@
+using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Formats.Scripting;
+
+namespace ChampionsOfKrynn.Presentation.Exploration;
+
+public sealed class ExplorationEclEventHandler : IEclEventHandler
+{
+    private readonly List<string> messages = [];
+    private readonly Func<byte, GeoMap>? mapLoader;
+    private readonly Func<byte, DaxPicture>? pictureLoader;
+    private readonly Func<byte, EclScript>? scriptLoader;
+    private readonly Func<byte, WallSetDefinition>? wallSetLoader;
+    private readonly Dictionary<int, WallSetDefinition?> wallSetChanges = [];
+
+    public ExplorationEclEventHandler(
+        Func<byte, GeoMap>? mapLoader = null,
+        Func<byte, DaxPicture>? pictureLoader = null,
+        Func<byte, EclScript>? scriptLoader = null,
+        Func<byte, WallSetDefinition>? wallSetLoader = null)
+    {
+        this.mapLoader = mapLoader;
+        this.pictureLoader = pictureLoader;
+        this.scriptLoader = scriptLoader;
+        this.wallSetLoader = wallSetLoader;
+    }
+
+    public IReadOnlyList<string> Messages => messages;
+
+    public string? UnsupportedEvent { get; private set; }
+
+    public GeoMap? PendingMap { get; private set; }
+
+    public DaxPicture? PendingPicture { get; private set; }
+
+    public EclScript? PendingScript { get; private set; }
+
+    public IReadOnlyDictionary<int, WallSetDefinition?> WallSetChanges =>
+        wallSetChanges;
+
+    public bool ClearPicture { get; private set; }
+
+    public void Reset()
+    {
+        messages.Clear();
+        UnsupportedEvent = null;
+        PendingMap = null;
+        PendingPicture = null;
+        PendingScript = null;
+        wallSetChanges.Clear();
+        ClearPicture = false;
+    }
+
+    public EclEventResponse? Handle(
+        EclEvent eclEvent,
+        EclSession session)
+    {
+        ArgumentNullException.ThrowIfNull(eclEvent);
+        switch (eclEvent.Kind)
+        {
+            case EclEventKind.Print:
+            case EclEventKind.PrintReturn:
+                if (!string.IsNullOrWhiteSpace(eclEvent.Text))
+                {
+                    messages.Add(eclEvent.Text);
+                }
+                return null;
+            case EclEventKind.Delay:
+                return null;
+            case EclEventKind.ClearBox:
+                ClearPicture = true;
+                return null;
+            case EclEventKind.RefreshMap:
+            case EclEventKind.RefreshWall:
+            case EclEventKind.MoveForward:
+                return null;
+            case EclEventKind.Picture:
+                if (eclEvent.Value is not { } pictureId ||
+                    pictureId > byte.MaxValue ||
+                    pictureLoader is null)
+                {
+                    break;
+                }
+                PendingPicture = pictureLoader((byte)pictureId);
+                return null;
+            case EclEventKind.LoadFiles:
+                if (eclEvent.Values is not { Count: >= 1 } values ||
+                    values[0] > byte.MaxValue ||
+                    mapLoader is null)
+                {
+                    break;
+                }
+                if (values[0] is 127 or 255)
+                {
+                    return null;
+                }
+                PendingMap = mapLoader((byte)values[0]);
+                return null;
+            case EclEventKind.LoadPieces:
+                return LoadPieces(eclEvent);
+            case EclEventKind.NewScript:
+                if (eclEvent.Value is not { } scriptId ||
+                    scriptId > byte.MaxValue ||
+                    scriptLoader is null)
+                {
+                    break;
+                }
+                PendingScript = scriptLoader((byte)scriptId);
+                return null;
+            case EclEventKind.InputNumber:
+            case EclEventKind.InputString:
+            case EclEventKind.VerticalMenu:
+            case EclEventKind.HorizontalMenu:
+                throw new EclInteractionRequiredException(
+                    eclEvent,
+                    session);
+            default:
+                break;
+        }
+
+        UnsupportedEvent = eclEvent.Kind.ToString();
+        throw new NotSupportedException(
+            $"ECL event {eclEvent.Kind} is not yet supported by MonoGame exploration.");
+    }
+
+    private EclEventResponse? LoadPieces(EclEvent eclEvent)
+    {
+        if (eclEvent.Values is not { Count: 3 } values ||
+            wallSetLoader is null ||
+            values.Any(value => value > byte.MaxValue))
+        {
+            return Unsupported(eclEvent);
+        }
+
+        if (values[0] == 127)
+        {
+            LoadWallSet(0, 1);
+            return null;
+        }
+
+        LoadWallSlot((byte)values[0], 1);
+        LoadWallSlot((byte)values[1], 2);
+        LoadWallSlot((byte)values[2], 3);
+        return null;
+    }
+
+    private void LoadWallSlot(byte id, int slot)
+    {
+        if (id == 255)
+        {
+            wallSetChanges[slot] = null;
+            return;
+        }
+        LoadWallSet(id, slot);
+    }
+
+    private void LoadWallSet(byte id, int startSlot)
+    {
+        var definition = wallSetLoader!(
+            id);
+        for (var index = 0;
+             index < definition.Blocks.Count &&
+             startSlot + index <= 3;
+             index++)
+        {
+            wallSetChanges[startSlot + index] = new(
+                definition.SourceId,
+                definition.Blocks.Count == 1
+                    ? definition.SourceId
+                    : checked((ushort)(
+                        definition.SourceId * 10 + index + 1)),
+                [definition.Blocks[index]]);
+        }
+    }
+
+    private EclEventResponse? Unsupported(EclEvent eclEvent)
+    {
+        UnsupportedEvent = eclEvent.Kind.ToString();
+        throw new NotSupportedException(
+            $"ECL event {eclEvent.Kind} is not yet supported by MonoGame exploration.");
+    }
+}

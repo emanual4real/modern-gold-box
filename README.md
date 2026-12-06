@@ -80,7 +80,10 @@ line-by-line translation.
     --font-archive "/path/to/8X8D1.DAX" \
     --title-archive "/path/to/TITLE.DAX" \
     --geo-archive "/path/to/GEO1.DAX" \
-    --geo-map 32 --geo-x 4 --geo-y 2 --geo-facing N
+    --geo-map 32 --geo-x 4 --geo-y 2 --geo-facing N \
+    --ecl-archive "/path/to/ECL1.DAX" --ecl-script 32 \
+    --pic-archive "/path/to/PIC1.DAX" \
+    --walldef-archive "/path/to/WALLDEF1.DAX"
   ```
 
   The application reads font entry 201 at runtime and validates its exact
@@ -89,8 +92,13 @@ line-by-line translation.
   retained entry-2/entry-3 frame exactly as in the source, followed by the
   credits. Press any key to skip the sequence. GEO options select the 16x16
   original map entry and validated starting cell; if they are omitted, the
-  exploration screen uses its synthetic dungeon. The application keeps no
-  copied font, picture, or map asset. Invalid paths or archives are reported
+  exploration screen uses its synthetic dungeon. When an ECL script is supplied,
+  nonzero GEO movement events run its SearchLocation entry point. Print,
+  timing/map-refresh, PICTURE, LOAD FILES, LOAD PIECES, and bounded NEW SCRIPT
+  transitions are presented or applied. ECL number/string prompts and vertical
+  or horizontal menus pause the script until MonoGame receives a response;
+  an unsupported event pauses with an explicit status message. The application
+  keeps no copied font, picture, map, or script asset. Invalid paths or archives are reported
   explicitly and use text/synthetic fallbacks. The **Run MonoGame App** VS Code
   task supplies the workspace's original-content paths when that development
   copy is present.
@@ -100,7 +108,9 @@ line-by-line translation.
   training, knight promotion, input initialization, and the main game-loop
   transition for adventuring. **Begin Adventuring** opens a playable synthetic
   dungeon or selected original GEO map with a first-person wireframe viewport
-  and local map: W moves
+  and local map. When ECL wall definitions and companion symbol sets are
+  available, the centered front wall uses original 8x8 slice symbols for the
+  nearest three depth forms: W moves
   forward, A/D turn, X turns around, S toggles search, M toggles the automap,
   B/P/K handle barriers, and Q exits. View currently shows a character
   summary; inventory, money, camp, original GEO/ECL scene loading, wall

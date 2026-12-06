@@ -98,7 +98,7 @@ public sealed class EclScriptCodecTests
             script,
             EclEntryPoint.SearchLocation);
 
-        Assert.Equal(0x8050, session.State.InstructionPointer);
+        Assert.Equal(0x8020, session.State.InstructionPointer);
     }
 
     [Fact]

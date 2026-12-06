@@ -99,7 +99,7 @@ public sealed class ExplorationLoopCoordinator
         {
             mapEvent = scripts.Run(new(
                 eventSessionScript,
-                EclEntryPoint.First));
+                EclEntryPoint.SearchLocation));
         }
 
         return new(

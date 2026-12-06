@@ -1,6 +1,8 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ModernGoldBox.Engine;
 
@@ -57,7 +59,13 @@ public sealed class ExplorationSessionTests
         var northEast = new byte[256];
         var southWest = new byte[256];
         northEast[4 * 16 + 5] = 0x20;
+        northEast[3 * 16 + 4] = 0x30;
+        northEast[3 * 16 + 6] = 0x40;
+        northEast[4 * 16 + 3] = 0x70;
+        northEast[5 * 16 + 4] = 0x50;
+        northEast[5 * 16 + 6] = 0x60;
         southWest[5 * 16 + 5] = 0x03;
+        southWest[4 * 16 + 5] = 0x02;
         var map = new ExplorationMapState(
             new(
                 northEast,
@@ -72,14 +80,209 @@ public sealed class ExplorationSessionTests
 
         Assert.Equal(2, viewport.FrontWall);
         Assert.Equal(1, viewport.FrontDistance);
-        Assert.Equal(3, viewport.LeftWall);
-        Assert.Equal(0, viewport.RightWall);
+        Assert.Equal(3, viewport.LeftWalls[0]);
+        Assert.Equal(0, viewport.RightWalls[0]);
+        Assert.Equal(2, viewport.LeftWalls[1]);
+        Assert.Equal(3, viewport.FarLeftFrontWall);
+        Assert.Equal(4, viewport.FarRightFrontWall);
+        Assert.Equal(5, viewport.NearFrontWalls[0]);
+        Assert.Equal(6, viewport.NearFrontWalls[2]);
+        Assert.Equal(7, viewport.MidFrontWalls[0]);
+    }
+
+    [Fact]
+    public void EgaBackdropBandsFillElevenByElevenView()
+    {
+        var backdrop = ExplorationBackdropLayout.Ega;
+
+        Assert.Equal(88, backdrop.Width);
+        Assert.Equal(
+            backdrop.Height,
+            backdrop.SkyHeight +
+            backdrop.HorizonHeight +
+            backdrop.FloorHeight);
+    }
+
+    [Fact]
+    public void MovementEventRunsSearchLocationEntry()
+    {
+        var events = new byte[256];
+        events[15 * 16] = 1;
+        var map = new GeoMap(
+            new byte[256],
+            new byte[256],
+            events,
+            new byte[256]);
+        var code = new byte[0x30];
+        code[0] = 0x0A;
+        code[0x20] = 0x00;
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            map,
+            0,
+            0,
+            script);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal(15, session.Map.Y);
+        Assert.Contains("Event 1", session.Status);
+        Assert.Null(session.Ecl.UnsupportedEvent);
+    }
+
+    [Fact]
+    public void EclResourceEventsPrepareMapAndPicture()
+    {
+        var map = CreateOpenMap();
+        var picture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[0, 0, 0, 0, 0, 0, 0, 0]]);
+        var wallSet = new WallSetDefinition(
+            3,
+            3,
+            [new byte[DaxWallSetCodec.BlockLength]]);
+        var handler = new ExplorationEclEventHandler(
+            id => id == 12 ? map : throw new KeyNotFoundException(),
+            id => id == 7 ? picture : throw new KeyNotFoundException(),
+            wallSetLoader:
+                id => id == 3 ? wallSet : throw new KeyNotFoundException());
+        var scriptSession = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(
+            new(EclEventKind.LoadFiles, Values: [12, 0, 0]),
+            scriptSession);
+        handler.Handle(
+            new(EclEventKind.Picture, 7),
+            scriptSession);
+        handler.Handle(
+            new(EclEventKind.LoadPieces, Values: [3, 255, 255]),
+            scriptSession);
+
+        Assert.Same(map, handler.PendingMap);
+        Assert.Same(picture, handler.PendingPicture);
+        Assert.Same(wallSet.Blocks[0], handler.WallSetChanges[1]?.Blocks[0]);
+        Assert.Null(handler.WallSetChanges[2]);
+    }
+
+    [Fact]
+    public void NewScriptLoadsAndRunsOriginalEntrySequence()
+    {
+        var events = new byte[256];
+        events[15 * 16] = 1;
+        var oldCode = new byte[0x40];
+        oldCode[0] = 0x0A;
+        oldCode[0x20] = 0x20;
+        oldCode[0x21] = 0;
+        oldCode[0x22] = 12;
+        var oldScript = new EclScript(
+        [
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+            0x8000,
+        ],
+            oldCode,
+            0);
+        var newCode = new byte[0x40];
+        var newScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8010, 5).ToArray(),
+            newCode,
+            0);
+        var loaded = new List<byte>();
+        var session = CreateSession(
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                events,
+                new byte[256]),
+            0,
+            0,
+            oldScript,
+            id =>
+            {
+                loaded.Add(id);
+                return newScript;
+            });
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal([12], loaded);
+        Assert.Contains("Event 1", session.Status);
+        Assert.Null(session.Ecl.UnsupportedEvent);
+    }
+
+    [Fact]
+    public void NumericEclPromptPausesAndResumesCurrentSession()
+    {
+        var events = new byte[256];
+        events[15 * 16] = 1;
+        var code = new byte[0x40];
+        var instructions = new byte[]
+        {
+            0x0F, 0, 0, 2, 0, 0x4B,
+            0x00,
+        };
+        Array.Copy(
+            instructions,
+            0,
+            code,
+            0x20,
+            instructions.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                events,
+                new byte[256]),
+            0,
+            0,
+            script);
+
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.True(session.AwaitingEclInput);
+        Assert.Equal(EclEventKind.InputNumber, session.InteractionKind);
+
+        session.TypeInteraction('4');
+        session.TypeInteraction('2');
+
+        Assert.True(session.SubmitInteraction());
+        Assert.False(session.AwaitingEclInput);
+        Assert.Contains("continued", session.Status);
     }
 
     private static ExplorationSession CreateSession(
         GeoMap map,
         int x,
-        int y) =>
+        int y,
+        EclScript? sceneScript = null,
+        Func<byte, EclScript>? scriptLoader = null) =>
         new(
             new Party([new Character(
                 new(
@@ -96,7 +299,9 @@ public sealed class ExplorationSessionTests
             x,
             y,
             MapFacing.North,
-            new FixedRandom());
+            new FixedRandom(),
+            sceneScript,
+            scriptLoader: scriptLoader);
 
     private static GeoMap CreateOpenMap() =>
         new(

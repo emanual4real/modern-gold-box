@@ -55,7 +55,15 @@
         "--geo-y",
         "2",
         "--geo-facing",
-        "N"
+        "N",
+        "--ecl-archive",
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/ECL1.DAX",
+        "--ecl-script",
+        "32",
+        "--pic-archive",
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/PIC1.DAX",
+        "--walldef-archive",
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/WALLDEF1.DAX"
       ],
       "dependsOn": "Build Solution",
       "dependsOrder": "sequence",

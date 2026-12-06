@@ -41,6 +41,7 @@ public sealed class KrynnGame : Game
     {
         Window.AllowUserResizing = true;
         Window.TextInput += menu.OnTextInput;
+        Window.TextInput += exploration.OnTextInput;
         base.Initialize();
     }
 
@@ -53,6 +54,7 @@ public sealed class KrynnGame : Game
             MonoGameTextScreen.Height);
         screen.Initialize(GraphicsDevice, gameFont);
         titleSequence.Initialize(GraphicsDevice);
+        exploration.Initialize(GraphicsDevice);
         menu.Reset();
     }
 
@@ -105,7 +107,7 @@ public sealed class KrynnGame : Game
             samplerState: SamplerState.PointClamp);
         if (titleSequence.Complete && menu.AdventureRequested)
         {
-            exploration.Draw(screen);
+            exploration.Draw(spriteBatch, screen);
         }
         else if (titleSequence.Complete)
         {
@@ -137,7 +139,9 @@ public sealed class KrynnGame : Game
     protected override void UnloadContent()
     {
         Window.TextInput -= menu.OnTextInput;
+        Window.TextInput -= exploration.OnTextInput;
         titleSequence.Dispose();
+        exploration.Dispose();
         screen.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();

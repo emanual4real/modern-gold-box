@@ -59,6 +59,19 @@ public sealed class EclScriptCoordinator
             $"ECL script exceeded the {maximumInstructions}-instruction limit.");
     }
 
+    public EclCoordinatorResult Resume(
+        EclSession session,
+        EclEvent eclEvent,
+        EclEventResponse response,
+        int maximumInstructions = 10_000)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(eclEvent);
+        ArgumentNullException.ThrowIfNull(response);
+        ApplyResponse(eclEvent, response, session);
+        return Run(session, maximumInstructions);
+    }
+
     private void Apply(
         EclExecutionResult result,
         EclSession session)

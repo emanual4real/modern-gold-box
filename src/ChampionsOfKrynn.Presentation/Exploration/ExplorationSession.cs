@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 
@@ -12,9 +13,17 @@ public sealed class ExplorationSession
     private readonly GameClock clock;
     private readonly ExplorationMoveCommandService movement;
     private readonly ExplorationLoopCoordinator coordinator;
+    private readonly EclScriptCoordinator scripts;
+    private EclScript? sceneScript;
     private byte movementLock;
     private MovementDisposition lastDisposition =
         MovementDisposition.Move;
+    private EclInteractionRequiredException? pendingInteraction;
+    private readonly WallSetDefinition?[] wallSets =
+        new WallSetDefinition?[3];
+    private readonly DaxPicture?[] wallSymbols =
+        new DaxPicture?[3];
+    private readonly Func<byte, DaxPicture>? symbolLoader;
 
     public ExplorationSession(
         Party party,
@@ -23,12 +32,19 @@ public sealed class ExplorationSession
         int startX,
         int startY,
         MapFacing facing,
-        IRandom random)
+        IRandom random,
+        EclScript? sceneScript = null,
+        Func<byte, GeoMap>? mapLoader = null,
+        Func<byte, DaxPicture>? pictureLoader = null,
+        Func<byte, EclScript>? scriptLoader = null,
+        Func<byte, WallSetDefinition>? wallSetLoader = null,
+        Func<byte, DaxPicture>? symbolLoader = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
         this.clock = clock ??
             throw new ArgumentNullException(nameof(clock));
+        this.symbolLoader = symbolLoader;
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
         Map = new(map, startX, startY, facing);
@@ -39,13 +55,29 @@ public sealed class ExplorationSession
             new BashDoorCommand(random),
             new KnockCommand(),
             Map);
-        var scripts = new EclScriptCoordinator(
+        Ecl = new(
+            mapLoader,
+            pictureLoader,
+            scriptLoader,
+            wallSetLoader);
+        this.sceneScript = sceneScript;
+        scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
-            clock);
-        coordinator = new(doors, movement, scripts);
+            clock,
+            Ecl,
+            Map);
+        coordinator = new(
+            doors,
+            movement,
+            scripts,
+            eventId => this.sceneScript is not null && eventId != 0
+                ? this.sceneScript
+                : null);
     }
 
     public ExplorationMapState Map { get; }
+
+    public ExplorationEclEventHandler Ecl { get; }
 
     public Party Party => party;
 
@@ -57,6 +89,154 @@ public sealed class ExplorationSession
 
     public string Status { get; private set; } =
         "Use W/A/D to explore. M toggles the map.";
+
+    public string SceneText { get; private set; } = string.Empty;
+
+    public DaxPicture? ScenePicture { get; private set; }
+
+    public IReadOnlyList<WallSetDefinition?> WallSets => wallSets;
+
+    public IReadOnlyList<DaxPicture?> WallSymbols => wallSymbols;
+
+    public bool AwaitingEclInput => pendingInteraction is not null;
+
+    public EclEventKind? InteractionKind =>
+        pendingInteraction?.EclEvent.Kind;
+
+    public string InteractionTitle =>
+        pendingInteraction?.EclEvent.Text ??
+        "ECL INPUT";
+
+    public IReadOnlyList<string> InteractionOptions =>
+        pendingInteraction?.EclEvent.Options ?? [];
+
+    public int InteractionSelection { get; private set; }
+
+    public string InteractionInput { get; private set; } =
+        string.Empty;
+
+    public void MoveInteractionSelection(int amount)
+    {
+        var count = InteractionOptions.Count;
+        if (count == 0)
+        {
+            return;
+        }
+        InteractionSelection =
+            (InteractionSelection + amount % count + count) %
+            count;
+    }
+
+    public void TypeInteraction(char character)
+    {
+        if (!AwaitingEclInput)
+        {
+            return;
+        }
+        if (InteractionKind ==
+                EclEventKind.InputNumber &&
+            !char.IsAsciiDigit(character))
+        {
+            return;
+        }
+        var maximum = pendingInteraction!.EclEvent.MaximumLength ??
+            (InteractionKind == EclEventKind.InputString
+                ? 15
+                : 6);
+        if (InteractionInput.Length < maximum &&
+            character is >= ' ' and <= 'z')
+        {
+            InteractionInput += character;
+        }
+    }
+
+    public void BackspaceInteraction()
+    {
+        if (InteractionInput.Length > 0)
+        {
+            InteractionInput = InteractionInput[..^1];
+        }
+    }
+
+    public bool SubmitInteraction()
+    {
+        if (pendingInteraction is null)
+        {
+            return false;
+        }
+
+        EclEventResponse response;
+        if (InteractionKind is
+            EclEventKind.VerticalMenu or
+            EclEventKind.HorizontalMenu)
+        {
+            if (InteractionOptions.Count == 0)
+            {
+                Status = "The ECL menu has no choices.";
+                return false;
+            }
+            response = new(
+                Number: checked((ushort)(
+                    InteractionSelection + 1)));
+        }
+        else if (InteractionKind ==
+                 EclEventKind.InputNumber)
+        {
+            if (!ushort.TryParse(
+                    InteractionInput,
+                    out var number))
+            {
+                Status = "Enter a valid number.";
+                return false;
+            }
+            response = new(Number: number);
+        }
+        else
+        {
+            response = new(Text: InteractionInput);
+        }
+
+        var interaction = pendingInteraction;
+        pendingInteraction = null;
+        Ecl.Reset();
+        var messages = new List<string>();
+        try
+        {
+            scripts.Resume(
+                interaction.Session,
+                interaction.EclEvent,
+                response);
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
+        }
+        catch (EclInteractionRequiredException next)
+        {
+            pendingInteraction = next;
+            ResetInteractionInput();
+            Status = $"ECL prompt: {InteractionTitle}";
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            Status = exception.Message;
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return false;
+        }
+
+        SceneText = string.Join(" ", messages);
+        Status = "ECL scene continued.";
+        ResetInteractionInput();
+        return true;
+    }
 
     public void Execute(ExplorationAction action)
     {
@@ -119,14 +299,45 @@ public sealed class ExplorationSession
 
     private void Move(DoorAction? doorAction)
     {
-        var result = coordinator.Resolve(
-            party,
-            movementLock,
-            bashAllowed: true,
-            pickAllowed: true,
-            knockAllowed: true,
-            Searching,
-            doorAction: doorAction);
+        Ecl.Reset();
+        SceneText = string.Empty;
+        ExplorationLoopResult result;
+        var sceneMessages = new List<string>();
+        try
+        {
+            result = coordinator.Resolve(
+                party,
+                movementLock,
+                bashAllowed: true,
+                pickAllowed: true,
+                knockAllowed: true,
+                Searching,
+                doorAction: doorAction);
+            ApplyEclResults(sceneMessages);
+            RunNewScriptTransitions(sceneMessages);
+        }
+        catch (EclInteractionRequiredException interaction)
+        {
+            pendingInteraction = interaction;
+            ResetInteractionInput();
+            SceneText = string.Join(" ", Ecl.Messages);
+            Status = $"ECL prompt: {InteractionTitle}";
+            return;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException)
+        {
+            SceneText = string.Join(
+                " ",
+                sceneMessages.Concat(Ecl.Messages));
+            Status = Ecl.UnsupportedEvent is { } unsupported
+                ? $"{exception.Message} Scene paused."
+                : exception.Message;
+            return;
+        }
+        SceneText = string.Join(" ", sceneMessages);
         movementLock = result.MovementLock;
         lastDisposition = result.Movement.Disposition;
         if (result.Door is { Opened: true })
@@ -153,5 +364,71 @@ public sealed class ExplorationSession
         }
 
         Status = "No movement.";
+    }
+
+    private void ResetInteractionInput()
+    {
+        InteractionSelection = 0;
+        InteractionInput = string.Empty;
+    }
+
+    private void RunNewScriptTransitions(
+        List<string> messages)
+    {
+        for (var transition = 0; transition < 8; transition++)
+        {
+            var next = Ecl.PendingScript;
+            if (next is null)
+            {
+                return;
+            }
+            sceneScript = next;
+            foreach (var entryPoint in new[]
+                     {
+                         EclEntryPoint.InitialEntry,
+                         EclEntryPoint.VmRun,
+                         EclEntryPoint.SearchLocation,
+                     })
+            {
+                Ecl.Reset();
+                scripts.Run(new(sceneScript, entryPoint));
+                ApplyEclResults(messages);
+                if (Ecl.PendingScript is not null)
+                {
+                    break;
+                }
+            }
+        }
+
+        throw new InvalidOperationException(
+            "ECL script transitions exceeded the safety limit.");
+    }
+
+    private void ApplyEclResults(
+        List<string> messages)
+    {
+        messages.AddRange(Ecl.Messages);
+        if (Ecl.PendingMap is { } map)
+        {
+            Map.LoadMap(map);
+            Status = "A new scene map loaded.";
+        }
+        if (Ecl.PendingPicture is { } picture)
+        {
+            ScenePicture = picture;
+        }
+        else if (Ecl.ClearPicture)
+        {
+            ScenePicture = null;
+        }
+        foreach (var (slot, definition) in Ecl.WallSetChanges)
+        {
+            wallSets[slot - 1] = definition;
+            wallSymbols[slot - 1] =
+                definition is not null && symbolLoader is not null
+                    ? symbolLoader(
+                        checked((byte)definition.SymbolSetId))
+                    : null;
+        }
     }
 }

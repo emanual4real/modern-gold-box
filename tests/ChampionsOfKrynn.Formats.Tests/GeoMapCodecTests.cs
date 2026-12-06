@@ -264,7 +264,8 @@ public sealed class GeoMapCodecTests
         Assert.True(service.ToggleSearch());
         var look = service.Look(script);
 
-        Assert.Equal(0x8050, look.EntryPoint);
+        // types.pas:454-461: searchLocation is the second ECL header entry.
+        Assert.Equal(0x8020, look.EntryPoint);
         Assert.True(look.SearchActive);
         Assert.True(look.LookPending);
         Assert.Equal(3, search.Flags);
@@ -300,7 +301,8 @@ public sealed class GeoMapCodecTests
         var result = service.CompleteSearch(
             new(0, true, []));
 
-        Assert.Equal(0x8050, session.State.InstructionPointer);
+        // types.pas:454-461: searchLocation is the second ECL header entry.
+        Assert.Equal(0x8020, session.State.InstructionPointer);
         Assert.True(result.Script.Stopped);
         Assert.False(result.LookPending);
     }
