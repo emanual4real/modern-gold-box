@@ -7,15 +7,16 @@
 
 ```text
 RandSeed = RandSeed * 0x08088405 + 1 (mod 2^32)
-Random(range) = high32(RandSeed * range)
+Random(range) = (RandSeed >> 16) mod range
 ```
 
 The adapter translates `IRandom.Next(minimumInclusive, maximumInclusive)` to
 the Pascal exclusive-upper range.
 
-This is an algorithm-compatibility implementation. It is not marked
-**Verified** because the Turbo Pascal 6 toolchain is not present in this
-environment and no Pascal-produced output has yet been captured.
+This sequence is **Verified** against the exact Turbo Pascal 6.0 1991
+compiler/runtime on 2026-12-06. FPC's `-Mtp` mode was not accepted as
+evidence because it produced a different sequence. See
+[M0 toolchain probe](../evidence/m0-toolchain-probe.md).
 
 The C# implementation and its sequence tests are in
 `src/ModernGoldBox.Engine/TurboPascalRandom.cs` and
@@ -31,15 +32,15 @@ Expected first values:
 
 ```text
 0
-3
+56
+29
+76
 86
-20
-27
-67
-31
-16
-37
-42
+17
+85
+3
+95
+96
 ```
 
 For direct C# calls, the seed accepts decimal values from `0` to

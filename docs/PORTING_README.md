@@ -451,10 +451,11 @@ Pascal carries forward. The implementation and test were corrected together.
 
 ## Completion milestones
 
-- [ ] **M0: Baseline** — reference build, release target, module map, and
-      evidence process established. The release target, module map, and C#
-      build are established, but the exact historical reference build and
-      reproducible Turbo Pascal comparison remain pending.
+- [x] **M0: Baseline** — reference build, release target, module map, and
+      evidence process established. The exact TP 6.0/TASM/EXEPACK toolchain
+      rebuilt `START.EXE` and `GAME.OVR` byte-identically to SSI's hashes on
+      2026-12-06, and the paired random harness matches line-for-line after
+      CRLF normalization. See `evidence/m0-toolchain-probe.md`.
 - [x] **M1: Types and formats** — character/item records and bounded parsers
       round-trip synthetic fixtures. Character, item, effect, DAX, GEO, and
       ECL format slices have focused synthetic round-trip or malformed-input

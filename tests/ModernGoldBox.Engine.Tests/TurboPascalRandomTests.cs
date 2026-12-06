@@ -35,7 +35,7 @@ public sealed class TurboPascalRandomTests
     }
 
     [Fact]
-    public void ProducesReferenceIntegerRandomSequence()
+    public void ProducesExactTurboPascal6IntegerRandomSequence()
     {
         var random = new TurboPascalRandom(0);
 
@@ -44,7 +44,7 @@ public sealed class TurboPascalRandomTests
             .ToArray();
 
         Assert.Equal(
-            [0, 3, 86, 20, 27, 67, 31, 16, 37, 42],
+            [0, 56, 29, 76, 86, 17, 85, 3, 95, 96],
             values);
     }
 
@@ -57,7 +57,7 @@ public sealed class TurboPascalRandomTests
             .Select(_ => random.Next(1, 6))
             .ToArray();
 
-        Assert.Equal([5, 3, 6, 6, 6, 6], values);
+        Assert.Equal([4, 2, 1, 5, 6, 4], values);
     }
 
     [Fact]

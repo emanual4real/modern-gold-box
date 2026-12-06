@@ -15,7 +15,7 @@ public sealed class TurboPascalRandom : IRandom
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(range);
         Advance();
-        return checked((int)(((ulong)Seed * (uint)range) >> 32));
+        return checked((int)((Seed >> 16) % (uint)range));
     }
 
     public int Next(
@@ -28,9 +28,12 @@ public sealed class TurboPascalRandom : IRandom
                 nameof(maximumInclusive));
         }
 
-        var range = (long)maximumInclusive - minimumInclusive + 1;
+        var range =
+            (long)maximumInclusive -
+            minimumInclusive +
+            1;
         Advance();
-        var offset = (ulong)Seed * (ulong)range >> 32;
+        var offset = (Seed >> 16) % (ulong)range;
         return checked((int)(minimumInclusive + (long)offset));
     }
 

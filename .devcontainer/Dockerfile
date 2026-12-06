@@ -1,12 +1,30 @@
-FROM mcr.microsoft.com/devcontainers/dotnet:1-10.0-noble
+FROM freepascal/fpc:trunk-trixie-full
 
-# Core container and build dependencies.
+# Core container, devcontainer user, and build dependencies.
 RUN rm -f /etc/apt/sources.list.d/yarn.list \
     && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-       ca-certificates wget curl gpg unzip git \
+       ca-certificates wget curl gpg unzip git sudo \
        build-essential coreutils file \
     && rm -rf /var/lib/apt/lists/*
+
+# .NET 10 SDK and runtimes. The FPC image is Debian 13 (trixie), so it
+# does not inherit the devcontainers .NET image's preinstalled toolchain.
+RUN wget -qO /tmp/packages-microsoft-prod.deb \
+       https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb \
+    && dpkg -i /tmp/packages-microsoft-prod.deb \
+    && rm /tmp/packages-microsoft-prod.deb \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+       dotnet-sdk-10.0 \
+       dotnet-runtime-10.0 \
+       aspnetcore-runtime-10.0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && dotnet --list-sdks \
+       | grep -qE '^10\.' \
+    && dotnet --list-runtimes \
+       | grep -qE '^Microsoft\.NETCore\.App 10\.' \
+    && fpc -iV
 
 # Host-side compiler and SDL dependencies needed to build DOSBox-X.
 RUN apt-get update \
@@ -75,5 +93,12 @@ RUN apt-get update \
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1 \
     NUGET_XMLDOC_MODE=skip
+
+RUN groupadd --gid 1000 vscode \
+    && useradd --uid 1000 --gid 1000 \
+       --create-home --shell /bin/bash vscode \
+    && echo "vscode ALL=(root) NOPASSWD:ALL" \
+       > /etc/sudoers.d/vscode \
+    && chmod 0440 /etc/sudoers.d/vscode
 
 USER vscode
