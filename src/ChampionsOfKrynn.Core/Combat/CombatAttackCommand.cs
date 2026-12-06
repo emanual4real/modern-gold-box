@@ -88,7 +88,8 @@ public sealed class CombatAttackCommand
     public CombatAttackResult ExecuteEquipped(
         CombatSession session,
         CombatantState attacker,
-        CombatantState defender)
+        CombatantState defender,
+        bool allowSameSide = false)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         var weapon = attacker.PrimaryWeapon ??
@@ -97,7 +98,8 @@ public sealed class CombatAttackCommand
             session,
             attacker,
             defender,
-            weapon.ToAttackProfile(attacker.GetAttacksRemaining(1)));
+            weapon.ToAttackProfile(attacker.GetAttacksRemaining(1)),
+            allowSameSide: allowSameSide);
     }
 
     public CombatSweepAttackResult? ExecuteSweep(
@@ -147,7 +149,8 @@ public sealed class CombatAttackCommand
         CombatantState attacker,
         CombatantState defender,
         CombatAttackProfile profile,
-        bool fromBehind = false)
+        bool fromBehind = false,
+        bool allowSameSide = false)
     {
         return ExecuteInternal(
             session,
@@ -155,7 +158,8 @@ public sealed class CombatAttackCommand
             defender,
             profile,
             fromBehind,
-            armorClassPenalty: 0);
+            armorClassPenalty: 0,
+            allowSameSide: allowSameSide);
     }
 
     internal CombatAttackResult ExecuteRanged(
@@ -179,11 +183,17 @@ public sealed class CombatAttackCommand
         CombatAttackProfile profile,
         bool fromBehind,
         int armorClassPenalty,
-        bool endActionsWhenSpent = true)
+        bool endActionsWhenSpent = true,
+        bool allowSameSide = false)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
-        ValidateAttack(session, attacker, defender, melee: false);
+        ValidateAttack(
+            session,
+            attacker,
+            defender,
+            melee: false,
+            allowSameSide);
         while (attacker.AttackPhase > 1 &&
             attacker.GetAttacksRemaining(attacker.AttackPhase) == 0)
         {
@@ -592,7 +602,8 @@ public sealed class CombatAttackCommand
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,
-        bool melee = true)
+        bool melee = true,
+        bool allowSameSide = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(attacker);
@@ -608,7 +619,8 @@ public sealed class CombatAttackCommand
 
         if (session.CanTarget(
                 attacker.Character.Identity.Id,
-                defender.Character.Identity.Id) == false ||
+                defender.Character.Identity.Id,
+                allowSameSide) == false ||
             melee && !IsAdjacent(attacker.Position, defender.Position))
         {
             throw new InvalidOperationException("The defender is not a valid melee target.");

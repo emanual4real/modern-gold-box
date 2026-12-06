@@ -25,6 +25,7 @@ public sealed class CombatScreenSession
     private readonly List<CombatRoundResult> rounds = [];
     private CombatAttackCommand? attack;
     private CombatRangedAttackCommand? rangedAttack;
+    private CombatFleeCommand? flee;
     private CombatMoveCommand? move;
     private CombatEncounterCoordinator? coordinator;
     private CombatSession? combat;
@@ -38,6 +39,7 @@ public sealed class CombatScreenSession
     private CombatPosition manualAimPosition;
     private MoveUndoState? moveUndo;
     private CharacterId? yellTarget;
+    private CharacterId? pendingAllyTarget;
     private bool manualAimAllowsGround;
     private readonly Dictionary<CharacterId, byte>
         combatPictureIds = [];
@@ -84,6 +86,48 @@ public sealed class CombatScreenSession
                 weaponTypes,
                 new CombatWeaponProfile(2, 1, 2));
         }
+    }
+
+    private void ConfirmAllyAttack(bool confirmed)
+    {
+        var target = combatants.FirstOrDefault(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                pendingAllyTarget);
+        pendingAllyTarget = null;
+        Mode = CombatScreenMode.Move;
+        Selection = 0;
+        if (!confirmed || target is null)
+        {
+            Status = "Movement continues.";
+            return;
+        }
+        AttackTarget(target, allowSameSide: true);
+    }
+
+    private void ConfirmFlee(bool confirmed)
+    {
+        if (!confirmed)
+        {
+            Mode = CombatScreenMode.Move;
+            Selection = 0;
+            Status = "Movement continues.";
+            return;
+        }
+        var current = Current!;
+        var result = flee!.Execute(
+            combat!,
+            current);
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.Flee),
+            Flee: result));
+        moveUndo = null;
+        Status = result.Escaped
+            ? $"{current.Character.Identity.Name} flees."
+            : $"{current.Character.Identity.Name} cannot escape.";
+        FinishPlayerActions();
     }
 
     public CombatScreenMode Mode { get; private set; } =
@@ -184,6 +228,9 @@ public sealed class CombatScreenSession
             CombatScreenMode.Commands => CommandOptions(),
             CombatScreenMode.Done => DoneOptions(),
             CombatScreenMode.Speed => SpeedOptions(),
+            CombatScreenMode.FleeConfirmation or
+                CombatScreenMode.AllyAttackConfirmation =>
+                ["Yes", "No"],
             CombatScreenMode.Target =>
                 targets.Select(target =>
                     target.Character.Identity.Name).ToArray(),
@@ -248,6 +295,12 @@ public sealed class CombatScreenSession
             case CombatScreenMode.Speed:
                 ActivateSpeedCommand(Selection);
                 return;
+            case CombatScreenMode.FleeConfirmation:
+                ConfirmFlee(Selection == 0);
+                return;
+            case CombatScreenMode.AllyAttackConfirmation:
+                ConfirmAllyAttack(Selection == 0);
+                return;
             case CombatScreenMode.Target:
                 AttackTarget(targets[Selection]);
                 return;
@@ -283,6 +336,16 @@ public sealed class CombatScreenSession
         if (Mode == CombatScreenMode.Move)
         {
             UndoMove();
+            return;
+        }
+        if (Mode is
+                CombatScreenMode.FleeConfirmation or
+                CombatScreenMode.AllyAttackConfirmation)
+        {
+            pendingAllyTarget = null;
+            Mode = CombatScreenMode.Move;
+            Selection = 0;
+            Status = "Movement continues.";
             return;
         }
         if (Mode is
@@ -425,6 +488,7 @@ public sealed class CombatScreenSession
         combatants = expanded;
         attack = new(random);
         rangedAttack = new(attack);
+        flee = new(random);
         move = new(attack);
         coordinator = new(
             attack,
@@ -854,7 +918,9 @@ public sealed class CombatScreenSession
         EndPlayerTurn();
     }
 
-    private void AttackTarget(CombatantState target)
+    private void AttackTarget(
+        CombatantState target,
+        bool allowSameSide = false)
     {
         var current = Current!;
         CombatAttackResult outcome;
@@ -879,7 +945,8 @@ public sealed class CombatScreenSession
             outcome = attack!.ExecuteEquipped(
                 combat!,
                 current,
-                target);
+                target,
+                allowSameSide);
         }
         actions.Add(new(
             combat!.Round,
@@ -968,15 +1035,19 @@ public sealed class CombatScreenSession
             return;
         }
         var current = Current!;
+        var rawX = current.Position.X + deltaX;
+        var rawY = current.Position.Y + deltaY;
+        if (rawX is < 0 or > CombatPosition.MaximumX ||
+            rawY is < 0 or > CombatPosition.MaximumY)
+        {
+            Mode = CombatScreenMode.FleeConfirmation;
+            Selection = 0;
+            Status = "Flee?";
+            return;
+        }
         var destination = new CombatPosition(
-            Math.Clamp(
-                current.Position.X + deltaX,
-                0,
-                CombatPosition.MaximumX),
-            Math.Clamp(
-                current.Position.Y + deltaY,
-                0,
-                CombatPosition.MaximumY));
+            rawX,
+            rawY);
         current.Facing = Facing(deltaX, deltaY);
         var adjacent = combatants.FirstOrDefault(
             candidate =>
@@ -991,7 +1062,12 @@ public sealed class CombatScreenSession
             }
             else
             {
-                Status = "Can't move through an ally.";
+                pendingAllyTarget =
+                    adjacent.Character.Identity.Id;
+                Mode =
+                    CombatScreenMode.AllyAttackConfirmation;
+                Selection = 0;
+                Status = $"Attack ally {adjacent.Character.Identity.Name}?";
             }
             return;
         }

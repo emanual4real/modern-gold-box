@@ -6,6 +6,8 @@ public enum CombatScreenMode
     Commands,
     Target,
     Move,
+    FleeConfirmation,
+    AllyAttackConfirmation,
     CastSpell,
     CastTarget,
     UseItem,

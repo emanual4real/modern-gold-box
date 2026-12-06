@@ -495,8 +495,9 @@ Pascal carries forward. The implementation and test were corrected together.
       playback remains an explicit verification/compatibility gap. Combat's
       main and Done command sets now follow the source ordering, and movement
       uses live arrow/diagonal input with Enter completion and Escape undo.
-      Flee/ally movement prompts, exact Aim horizontal control/info panels, and
-      saved/cross-encounter speed/yell ownership remain under rework.
+      Flee/ally confirmations are connected; exact hostile-team consequences,
+      Aim horizontal control/info panels, and saved/cross-encounter speed/yell
+      ownership remain under rework.
 - [ ] **M7: World/save compatibility** — original world zones, map/ECL
       variables, party state, and saved-game files round-trip through one
       session owner, then pass normalized original-runtime acceptance. See

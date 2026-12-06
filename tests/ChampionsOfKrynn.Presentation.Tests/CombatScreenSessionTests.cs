@@ -333,6 +333,76 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void MovingIntoAllyRequiresAttackConfirmation()
+    {
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        var ally = CreateCharacter(
+            2,
+            "Ally",
+            Race.Human,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([hero, ally]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var actor = screen.Current!;
+        var allyCombatant = screen.Combatants.Single(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                ally.Identity.Id);
+        allyCombatant.MoveTo(new(
+            actor.Position.X + 1,
+            actor.Position.Y));
+        SelectOption(screen, "Move");
+
+        screen.MoveCurrent(1, 0);
+
+        Assert.Equal(
+            CombatScreenMode.AllyAttackConfirmation,
+            screen.Mode);
+        SelectOption(screen, "Yes");
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Decision.Target ==
+                ally.Identity.Id);
+    }
+
+    [Fact]
+    public void MovingOffArenaRequiresFleeConfirmation()
+    {
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([hero]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(1));
+        screen.Activate();
+        screen.Current!.MoveTo(new(0, 0));
+        SelectOption(screen, "Move");
+
+        screen.MoveCurrent(-1, 0);
+
+        Assert.Equal(
+            CombatScreenMode.FleeConfirmation,
+            screen.Mode);
+        SelectOption(screen, "Yes");
+        Assert.Contains(
+            screen.Actions,
+            action => action.Flee is not null);
+    }
+
+    [Fact]
     public void ManualCursorRequiresAValidCreatureBeforeAttack()
     {
         // cbtacts.pas:1596-1691 moves a bounded arena cursor and validates
