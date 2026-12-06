@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -14,7 +15,7 @@ public sealed class MonoGameCamp
 {
     private readonly MonoGameFrameRenderer frameRenderer;
     private CampScreenSession? session;
-    private KeyboardState previousKeyboard;
+    private readonly InputEdgeTracker<Keys> input = new();
 
     public bool Started => session is not null;
 
@@ -39,17 +40,18 @@ public sealed class MonoGameCamp
             camp,
             new SystemRandom(),
             services: new(saves.Save));
-        previousKeyboard = default;
+        input.Reset([]);
     }
 
     public void Reset()
     {
         session = null;
-        previousKeyboard = default;
+        input.Reset([]);
     }
 
     public void Update(KeyboardState keyboard)
     {
+        input.Update(keyboard.GetPressedKeys());
         if (session is null)
         {
             return;
@@ -109,7 +111,6 @@ public sealed class MonoGameCamp
             }
         }
 
-        previousKeyboard = keyboard;
     }
 
     public void OnTextInput(
@@ -284,10 +285,9 @@ public sealed class MonoGameCamp
     }
 
     private bool Pressed(
-        KeyboardState keyboard,
+        KeyboardState _,
         Keys key) =>
-        keyboard.IsKeyDown(key) &&
-        previousKeyboard.IsKeyUp(key);
+        input.IsPressed(key);
 
     private static string Truncate(
         string value,

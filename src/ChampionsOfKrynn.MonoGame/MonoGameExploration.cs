@@ -32,11 +32,11 @@ public sealed class MonoGameExploration
     private Texture2D? pixel;
     private ExplorationSession? session;
     private string mapLabel = "SYNTHETIC MAP";
-    private KeyboardState previousKeyboard;
+    private readonly InputEdgeTracker<Keys> input = new();
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
-    private double automaticDelaySeconds;
+    private readonly PresentationPause automaticPause = new();
 
     public bool Started => session is not null;
 
@@ -91,8 +91,8 @@ public sealed class MonoGameExploration
         scenePicture = null;
         scenePictureSource = null;
         automatic = false;
-        automaticDelaySeconds = 0;
-        previousKeyboard = default;
+        automaticPause.Cancel();
+        input.Reset([]);
     }
 
     public void Start(
@@ -118,7 +118,7 @@ public sealed class MonoGameExploration
             start?.CreatureCatalog,
             automatic);
         this.automatic = automatic;
-        automaticDelaySeconds = 0;
+        automaticPause.Cancel();
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
@@ -128,7 +128,7 @@ public sealed class MonoGameExploration
         commonWallSymbols =
             start?.SymbolLoader?.Invoke(203);
         session.InitializeScene();
-        previousKeyboard = default;
+        input.Reset([]);
         ExitRequested = false;
         CampRequested = false;
     }
@@ -141,6 +141,7 @@ public sealed class MonoGameExploration
         {
             return;
         }
+        input.Update(keyboard.GetPressedKeys());
         if (session.AwaitingEclInput &&
             !(automatic &&
               session.InteractionKind is
@@ -152,20 +153,21 @@ public sealed class MonoGameExploration
                     EclEventKind.Delay or
                     EclEventKind.AdvancePictureFrame)
             {
-                automaticDelaySeconds +=
-                    gameTime.ElapsedGameTime.TotalSeconds;
-                if (automaticDelaySeconds >= 0.9)
+                if (!automaticPause.IsWaiting)
                 {
-                    automaticDelaySeconds = 0;
+                    automaticPause.Start(0.9);
+                }
+                if (automaticPause.Advance(
+                        gameTime.ElapsedGameTime.TotalSeconds))
+                {
+                    automaticPause.Cancel();
                     session.SubmitAutomaticInteraction();
                 }
-                previousKeyboard = keyboard;
                 return;
             }
             if (session.InteractionKind ==
                 EclEventKind.Combat)
             {
-                previousKeyboard = keyboard;
                 return;
             }
             if (session.InteractionOptions.Count > 0)
@@ -191,7 +193,6 @@ public sealed class MonoGameExploration
                     CampRequested = true;
                 }
             }
-            previousKeyboard = keyboard;
             return;
         }
 
@@ -249,7 +250,6 @@ public sealed class MonoGameExploration
             ExitRequested = true;
         }
 
-        previousKeyboard = keyboard;
     }
 
     public void AcknowledgeCamp()
@@ -1039,10 +1039,9 @@ public sealed class MonoGameExploration
     }
 
     private bool Pressed(
-        KeyboardState keyboard,
+        KeyboardState _,
         Keys key) =>
-        keyboard.IsKeyDown(key) &&
-        previousKeyboard.IsKeyUp(key);
+        input.IsPressed(key);
 
     private static GeoMap CreateSyntheticMap()
     {

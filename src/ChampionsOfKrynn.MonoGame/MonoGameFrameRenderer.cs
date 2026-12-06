@@ -10,6 +10,7 @@ public sealed class MonoGameFrameRenderer : IDisposable
     private const int BorderSymbolFrame = 20;
     private const int FrameCount = 15;
     private readonly DaxPicture? symbols;
+    private readonly PictureRasterService raster = new();
     private Texture2D? atlas;
 
     public MonoGameFrameRenderer(DaxPicture? symbols)
@@ -281,8 +282,10 @@ public sealed class MonoGameFrameRenderer : IDisposable
             new Color[FrameCount * 8 * 8];
         for (var frame = 0; frame < FrameCount; frame++)
         {
-            var source = symbols!.Frames[
-                BorderSymbolFrame + frame];
+            var source = raster.CreateMask(
+                symbols!,
+                BorderSymbolFrame + frame,
+                13).Pixels;
             for (var y = 0; y < 8; y++)
             {
                 for (var x = 0; x < 8; x++)
@@ -292,9 +295,7 @@ public sealed class MonoGameFrameRenderer : IDisposable
                         y * FrameCount * 8 +
                         frame * 8 +
                         x] = EgaPalette.Color(
-                            color == 13
-                                ? (byte)0
-                                : color);
+                            color);
                 }
             }
         }

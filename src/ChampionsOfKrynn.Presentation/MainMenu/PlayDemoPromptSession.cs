@@ -34,6 +34,24 @@ public sealed class PlayDemoPromptSession
     public bool TrySelect(char hotkey) =>
         menu.TrySelect(hotkey);
 
+    public bool TrySelectAt(int column)
+    {
+        for (var index = 0;
+             index < menu.Options.Count;
+             index++)
+        {
+            var option = menu.Options[index];
+            if (column < option.Start ||
+                column >= option.Start + option.Length)
+            {
+                continue;
+            }
+            menu.Select(index);
+            return true;
+        }
+        return false;
+    }
+
     public bool Advance(double elapsedSeconds)
     {
         if (elapsedSeconds < 0)

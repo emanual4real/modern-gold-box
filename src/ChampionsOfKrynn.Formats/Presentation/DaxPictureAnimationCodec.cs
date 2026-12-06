@@ -33,6 +33,7 @@ public sealed class DaxPictureAnimationCodec
         }
 
         var frames = new byte[frameCount][];
+        var durations = new long[frameCount];
         var offset = 1;
         ushort firstHeight = 0;
         ushort firstWidth = 0;
@@ -48,6 +49,9 @@ public sealed class DaxPictureAnimationCodec
                 offset,
                 FrameHeaderLength,
                 entryId);
+            durations[frameIndex] =
+                BinaryPrimitives.ReadInt32LittleEndian(
+                    data[offset..]);
             var height = BinaryPrimitives.ReadUInt16LittleEndian(
                 data[(offset + 4)..]);
             var width = BinaryPrimitives.ReadUInt16LittleEndian(
@@ -114,7 +118,8 @@ public sealed class DaxPictureAnimationCodec
             firstWidth,
             originX,
             originY,
-            frames);
+            frames,
+            durations);
     }
 
     private static byte[] Expand(

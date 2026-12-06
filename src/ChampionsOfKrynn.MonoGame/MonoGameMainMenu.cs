@@ -9,6 +9,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -17,12 +18,16 @@ public sealed class MonoGameMainMenu
     private const byte QueryColor = 13;
     private const byte MenuColor = 10;
     private const byte HighlightColor = 15;
+    private const string PlayDemoQuery =
+        "Champions of Krynn v1.2";
 
     private readonly StartupMenuSession session = CreateSession();
     private readonly bool demoAvailable;
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly PlayDemoPromptSession prompt = new(30);
-    private KeyboardState previousKeyboard;
+    private readonly ScreenPointerMapper pointerMapper = new();
+    private readonly InputEdgeTracker<bool> pointer = new();
+    private readonly InputEdgeTracker<Keys> input = new();
     private bool playDemoVisible;
     private bool preservePromptTimeout;
 
@@ -117,16 +122,55 @@ public sealed class MonoGameMainMenu
         {
             prompt.Reset(30);
         }
-        previousKeyboard = keyboard ?? default;
+        input.Reset(
+            (keyboard ?? default).GetPressedKeys());
+        pointer.Reset([]);
     }
 
     public void Update(
         GameTime gameTime,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        MouseState mouse,
+        int viewportX,
+        int viewportY,
+        int viewportWidth,
+        int viewportHeight)
     {
+        input.Update(keyboard.GetPressedKeys());
+        pointer.Update(
+            mouse.LeftButton == ButtonState.Pressed
+                ? [true]
+                : []);
         if (playDemoVisible)
         {
-            if (Pressed(keyboard, Keys.P))
+            var pointerColumn = 0;
+            var pointerRow = 0;
+            var pointerMapped = pointerMapper.TryMap(
+                mouse.X,
+                mouse.Y,
+                viewportX,
+                viewportY,
+                viewportWidth,
+                viewportHeight,
+                out pointerColumn,
+                out pointerRow);
+            if (pointer.IsPressed(true) &&
+                pointerMapped &&
+                pointerRow == 24 &&
+                prompt.TrySelectAt(
+                    pointerColumn -
+                    PlayDemoQuery.Length))
+            {
+                if (prompt.Selection == 0)
+                {
+                    playDemoVisible = false;
+                }
+                else
+                {
+                    TryBeginDemo();
+                }
+            }
+            else if (Pressed(keyboard, Keys.P))
             {
                 prompt.TrySelect('P');
                 playDemoVisible = false;
@@ -169,7 +213,6 @@ public sealed class MonoGameMainMenu
                 Quit();
             }
 
-            previousKeyboard = keyboard;
             return;
         }
 
@@ -267,7 +310,32 @@ public sealed class MonoGameMainMenu
             }
         }
 
-        previousKeyboard = keyboard;
+        var menuPointerColumn = 0;
+        var menuPointerRow = 0;
+        var menuPointerMapped = pointerMapper.TryMap(
+            mouse.X,
+            mouse.Y,
+            viewportX,
+            viewportY,
+            viewportWidth,
+            viewportHeight,
+            out menuPointerColumn,
+            out menuPointerRow);
+        if (pointer.IsPressed(true) &&
+            menuPointerMapped &&
+            menuPointerColumn is >= 2 and <= 38 &&
+            session.Mode == StartupMenuMode.MainMenu)
+        {
+            var optionIndex = menuPointerRow - 6;
+            if (optionIndex >= 0 &&
+                optionIndex < session.Options.Count)
+            {
+                session.MoveSelection(
+                    optionIndex - session.Selection);
+                session.Activate();
+            }
+        }
+
     }
 
     public void OnTextInput(
@@ -367,7 +435,8 @@ public sealed class MonoGameMainMenu
         prompt.Select(1);
         preservePromptTimeout = true;
         playDemoVisible = true;
-        previousKeyboard = keyboard;
+        input.Reset(keyboard.GetPressedKeys());
+        pointer.Reset([]);
     }
 
     public void RecoverFromDemo(
@@ -379,15 +448,20 @@ public sealed class MonoGameMainMenu
         prompt.Reset(10);
         prompt.Select(1);
         playDemoVisible = true;
-        previousKeyboard = keyboard;
+        input.Reset(keyboard.GetPressedKeys());
+        pointer.Reset([]);
     }
 
     private void DrawPlayDemo(MonoGameTextScreen screen)
     {
-        const string query = "Champions of Krynn v1.2";
         const int promptRow = 24;
-        screen.Write(0, promptRow, 13, 0, query);
-        var menuColumn = query.Length;
+        screen.Write(
+            0,
+            promptRow,
+            13,
+            0,
+            PlayDemoQuery);
+        var menuColumn = PlayDemoQuery.Length;
         var playSelected = prompt.Selection == 0;
         if (playSelected)
         {
@@ -682,10 +756,9 @@ public sealed class MonoGameMainMenu
     }
 
     private bool Pressed(
-        KeyboardState keyboard,
+        KeyboardState _,
         Keys key) =>
-        keyboard.IsKeyDown(key) &&
-        previousKeyboard.IsKeyUp(key);
+        input.IsPressed(key);
 
     private static string Truncate(
         string value,

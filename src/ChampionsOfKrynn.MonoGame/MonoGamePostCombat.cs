@@ -2,13 +2,14 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Presentation.Combat;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGamePostCombat
 {
     private PostCombatScreenSession? session;
-    private KeyboardState previousKeyboard;
+    private readonly InputEdgeTracker<Keys> input = new();
 
     public bool Started => session is not null;
 
@@ -30,24 +31,23 @@ public sealed class MonoGamePostCombat
             party,
             combat,
             combatants);
-        previousKeyboard = keyboard;
+        input.Reset(keyboard.GetPressedKeys());
     }
 
     public void Reset()
     {
         session = null;
-        previousKeyboard = default;
+        input.Reset([]);
     }
 
     public void Update(KeyboardState keyboard)
     {
+        input.Update(keyboard.GetPressedKeys());
         if (session is not null &&
-            keyboard.IsKeyDown(Keys.Enter) &&
-            previousKeyboard.IsKeyUp(Keys.Enter))
+            input.IsPressed(Keys.Enter))
         {
             session.Activate();
         }
-        previousKeyboard = keyboard;
     }
 
     public void Draw(MonoGameTextScreen screen)

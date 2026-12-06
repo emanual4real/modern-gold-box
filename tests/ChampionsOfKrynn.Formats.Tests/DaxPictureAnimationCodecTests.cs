@@ -18,6 +18,7 @@ public sealed class DaxPictureAnimationCodecTests
             70);
 
         Assert.Equal(2, picture.Frames.Count);
+        Assert.Equal([10, 10], picture.FrameDurations);
         Assert.Equal(
             [0, 1, 2, 3, 4, 5, 6, 7],
             picture.Frames[0].Select(value => (int)value));

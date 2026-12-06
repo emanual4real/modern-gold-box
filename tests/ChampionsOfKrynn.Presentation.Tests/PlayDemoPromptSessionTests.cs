@@ -27,4 +27,28 @@ public sealed class PlayDemoPromptSessionTests
         Assert.True(prompt.Advance(1));
         Assert.Equal(1, prompt.Selection);
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(3, 0)]
+    [InlineData(5, 1)]
+    [InlineData(8, 1)]
+    public void SelectsOptionFromMenuColumn(
+        int column,
+        int expected)
+    {
+        var prompt = new PlayDemoPromptSession(30);
+
+        Assert.True(prompt.TrySelectAt(column));
+        Assert.Equal(expected, prompt.Selection);
+    }
+
+    [Fact]
+    public void IgnoresMenuWhitespaceAndOutsideColumns()
+    {
+        var prompt = new PlayDemoPromptSession(30);
+
+        Assert.False(prompt.TrySelectAt(4));
+        Assert.False(prompt.TrySelectAt(-1));
+    }
 }

@@ -1,18 +1,18 @@
 Pascal unit,Routine,Status,C# owner,Test,Pascal source lines,Notes
-blit,ComputeMask,Not started,,,origin source/champions-of-krynn/src/blit.pas:19,
+blit,ComputeMask,Partial,PictureRasterService; MonoGameFrameRenderer,PictureRasterServiceTests,origin source/champions-of-krynn/src/blit.pas:19,Pixel-index masks are generated for EGA color values and transparent pixels are cleared before frame upload. Packed byte-plane mask layout remains unported.
 blit,SrcNibble,Not started,,,origin source/champions-of-krynn/src/blit.pas:26,
 blit,SetVideoMode,Not started,,,origin source/champions-of-krynn/src/blit.pas:31,
 blit,RestoreVideoMode,Not started,,,origin source/champions-of-krynn/src/blit.pas:35,
 blit,LoadPic,Partial,DaxPictureCodec; MonoGameTitleSequence,DaxPictureCodecTests,origin source/champions-of-krynn/src/blit.pas:45,User-supplied DAX picture entries are decoded with bounded dimensions and exact packed-length validation for the title screens. Transparency masks
 blit,ExpandPicFrames,Partial,DaxPictureCodec,DaxPictureCodecTests,origin source/champions-of-krynn/src/blit.pas:57,Packed high-nibble-first EGA pixels are expanded to frame color indices. Mask generation
 blit,BlitTileCell,Not started,,,origin source/champions-of-krynn/src/blit.pas:71,
-blit,BlitTileClipped,Not started,,,origin source/champions-of-krynn/src/blit.pas:83,
+blit,BlitTileClipped,Partial,PictureRasterService,PictureRasterServiceTests,origin source/champions-of-krynn/src/blit.pas:83,Clipped masked pixel composition is implemented; source save-under behavior and CGA/EGA plane formats remain.
 blit,MirrorBits,Not started,,,origin source/champions-of-krynn/src/blit.pas:88,
 blit,MirrorPairs,Not started,,,origin source/champions-of-krynn/src/blit.pas:93,
 blit,MirrorNibbles,Not started,,,origin source/champions-of-krynn/src/blit.pas:98,
-blit,MirrorPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:104,
+blit,MirrorPic,Partial,PictureRasterService,PictureRasterServiceTests,origin source/champions-of-krynn/src/blit.pas:104,Horizontal color-index frame mirroring is implemented; packed mask mirroring and native output layouts remain.
 blit,GrabPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:111,
-blit,ShowPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:119,
+blit,ShowPic,Partial,MonoGameTitleSequence; MonoGameExploration; MonoGameFrameRenderer,PictureRasterServiceTests; DaxPictureCodecTests,origin source/champions-of-krynn/src/blit.pas:119,Modern MonoGame uploads DAX pictures to textures and draws frame/source rectangles. Native video-memory planes
 blit,FlushView,Not started,,,origin source/champions-of-krynn/src/blit.pas:125,
 blit,RemapPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:137,
 blit,AllocPic,Not started,,,origin source/champions-of-krynn/src/blit.pas:147,
@@ -546,13 +546,13 @@ gameinit,ResetGameState,Not started,,,origin source/champions-of-krynn/src/gamei
 gameinit,PrimeGameInit,Not started,,,origin source/champions-of-krynn/src/gameinit.pas:20,
 gameio,ExitGame,Not started,,,origin source/champions-of-krynn/src/gameio.pas:16,
 gameio,ReadGameKey,Not started,,,origin source/champions-of-krynn/src/gameio.pas:25,
-gameio,InputPending,Not started,,,origin source/champions-of-krynn/src/gameio.pas:30,
-gameio,FlushKeys,Not started,,,origin source/champions-of-krynn/src/gameio.pas:33,
-gameio,DiscardPendingKeys,Not started,,,origin source/champions-of-krynn/src/gameio.pas:36,
+gameio,InputPending,Partial,InputEdgeTracker; MonoGameMainMenu,InputEdgeTrackerTests,origin source/champions-of-krynn/src/gameio.pas:30,Framework-independent pressed/released edge state is available and wired to the main menu; queues
+gameio,FlushKeys,Partial,InputEdgeTracker; MonoGameMainMenu,InputEdgeTrackerTests,origin source/champions-of-krynn/src/gameio.pas:33,Reset suppresses carried-key edges across title/menu transitions; no original keyboard-buffer drain exists.
+gameio,DiscardPendingKeys,Partial,InputEdgeTracker,InputEdgeTrackerTests,origin source/champions-of-krynn/src/gameio.pas:36,Reset discards synthetic pending press edges for the tracked device; original BIOS key-buffer and device semantics remain.
 gameio,OverlayReadWithBeep,Not started,,,origin source/champions-of-krynn/src/gameio.pas:42,
 gameio,DumpSpells,Not started,,,origin source/champions-of-krynn/src/gameio.pas:81,
-gameio,TranslateJoystick,Not started,,,origin source/champions-of-krynn/src/gameio.pas:100,
-gameio,TranslateMouse,Not started,,,origin source/champions-of-krynn/src/gameio.pas:120,
+gameio,TranslateJoystick,Intentionally deferred,,,origin source/champions-of-krynn/src/gameio.pas:100,Joystick input is outside the modern port scope by operator decision; keyboard and mouse paths are supported separately.
+gameio,TranslateMouse,Partial,ScreenPointerMapper; MonoGameMainMenu,ScreenPointerMapperTests; PlayDemoPromptSessionTests,origin source/champions-of-krynn/src/gameio.pas:120,Scaled MonoGame pointer coordinates map to source 40x25 cells and the Play/Demo row performs option hit testing. Mouse direction
 gametime,AdvanceTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:17,
 gametime,CampRest,Partial,CampSession.AdvanceRestTime,CampSessionTests; CampAcceptanceScenarioTests,origin source/champions-of-krynn/src/gametime.pas:484,"Rest effect flags, five-minute effect aging, and subsequent natural healing are modeled. Spell preparation is not interleaved; interruptions, clock ordering, UI, and other source behavior remain incomplete."
 gametime,PrimeGameTime,Not started,,,origin source/champions-of-krynn/src/gametime.pas:28,
@@ -575,12 +575,12 @@ intro,Introduction,Partial,MonoGameTitleSequence; KrynnGame,DaxPictureCodecTests
 intro,DelayOrKey,Partial,MonoGameTitleSequence,,origin source/champions-of-krynn/src/intro.pas:21,Elapsed game time and edge-triggered keyboard input reproduce the wait/skip transition without BIOS key-buffer draining.
 intro,FinishIntroduction,Partial,KrynnGame; MonoGameTitleSequence,,origin source/champions-of-krynn/src/intro.pas:41,Completion clears the title path and enters the main menu. Sound shutdown
 intro,Credits,Partial,MonoGameTitleSequence,,origin source/champions-of-krynn/src/intro.pas:54,The original credit text and row colors are rendered using the exact runtime font; the banded credit frame and sound remain presentation work.
-joystick,ProbeJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:10,
-joystick,JoyZone,Not started,,,origin source/champions-of-krynn/src/joystick.pas:16,
-joystick,JoyButton,Not started,,,origin source/champions-of-krynn/src/joystick.pas:23,
-joystick,GetJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:28,
-joystick,CalibrateJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:34,
-joystick,ReadJoystick,Not started,,,origin source/champions-of-krynn/src/joystick.pas:43,
+joystick,ProbeJoystick,Intentionally deferred,,,origin source/champions-of-krynn/src/joystick.pas:10,Joystick support is not part of the modern port by operator decision.
+joystick,JoyZone,Intentionally deferred,,,origin source/champions-of-krynn/src/joystick.pas:16,Joystick support is not part of the modern port by operator decision.
+joystick,JoyButton,Intentionally deferred,,,origin source/champions-of-krynn/src/joystick.pas:23,Joystick support is not part of the modern port by operator decision.
+joystick,GetJoystick,Intentionally deferred,,,origin source/champions-of-krynn/src/joystick.pas:28,Joystick support is not part of the modern port by operator decision.
+joystick,CalibrateJoystick,Intentionally deferred,,,origin source/champions-of-krynn/src/joystick.pas:34,Joystick support is not part of the modern port by operator decision.
+joystick,ReadJoystick,Intentionally deferred,,,origin source/champions-of-krynn/src/joystick.pas:43,Joystick support is not part of the modern port by operator decision.
 magic,SpellSelection,Implemented,SpellSelectionService; SpellSelectionMenu; SpellSelectionResult; SpellMenuEntry; SpellMenuRow,SpellMenuListBuilderTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/magic.pas:489-544,"Models display/Cast/Memorize/Scribe/Learn menu titles and prompts, 15/22 row bounds, exit option, bonus/negative-index/Cast/Learn redraw rules, normalized cursor state, all terminating keys, cancel semantics, non-selectable header counting, and exact scribe item/slot resolution. Console handles numeric selection and source shortcut keys; DOS geometry/colors remain a presentation adapter concern."
 magic,GenerateSpellList,Implemented,SpellMenuListBuilder; ScrollIdentificationService; SpellMenuEntry; SpellMenuRow; SpellMenuSelection,SpellMenuListBuilderTests; ScrollIdentificationServiceTests; ConsoleCampPresentationTests,origin source/champions-of-krynn/src/magic.pas:717-790,"Modes 0/1/2/3/4/5/6 build deterministic abstract rows. Scroll modes preserve inventory/slot append order, exact item pointers, duplicates, and repeated headers. Non-scroll modes use source-compatible insertion and counts. Pending markers, level headers, console rendering, robe filtering, identification, explicit combat context, and the 49-entry scroll-pointer limit are modeled."
 magic,CalcSpellRange,Implemented,MagicSpellRules.CalculateSpellRange; CombatSpellCommand,MagicSpellRulesTests; CombatSpellCommandTests,origin source/champions-of-krynn/src/magic.pas:794-805,"Source Base+PerLevel*caster formula, item-casting level 6 formula, Pascal byte wrapping, 255-to-1 and area-zero range normalization are implemented across all 107 catalog rows and mage levels 0-12. Combat uses the calculated value for both memorized and item casts."
@@ -713,7 +713,7 @@ mapview,FloorColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.
 menucore,FindListMember,Not started,,,origin source/champions-of-krynn/src/menucore.pas:14,
 menucore,MenuHorizontal,Partial,PlayDemoPromptSession; MonoGameMainMenu,PlayDemoPromptSessionTests,origin source/champions-of-krynn/src/menucore.pas:134,MonoGame Play/Demo uses the source row-24 coordinates
 menucore,ClearBottomLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:39,
-menucore,MenuVertical,Partial,VerticalMenuSession,VerticalMenuSessionTests,origin source/champions-of-krynn/src/menucore.pas:620,Reusable vertical selection wraps
+menucore,MenuVertical,Partial,VerticalMenuSession; MonoGameMainMenu,VerticalMenuSessionTests; ScreenPointerMapperTests,origin source/champions-of-krynn/src/menucore.pas:620,Reusable vertical selection wraps
 menucore,YesNoMenu,Not started,,,origin source/champions-of-krynn/src/menucore.pas:73,
 menucore,AllocStringList,Not started,,,origin source/champions-of-krynn/src/menucore.pas:79,
 menucore,FreeStringList,Not started,,,origin source/champions-of-krynn/src/menucore.pas:83,
@@ -755,7 +755,7 @@ money,RandomBonus,Implemented,MoneyRules.RandomBonus,MoneyRulesTests,origin sour
 mouse,InitMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:11,
 mouse,ShowMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:14,
 mouse,HideMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:17,
-mouse,GetMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:24,
+mouse,GetMouse,Partial,ScreenPointerMapper; MonoGameMainMenu,ScreenPointerMapperTests,origin source/champions-of-krynn/src/mouse.pas:24,MonoGame pointer position and left-button edge state drive the startup chooser. DOS driver state
 mouse,SetMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:29,
 mouse,SetMouseCursor,Not started,,,origin source/champions-of-krynn/src/mouse.pas:35,
 mouse,ResetMouse,Not started,,,origin source/champions-of-krynn/src/mouse.pas:38,
@@ -768,8 +768,8 @@ pathing,WalkLine,Implemented,GridLineWalker.Walk,GridPathfinderTests; CombatSess
 pathing,BuildTargetList,Implemented,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:245-312,"Size-zero exclusion, footprint-pair selection, nearest doubled distance, range and direction filtering, output direction, and source exchange-sort behavior are implemented and covered by synthetic tests."
 pathing,PrimePathing,Not started,,,origin source/champions-of-krynn/src/pathing.pas:61,
 pathing,SortTargets,Implemented,GridTargetListBuilder.Build,GridPathfinderTests,origin source/champions-of-krynn/src/pathing.pas:81,The source nested exchange sort and direction parity tie rule are implemented and tested.
-portrait,DisplayImageBuf,Not started,,,origin source/champions-of-krynn/src/portrait.pas:16,
-portrait,LoadAnimation,Not started,,,origin source/champions-of-krynn/src/portrait.pas:28,
+portrait,DisplayImageBuf,Partial,MonoGameExploration; MonoGameCombatSpriteResources; CombatSpriteCompositor,ExplorationSessionTests; CombatSpriteCompositorTests,origin source/champions-of-krynn/src/portrait.pas:58,ECL and combat picture frames are rendered into the modern framebuffer with selected-frame source rectangles and sprite composition. Cursor hide/show
+portrait,LoadAnimation,Partial,DaxPictureAnimationCodec; AnimationPlayback,DaxPictureAnimationCodecTests; AnimationPlaybackTests,origin source/champions-of-krynn/src/portrait.pas:98,PIC animation frame count
 portrait,FreeAnimation,Not started,,,origin source/champions-of-krynn/src/portrait.pas:32,
 portrait,DisplayPortraitBufs,Not started,,,origin source/champions-of-krynn/src/portrait.pas:39,
 portrait,LoadPortraitBufs,Not started,,,origin source/champions-of-krynn/src/portrait.pas:45,
@@ -813,24 +813,24 @@ shop,GiveItemCopyToCreature,Partial,ShopPurchaseService,ShopPurchaseServiceTests
 shop,PrimeShop,Not applicable,,,origin source/champions-of-krynn/src/shop.pas:22,The native project has no Pascal overlay-priming lifecycle.
 shop,ShopBuyItemSelection,Partial,ShopPricingRules,ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:53,Price scaling and zero-value normalization are ported; menu formatting and cursor persistence remain unported.
 shop,ShopBuyMenu,Partial,ShopSession; ShopPurchaseService; ShopPricingRules,ShopSessionTests; ShopPurchaseServiceTests; ShopPricingRulesTests,origin source/champions-of-krynn/src/shop.pas:131,Purchase costs
-sndload,LoadMidiDriver,Not started,,,origin source/champions-of-krynn/src/sndload.pas:13,
+sndload,LoadMidiDriver,Partial,DaxAudioCatalog,DaxAudioCatalogTests,origin source/champions-of-krynn/src/sndload.pas:37,Bounded MIDI.DAX driver entry selection copies the binary payload safely. Executing DOS paragraph-aligned driver code and interrupt dispatch are intentionally outside the native adapter.
 sndload,ShutdownSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:16,
-sndload,LoadSound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:22,
+sndload,LoadSound,Partial,DaxAudioCatalog,DaxAudioCatalogTests,origin source/champions-of-krynn/src/sndload.pas:60,Bounded SOUND.DAX effect-entry loading is implemented. Native slot alignment
 sndload,PlaySound,Not started,,,origin source/champions-of-krynn/src/sndload.pas:26,
 sndload,InstallTimer,Not started,,,origin source/champions-of-krynn/src/sndload.pas:30,
 sndload,UninstallTimer,Not started,,,origin source/champions-of-krynn/src/sndload.pas:33,
 sndload,DriverDispatch,Not started,,,origin source/champions-of-krynn/src/sndload.pas:37,
 sndload,DriverCommand,Not started,,,origin source/champions-of-krynn/src/sndload.pas:40,
-sounddrv,SoundCommand,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:14,
-sounddrv,StartSound,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:18,
+sounddrv,SoundCommand,Partial,SoundCommandSession,SoundCommandSessionTests,origin source/champions-of-krynn/src/sounddrv.pas:39,Valid command gating
+sounddrv,StartSound,Partial,SoundCommandSession,SoundCommandSessionTests,origin source/champions-of-krynn/src/sounddrv.pas:62,Active-state ownership and the initial silence command are implemented. DOS timer installation and device voices remain.
 sounddrv,InstallSoundTimer,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:28,
 sounddrv,UninstallSoundTimer,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:31,
 sounddrv,ProgramSpeakerVoices,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:35,
 sounddrv,ProgramTandyVoices,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:39,
 sounddrv,SetVoiceByte,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:43,
 sounddrv,DriverData,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:46,
-sym8x8,Load8x8Set,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:13,
-sym8x8,Put8x8Sym,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:24,
+sym8x8,Load8x8Set,Partial,Program; WallSymbolResolver; MonoGameExploration; MonoGameFrameRenderer,WallSymbolResolverTests; DaxPictureCodecTests,origin source/champions-of-krynn/src/sym8x8.pas:21,User-supplied 8X8D entries are loaded into bounded DAX pictures for common borders
+sym8x8,Put8x8Sym,Partial,WallSymbolResolver; MonoGameExploration; MonoGameFrameRenderer,WallSymbolResolverTests; OriginalFrameLayoutTests,origin source/champions-of-krynn/src/sym8x8.pas:50,Global symbol ranges resolve to modern source atlas frames
 sym8x8,PrimeSym8x8,Not started,,,origin source/champions-of-krynn/src/sym8x8.pas:27,
 temple,TempleMainMenu,Partial,TempleSession; TempleService; PartyMoneyService,TempleSessionTests; TempleServiceTests; PartyMoneyServiceTests,origin source/champions-of-krynn/src/temple.pas:10,Headless service requests
 temple,PrimeTemple,Not applicable,,,origin source/champions-of-krynn/src/temple.pas:13,The native project has no Pascal overlay-priming lifecycle.
@@ -859,7 +859,7 @@ textrend,DisplayAndPause,Not started,,,origin source/champions-of-krynn/src/text
 textrend,GetTicks,Not started,,,origin source/champions-of-krynn/src/textrend.pas:110,
 textrend,ClearScreen,Not started,,,origin source/champions-of-krynn/src/textrend.pas:113,
 textrend,PrintAndPause,Not started,,,origin source/champions-of-krynn/src/textrend.pas:119,
-textrend,PauseOnly,Not started,,,origin source/champions-of-krynn/src/textrend.pas:122,
+textrend,PauseOnly,Partial,PresentationPause; MonoGameExploration,PresentationPauseTests; ExplorationSessionTests,origin source/champions-of-krynn/src/textrend.pas:514,The framework-independent pause gate drives the demo's 900ms game-speed pause and advances deterministically from elapsed time. Original BIOS/DOS timing
 textrend,ClearRect,Not started,,,origin source/champions-of-krynn/src/textrend.pas:129,
 textrend,RenderCharCga,Not started,,,origin source/champions-of-krynn/src/textrend.pas:167,
 textrend,RenderCharEga,Not started,,,origin source/champions-of-krynn/src/textrend.pas:175,

@@ -9,13 +9,14 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameCombat
 {
     private CombatScreenSession? session;
-    private KeyboardState previousKeyboard;
+    private readonly InputEdgeTracker<Keys> input = new();
     private GraphicsDevice? graphics;
     private Texture2D? dungeonTileAtlas;
     private Texture2D? randomTileAtlas;
@@ -74,7 +75,7 @@ public sealed class MonoGameCombat
             automatic);
         this.automatic = automatic;
         automaticFrames = 0;
-        previousKeyboard = keyboard;
+        input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
         missingSprites.Clear();
     }
@@ -106,7 +107,7 @@ public sealed class MonoGameCombat
         session = null;
         automatic = false;
         automaticFrames = 0;
-        previousKeyboard = default;
+        input.Reset([]);
         spriteLoadError = null;
     }
 
@@ -130,6 +131,7 @@ public sealed class MonoGameCombat
         {
             return;
         }
+        input.Update(keyboard.GetPressedKeys());
         if (automatic)
         {
             if (++automaticFrames >= 18)
@@ -137,7 +139,6 @@ public sealed class MonoGameCombat
                 automaticFrames = 0;
                 session.AdvanceAutomatic();
             }
-            previousKeyboard = keyboard;
             return;
         }
         if (session.Completed)
@@ -170,7 +171,6 @@ public sealed class MonoGameCombat
         {
             session.Cancel();
         }
-        previousKeyboard = keyboard;
     }
 
     public void Draw(
@@ -707,10 +707,9 @@ public sealed class MonoGameCombat
     }
 
     private bool Pressed(
-        KeyboardState keyboard,
+        KeyboardState _,
         Keys key) =>
-        keyboard.IsKeyDown(key) &&
-        previousKeyboard.IsKeyUp(key);
+        input.IsPressed(key);
 
     private static string Truncate(
         string value,

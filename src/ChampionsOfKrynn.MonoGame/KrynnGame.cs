@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Combat;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -15,6 +16,10 @@ public sealed class KrynnGame : Game
     private readonly MonoGameCamp camp;
     private readonly MonoGameCombat combat = new();
     private readonly MonoGamePostCombat postCombat = new();
+    private readonly PixelDisplayLayout displayLayout = new();
+    private readonly DisplayOptions displayOptions = new();
+    private readonly InputEdgeTracker<Keys> displayInput =
+        new();
     private readonly byte[]? gameFont;
     private readonly MonoGameExplorationStart? explorationStart;
     private readonly MonoGameExplorationStart? demoExplorationStart;
@@ -76,6 +81,22 @@ public sealed class KrynnGame : Game
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
+        displayInput.Update(keyboard.GetPressedKeys());
+        if (displayInput.IsPressed(Keys.F10))
+        {
+            displayOptions.ToggleIntegerScaling();
+        }
+        if (displayInput.IsPressed(Keys.F11))
+        {
+            displayOptions.ToggleFullscreen();
+            graphics.IsFullScreen =
+                displayOptions.Fullscreen;
+            graphics.ApplyChanges();
+        }
+        if (displayInput.IsPressed(Keys.F12))
+        {
+            SaveScreenshot();
+        }
         try
         {
         if (!titleSequence.Complete)
@@ -203,7 +224,27 @@ public sealed class KrynnGame : Game
         }
         else
         {
-            menu.Update(gameTime, keyboard);
+            var mouse = Mouse.GetState();
+            var (displayX, displayY, displayWidth, displayHeight) =
+                displayOptions.IntegerScaling
+                    ? displayLayout.Fit(
+                        MonoGameTextScreen.Width,
+                        MonoGameTextScreen.Height,
+                        GraphicsDevice.Viewport.Width,
+                        GraphicsDevice.Viewport.Height)
+                    : (
+                        0,
+                        0,
+                        GraphicsDevice.Viewport.Width,
+                        GraphicsDevice.Viewport.Height);
+            menu.Update(
+                gameTime,
+                keyboard,
+                mouse,
+                displayX,
+                displayY,
+                displayWidth,
+                displayHeight);
         }
         if (menu.ExitRequested)
         {
@@ -310,16 +351,61 @@ public sealed class KrynnGame : Game
         GraphicsDevice.Clear(Color.Black);
         spriteBatch.Begin(
             samplerState: SamplerState.PointClamp);
+        var (x, y, width, height) =
+            displayOptions.IntegerScaling
+                ? displayLayout.Fit(
+                    MonoGameTextScreen.Width,
+                    MonoGameTextScreen.Height,
+                    GraphicsDevice.Viewport.Width,
+                    GraphicsDevice.Viewport.Height)
+                : (
+                    0,
+                    0,
+                    GraphicsDevice.Viewport.Width,
+                    GraphicsDevice.Viewport.Height);
         spriteBatch.Draw(
             framebuffer,
-            new Rectangle(
-                0,
-                0,
-                GraphicsDevice.Viewport.Width,
-                GraphicsDevice.Viewport.Height),
+            new Rectangle(x, y, width, height),
             Color.White);
         spriteBatch.End();
         base.Draw(gameTime);
+    }
+
+    private void SaveScreenshot()
+    {
+        if (framebuffer is null)
+        {
+            return;
+        }
+        var directory =
+            Path.Combine(
+                Environment.CurrentDirectory,
+                "screenshots");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(
+            directory,
+            $"champions-of-krynn-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.png");
+        try
+        {
+            using var stream = new FileStream(
+                path,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None);
+            framebuffer.SaveAsPng(
+                stream,
+                framebuffer.Width,
+                framebuffer.Height);
+            Console.WriteLine(
+                $"Saved screenshot to {path}.");
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(
+                $"Could not save screenshot: {exception.Message}");
+        }
     }
 
     protected override void UnloadContent()

@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Formats.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -10,7 +11,7 @@ public sealed class MonoGameTitleSequence
     private static readonly double[] Durations = [5, 10, 10, 10];
     private readonly IReadOnlyList<DaxPicture>? pictures;
     private readonly List<Texture2D> textures = [];
-    private KeyboardState previousKeyboard;
+    private readonly InputEdgeTracker<Keys> input = new();
     private double remaining = Durations[0];
     private int scene;
 
@@ -29,7 +30,7 @@ public sealed class MonoGameTitleSequence
         Dispose();
         remaining = Durations[0];
         scene = 0;
-        previousKeyboard = default;
+        input.Reset([]);
         Complete = false;
         if (pictures is not { Count: 4 })
         {
@@ -59,11 +60,11 @@ public sealed class MonoGameTitleSequence
             return;
         }
 
+        input.Update(keyboard.GetPressedKeys());
         if (keyboard.GetPressedKeys().Any(
-                key => previousKeyboard.IsKeyUp(key)))
+                input.IsPressed))
         {
             Complete = true;
-            previousKeyboard = keyboard;
             return;
         }
 
@@ -85,14 +86,13 @@ public sealed class MonoGameTitleSequence
             }
         }
 
-        previousKeyboard = keyboard;
     }
 
     public void Restart(KeyboardState keyboard)
     {
         remaining = Durations[0];
         scene = 0;
-        previousKeyboard = keyboard;
+        input.Reset(keyboard.GetPressedKeys());
         Complete = false;
     }
 

@@ -117,7 +117,12 @@ line-by-line translation.
   MonoGame shares one asset-backed source-frame renderer across the startup
   menu, exploration, and camp screens. The reusable presentation layer also
   includes source-style horizontal hotkey parsing and paged vertical menu state
-  for later screen integration.
+  for later screen integration. MonoGame screens share pressed/released input
+  edge tracking, the Play/Demo row supports scaled mouse clicks, and the
+  320x200 framebuffer is centered with aspect-preserving point sampling rather
+  than stretched to the window. F10 toggles this integer-scaled mode versus
+  full-window stretching, F11 toggles fullscreen, and F12 writes a PNG under
+  the ignored local `screenshots/` directory.
 
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
