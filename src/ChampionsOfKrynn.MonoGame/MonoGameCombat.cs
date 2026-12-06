@@ -271,6 +271,41 @@ public sealed class MonoGameCombat
                 session.MoveManualTarget(1, 0);
             }
         }
+        else if (session.Mode == CombatScreenMode.Move)
+        {
+            if (input.IsPressed(Keys.Home))
+            {
+                session.MoveCurrent(-1, -1);
+            }
+            else if (input.IsPressed(Keys.PageUp))
+            {
+                session.MoveCurrent(1, -1);
+            }
+            else if (input.IsPressed(Keys.PageDown))
+            {
+                session.MoveCurrent(1, 1);
+            }
+            else if (input.IsPressed(Keys.End))
+            {
+                session.MoveCurrent(-1, 1);
+            }
+            else if (Pressed(CombatPresentationAction.CursorUp))
+            {
+                session.MoveCurrent(0, -1);
+            }
+            else if (Pressed(CombatPresentationAction.CursorDown))
+            {
+                session.MoveCurrent(0, 1);
+            }
+            else if (Pressed(CombatPresentationAction.CursorLeft))
+            {
+                session.MoveCurrent(-1, 0);
+            }
+            else if (Pressed(CombatPresentationAction.CursorRight))
+            {
+                session.MoveCurrent(1, 0);
+            }
+        }
         else if (session.Completed)
         {
             if (Pressed(CombatPresentationAction.Previous))
@@ -418,6 +453,8 @@ public sealed class MonoGameCombat
                 ? "UP/DOWN LOG  ENTER CONTINUE"
                 : session.Mode == CombatScreenMode.ManualTarget
                     ? "ARROWS MOVE CURSOR  ENTER TARGET  ESC BACK"
+                    : session.Mode == CombatScreenMode.Move
+                    ? "ARROWS/DIAGONALS MOVE  ENTER DONE  ESC UNDO"
                     : session.Options.Count > 0
                     ? "UP/DOWN SELECT  ENTER ACTIVATE  ESC BACK"
                     : "ENTER CONTINUE");

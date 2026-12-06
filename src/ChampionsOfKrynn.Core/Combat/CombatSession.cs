@@ -289,6 +289,17 @@ public sealed class CombatSession
         currentIndex--;
     }
 
+    public void DelayCurrentTurn()
+    {
+        var current = Current ??
+            throw new InvalidOperationException(
+                "There is no current combat turn.");
+        current.Initiative = 1;
+        order.RemoveAt(currentIndex);
+        order.Add(current);
+        currentIndex--;
+    }
+
     public void EndCurrentTurn()
     {
         var current = Current ??

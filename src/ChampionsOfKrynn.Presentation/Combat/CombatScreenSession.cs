@@ -10,28 +10,6 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 
 public sealed class CombatScreenSession
 {
-    private static readonly string[] CommandOptions =
-    [
-        "Attack",
-        "Move",
-        "Cast",
-        "Use Item",
-        "Guard",
-        "End Turn",
-    ];
-
-    private static readonly (string Name, int X, int Y)[] MoveOptions =
-    [
-        ("North", 0, -1),
-        ("Northeast", 1, -1),
-        ("East", 1, 0),
-        ("Southeast", 1, 1),
-        ("South", 0, 1),
-        ("Southwest", -1, 1),
-        ("West", -1, 0),
-        ("Northwest", -1, -1),
-    ];
-
     private readonly Party party;
     private readonly EclEncounterState encounter;
     private readonly bool automatic;
@@ -57,6 +35,8 @@ public sealed class CombatScreenSession
     private SpellCastSelection? selectedCast;
     private CombatScreenMode manualReturnMode;
     private CombatPosition manualAimPosition;
+    private MoveUndoState? moveUndo;
+    private CharacterId? yellTarget;
     private bool manualAimAllowsGround;
     private readonly Dictionary<CharacterId, byte>
         combatPictureIds = [];
@@ -142,18 +122,8 @@ public sealed class CombatScreenSession
                 : Current;
 
     public CombatPosition? FocusedMoveDestination =>
-        Mode == CombatScreenMode.Move && Current is { } current
-            ? new CombatPosition(
-                Math.Clamp(
-                    current.Position.X + MoveOptions[
-                        Selection].X,
-                    0,
-                    CombatPosition.MaximumX),
-                Math.Clamp(
-                    current.Position.Y + MoveOptions[
-                        Selection].Y,
-                    0,
-                    CombatPosition.MaximumY))
+        Mode == CombatScreenMode.Move
+            ? Current?.Position
             : null;
 
     public CombatPosition? FocusedPosition =>
@@ -206,12 +176,13 @@ public sealed class CombatScreenSession
     public IReadOnlyList<string> Options =>
         Mode switch
         {
-            CombatScreenMode.Commands => CommandOptions,
+            CombatScreenMode.Commands => CommandOptions(),
+            CombatScreenMode.Done => DoneOptions(),
             CombatScreenMode.Target =>
                 targets.Select(target =>
                     target.Character.Identity.Name).ToArray(),
             CombatScreenMode.Move =>
-                MoveOptions.Select(option => option.Name).ToArray(),
+                ["Done"],
             CombatScreenMode.CastSpell =>
                 castEntries.Select(CastSpellLabel).ToArray(),
             CombatScreenMode.UseItem =>
@@ -265,11 +236,14 @@ public sealed class CombatScreenSession
             case CombatScreenMode.Commands:
                 ActivateCommand(Selection);
                 return;
+            case CombatScreenMode.Done:
+                ActivateDoneCommand(Selection);
+                return;
             case CombatScreenMode.Target:
                 AttackTarget(targets[Selection]);
                 return;
             case CombatScreenMode.Move:
-                MoveCurrent();
+                FinishMove();
                 return;
             case CombatScreenMode.CastSpell:
                 SelectCastSpell();
@@ -297,13 +271,23 @@ public sealed class CombatScreenSession
 
     public void Cancel()
     {
+        if (Mode == CombatScreenMode.Move)
+        {
+            UndoMove();
+            return;
+        }
         if (Mode is
             CombatScreenMode.Target or
-            CombatScreenMode.Move or
             CombatScreenMode.CastSpell or
             CombatScreenMode.CastTarget or
             CombatScreenMode.UseItem or
             CombatScreenMode.UseTarget)
+        {
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            Status = "Choose a combat action.";
+        }
+        else if (Mode == CombatScreenMode.Done)
         {
             Mode = CombatScreenMode.Commands;
             Selection = 0;
@@ -595,9 +579,16 @@ public sealed class CombatScreenSession
 
     private void ActivateCommand(int command)
     {
-        switch (command)
+        var option = Options.ElementAtOrDefault(command);
+        switch (option)
         {
-            case 0:
+            case "Move":
+                BeginMove();
+                return;
+            case "View":
+                ViewCurrent();
+                return;
+            case "Aim":
                 targets = combat!.GetAdjacentEnemyTargets(
                     Current!.Character.Identity.Id)
                     .Select(entry => entry.Target)
@@ -611,27 +602,199 @@ public sealed class CombatScreenSession
                 Selection = 0;
                 Status = "Choose an attack target.";
                 return;
-            case 1:
-                Mode = CombatScreenMode.Move;
-                Selection = 0;
-                Status = "Choose a direction.";
-                return;
-            case 2:
-                BeginCast();
-                return;
-            case 3:
+            case "Use":
                 BeginUse();
                 return;
-            case 4:
-                GuardCurrent();
+            case "Cast":
+                BeginCast();
                 return;
-            case 5:
-                EndPlayerTurn();
+            case "Turn":
+                TurnUndead();
+                return;
+            case "Yell":
+                Yell();
+                return;
+            case "Done":
+                Mode = CombatScreenMode.Done;
+                Selection = 0;
+                Status = "Choose how to finish this turn.";
                 return;
             default:
                 throw new InvalidOperationException(
-                    $"Unknown combat command {command}.");
+                    $"Unknown combat command {option}.");
         }
+    }
+
+    private IReadOnlyList<string> CommandOptions()
+    {
+        var current = Current;
+        if (current is null)
+        {
+            return [];
+        }
+
+        var options = new List<string>();
+        if (current.Movement > 0)
+        {
+            options.Add("Move");
+        }
+        options.Add("View");
+        options.Add("Aim");
+        if (current.Character.Inventory.Count > 0)
+        {
+            options.Add("Use");
+        }
+        if (current.CanCast &&
+            new SpellCastSelectionBuilder()
+                .Build(current.Character, inCombat: true)
+                .Count > 0)
+        {
+            options.Add("Cast");
+        }
+        if (CanTurnUndead(current))
+        {
+            options.Add("Turn");
+        }
+        if (current.Character.Identity.Race == Race.Kender &&
+            yellTarget is null)
+        {
+            options.Add("Yell");
+        }
+        options.Add("Done");
+        return options;
+    }
+
+    private IReadOnlyList<string> DoneOptions()
+    {
+        var current = Current;
+        if (current is null)
+        {
+            return [];
+        }
+
+        var options = new List<string>();
+        if (CombatActionPolicy.CanGuard(current) ||
+            current.Turned)
+        {
+            options.Add("Guard");
+        }
+        options.Add("Delay");
+        options.Add("Quit");
+        if (BandageDyingService.Process(
+                combatants,
+                applyBandage: false).Found)
+        {
+            options.Add("Bandage");
+        }
+        options.Add("Auto");
+        options.Add("Speed");
+        options.Add("Exit");
+        return options;
+    }
+
+    private void ActivateDoneCommand(int command)
+    {
+        var option = Options.ElementAtOrDefault(command);
+        switch (option)
+        {
+            case "Guard":
+                GuardCurrent();
+                return;
+            case "Delay":
+                combat!.DelayCurrentTurn();
+                ContinueUntilPlayer();
+                return;
+            case "Quit":
+                EndPlayerTurn();
+                return;
+            case "Bandage":
+                BandageDyingService.Process(
+                    combatants,
+                    applyBandage: true);
+                EndPlayerTurn();
+                return;
+            case "Auto":
+                combat!.TurnOnAuto(
+                    Current!.Character.Identity.Id);
+                actions.AddRange(
+                    coordinator!.RunCurrentTurn(
+                        combat,
+                        new(
+                            MaximumRounds: combat.RoundLimit,
+                            SurpriseMask:
+                                encounter.SurpriseMask)));
+                FinishPlayerActions();
+                return;
+            case "Speed":
+                Status = "Combat speed menu is not yet wired.";
+                return;
+            case "Exit":
+                Mode = CombatScreenMode.Commands;
+                Selection = 0;
+                Status = "Choose a combat action.";
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown Done command {option}.");
+        }
+    }
+
+    private void ViewCurrent()
+    {
+        var character = Current!.Character;
+        Status =
+            $"{character.Identity.Name} " +
+            $"HP {character.CurrentHitPoints}/" +
+            $"{character.MaximumHitPoints} " +
+            $"AC {Current.FrontArmorClass}.";
+    }
+
+    private void TurnUndead()
+    {
+        var current = Current!;
+        var result = new CombatTurnUndeadCommand(random)
+            .Execute(combat!, current);
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.TurnUndead),
+            TurnUndead: result));
+        Status =
+            $"{current.Character.Identity.Name} turns undead.";
+        EndPlayerTurn();
+    }
+
+    private bool CanTurnUndead(CombatantState current)
+    {
+        var hasClericLevel =
+            current.Character.Progression.ClassLevels[0] > 0;
+        var undeadCount =
+            combatants.Count(candidate =>
+                candidate.Side != current.Side &&
+                candidate.IsInPlay &&
+                candidate.UndeadLevel > 0);
+        return hasClericLevel &&
+            current.TurnUses < undeadCount;
+    }
+
+    private void Yell()
+    {
+        var current = Current!;
+        var result = new YellTauntService(
+            new SavingThrowService(random))
+            .Execute(
+                combatants.Select(
+                    combatant => combatant.Character),
+                current.Character);
+        yellTarget = current.Character.Identity.Id;
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.Yell)));
+        Status = result.Messages.Count > 0
+            ? string.Join(" ", result.Messages)
+            : $"{current.Character.Identity.Name} yells.";
+        EndPlayerTurn();
     }
 
     private void AttackTarget(CombatantState target)
@@ -690,19 +853,40 @@ public sealed class CombatScreenSession
         CastTarget(target);
     }
 
-    private void MoveCurrent()
+    public void MoveCurrent(int deltaX, int deltaY)
     {
+        if (Mode != CombatScreenMode.Move)
+        {
+            return;
+        }
         var current = Current!;
-        var direction = MoveOptions[Selection];
         var destination = new CombatPosition(
             Math.Clamp(
-                current.Position.X + direction.X,
+                current.Position.X + deltaX,
                 0,
                 CombatPosition.MaximumX),
             Math.Clamp(
-                current.Position.Y + direction.Y,
+                current.Position.Y + deltaY,
                 0,
                 CombatPosition.MaximumY));
+        current.Facing = Facing(deltaX, deltaY);
+        var adjacent = combatants.FirstOrDefault(
+            candidate =>
+                candidate != current &&
+                candidate.IsInPlay &&
+                candidate.Position == destination);
+        if (adjacent is not null)
+        {
+            if (adjacent.Side != current.Side)
+            {
+                AttackTarget(adjacent);
+            }
+            else
+            {
+                Status = "Can't move through an ally.";
+            }
+            return;
+        }
         var outcome = move!.Execute(
             combat!,
             current.Character.Identity.Id,
@@ -712,16 +896,87 @@ public sealed class CombatScreenSession
             current.Character.Identity.Id,
             new(CombatAiIntent.Move),
             Movement: outcome));
-        Mode = CombatScreenMode.Commands;
         Selection = 0;
         Status = outcome.Moved
-            ? $"{current.Character.Identity.Name} moves."
+            ? $"MOVE LEFT {current.Movement / 2}"
             : "That direction is blocked.";
         if (current.Movement == 0 && current.Initiative == 0)
         {
             FinishPlayerActions();
         }
     }
+
+    private void BeginMove()
+    {
+        var current = Current!;
+        moveUndo = new(
+            current.Character.Identity.Id,
+            current.Position,
+            current.Facing,
+            current.Movement,
+            actions.Count);
+        Mode = CombatScreenMode.Move;
+        Selection = 0;
+        Status = $"MOVE/ATTACK  MOVE LEFT {current.Movement / 2}";
+    }
+
+    private void FinishMove()
+    {
+        var current = Current!;
+        if (current.Movement < 2)
+        {
+            current.Movement = 0;
+        }
+        moveUndo = null;
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        Status = "Choose a combat action.";
+        if (current.Movement == 0 && current.Initiative == 0)
+        {
+            FinishPlayerActions();
+        }
+    }
+
+    private void UndoMove()
+    {
+        var snapshot = moveUndo;
+        var current = Current;
+        if (snapshot is not null &&
+            current is not null &&
+            current.Character.Identity.Id == snapshot.Value.Actor)
+        {
+            current.MoveTo(snapshot.Value.Position);
+            current.Facing = snapshot.Value.Facing;
+            current.Movement = snapshot.Value.Movement;
+            while (actions.Count > snapshot.Value.ActionCount)
+            {
+                actions.RemoveAt(actions.Count - 1);
+            }
+            Status = "Movement undone.";
+        }
+        else
+        {
+            Status = "Choose a combat action.";
+        }
+        moveUndo = null;
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+    }
+
+    private static CombatFacing Facing(
+        int deltaX,
+        int deltaY) =>
+        (deltaX, deltaY) switch
+        {
+            (0, -1) => CombatFacing.North,
+            (1, -1) => CombatFacing.NorthEast,
+            (1, 0) => CombatFacing.East,
+            (1, 1) => CombatFacing.SouthEast,
+            (0, 1) => CombatFacing.South,
+            (-1, 1) => CombatFacing.SouthWest,
+            (-1, 0) => CombatFacing.West,
+            _ => CombatFacing.NorthWest,
+        };
 
     private void GuardCurrent()
     {
@@ -1081,4 +1336,11 @@ public sealed class CombatScreenSession
                 definition =>
                     definition.Id == spell &&
                     definition.Area % 16 is >= 8 and <= 14);
+
+    private readonly record struct MoveUndoState(
+        CharacterId Actor,
+        CombatPosition Position,
+        CombatFacing Facing,
+        byte Movement,
+        int ActionCount);
 }

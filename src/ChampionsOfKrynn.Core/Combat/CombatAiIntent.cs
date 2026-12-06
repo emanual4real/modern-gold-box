@@ -12,4 +12,5 @@ public enum CombatAiIntent : byte
     Move = 7,
     Guard = 8,
     UseItem = 9,
+    Yell = 10,
 }

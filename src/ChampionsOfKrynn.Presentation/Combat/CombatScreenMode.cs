@@ -11,5 +11,6 @@ public enum CombatScreenMode
     UseItem,
     UseTarget,
     ManualTarget,
+    Done,
     Complete,
 }

@@ -18,10 +18,18 @@ public sealed class YellTauntService
         Character yeller)
     {
         ArgumentNullException.ThrowIfNull(party);
+        return Execute(party.Members, yeller);
+    }
+
+    public TauntResult Execute(
+        IEnumerable<Character> characters,
+        Character yeller)
+    {
+        ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(yeller);
         var affected = new List<Character>();
         var messages = new List<string>();
-        foreach (var character in party.Members)
+        foreach (var character in characters)
         {
             if (character.Status != CreatureStatus.Okay ||
                 character.Abilities[Ability.Intelligence].Current <= 3 ||

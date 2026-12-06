@@ -37,6 +37,90 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void UsesSourceCommandAndDoneMenuOrdering()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+
+        Assert.Equal(
+            ["Move", "View", "Aim", "Done"],
+            screen.Options);
+        SelectOption(screen, "Done");
+        Assert.Equal(
+            CombatScreenMode.Done,
+            screen.Mode);
+        Assert.Equal(
+            ["Guard", "Delay", "Quit", "Auto", "Speed", "Exit"],
+            screen.Options);
+        SelectOption(screen, "Exit");
+        Assert.Equal(
+            CombatScreenMode.Commands,
+            screen.Mode);
+    }
+
+    [Fact]
+    public void YellEndsTheKenderTurnAndRemovesTheOption()
+    {
+        var kender = CreateCharacter(
+            1,
+            "Kender",
+            Race.Kender,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([kender]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        Assert.Contains("Yell", screen.Options);
+
+        SelectOption(screen, "Yell");
+
+        Assert.Contains(
+            screen.Actions,
+            action => action.Decision.Intent ==
+                CombatAiIntent.Yell);
+        Assert.DoesNotContain("Yell", screen.Options);
+    }
+
+    [Fact]
+    public void AutoRunsTheCurrentTurnThroughCombatAi()
+    {
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([hero]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        SelectOption(screen, "Done");
+        SelectOption(screen, "Auto");
+
+        Assert.Equal(1, hero.Runtime.QuickFight);
+        Assert.Contains(
+            screen.Actions,
+            action => action.Actor ==
+                hero.Identity.Id &&
+                action.Decision.Intent !=
+                    CombatAiIntent.Done);
+    }
+
+    [Fact]
     public void RunsEncounterAndRequiresExplicitReturn()
     {
         var player = CreateCharacter(
@@ -63,8 +147,8 @@ public sealed class CombatScreenSessionTests
         while (!screen.Completed)
         {
             Assert.Equal(CombatScreenMode.Commands, screen.Mode);
-            screen.MoveSelection(5 - screen.Selection);
-            screen.Activate();
+            SelectOption(screen, "Done");
+            SelectOption(screen, "Quit");
         }
 
         var result = Assert.IsType<CombatEncounterResult>(
@@ -96,7 +180,7 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void PlayerCanMoveWithDirectionMenu()
+    public void PlayerCanMoveLiveAndFinishWithEnter()
     {
         var screen = new CombatScreenSession(
             new Party([CreateCharacter(
@@ -110,14 +194,12 @@ public sealed class CombatScreenSessionTests
 
         screen.Activate();
         var start = screen.Current!.Position;
-        screen.MoveSelection(1);
-        screen.Activate();
+        SelectOption(screen, "Move");
         Assert.Equal(CombatScreenMode.Move, screen.Mode);
-        // cbtmap.pas:180-195 uses the current cursor cell as the focus.
         Assert.Equal(
-            new CombatPosition(start.X, start.Y - 1),
+            start,
             screen.FocusedMoveDestination);
-        screen.MoveSelection(2);
+        screen.MoveCurrent(1, 0);
         screen.Activate();
 
         Assert.Equal(
@@ -128,7 +210,7 @@ public sealed class CombatScreenSessionTests
             screen.SpriteFrameOffset(
                 screen.Current!.Character.Identity.Id));
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
-        screen.Activate();
+        SelectOption(screen, "Aim");
         Assert.Equal(CombatScreenMode.Target, screen.Mode);
         // cbtacts.pas:1496-1544 centers and highlights the aimed target.
         Assert.Same(
@@ -140,6 +222,39 @@ public sealed class CombatScreenSessionTests
         Assert.Contains(
             screen.Actions,
             action => action.Attack is not null);
+    }
+
+    [Fact]
+    public void EscapeUndoRestoresWholeMovementSegment()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var actor = screen.Current!;
+        var start = actor.Position;
+        var movement = actor.Movement;
+        var facing = actor.Facing;
+        SelectOption(screen, "Move");
+
+        screen.MoveCurrent(1, 0);
+        screen.MoveCurrent(0, 1);
+        screen.Cancel();
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Equal(start, actor.Position);
+        Assert.Equal(facing, actor.Facing);
+        Assert.Equal(movement, actor.Movement);
+        Assert.DoesNotContain(
+            screen.Actions,
+            action => action.Movement is not null);
     }
 
     [Fact]
@@ -158,11 +273,10 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        screen.MoveSelection(1);
+        SelectOption(screen, "Move");
+        screen.MoveCurrent(1, 0);
         screen.Activate();
-        screen.MoveSelection(2);
-        screen.Activate();
-        screen.Activate();
+        SelectOption(screen, "Aim");
         Assert.Equal(
             CombatScreenMode.Target,
             screen.Mode);
@@ -211,11 +325,10 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        screen.MoveSelection(1);
+        SelectOption(screen, "Move");
+        screen.MoveCurrent(1, 0);
         screen.Activate();
-        screen.MoveSelection(2);
-        screen.Activate();
-        screen.Activate();
+        SelectOption(screen, "Aim");
         screen.BeginManualTarget();
 
         screen.MoveManualTarget(-100, -100);
@@ -247,8 +360,7 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        screen.MoveSelection(2);
-        screen.Activate();
+        SelectOption(screen, "Cast");
         Assert.Equal(
             CombatScreenMode.CastSpell,
             screen.Mode);
@@ -294,8 +406,7 @@ public sealed class CombatScreenSessionTests
                 new CombatPosition(
                     CombatPosition.MaximumX,
                     CombatPosition.MaximumY));
-        screen.MoveSelection(2);
-        screen.Activate();
+        SelectOption(screen, "Cast");
         screen.Activate();
         screen.MoveSelection(1);
         screen.BeginManualTarget();
@@ -327,8 +438,7 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        screen.MoveSelection(2);
-        screen.Activate();
+        SelectOption(screen, "Cast");
         screen.Activate();
 
         Assert.Equal(
@@ -378,8 +488,7 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        screen.MoveSelection(3);
-        screen.Activate();
+        SelectOption(screen, "Use");
         Assert.Equal(
             CombatScreenMode.UseItem,
             screen.Mode);
@@ -471,8 +580,7 @@ public sealed class CombatScreenSessionTests
             8,
             screen.Current!.PrimaryWeapon!.DamageSides);
 
-        screen.MoveSelection(3);
-        screen.Activate();
+        SelectOption(screen, "Use");
         Assert.Equal(
             CombatScreenMode.UseItem,
             screen.Mode);
@@ -535,6 +643,18 @@ public sealed class CombatScreenSessionTests
         Assert.DoesNotContain(
             screen.Combatants,
             combatant => combatant.Position == new CombatPosition(3, 1));
+    }
+
+    private static void SelectOption(
+        CombatScreenSession screen,
+        string option)
+    {
+        var index = screen.Options.ToList().IndexOf(option);
+        Assert.True(
+            index >= 0,
+            $"Option '{option}' was not present.");
+        screen.MoveSelection(index - screen.Selection);
+        screen.Activate();
     }
 
     private static EclEncounterState CreateEncounter()

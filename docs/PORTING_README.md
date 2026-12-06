@@ -485,14 +485,19 @@ Pascal carries forward. The implementation and test were corrected together.
       the source clock words, and advance through the camp session. Modern
       `.COK` bundles still round-trip; opaque world-state semantics, original
       save writing, graphics, and reference-runtime acceptance remain partial.
-- [x] **M6: Presentation** — complete input, rendering, native audio, animation,
+- [ ] **M6: Presentation** — partial input, rendering, native audio, animation,
       and accessible modern UI options without changing engine behavior.
       MonoGame now covers keyboard/mouse, source frame rendering, original
       assets/font, source PC-speaker PCM, 7x7 combat, ECL/combat animation and
       targeting, configurable pacing, remapping, integer scaling, fullscreen,
       screenshots, mute, and high-contrast text. Joystick and DOS-only
       direct-video/device-timer paths remain intentionally excluded; Tandy
-      playback remains an explicit verification/compatibility gap.
+      playback remains an explicit verification/compatibility gap. Combat's
+      main and Done command sets now follow the source ordering, and movement
+      uses live arrow/diagonal input with Enter completion and Escape undo.
+      Original horizontal menus, flee/ally movement prompts, Speed, exact Aim
+      eligibility/panels, and cross-encounter state ownership remain under
+      rework.
 - [ ] **M7: World/save compatibility** — original world zones, map/ECL
       variables, party state, and saved-game files round-trip through one
       session owner, then pass normalized original-runtime acceptance. See
