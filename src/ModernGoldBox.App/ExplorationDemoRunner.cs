@@ -114,9 +114,10 @@ public static class ExplorationDemoRunner
                             reviveZone: false);
                         gameLoop.CompletePostCombat(
                             resolution.Outcome);
-                        if (gameLoop.Phase == GameLoopPhase.Ended)
+                        if (resolution.PartyDestroyed)
                         {
                             Console.WriteLine("The party was defeated.");
+                            return;
                         }
                         else
                         {

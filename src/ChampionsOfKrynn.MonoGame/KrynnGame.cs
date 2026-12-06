@@ -150,7 +150,7 @@ public sealed class KrynnGame : Game
                         duel: false,
                         reviveZone: false,
                         demo: true);
-                    menu.CompletePostCombat(outcome);
+                    menu.CompletePostCombat(outcome, keyboard);
                     exploration.ResolveCombat(
                         outcome,
                         sourceResult,
@@ -190,8 +190,12 @@ public sealed class KrynnGame : Game
                     postCombat.SourceCombatResult,
                     postCombat.MonstersDefeated,
                     postCombat.BankFlagRaised);
-                menu.CompletePostCombat(outcome);
+                menu.CompletePostCombat(outcome, keyboard);
                 postCombat.Reset();
+                if (outcome == CombatOutcome.PlayerDefeat)
+                {
+                    exploration.Reset();
+                }
             }
             return;
         }

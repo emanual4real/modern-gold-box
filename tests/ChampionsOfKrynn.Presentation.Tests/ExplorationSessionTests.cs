@@ -13,6 +13,7 @@ public sealed class ExplorationSessionTests
 {
     [Theory]
     [InlineData(CombatOutcome.PlayerDefeat, 0x80, 0)]
+    [InlineData(CombatOutcome.Continuing, 0x80, 9)]
     [InlineData(CombatOutcome.Continuing, 0x81, 9)]
     public void PausedCombatPersistsResultAndStopsOnlyAfterPartyDestruction(
         CombatOutcome outcome, ushort sourceResult, ushort expected)

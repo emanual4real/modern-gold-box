@@ -27,6 +27,10 @@ M7 connects original-format world state to the active native session:
 - `types.pas:475-481` maps clock words at save-zone byte offsets.
 - `postcbt.pas:527-539` sets Zone 0 `bankFlag` only if the first removed
   creature is out of play; otherwise its prior word is unchanged.
+- `eclvm.pas:2005,2144-2152` stops ECL on party destruction, exits the
+  exploration loop, and removes remaining party creatures; `fixmain.pas:131-135`
+  then resets the game before returning to the main menu. `gameinit.pas:240-246,266-274`
+  resets world zones and party state.
 
 ## Behavior covered
 
@@ -57,6 +61,10 @@ Focused synthetic tests cover:
 - post-combat zone flag resets, with the demo early-exit exception;
 - first-removed-creature bank flag ordering and preservation in live, headless,
   and demo handoffs, including an ECL read and synthetic save/reload;
+- destroyed-party combat stops the paused ECL script, returns to an empty
+  main menu and resets the active world; a revived party reporting `$80`
+  instead resumes the script and keeps its world. Demo returns to its title
+  sequence separately;
 - a synthetic load, movement, ECL event, combat, camp, save and reload flow,
   including restored search state and combat settings;
 - restored `moveLocked`/search behavior and original `prevEcl` ID/wall-set
@@ -77,8 +85,7 @@ The bytes outside currently named fields remain opaque and preserved:
 - ECL damage presentation/defeat messaging and broader callback families;
 - treasure item naming, production ITEM block loading, and loot handoff;
 - equipped-item effect callbacks for stolen equipment;
-- remaining post-combat cleanup, including loot and XP award ordering, and the
-  transition after a destroyed party;
+- remaining post-combat cleanup, including loot and XP award ordering;
   duel state is injectable but its source activation is not yet connected;
   the headless ECL handler does not award post-combat XP or loot;
 - crash-atomic multi-file durability beyond staged rollback;

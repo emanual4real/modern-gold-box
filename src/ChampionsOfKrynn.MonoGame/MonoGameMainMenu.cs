@@ -98,8 +98,20 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    public void CompletePostCombat(CombatOutcome outcome) =>
-        session.GameLoop.CompletePostCombat(outcome);
+    public void CompletePostCombat(
+        CombatOutcome outcome,
+        KeyboardState keyboard)
+    {
+        session.CompletePostCombat(outcome);
+        if (outcome == CombatOutcome.PlayerDefeat)
+        {
+            input.Reset(keyboard.GetPressedKeys());
+            pointer.Reset(
+                Mouse.GetState().LeftButton == ButtonState.Pressed
+                    ? [true]
+                    : []);
+        }
+    }
 
     public void LeaveCamp()
     {

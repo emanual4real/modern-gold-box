@@ -65,15 +65,16 @@ public sealed class GameLoopSessionTests
     }
 
     [Fact]
-    public void DefeatEndsLoop()
+    public void DefeatReturnsToMainMenu()
     {
+        // EclVm.GameLoop, eclvm.pas:2144-2152; fixmain.pas:131-135.
         var session = new GameLoopSession();
         session.EnterExploration();
         session.StartCombat();
         session.EnterPostCombat();
 
         Assert.Equal(
-            GameLoopPhase.Ended,
+            GameLoopPhase.MainMenu,
             session.CompletePostCombat(
                 CombatOutcome.PlayerDefeat).Current);
     }

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
@@ -471,10 +472,27 @@ public sealed class StartupMenuSession
         Party = new();
         Camp = new(Party);
         IsDemo = false;
-        Mode = StartupMenuMode.MainMenu;
-        GameLoop.ReturnToMainMenu();
-        Selection = 0;
-        Status = status ?? "UP/DOWN SELECT  ENTER ACTIVATE";
+        if (GameLoop.Phase != GameLoopPhase.MainMenu)
+        {
+            GameLoop.ReturnToMainMenu();
+        }
+        GameLoop.TrainingMask = 0;
+        ReturnToMainMenu(status);
+    }
+
+    public void CompletePostCombat(CombatOutcome outcome)
+    {
+        var transition = GameLoop.CompletePostCombat(outcome);
+        if (transition.Current != GameLoopPhase.MainMenu || IsDemo)
+        {
+            return;
+        }
+
+        Party.RemoveWhere(_ => true);
+        Party = new();
+        Camp = new(Party);
+        GameLoop.TrainingMask = 0;
+        ReturnToMainMenu("The party has been defeated.");
     }
 
     public bool SubmitCharacterCreation()

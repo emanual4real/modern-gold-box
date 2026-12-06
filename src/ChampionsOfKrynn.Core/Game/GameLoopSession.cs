@@ -88,7 +88,7 @@ public sealed class GameLoopSession
             CombatOutcome.RoundLimit =>
                 GameLoopPhase.Exploration,
             CombatOutcome.PlayerDefeat =>
-                GameLoopPhase.Ended,
+                GameLoopPhase.MainMenu,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(outcome),
                 outcome,

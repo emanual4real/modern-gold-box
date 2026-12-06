@@ -2,17 +2,98 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Saves;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Combat;
 using ChampionsOfKrynn.Presentation.Exploration;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class M7WorldSaveAcceptanceTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CombatLossStopsOrResumesEclBeforeMenuTransition(bool reviveZone)
+    {
+        // CallEclScript and GameLoop, eclvm.pas:2005, 2144-2152;
+        // PostCombatSummary, postcbt.pas:290-304; fixmain.pas:131-135.
+        var startup = new StartupMenuSession(new FixedRandom());
+        var hero = CreateCharacter();
+        startup.Party.Add(hero);
+        var world = new KrynnWorldState();
+        startup.Camp.RestoreWorldState(world);
+        var begin = startup.Options
+            .Select((option, index) => (option, index))
+            .Single(pair => pair.option.Action == StartupMenuAction.BeginAdventuring)
+            .index;
+        startup.MoveSelection(begin);
+        startup.Activate();
+
+        var code = new byte[0x40];
+        byte[] instructions = [0x24, 0x09, 0, 9, 2, 0, 0x4B, 0x00];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript([0x8000, 0x8000, 0x8000, 0x8000, 0x8020], code, 0);
+        var exploration = new ExplorationSession(
+            startup.Party, startup.Camp.Clock, OpenMap(), 5, 5,
+            MapFacing.North, new FixedRandom(), script, worldState: world);
+        if (reviveZone)
+        {
+            exploration.WorldMemory.WriteWord(KrynnZone1Registers.ReviveFlag, 1);
+        }
+        Assert.True(exploration.InitializeScene(), exploration.Status);
+        startup.GameLoop.StartCombat();
+        startup.GameLoop.EnterPostCombat();
+
+        hero.Status = CreatureStatus.Dying;
+        hero.CurrentHitPoints = 0;
+        var enemy = new Character(
+            new(new(2), "Enemy", Race.Monster, CharacterClass.Fighter, 0, 0),
+            new(), new())
+        {
+            Status = CreatureStatus.Running,
+            CurrentHitPoints = 10,
+            MaximumHitPoints = 10,
+        };
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerDefeat, 1, 0, 1,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+        var screen = new PostCombatScreenSession(
+            startup.Party, combat, combatants, reviveZone: exploration.CombatReviveZone);
+        Assert.Equal(0x80, screen.SourceCombatResult);
+        Assert.Equal(!reviveZone, screen.Resolution.PartyDestroyed);
+        Assert.True(exploration.SubmitCombat(
+            screen.Resolution.Outcome, screen.SourceCombatResult,
+            screen.MonstersDefeated, screen.BankFlagRaised), exploration.Status);
+        Assert.Equal(0x80, world.CombatResult);
+        Assert.Equal(reviveZone ? 9 : 0, exploration.WorldMemory.ReadWord(0x4B00));
+
+        startup.CompletePostCombat(screen.Resolution.Outcome);
+
+        Assert.False(startup.ExitRequested);
+        Assert.Equal(reviveZone ? GameLoopPhase.Exploration : GameLoopPhase.MainMenu, startup.GameLoop.Phase);
+        Assert.Equal(reviveZone ? StartupMenuMode.Adventure : StartupMenuMode.MainMenu, startup.Mode);
+        if (reviveZone)
+        {
+            Assert.Same(world, startup.Camp.WorldState);
+            Assert.Single(startup.Party.Members);
+        }
+        else
+        {
+            Assert.Null(startup.Camp.WorldState);
+            Assert.Empty(startup.Party.Members);
+        }
+    }
+
     [Fact]
     public void LoadedWorldSurvivesMovementScriptCombatCampAndReload()
     {

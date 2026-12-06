@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
@@ -298,6 +299,63 @@ public sealed class StartupMenuSessionTests
 
         Assert.Equal(GameLoopPhase.Exploration, session.GameLoop.Phase);
         Assert.Equal(StartupMenuMode.Adventure, session.Mode);
+    }
+
+    [Fact]
+    public void DestroyedPartyReturnsToEmptyMenuAndCanLoadOrCreate()
+    {
+        // EclVm.GameLoop, eclvm.pas:2144-2152; fixmain.pas:131-135;
+        // GameInit.ResetGameState, gameinit.pas:240-246, 266-274.
+        var saved = new CampSession(new Party([CreateCharacter(2, "Saved")]));
+        var session = CreateSession(
+            discoverPartySaves: () => ['A'],
+            loadParty: _ => saved);
+        session.Party.Add(CreateCharacter(1, "Fallen"));
+        var oldParty = session.Party;
+        var oldCamp = session.Camp;
+        oldCamp.RestoreWorldState(new());
+        ActivateAction(session, StartupMenuAction.BeginAdventuring);
+        session.GameLoop.StartCombat();
+        session.GameLoop.EnterPostCombat();
+        session.GameLoop.TrainingMask = 7;
+
+        session.CompletePostCombat(CombatOutcome.PlayerDefeat);
+
+        Assert.False(session.ExitRequested);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
+        Assert.Empty(oldParty.Members);
+        Assert.Empty(session.Party.Members);
+        Assert.NotSame(oldCamp, session.Camp);
+        Assert.Null(session.Camp.WorldState);
+        Assert.Equal(0, session.GameLoop.TrainingMask);
+        ActivateAction(session, StartupMenuAction.CreateCharacter);
+        Assert.Equal(StartupMenuMode.CharacterCreation, session.Mode);
+        session.CancelCharacterCreation();
+        ActivateAction(session, StartupMenuAction.LoadSavedGame);
+        session.Activate();
+        Assert.Same(saved, session.Camp);
+        Assert.Single(session.Party.Members);
+    }
+
+    [Fact]
+    public void DefeatedDemoStillReturnsThroughDemoReset()
+    {
+        var session = CreateSession();
+        session.BeginDemo();
+        session.Party.Add(CreateCharacter(1, "Demo"));
+        session.GameLoop.StartCombat();
+        session.GameLoop.EnterPostCombat();
+
+        session.CompletePostCombat(CombatOutcome.PlayerDefeat);
+        Assert.True(session.IsDemo);
+        session.ReturnFromDemo();
+
+        Assert.False(session.IsDemo);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
+        Assert.Empty(session.Party.Members);
+        Assert.False(session.ExitRequested);
     }
 
     private static StartupMenuSession CreateSession(
