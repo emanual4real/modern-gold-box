@@ -27,6 +27,26 @@ public sealed class MonoGameMainMenu
         this.demoAvailable = demoAvailable;
     }
 
+    private static void DrawBorder(
+        MonoGameTextScreen screen)
+    {
+        const byte borderColor = 15;
+        var horizontal =
+            "+" + new string('-', 38) + "+";
+        screen.Write(0, 0, borderColor, 0, horizontal);
+        for (var row = 1; row < 24; row++)
+        {
+            screen.Write(0, row, borderColor, 0, "|");
+            screen.Write(39, row, borderColor, 0, "|");
+        }
+        screen.Write(
+            0,
+            24,
+            borderColor,
+            0,
+            horizontal);
+    }
+
     public bool ExitRequested => session.ExitRequested;
     public bool IsDemo => session.IsDemo;
     public bool PlayDemoVisible => playDemoVisible;
@@ -244,6 +264,7 @@ public sealed class MonoGameMainMenu
     public void Draw(MonoGameTextScreen screen)
     {
         screen.Clear();
+        DrawBorder(screen);
         if (playDemoVisible)
         {
             DrawPlayDemo(screen);
@@ -392,7 +413,7 @@ public sealed class MonoGameMainMenu
             Truncate(session.Status, 36));
         screen.Write(
             2,
-            24,
+            23,
             8,
             0,
             "UP/DOWN SELECT  ENTER ACTIVATE");
@@ -451,7 +472,7 @@ public sealed class MonoGameMainMenu
         {
             screen.Write(
                 2,
-                24,
+                23,
                 MenuColor,
                 0,
                 Truncate(session.Status, 36));
@@ -523,7 +544,7 @@ public sealed class MonoGameMainMenu
         }
         screen.Write(
             2,
-            24,
+            23,
             8,
             0,
             "ESC CANCEL");
