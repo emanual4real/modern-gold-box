@@ -21,9 +21,10 @@ public sealed class MonoGameMainMenu
     private readonly StartupMenuSession session = CreateSession();
     private readonly bool demoAvailable;
     private readonly MonoGameFrameRenderer frameRenderer;
+    private readonly PlayDemoPromptSession prompt = new(30);
     private KeyboardState previousKeyboard;
     private bool playDemoVisible;
-    private int playDemoSelection;
+    private bool preservePromptTimeout;
 
     public MonoGameMainMenu(
         bool demoAvailable = false,
@@ -108,36 +109,60 @@ public sealed class MonoGameMainMenu
         KeyboardState? keyboard = null)
     {
         playDemoVisible = true;
-        playDemoSelection = 0;
+        if (preservePromptTimeout)
+        {
+            preservePromptTimeout = false;
+        }
+        else
+        {
+            prompt.Reset(30);
+        }
         previousKeyboard = keyboard ?? default;
     }
 
-    public void Update(KeyboardState keyboard)
+    public void Update(
+        GameTime gameTime,
+        KeyboardState keyboard)
     {
         if (playDemoVisible)
         {
-            if (Pressed(keyboard, Keys.Left) ||
-                Pressed(keyboard, Keys.Up))
+            if (Pressed(keyboard, Keys.P))
             {
-                playDemoSelection = 0;
+                prompt.Select(0);
+                playDemoVisible = false;
+            }
+            else if (Pressed(keyboard, Keys.D))
+            {
+                prompt.Select(1);
+                TryBeginDemo();
+            }
+            else if (Pressed(keyboard, Keys.Left) ||
+                     Pressed(keyboard, Keys.Up))
+            {
+                prompt.Select(0);
             }
             else if (Pressed(keyboard, Keys.Right) ||
                      Pressed(keyboard, Keys.Down))
             {
-                playDemoSelection = 1;
+                prompt.Select(1);
             }
             else if (Pressed(keyboard, Keys.Enter) ||
                      Pressed(keyboard, Keys.Space))
             {
-                if (playDemoSelection == 0)
+                if (prompt.Selection == 0)
                 {
                     playDemoVisible = false;
                 }
-                else if (demoAvailable)
+                else
                 {
-                    playDemoVisible = false;
-                    session.BeginDemo();
+                    TryBeginDemo();
                 }
+            }
+            else if (prompt.Advance(
+                         gameTime.ElapsedGameTime.TotalSeconds))
+            {
+                prompt.Select(1);
+                TryBeginDemo();
             }
             else if (Pressed(keyboard, Keys.Escape))
             {
@@ -324,11 +349,23 @@ public sealed class MonoGameMainMenu
             spriteBatch,
             screen);
 
+    private void TryBeginDemo()
+    {
+        if (!demoAvailable)
+        {
+            return;
+        }
+        playDemoVisible = false;
+        session.BeginDemo();
+    }
+
     public void ReturnFromDemo(
         KeyboardState keyboard)
     {
         session.ReturnFromDemo();
-        playDemoSelection = 0;
+        prompt.Reset(10);
+        prompt.Select(1);
+        preservePromptTimeout = true;
         playDemoVisible = true;
         previousKeyboard = keyboard;
     }
@@ -339,7 +376,8 @@ public sealed class MonoGameMainMenu
     {
         session.ReturnFromDemo(
             $"DEMO STOPPED: {exception.Message}");
-        playDemoSelection = 1;
+        prompt.Reset(10);
+        prompt.Select(1);
         playDemoVisible = true;
         previousKeyboard = keyboard;
     }
@@ -350,7 +388,7 @@ public sealed class MonoGameMainMenu
         const int promptRow = 24;
         screen.Write(0, promptRow, 13, 0, query);
         var menuColumn = query.Length;
-        var playSelected = playDemoSelection == 0;
+        var playSelected = prompt.Selection == 0;
         if (playSelected)
         {
             screen.Write(

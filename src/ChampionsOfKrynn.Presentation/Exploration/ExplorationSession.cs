@@ -109,6 +109,8 @@ public sealed class ExplorationSession
     public string SceneText { get; private set; } = string.Empty;
 
     public DaxPicture? ScenePicture { get; private set; }
+    public int ScenePictureFrame { get; private set; }
+    private int nextScenePictureFrame;
 
     public IReadOnlyList<WallSetDefinition?> WallSets => wallSets;
 
@@ -157,6 +159,7 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
+            ApplyEclResults(messages);
             pendingInteraction = interaction;
             ResetInteractionInput();
             Status = $"ECL prompt: {InteractionTitle}";
@@ -313,6 +316,7 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException next)
         {
+            ApplyEclResults(messages);
             pendingInteraction = next;
             ResetInteractionInput();
             Status = $"ECL prompt: {InteractionTitle}";
@@ -352,7 +356,9 @@ public sealed class ExplorationSession
 
     public bool SubmitAutomaticInteraction()
     {
-        if (pendingInteraction?.EclEvent.Kind != EclEventKind.Delay)
+        if (pendingInteraction?.EclEvent.Kind is not
+            (EclEventKind.Delay or
+             EclEventKind.AdvancePictureFrame))
         {
             return false;
         }
@@ -370,6 +376,7 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException next)
         {
+            ApplyEclResults(messages);
             pendingInteraction = next;
             ResetInteractionInput();
             SceneCompleted = false;
@@ -415,6 +422,7 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException next)
         {
+            ApplyEclResults(messages);
             pendingInteraction = next;
             SceneCompleted = false;
             ResetInteractionInput();
@@ -533,6 +541,7 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
+            ApplyEclResults(sceneMessages);
             pendingInteraction = interaction;
             ResetInteractionInput();
             SceneText = string.Join(" ", Ecl.Messages);
@@ -601,6 +610,7 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
+            ApplyEclResults(messages);
             pendingInteraction = interaction;
             ResetInteractionInput();
             Status = $"ECL prompt: {InteractionTitle}";
@@ -679,10 +689,28 @@ public sealed class ExplorationSession
         if (Ecl.PendingPicture is { } picture)
         {
             ScenePicture = picture;
+            ScenePictureFrame = 0;
+            nextScenePictureFrame = 0;
         }
         else if (Ecl.ClearPicture)
         {
             ScenePicture = null;
+            ScenePictureFrame = 0;
+            nextScenePictureFrame = 0;
+        }
+        for (var advance = 0;
+             advance < Ecl.PendingPictureFrameAdvances;
+             advance++)
+        {
+            if (ScenePicture is null ||
+                ScenePicture.Frames.Count == 0)
+            {
+                break;
+            }
+            ScenePictureFrame = nextScenePictureFrame;
+            nextScenePictureFrame =
+                (nextScenePictureFrame + 1) %
+                ScenePicture.Frames.Count;
         }
         foreach (var (slot, definition) in Ecl.WallSetChanges)
         {

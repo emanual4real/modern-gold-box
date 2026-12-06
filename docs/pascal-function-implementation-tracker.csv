@@ -340,7 +340,7 @@ eclvm,EclLoadCharacter,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclS
 eclvm,EclSetupMonster,Partial,EclEncounterState.SetupMonster,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:211,Setup state exists; presentation remains.
 eclvm,EclLoadMonster,Partial,EclEncounterState.LoadMonster,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:231,Synthetic encounter group loading.
 eclvm,EclApproach,Partial,EclEncounterState.Approach,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:329,Approach state exists.
-eclvm,EclPicture,Partial,ExplorationEclEventHandler; MonoGameExploration; DaxPictureCodec; DaxPictureAnimationCodec,ExplorationSessionTests; DaxPictureCodecTests; DaxPictureAnimationCodecTests,origin source/champions-of-krynn/src/eclvm.pas:343,PICTURE IDs load from configured user-owned PIC animation archives
+eclvm,EclPicture,Partial,ExplorationEclEventHandler; ExplorationSession; MonoGameExploration; DaxPictureCodec; DaxPictureAnimationCodec,ExplorationSessionTests; DaxPictureCodecTests; DaxPictureAnimationCodecTests,origin source/champions-of-krynn/src/eclvm.pas:343,PICTURE IDs load from configured user-owned PIC animation archives
 eclvm,EclInputNumber,Partial,ExplorationEclEventHandler; EclInteractionRequiredException; EclScriptCoordinator.Resume; MonoGameExploration,ExplorationSessionTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:381,ECL pauses on the prompt and MonoGame collects digits
 eclvm,EclInputString,Partial,ExplorationEclEventHandler; EclInteractionRequiredException; EclScriptCoordinator.Resume; MonoGameExploration,ExplorationSessionTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:396,ECL pauses and MonoGame collects a bounded text response before resuming the retained GBVM session. Latin-1 limits and original prompt editing behavior are simplified.
 eclvm,EclPrint,Partial,ExplorationEclEventHandler; MonoGameExploration,ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:412,Resolved text is accumulated and displayed on the exploration screen; clear/word-wrap/window paging and pause timing remain presentation work.
@@ -711,7 +711,7 @@ mapview,HorizonUpperColorOf,Not started,,,origin source/champions-of-krynn/src/m
 mapview,HorizonLowerColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:49,
 mapview,FloorColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:61,
 menucore,FindListMember,Not started,,,origin source/champions-of-krynn/src/menucore.pas:14,
-menucore,MenuHorizontal,Not started,,,origin source/champions-of-krynn/src/menucore.pas:35,
+menucore,MenuHorizontal,Partial,PlayDemoPromptSession; MonoGameMainMenu,PlayDemoPromptSessionTests,origin source/champions-of-krynn/src/menucore.pas:134,MonoGame Play/Demo uses the source row-24 coordinates
 menucore,ClearBottomLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:39,
 menucore,MenuVertical,Not started,,,origin source/champions-of-krynn/src/menucore.pas:63,
 menucore,YesNoMenu,Not started,,,origin source/champions-of-krynn/src/menucore.pas:73,

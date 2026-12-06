@@ -104,7 +104,10 @@ line-by-line translation.
   copy is present.
 
   After the introduction clears, the Play/Demo prompt uses the original row-24
-  horizontal menu colors on a clean screen. The credits frame and ordinary
+  horizontal menu colors on a clean screen. Press P for Play or D for Demo;
+  after 30 seconds the startup prompt selects Demo automatically. Returning
+  from Demo replays the introduction and uses a 10-second chooser timeout. The
+  credits frame and ordinary
   startup frame come from 8X8D1 entry 202. Demo uses the disk-2
   ECL/GEO/PIC/WALLDEF/MON resources supplied by the
   VS Code task, advances ECL delays and combat turns automatically, and returns

@@ -88,6 +88,14 @@ public sealed class MonoGameTitleSequence
         previousKeyboard = keyboard;
     }
 
+    public void Restart(KeyboardState keyboard)
+    {
+        remaining = Durations[0];
+        scene = 0;
+        previousKeyboard = keyboard;
+        Complete = false;
+    }
+
     public void Draw(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen)

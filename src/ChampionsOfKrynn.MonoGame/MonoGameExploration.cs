@@ -33,7 +33,7 @@ public sealed class MonoGameExploration
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
-    private int automaticFrames;
+    private double automaticDelaySeconds;
 
     public bool Started => session is not null;
 
@@ -79,8 +79,11 @@ public sealed class MonoGameExploration
         CampRequested = false;
         creatureCatalog = null;
         itemCatalog = null;
+        scenePicture?.Dispose();
+        scenePicture = null;
+        scenePictureSource = null;
         automatic = false;
-        automaticFrames = 0;
+        automaticDelaySeconds = 0;
         previousKeyboard = default;
     }
 
@@ -107,7 +110,7 @@ public sealed class MonoGameExploration
             start?.CreatureCatalog,
             automatic);
         this.automatic = automatic;
-        automaticFrames = 0;
+        automaticDelaySeconds = 0;
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
@@ -122,20 +125,30 @@ public sealed class MonoGameExploration
         CampRequested = false;
     }
 
-    public void Update(KeyboardState keyboard)
+    public void Update(
+        GameTime gameTime,
+        KeyboardState keyboard)
     {
         if (session is null)
         {
             return;
         }
-        if (session.AwaitingEclInput)
+        if (session.AwaitingEclInput &&
+            !(automatic &&
+              session.InteractionKind is
+                  EclEventKind.Delay or
+                  EclEventKind.AdvancePictureFrame))
         {
             if (automatic &&
-                session.InteractionKind == EclEventKind.Delay)
+                session.InteractionKind is
+                    EclEventKind.Delay or
+                    EclEventKind.AdvancePictureFrame)
             {
-                if (++automaticFrames >= 18)
+                automaticDelaySeconds +=
+                    gameTime.ElapsedGameTime.TotalSeconds;
+                if (automaticDelaySeconds >= 0.9)
                 {
-                    automaticFrames = 0;
+                    automaticDelaySeconds = 0;
                     session.SubmitAutomaticInteraction();
                 }
                 previousKeyboard = keyboard;
@@ -952,8 +965,14 @@ public sealed class MonoGameExploration
             new Rectangle(
                 3 * MonoGameTextScreen.CharacterWidth,
                 3 * MonoGameTextScreen.CharacterHeight,
-                scenePicture!.Width,
-                scenePicture.Height),
+                session.ScenePicture.PixelWidth,
+                session.ScenePicture.Height),
+            new Rectangle(
+                session.ScenePictureFrame *
+                    session.ScenePicture.PixelWidth,
+                0,
+                session.ScenePicture.PixelWidth,
+                session.ScenePicture.Height),
             Color.White);
     }
 
@@ -966,17 +985,33 @@ public sealed class MonoGameExploration
             throw new InvalidDataException(
                 "An ECL picture must contain a frame.");
         }
+        var frameWidth = picture.PixelWidth;
         var pixels = new Color[
-            picture.PixelWidth * picture.Height];
-        var frame = picture.Frames[0];
-        for (var index = 0; index < pixels.Length; index++)
+            frameWidth *
+            picture.Frames.Count *
+            picture.Height];
+        for (var frameIndex = 0;
+             frameIndex < picture.Frames.Count;
+             frameIndex++)
         {
-            pixels[index] = EgaPalette.Color(frame[index]);
+            var frame = picture.Frames[frameIndex];
+            for (var y = 0; y < picture.Height; y++)
+            {
+                for (var x = 0; x < frameWidth; x++)
+                {
+                    pixels[
+                        y * frameWidth *
+                            picture.Frames.Count +
+                        frameIndex * frameWidth +
+                        x] = EgaPalette.Color(
+                            frame[y * frameWidth + x]);
+                }
+            }
         }
 
         var texture = new Texture2D(
             device,
-            picture.PixelWidth,
+            frameWidth * picture.Frames.Count,
             picture.Height);
         texture.SetData(pixels);
         return texture;

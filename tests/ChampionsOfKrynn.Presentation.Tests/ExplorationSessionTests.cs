@@ -356,8 +356,66 @@ public sealed class ExplorationSessionTests
             pictureLoader: id =>
                 id == 7 ? picture : throw new KeyNotFoundException());
 
-        Assert.True(session.InitializeScene());
+        Assert.True(session.InitializeScene(), session.Status);
         Assert.Same(picture, session.ScenePicture);
+    }
+
+    [Fact]
+    public void DemoAdvancesAndCyclesPictureFrames()
+    {
+        var code = new byte[0x50];
+        byte[] instructions =
+        [
+            0x0E, 0, 7,
+            0x2D, 2, 0x03, 0x68,
+            0x2D, 2, 0x03, 0x68,
+            0x00,
+        ];
+        Array.Copy(
+            instructions,
+            0,
+            code,
+            0x20,
+            instructions.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8020,
+        ],
+            code,
+            0);
+        var picture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [
+                new byte[8],
+                new byte[8],
+            ]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: _ => picture,
+            automatic: true);
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.Equal(EclEventKind.AdvancePictureFrame,
+            session.InteractionKind);
+        Assert.Equal(0, session.ScenePictureFrame);
+
+        Assert.True(session.SubmitAutomaticInteraction());
+        Assert.Equal(1, session.ScenePictureFrame);
+        Assert.Equal(EclEventKind.AdvancePictureFrame,
+            session.InteractionKind);
+
+        Assert.True(session.SubmitAutomaticInteraction());
+        Assert.True(session.SceneCompleted);
     }
 
     [Fact]
@@ -555,7 +613,8 @@ public sealed class ExplorationSessionTests
         EclScript? sceneScript = null,
         Func<byte, EclScript>? scriptLoader = null,
         Func<byte, DaxPicture>? pictureLoader = null,
-        Func<byte, WallSetDefinition>? wallSetLoader = null) =>
+        Func<byte, WallSetDefinition>? wallSetLoader = null,
+        bool automatic = false) =>
         new(
             new Party([new Character(
                 new(
@@ -576,7 +635,8 @@ public sealed class ExplorationSessionTests
             sceneScript,
             scriptLoader: scriptLoader,
             pictureLoader: pictureLoader,
-            wallSetLoader: wallSetLoader);
+            wallSetLoader: wallSetLoader,
+            automatic: automatic);
 
     private static GeoMap CreateOpenMap() =>
         new(

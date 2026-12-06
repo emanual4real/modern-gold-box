@@ -101,6 +101,7 @@ public sealed class KrynnGame : Game
                     {
                         exploration.Reset();
                         menu.ReturnFromDemo(keyboard);
+                        titleSequence.Restart(keyboard);
                     }
                     return;
                 }
@@ -164,7 +165,7 @@ public sealed class KrynnGame : Game
                     exploration.CombatSprites);
                 return;
             }
-            exploration.Update(keyboard);
+            exploration.Update(gameTime, keyboard);
             if (exploration.ExitRequested ||
                 (menu.IsDemo && exploration.SceneCompleted))
             {
@@ -172,6 +173,7 @@ public sealed class KrynnGame : Game
                 {
                     exploration.Reset();
                     menu.ReturnFromDemo(keyboard);
+                    titleSequence.Restart(keyboard);
                 }
                 else
                 {
@@ -199,7 +201,7 @@ public sealed class KrynnGame : Game
         }
         else
         {
-            menu.Update(keyboard);
+            menu.Update(gameTime, keyboard);
         }
         if (menu.ExitRequested)
         {
@@ -283,7 +285,23 @@ public sealed class KrynnGame : Game
             menu.RecoverFromDemo(Keyboard.GetState(), exception);
             menu.Draw(spriteBatch, screen);
         }
-        screen.Draw(spriteBatch);
+        try
+        {
+            screen.Draw(spriteBatch);
+        }
+        catch (Exception exception) when (
+            menu.IsDemo &&
+            IsRecoverableDemoFailure(exception))
+        {
+            combat.Reset();
+            exploration.Reset();
+            menu.RecoverFromDemo(
+                Keyboard.GetState(),
+                exception);
+            screen.Clear();
+            menu.Draw(spriteBatch, screen);
+            screen.Draw(spriteBatch);
+        }
         spriteBatch.End();
 
         GraphicsDevice.SetRenderTarget(null);

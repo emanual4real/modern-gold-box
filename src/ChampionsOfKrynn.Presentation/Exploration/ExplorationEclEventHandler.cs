@@ -35,6 +35,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     public GeoMap? PendingMap { get; private set; }
 
     public DaxPicture? PendingPicture { get; private set; }
+    public int PendingPictureFrameAdvances { get; private set; }
 
     public EclScript? PendingScript { get; private set; }
 
@@ -49,6 +50,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         UnsupportedEvent = null;
         PendingMap = null;
         PendingPicture = null;
+        PendingPictureFrameAdvances = 0;
         PendingScript = null;
         wallSetChanges.Clear();
         ClearPicture = false;
@@ -77,7 +79,15 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 return null;
             case EclEventKind.SoundEffect:
+                return null;
             case EclEventKind.AdvancePictureFrame:
+                PendingPictureFrameAdvances++;
+                if (pauseOnDelay)
+                {
+                    throw new EclInteractionRequiredException(
+                        eclEvent,
+                        session);
+                }
                 return null;
             case EclEventKind.ClearBox:
                 ClearPicture = true;
@@ -111,7 +121,6 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 catch (KeyNotFoundException)
                 {
-                    messages.Add($"PIC {pictureId} not found");
                     PendingPicture = null;
                     ClearPicture = true;
                 }
