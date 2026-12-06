@@ -65,4 +65,22 @@ public sealed class CombatViewportStateTests
         Assert.Equal(43, viewport.OriginX);
         Assert.Equal(18, viewport.OriginY);
     }
+
+    [Fact]
+    public void DetectsPartiallyVisibleAndWholeIcons()
+    {
+        var viewport = new CombatViewportState();
+        viewport.Initialize(new(3, 3));
+
+        Assert.True(
+            viewport.CombatIconVisible(
+                new CombatPosition(6, 3),
+                iconSize: 3,
+                requireWholeIcon: false));
+        Assert.False(
+            viewport.CombatIconVisible(
+                new CombatPosition(6, 3),
+                iconSize: 3,
+                requireWholeIcon: true));
+    }
 }

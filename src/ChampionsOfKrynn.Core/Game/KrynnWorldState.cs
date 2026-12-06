@@ -69,6 +69,27 @@ public sealed class KrynnWorldState
     public byte GameDelay =>
         (byte)ReadWord(zone0, 0x1F8);
 
+    public void SetGameDelay(byte value)
+    {
+        if (value > 9)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(value),
+                "Game delay must be between 0 and 9.");
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x1F8, sizeof(ushort)),
+            value);
+    }
+
+    public bool AttackedAlly =>
+        ReadWord(zone1, 0x666) != 0;
+
+    public void SetAttackedAlly(bool value) =>
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone1.AsSpan(0x666, sizeof(ushort)),
+            value ? (ushort)1 : (ushort)0);
+
     public bool PicturesEnabled =>
         (ReadWord(zone0, 0x1FE) &
          2) != 0;

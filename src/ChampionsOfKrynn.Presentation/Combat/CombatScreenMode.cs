@@ -4,6 +4,7 @@ public enum CombatScreenMode
 {
     Begin,
     Commands,
+    View,
     Target,
     Move,
     FleeConfirmation,

@@ -30,7 +30,7 @@ public sealed class CombatantState
     }
 
     public Character Character { get; }
-    public CombatSide Side { get; }
+    public CombatSide Side { get; private set; }
     public CombatPosition Position { get; private set; }
     public bool IsPartyMember { get; }
     public SpellId? QueuedSpell { get; set; }
@@ -114,6 +114,15 @@ public sealed class CombatantState
     }
 
     public void MoveTo(CombatPosition position) => Position = position;
+
+    public void SetSide(CombatSide side)
+    {
+        if (!Enum.IsDefined(side))
+        {
+            throw new ArgumentOutOfRangeException(nameof(side));
+        }
+        Side = side;
+    }
 
     public void EndRound()
     {

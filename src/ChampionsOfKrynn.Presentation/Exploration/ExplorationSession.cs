@@ -34,6 +34,15 @@ public sealed class ExplorationSession
     private readonly GbvmMemory worldMemory;
     private readonly KrynnWorldState? worldState;
 
+    public byte CombatGameDelay =>
+        worldState?.GameDelay ?? 0;
+
+    public void SetCombatGameDelay(byte value) =>
+        worldState?.SetGameDelay(value);
+
+    public void SetCombatAttackedAlly(bool value) =>
+        worldState?.SetAttackedAlly(value);
+
     public ExplorationSession(
         Party party,
         GameClock clock,

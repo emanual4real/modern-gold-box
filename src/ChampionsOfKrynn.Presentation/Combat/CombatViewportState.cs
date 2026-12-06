@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Combat;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -104,5 +105,24 @@ public sealed class CombatViewportState
         return (
             position.X - OriginX,
             position.Y - OriginY);
+    }
+
+    public bool CombatIconVisible(
+        CombatPosition position,
+        byte iconSize,
+        bool requireWholeIcon)
+    {
+        if (!Initialized || iconSize == 0)
+        {
+            return false;
+        }
+        var tiles = GridIconFootprint.GetTiles(
+            new(position.X, position.Y),
+            iconSize);
+        return requireWholeIcon
+            ? tiles.All(tile =>
+                Contains(new(tile.X, tile.Y)))
+            : tiles.Any(tile =>
+                Contains(new(tile.X, tile.Y)));
     }
 }

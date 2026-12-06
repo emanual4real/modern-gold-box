@@ -123,7 +123,6 @@ public sealed class CombatSession
             .Where(candidate =>
                 candidate != attacker &&
                 candidate.IsInPlay &&
-                candidate.Side != attacker.Side &&
                 WalkLine(
                         attackerId,
                         candidate.Position,
@@ -131,7 +130,12 @@ public sealed class CombatSession
                     .Reached &&
                 CanTarget(
                     attackerId,
-                    candidate.Character.Identity.Id))
+                    candidate.Character.Identity.Id,
+                    allowSameSide: true))
+            .OrderBy(candidate =>
+                candidate.Side == attacker.Side
+                    ? 1
+                    : 0)
             .ToArray();
     }
 

@@ -99,6 +99,30 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void ViewOpensACharacterCombatSheetAndExits()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+
+        SelectOption(screen, "View");
+
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.Equal(["Exit"], screen.Options);
+        SelectOption(screen, "Exit");
+        Assert.Equal(
+            CombatScreenMode.Commands,
+            screen.Mode);
+    }
+
+    [Fact]
     public void AimIncludesInRangeRangedWeaponTargets()
     {
         var screen = new CombatScreenSession(
@@ -130,16 +154,58 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             CombatScreenMode.Target,
             screen.Mode);
+        Assert.Equal(
+            ["Next", "Prev", "Manual", "Target", "Center", "Exit"],
+            screen.Options);
         Assert.Same(
             enemy,
             screen.FocusedCombatant);
-        screen.Activate();
+        SelectOption(screen, "Target");
         Assert.Contains(
             screen.Actions,
             action =>
                 action.Attack is not null &&
                 action.Decision.Target ==
                     enemy.Character.Identity.Id);
+    }
+
+    [Fact]
+    public void ManualMeleeAimUsesSourceSweepPass()
+    {
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.Runtime.AttackLevel = 3;
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 3, 3);
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var actor = screen.Current!;
+        var enemies = screen.Combatants
+            .Where(candidate => !candidate.IsPartyMember)
+            .ToArray();
+        enemies[0].MoveTo(new(
+            actor.Position.X + 1,
+            actor.Position.Y));
+        enemies[1].MoveTo(new(
+            actor.Position.X,
+            actor.Position.Y + 1));
+        enemies[2].MoveTo(new(
+            actor.Position.X + 1,
+            actor.Position.Y + 1));
+        SelectOption(screen, "Aim");
+
+        SelectOption(screen, "Target");
+
+        Assert.Contains(
+            screen.Actions,
+            action => action.Sweep is not null);
     }
 
     [Fact]
@@ -193,6 +259,57 @@ public sealed class CombatScreenSessionTests
                 hero.Identity.Id &&
                 action.Decision.Intent !=
                     CombatAiIntent.Done);
+    }
+
+    [Fact]
+    public void QuickFightShortcutEnablesAiForTheParty()
+    {
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        var ally = CreateCharacter(
+            2,
+            "Ally",
+            Race.Human,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([hero, ally]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+
+        screen.EnablePartyQuickFight();
+
+        Assert.Equal(1, hero.Runtime.QuickFight);
+        Assert.Equal(1, ally.Runtime.QuickFight);
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Decision.Intent !=
+                    CombatAiIntent.Done);
+    }
+
+    [Fact]
+    public void MagicToggleControlsAiMagic()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        Assert.False(screen.MagicEnabled);
+        screen.ToggleMagic();
+        Assert.True(screen.MagicEnabled);
+        screen.ToggleMagic();
+        Assert.False(screen.MagicEnabled);
     }
 
     [Fact]
@@ -292,7 +409,7 @@ public sealed class CombatScreenSessionTests
             screen.Combatants.Single(
                 combatant => !combatant.IsPartyMember),
             screen.FocusedCombatant);
-        screen.Activate();
+        SelectOption(screen, "Target");
 
         Assert.Contains(
             screen.Actions,
@@ -345,6 +462,7 @@ public sealed class CombatScreenSessionTests
             "Ally",
             Race.Human,
             20);
+        ally.Identity.SetNpc(0x81);
         var screen = new CombatScreenSession(
             new Party([hero, ally]),
             CreateEncounter(),
@@ -372,6 +490,10 @@ public sealed class CombatScreenSessionTests
             action =>
                 action.Decision.Target ==
                 ally.Identity.Id);
+        Assert.Equal(
+            CombatSide.Enemy,
+            allyCombatant.Side);
+        Assert.True(screen.AttackedAlly);
     }
 
     [Fact]
@@ -513,7 +635,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             CombatScreenMode.CastTarget,
             screen.Mode);
-        screen.Activate();
+        SelectOption(screen, "Target");
 
         Assert.True(
             screen.Actions.Any(
@@ -553,7 +675,7 @@ public sealed class CombatScreenSessionTests
                     CombatPosition.MaximumY));
         SelectOption(screen, "Cast");
         screen.Activate();
-        screen.MoveSelection(1);
+        SelectOption(screen, "Next");
         screen.BeginManualTarget();
 
         Assert.Equal(
@@ -641,7 +763,7 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             CombatScreenMode.UseTarget,
             screen.Mode);
-        screen.Activate();
+        SelectOption(screen, "Target");
 
         Assert.Contains(
             screen.Actions,
@@ -730,7 +852,7 @@ public sealed class CombatScreenSessionTests
             CombatScreenMode.UseItem,
             screen.Mode);
         screen.Activate();
-        screen.Activate();
+        SelectOption(screen, "Target");
 
         Assert.Contains(
             screen.Actions,

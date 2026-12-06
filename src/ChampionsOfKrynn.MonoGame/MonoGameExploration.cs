@@ -73,6 +73,12 @@ public sealed class MonoGameExploration
         throw new InvalidOperationException("Exploration has not started.");
     public IEclCreatureCatalog? CreatureCatalog => creatureCatalog;
     public BaseItemCatalog? ItemCatalog => itemCatalog;
+    public byte CombatGameDelay =>
+        session?.CombatGameDelay ?? 0;
+    public void SetCombatGameDelay(byte value) =>
+        session?.SetCombatGameDelay(value);
+    public void SetCombatAttackedAlly(bool value) =>
+        session?.SetCombatAttackedAlly(value);
     public DaxPicture? DungeonCombatTiles =>
         dungeonCombatTiles;
     public DaxPicture? RandomCombatTiles =>

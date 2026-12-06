@@ -40,6 +40,8 @@ public sealed class CombatScreenSession
     private MoveUndoState? moveUndo;
     private CharacterId? yellTarget;
     private CharacterId? pendingAllyTarget;
+    private CombatScreenMode pendingAllyReturnMode;
+    private int targetSelection;
     private bool manualAimAllowsGround;
     private readonly Dictionary<CharacterId, byte>
         combatPictureIds = [];
@@ -95,12 +97,26 @@ public sealed class CombatScreenSession
                 candidate.Character.Identity.Id ==
                 pendingAllyTarget);
         pendingAllyTarget = null;
-        Mode = CombatScreenMode.Move;
+        Mode = pendingAllyReturnMode;
         Selection = 0;
         if (!confirmed || target is null)
         {
             Status = "Movement continues.";
             return;
+        }
+        AttackedAlly = true;
+        foreach (var candidate in combatants.Where(
+                     combatant =>
+                         combatant.IsPartyMember &&
+                         combatant.Character.Status ==
+                             CreatureStatus.Okay &&
+                         combatant.Character.Identity.Npc !=
+                             0xB3 &&
+                         combatant.Character.Identity.Npc >
+                             0x7F))
+        {
+            candidate.SetSide(CombatSide.Enemy);
+            candidate.Target = null;
         }
         AttackTarget(target, allowSameSide: true);
     }
@@ -145,6 +161,10 @@ public sealed class CombatScreenSession
 
     public byte GameDelay { get; private set; }
 
+    public bool AttackedAlly { get; private set; }
+
+    public bool MagicEnabled { get; private set; }
+
     public int EnemyCount => encounter.CreatureCount;
 
     public IReadOnlyList<CombatantState> Combatants => combatants;
@@ -167,7 +187,7 @@ public sealed class CombatScreenSession
             : Mode is CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget
-                ? targets.ElementAtOrDefault(Selection)
+                ? targets.ElementAtOrDefault(targetSelection)
                 : Current;
 
     public CombatPosition? FocusedMoveDestination =>
@@ -226,26 +246,22 @@ public sealed class CombatScreenSession
         Mode switch
         {
             CombatScreenMode.Commands => CommandOptions(),
+            CombatScreenMode.View => ["Exit"],
             CombatScreenMode.Done => DoneOptions(),
             CombatScreenMode.Speed => SpeedOptions(),
             CombatScreenMode.FleeConfirmation or
                 CombatScreenMode.AllyAttackConfirmation =>
                 ["Yes", "No"],
-            CombatScreenMode.Target =>
-                targets.Select(target =>
-                    target.Character.Identity.Name).ToArray(),
+            CombatScreenMode.Target or
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget =>
+                AimOptions(),
             CombatScreenMode.Move =>
                 ["Done"],
             CombatScreenMode.CastSpell =>
                 castEntries.Select(CastSpellLabel).ToArray(),
             CombatScreenMode.UseItem =>
                 castEntries.Select(CastSpellLabel).ToArray(),
-            CombatScreenMode.CastTarget =>
-                targets.Select(target =>
-                    target.Character.Identity.Name).ToArray(),
-            CombatScreenMode.UseTarget =>
-                targets.Select(target =>
-                    target.Character.Identity.Name).ToArray(),
             _ => [],
         };
 
@@ -266,6 +282,73 @@ public sealed class CombatScreenSession
         Selection =
             (Selection + amount % Options.Count + Options.Count) %
             Options.Count;
+    }
+
+    public bool ActivateOption(string option)
+    {
+        if (Mode != CombatScreenMode.Commands)
+        {
+            return false;
+        }
+        var index = Options.ToList().IndexOf(option);
+        if (index < 0)
+        {
+            return false;
+        }
+        Selection = index;
+        Activate();
+        return true;
+    }
+
+    public bool ActivateAimOption(string option)
+    {
+        if (Mode is not
+            (CombatScreenMode.Target or
+             CombatScreenMode.CastTarget or
+             CombatScreenMode.UseTarget))
+        {
+            return false;
+        }
+        var index = Options.ToList().IndexOf(option);
+        if (index < 0)
+        {
+            return false;
+        }
+        Selection = index;
+        Activate();
+        return true;
+    }
+
+    public void ReleasePartyQuickFight()
+    {
+        foreach (var combatant in combatants.Where(
+                     candidate =>
+                         candidate.IsPartyMember &&
+                         candidate.Character.Identity.Npc <
+                             0x80))
+        {
+            combatant.Character.Runtime.QuickFight = 0;
+        }
+        Status = "Party manual control restored.";
+    }
+
+    public void EnablePartyQuickFight()
+    {
+        foreach (var combatant in combatants.Where(
+                     candidate =>
+                         candidate.IsPartyMember))
+        {
+            combatant.Character.Runtime.QuickFight = 1;
+        }
+        EndPlayerTurn();
+    }
+
+    public void ToggleMagic()
+    {
+        MagicEnabled = !MagicEnabled;
+        Status = MagicEnabled
+            ? "Magic on."
+            : "Magic off.";
     }
 
     public void MoveAction(int amount)
@@ -289,6 +372,12 @@ public sealed class CombatScreenSession
             case CombatScreenMode.Commands:
                 ActivateCommand(Selection);
                 return;
+            case CombatScreenMode.View:
+                Mode = CombatScreenMode.Commands;
+                Selection = 0;
+                RefreshPrimaryAttackBudget();
+                Status = "Choose a combat action.";
+                return;
             case CombatScreenMode.Done:
                 ActivateDoneCommand(Selection);
                 return;
@@ -302,7 +391,7 @@ public sealed class CombatScreenSession
                 ConfirmAllyAttack(Selection == 0);
                 return;
             case CombatScreenMode.Target:
-                AttackTarget(targets[Selection]);
+                ActivateAimCommand();
                 return;
             case CombatScreenMode.Move:
                 FinishMove();
@@ -311,13 +400,13 @@ public sealed class CombatScreenSession
                 SelectCastSpell();
                 return;
             case CombatScreenMode.CastTarget:
-                CastTarget(targets[Selection]);
+                ActivateAimCommand();
                 return;
             case CombatScreenMode.UseItem:
                 SelectUseItem();
                 return;
             case CombatScreenMode.UseTarget:
-                CastTarget(targets[Selection]);
+                ActivateAimCommand();
                 return;
             case CombatScreenMode.ManualTarget:
                 ConfirmManualTarget();
@@ -333,17 +422,31 @@ public sealed class CombatScreenSession
 
     public void Cancel()
     {
+        if (Mode == CombatScreenMode.View)
+        {
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            RefreshPrimaryAttackBudget();
+            Status = "Choose a combat action.";
+            return;
+        }
         if (Mode == CombatScreenMode.Move)
         {
             UndoMove();
             return;
         }
-        if (Mode is
-                CombatScreenMode.FleeConfirmation or
-                CombatScreenMode.AllyAttackConfirmation)
+        if (Mode == CombatScreenMode.FleeConfirmation)
+        {
+            Mode = CombatScreenMode.Move;
+            Selection = 0;
+            Status = "Movement continues.";
+            return;
+        }
+        if (Mode ==
+            CombatScreenMode.AllyAttackConfirmation)
         {
             pendingAllyTarget = null;
-            Mode = CombatScreenMode.Move;
+            Mode = pendingAllyReturnMode;
             Selection = 0;
             Status = "Movement continues.";
             return;
@@ -355,6 +458,12 @@ public sealed class CombatScreenSession
             CombatScreenMode.UseItem or
             CombatScreenMode.UseTarget)
         {
+            if (Mode is
+                CombatScreenMode.UseItem or
+                CombatScreenMode.UseTarget)
+            {
+                RefreshPrimaryAttackBudget();
+            }
             Mode = CombatScreenMode.Commands;
             Selection = 0;
             Status = "Choose a combat action.";
@@ -375,12 +484,13 @@ public sealed class CombatScreenSession
         {
             Mode = manualReturnMode;
             var manualTarget = ManualAimTarget;
-            Selection = Math.Max(
+            targetSelection = Math.Max(
                 0,
                 manualTarget is null
                     ? -1
                     : targets.ToList().IndexOf(
                         manualTarget));
+            Selection = 0;
             Status = "Target selection cancelled.";
             manualAimAllowsGround = false;
         }
@@ -399,7 +509,7 @@ public sealed class CombatScreenSession
         manualReturnMode = Mode;
         manualAimAllowsGround = false;
         manualAimPosition =
-            targets[Selection].Position;
+            targets[targetSelection].Position;
         Mode = CombatScreenMode.ManualTarget;
         Status = "Manual target cursor. Enter confirms; Esc cancels.";
     }
@@ -588,14 +698,45 @@ public sealed class CombatScreenSession
                 continue;
             }
 
+            if (current.IsPartyMember &&
+                current.Character.Runtime.QuickFight != 0 &&
+                !automatic)
+            {
+                actions.AddRange(
+                    coordinator!.RunCurrentTurn(
+                        combat,
+                        new(
+                            MaximumRounds: combat.RoundLimit,
+                            SurpriseMask:
+                                encounter.SurpriseMask,
+                            MagicEnabled: MagicEnabled)));
+                combat.AdvanceTurn();
+                continue;
+            }
+
             if (current.IsPartyMember && !automatic)
             {
+                if (current.QueuedSpell is not null)
+                {
+                    actions.AddRange(
+                        coordinator!.RunCurrentTurn(
+                            combat,
+                            new(
+                                MaximumRounds:
+                                    combat.RoundLimit,
+                                SurpriseMask:
+                                    encounter.SurpriseMask,
+                                MagicEnabled: MagicEnabled),
+                            prepare: false));
+                    combat.AdvanceTurn();
+                    continue;
+                }
                 var preparation = combat.PrepareTurn(current);
                 if (!preparation.CanAct)
                 {
                     current.EndActions();
                     actions.Add(new(
-                        combat.Round,
+                        combat!.Round,
                         current.Character.Identity.Id,
                         new(CombatAiIntent.Done)));
                     combat.AdvanceTurn();
@@ -614,7 +755,8 @@ public sealed class CombatScreenSession
                     combat,
                     new(
                         MaximumRounds: combat.RoundLimit,
-                        SurpriseMask: encounter.SurpriseMask)));
+                        SurpriseMask: encounter.SurpriseMask,
+                        MagicEnabled: MagicEnabled)));
             combat.AdvanceTurn();
             if (automatic)
             {
@@ -680,7 +822,8 @@ public sealed class CombatScreenSession
                 }
                 Mode = CombatScreenMode.Target;
                 Selection = 0;
-                Status = "Choose an attack target.";
+                targetSelection = 0;
+                Status = AimStatus();
                 return;
             case "Use":
                 BeginUse();
@@ -742,6 +885,108 @@ public sealed class CombatScreenSession
         }
         options.Add("Done");
         return options;
+    }
+
+    private IReadOnlyList<string> AimOptions()
+    {
+        var options = new List<string>
+        {
+            "Next",
+            "Prev",
+            "Manual",
+        };
+        if (targets.Count > 0)
+        {
+            options.Add("Target");
+        }
+        options.Add("Center");
+        options.Add("Exit");
+        return options;
+    }
+
+    private void ActivateAimCommand()
+    {
+        var option = Options.ElementAtOrDefault(Selection);
+        switch (option)
+        {
+            case "Next":
+                if (targets.Count > 0)
+                {
+                    targetSelection =
+                        (targetSelection + 1) %
+                        targets.Count;
+                }
+                Status = AimStatus();
+                return;
+            case "Prev":
+                if (targets.Count > 0)
+                {
+                    targetSelection =
+                        (targetSelection - 1 +
+                         targets.Count) %
+                        targets.Count;
+                }
+                Status = AimStatus();
+                return;
+            case "Manual":
+                BeginManualTarget();
+                return;
+            case "Target":
+                var target = targets[targetSelection];
+                if (Mode == CombatScreenMode.Target &&
+                    target.Side == Current!.Side)
+                {
+                    pendingAllyTarget =
+                        target.Character.Identity.Id;
+                    pendingAllyReturnMode = Mode;
+                    Mode =
+                        CombatScreenMode.AllyAttackConfirmation;
+                    Selection = 0;
+                    Status =
+                        $"Attack ally {target.Character.Identity.Name}?";
+                    return;
+                }
+                if (Mode == CombatScreenMode.Target)
+                {
+                    AttackTarget(target);
+                }
+                else
+                {
+                    CastTarget(target);
+                }
+                return;
+            case "Center":
+                Status = AimStatus("Centered on");
+                return;
+            case "Exit":
+                Mode = CombatScreenMode.Commands;
+                Selection = 0;
+                Status = "Choose a combat action.";
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown Aim command {option}.");
+        }
+    }
+
+    private string AimStatus(string prefix = "Aim")
+    {
+        if (FocusedCombatant is not { } focused ||
+            Current is not { } current ||
+            combat is null)
+        {
+            return "No target.";
+        }
+        var range = current.PrimaryWeapon is { Ranged: true }
+            ? current.PrimaryWeapon.Range
+            : 1;
+        var line = combat.WalkLine(
+            current.Character.Identity.Id,
+            focused.Position,
+            range);
+        return
+            $"{prefix} {focused.Character.Identity.Name}; " +
+            $"Range = {line.DoubledDistance / 2}";
     }
 
     private IReadOnlyList<string> SpeedOptions()
@@ -841,7 +1086,8 @@ public sealed class CombatScreenSession
                         new(
                             MaximumRounds: combat.RoundLimit,
                             SurpriseMask:
-                                encounter.SurpriseMask)));
+                                encounter.SurpriseMask,
+                            MagicEnabled: MagicEnabled)));
                 FinishPlayerActions();
                 return;
             case "Speed":
@@ -863,11 +1109,10 @@ public sealed class CombatScreenSession
     private void ViewCurrent()
     {
         var character = Current!.Character;
-        Status =
-            $"{character.Identity.Name} " +
-            $"HP {character.CurrentHitPoints}/" +
-            $"{character.MaximumHitPoints} " +
-            $"AC {Current.FrontArmorClass}.";
+        RefreshPrimaryAttackBudget();
+        Mode = CombatScreenMode.View;
+        Selection = 0;
+        Status = $"Viewing {character.Identity.Name}.";
     }
 
     private void TurnUndead()
@@ -907,6 +1152,14 @@ public sealed class CombatScreenSession
                 combatants.Select(
                     combatant => combatant.Character),
                 current.Character);
+        foreach (var affected in result.Affected)
+        {
+            combatants.First(candidate =>
+                ReferenceEquals(
+                    candidate.Character,
+                    affected)).Target =
+                current.Character.Identity.Id;
+        }
         yellTarget = current.Character.Identity.Id;
         actions.Add(new(
             combat!.Round,
@@ -931,6 +1184,36 @@ public sealed class CombatScreenSession
         var usedRangedAttack = current.PrimaryWeapon is
             { Ranged: true } rangedWeapon &&
             (distance > 1 || !rangedWeapon.Throwable);
+        if (!usedRangedAttack &&
+            !allowSameSide &&
+            current.PrimaryWeapon is { } weapon)
+        {
+            var sweep = attack!.ExecuteSweep(
+                combat!,
+                current,
+                target,
+                weapon.ToAttackProfile(
+                    current.GetAttacksRemaining(1)));
+            if (sweep is not null)
+            {
+                actions.Add(new(
+                    combat!.Round,
+                    current.Character.Identity.Id,
+                    new(
+                        CombatAiIntent.MeleeAttack,
+                        target.Character.Identity.Id),
+                    Sweep: sweep));
+                Mode = CombatScreenMode.Commands;
+                Selection = 0;
+                Status =
+                    $"{current.Character.Identity.Name} sweeps attack.";
+                if (current.Initiative == 0)
+                {
+                    FinishPlayerActions();
+                }
+                return;
+            }
+        }
         if (usedRangedAttack)
         {
             outcome = rangedAttack!.Execute(
@@ -1022,6 +1305,18 @@ public sealed class CombatScreenSession
         Mode = returnMode;
         if (returnMode == CombatScreenMode.Target)
         {
+            if (target.Side == Current!.Side)
+            {
+                pendingAllyTarget =
+                    target.Character.Identity.Id;
+                pendingAllyReturnMode = returnMode;
+                Mode =
+                    CombatScreenMode.AllyAttackConfirmation;
+                Selection = 0;
+                Status =
+                    $"Attack ally {target.Character.Identity.Name}?";
+                return;
+            }
             AttackTarget(target);
             return;
         }
@@ -1064,6 +1359,8 @@ public sealed class CombatScreenSession
             {
                 pendingAllyTarget =
                     adjacent.Character.Identity.Id;
+                pendingAllyReturnMode =
+                    CombatScreenMode.Move;
                 Mode =
                     CombatScreenMode.AllyAttackConfirmation;
                 Selection = 0;
@@ -1214,6 +1511,7 @@ public sealed class CombatScreenSession
             .ToArray();
         Mode = CombatScreenMode.CastTarget;
         Selection = 0;
+        targetSelection = 0;
         Status = "Choose a spell target.";
     }
 
@@ -1283,6 +1581,7 @@ public sealed class CombatScreenSession
             .ToArray();
         Mode = CombatScreenMode.UseTarget;
         Selection = 0;
+        targetSelection = 0;
         Status = "Choose an item target.";
     }
 
@@ -1299,6 +1598,11 @@ public sealed class CombatScreenSession
                 selection.Spell,
                 selection.Source);
             actions.Add(outcome);
+            if (selection.Source.Kind ==
+                SpellCastSourceKind.Item)
+            {
+                RefreshPrimaryAttackBudget();
+            }
             Status =
                 $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"}.";
             Mode = CombatScreenMode.Commands;
@@ -1312,7 +1616,8 @@ public sealed class CombatScreenSession
                     activeCombat,
                     new(
                         MaximumRounds: activeCombat.RoundLimit,
-                        SurpriseMask: encounter.SurpriseMask),
+                        SurpriseMask: encounter.SurpriseMask,
+                        MagicEnabled: MagicEnabled),
                     prepare: false));
             }
             if (current.Initiative == 0)
@@ -1380,6 +1685,16 @@ public sealed class CombatScreenSession
             current.Character.Identity.Id,
             new(CombatAiIntent.Done)));
         FinishPlayerActions();
+    }
+
+    private void RefreshPrimaryAttackBudget()
+    {
+        if (combat is not null &&
+            Current is not null)
+        {
+            combat.RefreshPrimaryAttackBudget(
+                Current.Character.Identity.Id);
+        }
     }
 
     private void FinishPlayerActions()

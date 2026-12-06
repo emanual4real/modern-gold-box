@@ -114,6 +114,16 @@ public sealed class MonoGameCombat
         throw new InvalidOperationException(
             "Combat has not started.");
 
+    public byte GameDelay =>
+        session?.GameDelay ??
+        throw new InvalidOperationException(
+            "Combat has not started.");
+
+    public bool SessionAttackedAlly =>
+        session?.AttackedAlly ??
+        throw new InvalidOperationException(
+            "Combat has not started.");
+
     public void Start(
         Party party,
         EclEncounterState encounter,
@@ -121,7 +131,8 @@ public sealed class MonoGameCombat
         ExplorationMapState mapState,
         BaseItemCatalog? itemCatalog,
         KeyboardState keyboard,
-        bool automatic = false)
+        bool automatic = false,
+        byte gameDelay = 0)
     {
         session = new(
             party,
@@ -130,7 +141,8 @@ public sealed class MonoGameCombat
             new SystemRandom(),
             mapState,
             itemCatalog,
-            automatic);
+            automatic,
+            gameDelay);
         this.automatic = automatic;
         automaticFrames = 0;
         presentedActionCount = 0;
@@ -251,6 +263,50 @@ public sealed class MonoGameCombat
                 ObserveActions();
             }
             return;
+        }
+        if (session.Mode == CombatScreenMode.Commands)
+        {
+            var alternate =
+                keyboard.IsKeyDown(Keys.LeftAlt) ||
+                keyboard.IsKeyDown(Keys.RightAlt);
+            if (alternate &&
+                (input.IsPressed(Keys.Q) ||
+                 input.IsPressed(Keys.A)))
+            {
+                session.EnablePartyQuickFight();
+                ObserveActions();
+            }
+            else if (alternate &&
+                     input.IsPressed(Keys.M))
+            {
+                session.ToggleMagic();
+            }
+            else
+            {
+                ActivateShortcut(session, Keys.M, "Move");
+                ActivateShortcut(session, Keys.V, "View");
+                ActivateShortcut(session, Keys.A, "Aim");
+                ActivateShortcut(session, Keys.U, "Use");
+                ActivateShortcut(session, Keys.C, "Cast");
+                ActivateShortcut(session, Keys.T, "Turn");
+                ActivateShortcut(session, Keys.Y, "Yell");
+                ActivateShortcut(session, Keys.D, "Done");
+                if (input.IsPressed(Keys.Space))
+                {
+                    session.ReleasePartyQuickFight();
+                }
+            }
+        }
+        if (session.Mode is
+            CombatScreenMode.Target or
+            CombatScreenMode.CastTarget or
+            CombatScreenMode.UseTarget)
+        {
+            ActivateAimShortcut(session, Keys.N, "Next");
+            ActivateAimShortcut(session, Keys.P, "Prev");
+            ActivateAimShortcut(session, Keys.T, "Target");
+            ActivateAimShortcut(session, Keys.C, "Center");
+            ActivateAimShortcut(session, Keys.E, "Exit");
         }
         if (session.Mode == CombatScreenMode.ManualTarget)
         {
@@ -506,32 +562,41 @@ public sealed class MonoGameCombat
         }
         foreach (var combatant in session.Combatants)
         {
-            var view = viewport.ToView(
-                combatant.Position);
-            if (view is not { } cell)
+            var iconSize = NormalizeIconSize(combatant);
+            if (!viewport.CombatIconVisible(
+                    combatant.Position,
+                    iconSize,
+                    requireWholeIcon: false))
             {
                 continue;
             }
-            var x = cell.X;
-            var y = cell.Y;
-            cells[x, y] = combatant.IsPartyMember
-                ? '@'
-                : combatant.Character.InPlay
-                    ? '#'
-                    : 'x';
-            if (SpriteTexture(combatant) is { } sprite)
+            var x =
+                combatant.Position.X - viewport.OriginX;
+            var y =
+                combatant.Position.Y - viewport.OriginY;
+            var baseCell =
+                viewport.ToView(combatant.Position);
+            if (baseCell is { } visibleCell)
+            {
+                cells[visibleCell.X, visibleCell.Y] =
+                    combatant.IsPartyMember
+                        ? '@'
+                        : combatant.Character.InPlay
+                            ? '#'
+                            : 'x';
+            }
+            if (combatant.Character.InPlay &&
+                SpriteTexture(combatant) is { } sprite)
             {
                 spriteBatch.Draw(
                     sprite,
                     new Rectangle(
                         (2 + x * 3) *
-                            MonoGameTextScreen.CharacterWidth +
-                        4,
+                            MonoGameTextScreen.CharacterWidth,
                         (3 + y * 3) *
-                            MonoGameTextScreen.CharacterHeight +
-                        4,
-                        16,
-                        16),
+                            MonoGameTextScreen.CharacterHeight,
+                        sprite.Width,
+                        sprite.Height),
                         null,
                         Color.White,
                         0,
@@ -540,7 +605,10 @@ public sealed class MonoGameCombat
                             ? SpriteEffects.FlipHorizontally
                             : SpriteEffects.None,
                         0);
-                cells[x, y] = ' ';
+                if (baseCell is { } drawnCell)
+                {
+                    cells[drawnCell.X, drawnCell.Y] = ' ';
+                }
             }
         }
         DrawFocusCursor(
@@ -599,6 +667,66 @@ public sealed class MonoGameCombat
             10,
             0,
             "@ P  # E  x DOWN");
+        if (session.FocusedCombatant is { } focused &&
+            session.Mode is
+                CombatScreenMode.View or
+                CombatScreenMode.Target or
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget)
+        {
+            var character = focused.Character;
+            screen.Write(
+                25,
+                6,
+                14,
+                0,
+                Truncate(
+                    character.Identity.Name,
+                    14));
+            screen.Write(
+                25,
+                7,
+                7,
+                0,
+                $"HP {character.CurrentHitPoints,3}/" +
+                $"{character.MaximumHitPoints,3}");
+            screen.Write(
+                25,
+                8,
+                7,
+                0,
+                $"AC {focused.FrontArmorClass,3}");
+            screen.Write(
+                25,
+                9,
+                7,
+                0,
+                Truncate(
+                    character.Status.ToString()
+                        .ToUpperInvariant(),
+                    14));
+            if (session.Mode == CombatScreenMode.View)
+            {
+                screen.Write(
+                    25,
+                    11,
+                    7,
+                    0,
+                    $"THAC0 {focused.EffectiveThac0,3}");
+                screen.Write(
+                    25,
+                    12,
+                    7,
+                    0,
+                    $"MOVE  {focused.Movement,3}");
+                screen.Write(
+                    25,
+                    13,
+                    7,
+                    0,
+                    $"ATK   {focused.GetAttacksRemaining(1),3}");
+            }
+        }
     }
 
     private bool TryTerrainTile(
@@ -1316,12 +1444,47 @@ public sealed class MonoGameCombat
             action,
             input.IsPressed);
 
+    private void ActivateShortcut(
+        CombatScreenSession activeSession,
+        Keys key,
+        string option)
+    {
+        if (input.IsPressed(key))
+        {
+            if (activeSession.ActivateOption(option))
+            {
+                ObserveActions();
+            }
+        }
+    }
+
+    private void ActivateAimShortcut(
+        CombatScreenSession activeSession,
+        Keys key,
+        string option)
+    {
+        if (input.IsPressed(key) &&
+            activeSession.ActivateAimOption(option))
+        {
+            ObserveActions();
+        }
+    }
+
     private static string Truncate(
         string value,
         int maximum) =>
         value.Length <= maximum
             ? value
             : value[..maximum];
+
+    private static byte NormalizeIconSize(
+        CombatantState combatant)
+    {
+        var size = (byte)(
+            combatant.Character.Appearance.IconDimensions &
+            0x07);
+        return size == 0 ? (byte)1 : size;
+    }
 
     private sealed class SyntheticCreatureCatalog :
         IEclCreatureCatalog

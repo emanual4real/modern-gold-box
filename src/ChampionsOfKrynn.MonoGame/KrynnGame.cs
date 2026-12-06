@@ -136,6 +136,10 @@ public sealed class KrynnGame : Game
             combat.Update(gameTime, keyboard);
             if (combat.ReturnRequested)
             {
+                exploration.SetCombatGameDelay(
+                    combat.GameDelay);
+                exploration.SetCombatAttackedAlly(
+                    combat.SessionAttackedAlly);
                 menu.EnterPostCombat();
                 if (menu.IsDemo)
                 {
@@ -196,6 +200,7 @@ public sealed class KrynnGame : Game
             }
             if (exploration.CombatRequested)
             {
+                exploration.SetCombatAttackedAlly(false);
                 menu.EnterCombat();
                 combat.Start(
                     exploration.CombatParty,
@@ -204,7 +209,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatMapState,
                     exploration.ItemCatalog,
                     keyboard,
-                    menu.IsDemo);
+                    menu.IsDemo,
+                    exploration.CombatGameDelay);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.RandomCombatTiles);
