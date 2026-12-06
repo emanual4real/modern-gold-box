@@ -16,11 +16,20 @@ public sealed class MonoGameMainMenu
     private const byte MenuColor = 10;
     private const byte HighlightColor = 15;
 
-    private readonly StartupMenuSession session =
-        CreateSession();
+    private readonly StartupMenuSession session = CreateSession();
+    private readonly bool demoAvailable;
     private KeyboardState previousKeyboard;
+    private bool playDemoVisible;
+    private int playDemoSelection;
+
+    public MonoGameMainMenu(bool demoAvailable = false)
+    {
+        this.demoAvailable = demoAvailable;
+    }
 
     public bool ExitRequested => session.ExitRequested;
+    public bool IsDemo => session.IsDemo;
+    public bool PlayDemoVisible => playDemoVisible;
 
     public bool AdventureRequested =>
         session.Mode == StartupMenuMode.Adventure &&
@@ -87,11 +96,47 @@ public sealed class MonoGameMainMenu
     public void Reset(
         KeyboardState? keyboard = null)
     {
+        playDemoVisible = true;
+        playDemoSelection = 0;
         previousKeyboard = keyboard ?? default;
     }
 
     public void Update(KeyboardState keyboard)
     {
+        if (playDemoVisible)
+        {
+            if (Pressed(keyboard, Keys.Left) ||
+                Pressed(keyboard, Keys.Up))
+            {
+                playDemoSelection = 0;
+            }
+            else if (Pressed(keyboard, Keys.Right) ||
+                     Pressed(keyboard, Keys.Down))
+            {
+                playDemoSelection = 1;
+            }
+            else if (Pressed(keyboard, Keys.Enter) ||
+                     Pressed(keyboard, Keys.Space))
+            {
+                if (playDemoSelection == 0)
+                {
+                    playDemoVisible = false;
+                }
+                else if (demoAvailable)
+                {
+                    playDemoVisible = false;
+                    session.BeginDemo();
+                }
+            }
+            else if (Pressed(keyboard, Keys.Escape))
+            {
+                Quit();
+            }
+
+            previousKeyboard = keyboard;
+            return;
+        }
+
         if (session.CharacterCreation is { } creation)
         {
             if (Pressed(keyboard, Keys.Escape))
@@ -199,6 +244,11 @@ public sealed class MonoGameMainMenu
     public void Draw(MonoGameTextScreen screen)
     {
         screen.Clear();
+        if (playDemoVisible)
+        {
+            DrawPlayDemo(screen);
+            return;
+        }
         DrawHeader(screen);
         if (session.CharacterCreation is { } creation)
         {
@@ -241,6 +291,55 @@ public sealed class MonoGameMainMenu
         {
             DrawDialog(screen);
         }
+    }
+
+    public void ReturnFromDemo(
+        KeyboardState keyboard)
+    {
+        session.ReturnFromDemo();
+        playDemoSelection = 0;
+        playDemoVisible = true;
+        previousKeyboard = keyboard;
+    }
+
+    public void RecoverFromDemo(
+        KeyboardState keyboard,
+        Exception exception)
+    {
+        session.ReturnFromDemo(
+            $"DEMO STOPPED: {exception.Message}");
+        playDemoSelection = 1;
+        playDemoVisible = true;
+        previousKeyboard = keyboard;
+    }
+
+    private void DrawPlayDemo(MonoGameTextScreen screen)
+    {
+        screen.Write(5, 3, 11, 0, "CHAMPIONS OF KRYNN V1.2");
+        screen.Write(8, 10, 10, 0, playDemoSelection == 0
+            ? "[ PLAY ]     DEMO"
+            : "  PLAY     [ DEMO ]");
+        if (!demoAvailable)
+        {
+            screen.Write(8, 12, 4, 0, "DEMO RESOURCES NOT LOADED");
+        }
+        else if (session.Status.StartsWith(
+                     "DEMO STOPPED:",
+                     StringComparison.Ordinal))
+        {
+            screen.Write(
+                2,
+                13,
+                4,
+                0,
+                Truncate(session.Status, 36));
+        }
+        screen.Write(
+            5,
+            20,
+            7,
+            0,
+            "LEFT/RIGHT SELECT  ENTER ACTIVATE");
     }
 
     private void DrawHeader(MonoGameTextScreen screen)

@@ -34,6 +34,7 @@ public sealed class CombatScreenSession
 
     private readonly Party party;
     private readonly EclEncounterState encounter;
+    private readonly bool automatic;
     private readonly IEclCreatureCatalog catalog;
     private readonly IRandom random;
     private readonly ExplorationMapState? mapState;
@@ -63,7 +64,8 @@ public sealed class CombatScreenSession
         IEclCreatureCatalog catalog,
         IRandom random,
         ExplorationMapState? mapState = null,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        bool automatic = false)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -75,6 +77,7 @@ public sealed class CombatScreenSession
             throw new ArgumentNullException(nameof(catalog));
         this.random =
             random ?? throw new ArgumentNullException(nameof(random));
+        this.automatic = automatic;
         this.mapState = mapState;
         this.baseItems = baseItems;
         readiedItems = null;
@@ -107,6 +110,8 @@ public sealed class CombatScreenSession
     public CombatEncounterResult? Result => result;
 
     public CombatOutcome? Outcome => result?.Outcome.Outcome;
+
+    public bool Automatic => automatic;
 
     public int EnemyCount => encounter.CreatureCount;
 
@@ -334,8 +339,33 @@ public sealed class CombatScreenSession
             roundLimit: 15,
             arenaMap: activeArena);
         combat.Start();
+        if (automatic)
+        {
+            Mode = CombatScreenMode.Commands;
+        }
         BeginRound();
         ContinueUntilPlayer();
+    }
+
+    public bool AdvanceAutomatic()
+    {
+        if (!automatic)
+        {
+            return false;
+        }
+        if (Mode == CombatScreenMode.Begin)
+        {
+            BeginEncounter();
+            return true;
+        }
+        if (result is not null)
+        {
+            ReturnRequested = true;
+            return true;
+        }
+
+        ContinueUntilPlayer();
+        return true;
     }
 
     private void BeginRound()
@@ -361,7 +391,7 @@ public sealed class CombatScreenSession
                 continue;
             }
 
-            if (current.IsPartyMember)
+            if (current.IsPartyMember && !automatic)
             {
                 var preparation = combat.PrepareTurn(current);
                 if (!preparation.CanAct)
@@ -389,6 +419,10 @@ public sealed class CombatScreenSession
                         MaximumRounds: combat.RoundLimit,
                         SurpriseMask: encounter.SurpriseMask)));
             combat.AdvanceTurn();
+            if (automatic)
+            {
+                return;
+            }
         }
     }
 

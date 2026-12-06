@@ -72,6 +72,14 @@ public sealed class EclScriptCoordinator
         return Run(session, maximumInstructions);
     }
 
+    public EclCoordinatorResult Continue(
+        EclSession session,
+        int maximumInstructions = 10_000)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return Run(session, maximumInstructions);
+    }
+
     private void Apply(
         EclExecutionResult result,
         EclSession session)

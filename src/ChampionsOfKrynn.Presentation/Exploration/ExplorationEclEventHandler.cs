@@ -12,17 +12,20 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     private readonly Func<byte, EclScript>? scriptLoader;
     private readonly Func<byte, WallSetDefinition>? wallSetLoader;
     private readonly Dictionary<int, WallSetDefinition?> wallSetChanges = [];
+    private readonly bool pauseOnDelay;
 
     public ExplorationEclEventHandler(
         Func<byte, GeoMap>? mapLoader = null,
         Func<byte, DaxPicture>? pictureLoader = null,
         Func<byte, EclScript>? scriptLoader = null,
-        Func<byte, WallSetDefinition>? wallSetLoader = null)
+        Func<byte, WallSetDefinition>? wallSetLoader = null,
+        bool pauseOnDelay = false)
     {
         this.mapLoader = mapLoader;
         this.pictureLoader = pictureLoader;
         this.scriptLoader = scriptLoader;
         this.wallSetLoader = wallSetLoader;
+        this.pauseOnDelay = pauseOnDelay;
     }
 
     public IReadOnlyList<string> Messages => messages;
@@ -66,6 +69,15 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 return null;
             case EclEventKind.Delay:
+                if (pauseOnDelay)
+                {
+                    throw new EclInteractionRequiredException(
+                        eclEvent,
+                        session);
+                }
+                return null;
+            case EclEventKind.SoundEffect:
+            case EclEventKind.AdvancePictureFrame:
                 return null;
             case EclEventKind.ClearBox:
                 ClearPicture = true;
@@ -92,8 +104,17 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 {
                     break;
                 }
-                PendingPicture = pictureLoader((byte)pictureId);
-                ClearPicture = false;
+                try
+                {
+                    PendingPicture = pictureLoader((byte)pictureId);
+                    ClearPicture = false;
+                }
+                catch (KeyNotFoundException)
+                {
+                    messages.Add($"PIC {pictureId} not found");
+                    PendingPicture = null;
+                    ClearPicture = true;
+                }
                 return null;
             case EclEventKind.LoadFiles:
                 if (eclEvent.Values is not { Count: >= 1 } values ||

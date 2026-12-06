@@ -287,7 +287,7 @@ if (pictureArchiveIndex >= 0)
                 $"Picture archive exceeds the {maximumArchiveBytes}-byte limit.");
         }
         var archive = File.ReadAllBytes(path);
-        var codec = new DaxPictureCodec();
+        var codec = new DaxPictureAnimationCodec();
         explorationStart = explorationStart with
         {
             PictureLoader = id => codec.Read(archive, id),
@@ -588,10 +588,127 @@ if (headSpriteIndex >= 0 ||
     }
 }
 
+MonoGameExplorationStart? demoExplorationStart = null;
+var demoGeoIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--demo-geo-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (demoGeoIndex >= 0)
+{
+    var geoPath = RequiredOptionPath(
+        "--demo-geo-archive",
+        "GEO2.DAX");
+    var eclPath = RequiredOptionPath(
+        "--demo-ecl-archive",
+        "ECL2.DAX");
+    var picturePath = RequiredOptionPath(
+        "--demo-pic-archive",
+        "PIC2.DAX");
+    var wallPath = RequiredOptionPath(
+        "--demo-walldef-archive",
+        "WALLDEF2.DAX");
+    var symbolPath = RequiredOptionPath(
+        "--demo-symbol-archive",
+        "8X8D2.DAX");
+    var monsterPath = RequiredOptionPath(
+        "--demo-monster-character-archive",
+        "MON2CHA.DAX");
+    var enemySpritePath = RequiredOptionPath(
+        "--demo-combat-enemy-archive",
+        "CPIC2.DAX");
+    var specialPath = OptionalOptionPath(
+        "--demo-monster-special-archive");
+    var itemPath = OptionalOptionPath(
+        "--demo-monster-item-archive");
+    try
+    {
+        var geoArchive = ReadBoundedArchive(geoPath);
+        var eclArchive = ReadBoundedArchive(eclPath);
+        var pictureArchive = ReadBoundedArchive(picturePath);
+        var wallArchive = ReadBoundedArchive(wallPath);
+        var symbolArchive = ReadBoundedArchive(symbolPath);
+        var characterArchive = ReadBoundedArchive(monsterPath);
+        var specialArchive = specialPath is null
+            ? ReadOnlyMemory<byte>.Empty
+            : ReadBoundedArchive(specialPath);
+        var monsterItemArchive = itemPath is null
+            ? ReadOnlyMemory<byte>.Empty
+            : ReadBoundedArchive(itemPath);
+        var enemySpriteArchive =
+            ReadBoundedArchive(enemySpritePath);
+        var geoCodec = new DaxGeoMapCodec();
+        var eclCodec = new DaxEclScriptCodec();
+        var pictureAnimationCodec =
+            new DaxPictureAnimationCodec();
+        var pictureCodec = new DaxPictureCodec();
+        var wallCodec = new DaxWallSetCodec();
+        Func<byte, GeoMap> demoMapLoader =
+            id => geoCodec.Read(geoArchive, id);
+        Func<byte, EclScript> demoScriptLoader =
+            id => eclCodec.Read(eclArchive, id);
+        var baseStart = explorationStart ??
+            throw new ArgumentException(
+                "Demo resources require the normal --geo-archive configuration.");
+        demoExplorationStart = baseStart with
+        {
+            Map = demoMapLoader(64),
+            X = 13,
+            Y = 5,
+            Facing = MapFacing.East,
+            Label = "DEMO: ECL2.DAX:57",
+            SceneScript = demoScriptLoader(57),
+            MapLoader = demoMapLoader,
+            PictureLoader = id => pictureAnimationCodec.Read(
+                pictureArchive,
+                id),
+            ScriptLoader = demoScriptLoader,
+            WallSetLoader = id => wallCodec.Read(
+                wallArchive,
+                id),
+            SymbolLoader = id => pictureCodec.Read(
+                symbolArchive,
+                id),
+            CreatureCatalog = new DaxEclCreatureCatalog(
+                characterArchive,
+                specialArchive,
+                monsterItemArchive),
+            CombatSprites = baseStart.CombatSprites is { } sprites
+                ? sprites with
+                {
+                    EnemyLoader = id =>
+                        pictureCodec.Read(
+                            enemySpriteArchive,
+                            id),
+                }
+                : new(
+                    null,
+                    null,
+                    id => pictureCodec.Read(
+                        enemySpriteArchive,
+                        id),
+                    null),
+        };
+        Console.WriteLine(
+            "Loaded original playable demo resources from disk 2.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not load demo resources: {exception.Message}. " +
+            "The Demo option will be unavailable.");
+    }
+}
+
 using var game = new KrynnGame(
     gameFont,
     titlePictures,
-    explorationStart);
+    explorationStart,
+    demoExplorationStart);
 game.Run();
 
 string OptionValue(string name, string defaultValue)

@@ -104,9 +104,13 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 party.Add(character);
                 return null;
             default:
-                return next?.Handle(eclEvent, session) ??
+                if (next is null)
+                {
                     throw new InvalidOperationException(
                         $"No ECL event handler is configured for {eclEvent.Kind}.");
+                }
+
+                return next.Handle(eclEvent, session);
         }
     }
 

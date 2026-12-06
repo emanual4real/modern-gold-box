@@ -30,7 +30,13 @@ public sealed class GameLoopSession
 
     public GameLoopTransition ReturnToMainMenu()
     {
-        RequirePhase(GameLoopPhase.CharacterGeneration);
+        RequirePhase(
+            GameLoopPhase.CharacterGeneration,
+            GameLoopPhase.Camp,
+            GameLoopPhase.Exploration,
+            GameLoopPhase.Combat,
+            GameLoopPhase.PostCombat,
+            GameLoopPhase.Ended);
         return TransitionTo(GameLoopPhase.MainMenu);
     }
 

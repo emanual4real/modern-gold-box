@@ -106,6 +106,8 @@ public sealed class StartupMenuSession
     public bool ExitRequested =>
         GameLoop.Phase == GameLoopPhase.Ended;
 
+    public bool IsDemo { get; private set; }
+
     public IReadOnlyList<StartupMenuOption> Options =>
         Party.Members.Count == 0
             ? EmptyPartyOptions
@@ -445,6 +447,34 @@ public sealed class StartupMenuSession
         CharacterCreation = new(NextCharacterId(), random);
         Mode = StartupMenuMode.CharacterCreation;
         Status = "Character creation started.";
+    }
+
+    public void BeginDemo()
+    {
+        if (Party.Members.Count != 0 ||
+            CharacterCreation is not null)
+        {
+            throw new InvalidOperationException(
+                "Demo can only start from an empty main menu.");
+        }
+
+        IsDemo = true;
+        Mode = StartupMenuMode.Adventure;
+        GameLoop.BeginAdventuring();
+        Selection = 0;
+        Status = "Playing demo.";
+    }
+
+    public void ReturnFromDemo(
+        string? status = null)
+    {
+        Party = new();
+        Camp = new(Party);
+        IsDemo = false;
+        Mode = StartupMenuMode.MainMenu;
+        GameLoop.ReturnToMainMenu();
+        Selection = 0;
+        Status = status ?? "UP/DOWN SELECT  ENTER ACTIVATE";
     }
 
     public bool SubmitCharacterCreation()

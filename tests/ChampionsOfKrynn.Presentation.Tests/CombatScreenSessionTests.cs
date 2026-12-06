@@ -12,6 +12,31 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class CombatScreenSessionTests
 {
     [Fact]
+    public void AutomaticEncounterPlaysWithoutMenuInput()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Demo Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            automatic: true);
+
+        for (var step = 0; step < 200 && !screen.Completed; step++)
+        {
+            Assert.True(screen.AdvanceAutomatic());
+        }
+
+        Assert.True(screen.Completed);
+        Assert.NotEmpty(screen.Actions);
+        Assert.True(screen.AdvanceAutomatic());
+        Assert.True(screen.ReturnRequested);
+    }
+
+    [Fact]
     public void RunsEncounterAndRequiresExplicitReturn()
     {
         var player = CreateCharacter(

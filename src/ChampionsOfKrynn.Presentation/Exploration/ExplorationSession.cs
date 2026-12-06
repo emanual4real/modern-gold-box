@@ -42,7 +42,9 @@ public sealed class ExplorationSession
         Func<byte, DaxPicture>? pictureLoader = null,
         Func<byte, EclScript>? scriptLoader = null,
         Func<byte, WallSetDefinition>? wallSetLoader = null,
-        Func<byte, DaxPicture>? symbolLoader = null)
+        Func<byte, DaxPicture>? symbolLoader = null,
+        IEclCreatureCatalog? creatureCatalog = null,
+        bool automatic = false)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -63,16 +65,20 @@ public sealed class ExplorationSession
             mapLoader,
             pictureLoader,
             scriptLoader,
-            wallSetLoader);
+            wallSetLoader,
+            pauseOnDelay: automatic);
         this.sceneScript = sceneScript;
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,
-            new EclEncounterEventHandler(
-                encounter,
-                view3d: true,
-                Map,
-                Ecl),
+            new EclPartyEventHandler(
+                party,
+                creatureCatalog,
+                new EclEncounterEventHandler(
+                    encounter,
+                    view3d: true,
+                    Map,
+                    Ecl)),
             Map);
         coordinator = new(
             doors,
@@ -110,6 +116,8 @@ public sealed class ExplorationSession
 
     public bool AwaitingEclInput => pendingInteraction is not null;
 
+    public bool SceneCompleted { get; private set; }
+
     public bool CampEntryReady => campEntryReady;
 
     public EclEventKind? InteractionKind =>
@@ -129,8 +137,10 @@ public sealed class ExplorationSession
 
     public bool InitializeScene()
     {
+        SceneCompleted = false;
         if (sceneScript is null)
         {
+            SceneCompleted = true;
             return true;
         }
 
@@ -143,6 +153,7 @@ public sealed class ExplorationSession
                 EclEntryPoint.InitialEntry));
             ApplyEclResults(messages);
             RunNewScriptTransitions(messages);
+            SceneCompleted = true;
         }
         catch (EclInteractionRequiredException interaction)
         {
@@ -310,6 +321,7 @@ public sealed class ExplorationSession
                 messages.Concat(Ecl.Messages));
             return true;
         }
+
         catch (Exception exception) when (
             exception is NotSupportedException or
                 InvalidDataException or
@@ -338,6 +350,45 @@ public sealed class ExplorationSession
         return true;
     }
 
+    public bool SubmitAutomaticInteraction()
+    {
+        if (pendingInteraction?.EclEvent.Kind != EclEventKind.Delay)
+        {
+            return false;
+        }
+
+        var interaction = pendingInteraction;
+        pendingInteraction = null;
+        Ecl.Reset();
+        var messages = new List<string>();
+        try
+        {
+            scripts.Continue(interaction.Session);
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
+            SceneCompleted = true;
+        }
+        catch (EclInteractionRequiredException next)
+        {
+            pendingInteraction = next;
+            ResetInteractionInput();
+            SceneCompleted = false;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            Status = exception.Message;
+            SceneText = string.Join(" ", messages.Concat(Ecl.Messages));
+            return false;
+        }
+
+        SceneText = string.Join(" ", messages);
+        return true;
+    }
+
     public bool SubmitCombat(CombatOutcome outcome)
     {
         if (pendingInteraction is null ||
@@ -360,10 +411,12 @@ public sealed class ExplorationSession
                 new(CombatOutcome: outcome));
             ApplyEclResults(messages);
             RunNewScriptTransitions(messages);
+            SceneCompleted = true;
         }
         catch (EclInteractionRequiredException next)
         {
             pendingInteraction = next;
+            SceneCompleted = false;
             ResetInteractionInput();
             Status = $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(

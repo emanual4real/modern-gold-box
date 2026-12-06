@@ -11,6 +11,27 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class StartupMenuSessionTests
 {
     [Fact]
+    public void DemoBypassesCharacterMenuAndCanReturnWithoutParty()
+    {
+        var session = CreateSession();
+
+        session.BeginDemo();
+
+        Assert.True(session.IsDemo);
+        Assert.Empty(session.Party.Members);
+        Assert.Equal(StartupMenuMode.Adventure, session.Mode);
+        Assert.Equal(GameLoopPhase.Exploration, session.GameLoop.Phase);
+
+        session.Party.Add(CreateCharacter(1, "Demo"));
+        session.ReturnFromDemo();
+
+        Assert.False(session.IsDemo);
+        Assert.Empty(session.Party.Members);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
+    }
+
+    [Fact]
     public void CreationRequiresConfirmationAndSaveBeforeJoiningParty()
     {
         var saves = new List<string>();

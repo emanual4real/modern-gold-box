@@ -32,6 +32,8 @@ public sealed class MonoGameExploration
     private KeyboardState previousKeyboard;
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
+    private bool automatic;
+    private int automaticFrames;
 
     public bool Started => session is not null;
 
@@ -39,6 +41,8 @@ public sealed class MonoGameExploration
     public bool CampRequested { get; private set; }
     public bool CombatRequested =>
         session?.InteractionKind == EclEventKind.Combat;
+    public bool SceneCompleted =>
+        session?.SceneCompleted == true;
     public Party CombatParty =>
         session?.Party ??
         throw new InvalidOperationException("Exploration has not started.");
@@ -68,9 +72,22 @@ public sealed class MonoGameExploration
         pixel.SetData([Color.White]);
     }
 
+    public void Reset()
+    {
+        session = null;
+        ExitRequested = false;
+        CampRequested = false;
+        creatureCatalog = null;
+        itemCatalog = null;
+        automatic = false;
+        automaticFrames = 0;
+        previousKeyboard = default;
+    }
+
     public void Start(
         CampSession camp,
-        MonoGameExplorationStart? start = null)
+        MonoGameExplorationStart? start = null,
+        bool automatic = false)
     {
         ArgumentNullException.ThrowIfNull(camp);
         session = new(
@@ -86,7 +103,11 @@ public sealed class MonoGameExploration
             start?.PictureLoader,
             start?.ScriptLoader,
             start?.WallSetLoader,
-            start?.SymbolLoader);
+            start?.SymbolLoader,
+            start?.CreatureCatalog,
+            automatic);
+        this.automatic = automatic;
+        automaticFrames = 0;
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
@@ -107,9 +128,19 @@ public sealed class MonoGameExploration
         {
             return;
         }
-
         if (session.AwaitingEclInput)
         {
+            if (automatic &&
+                session.InteractionKind == EclEventKind.Delay)
+            {
+                if (++automaticFrames >= 18)
+                {
+                    automaticFrames = 0;
+                    session.SubmitAutomaticInteraction();
+                }
+                previousKeyboard = keyboard;
+                return;
+            }
             if (session.InteractionKind ==
                 EclEventKind.Combat)
             {

@@ -10,13 +10,14 @@ public sealed class KrynnGame : Game
 {
     private readonly GraphicsDeviceManager graphics;
     private readonly MonoGameTextScreen screen = new();
-    private readonly MonoGameMainMenu menu = new();
+    private readonly MonoGameMainMenu menu;
     private readonly MonoGameExploration exploration = new();
     private readonly MonoGameCamp camp = new();
     private readonly MonoGameCombat combat = new();
     private readonly MonoGamePostCombat postCombat = new();
     private readonly byte[]? gameFont;
     private readonly MonoGameExplorationStart? explorationStart;
+    private readonly MonoGameExplorationStart? demoExplorationStart;
     private readonly MonoGameTitleSequence titleSequence;
     private SpriteBatch? spriteBatch;
     private RenderTarget2D? framebuffer;
@@ -24,11 +25,14 @@ public sealed class KrynnGame : Game
     public KrynnGame(
         byte[]? gameFont = null,
         IReadOnlyList<DaxPicture>? titlePictures = null,
-        MonoGameExplorationStart? explorationStart = null)
+        MonoGameExplorationStart? explorationStart = null,
+        MonoGameExplorationStart? demoExplorationStart = null)
     {
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
+        this.demoExplorationStart = demoExplorationStart;
+        menu = new(demoExplorationStart is not null);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -67,6 +71,8 @@ public sealed class KrynnGame : Game
     protected override void Update(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
+        try
+        {
         if (!titleSequence.Complete)
         {
             titleSequence.Update(gameTime, keyboard);
@@ -81,6 +87,20 @@ public sealed class KrynnGame : Game
             if (combat.ReturnRequested)
             {
                 menu.EnterPostCombat();
+                if (menu.IsDemo)
+                {
+                    var outcome = combat.Result.Outcome.Outcome;
+                    menu.CompletePostCombat(outcome);
+                    exploration.ResolveCombat(outcome);
+                    combat.Reset();
+                    if (outcome == CombatOutcome.PlayerDefeat ||
+                        exploration.SceneCompleted)
+                    {
+                        exploration.Reset();
+                        menu.ReturnFromDemo(keyboard);
+                    }
+                    return;
+                }
                 postCombat.Start(
                     exploration.CombatParty,
                     combat.Result,
@@ -111,7 +131,10 @@ public sealed class KrynnGame : Game
             {
                 exploration.Start(
                     menu.CampSession,
-                    explorationStart);
+                    menu.IsDemo
+                        ? demoExplorationStart
+                        : explorationStart,
+                    menu.IsDemo);
             }
             if (exploration.CampRequested)
             {
@@ -129,7 +152,8 @@ public sealed class KrynnGame : Game
                     exploration.CreatureCatalog,
                     exploration.CombatMapState,
                     exploration.ItemCatalog,
-                    keyboard);
+                    keyboard,
+                    menu.IsDemo);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.RandomCombatTiles);
@@ -138,9 +162,18 @@ public sealed class KrynnGame : Game
                 return;
             }
             exploration.Update(keyboard);
-            if (exploration.ExitRequested)
+            if (exploration.ExitRequested ||
+                (menu.IsDemo && exploration.SceneCompleted))
             {
-                menu.Quit();
+                if (menu.IsDemo)
+                {
+                    exploration.Reset();
+                    menu.ReturnFromDemo(keyboard);
+                }
+                else
+                {
+                    menu.Quit();
+                }
             }
         }
         else if (menu.CampActive)
@@ -170,7 +203,29 @@ public sealed class KrynnGame : Game
             Exit();
         }
         base.Update(gameTime);
+        }
+        catch (Exception exception) when (
+            menu.IsDemo &&
+            IsRecoverableDemoFailure(exception))
+        {
+            combat.Reset();
+            exploration.Reset();
+            menu.RecoverFromDemo(keyboard, exception);
+            base.Update(gameTime);
+        }
     }
+
+    private static bool IsRecoverableDemoFailure(
+        Exception exception) =>
+        exception is IOException or
+            UnauthorizedAccessException or
+            EndOfStreamException or
+            InvalidDataException or
+            FormatException or
+            KeyNotFoundException or
+            OverflowException or
+            ArgumentException or
+            InvalidOperationException;
 
     protected override void Draw(GameTime gameTime)
     {
@@ -183,29 +238,41 @@ public sealed class KrynnGame : Game
         GraphicsDevice.Clear(Color.Black);
         spriteBatch.Begin(
             samplerState: SamplerState.PointClamp);
-        if (titleSequence.Complete && combat.Started)
+        try
         {
-            combat.Draw(spriteBatch, screen);
+            if (titleSequence.Complete && combat.Started)
+            {
+                combat.Draw(spriteBatch, screen);
+            }
+            else if (titleSequence.Complete && postCombat.Started)
+            {
+                postCombat.Draw(screen);
+            }
+            else if (titleSequence.Complete && menu.CampActive)
+            {
+                camp.Draw(screen);
+            }
+            else if (titleSequence.Complete && menu.AdventureRequested)
+            {
+                exploration.Draw(spriteBatch, screen);
+            }
+            else if (titleSequence.Complete)
+            {
+                menu.Draw(screen);
+            }
+            else
+            {
+                titleSequence.Draw(spriteBatch, screen);
+            }
         }
-        else if (titleSequence.Complete && postCombat.Started)
+        catch (Exception exception) when (
+            menu.IsDemo &&
+            IsRecoverableDemoFailure(exception))
         {
-            postCombat.Draw(screen);
-        }
-        else if (titleSequence.Complete && menu.CampActive)
-        {
-            camp.Draw(screen);
-        }
-        else if (titleSequence.Complete && menu.AdventureRequested)
-        {
-            exploration.Draw(spriteBatch, screen);
-        }
-        else if (titleSequence.Complete)
-        {
+            combat.Reset();
+            exploration.Reset();
+            menu.RecoverFromDemo(Keyboard.GetState(), exception);
             menu.Draw(screen);
-        }
-        else
-        {
-            titleSequence.Draw(spriteBatch, screen);
         }
         screen.Draw(spriteBatch);
         spriteBatch.End();

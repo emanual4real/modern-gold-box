@@ -26,6 +26,8 @@ public sealed class MonoGameCombat
         spriteCache = [];
     private readonly HashSet<string> missingSprites = [];
     private string? spriteLoadError;
+    private int automaticFrames;
+    private bool automatic;
 
     public bool Started => session is not null;
 
@@ -59,7 +61,8 @@ public sealed class MonoGameCombat
         IEclCreatureCatalog? catalog,
         ExplorationMapState mapState,
         BaseItemCatalog? itemCatalog,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        bool automatic = false)
     {
         session = new(
             party,
@@ -67,7 +70,10 @@ public sealed class MonoGameCombat
             catalog ?? new SyntheticCreatureCatalog(),
             new SystemRandom(),
             mapState,
-            itemCatalog);
+            itemCatalog,
+            automatic);
+        this.automatic = automatic;
+        automaticFrames = 0;
         previousKeyboard = keyboard;
         spriteLoadError = null;
         missingSprites.Clear();
@@ -98,6 +104,8 @@ public sealed class MonoGameCombat
     public void Reset()
     {
         session = null;
+        automatic = false;
+        automaticFrames = 0;
         previousKeyboard = default;
         spriteLoadError = null;
     }
@@ -120,6 +128,16 @@ public sealed class MonoGameCombat
     {
         if (session is null)
         {
+            return;
+        }
+        if (automatic)
+        {
+            if (++automaticFrames >= 18)
+            {
+                automaticFrames = 0;
+                session.AdvanceAutomatic();
+            }
+            previousKeyboard = keyboard;
             return;
         }
         if (session.Completed)
@@ -471,11 +489,11 @@ public sealed class MonoGameCombat
             var bodyId = combatant.Character.Appearance.IconBody;
             body = LoadSprite(
                 sprites.BodyLoader,
-                checked((byte)(bodyId + frameOffset)),
+                ActionFrameId(bodyId, frameOffset),
                 "B");
             head = LoadSprite(
                 sprites.HeadLoader,
-                checked((byte)(headId + frameOffset)),
+                ActionFrameId(headId, frameOffset),
                 "H");
             key = $"P:{headId}:{bodyId}:{frameOffset}";
         }
@@ -486,7 +504,7 @@ public sealed class MonoGameCombat
                     combatant.Character.Identity.Id);
             body = LoadSprite(
                 sprites.EnemyLoader,
-                checked((byte)(pictureId + frameOffset)),
+                ActionFrameId(pictureId, frameOffset),
                 "E");
             key = $"E:{pictureId}:{frameOffset}";
         }
@@ -505,19 +523,46 @@ public sealed class MonoGameCombat
         {
             return null;
         }
+        if (missingSprites.Contains(key))
+        {
+            return null;
+        }
         if (spriteCache.TryGetValue(key, out var texture))
         {
             return texture;
         }
 
-        texture = RenderSprite(
-            body,
-            head,
-            combatant.IsPartyMember
-                ? combatant.Character.Appearance.IconColors
-                : null);
+        try
+        {
+            texture = RenderSprite(
+                body,
+                head,
+                combatant.IsPartyMember
+                    ? combatant.Character.Appearance.IconColors
+                    : null);
+        }
+        catch (Exception exception) when (
+            exception is InvalidDataException or
+                FormatException or ArgumentException or
+                IndexOutOfRangeException)
+        {
+            spriteLoadError =
+                "SPRITE COULD NOT BE COMPOSITED; USING FALLBACK";
+            missingSprites.Add(key);
+            return null;
+        }
         spriteCache.Add(key, texture);
         return texture;
+    }
+
+    private static byte ActionFrameId(
+        byte baseId,
+        byte offset)
+    {
+        var id = baseId + offset;
+        return id <= byte.MaxValue
+            ? (byte)id
+            : baseId;
     }
 
     private DaxPicture? LoadSprite(

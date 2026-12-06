@@ -58,6 +58,29 @@ public sealed class EclCombatEncounterFactoryTests
             () => new CombatSession(combatants, new FixedRandom()));
     }
 
+    [Fact]
+    public void SkipsCatalogIdentityThatCollidesWithParty()
+    {
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var catalog = new RecordingCatalog();
+
+        var combatants = new EclCombatEncounterFactory(catalog)
+            .CreateCombatants(
+                encounter,
+                [CreateCombatant(
+                    1_001,
+                    0,
+                    CombatSide.Player)],
+                _ => new(10, 10));
+
+        Assert.NotEqual(
+            combatants[0].Character.Identity.Id,
+            combatants[1].Character.Identity.Id);
+        Assert.Equal([1, 2], catalog.Requests.Select(
+            request => request.Index));
+    }
+
     private static CombatantState CreateCombatant(
         int id,
         int x,
