@@ -24,6 +24,7 @@ public sealed class CombatSession
     private readonly CombatTerrainState terrain;
     private readonly ReadiedItemQuery? readiedItemQuery;
     private readonly IRandom random;
+    private readonly DiceRoller damageDice;
     private readonly EffectModifierService effectModifiers = new();
     private readonly List<CharacterId> explosionQueue = [];
     private readonly List<CombatDownedBody> downedBodies = [];
@@ -41,6 +42,7 @@ public sealed class CombatSession
     {
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        damageDice = new(this.random);
         this.arenaMap = arenaMap;
         this.terrain = terrain ?? new(arenaMap);
         this.readiedItemQuery = readiedItemQuery;
@@ -948,14 +950,7 @@ public sealed class CombatSession
     }
 
     private int RollDamage(byte count, byte sides)
-    {
-        var total = 0;
-        for (var die = 0; die < count; die++)
-        {
-            total = checked(total + random.Next(1, sides));
-        }
-        return total;
-    }
+        => damageDice.RollDamage(count, sides);
 
     internal void QueueFeeblemindedExplosion(CombatantState combatant)
     {

@@ -18,11 +18,13 @@ public sealed class TempleService
     ];
 
     private readonly IRandom random;
+    private readonly DiceRoller dice;
 
     public TempleService(IRandom random)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
+        dice = new(this.random);
     }
 
     public TempleServiceResult Execute(
@@ -337,14 +339,8 @@ public sealed class TempleService
                 "Unknown temple service."),
         };
 
-    private int RollDice(int count, int sides)
-    {
-        var total = 0;
-        for (var index = 0; index < count; index++)
-        {
-            total += random.Next(1, sides);
-        }
-
-        return total;
-    }
+    private int RollDice(int count, int sides) =>
+        dice.Roll(
+            checked((byte)count),
+            checked((byte)sides));
 }

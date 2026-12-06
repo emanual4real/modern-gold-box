@@ -10,6 +10,7 @@ public sealed class CombatSpellEffectDispatcher
     private readonly CombatSpellCatalog catalog;
     private readonly SavingThrowService savingThrows;
     private readonly IRandom random;
+    private readonly DiceRoller dice;
     private readonly CombatAdjacencyEffectService adjacency;
     private readonly EffectModifierService effects = new();
     private readonly IReadOnlyDictionary<EffectId, Action<CombatantState, CombatSpellProfile>> handlers =
@@ -43,6 +44,7 @@ public sealed class CombatSpellEffectDispatcher
     {
         this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        dice = new(random);
         adjacency = new(random);
         savingThrows = new(random);
     }
@@ -561,21 +563,7 @@ public sealed class CombatSpellEffectDispatcher
     }
 
     private int Roll(byte count, byte sides)
-    {
-        if (count == 0)
-        {
-            return 0;
-        }
-
-        ArgumentOutOfRangeException.ThrowIfZero(sides);
-        var total = 0;
-        for (var die = 0; die < count; die++)
-        {
-            total += random.Next(1, sides);
-        }
-
-        return total;
-    }
+        => dice.Roll(count, sides);
 
     private static void ApplyHelpless(
         CombatantState target,
@@ -625,11 +613,10 @@ public sealed class CombatSpellEffectDispatcher
             }
 
             var effectLevel = effect.Strength & 0x0f;
-            var chance = casterLevel > effectLevel
-                ? 50 + (casterLevel - effectLevel) * 5
-                : casterLevel < effectLevel
-                    ? 50 - (effectLevel - casterLevel) * 2
-                    : 50;
+            var chance =
+                DispelMagicRules.Chance(
+                    casterLevel,
+                    effectLevel);
             if (random.Next(1, 100) <= chance &&
                 target.Character.RemoveEffectNode(effect))
             {
