@@ -190,6 +190,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     {
         var definition = wallSetLoader!(
             id);
+        var symbolShift = (startSlot - 1) * 70;
         for (var index = 0;
              index < definition.Blocks.Count &&
              startSlot + index <= 3;
@@ -201,7 +202,8 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     ? definition.SourceId
                     : checked((ushort)(
                         definition.SourceId * 10 + index + 1)),
-                [definition.Blocks[index]]);
+                [definition.Blocks[index]],
+                symbolShift);
         }
     }
 

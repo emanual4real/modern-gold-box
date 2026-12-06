@@ -763,17 +763,17 @@ public sealed class MonoGameExploration
                     sourceRow + symbolIndex];
                 if (!WallSymbolResolver.TryResolve(
                         (byte)symbol,
-                        slot,
+                        definition.SymbolShift,
                         out var symbolSet,
                         out var frame))
                 {
                     continue;
                 }
-                var atlas = symbolSet < 0
+                var atlas = symbolSet == 0
                     ? CommonWallAtlas()
                     : WallAtlas(
-                        symbolSet,
-                        session.WallSymbols[symbolSet]);
+                        symbolSet - 1,
+                        session.WallSymbols[symbolSet - 1]);
                 if (atlas is null)
                 {
                     continue;

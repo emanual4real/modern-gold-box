@@ -211,6 +211,12 @@ public sealed class ExplorationSessionTests
 
         Assert.NotNull(handler.WallSetChanges[1]);
         Assert.NotNull(handler.WallSetChanges[2]);
+        Assert.Equal(
+            0,
+            handler.WallSetChanges[1]!.SymbolShift);
+        Assert.Equal(
+            0,
+            handler.WallSetChanges[2]!.SymbolShift);
         Assert.Null(handler.WallSetChanges[3]);
     }
 
