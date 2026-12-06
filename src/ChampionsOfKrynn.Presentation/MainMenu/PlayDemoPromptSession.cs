@@ -2,6 +2,8 @@ namespace ChampionsOfKrynn.Presentation.MainMenu;
 
 public sealed class PlayDemoPromptSession
 {
+    private readonly HorizontalMenuSession menu =
+        new("Play Demo");
     private double remainingSeconds;
 
     public PlayDemoPromptSession(double timeoutSeconds)
@@ -9,30 +11,28 @@ public sealed class PlayDemoPromptSession
         Reset(timeoutSeconds);
     }
 
-    public int Selection { get; private set; }
+    public int Selection => menu.Selection;
 
     public void Reset(double timeoutSeconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(
             timeoutSeconds);
-        Selection = 0;
+        menu.Select(0);
         remainingSeconds = timeoutSeconds;
     }
 
     public void Select(int selection)
     {
-        if (selection is < 0 or > 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(selection));
-        }
-        Selection = selection;
+        menu.Select(selection);
     }
 
     public void Move()
     {
-        Selection = 1 - Selection;
+        menu.Move(1);
     }
+
+    public bool TrySelect(char hotkey) =>
+        menu.TrySelect(hotkey);
 
     public bool Advance(double elapsedSeconds)
     {
@@ -54,7 +54,7 @@ public sealed class PlayDemoPromptSession
             return false;
         }
 
-        Selection = 1;
+        menu.Select(1);
         return true;
     }
 }

@@ -52,4 +52,60 @@ public static class OriginalFrameLayout
             3 or 19 or 22 => 5,
             _ => 4,
         };
+
+    public static int ViewDividerTile(int row) =>
+        row switch
+        {
+            < 0 or > 16 => throw new ArgumentOutOfRangeException(
+                nameof(row)),
+            0 or 16 => 0,
+            1 or 15 => row == 1 ? 3 : 5,
+            _ => 4,
+        };
+
+    public static int InsetLeftTile(int row) =>
+        row switch
+        {
+            < 2 or > 14 => throw new ArgumentOutOfRangeException(
+                nameof(row)),
+            2 or 14 => 0,
+            3 or 13 => row == 3 ? 3 : 5,
+            _ => 4,
+        };
+
+    public static int InsetRightTile(int row) =>
+        InsetLeftTile(row);
+
+    public static int CombatSideTile(int row) =>
+        row switch
+        {
+            < 0 or > 22 => throw new ArgumentOutOfRangeException(
+                nameof(row)),
+            0 or 22 => 0,
+            1 => 3,
+            21 => 5,
+            _ => 4,
+        };
+
+    public static int SheetSideTile(int row) =>
+        row switch
+        {
+            < 0 or > 22 => throw new ArgumentOutOfRangeException(
+                nameof(row)),
+            0 or 8 or 16 or 20 => 0,
+            1 or 9 or 17 or 21 => 3,
+            7 or 15 or 19 or 22 => 5,
+            _ => 4,
+        };
+
+    public static int SheetDividerTile(int row) =>
+        row switch
+        {
+            < 9 or > 19 => throw new ArgumentOutOfRangeException(
+                nameof(row)),
+            9 or 17 => 3,
+            15 or 19 => 5,
+            16 => 0,
+            _ => 4,
+        };
 }

@@ -37,4 +37,67 @@ public sealed class OriginalFrameLayoutTests
             expected,
             OriginalFrameLayout.WindowSideTile(row));
     }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 3)]
+    [InlineData(8, 4)]
+    [InlineData(13, 5)]
+    [InlineData(14, 0)]
+    public void InsetTilesMatchSourceTable(
+        int row,
+        int expected)
+    {
+        Assert.Equal(
+            expected,
+            OriginalFrameLayout.InsetLeftTile(row));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 3)]
+    [InlineData(15, 4)]
+    [InlineData(21, 5)]
+    [InlineData(22, 0)]
+    public void CombatSideTilesMatchSourceTable(
+        int row,
+        int expected)
+    {
+        Assert.Equal(
+            expected,
+            OriginalFrameLayout.CombatSideTile(row));
+    }
+
+    [Theory]
+    [InlineData(8, 0)]
+    [InlineData(9, 3)]
+    [InlineData(15, 5)]
+    [InlineData(17, 3)]
+    [InlineData(19, 5)]
+    [InlineData(20, 0)]
+    [InlineData(22, 5)]
+    public void SheetSideTilesMatchSourceTable(
+        int row,
+        int expected)
+    {
+        Assert.Equal(
+            expected,
+            OriginalFrameLayout.SheetSideTile(row));
+    }
+
+    [Theory]
+    [InlineData(9, 3)]
+    [InlineData(14, 4)]
+    [InlineData(15, 5)]
+    [InlineData(16, 0)]
+    [InlineData(17, 3)]
+    [InlineData(19, 5)]
+    public void SheetDividerTilesMatchSourceTable(
+        int row,
+        int expected)
+    {
+        Assert.Equal(
+            expected,
+            OriginalFrameLayout.SheetDividerTile(row));
+    }
 }

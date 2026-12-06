@@ -11,12 +11,15 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameExploration
 {
     private readonly ExplorationViewportService viewport = new();
+    private readonly MonoGameFrameRenderer frameRenderer;
+    private readonly TextWindowLayout textLayout = new();
     private GraphicsDevice? graphics;
     private Texture2D? scenePicture;
     private DaxPicture? scenePictureSource;
@@ -63,6 +66,11 @@ public sealed class MonoGameExploration
     private DaxPicture? dungeonCombatTiles;
     private DaxPicture? randomCombatTiles;
     private MonoGameCombatSpriteResources? combatSprites;
+
+    public MonoGameExploration(DaxPicture? borderSymbols = null)
+    {
+        frameRenderer = new(borderSymbols);
+    }
 
     public void Initialize(GraphicsDevice device)
     {
@@ -282,8 +290,13 @@ public sealed class MonoGameExploration
         }
 
         screen.Clear();
-        if (session.AwaitingEclInput)
+        if (session.AwaitingEclInput &&
+            !(automatic &&
+              session.InteractionKind is
+                  EclEventKind.Delay or
+                  EclEventKind.AdvancePictureFrame))
         {
+            frameRenderer.DrawViewFrame(spriteBatch, screen);
             DrawInteraction(screen, session);
             return;
         }
@@ -322,12 +335,18 @@ public sealed class MonoGameExploration
         DrawScenePicture(spriteBatch, session);
         if (session.SceneText.Length > 0)
         {
-            screen.Write(
-                2,
-                21,
-                14,
-                0,
-                Truncate(session.SceneText, 36));
+            var row = 17;
+            foreach (var line in textLayout
+                         .Wrap(session.SceneText, 36)
+                         .Take(3))
+            {
+                screen.Write(
+                    2,
+                    row++,
+                    14,
+                    0,
+                    line);
+            }
         }
         screen.Write(
             2,
@@ -359,6 +378,7 @@ public sealed class MonoGameExploration
             8,
             0,
             "B BASH P PICK K KNOCK  Q EXIT");
+        frameRenderer.DrawViewFrame(spriteBatch, screen);
     }
 
     public void Dispose()
@@ -378,6 +398,7 @@ public sealed class MonoGameExploration
             wallSymbolSources[slot] = null;
         }
         graphics = null;
+        frameRenderer.Dispose();
     }
 
     private void DrawBackdrop(SpriteBatch spriteBatch)

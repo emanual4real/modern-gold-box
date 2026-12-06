@@ -29,13 +29,13 @@ blit,BlitCellTandyMasked,Not started,,,origin source/champions-of-krynn/src/blit
 blit,BlitClippedTandy,Not started,,,origin source/champions-of-krynn/src/blit.pas:486,
 border,DrawWindowFrame,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:73,MonoGame renders the source entry-202 tile offsets and transparent-mask conversion for the 40x24 window frame. Zone-driven top-junction state is not yet injected outside the initial zero defaults.
 border,DrawCreditsFrame,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:102,MonoGame renders the four original horizontal credits rules and side-junction tile sequence behind the Play/Demo prompt.
-border,DrawViewFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:19,
-border,DrawRowDivider,Not started,,,origin source/champions-of-krynn/src/border.pas:22,
-border,DrawMemorizeFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:26,
-border,DrawCombatFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:30,
-border,DrawCharSheetFrame,Not started,,,origin source/champions-of-krynn/src/border.pas:34,
-border,DrawTitleInset,Not started,,,origin source/champions-of-krynn/src/border.pas:37,
-border,ClearBox,Not started,,,origin source/champions-of-krynn/src/border.pas:46,
+border,DrawViewFrame,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:136,The source outer frame
+border,DrawRowDivider,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:163,The outer frame and row-16 rule are implemented; production screen wiring remains.
+border,DrawMemorizeFrame,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:176,The bounded clear and memorize frame rules are implemented; the spell-memorization screen has not adopted them yet.
+border,DrawCombatFrame,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:203,Top
+border,DrawCharSheetFrame,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:230,All source horizontal rules
+border,DrawTitleInset,Partial,OriginalFrameLayout; MonoGameFrameRenderer,OriginalFrameLayoutTests,origin source/champions-of-krynn/src/border.pas:258,The window
+border,ClearBox,Partial,MonoGameFrameRenderer,,origin source/champions-of-krynn/src/border.pas:273,The modern text-cell clearing equivalent validates non-inverted rectangles; focused rectangle coverage and original EGA plane/CGA/Tandy memory clearing remain presentation-adapter work.
 camp,CampMainMenu,Partial,CampSession; CampCommandService; CampScreenSession; MonoGameCamp,CampSessionTests; CampDispatcherTests; CampCommandServiceTests; CampScreenSessionTests,origin source/champions-of-krynn/src/camp.pas:1131; origin source/champions-of-krynn/src/camp.pas:1141,Exploration enters a shared camp session. MonoGame connects View
 camp,NoncombatCastMenu,Implemented,CampCastCommand; CampSpellHandlerDispatcher; ConsoleCampPresentation; CampScreenSession; MonoGameCamp,CampCastCommandTests; ConsoleCampPresentationTests; CampScreenSessionTests,origin source/champions-of-krynn/src/camp.pas:19; origin source/champions-of-krynn/src/magic.pas:2624-2725,All spell definitions with camp targeting modes 1/2/4 and CombatOk 0/2 now have headless handlers or preserve exact source no-ops. Memorized and scroll sources route through MonoGame selection
 camp,PrimeCamp,Not applicable,,,origin source/champions-of-krynn/src/camp.pas:22,The native project has no Pascal overlay-priming lifecycle.
@@ -713,13 +713,13 @@ mapview,FloorColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.
 menucore,FindListMember,Not started,,,origin source/champions-of-krynn/src/menucore.pas:14,
 menucore,MenuHorizontal,Partial,PlayDemoPromptSession; MonoGameMainMenu,PlayDemoPromptSessionTests,origin source/champions-of-krynn/src/menucore.pas:134,MonoGame Play/Demo uses the source row-24 coordinates
 menucore,ClearBottomLine,Not started,,,origin source/champions-of-krynn/src/menucore.pas:39,
-menucore,MenuVertical,Not started,,,origin source/champions-of-krynn/src/menucore.pas:63,
+menucore,MenuVertical,Partial,VerticalMenuSession,VerticalMenuSessionTests,origin source/champions-of-krynn/src/menucore.pas:620,Reusable vertical selection wraps
 menucore,YesNoMenu,Not started,,,origin source/champions-of-krynn/src/menucore.pas:73,
 menucore,AllocStringList,Not started,,,origin source/champions-of-krynn/src/menucore.pas:79,
 menucore,FreeStringList,Not started,,,origin source/champions-of-krynn/src/menucore.pas:83,
 menucore,PrimeMenuCore,Not started,,,origin source/champions-of-krynn/src/menucore.pas:87,
 menucore,ListCount,Not started,,,origin source/champions-of-krynn/src/menucore.pas:120,
-menucore,ParseMenu,Not started,,,origin source/champions-of-krynn/src/menucore.pas:159,
+menucore,ParseMenu,Partial,HorizontalMenuSession,HorizontalMenuSessionTests,origin source/champions-of-krynn/src/menucore.pas:159,The reusable horizontal model parses capital-letter/digit hotkey ranges and option text. Mouse ranges and the original global-option lifecycle remain.
 menucore,DisplayOption,Not started,,,origin source/champions-of-krynn/src/menucore.pas:184,
 menucore,LastLabelBefore,Not started,,,origin source/champions-of-krynn/src/menucore.pas:463,
 menucore,DrawPage,Not started,,,origin source/champions-of-krynn/src/menucore.pas:485,
@@ -852,7 +852,7 @@ textrend,LoadGameFont,Partial,GameFontCodec; DaxArchiveCodec.ReadEntry; MonoGame
 textrend,RenderChar,Partial,MonoGameTextScreen,GameFontCodecTests,origin source/champions-of-krynn/src/textrend.pas:49,"Normal text uses the source's uppercase ASCII modulo-64 glyph selection and full 8x8 EGA bit orientation when the original font is available. The MonoGame cell renderer uses modern drawing primitives, and the no-font fallback is synthetic rather than blank."
 textrend,PrintSpaces,Not started,,,origin source/champions-of-krynn/src/textrend.pas:57,
 textrend,DisplayString,Not started,,,origin source/champions-of-krynn/src/textrend.pas:66,
-textrend,DisplayMessageWindow,Not started,,,origin source/champions-of-krynn/src/textrend.pas:82,
+textrend,DisplayMessageWindow,Partial,TextWindowLayout; MonoGameExploration,TextWindowLayoutTests,origin source/champions-of-krynn/src/textrend.pas:331,Reusable word/break-character wrapping and a three-line MonoGame ECL message window are implemented. Cursor continuation
 textrend,ReadString,Not started,,,origin source/champions-of-krynn/src/textrend.pas:92,
 textrend,ReadNumber,Not started,,,origin source/champions-of-krynn/src/textrend.pas:100,
 textrend,DisplayAndPause,Not started,,,origin source/champions-of-krynn/src/textrend.pas:106,

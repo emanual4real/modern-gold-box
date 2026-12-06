@@ -1,15 +1,18 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Camp;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameCamp
 {
+    private readonly MonoGameFrameRenderer frameRenderer;
     private CampScreenSession? session;
     private KeyboardState previousKeyboard;
 
@@ -20,6 +23,11 @@ public sealed class MonoGameCamp
 
     public bool RestInterrupted =>
         session?.RestInterrupted == true;
+
+    public MonoGameCamp(DaxPicture? borderSymbols = null)
+    {
+        frameRenderer = new(borderSymbols);
+    }
 
     public void Start(CampSession camp)
     {
@@ -111,7 +119,9 @@ public sealed class MonoGameCamp
         session?.Type(args.Character);
     }
 
-    public void Draw(MonoGameTextScreen screen)
+    public void Draw(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
     {
         if (session is null)
         {
@@ -119,6 +129,7 @@ public sealed class MonoGameCamp
         }
 
         screen.Clear();
+        frameRenderer.DrawWindowFrame(spriteBatch, screen);
         screen.Write(2, 1, 14, 0, "CAMP");
         screen.Write(
             2,
@@ -133,6 +144,7 @@ public sealed class MonoGameCamp
         {
             DrawCharacter(screen, character);
         }
+
         else if (session.Mode ==
             CampScreenMode.CopyProtection &&
             session.CopyProtectionQuestion is { } question)
@@ -217,6 +229,9 @@ public sealed class MonoGameCamp
                 _ => "UP/DOWN SELECT  ENTER ACTIVATE",
             });
     }
+
+    public void Dispose() =>
+        frameRenderer.Dispose();
 
     private void DrawOptions(MonoGameTextScreen screen)
     {

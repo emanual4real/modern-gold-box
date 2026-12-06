@@ -11,8 +11,8 @@ public sealed class KrynnGame : Game
     private readonly GraphicsDeviceManager graphics;
     private readonly MonoGameTextScreen screen = new();
     private readonly MonoGameMainMenu menu;
-    private readonly MonoGameExploration exploration = new();
-    private readonly MonoGameCamp camp = new();
+    private readonly MonoGameExploration exploration;
+    private readonly MonoGameCamp camp;
     private readonly MonoGameCombat combat = new();
     private readonly MonoGamePostCombat postCombat = new();
     private readonly byte[]? gameFont;
@@ -36,6 +36,8 @@ public sealed class KrynnGame : Game
         menu = new(
             demoExplorationStart is not null,
             borderSymbols);
+        exploration = new(borderSymbols);
+        camp = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -255,7 +257,7 @@ public sealed class KrynnGame : Game
             }
             else if (titleSequence.Complete && menu.CampActive)
             {
-                camp.Draw(screen);
+                camp.Draw(spriteBatch, screen);
             }
             else if (titleSequence.Complete && menu.AdventureRequested)
             {
@@ -330,6 +332,7 @@ public sealed class KrynnGame : Game
         screen.Dispose();
         combat.Dispose();
         menu.Dispose();
+        camp.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();

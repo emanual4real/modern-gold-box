@@ -114,6 +114,11 @@ line-by-line translation.
   to the selector with an isolated empty party when it finishes or is
   interrupted.
 
+  MonoGame shares one asset-backed source-frame renderer across the startup
+  menu, exploration, and camp screens. The reusable presentation layer also
+  includes source-style horizontal hotkey parsing and paged vertical menu state
+  for later screen integration.
+
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
   training, knight promotion, input initialization, and the main game-loop

@@ -128,12 +128,12 @@ public sealed class MonoGameMainMenu
         {
             if (Pressed(keyboard, Keys.P))
             {
-                prompt.Select(0);
+                prompt.TrySelect('P');
                 playDemoVisible = false;
             }
             else if (Pressed(keyboard, Keys.D))
             {
-                prompt.Select(1);
+                prompt.TrySelect('D');
                 TryBeginDemo();
             }
             else if (Pressed(keyboard, Keys.Left) ||
