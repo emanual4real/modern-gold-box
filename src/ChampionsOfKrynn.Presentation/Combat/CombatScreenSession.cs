@@ -230,6 +230,9 @@ public sealed class CombatScreenSession
             ? "No combat actions were recorded."
             : FormatAction(actions[ActionSelection]);
 
+    public IReadOnlyList<string> ActionLog =>
+        actions.Select(FormatAction).ToArray();
+
     public void MoveSelection(int amount)
     {
         if (Options.Count == 0)

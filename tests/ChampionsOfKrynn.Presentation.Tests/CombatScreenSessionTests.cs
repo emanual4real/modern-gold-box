@@ -77,6 +77,9 @@ public sealed class CombatScreenSessionTests
         Assert.NotEmpty(screen.Combatants);
         if (screen.Result!.Actions.Count > 1)
         {
+            Assert.Equal(
+                screen.Result.Actions.Count,
+                screen.ActionLog.Count);
             screen.MoveAction(-1);
             Assert.InRange(
                 screen.ActionSelection,

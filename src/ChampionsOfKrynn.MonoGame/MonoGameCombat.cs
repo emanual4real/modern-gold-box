@@ -46,6 +46,7 @@ public sealed class MonoGameCombat
     private Texture2D? pixel;
     private readonly CombatPresentationCueService presentationCues =
         new();
+    private readonly CombatViewportState viewport = new();
     private readonly TextRevealState statusText =
         new(33);
     private readonly InputBindings<CombatPresentationAction, Keys>
@@ -143,6 +144,7 @@ public sealed class MonoGameCombat
         projectileFrameCount = 0;
         projectilePaceSeconds = 0;
         projectileMirrorHorizontally = false;
+        viewport.Reset();
         input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
         missingSprites.Clear();
@@ -188,6 +190,7 @@ public sealed class MonoGameCombat
         projectileFrameCount = 0;
         projectilePaceSeconds = 0;
         projectileMirrorHorizontally = false;
+        viewport.Reset();
         input.Reset([]);
         spriteLoadError = null;
     }
@@ -354,13 +357,31 @@ public sealed class MonoGameCombat
                 $"ROUNDS {result.Rounds.Count}  " +
                 $"ACTIONS {result.Actions.Count}");
             screen.Write(
-                2,
-                17,
+                25,
+                15,
                 7,
                 0,
                 $"{session.ActionSelection + 1,3}/" +
-                $"{result.Actions.Count,-3} " +
-                Truncate(session.ActionSummary, 30));
+                $"{result.Actions.Count,-3}");
+            var log = session.ActionLog;
+            var start = Math.Max(
+                0,
+                session.ActionSelection - 2);
+            foreach (var (line, index) in log
+                         .Skip(start)
+                         .Take(5)
+                         .Select((line, offset) =>
+                             (line, start + offset)))
+            {
+                var selected =
+                    index == session.ActionSelection;
+                screen.Write(
+                    25,
+                    16 + index - start,
+                    selected ? (byte)0 : (byte)7,
+                    selected ? (byte)15 : (byte)0,
+                    Truncate(line, 14));
+            }
         }
         else
         {
@@ -380,14 +401,14 @@ public sealed class MonoGameCombat
             DrawOptions(screen);
         }
         screen.Write(
-            2,
-            22,
+            25,
+            21,
             10,
             0,
             Truncate(
                 spriteLoadError ??
                 statusText.VisibleText,
-                36));
+                14));
         screen.Write(
             2,
             24,
@@ -411,18 +432,18 @@ public sealed class MonoGameCombat
             return;
         }
 
-        const int width = 34;
-        const int height = 10;
-        var cells = new char[width, height];
-        for (var y = 0; y < height; y++)
+        SyncViewport();
+        const int size = CombatViewportState.ViewSize;
+        var cells = new char[size, size];
+        for (var y = 0; y < size; y++)
         {
-            for (var x = 0; x < width; x++)
+            for (var x = 0; x < size; x++)
             {
+                var arenaPosition = new CombatPosition(
+                    viewport.OriginX + x,
+                    viewport.OriginY + y);
                 if (TryTerrainTile(
-                        x,
-                        y,
-                        width,
-                        height,
+                        arenaPosition,
                         out var atlas,
                         out var source,
                         out var visible))
@@ -430,12 +451,12 @@ public sealed class MonoGameCombat
                     spriteBatch.Draw(
                         atlas,
                         new Rectangle(
-                            (3 + x) *
+                            (2 + x * 3) *
                             MonoGameTextScreen.CharacterWidth,
-                            (6 + y) *
+                            (3 + y * 3) *
                             MonoGameTextScreen.CharacterHeight,
-                            MonoGameTextScreen.CharacterWidth,
-                            MonoGameTextScreen.CharacterHeight),
+                            24,
+                            24),
                         source,
                         Color.White);
                     cells[x, y] = ' ';
@@ -448,14 +469,14 @@ public sealed class MonoGameCombat
         }
         foreach (var combatant in session.Combatants)
         {
-            var x = Math.Min(
-                width - 1,
-                combatant.Position.X * width /
-                (CombatPosition.MaximumX + 1));
-            var y = Math.Min(
-                height - 1,
-                combatant.Position.Y * height /
-                (CombatPosition.MaximumY + 1));
+            var view = viewport.ToView(
+                combatant.Position);
+            if (view is not { } cell)
+            {
+                continue;
+            }
+            var x = cell.X;
+            var y = cell.Y;
             cells[x, y] = combatant.IsPartyMember
                 ? '@'
                 : combatant.Character.InPlay
@@ -466,10 +487,12 @@ public sealed class MonoGameCombat
                 spriteBatch.Draw(
                     sprite,
                     new Rectangle(
-                        (3 + x) *
-                        MonoGameTextScreen.CharacterWidth - 4,
-                        (6 + y) *
-                        MonoGameTextScreen.CharacterHeight - 4,
+                        (2 + x * 3) *
+                            MonoGameTextScreen.CharacterWidth +
+                        4,
+                        (3 + y * 3) *
+                            MonoGameTextScreen.CharacterHeight +
+                        4,
                         16,
                         16),
                         null,
@@ -485,36 +508,36 @@ public sealed class MonoGameCombat
         }
         DrawFocusCursor(
             spriteBatch,
-            width,
-            height);
+            size,
+            size);
         DrawTargetPulse(
             spriteBatch,
-            width,
-            height);
+            size,
+            size);
         DrawProjectile(
             spriteBatch,
-            width,
-            height);
+            size,
+            size);
         DrawDownedAnimation(
             spriteBatch,
-            width,
-            height);
+            size,
+            size);
         var hasTileArt =
             dungeonTiles is not null ||
             randomTiles is not null;
-        for (var y = 0; y < height; y++)
+        for (var y = 0; y < size; y++)
         {
             if (hasTileArt)
             {
-                for (var x = 0; x < width; x++)
+                for (var x = 0; x < size; x++)
                 {
                     if (cells[x, y] == ' ')
                     {
                         continue;
                     }
                     screen.Write(
-                        3 + x,
-                        6 + y,
+                        2 + x * 3,
+                        3 + y * 3,
                         7,
                         0,
                         cells[x, y].ToString());
@@ -522,31 +545,27 @@ public sealed class MonoGameCombat
             }
             else
             {
-                var row = new string(
-                    Enumerable.Range(0, width)
-                        .Select(x => cells[x, y])
-                        .ToArray());
-                screen.Write(
-                    3,
-                    6 + y,
-                    7,
-                    0,
-                    row);
+                for (var x = 0; x < size; x++)
+                {
+                    screen.Write(
+                        2 + x * 3,
+                        3 + y * 3,
+                        7,
+                        0,
+                        cells[x, y].ToString());
+                }
             }
         }
         screen.Write(
-            2,
-            16,
+            25,
+            3,
             10,
             0,
-            " @ PARTY  # ENEMY  x DOWN  + DOOR");
+            "@ P  # E  x DOWN");
     }
 
     private bool TryTerrainTile(
-        int displayX,
-        int displayY,
-        int width,
-        int height,
+        CombatPosition position,
         out Texture2D atlas,
         out Rectangle source,
         out char fallback)
@@ -560,55 +579,30 @@ public sealed class MonoGameCombat
             return false;
         }
 
-        var startX = displayX * CombatArenaState.Width / width;
-        var endX = (displayX + 1) *
-            CombatArenaState.Width / width;
-        var startY = displayY * CombatArenaState.Height / height;
-        var endY = (displayY + 1) *
-            CombatArenaState.Height / height;
-        var glyph = '.';
-        byte? tileId = null;
-        for (var y = startY; y < endY; y++)
+        var terrain = SourceCombatTerrainCatalog.Get(
+            arena.GetTerrainId(position));
+        var glyph = terrain.MovementCost ==
+            byte.MaxValue
+                ? '#'
+                : terrain.TileId == 8
+                    ? '+'
+                    : '.';
+        var kind = arena.GetTerrain(position);
+        if (kind == CombatTerrainKind.StinkingCloud)
         {
-            for (var x = startX; x < endX; x++)
-            {
-                var terrain = SourceCombatTerrainCatalog.Get(
-                    arena.GetTerrainId(new(x, y)));
-                tileId ??= terrain.TileId;
-                if (terrain.MovementCost == byte.MaxValue)
-                {
-                    tileId = terrain.TileId;
-                    glyph = '#';
-                    break;
-                }
-                if (terrain.TileId == 8)
-                {
-                    tileId = terrain.TileId;
-                    glyph = '+';
-                }
-                var kind = arena.GetTerrain(new(x, y));
-                if (kind == CombatTerrainKind.StinkingCloud)
-                {
-                    glyph = '~';
-                }
-                else if (kind == CombatTerrainKind.AcidPool)
-                {
-                    glyph = '*';
-                }
-                else if (kind == CombatTerrainKind.Corpse)
-                {
-                    glyph = 'x';
-                }
-            }
-            if (glyph == '#')
-            {
-                break;
-            }
+            glyph = '~';
+        }
+        else if (kind == CombatTerrainKind.AcidPool)
+        {
+            glyph = '*';
+        }
+        else if (kind == CombatTerrainKind.Corpse)
+        {
+            glyph = 'x';
         }
         fallback = glyph;
-        if (tileId is null ||
-            !TryTileAtlas(
-                tileId.Value,
+        if (!TryTileAtlas(
+                terrain.TileId,
                 out atlas,
                 out var frame))
         {
@@ -857,12 +851,31 @@ public sealed class MonoGameCombat
         {
             var selected = index == session.Selection;
             screen.Write(
-                3,
-                17 + index,
+                25,
+                5 + index,
                 selected ? (byte)0 : (byte)10,
                 selected ? (byte)15 : (byte)0,
-                Truncate(session.Options[index], 34));
+                Truncate(session.Options[index], 14));
         }
+    }
+
+    private void SyncViewport()
+    {
+        if (session?.FocusedPosition is not
+            { } focus)
+        {
+            return;
+        }
+        if (!viewport.Initialized)
+        {
+            viewport.Initialize(focus);
+            return;
+        }
+        viewport.ScrollTo(
+            focus,
+            session.Mode == CombatScreenMode.ManualTarget
+                ? (byte)2
+                : (byte)3);
     }
 
     private void DrawFocusCursor(
@@ -931,14 +944,17 @@ public sealed class MonoGameCombat
             1 - animationRemaining / animationDuration,
             0,
             1);
-        var start = DisplayCellCenter(
-            actor.Position,
-            displayWidth,
-            displayHeight);
-        var end = DisplayCellCenter(
-            target.Position,
-            displayWidth,
-            displayHeight);
+        if (DisplayCellCenter(
+                actor.Position,
+                displayWidth,
+                displayHeight) is not { } start ||
+            DisplayCellCenter(
+                target.Position,
+                displayWidth,
+                displayHeight) is not { } end)
+        {
+            return;
+        }
         var current = new Vector2(
             start.X + (end.X - start.X) * (float)progress,
             start.Y + (end.Y - start.Y) * (float)progress);
@@ -1013,10 +1029,13 @@ public sealed class MonoGameCombat
         {
             return;
         }
-        var center = DisplayCellCenter(
-            target.Position,
-            displayWidth,
-            displayHeight);
+        if (DisplayCellCenter(
+                target.Position,
+                displayWidth,
+                displayHeight) is not { } center)
+        {
+            return;
+        }
         var size = Math.Max(
             12,
             Math.Min(
@@ -1032,26 +1051,23 @@ public sealed class MonoGameCombat
             Color.White);
     }
 
-    private static Vector2 DisplayCellCenter(
+    private Vector2? DisplayCellCenter(
         CombatPosition position,
         int displayWidth,
         int displayHeight)
     {
-        var x = Math.Min(
-            displayWidth - 1,
-            position.X * displayWidth /
-            (CombatPosition.MaximumX + 1));
-        var y = Math.Min(
-            displayHeight - 1,
-            position.Y * displayHeight /
-            (CombatPosition.MaximumY + 1));
+        var view = viewport.ToView(position);
+        if (view is not { } cell)
+        {
+            return null;
+        }
         return new(
-            (3 + x) *
+            (2 + cell.X * 3) *
                 MonoGameTextScreen.CharacterWidth +
-            MonoGameTextScreen.CharacterWidth / 2,
-            (6 + y) *
+            12,
+            (3 + cell.Y * 3) *
                 MonoGameTextScreen.CharacterHeight +
-            MonoGameTextScreen.CharacterHeight / 2);
+            12);
     }
 
     private Texture2D? ProjectileTexture(
@@ -1113,23 +1129,20 @@ public sealed class MonoGameCombat
         {
             return;
         }
-        var x = Math.Min(
-            displayWidth - 1,
-            position.X * displayWidth /
-            (CombatPosition.MaximumX + 1));
-        var y = Math.Min(
-            displayHeight - 1,
-            position.Y * displayHeight /
-            (CombatPosition.MaximumY + 1));
+        var view = viewport.ToView(position);
+        if (view is not { } cell)
+        {
+            return;
+        }
+        var x = cell.X;
+        var y = cell.Y;
         var left =
-            (3 + x) *
-                MonoGameTextScreen.CharacterWidth -
-            5;
+            (2 + x * 3) *
+            MonoGameTextScreen.CharacterWidth;
         var top =
-            (6 + y) *
-                MonoGameTextScreen.CharacterHeight -
-            5;
-        const int size = 18;
+            (3 + y * 3) *
+            MonoGameTextScreen.CharacterHeight;
+        const int size = 24;
         spriteBatch.Draw(
             pixel,
             new Rectangle(left, top, size, thickness),
@@ -1191,6 +1204,12 @@ public sealed class MonoGameCombat
             actorCombatant.PrimaryWeapon,
             direction);
         animationTarget = cue.Target;
+        if (target is not null)
+        {
+            viewport.ScrollTo(
+                target.Position,
+                cue.TargetDowned ? (byte)3 : (byte)2);
+        }
         targetDowned = cue.TargetDowned;
         projectile = cue.Projectile;
         projectileActor =

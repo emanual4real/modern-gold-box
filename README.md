@@ -160,7 +160,10 @@ line-by-line translation.
   validates existing creature footprints/range, confirms through normal combat
   commands, and pulses the target (red for downed results). Exact
   one-side/multi-selection area policy, ranged/ammunition gates, full body
-  footprint repaint, camera scrolling, and reference timing remain open.
+  footprint repaint and reference timing remain open. The combat battlefield
+  now renders the source 7 by 7 arena viewport with 24-pixel tiles and scrolls
+  its origin through the source center/delta rule. Completed encounters expose
+  a five-row paged action log in the right panel.
   Source ground-area spells now retain the selected cell through
   delayed casts, collect source-radius targets, and use one shared damage roll.
   Source-specific projectile
