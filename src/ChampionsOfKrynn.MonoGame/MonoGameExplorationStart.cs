@@ -15,4 +15,5 @@ public sealed record MonoGameExplorationStart(
     Func<byte, DaxPicture>? PictureLoader = null,
     Func<byte, EclScript>? ScriptLoader = null,
     Func<byte, WallSetDefinition>? WallSetLoader = null,
-    Func<byte, DaxPicture>? SymbolLoader = null);
+    Func<byte, DaxPicture>? SymbolLoader = null,
+    IEclCreatureCatalog? CreatureCatalog = null);

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
@@ -14,11 +15,14 @@ public sealed class ExplorationSession
     private readonly ExplorationMoveCommandService movement;
     private readonly ExplorationLoopCoordinator coordinator;
     private readonly EclScriptCoordinator scripts;
+    private readonly EclEncounterState encounter = new();
     private EclScript? sceneScript;
     private byte movementLock;
     private MovementDisposition lastDisposition =
         MovementDisposition.Move;
     private EclInteractionRequiredException? pendingInteraction;
+    private bool campEntryPending;
+    private bool campEntryReady;
     private readonly WallSetDefinition?[] wallSets =
         new WallSetDefinition?[3];
     private readonly DaxPicture?[] wallSymbols =
@@ -64,7 +68,11 @@ public sealed class ExplorationSession
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,
-            Ecl,
+            new EclEncounterEventHandler(
+                encounter,
+                view3d: true,
+                Map,
+                Ecl),
             Map);
         coordinator = new(
             doors,
@@ -80,6 +88,8 @@ public sealed class ExplorationSession
     public ExplorationEclEventHandler Ecl { get; }
 
     public Party Party => party;
+
+    public EclEncounterState Encounter => encounter;
 
     public GameClock Clock => clock;
 
@@ -99,6 +109,8 @@ public sealed class ExplorationSession
     public IReadOnlyList<DaxPicture?> WallSymbols => wallSymbols;
 
     public bool AwaitingEclInput => pendingInteraction is not null;
+
+    public bool CampEntryReady => campEntryReady;
 
     public EclEventKind? InteractionKind =>
         pendingInteraction?.EclEvent.Kind;
@@ -155,6 +167,43 @@ public sealed class ExplorationSession
 
         SceneText = string.Join(" ", messages);
         return true;
+    }
+
+    public bool BeginCamp()
+    {
+        campEntryReady = false;
+        campEntryPending = true;
+        if (sceneScript is null)
+        {
+            campEntryPending = false;
+            campEntryReady = true;
+            return true;
+        }
+
+        return RunCampEntryPoint(
+            EclEntryPoint.PreCampCheck,
+            enteredFromCamp: false);
+    }
+
+    public bool RunCampInterrupted()
+    {
+        campEntryPending = false;
+        campEntryReady = false;
+        if (sceneScript is null)
+        {
+            return true;
+        }
+
+        return RunCampEntryPoint(
+            EclEntryPoint.CampInterrupted,
+            enteredFromCamp: true);
+    }
+
+    public bool ConsumeCampEntry()
+    {
+        var ready = campEntryReady;
+        campEntryReady = false;
+        return ready;
     }
 
     public void MoveInteractionSelection(int amount)
@@ -275,7 +324,78 @@ public sealed class ExplorationSession
         }
 
         SceneText = string.Join(" ", messages);
-        Status = "ECL scene continued.";
+        if (campEntryPending)
+        {
+            campEntryPending = false;
+            campEntryReady = true;
+            Status = "Pre-camp scene continued.";
+        }
+        else
+        {
+            Status = "ECL scene continued.";
+        }
+        ResetInteractionInput();
+        return true;
+    }
+
+    public bool SubmitCombat(CombatOutcome outcome)
+    {
+        if (pendingInteraction is null ||
+            pendingInteraction.EclEvent.Kind !=
+                EclEventKind.Combat)
+        {
+            return false;
+        }
+
+        var interaction = pendingInteraction;
+        pendingInteraction = null;
+        encounter.Clear();
+        Ecl.Reset();
+        var messages = new List<string>();
+        try
+        {
+            scripts.Resume(
+                interaction.Session,
+                interaction.EclEvent,
+                new(CombatOutcome: outcome));
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
+        }
+        catch (EclInteractionRequiredException next)
+        {
+            pendingInteraction = next;
+            ResetInteractionInput();
+            Status = $"ECL prompt: {InteractionTitle}";
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            Status = exception.Message;
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return false;
+        }
+
+        SceneText = string.Join(" ", messages);
+        if (campEntryPending)
+        {
+            campEntryPending = false;
+            campEntryReady = true;
+            Status =
+                $"Pre-camp combat completed: {outcome}.";
+        }
+        else
+        {
+            Status = $"Combat scene continued: {outcome}.";
+        }
         ResetInteractionInput();
         return true;
     }
@@ -412,6 +532,54 @@ public sealed class ExplorationSession
     {
         InteractionSelection = 0;
         InteractionInput = string.Empty;
+    }
+
+    private bool RunCampEntryPoint(
+        EclEntryPoint entryPoint,
+        bool enteredFromCamp)
+    {
+        Ecl.Reset();
+        var messages = new List<string>();
+        try
+        {
+            scripts.Run(new(sceneScript!, entryPoint));
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
+        }
+        catch (EclInteractionRequiredException interaction)
+        {
+            pendingInteraction = interaction;
+            ResetInteractionInput();
+            Status = $"ECL prompt: {InteractionTitle}";
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return false;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            campEntryPending = false;
+            Status = exception.Message;
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return false;
+        }
+
+        SceneText = string.Join(" ", messages);
+        if (!enteredFromCamp)
+        {
+            campEntryPending = false;
+            campEntryReady = true;
+        }
+        Status = enteredFromCamp
+            ? "Camp interruption scene completed."
+            : "Pre-camp check completed.";
+        return true;
     }
 
     private void RunNewScriptTransitions(

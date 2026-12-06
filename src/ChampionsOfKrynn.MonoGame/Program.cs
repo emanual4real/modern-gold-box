@@ -357,6 +357,59 @@ if (wallSetArchiveIndex >= 0)
     }
 }
 
+var monsterCharacterArchiveIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--monster-character-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (monsterCharacterArchiveIndex >= 0)
+{
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--monster-character-archive requires a configured --geo-archive.");
+    }
+
+    var characterPath = RequiredOptionPath(
+        "--monster-character-archive",
+        "MON1CHA.DAX");
+    var specialPath = OptionalOptionPath(
+        "--monster-special-archive");
+    var itemPath = OptionalOptionPath(
+        "--monster-item-archive");
+    try
+    {
+        var characterArchive =
+            ReadBoundedArchive(characterPath);
+        var specialArchive = specialPath is null
+            ? ReadOnlyMemory<byte>.Empty
+            : ReadBoundedArchive(specialPath);
+        var itemArchive = itemPath is null
+            ? ReadOnlyMemory<byte>.Empty
+            : ReadBoundedArchive(itemPath);
+        explorationStart = explorationStart with
+        {
+            CreatureCatalog = new DaxEclCreatureCatalog(
+                characterArchive,
+                specialArchive,
+                itemArchive),
+        };
+        Console.WriteLine(
+            $"Loaded original ECL monster catalog from {characterPath}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not load the ECL monster catalog from " +
+            $"{characterPath}: {exception.Message} " +
+            "Combat will use synthetic creatures.");
+    }
+}
+
 using var game = new KrynnGame(
     gameFont,
     titlePictures,
@@ -381,4 +434,56 @@ string OptionValue(string name, string defaultValue)
         throw new ArgumentException($"{name} requires a value.");
     }
     return args[index + 1];
+}
+
+string RequiredOptionPath(string name, string archiveName)
+{
+    var index = Array.FindIndex(
+        args,
+        argument => string.Equals(
+            argument,
+            name,
+            StringComparison.OrdinalIgnoreCase));
+    if (index < 0 ||
+        index + 1 >= args.Length ||
+        args[index + 1].StartsWith("--"))
+    {
+        throw new ArgumentException(
+            $"{name} requires a path to {archiveName}.");
+    }
+
+    return Path.GetFullPath(args[index + 1]);
+}
+
+string? OptionalOptionPath(string name)
+{
+    var index = Array.FindIndex(
+        args,
+        argument => string.Equals(
+            argument,
+            name,
+            StringComparison.OrdinalIgnoreCase));
+    if (index < 0)
+    {
+        return null;
+    }
+    if (index + 1 >= args.Length ||
+        args[index + 1].StartsWith("--"))
+    {
+        throw new ArgumentException(
+            $"{name} requires an archive path.");
+    }
+
+    return Path.GetFullPath(args[index + 1]);
+}
+
+byte[] ReadBoundedArchive(string path)
+{
+    var length = new FileInfo(path).Length;
+    if (length > maximumArchiveBytes)
+    {
+        throw new InvalidDataException(
+            $"Archive exceeds the {maximumArchiveBytes}-byte limit: {path}");
+    }
+    return File.ReadAllBytes(path);
 }

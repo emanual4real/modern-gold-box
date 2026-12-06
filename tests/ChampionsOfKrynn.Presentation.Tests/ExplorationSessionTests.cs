@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
@@ -318,6 +319,139 @@ public sealed class ExplorationSessionTests
 
         Assert.True(session.InitializeScene());
         Assert.Same(picture, session.ScenePicture);
+    }
+
+    [Fact]
+    public void CampLifecycleRunsPreCheckAndInterruptedEntries()
+    {
+        var code = new byte[0x40];
+        byte[] preCamp =
+        [
+            0x0E, 0, 7,
+            0x00,
+        ];
+        byte[] interrupted =
+        [
+            0x0E, 0, 8,
+            0x00,
+        ];
+        Array.Copy(preCamp, 0, code, 0x20, preCamp.Length);
+        Array.Copy(interrupted, 0, code, 0x30, interrupted.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8020,
+            0x8030,
+            0x8000,
+        ],
+            code,
+            0);
+        var preCampPicture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[7, 0, 0, 0, 0, 0, 0, 0]]);
+        var interruptedPicture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[8, 0, 0, 0, 0, 0, 0, 0]]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: id => id switch
+            {
+                7 => preCampPicture,
+                8 => interruptedPicture,
+                _ => throw new KeyNotFoundException(),
+            });
+
+        Assert.True(session.BeginCamp());
+        Assert.True(session.CampEntryReady);
+        Assert.Same(preCampPicture, session.ScenePicture);
+        Assert.True(session.ConsumeCampEntry());
+        Assert.True(session.RunCampInterrupted());
+        Assert.Same(interruptedPicture, session.ScenePicture);
+    }
+
+    [Fact]
+    public void PreCampEclPromptResumesBeforeCampEntry()
+    {
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x0F, 0, 0, 2, 0, 0x4B,
+            0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script);
+
+        Assert.False(session.BeginCamp());
+        Assert.True(session.AwaitingEclInput);
+        Assert.False(session.CampEntryReady);
+
+        session.TypeInteraction('1');
+        Assert.True(session.SubmitInteraction());
+
+        Assert.False(session.AwaitingEclInput);
+        Assert.True(session.ConsumeCampEntry());
+    }
+
+    [Fact]
+    public void EclCombatPausesAndResumesPreCampScene()
+    {
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x0B, 0, 7, 0, 1, 0, 3,
+            0x24,
+            0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script);
+
+        Assert.False(session.BeginCamp());
+        Assert.Equal(EclEventKind.Combat, session.InteractionKind);
+        Assert.Equal(1, session.Encounter.CreatureCount);
+
+        Assert.True(session.SubmitCombat(
+            CombatOutcome.PlayerVictory));
+
+        Assert.Equal(0, session.Encounter.CreatureCount);
+        Assert.True(session.ConsumeCampEntry());
     }
 
     private static ExplorationSession CreateSession(

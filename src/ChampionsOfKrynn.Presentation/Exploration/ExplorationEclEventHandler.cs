@@ -111,6 +111,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             case EclEventKind.InputString:
             case EclEventKind.VerticalMenu:
             case EclEventKind.HorizontalMenu:
+            case EclEventKind.Combat:
                 throw new EclInteractionRequiredException(
                     eclEvent,
                     session);

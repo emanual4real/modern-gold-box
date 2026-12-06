@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
@@ -10,14 +11,23 @@ public sealed class CampScreenSession
     private readonly CampCommandService commands;
     private readonly CampRestCommand rest;
     private readonly CampFixCommand fix;
+    private readonly CampCastCommand cast;
     private readonly CampMemorizeCommand memorize;
     private readonly CampScribeCommand scribe;
+    private readonly CampScreenServices? services;
+    private readonly CopyProtectionPromptSession copyProtection;
+    private readonly NoncombatSpellTargetService castTargets = new();
     private IReadOnlyList<SpellMenuEntry> spellEntries = [];
+    private IReadOnlyList<SpellCastSelection> castEntries = [];
+    private SpellCastSelection? selectedCast;
+    private char pendingSaveSlot;
+    private int pendingRestMinutes;
 
     public CampScreenSession(
         CampSession session,
         IRandom random,
-        ICampCopyProtectionChallenge? challenge = null)
+        ICampCopyProtectionChallenge? challenge = null,
+        CampScreenServices? services = null)
     {
         Session = session ??
             throw new ArgumentNullException(nameof(session));
@@ -29,8 +39,11 @@ public sealed class CampScreenSession
             new CampSpellPreparation(KnownSpellDefinitions.All),
             restService);
         fix = new(random, restService);
+        cast = new(random);
+        copyProtection = new(random);
         memorize = new(KnownSpellDefinitions.All);
         scribe = new(KnownSpellDefinitions.All);
+        this.services = services;
         if (!Session.IsActive)
         {
             Session.Enter();
@@ -45,8 +58,17 @@ public sealed class CampScreenSession
 
     public bool ExitRequested => !Session.IsActive;
 
+    public bool RestInterrupted { get; private set; }
+
     public string Status { get; private set; } =
         "The party makes camp.";
+
+    public string TextInput { get; private set; } = string.Empty;
+
+    public CopyProtectionQuestion? CopyProtectionQuestion =>
+        Mode == CampScreenMode.CopyProtection
+            ? copyProtection.Question
+            : null;
 
     public IReadOnlyList<string> Options =>
         Mode switch
@@ -70,6 +92,36 @@ public sealed class CampScreenSession
                 "Drop Current",
                 "Return",
             ],
+            CampScreenMode.CastSpell =>
+                castEntries.Select(CastSpellLabel).ToArray(),
+            CampScreenMode.CastTarget =>
+                Session.Party.Members
+                    .Select(member => member.Identity.Name)
+                    .ToArray(),
+            CampScreenMode.CastCombatOnly =>
+            [
+                "Yes",
+                "No",
+            ],
+            CampScreenMode.CastFireShield =>
+            [
+                "Hot",
+                "Cold",
+            ],
+            CampScreenMode.SaveSlot =>
+                Enumerable.Range('A', 10)
+                    .Select(value => $"Slot {(char)value}")
+                    .ToArray(),
+            CampScreenMode.ConfirmSaveOverwrite =>
+            [
+                "Yes",
+                "No",
+            ],
+            CampScreenMode.RestInterruption =>
+            [
+                "Yes",
+                "No",
+            ],
             CampScreenMode.Memorize or
                 CampScreenMode.Scribe =>
                 spellEntries.Select(SpellLabel).ToArray(),
@@ -91,12 +143,62 @@ public sealed class CampScreenSession
     {
         if (Mode == CampScreenMode.Commands)
         {
+            if ((CampCommand)Selection == CampCommand.Save)
+            {
+                BeginSave();
+                return;
+            }
             ActivateCommand((CampCommand)Selection);
             return;
         }
         if (Mode == CampScreenMode.Alter)
         {
             ActivateAlter();
+            return;
+        }
+        if (Mode == CampScreenMode.CastSpell)
+        {
+            ActivateCastSpell();
+            return;
+        }
+        if (Mode == CampScreenMode.CastTarget)
+        {
+            ActivateCastTarget();
+            return;
+        }
+        if (Mode == CampScreenMode.CastCombatOnly)
+        {
+            ActivateCastCombatOnly();
+            return;
+        }
+        if (Mode == CampScreenMode.CastFireShield)
+        {
+            ActivateCastFireShield();
+            return;
+        }
+        if (Mode == CampScreenMode.CopyProtection)
+        {
+            SubmitCopyProtection();
+            return;
+        }
+        if (Mode == CampScreenMode.SaveSlot)
+        {
+            TrySave((char)('A' + Selection), overwrite: false);
+            return;
+        }
+        if (Mode == CampScreenMode.ConfirmSaveOverwrite)
+        {
+            ActivateSaveOverwrite();
+            return;
+        }
+        if (Mode == CampScreenMode.RestInterruption)
+        {
+            ActivateRestInterruption();
+            return;
+        }
+        if (Mode == CampScreenMode.RestElapsed)
+        {
+            ActivateRestElapsed();
             return;
         }
         if (Mode == CampScreenMode.Memorize)
@@ -114,12 +216,43 @@ public sealed class CampScreenSession
     {
         if (Mode != CampScreenMode.Commands)
         {
+            if (Mode == CampScreenMode.CopyProtection)
+            {
+                copyProtection.Cancel();
+            }
             Mode = CampScreenMode.Commands;
             Selection = 0;
+            TextInput = string.Empty;
             Status = "Returned to camp.";
             return;
         }
         commands.Execute(Session, CampCommand.Exit);
+    }
+
+    public void Type(char value)
+    {
+        if ((Mode == CampScreenMode.CopyProtection ||
+             Mode == CampScreenMode.RestElapsed) &&
+            TextInput.Length < 20 &&
+            !char.IsControl(value))
+        {
+            if (Mode == CampScreenMode.RestElapsed &&
+                !char.IsAsciiDigit(value))
+            {
+                return;
+            }
+            TextInput += value;
+        }
+    }
+
+    public void Backspace()
+    {
+        if ((Mode == CampScreenMode.CopyProtection ||
+             Mode == CampScreenMode.RestElapsed) &&
+            TextInput.Length > 0)
+        {
+            TextInput = TextInput[..^1];
+        }
     }
 
     public void SelectPrevious()
@@ -157,10 +290,7 @@ public sealed class CampScreenSession
                     $"Viewing {Session.Party.Current?.Identity.Name}.";
                 return;
             case CampCommand.Rest:
-                var restResult = rest.Execute(Session.Party);
-                Session.AdvanceRestTime(restResult.ElapsedMinutes);
-                Status =
-                    $"Rested {restResult.ElapsedMinutes} minutes.";
+                BeginRest();
                 return;
             case CampCommand.Fix:
                 var fixResult = fix.Execute(Session.Party);
@@ -189,10 +319,11 @@ public sealed class CampScreenSession
                     CampScreenMode.Scribe);
                 return;
             case CampCommand.Cast:
-            case CampCommand.Save:
-                Status =
-                    $"{result.Request.Command} is not yet connected in MonoGame.";
+                BeginCast();
                 return;
+            case CampCommand.Save:
+                throw new InvalidOperationException(
+                    "Save must use the interactive camp flow.");
             default:
                 throw new InvalidOperationException(
                     $"Unknown camp request {result.Request.Command}.");
@@ -224,6 +355,365 @@ public sealed class CampScreenSession
                 throw new InvalidOperationException(
                     $"Unknown alter selection {Selection}.");
         }
+    }
+
+    private void BeginCast()
+    {
+        var character = Session.Party.Current;
+        if (character is null)
+        {
+            Status = "The party has no current character.";
+            return;
+        }
+        var policy = SpellActivityPolicy.Check(
+            character,
+            SpellActivity.Cast);
+        if (!policy.Allowed)
+        {
+            Status = $"Cannot cast: {policy.FailureReason}";
+            return;
+        }
+
+        castEntries = new SpellCastSelectionBuilder()
+            .Build(character, inCombat: false)
+            .Where(entry => KnownSpellDefinitions.All.Any(
+                definition => definition.Id == entry.Spell))
+            .ToArray();
+        if (castEntries.Count == 0)
+        {
+            Status = "No spells are available to cast.";
+            return;
+        }
+
+        castTargets.ClearLastTarget();
+        selectedCast = null;
+        Mode = CampScreenMode.CastSpell;
+        Selection = 0;
+        Status = "Choose a spell to cast.";
+    }
+
+    private void BeginSave()
+    {
+        if (services is null)
+        {
+            Status = "Camp saving is not configured.";
+            return;
+        }
+
+        if (Session.RegisterSave())
+        {
+            copyProtection.Start();
+            TextInput = string.Empty;
+            Mode = CampScreenMode.CopyProtection;
+            Selection = 0;
+            Status = "Answer the compatibility challenge.";
+            return;
+        }
+
+        ShowSaveSlots();
+    }
+
+    private void SubmitCopyProtection()
+    {
+        copyProtection.Submit(TextInput);
+        if (!copyProtection.Complete)
+        {
+            TextInput = string.Empty;
+            Status =
+                $"Try again. {copyProtection.AttemptsRemaining} attempts remain.";
+            return;
+        }
+
+        TextInput = string.Empty;
+        if (!copyProtection.Succeeded)
+        {
+            ReturnFromSave(
+                "Compatibility challenge failed; save canceled.");
+            return;
+        }
+
+        ShowSaveSlots();
+    }
+
+    private void ShowSaveSlots()
+    {
+        Mode = CampScreenMode.SaveSlot;
+        Selection = 0;
+        Status = "Choose a party save slot.";
+    }
+
+    private void TrySave(char slot, bool overwrite)
+    {
+        pendingSaveSlot = slot;
+        try
+        {
+            var path = services!.SaveParty(
+                Session,
+                slot,
+                overwrite);
+            ReturnFromSave(
+                $"Saved party slot {slot} to {Path.GetFileName(path)}.");
+        }
+        catch (PartySaveConflictException)
+        {
+            Mode = CampScreenMode.ConfirmSaveOverwrite;
+            Selection = 0;
+            Status = $"Overwrite party save slot {slot}?";
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                InvalidDataException or
+                ArgumentException or
+                NotSupportedException)
+        {
+            ReturnFromSave($"Save failed: {exception.Message}");
+        }
+    }
+
+    private void ActivateSaveOverwrite()
+    {
+        if (Selection == 0)
+        {
+            TrySave(pendingSaveSlot, overwrite: true);
+            return;
+        }
+
+        ReturnFromSave("Save canceled.");
+    }
+
+    private void ReturnFromSave(string status)
+    {
+        Mode = CampScreenMode.Commands;
+        Selection = 0;
+        TextInput = string.Empty;
+        Status = status;
+    }
+
+    private void BeginRest()
+    {
+        pendingRestMinutes = rest.CalculateMinutes(Session.Party);
+        if (pendingRestMinutes == 0)
+        {
+            CompleteRest(new(0, false));
+            return;
+        }
+
+        Mode = CampScreenMode.RestInterruption;
+        Selection = 1;
+        TextInput = string.Empty;
+        Status =
+            $"Was the {pendingRestMinutes}-minute rest interrupted?";
+    }
+
+    private void ActivateRestInterruption()
+    {
+        if (Selection == 1)
+        {
+            CompleteRest(
+                new(pendingRestMinutes, Interrupted: false));
+            return;
+        }
+
+        Mode = CampScreenMode.RestElapsed;
+        Selection = 0;
+        TextInput = string.Empty;
+        Status =
+            $"Minutes completed (0-{pendingRestMinutes}).";
+    }
+
+    private void ActivateRestElapsed()
+    {
+        if (!int.TryParse(TextInput, out var elapsed) ||
+            elapsed < 0 ||
+            elapsed > pendingRestMinutes)
+        {
+            Status =
+                $"Enter 0-{pendingRestMinutes}.";
+            return;
+        }
+
+        CompleteRest(new(elapsed, Interrupted: true));
+    }
+
+    private void CompleteRest(CampRestOutcome outcome)
+    {
+        var result = rest.Execute(Session.Party, outcome);
+        Session.AdvanceRestTime(result.ElapsedMinutes);
+        if (result.Interrupted)
+        {
+            RestInterrupted = true;
+            Status =
+                $"Rest interrupted after {result.ElapsedMinutes} minutes.";
+            Session.Exit();
+            return;
+        }
+
+        ReturnAfterRest(
+            result.Minutes == 0
+                ? "Rested 0 minutes; no preparation pending."
+                : result.Completions.Count > 0
+                    ? $"Rested {result.ElapsedMinutes} minutes; " +
+                      $"{result.Completions.Count} preparation(s) complete."
+                    : $"Rested {result.ElapsedMinutes} minutes.");
+    }
+
+    private void ReturnAfterRest(string status)
+    {
+        Mode = CampScreenMode.Commands;
+        Selection = (int)CampCommand.Rest;
+        TextInput = string.Empty;
+        Status = status;
+    }
+
+    private void ActivateCastSpell()
+    {
+        selectedCast = castEntries[Selection];
+        var definition = SpellDefinition(selectedCast.Spell);
+        if (definition.Targeting == 0)
+        {
+            Mode = CampScreenMode.CastCombatOnly;
+            Selection = 0;
+            Status =
+                selectedCast.Source.Kind == SpellCastSourceKind.Memorized
+                    ? $"Can't cast {definition.Name} here. Lose it?"
+                    : "That item is combat-only. Use it?";
+            return;
+        }
+
+        PrepareCastTarget(definition);
+    }
+
+    private void PrepareCastTarget(SpellDefinition definition)
+    {
+        if (definition.Targeting == 2)
+        {
+            Mode = CampScreenMode.CastTarget;
+            Selection = SelectedCastTargetIndex();
+            Status = $"Cast {definition.Name} on whom?";
+            return;
+        }
+
+        var targets = castTargets.Select(Session.Party, definition);
+        if (definition.Id.Value == 85 &&
+            Session.Party.Current!.Runtime.QuickFight == 0)
+        {
+            Mode = CampScreenMode.CastFireShield;
+            Selection = 0;
+            Status = "Choose flame type.";
+            return;
+        }
+
+        ExecuteCast(
+            targets.Targets,
+            definition.Id);
+    }
+
+    private void ActivateCastTarget()
+    {
+        var selection = castTargets.Select(
+            Session.Party,
+            SpellDefinition(selectedCast!.Spell),
+            Session.Party.Members[Selection]);
+        ExecuteCast(
+            selection.Targets,
+            selectedCast.Spell);
+    }
+
+    private void ActivateCastCombatOnly()
+    {
+        if (Selection != 0)
+        {
+            ReturnAfterCast("Cast canceled.");
+            return;
+        }
+
+        var selection = selectedCast!;
+        var decision = selection.Source.Kind ==
+            SpellCastSourceKind.Memorized
+            ? new CampCastDecision(LoseCombatOnlySpell: true)
+            : new CampCastDecision(AcceptCombatOnlyItem: true);
+        ExecuteCast(
+            [Session.Party.Current!],
+            selection.Spell,
+            decision);
+    }
+
+    private void ActivateCastFireShield()
+    {
+        var selection = selectedCast!;
+        var caster = Session.Party.Current!;
+        ExecuteCast(
+            [caster],
+            selection.Spell,
+            new CampCastDecision(FireShieldHot: Selection == 0));
+    }
+
+    private void ExecuteCast(
+        IReadOnlyList<Character> targets,
+        SpellId spell,
+        CampCastDecision? decision = null)
+    {
+        var result = cast.Execute(
+            Session.Party.Current!,
+            targets,
+            spell,
+            selectedCast!.Source,
+            decision);
+        var status = result.Succeeded
+            ? FormatCastSuccess(result)
+            : result.CombatOnlyItemAccepted
+                ? "That item can only be used in combat."
+                : result.FailureReason ?? "The spell could not be cast.";
+        ReturnAfterCast(status);
+    }
+
+    private string FormatCastSuccess(CampCastResult result)
+    {
+        var name = SpellDefinition(result.Spell).Name;
+        if (result.HealingRolled > 0)
+        {
+            return $"{name} restored {result.HealingApplied} HP.";
+        }
+
+        var detail = result.TargetRestored
+            ? " Target restored."
+            : result.EffectsRemoved > 0
+                ? $" Removed {result.EffectsRemoved} effect(s)."
+                : string.Empty;
+        return $"{name} cast.{detail}";
+    }
+
+    private int SelectedCastTargetIndex()
+    {
+        var remembered = castTargets.LastTargetId;
+        if (remembered is null)
+        {
+            return Session.Party.Members
+                .ToList()
+                .IndexOf(Session.Party.Current!);
+        }
+
+        for (var index = 0;
+             index < Session.Party.Members.Count;
+             index++)
+        {
+            if (Session.Party.Members[index].Identity.Id == remembered)
+            {
+                return index;
+            }
+        }
+
+        return 0;
+    }
+
+    private void ReturnAfterCast(string status)
+    {
+        Mode = CampScreenMode.Commands;
+        Selection = 0;
+        Status = status;
+        castEntries = [];
+        selectedCast = null;
     }
 
     private void BeginSpell(
@@ -312,4 +802,18 @@ public sealed class CampScreenSession
         var pending = entry.Pending ? " *" : string.Empty;
         return $"{name}{source}{pending}";
     }
+
+    private static string CastSpellLabel(SpellCastSelection selection)
+    {
+        var definition = SpellDefinition(selection.Spell);
+        var source = selection.Source.Kind ==
+            SpellCastSourceKind.Memorized
+            ? "memorized"
+            : selection.Source.Item!.Name;
+        return $"{definition.Name} ({source})";
+    }
+
+    private static SpellDefinition SpellDefinition(SpellId spell) =>
+        KnownSpellDefinitions.All.Single(
+            definition => definition.Id == spell);
 }

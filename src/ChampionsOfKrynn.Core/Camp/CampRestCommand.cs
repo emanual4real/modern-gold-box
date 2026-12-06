@@ -17,13 +17,48 @@ public sealed class CampRestCommand
     public CampRestResult Execute(Party party)
     {
         ArgumentNullException.ThrowIfNull(party);
+        var minutes = CalculateMinutes(party);
+        var outcome = rest.Rest(minutes);
+        return Execute(party, outcome);
+    }
+
+    public int CalculateMinutes(Party party)
+    {
+        ArgumentNullException.ThrowIfNull(party);
         var minutes = 0;
         foreach (var member in party.Members)
         {
-            minutes = Math.Max(minutes, preparation.CalculateMinutes(member));
+            minutes = Math.Max(
+                minutes,
+                preparation.CalculateMinutes(member));
         }
 
-        var outcome = rest.Rest(minutes);
+        return minutes;
+    }
+
+    public CampRestResult Execute(
+        Party party,
+        CampRestOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(outcome);
+        var minutes = CalculateMinutes(party);
+        ArgumentOutOfRangeException.ThrowIfNegative(
+            outcome.ElapsedMinutes);
+        if (outcome.ElapsedMinutes > minutes)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(outcome),
+                $"Elapsed rest time cannot exceed {minutes} minutes.");
+        }
+        if (!outcome.Interrupted &&
+            outcome.ElapsedMinutes != minutes)
+        {
+            throw new ArgumentException(
+                "An uninterrupted rest must complete the planned time.",
+                nameof(outcome));
+        }
+
         var completions = new List<CampSpellCompletion>();
         foreach (var member in party.Members)
         {

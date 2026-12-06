@@ -70,9 +70,12 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 state.Clear();
                 return response;
             default:
-                return next?.Handle(eclEvent, session) ??
+                if (next is null)
+                {
                     throw new InvalidOperationException(
                         $"No ECL event handler is configured for {eclEvent.Kind}.");
+                }
+                return next.Handle(eclEvent, session);
         }
     }
 

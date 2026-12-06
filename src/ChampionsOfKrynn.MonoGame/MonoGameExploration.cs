@@ -1,7 +1,10 @@
 using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -24,11 +27,21 @@ public sealed class MonoGameExploration
     private ExplorationSession? session;
     private string mapLabel = "SYNTHETIC MAP";
     private KeyboardState previousKeyboard;
+    private IEclCreatureCatalog? creatureCatalog;
 
     public bool Started => session is not null;
 
     public bool ExitRequested { get; private set; }
     public bool CampRequested { get; private set; }
+    public bool CombatRequested =>
+        session?.InteractionKind == EclEventKind.Combat;
+    public Party CombatParty =>
+        session?.Party ??
+        throw new InvalidOperationException("Exploration has not started.");
+    public EclEncounterState CombatEncounter =>
+        session?.Encounter ??
+        throw new InvalidOperationException("Exploration has not started.");
+    public IEclCreatureCatalog? CreatureCatalog => creatureCatalog;
 
     public void Initialize(GraphicsDevice device)
     {
@@ -58,6 +71,7 @@ public sealed class MonoGameExploration
             start?.WallSetLoader,
             start?.SymbolLoader);
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
+        creatureCatalog = start?.CreatureCatalog;
         session.InitializeScene();
         previousKeyboard = default;
         ExitRequested = false;
@@ -73,6 +87,12 @@ public sealed class MonoGameExploration
 
         if (session.AwaitingEclInput)
         {
+            if (session.InteractionKind ==
+                EclEventKind.Combat)
+            {
+                previousKeyboard = keyboard;
+                return;
+            }
             if (session.InteractionOptions.Count > 0)
             {
                 if (Pressed(keyboard, Keys.Up))
@@ -91,6 +111,10 @@ public sealed class MonoGameExploration
             if (Pressed(keyboard, Keys.Enter))
             {
                 session.SubmitInteraction();
+                if (session.ConsumeCampEntry())
+                {
+                    CampRequested = true;
+                }
             }
             previousKeyboard = keyboard;
             return;
@@ -139,7 +163,10 @@ public sealed class MonoGameExploration
         if (Pressed(keyboard, Keys.C) ||
             Pressed(keyboard, Keys.E))
         {
-            CampRequested = true;
+            if (session.BeginCamp())
+            {
+                CampRequested = true;
+            }
         }
         if (Pressed(keyboard, Keys.Escape) ||
             Pressed(keyboard, Keys.Q))
@@ -153,6 +180,22 @@ public sealed class MonoGameExploration
     public void AcknowledgeCamp()
     {
         CampRequested = false;
+        session?.ConsumeCampEntry();
+    }
+
+    public void RunCampInterrupted()
+    {
+        session?.RunCampInterrupted();
+    }
+
+    public bool ResolveCombat(CombatOutcome outcome)
+    {
+        var resumed = session?.SubmitCombat(outcome) == true;
+        if (resumed && session!.ConsumeCampEntry())
+        {
+            CampRequested = true;
+        }
+        return resumed;
     }
 
     public void OnTextInput(

@@ -1,6 +1,8 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
 
@@ -16,11 +18,19 @@ public sealed class MonoGameCamp
     public bool ExitRequested =>
         session?.ExitRequested == true;
 
+    public bool RestInterrupted =>
+        session?.RestInterrupted == true;
+
     public void Start(CampSession camp)
     {
+        var saveDirectory = Path.Combine(
+            Environment.CurrentDirectory,
+            "saves");
+        var saves = new PartySaveService(saveDirectory);
         session = new(
             camp,
-            new SystemRandom());
+            new SystemRandom(),
+            services: new(saves.Save));
         previousKeyboard = default;
     }
 
@@ -53,6 +63,23 @@ public sealed class MonoGameCamp
                 session.Cancel();
             }
         }
+        else if (session.Mode is
+            CampScreenMode.CopyProtection or
+            CampScreenMode.RestElapsed)
+        {
+            if (Pressed(keyboard, Keys.Back))
+            {
+                session.Backspace();
+            }
+            if (Pressed(keyboard, Keys.Enter))
+            {
+                session.Activate();
+            }
+            if (Pressed(keyboard, Keys.Escape))
+            {
+                session.Cancel();
+            }
+        }
         else
         {
             if (Pressed(keyboard, Keys.Up))
@@ -77,6 +104,13 @@ public sealed class MonoGameCamp
         previousKeyboard = keyboard;
     }
 
+    public void OnTextInput(
+        object? sender,
+        TextInputEventArgs args)
+    {
+        session?.Type(args.Character);
+    }
+
     public void Draw(MonoGameTextScreen screen)
     {
         if (session is null)
@@ -99,6 +133,51 @@ public sealed class MonoGameCamp
         {
             DrawCharacter(screen, character);
         }
+        else if (session.Mode ==
+            CampScreenMode.CopyProtection &&
+            session.CopyProtectionQuestion is { } question)
+        {
+            screen.Write(
+                2,
+                6,
+                13,
+                0,
+                $"WHAT IS WORD #{question.WordNumber}");
+            screen.Write(
+                2,
+                8,
+                10,
+                0,
+                $"OF JOURNAL ENTRY #{question.EntryNumber}");
+            screen.Write(
+                2,
+                9,
+                10,
+                0,
+                $"(JOURNAL, PAGE {question.PageNumber})?");
+            screen.Write(
+                2,
+                11,
+                7,
+                0,
+                $"> {session.TextInput}");
+        }
+        else if (session.Mode ==
+            CampScreenMode.RestElapsed)
+        {
+            screen.Write(
+                2,
+                7,
+                13,
+                0,
+                "MINUTES COMPLETED");
+            screen.Write(
+                2,
+                9,
+                7,
+                0,
+                $"> {session.TextInput}");
+        }
         else
         {
             DrawOptions(screen);
@@ -115,9 +194,28 @@ public sealed class MonoGameCamp
             24,
             8,
             0,
-            session.Mode == CampScreenMode.View
-                ? "LEFT/RIGHT PARTY  ENTER RETURN"
-                : "UP/DOWN SELECT  ENTER ACTIVATE");
+            session.Mode switch
+            {
+                CampScreenMode.View =>
+                    "LEFT/RIGHT PARTY  ENTER RETURN",
+                CampScreenMode.CastTarget =>
+                    "UP/DOWN TARGET  ENTER CAST",
+                CampScreenMode.CastCombatOnly =>
+                    "UP/DOWN SELECT  ENTER CONFIRM",
+                CampScreenMode.CastFireShield =>
+                    "UP/DOWN FLAME  ENTER CAST",
+                CampScreenMode.CopyProtection =>
+                    "TYPE ANSWER  ENTER SUBMIT  ESC CANCEL",
+                CampScreenMode.SaveSlot =>
+                    "UP/DOWN SLOT  ENTER SAVE",
+                CampScreenMode.ConfirmSaveOverwrite =>
+                    "UP/DOWN SELECT  ENTER CONFIRM",
+                CampScreenMode.RestInterruption =>
+                    "UP/DOWN SELECT  ENTER CONFIRM",
+                CampScreenMode.RestElapsed =>
+                    "TYPE MINUTES  ENTER CONTINUE  ESC CANCEL",
+                _ => "UP/DOWN SELECT  ENTER ACTIVATE",
+            });
     }
 
     private void DrawOptions(MonoGameTextScreen screen)

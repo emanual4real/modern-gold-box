@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
 using ModernGoldBox.Engine;
 
@@ -116,6 +117,257 @@ public sealed class CampScreenSessionTests
         var scroll = Assert.IsType<ScrollData>(
             cleric.Inventory[0].Variant);
         Assert.True(scroll.First.Pending);
+    }
+
+    [Fact]
+    public void CastSelectsExactMemorizedSourceAndPartyTarget()
+    {
+        var caster = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        caster.Progression.SetClassLevel(0, 1);
+        caster.Abilities[Ability.Wisdom] = new(10, 10);
+        caster.Spells.SetMemorized(0, new(3));
+        var target = CreateCharacter(2, "Target");
+        target.MaximumHitPoints = 10;
+        target.CurrentHitPoints = 1;
+        var screen = new CampScreenSession(
+            new CampSession(new Party([caster, target])),
+            new FixedRandom());
+
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.True(target.CurrentHitPoints > 1);
+        Assert.All(
+            caster.Spells.Memorized,
+            slot => Assert.True(
+                slot is null || slot.Spell != new SpellId(3)));
+    }
+
+    [Fact]
+    public void CastPromptsForFireShieldFlameAndCombatOnlySpellLoss()
+    {
+        var caster = CreateCharacter(
+            1,
+            "Mage",
+            CharacterClass.Mage);
+        caster.Progression.SetClassLevel(5, 1);
+        caster.Abilities[Ability.Intelligence] = new(10, 10);
+        caster.Spells.SetMemorized(0, new(85));
+        var fireShield = new CampScreenSession(
+            new CampSession(new Party([caster])),
+            new FixedRandom());
+
+        fireShield.MoveSelection(1);
+        fireShield.Activate();
+        fireShield.Activate();
+        Assert.Equal(
+            CampScreenMode.CastFireShield,
+            fireShield.Mode);
+        fireShield.MoveSelection(1);
+        fireShield.Activate();
+
+        Assert.True(caster.HasEffect(new EffectId(54)));
+        Assert.True(caster.HasEffect(new EffectId(112)));
+
+        caster.Spells.SetMemorized(0, new(9));
+        var combatOnly = new CampScreenSession(
+            new CampSession(new Party([caster])),
+            new FixedRandom());
+        combatOnly.MoveSelection(1);
+        combatOnly.Activate();
+        combatOnly.Activate();
+
+        Assert.Equal(
+            CampScreenMode.CastCombatOnly,
+            combatOnly.Mode);
+        combatOnly.Activate();
+        Assert.All(
+            caster.Spells.Memorized,
+            slot => Assert.True(
+                slot is null || slot.Spell != new SpellId(9)));
+    }
+
+    [Fact]
+    public void SaveChoosesSlotAndConfirmsOverwrite()
+    {
+        char? savedSlot = null;
+        var overwriteRequested = false;
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "Saver")])),
+            new FixedRandom(),
+            services: new((session, slot, overwrite) =>
+            {
+                if (!overwrite)
+                {
+                    throw new PartySaveConflictException("Exists.");
+                }
+
+                savedSlot = slot;
+                overwriteRequested = true;
+                return $"SAVGAM{slot}.COK";
+            }));
+
+        screen.MoveSelection(7);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(
+            CampScreenMode.ConfirmSaveOverwrite,
+            screen.Mode);
+        screen.Activate();
+
+        Assert.Equal('B', savedSlot);
+        Assert.True(overwriteRequested);
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+    }
+
+    [Fact]
+    public void TenthSaveUsesInteractiveCompatibilityChallenge()
+    {
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "Saver")]));
+        for (var save = 0; save < 9; save++)
+        {
+            Assert.False(camp.RegisterSave());
+        }
+
+        var saved = false;
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            services: new((session, slot, overwrite) =>
+            {
+                saved = true;
+                return $"SAVGAM{slot}.COK";
+            }));
+
+        screen.MoveSelection(7);
+        screen.Activate();
+        Assert.Equal(
+            CampScreenMode.CopyProtection,
+            screen.Mode);
+        var question = Assert.IsType<CopyProtectionQuestion>(
+            screen.CopyProtectionQuestion);
+        foreach (var character in question.Answer)
+        {
+            screen.Type(character);
+        }
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        screen.Activate();
+        Assert.True(saved);
+        Assert.Equal(0, camp.SaveCountSinceChallenge);
+    }
+
+    [Fact]
+    public void CanceledCompatibilityChallengeCanBeRestarted()
+    {
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "Saver")]));
+        for (var save = 0; save < 9; save++)
+        {
+            Assert.False(camp.RegisterSave());
+        }
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            services: new((session, slot, overwrite) =>
+                $"SAVGAM{slot}.COK"));
+        screen.MoveSelection(7);
+        screen.Activate();
+        screen.Cancel();
+        for (var save = 0; save < 9; save++)
+        {
+            Assert.False(camp.RegisterSave());
+        }
+
+        screen.MoveSelection(7);
+        screen.Activate();
+
+        Assert.Equal(
+            CampScreenMode.CopyProtection,
+            screen.Mode);
+    }
+
+    [Fact]
+    public void RestCanCompletePendingPreparation()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        var camp = new CampSession(new Party([cleric]));
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+        cleric.Spells.SetMemorized(
+            0,
+            new(3),
+            pending: true);
+
+        screen.MoveSelection(4);
+        screen.Activate();
+
+        Assert.Equal(
+            CampScreenMode.RestInterruption,
+            screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.True(camp.IsActive);
+        Assert.False(
+            cleric.Spells.Memorized
+                .Single(slot => slot?.Spell == new SpellId(3))
+                ?.Pending);
+    }
+
+    [Fact]
+    public void InterruptedRestAdvancesPartialTimeAndExitsCamp()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        var camp = new CampSession(new Party([cleric]));
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+        cleric.Spells.SetMemorized(
+            0,
+            new(3),
+            pending: true);
+
+        screen.MoveSelection(4);
+        screen.Activate();
+        screen.MoveSelection(-1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.RestElapsed, screen.Mode);
+        foreach (var character in "100")
+        {
+            screen.Type(character);
+        }
+        screen.Activate();
+
+        Assert.True(screen.ExitRequested);
+        Assert.True(screen.RestInterrupted);
+        Assert.False(camp.IsActive);
+        Assert.Equal(1, camp.Clock[GameClockUnit.Hour]);
     }
 
     private static Character CreateCharacter(

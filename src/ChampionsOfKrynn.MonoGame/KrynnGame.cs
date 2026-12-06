@@ -12,6 +12,7 @@ public sealed class KrynnGame : Game
     private readonly MonoGameMainMenu menu = new();
     private readonly MonoGameExploration exploration = new();
     private readonly MonoGameCamp camp = new();
+    private readonly MonoGameCombat combat = new();
     private readonly byte[]? gameFont;
     private readonly MonoGameExplorationStart? explorationStart;
     private readonly MonoGameTitleSequence titleSequence;
@@ -43,6 +44,7 @@ public sealed class KrynnGame : Game
         Window.AllowUserResizing = true;
         Window.TextInput += menu.OnTextInput;
         Window.TextInput += exploration.OnTextInput;
+        Window.TextInput += camp.OnTextInput;
         base.Initialize();
     }
 
@@ -78,11 +80,30 @@ public sealed class KrynnGame : Game
                     menu.CampSession,
                     explorationStart);
             }
+            if (combat.Started)
+            {
+                combat.Update(keyboard);
+                if (combat.ReturnRequested)
+                {
+                    exploration.ResolveCombat(combat.Outcome);
+                    combat.Reset();
+                }
+                return;
+            }
             if (exploration.CampRequested)
             {
                 exploration.AcknowledgeCamp();
                 menu.EnterCamp();
                 camp.Start(menu.CampSession);
+                return;
+            }
+            if (exploration.CombatRequested)
+            {
+                combat.Start(
+                    exploration.CombatParty,
+                    exploration.CombatEncounter,
+                    exploration.CreatureCatalog,
+                    keyboard);
                 return;
             }
             exploration.Update(keyboard);
@@ -100,8 +121,13 @@ public sealed class KrynnGame : Game
             camp.Update(keyboard);
             if (camp.ExitRequested)
             {
+                var interrupted = camp.RestInterrupted;
                 menu.LeaveCamp();
                 camp.Reset();
+                if (interrupted)
+                {
+                    exploration.RunCampInterrupted();
+                }
             }
         }
         else
@@ -126,7 +152,11 @@ public sealed class KrynnGame : Game
         GraphicsDevice.Clear(Color.Black);
         spriteBatch.Begin(
             samplerState: SamplerState.PointClamp);
-        if (titleSequence.Complete && menu.CampActive)
+        if (titleSequence.Complete && combat.Started)
+        {
+            combat.Draw(screen);
+        }
+        else if (titleSequence.Complete && menu.CampActive)
         {
             camp.Draw(screen);
         }
@@ -165,6 +195,7 @@ public sealed class KrynnGame : Game
     {
         Window.TextInput -= menu.OnTextInput;
         Window.TextInput -= exploration.OnTextInput;
+        Window.TextInput -= camp.OnTextInput;
         titleSequence.Dispose();
         exploration.Dispose();
         screen.Dispose();
