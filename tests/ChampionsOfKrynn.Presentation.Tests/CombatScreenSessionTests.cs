@@ -110,6 +110,10 @@ public sealed class CombatScreenSessionTests
         screen.MoveSelection(1);
         screen.Activate();
         Assert.Equal(CombatScreenMode.Move, screen.Mode);
+        // cbtmap.pas:180-195 uses the current cursor cell as the focus.
+        Assert.Equal(
+            new CombatPosition(start.X, start.Y - 1),
+            screen.FocusedMoveDestination);
         screen.MoveSelection(2);
         screen.Activate();
 
@@ -123,6 +127,11 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         screen.Activate();
         Assert.Equal(CombatScreenMode.Target, screen.Mode);
+        // cbtacts.pas:1496-1544 centers and highlights the aimed target.
+        Assert.Same(
+            screen.Combatants.Single(
+                combatant => !combatant.IsPartyMember),
+            screen.FocusedCombatant);
         screen.Activate();
 
         Assert.Contains(

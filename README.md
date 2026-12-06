@@ -153,6 +153,11 @@ line-by-line translation.
   Exploration action keys now pass through a reusable binding map rather than
   hard-coded checks. W/up, A/left, D/right, X/down, M, S, B, P, and K remain the
   defaults and composition code can replace any action's bindings.
+  Combat presentation is unpinned: target and movement selection now highlight
+  their battlefield cell, actor action frames display for 350ms, hit/miss/move
+  actions play native PC-speaker cues, and combat navigation/activation controls
+  are remappable. Manual free-cell aiming, missile/downed animation, camera
+  scrolling, and reference timing remain open.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it

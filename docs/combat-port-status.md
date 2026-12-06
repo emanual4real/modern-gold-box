@@ -140,7 +140,7 @@ resolver still does not yet test hostile side.
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
 | Shops/economy and post-combat loot | `PostCombatExperienceCalculator` operates on supplied `Money` and `Item` values | Treasure generation, plus-value XP, NPC shares, pooled/bank money flow, loot menus, inventory capacity, and item ownership are not wired end to end |
 | Production tables and data catalogs | Source turn-undead table, injected weapon/spell catalogs, and deterministic random | Deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
-| Rendering/input/sound | Console and event/result types | Manual player commands, animations, sound timing, map cursor, and visual targeting |
+| Rendering/input/sound | `MonoGameCombat`, `CombatScreenSession`, `CombatPresentationCueService` | Manual target menus now show a battlefield cursor, movement previews a destination, actor action frames are timed for 350ms, and hit/miss/movement dispatch native PC-speaker sounds. Manual free-cell aiming, full missile/downed animation, camera scrolling, Tandy/reference audio, and message timing remain |
 
 `EclCombatEventHandler` accepts per-event arena and placement policies. The
 exploration demo uses a GEO-derived arena and the source ring/band placement
@@ -156,7 +156,7 @@ test evidence rather than hidden in the status table.
 - Remaining autonomous AI adapters: scroll reliability, pure-missile
   re-equipping edge cases, effect-91 yell-target state, production
   `PartyFacing`/zone ownership, encounter setup, and ECL policy.
-- Manual player sweep interaction, original narration/sound, no-weapon attack-profile sourcing,
+- Manual player sweep interaction, original narration and full action sound coverage, no-weapon attack-profile sourcing,
   and yell-target-specific ordering for sweep target lists.
 - Encounters requiring map/ECL setup, inventory ammunition selection, and
   production turn-undead tables.
@@ -168,7 +168,8 @@ test evidence rather than hidden in the status table.
 - Thrown-item cleanup and weapon-specific ammunition item selection.
 - Full active-effect dispatch, other effect-condition dispatch, damage modifiers, and handlers
   requiring item, map, animation, or broader combat state.
-- Rendering, animation, sound, input, and message presentation.
+- Manual free-cell target cursor/line-of-sight UI, missile and downed animations,
+  view scrolling, exact message cadence, and reference-audio comparison.
 
 ## Evidence
 

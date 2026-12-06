@@ -113,7 +113,7 @@ public sealed class KrynnGame : Game
         }
         else if (combat.Started)
         {
-            combat.Update(keyboard);
+            combat.Update(gameTime, keyboard);
             if (combat.ReturnRequested)
             {
                 menu.EnterPostCombat();
@@ -448,6 +448,8 @@ public sealed class KrynnGame : Game
             soundSession.Start();
             exploration.SetSoundCommand(
                 soundSession.Send);
+            combat.SetSoundCommand(
+                soundSession.Send);
         }
         catch (Microsoft.Xna.Framework.Audio.NoAudioHardwareException exception)
         {
@@ -457,6 +459,7 @@ public sealed class KrynnGame : Game
             soundSink = null;
             soundSession = null;
             exploration.SetSoundCommand(null);
+            combat.SetSoundCommand(null);
         }
     }
 }

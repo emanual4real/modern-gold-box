@@ -10,6 +10,7 @@ using ChampionsOfKrynn.Formats.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Presentation;
+using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -29,6 +30,25 @@ public sealed class MonoGameCombat
     private string? spriteLoadError;
     private int automaticFrames;
     private bool automatic;
+    private Action<ushort>? soundCommand;
+    private int presentedActionCount;
+    private double animationRemaining;
+    private CharacterId? animationActor;
+    private Texture2D? pixel;
+    private readonly CombatPresentationCueService presentationCues =
+        new();
+    private readonly InputBindings<CombatPresentationAction, Keys>
+        controls = new(
+        [
+            (CombatPresentationAction.Previous,
+                new[] { Keys.Up }),
+            (CombatPresentationAction.Next,
+                new[] { Keys.Down }),
+            (CombatPresentationAction.Activate,
+                new[] { Keys.Enter }),
+            (CombatPresentationAction.Cancel,
+                new[] { Keys.Escape }),
+        ]);
 
     public bool Started => session is not null;
 
@@ -44,7 +64,18 @@ public sealed class MonoGameCombat
     {
         graphics =
             device ?? throw new ArgumentNullException(nameof(device));
+        pixel = new(device, 1, 1);
+        pixel.SetData([Color.White]);
     }
+
+    public void SetSoundCommand(
+        Action<ushort>? command) =>
+        soundCommand = command;
+
+    public void SetInputBinding(
+        CombatPresentationAction action,
+        params Keys[] keys) =>
+        controls.Set(action, keys);
 
     public CombatEncounterResult Result =>
         session?.Result ??
@@ -75,6 +106,9 @@ public sealed class MonoGameCombat
             automatic);
         this.automatic = automatic;
         automaticFrames = 0;
+        presentedActionCount = 0;
+        animationRemaining = 0;
+        animationActor = null;
         input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
         missingSprites.Clear();
@@ -107,6 +141,9 @@ public sealed class MonoGameCombat
         session = null;
         automatic = false;
         automaticFrames = 0;
+        presentedActionCount = 0;
+        animationRemaining = 0;
+        animationActor = null;
         input.Reset([]);
         spriteLoadError = null;
     }
@@ -122,14 +159,29 @@ public sealed class MonoGameCombat
         spriteCache.Clear();
         dungeonTileAtlas = null;
         randomTileAtlas = null;
+        pixel?.Dispose();
+        pixel = null;
         graphics = null;
     }
 
-    public void Update(KeyboardState keyboard)
+    public void Update(
+        GameTime gameTime,
+        KeyboardState keyboard)
     {
         if (session is null)
         {
             return;
+        }
+        if (animationRemaining > 0)
+        {
+            animationRemaining = Math.Max(
+                0,
+                animationRemaining -
+                gameTime.ElapsedGameTime.TotalSeconds);
+            if (animationRemaining == 0)
+            {
+                animationActor = null;
+            }
         }
         input.Update(keyboard.GetPressedKeys());
         if (automatic)
@@ -138,36 +190,38 @@ public sealed class MonoGameCombat
             {
                 automaticFrames = 0;
                 session.AdvanceAutomatic();
+                ObserveActions();
             }
             return;
         }
         if (session.Completed)
         {
-            if (Pressed(keyboard, Keys.Up))
+            if (Pressed(CombatPresentationAction.Previous))
             {
                 session.MoveAction(-1);
             }
-            if (Pressed(keyboard, Keys.Down))
+            if (Pressed(CombatPresentationAction.Next))
             {
                 session.MoveAction(1);
             }
         }
         else if (session.Options.Count > 0)
         {
-            if (Pressed(keyboard, Keys.Up))
+            if (Pressed(CombatPresentationAction.Previous))
             {
                 session.MoveSelection(-1);
             }
-            if (Pressed(keyboard, Keys.Down))
+            if (Pressed(CombatPresentationAction.Next))
             {
                 session.MoveSelection(1);
             }
         }
-        if (Pressed(keyboard, Keys.Enter))
+        if (Pressed(CombatPresentationAction.Activate))
         {
             session.Activate();
+            ObserveActions();
         }
-        if (Pressed(keyboard, Keys.Escape))
+        if (Pressed(CombatPresentationAction.Cancel))
         {
             session.Cancel();
         }
@@ -344,6 +398,10 @@ public sealed class MonoGameCombat
                 cells[x, y] = ' ';
             }
         }
+        DrawFocusCursor(
+            spriteBatch,
+            width,
+            height);
         var hasTileArt =
             dungeonTiles is not null ||
             randomTiles is not null;
@@ -472,14 +530,18 @@ public sealed class MonoGameCombat
     private Texture2D? SpriteTexture(
         CombatantState combatant)
     {
-        if (sprites is null)
+        if (sprites is null ||
+            session is not { } activeSession)
         {
             return null;
         }
 
         var frameOffset =
-            session!.SpriteFrameOffset(
-                combatant.Character.Identity.Id);
+            animationRemaining > 0 &&
+            animationActor ==
+                combatant.Character.Identity.Id
+                ? (byte)128
+                : (byte)0;
         DaxPicture? body = null;
         DaxPicture? head = null;
         string key;
@@ -500,7 +562,7 @@ public sealed class MonoGameCombat
         else
         {
             var pictureId =
-                session.CombatPictureId(
+                activeSession.CombatPictureId(
                     combatant.Character.Identity.Id);
             body = LoadSprite(
                 sprites.EnemyLoader,
@@ -706,10 +768,95 @@ public sealed class MonoGameCombat
         }
     }
 
+    private void DrawFocusCursor(
+        SpriteBatch spriteBatch,
+        int displayWidth,
+        int displayHeight)
+    {
+        var target = session?.FocusedMoveDestination ??
+            session?.FocusedCombatant?.Position;
+        if (target is not { } position ||
+            pixel is null)
+        {
+            return;
+        }
+        var x = Math.Min(
+            displayWidth - 1,
+            position.X * displayWidth /
+            (CombatPosition.MaximumX + 1));
+        var y = Math.Min(
+            displayHeight - 1,
+            position.Y * displayHeight /
+            (CombatPosition.MaximumY + 1));
+        var left =
+            (3 + x) *
+                MonoGameTextScreen.CharacterWidth -
+            5;
+        var top =
+            (6 + y) *
+                MonoGameTextScreen.CharacterHeight -
+            5;
+        const int size = 18;
+        const int thickness = 1;
+        var color = Color.Yellow;
+        spriteBatch.Draw(
+            pixel,
+            new Rectangle(left, top, size, thickness),
+            color);
+        spriteBatch.Draw(
+            pixel,
+            new Rectangle(
+                left,
+                top + size - thickness,
+                size,
+                thickness),
+            color);
+        spriteBatch.Draw(
+            pixel,
+            new Rectangle(left, top, thickness, size),
+            color);
+        spriteBatch.Draw(
+            pixel,
+            new Rectangle(
+                left + size - thickness,
+                top,
+                thickness,
+                size),
+            color);
+    }
+
+    private void ObserveActions()
+    {
+        if (session is null ||
+            presentedActionCount >= session.Actions.Count)
+        {
+            return;
+        }
+        var action =
+            session.Actions[presentedActionCount];
+        while (++presentedActionCount <
+               session.Actions.Count)
+        {
+            action = session.Actions[
+                presentedActionCount];
+        }
+        var cue = presentationCues.Create(action);
+        if (cue.AnimationActor is { } actor)
+        {
+            animationActor = actor;
+            animationRemaining = 0.35;
+        }
+        if (cue.SoundCommand is { } sound)
+        {
+            soundCommand?.Invoke(sound);
+        }
+    }
+
     private bool Pressed(
-        KeyboardState _,
-        Keys key) =>
-        input.IsPressed(key);
+        CombatPresentationAction action) =>
+        controls.IsPressed(
+            action,
+            input.IsPressed);
 
     private static string Truncate(
         string value,

@@ -129,6 +129,28 @@ public sealed class CombatScreenSession
 
     public CombatantState? Current => combat?.Current;
 
+    public CombatantState? FocusedCombatant =>
+        Mode is CombatScreenMode.Target or
+            CombatScreenMode.CastTarget or
+            CombatScreenMode.UseTarget
+            ? targets.ElementAtOrDefault(Selection)
+            : Current;
+
+    public CombatPosition? FocusedMoveDestination =>
+        Mode == CombatScreenMode.Move && Current is { } current
+            ? new CombatPosition(
+                Math.Clamp(
+                    current.Position.X + MoveOptions[
+                        Selection].X,
+                    0,
+                    CombatPosition.MaximumX),
+                Math.Clamp(
+                    current.Position.Y + MoveOptions[
+                        Selection].Y,
+                    0,
+                    CombatPosition.MaximumY))
+            : null;
+
     public byte CombatPictureId(CharacterId id) =>
         combatPictureIds.GetValueOrDefault(id);
 
