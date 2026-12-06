@@ -22,6 +22,16 @@ public sealed class MonoGameCombat
         throw new InvalidOperationException(
             "Combat has not produced an outcome.");
 
+    public CombatEncounterResult Result =>
+        session?.Result ??
+        throw new InvalidOperationException(
+            "Combat has not produced a result.");
+
+    public IReadOnlyList<CombatantState> Combatants =>
+        session?.Combatants ??
+        throw new InvalidOperationException(
+            "Combat has not started.");
+
     public void Start(
         Party party,
         EclEncounterState encounter,

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Core.Combat;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -13,6 +14,7 @@ public sealed class KrynnGame : Game
     private readonly MonoGameExploration exploration = new();
     private readonly MonoGameCamp camp = new();
     private readonly MonoGameCombat combat = new();
+    private readonly MonoGamePostCombat postCombat = new();
     private readonly byte[]? gameFont;
     private readonly MonoGameExplorationStart? explorationStart;
     private readonly MonoGameTitleSequence titleSequence;
@@ -72,6 +74,36 @@ public sealed class KrynnGame : Game
                 menu.Reset(keyboard);
             }
         }
+        else if (combat.Started)
+        {
+            combat.Update(keyboard);
+            if (combat.ReturnRequested)
+            {
+                menu.EnterPostCombat();
+                postCombat.Start(
+                    exploration.CombatParty,
+                    combat.Result,
+                    combat.Combatants,
+                    keyboard);
+                combat.Reset();
+            }
+            return;
+        }
+        else if (postCombat.Started)
+        {
+            postCombat.Update(keyboard);
+            if (postCombat.ReturnRequested)
+            {
+                var outcome = postCombat.Outcome;
+                menu.CompletePostCombat(outcome);
+                if (!menu.ExitRequested)
+                {
+                    exploration.ResolveCombat(outcome);
+                }
+                postCombat.Reset();
+            }
+            return;
+        }
         else if (menu.AdventureRequested)
         {
             if (!exploration.Started)
@@ -79,16 +111,6 @@ public sealed class KrynnGame : Game
                 exploration.Start(
                     menu.CampSession,
                     explorationStart);
-            }
-            if (combat.Started)
-            {
-                combat.Update(keyboard);
-                if (combat.ReturnRequested)
-                {
-                    exploration.ResolveCombat(combat.Outcome);
-                    combat.Reset();
-                }
-                return;
             }
             if (exploration.CampRequested)
             {
@@ -99,6 +121,7 @@ public sealed class KrynnGame : Game
             }
             if (exploration.CombatRequested)
             {
+                menu.EnterCombat();
                 combat.Start(
                     exploration.CombatParty,
                     exploration.CombatEncounter,
@@ -155,6 +178,10 @@ public sealed class KrynnGame : Game
         if (titleSequence.Complete && combat.Started)
         {
             combat.Draw(screen);
+        }
+        else if (titleSequence.Complete && postCombat.Started)
+        {
+            postCombat.Draw(screen);
         }
         else if (titleSequence.Complete && menu.CampActive)
         {

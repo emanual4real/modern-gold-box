@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
@@ -28,6 +29,12 @@ public sealed class MonoGameMainMenu
     public bool CampActive =>
         session.GameLoop.Phase == GameLoopPhase.Camp;
 
+    public bool CombatActive =>
+        session.GameLoop.Phase == GameLoopPhase.Combat;
+
+    public bool PostCombatActive =>
+        session.GameLoop.Phase == GameLoopPhase.PostCombat;
+
     public CampSession CampSession => session.Camp;
 
     public void Quit()
@@ -46,6 +53,27 @@ public sealed class MonoGameMainMenu
             session.GameLoop.EnterCamp();
         }
     }
+
+    public void EnterCombat()
+    {
+        if (session.GameLoop.Phase ==
+            GameLoopPhase.Exploration)
+        {
+            session.GameLoop.StartCombat();
+        }
+    }
+
+    public void EnterPostCombat()
+    {
+        if (session.GameLoop.Phase ==
+            GameLoopPhase.Combat)
+        {
+            session.GameLoop.EnterPostCombat();
+        }
+    }
+
+    public void CompletePostCombat(CombatOutcome outcome) =>
+        session.GameLoop.CompletePostCombat(outcome);
 
     public void LeaveCamp()
     {

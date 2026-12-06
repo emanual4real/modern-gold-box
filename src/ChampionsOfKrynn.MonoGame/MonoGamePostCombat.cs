@@ -1,0 +1,124 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Presentation.Combat;
+using Microsoft.Xna.Framework.Input;
+
+namespace ChampionsOfKrynn.MonoGame;
+
+public sealed class MonoGamePostCombat
+{
+    private PostCombatScreenSession? session;
+    private KeyboardState previousKeyboard;
+
+    public bool Started => session is not null;
+
+    public bool ReturnRequested =>
+        session?.ReturnRequested == true;
+
+    public CombatOutcome Outcome =>
+        session?.Resolution.Outcome ??
+        throw new InvalidOperationException(
+            "Post-combat has not resolved.");
+
+    public void Start(
+        Party party,
+        CombatEncounterResult combat,
+        IReadOnlyList<CombatantState> combatants,
+        KeyboardState keyboard)
+    {
+        session = new(
+            party,
+            combat,
+            combatants);
+        previousKeyboard = keyboard;
+    }
+
+    public void Reset()
+    {
+        session = null;
+        previousKeyboard = default;
+    }
+
+    public void Update(KeyboardState keyboard)
+    {
+        if (session is not null &&
+            keyboard.IsKeyDown(Keys.Enter) &&
+            previousKeyboard.IsKeyUp(Keys.Enter))
+        {
+            session.Activate();
+        }
+        previousKeyboard = keyboard;
+    }
+
+    public void Draw(MonoGameTextScreen screen)
+    {
+        if (session is null)
+        {
+            return;
+        }
+
+        screen.Clear();
+        screen.Write(
+            2,
+            1,
+            14,
+            0,
+            "POST COMBAT");
+        screen.Write(
+            2,
+            3,
+            10,
+            0,
+            $"OUTCOME {session.Resolution.Outcome}");
+        screen.Write(
+            2,
+            4,
+            7,
+            0,
+            $"ROUNDS {session.Combat.Rounds.Count}  " +
+            $"REMOVED {session.Resolution.RemovedMembers.Count}");
+        var row = 6;
+        foreach (var line in session.MemberLines)
+        {
+            screen.Write(
+                2,
+                row++,
+                7,
+                0,
+                Truncate(line, 36));
+        }
+        row++;
+        foreach (var award in session.ExperienceAwards)
+        {
+            screen.Write(
+                2,
+                row++,
+                10,
+                0,
+                $"ID {award.Key.Value} XP +{award.Value}");
+        }
+        screen.Write(
+            2,
+            22,
+            10,
+            0,
+            session.Resolution.PartyDestroyed
+                ? "THE PARTY HAS FALLEN."
+                : session.Resolution.PartyFled
+                    ? "THE PARTY ESCAPED."
+                    : "THE PARTY SURVIVED.");
+        screen.Write(
+            2,
+            24,
+            8,
+            0,
+            "ENTER CONTINUE");
+    }
+
+    private static string Truncate(
+        string value,
+        int maximum) =>
+        value.Length <= maximum
+            ? value
+            : value[..maximum];
+}
