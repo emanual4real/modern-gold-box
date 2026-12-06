@@ -552,21 +552,14 @@ public sealed class MonoGameCombat
     {
         var width = body.PixelWidth;
         var height = body.Height;
-        var bodyFrame = body.Frames[0];
-        var headFrame = head?.Frames[0];
+        var source = CombatSpriteCompositor.Compose(body, head);
         var pixels = new Color[width * height];
         for (var index = 0; index < pixels.Length; index++)
         {
-            var color = bodyFrame[index];
+            var color = source[index];
             pixels[index] = color == 0
                 ? Color.Transparent
                 : EgaPalette.Color(color);
-            if (headFrame is not null &&
-                headFrame[index] != 0)
-            {
-                pixels[index] =
-                    EgaPalette.Color(headFrame[index]);
-            }
         }
         var texture = new Texture2D(
             graphics ??
