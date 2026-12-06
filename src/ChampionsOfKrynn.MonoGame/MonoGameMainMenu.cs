@@ -25,6 +25,9 @@ public sealed class MonoGameMainMenu
         session.Mode == StartupMenuMode.Adventure &&
         session.GameLoop.Phase == GameLoopPhase.Exploration;
 
+    public bool CampActive =>
+        session.GameLoop.Phase == GameLoopPhase.Camp;
+
     public CampSession CampSession => session.Camp;
 
     public void Quit()
@@ -32,6 +35,24 @@ public sealed class MonoGameMainMenu
         if (!session.ExitRequested)
         {
             session.GameLoop.Quit();
+        }
+    }
+
+    public void EnterCamp()
+    {
+        if (session.GameLoop.Phase ==
+            GameLoopPhase.Exploration)
+        {
+            session.GameLoop.EnterCamp();
+        }
+    }
+
+    public void LeaveCamp()
+    {
+        if (session.GameLoop.Phase ==
+            GameLoopPhase.Camp)
+        {
+            session.GameLoop.EnterExploration();
         }
     }
 

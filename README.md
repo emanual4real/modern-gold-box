@@ -112,8 +112,10 @@ line-by-line translation.
   available, the centered front wall uses original 8x8 slice symbols for the
   nearest three depth forms: W moves
   forward, A/D turn, X turns around, S toggles search, M toggles the automap,
-  B/P/K handle barriers, and Q exits. View currently shows a character
-  summary; inventory, money, camp, original GEO/ECL scene loading, wall
+  B/P/K handle barriers, C or E enters camp, and Q exits. Camp supports
+  character view, rest, fix, memorization, scribing, and party-order/drop
+  operations; casting and save adapters remain separate. View currently shows a character
+  summary; inventory, money, original GEO/ECL scene loading, wall
   textures, and the original 3D slice renderer remain separate adapter work.
 
 The Pascal code in `origin source/` is the reference source for the

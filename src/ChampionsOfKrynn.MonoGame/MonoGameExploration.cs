@@ -28,6 +28,7 @@ public sealed class MonoGameExploration
     public bool Started => session is not null;
 
     public bool ExitRequested { get; private set; }
+    public bool CampRequested { get; private set; }
 
     public void Initialize(GraphicsDevice device)
     {
@@ -60,6 +61,7 @@ public sealed class MonoGameExploration
         session.InitializeScene();
         previousKeyboard = default;
         ExitRequested = false;
+        CampRequested = false;
     }
 
     public void Update(KeyboardState keyboard)
@@ -134,6 +136,11 @@ public sealed class MonoGameExploration
         {
             session.Execute(ExplorationAction.Knock);
         }
+        if (Pressed(keyboard, Keys.C) ||
+            Pressed(keyboard, Keys.E))
+        {
+            CampRequested = true;
+        }
         if (Pressed(keyboard, Keys.Escape) ||
             Pressed(keyboard, Keys.Q))
         {
@@ -141,6 +148,11 @@ public sealed class MonoGameExploration
         }
 
         previousKeyboard = keyboard;
+    }
+
+    public void AcknowledgeCamp()
+    {
+        CampRequested = false;
     }
 
     public void OnTextInput(
@@ -230,7 +242,7 @@ public sealed class MonoGameExploration
             23,
             8,
             0,
-            "W/A/D MOVE-TURN  M MAP  S SEARCH");
+            "W/A/D MOVE-TURN  M MAP  S SEARCH  C CAMP");
         screen.Write(
             2,
             24,
