@@ -205,6 +205,33 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void OversizedEclMessagePausesForPagedContinuation()
+    {
+        var handler = new ExplorationEclEventHandler();
+        var session = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+        var text = string.Join(
+            " ",
+            Enumerable.Range(0, 50)
+                .Select(index =>
+                    $"message{index:D2}"));
+
+        Assert.Throws<EclInteractionRequiredException>(
+            () => handler.Handle(
+                new(EclEventKind.Print, Text: text),
+                session));
+        var first = Assert.Single(handler.Messages);
+        Assert.True(handler.AdvanceMessagePage());
+        var second = Assert.Single(handler.Messages);
+        Assert.NotEqual(first, second);
+        Assert.True(handler.AdvanceMessagePage());
+        Assert.False(handler.AdvanceMessagePage());
+    }
+
+    [Fact]
     public void SuccessfulMovementDispatchesStepSound()
     {
         var commands = new List<ushort>();

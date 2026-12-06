@@ -33,6 +33,19 @@ public sealed class MonoGameExploration
     private ExplorationSession? session;
     private string mapLabel = "SYNTHETIC MAP";
     private readonly InputEdgeTracker<Keys> input = new();
+    private readonly InputBindings<ExplorationAction, Keys> controls =
+        new(
+        [
+            (ExplorationAction.MoveForward, new[] { Keys.W, Keys.Up }),
+            (ExplorationAction.TurnLeft, new[] { Keys.A, Keys.Left }),
+            (ExplorationAction.TurnRight, new[] { Keys.D, Keys.Right }),
+            (ExplorationAction.TurnAround, new[] { Keys.X, Keys.Down }),
+            (ExplorationAction.ToggleAutomap, new[] { Keys.M }),
+            (ExplorationAction.ToggleSearch, new[] { Keys.S }),
+            (ExplorationAction.Bash, new[] { Keys.B }),
+            (ExplorationAction.Pick, new[] { Keys.P }),
+            (ExplorationAction.Knock, new[] { Keys.K }),
+        ]);
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
@@ -85,6 +98,13 @@ public sealed class MonoGameExploration
         Action<ushort>? command)
     {
         soundCommand = command;
+    }
+
+    public void SetInputBinding(
+        ExplorationAction action,
+        params Keys[] keys)
+    {
+        controls.Set(action, keys);
     }
 
     public void Reset()
@@ -150,14 +170,11 @@ public sealed class MonoGameExploration
             return;
         }
         input.Update(keyboard.GetPressedKeys());
-        if (session.AwaitingEclInput &&
-            !(automatic &&
-              session.InteractionKind is
-                  EclEventKind.Delay or
-                  EclEventKind.AdvancePictureFrame))
+        if (session.AwaitingEclInput)
         {
             if (automatic &&
                 session.InteractionKind is
+                    EclEventKind.Print or
                     EclEventKind.Delay or
                     EclEventKind.AdvancePictureFrame)
             {
@@ -170,6 +187,16 @@ public sealed class MonoGameExploration
                 {
                     automaticPause.Cancel();
                     session.SubmitAutomaticInteraction();
+                }
+                return;
+            }
+            if (session.InteractionKind ==
+                EclEventKind.Print)
+            {
+                if (keyboard.GetPressedKeys().Any(
+                        key => input.IsPressed(key)))
+                {
+                    session.SubmitInteraction();
                 }
                 return;
             }
@@ -204,43 +231,39 @@ public sealed class MonoGameExploration
             return;
         }
 
-        if (Pressed(keyboard, Keys.W) ||
-            Pressed(keyboard, Keys.Up))
+        if (Pressed(ExplorationAction.MoveForward))
         {
             session.Execute(ExplorationAction.MoveForward);
         }
-        if (Pressed(keyboard, Keys.A) ||
-            Pressed(keyboard, Keys.Left))
+        if (Pressed(ExplorationAction.TurnLeft))
         {
             session.Execute(ExplorationAction.TurnLeft);
         }
-        if (Pressed(keyboard, Keys.D) ||
-            Pressed(keyboard, Keys.Right))
+        if (Pressed(ExplorationAction.TurnRight))
         {
             session.Execute(ExplorationAction.TurnRight);
         }
-        if (Pressed(keyboard, Keys.X) ||
-            Pressed(keyboard, Keys.Down))
+        if (Pressed(ExplorationAction.TurnAround))
         {
             session.Execute(ExplorationAction.TurnAround);
         }
-        if (Pressed(keyboard, Keys.M))
+        if (Pressed(ExplorationAction.ToggleAutomap))
         {
             session.Execute(ExplorationAction.ToggleAutomap);
         }
-        if (Pressed(keyboard, Keys.S))
+        if (Pressed(ExplorationAction.ToggleSearch))
         {
             session.Execute(ExplorationAction.ToggleSearch);
         }
-        if (Pressed(keyboard, Keys.B))
+        if (Pressed(ExplorationAction.Bash))
         {
             session.Execute(ExplorationAction.Bash);
         }
-        if (Pressed(keyboard, Keys.P))
+        if (Pressed(ExplorationAction.Pick))
         {
             session.Execute(ExplorationAction.Pick);
         }
-        if (Pressed(keyboard, Keys.K))
+        if (Pressed(ExplorationAction.Knock))
         {
             session.Execute(ExplorationAction.Knock);
         }
@@ -299,6 +322,8 @@ public sealed class MonoGameExploration
 
         screen.Clear();
         if (session.AwaitingEclInput &&
+            session.InteractionKind !=
+                EclEventKind.Print &&
             !(automatic &&
               session.InteractionKind is
                   EclEventKind.Delay or
@@ -344,9 +369,14 @@ public sealed class MonoGameExploration
         if (session.SceneText.Length > 0)
         {
             var row = 17;
-            foreach (var line in textLayout
-                         .Wrap(session.SceneText, 36)
-                         .Take(3))
+            foreach (var line in session.SceneText
+                         .Split('\n')
+                         .SelectMany(
+                             paragraph =>
+                                 textLayout.Wrap(
+                                     paragraph,
+                                     38))
+                         .Take(6))
             {
                 screen.Write(
                     2,
@@ -1050,6 +1080,12 @@ public sealed class MonoGameExploration
         KeyboardState _,
         Keys key) =>
         input.IsPressed(key);
+
+    private bool Pressed(
+        ExplorationAction action) =>
+        controls.IsPressed(
+            action,
+            input.IsPressed);
 
     private static GeoMap CreateSyntheticMap()
     {

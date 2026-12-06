@@ -143,6 +143,16 @@ line-by-line translation.
   duration-clearing defect is preserved behind an explicit compatibility
   switch; MonoGame uses the corrected playable mode by default. Tandy playback
   and reference-audible verification remain open.
+  ECL print events retain and paginate the original-style 38 by 6 message
+  window, pausing on “Press any key to continue” while the demo advances pages
+  automatically. Clear-first print and PRINT RETURN line behavior are shared
+  with the same reusable pager.
+  Reusable M6 raster adapters now cover 24 by 24 cursor save/composite/restore
+  behavior and two-frame icon placement, clipping, black transparency, and
+  facing-based mirroring. Production overland/icon call sites remain unconnected.
+  Exploration action keys now pass through a reusable binding map rather than
+  hard-coded checks. W/up, A/left, D/right, X/down, M, S, B, P, and K remain the
+  defaults and composition code can replace any action's bindings.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it

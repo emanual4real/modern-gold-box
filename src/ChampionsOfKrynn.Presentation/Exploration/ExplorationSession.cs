@@ -167,7 +167,9 @@ public sealed class ExplorationSession
             ApplyEclResults(messages);
             pendingInteraction = interaction;
             ResetInteractionInput();
-            Status = $"ECL prompt: {InteractionTitle}";
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(" ", messages);
             return true;
         }
@@ -274,6 +276,15 @@ public sealed class ExplorationSession
         {
             return false;
         }
+        if (InteractionKind == EclEventKind.Print &&
+            Ecl.AdvanceMessagePage())
+        {
+            SceneText = string.Join(
+                " ",
+                Ecl.Messages);
+            Status = "Press any key to continue.";
+            return true;
+        }
 
         EclEventResponse response;
         if (InteractionKind is
@@ -312,10 +323,18 @@ public sealed class ExplorationSession
         var messages = new List<string>();
         try
         {
-            scripts.Resume(
-                interaction.Session,
-                interaction.EclEvent,
-                response);
+            if (interaction.EclEvent.Kind ==
+                EclEventKind.Print)
+            {
+                scripts.Continue(interaction.Session);
+            }
+            else
+            {
+                scripts.Resume(
+                    interaction.Session,
+                    interaction.EclEvent,
+                    response);
+            }
             ApplyEclResults(messages);
             RunNewScriptTransitions(messages);
         }
@@ -324,7 +343,9 @@ public sealed class ExplorationSession
             ApplyEclResults(messages);
             pendingInteraction = next;
             ResetInteractionInput();
-            Status = $"ECL prompt: {InteractionTitle}";
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(
                 " ",
                 messages.Concat(Ecl.Messages));
@@ -362,10 +383,20 @@ public sealed class ExplorationSession
     public bool SubmitAutomaticInteraction()
     {
         if (pendingInteraction?.EclEvent.Kind is not
-            (EclEventKind.Delay or
+            (EclEventKind.Print or
+             EclEventKind.Delay or
              EclEventKind.AdvancePictureFrame))
         {
             return false;
+        }
+        if (pendingInteraction.EclEvent.Kind ==
+                EclEventKind.Print &&
+            Ecl.AdvanceMessagePage())
+        {
+            SceneText = string.Join(
+                " ",
+                Ecl.Messages);
+            return true;
         }
 
         var interaction = pendingInteraction;
@@ -431,7 +462,9 @@ public sealed class ExplorationSession
             pendingInteraction = next;
             SceneCompleted = false;
             ResetInteractionInput();
-            Status = $"ECL prompt: {InteractionTitle}";
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(
                 " ",
                 messages.Concat(Ecl.Messages));
@@ -550,7 +583,9 @@ public sealed class ExplorationSession
             pendingInteraction = interaction;
             ResetInteractionInput();
             SceneText = string.Join(" ", Ecl.Messages);
-            Status = $"ECL prompt: {InteractionTitle}";
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
             return;
         }
         catch (Exception exception) when (
@@ -622,7 +657,9 @@ public sealed class ExplorationSession
             ApplyEclResults(messages);
             pendingInteraction = interaction;
             ResetInteractionInput();
-            Status = $"ECL prompt: {InteractionTitle}";
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(
                 " ",
                 messages.Concat(Ecl.Messages));

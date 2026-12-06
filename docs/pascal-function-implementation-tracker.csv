@@ -343,7 +343,7 @@ eclvm,EclApproach,Partial,EclEncounterState.Approach,EclVirtualMachineTests; Ecl
 eclvm,EclPicture,Partial,ExplorationEclEventHandler; ExplorationSession; MonoGameExploration; DaxPictureCodec; DaxPictureAnimationCodec,ExplorationSessionTests; DaxPictureCodecTests; DaxPictureAnimationCodecTests,origin source/champions-of-krynn/src/eclvm.pas:343,PICTURE IDs load from configured user-owned PIC animation archives
 eclvm,EclInputNumber,Partial,ExplorationEclEventHandler; EclInteractionRequiredException; EclScriptCoordinator.Resume; MonoGameExploration,ExplorationSessionTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:381,ECL pauses on the prompt and MonoGame collects digits
 eclvm,EclInputString,Partial,ExplorationEclEventHandler; EclInteractionRequiredException; EclScriptCoordinator.Resume; MonoGameExploration,ExplorationSessionTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:396,ECL pauses and MonoGame collects a bounded text response before resuming the retained GBVM session. Latin-1 limits and original prompt editing behavior are simplified.
-eclvm,EclPrint,Partial,ExplorationEclEventHandler; MonoGameExploration,ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:412,Resolved text is accumulated and displayed on the exploration screen; clear/word-wrap/window paging and pause timing remain presentation work.
+eclvm,EclPrint,Partial,ExplorationEclEventHandler; TextWindowPager; MonoGameExploration,ExplorationSessionTests; TextWindowPagerTests,origin source/champions-of-krynn/src/eclvm.pas:412,Resolved text is retained in the 38x6 source-style message window
 eclvm,EclReturn,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:431,VM control-flow or arithmetic behavior is synthetic-tested.
 eclvm,EclCompareAnd,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:445,VM control-flow or arithmetic behavior is synthetic-tested.
 eclvm,EclIf,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:460,VM control-flow or arithmetic behavior is synthetic-tested.
@@ -371,8 +371,8 @@ eclvm,EclDelay,Partial,ExplorationEclEventHandler; ExplorationSession; MonoGameE
 eclvm,EclDamage,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1484,
 eclvm,EclSpriteOff,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1578,
 eclvm,EclClock,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:1590,VM control-flow or arithmetic behavior is synthetic-tested.
-eclvm,EclPrintReturn,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1602,
-eclvm,EclClearBox,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1616,
+eclvm,EclPrintReturn,Partial,TextWindowPager; ExplorationEclEventHandler,TextWindowPagerTests,origin source/champions-of-krynn/src/eclvm.pas:1602,Print-return advances the retained message window to a new line. Original global cursor state is still represented inside the presentation-owned pager rather than shared game state.
+eclvm,EclClearBox,Partial,ExplorationEclEventHandler; ExplorationSession,ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1616,The ECL clear request removes the active scene picture and the normal MonoGame frame redraws the view. Source party/position repaint and demo-specific branching remain adapter work.
 eclvm,EclWho,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1632,
 eclvm,EclAddNpc,Partial,EclPartyEventHandler; ExplorationSession; DaxEclCreatureCatalog,StartupMenuSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1649,MonoGame exploration dispatches ADD NPC into the active party from an injected original creature catalog. Demo script 57 uses this for NPCs 60
 eclvm,EclSpell,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1670,
@@ -696,14 +696,14 @@ magic,CloudDispelled,Partial,DispelMagicRules,DispelMagicRulesTests,origin sourc
 magic,HasteSlowLogic,Partial,CampSpellHandlerDispatcher.CastHaste,CampCastCommandTests,origin source/champions-of-krynn/src/magic.pas:1771-1791,"Haste's camp side filter, caster-level target budget, opposing-effect removal, and timed-effect addition are implemented. Slow and combat MOVE_ATTACK_RATE retrigger remain."
 magic,LightningAttackAt,Partial,LightningAttackService,LightningAttackServiceTests,origin source/champions-of-krynn/src/magic.pas:1807,Occupant lookup
 magic,LightningPath,Partial,LightningPathService,LightningPathServiceTests,origin source/champions-of-krynn/src/magic.pas:1835,The headless 2/3-step line budget
-mapcurs,DrawCursor,Not started,,,origin source/champions-of-krynn/src/mapcurs.pas:11,
-mapcurs,RestoreCursorBackground,Not started,,,origin source/champions-of-krynn/src/mapcurs.pas:14,
+mapcurs,DrawCursor,Partial,MapCursorOverlay,MapCursorOverlayTests,origin source/champions-of-krynn/src/mapcurs.pas:11,The 24x24 background save and black-transparent cursor composite are implemented headlessly. Runtime overland-cell capture and MonoGame presentation wiring remain.
+mapcurs,RestoreCursorBackground,Partial,MapCursorOverlay,MapCursorOverlayTests,origin source/champions-of-krynn/src/mapcurs.pas:14,Restoration returns an unmodified copy of the saved tile. Runtime show/blit integration remains.
 mapcurs,PrimeMapCurs,Not started,,,origin source/champions-of-krynn/src/mapcurs.pas:17,
 maptiles,Load24x24Set,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:15,
 maptiles,Copy2DTile,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:23,
 maptiles,FreeIconAnim,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:27,
 maptiles,LoadIconAnim,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:36,
-maptiles,DrawIconAnimSprite,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:45,
+maptiles,DrawIconAnimSprite,Partial,IconSpriteBlitter; PictureRasterService,IconSpriteBlitterTests; PictureRasterServiceTests,origin source/champions-of-krynn/src/maptiles.pas:45,Two-frame selection
 maptiles,PrimeMapTiles,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:48,
 mapview,DisplayMapView,Partial,MonoGameExploration; ExplorationSession,ExplorationSessionTests,origin source/champions-of-krynn/src/mapview.pas:12,MonoGame renders the synthetic 16x16 exploration state as a local map or full automap with facing and wall cells. Original visibility
 mapview,PrimeMapView,Not started,,,origin source/champions-of-krynn/src/mapview.pas:16,
@@ -852,7 +852,7 @@ textrend,LoadGameFont,Partial,GameFontCodec; DaxArchiveCodec.ReadEntry; MonoGame
 textrend,RenderChar,Partial,MonoGameTextScreen,GameFontCodecTests,origin source/champions-of-krynn/src/textrend.pas:49,"Normal text uses the source's uppercase ASCII modulo-64 glyph selection and full 8x8 EGA bit orientation when the original font is available. The MonoGame cell renderer uses modern drawing primitives, and the no-font fallback is synthetic rather than blank."
 textrend,PrintSpaces,Not started,,,origin source/champions-of-krynn/src/textrend.pas:57,
 textrend,DisplayString,Not started,,,origin source/champions-of-krynn/src/textrend.pas:66,
-textrend,DisplayMessageWindow,Partial,TextWindowLayout; MonoGameExploration,TextWindowLayoutTests,origin source/champions-of-krynn/src/textrend.pas:331,Reusable word/break-character wrapping and a three-line MonoGame ECL message window are implemented. Cursor continuation
+textrend,DisplayMessageWindow,Partial,TextWindowPager; MonoGameExploration,TextWindowPagerTests; TextWindowLayoutTests,origin source/champions-of-krynn/src/textrend.pas:331,The source 38x6 ECL window now owns wrapped cursor continuation
 textrend,ReadString,Not started,,,origin source/champions-of-krynn/src/textrend.pas:92,
 textrend,ReadNumber,Not started,,,origin source/champions-of-krynn/src/textrend.pas:100,
 textrend,DisplayAndPause,Not started,,,origin source/champions-of-krynn/src/textrend.pas:106,

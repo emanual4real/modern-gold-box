@@ -2,12 +2,14 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Audio;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
 public sealed class ExplorationEclEventHandler : IEclEventHandler
 {
-    private readonly List<string> messages = [];
+    private readonly TextWindowPager messages =
+        new(38, 6);
     private readonly Func<byte, GeoMap>? mapLoader;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly Func<byte, EclScript>? scriptLoader;
@@ -32,7 +34,10 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         this.soundCommand = soundCommand;
     }
 
-    public IReadOnlyList<string> Messages => messages;
+    public IReadOnlyList<string> Messages =>
+        string.IsNullOrEmpty(messages.CurrentPage)
+            ? []
+            : [messages.CurrentPage];
 
     public string? UnsupportedEvent { get; private set; }
 
@@ -68,11 +73,17 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         switch (eclEvent.Kind)
         {
             case EclEventKind.Print:
-            case EclEventKind.PrintReturn:
-                if (!string.IsNullOrWhiteSpace(eclEvent.Text))
+                if (messages.Write(
+                        eclEvent.Text ?? string.Empty,
+                        eclEvent.Clear))
                 {
-                    messages.Add(eclEvent.Text);
+                    throw new EclInteractionRequiredException(
+                        eclEvent,
+                        session);
                 }
+                return null;
+            case EclEventKind.PrintReturn:
+                messages.NewLine();
                 return null;
             case EclEventKind.Delay:
                 if (pauseOnDelay)
@@ -173,6 +184,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         throw new NotSupportedException(
             $"ECL event {eclEvent.Kind} is not yet supported by MonoGame exploration.");
     }
+
+    public bool AdvanceMessagePage() =>
+        messages.Advance();
 
     private EclEventResponse? LoadPieces(
         EclEvent eclEvent,
