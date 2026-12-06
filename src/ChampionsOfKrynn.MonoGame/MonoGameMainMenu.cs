@@ -35,9 +35,10 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    public void Reset()
+    public void Reset(
+        KeyboardState? keyboard = null)
     {
-        previousKeyboard = default;
+        previousKeyboard = keyboard ?? default;
     }
 
     public void Update(KeyboardState keyboard)

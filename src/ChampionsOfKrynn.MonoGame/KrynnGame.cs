@@ -62,6 +62,10 @@ public sealed class KrynnGame : Game
         if (!titleSequence.Complete)
         {
             titleSequence.Update(gameTime, keyboard);
+            if (titleSequence.Complete)
+            {
+                menu.Reset(keyboard);
+            }
         }
         else if (menu.AdventureRequested)
         {
