@@ -496,6 +496,7 @@ public sealed class ExplorationSession
         CombatOutcome outcome,
         ushort sourceCombatResult,
         ushort monstersDefeated,
+        bool bankFlagRaised,
         bool demo = false)
     {
         if (pendingInteraction is null ||
@@ -516,7 +517,8 @@ public sealed class ExplorationSession
                 SourceCombatResult: sourceCombatResult,
                 MonstersDefeated: monstersDefeated,
                 PartyDefeated: !demo && outcome == CombatOutcome.PlayerDefeat,
-                ResetPostCombatFlags: !demo);
+                ResetPostCombatFlags: !demo,
+                BankFlagRaised: bankFlagRaised);
             encounterHandler.CompleteCombat(interaction.Session, response);
             scripts.Resume(
                 interaction.Session,

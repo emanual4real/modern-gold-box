@@ -25,6 +25,8 @@ M7 connects original-format world state to the active native session:
 - `saveload.pas:793-798` updates game-delay/picture/current-disk words before
   writing Zone 0/1/2;
 - `types.pas:475-481` maps clock words at save-zone byte offsets.
+- `postcbt.pas:527-539` sets Zone 0 `bankFlag` only if the first removed
+  creature is out of play; otherwise its prior word is unchanged.
 
 ## Behavior covered
 
@@ -53,6 +55,8 @@ Focused synthetic tests cover:
   and injectable duel results; destroyed parties stop ECL while a nonfatal
   revive-zone loss can still report `$80` and continue;
 - post-combat zone flag resets, with the demo early-exit exception;
+- first-removed-creature bank flag ordering and preservation in live, headless,
+  and demo handoffs, including an ECL read and synthetic save/reload;
 - a synthetic load, movement, ECL event, combat, camp, save and reload flow,
   including restored search state and combat settings;
 - restored `moveLocked`/search behavior and original `prevEcl` ID/wall-set
@@ -73,8 +77,8 @@ The bytes outside currently named fields remain opaque and preserved:
 - ECL damage presentation/defeat messaging and broader callback families;
 - treasure item naming, production ITEM block loading, and loot handoff;
 - equipped-item effect callbacks for stolen equipment;
-- remaining post-combat cleanup, including the first-creature bank flag,
-  loot and XP award ordering, and the transition after a destroyed party;
+- remaining post-combat cleanup, including loot and XP award ordering, and the
+  transition after a destroyed party;
   duel state is injectable but its source activation is not yet connected;
   the headless ECL handler does not award post-combat XP or loot;
 - crash-atomic multi-file durability beyond staged rollback;

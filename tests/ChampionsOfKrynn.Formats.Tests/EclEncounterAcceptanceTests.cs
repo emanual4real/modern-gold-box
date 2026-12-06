@@ -217,7 +217,10 @@ public sealed class EclEncounterAcceptanceTests
                     combatants,
                     duel: false,
                     reviveZone: false),
-                MonstersDefeated: PostCombatResolver.CountDefeatedCreatures(combatants));
+                MonstersDefeated: PostCombatResolver.CountDefeatedCreatures(combatants),
+                BankFlagRaised: PostCombatResolver.ShouldRaiseBankFlag(
+                    new Party(combatants.Where(c => c.IsPartyMember).Select(c => c.Character)),
+                    combatants));
         }
     }
 }

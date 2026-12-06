@@ -150,6 +150,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             CombatOutcome: resolution.Outcome,
             SourceCombatResult: cleanup.SourceCombatResult,
             MonstersDefeated: cleanup.MonstersDefeated,
-            PartyDefeated: resolution.PartyDestroyed);
+            PartyDefeated: resolution.PartyDestroyed,
+            BankFlagRaised: cleanup.BankFlagRaised);
     }
 }

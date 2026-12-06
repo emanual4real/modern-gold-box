@@ -155,6 +155,8 @@ public sealed class KrynnGame : Game
                         outcome,
                         sourceResult,
                         PostCombatResolver.CountDefeatedCreatures(combat.Combatants),
+                        PostCombatResolver.ShouldRaiseBankFlag(
+                            exploration.CombatParty, combat.Combatants),
                         demo: true);
                     combat.Reset();
                     if (outcome == CombatOutcome.PlayerDefeat ||
@@ -186,7 +188,8 @@ public sealed class KrynnGame : Game
                 exploration.ResolveCombat(
                     outcome,
                     postCombat.SourceCombatResult,
-                    postCombat.MonstersDefeated);
+                    postCombat.MonstersDefeated,
+                    postCombat.BankFlagRaised);
                 menu.CompletePostCombat(outcome);
                 postCombat.Reset();
             }

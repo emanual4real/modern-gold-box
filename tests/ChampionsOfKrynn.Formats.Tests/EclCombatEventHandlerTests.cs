@@ -36,6 +36,7 @@ public sealed class EclCombatEventHandlerTests
         Assert.Equal(
             CombatOutcome.PlayerVictory,
             response?.CombatOutcome);
+        Assert.True(response?.BankFlagRaised);
         Assert.Single(encounter.Monsters);
     }
 

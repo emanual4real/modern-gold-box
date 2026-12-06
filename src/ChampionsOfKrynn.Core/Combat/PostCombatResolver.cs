@@ -96,7 +96,7 @@ public static class PostCombatResolver
             IsRemovedCreature(combatant) && !combatant.Character.InPlay));
     }
 
-    public static (ushort SourceCombatResult, ushort MonstersDefeated) CompleteCreatureCleanup(
+    public static (ushort SourceCombatResult, ushort MonstersDefeated, bool BankFlagRaised) CompleteCreatureCleanup(
         Party party,
         IReadOnlyList<CombatantState> combatants,
         PostCombatResolution resolution,
@@ -106,10 +106,10 @@ public static class PostCombatResolver
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(combatants);
         ArgumentNullException.ThrowIfNull(resolution);
-        var remaining = combatants.Where(combatant =>
-            !combatant.IsPartyMember || party.Members.Contains(combatant.Character)).ToArray();
+        var remaining = RemainingCombatants(party, combatants).ToArray();
         var removedCreatures = remaining.Where(IsRemovedCreature).ToArray();
         var defeated = CountDefeatedCreatures(remaining);
+        var bankFlagRaised = removedCreatures.FirstOrDefault() is { Character.InPlay: false };
         var result = resolution.PartyDestroyed
             ? (ushort)0x80
             : resolution.PartyFled
@@ -123,8 +123,25 @@ public static class PostCombatResolver
                         : (ushort)0;
         party.RemoveWhere(member => member.Runtime.Hostile == 1);
         party.TrySelectIndex(0);
-        return (result, defeated);
+        return (result, defeated, bankFlagRaised);
     }
+
+    public static bool ShouldRaiseBankFlag(
+        Party party,
+        IReadOnlyList<CombatantState> combatants)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(combatants);
+        return RemainingCombatants(party, combatants)
+            .FirstOrDefault(IsRemovedCreature) is { Character.InPlay: false };
+    }
+
+    private static IEnumerable<CombatantState> RemainingCombatants(
+        Party party,
+        IReadOnlyList<CombatantState> combatants) =>
+        party.Members.SelectMany(member => combatants.Where(combatant =>
+            combatant.IsPartyMember && ReferenceEquals(combatant.Character, member)))
+            .Concat(combatants.Where(combatant => !combatant.IsPartyMember));
 
     private static bool IsRemovedCreature(CombatantState combatant) =>
         !combatant.IsPartyMember || combatant.Character.Runtime.Hostile == 1;

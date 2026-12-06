@@ -44,6 +44,7 @@ public sealed class M7WorldSaveAcceptanceTests
                 0x04, 1, 0x20, 0x4B, 0, 1, 2, 0x20, 0x4B,
                 0x0B, 0, 7, 0, 1, 0, 3,
                 0x24,
+                0x09, 1, 0xF8, 0x4C, 2, 0x23, 0x4B,
                 0x09, 0, 9, 2, 0x21, 0x4B,
                 0x00,
             ];
@@ -91,9 +92,11 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.True(exploration.SubmitCombat(
                 postCombat.Resolution.Outcome,
                 postCombat.SourceCombatResult,
-                postCombat.MonstersDefeated));
+                postCombat.MonstersDefeated,
+                postCombat.BankFlagRaised));
 
             Assert.Equal(9, exploration.WorldMemory.ReadWord(0x4B21));
+            Assert.Equal(1, exploration.WorldMemory.ReadWord(0x4B23));
             Assert.True(exploration.BeginCamp());
             Assert.True(exploration.ConsumeCampEntry());
             camp.Enter();
@@ -111,6 +114,8 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.Equal(8, resumed.WorldMemory.ReadWord(0x4B20));
             Assert.Equal(9, resumed.WorldMemory.ReadWord(0x4B21));
             Assert.Equal(11, resumed.WorldMemory.ReadWord(0x4B22));
+            Assert.Equal(1, resumed.WorldMemory.ReadWord(0x4B23));
+            Assert.Equal(1, restored.BankFlag);
             Assert.Equal(0, restored.CombatResult);
             Assert.Equal(1, restored.MonstersDefeated);
             Assert.Equal(1, restored.SearchFlags);

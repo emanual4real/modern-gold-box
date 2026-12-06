@@ -129,8 +129,8 @@ that scratch state and its removal callbacks remain unmodeled.
 `CombatSession.EndAndCleanup` runs the source HP-zero cleanup first.
 `PostCombatResolver` tests each party member's side and NPC before removing
 that member's post-combat effects, as in `postcbt.pas:180-193`. Hostile
-party-member cleanup is connected; loot, XP award timing, the first-creature
-bank flag, and complete post-combat presentation remain partial.
+party-member cleanup and the first-removed-creature bank flag are connected;
+loot, XP award timing, and complete post-combat presentation remain partial.
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|

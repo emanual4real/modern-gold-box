@@ -26,7 +26,7 @@ public sealed class PostCombatScreenSession
             reviveZone,
             combatants);
         ExperienceAwards = AwardExperience(combatants, duel);
-        (SourceCombatResult, MonstersDefeated) =
+        (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
     }
@@ -36,6 +36,7 @@ public sealed class PostCombatScreenSession
     public PostCombatResolution Resolution { get; }
     public ushort SourceCombatResult { get; }
     public ushort MonstersDefeated { get; }
+    public bool BankFlagRaised { get; }
 
     public IReadOnlyDictionary<CharacterId, int>
         ExperienceAwards { get; }

@@ -31,7 +31,7 @@ public sealed class ExplorationSessionTests
         Assert.True(session.InitializeScene(), session.Status);
         Assert.True(session.CombatReviveZone);
         Assert.True(session.CombatDuel);
-        Assert.True(session.SubmitCombat(outcome, sourceResult, 1), session.Status);
+        Assert.True(session.SubmitCombat(outcome, sourceResult, 1, bankFlagRaised: false), session.Status);
 
         Assert.Equal(expected, session.WorldMemory.ReadWord(0x4B00));
         Assert.Equal(sourceResult, world.CombatResult);
@@ -763,7 +763,8 @@ public sealed class ExplorationSessionTests
         Assert.True(session.SubmitCombat(
             CombatOutcome.PlayerVictory,
             sourceCombatResult: 0,
-            monstersDefeated: 1));
+            monstersDefeated: 1,
+            bankFlagRaised: true));
 
         Assert.Equal(0, session.Encounter.CreatureCount);
         Assert.True(session.ConsumeCampEntry());

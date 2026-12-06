@@ -110,12 +110,22 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             throw new InvalidOperationException(
                 "ECL combat requires the source count of defeated creatures.");
         }
+        if (response.BankFlagRaised is null)
+        {
+            throw new InvalidOperationException(
+                "ECL combat requires the source bank-flag cleanup result.");
+        }
         session.Memory.WriteWord(
             KrynnZone1Registers.CombatResult,
             response.SourceCombatResult.Value);
         session.Memory.WriteWord(
             KrynnZone1Registers.MonstersDefeated,
             response.MonstersDefeated.Value);
+        if (response.BankFlagRaised.Value)
+        {
+            session.Memory.WriteWord(
+                checked((ushort)(GbvmMemory.Zone0Base + 0x3F0 / 2)), 1);
+        }
         session.Memory.WriteWord(
             KrynnZone1Registers.SearchFlags,
             (ushort)(session.Memory.ReadWord(KrynnZone1Registers.SearchFlags) & 1));

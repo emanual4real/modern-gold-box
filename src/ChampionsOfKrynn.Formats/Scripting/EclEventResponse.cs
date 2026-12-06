@@ -10,4 +10,5 @@ public sealed record EclEventResponse(
     ushort? SourceCombatResult = null,
     ushort? MonstersDefeated = null,
     bool PartyDefeated = false,
-    bool ResetPostCombatFlags = true);
+    bool ResetPostCombatFlags = true,
+    bool? BankFlagRaised = null);

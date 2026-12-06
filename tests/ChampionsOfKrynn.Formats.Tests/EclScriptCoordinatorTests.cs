@@ -8,6 +8,43 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class EclScriptCoordinatorTests
 {
     [Theory]
+    [InlineData(true, false, 1)]
+    [InlineData(false, false, 0x4321)]
+    [InlineData(true, true, 1)]
+    [InlineData(false, true, 0x4321)]
+    public void CombatCleanupSetsBankFlagOrPreservesItsPriorWord(
+        bool raised, bool demo, ushort expected)
+    {
+        // PostCombatCreatureCleanup, postcbt.pas:527-539, 655-656; types.pas:500-505.
+        var session = CreateSession([]);
+        const ushort bankFlag = 0x4CF8;
+        session.Memory.WriteWord(bankFlag, 0x4321);
+        var handler = new EclEncounterEventHandler(new EclEncounterState(), false);
+        handler.CompleteCombat(session, new(
+            CombatOutcome: CombatOutcome.PlayerVictory,
+            SourceCombatResult: 0,
+            MonstersDefeated: 1,
+            ResetPostCombatFlags: !demo,
+            BankFlagRaised: raised));
+
+        Assert.Equal(expected, session.Memory.ReadWord(bankFlag));
+    }
+
+    [Fact]
+    public void CombatCleanupRejectsMissingBankFlagResult()
+    {
+        var session = CreateSession([]);
+        var handler = new EclEncounterEventHandler(new EclEncounterState(), false);
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            handler.CompleteCombat(session, new(
+                CombatOutcome: CombatOutcome.PlayerVictory,
+                SourceCombatResult: 0,
+                MonstersDefeated: 0)));
+
+        Assert.Contains("bank-flag", error.Message);
+    }
+
+    [Theory]
     [InlineData(true, 0)]
     [InlineData(false, 9)]
     public void CombatDefeatStopsScriptOnlyWhenPartyDestroyed(bool destroyed, ushort expected)
@@ -21,7 +58,8 @@ public sealed class EclScriptCoordinatorTests
                 CombatOutcome: destroyed ? CombatOutcome.PlayerDefeat : CombatOutcome.Continuing,
                 SourceCombatResult: 0x80,
                 MonstersDefeated: 0,
-                PartyDefeated: destroyed)));
+                PartyDefeated: destroyed,
+                BankFlagRaised: false)));
         var coordinator = new EclScriptCoordinator(new(new FixedRandom()), new GameClock(), handler);
         session.Memory.WriteWord(KrynnZone1Registers.ReviveFlag, 7);
         session.Memory.WriteWord(KrynnZone1Registers.PartyMovementModifier, 3);
@@ -52,7 +90,8 @@ public sealed class EclScriptCoordinatorTests
             CombatOutcome: CombatOutcome.PlayerVictory,
             SourceCombatResult: 0,
             MonstersDefeated: 0,
-            ResetPostCombatFlags: false));
+            ResetPostCombatFlags: false,
+            BankFlagRaised: false));
 
         Assert.Equal(7, session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag));
         Assert.Equal(3, session.Memory.ReadWord(KrynnZone1Registers.PartyMovementModifier));
@@ -72,7 +111,8 @@ public sealed class EclScriptCoordinatorTests
         handler.CompleteCombat(session, new(
             CombatOutcome: CombatOutcome.Continuing,
             SourceCombatResult: 0,
-            MonstersDefeated: 0));
+            MonstersDefeated: 0,
+            BankFlagRaised: false));
         Assert.False(encounter.Duel);
     }
 
@@ -369,7 +409,8 @@ public sealed class EclScriptCoordinatorTests
                 new(
                     CombatOutcome: outcome,
                     SourceCombatResult: expected,
-                    MonstersDefeated: 2)));
+                    MonstersDefeated: 2,
+                    BankFlagRaised: false)));
         var session = CreateSession([]);
         session.Memory.WriteWord(KrynnZone1Registers.SearchFlags, 3);
         session.Memory.WriteWord(KrynnZone1Registers.EncounterDistance, 4);

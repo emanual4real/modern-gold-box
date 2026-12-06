@@ -69,6 +69,9 @@ public sealed class KrynnWorldState
     public byte PreviousEclId =>
         (byte)ReadWord(zone0, 0x1E4);
 
+    public ushort BankFlag =>
+        ReadWord(zone0, 0x3F0);
+
     public byte GameDelay =>
         (byte)ReadWord(zone0, 0x1F8);
 

@@ -361,10 +361,11 @@ public sealed class MonoGameExploration
         CombatOutcome outcome,
         ushort sourceCombatResult,
         ushort monstersDefeated,
+        bool bankFlagRaised,
         bool demo = false)
     {
         var resumed = session?.SubmitCombat(
-            outcome, sourceCombatResult, monstersDefeated, demo) == true;
+            outcome, sourceCombatResult, monstersDefeated, bankFlagRaised, demo) == true;
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;

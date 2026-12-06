@@ -31,6 +31,11 @@ public sealed class MonoGamePostCombat
         throw new InvalidOperationException(
             "Post-combat has not resolved.");
 
+    public bool BankFlagRaised =>
+        session?.BankFlagRaised ??
+        throw new InvalidOperationException(
+            "Post-combat has not resolved.");
+
     public void Start(
         Party party,
         CombatEncounterResult combat,

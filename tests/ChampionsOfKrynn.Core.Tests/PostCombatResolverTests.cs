@@ -7,6 +7,85 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class PostCombatResolverTests
 {
     [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void BankFlagDependsOnFirstRemovedCreatureOnly(
+        bool firstOutOfPlay, bool secondOutOfPlay, bool expected)
+    {
+        // PostCombatCreatureCleanup, postcbt.pas:527-542.
+        var hero = CreateMember(1, CreatureStatus.Okay);
+        var first = CreateMember(2, CreatureStatus.Dead);
+        var second = CreateMember(3, CreatureStatus.Dead);
+        first.InPlay = !firstOutOfPlay;
+        second.InPlay = !secondOutOfPlay;
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(first, CombatSide.Enemy, new(2, 1), false),
+            new CombatantState(second, CombatSide.Enemy, new(3, 1), false),
+        };
+        var resolution = PostCombatResolver.Resolve(party, false, false, combatants);
+
+        Assert.Equal(expected, PostCombatResolver.ShouldRaiseBankFlag(party, combatants));
+        var cleanup = PostCombatResolver.CompleteCreatureCleanup(
+            party, combatants, resolution, false, false);
+        Assert.Equal(expected, cleanup.BankFlagRaised);
+        Assert.Equal((firstOutOfPlay ? 1 : 0) + (secondOutOfPlay ? 1 : 0),
+            cleanup.MonstersDefeated);
+    }
+
+    [Fact]
+    public void BankFlagUsesCurrentPartyOrderBeforeNonPartyCreatures()
+    {
+        // PostCombatCreatureCleanup traverses the current creature list, postcbt.pas:528-543.
+        var hero = CreateMember(1, CreatureStatus.Okay);
+        var first = CreateMember(2, CreatureStatus.Dead);
+        var second = CreateMember(3, CreatureStatus.Okay);
+        first.Runtime.Hostile = 1;
+        second.Runtime.Hostile = 1;
+        var party = new Party([hero, first, second]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(first, CombatSide.Enemy, new(2, 1), true),
+            new CombatantState(second, CombatSide.Enemy, new(3, 1), true),
+        };
+        party.Move(2, 1);
+        Assert.False(PostCombatResolver.ShouldRaiseBankFlag(party, combatants));
+        party.Move(1, 2);
+        Assert.True(PostCombatResolver.ShouldRaiseBankFlag(party, combatants));
+        Assert.False(PostCombatResolver.ShouldRaiseBankFlag(new Party([hero]), [combatants[0]]));
+    }
+
+    [Fact]
+    public void BankFlagIgnoresPartyMemberAbandonedBeforeCreatureCleanup()
+    {
+        // DetermineCombatResults:224-233 removes non-runners before PostCombatCreatureCleanup:528-539.
+        var runner = CreateMember(1, CreatureStatus.Running);
+        var abandoned = CreateMember(2, CreatureStatus.Dead);
+        abandoned.Runtime.Hostile = 1;
+        var enemy = CreateMember(3, CreatureStatus.Running);
+        var party = new Party([runner, abandoned]);
+        var combatants = new[]
+        {
+            new CombatantState(runner, CombatSide.Player, new(1, 1), true),
+            new CombatantState(abandoned, CombatSide.Enemy, new(2, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(3, 1), false),
+        };
+        var resolution = PostCombatResolver.Resolve(party, false, false, combatants);
+
+        var cleanup = PostCombatResolver.CompleteCreatureCleanup(
+            party, combatants, resolution, false, false);
+
+        Assert.True(resolution.PartyFled);
+        Assert.False(cleanup.BankFlagRaised);
+        Assert.Equal(0, cleanup.MonstersDefeated);
+    }
+
+    [Theory]
     [InlineData(CreatureStatus.Okay, CreatureStatus.Dead, 0)]
     [InlineData(CreatureStatus.Okay, CreatureStatus.Running, 1)]
     [InlineData(CreatureStatus.Dead, CreatureStatus.Running, 0x80)]
