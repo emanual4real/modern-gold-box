@@ -456,13 +456,68 @@ public sealed class MonoGameMainMenu
 
     private void DrawPlayDemo(MonoGameTextScreen screen)
     {
-        screen.Write(5, 3, 11, 0, "CHAMPIONS OF KRYNN V1.2");
-        screen.Write(8, 10, 10, 0, playDemoSelection == 0
-            ? "[ PLAY ]     DEMO"
-            : "  PLAY     [ DEMO ]");
+        const string query = "Champions of Krynn v1.2";
+        const int promptRow = 24;
+        screen.Write(0, promptRow, 13, 0, query);
+        var menuColumn = query.Length;
+        var playSelected = playDemoSelection == 0;
+        if (playSelected)
+        {
+            screen.Write(
+                menuColumn,
+                promptRow,
+                0,
+                15,
+                "Play");
+        }
+        else
+        {
+            screen.Write(
+                menuColumn,
+                promptRow,
+                15,
+                0,
+                "P");
+            screen.Write(
+                menuColumn + 1,
+                promptRow,
+                10,
+                0,
+                "lay");
+        }
+        screen.Write(
+            menuColumn + 4,
+            promptRow,
+            10,
+            0,
+            " ");
+        if (playSelected)
+        {
+            screen.Write(
+                menuColumn + 5,
+                promptRow,
+                15,
+                0,
+                "D");
+            screen.Write(
+                menuColumn + 6,
+                promptRow,
+                10,
+                0,
+                "emo");
+        }
+        else
+        {
+            screen.Write(
+                menuColumn + 5,
+                promptRow,
+                0,
+                15,
+                "Demo");
+        }
         if (!demoAvailable)
         {
-            screen.Write(8, 12, 4, 0, "DEMO RESOURCES NOT LOADED");
+            screen.Write(2, 12, 4, 0, "DEMO RESOURCES NOT LOADED");
         }
         else if (session.Status.StartsWith(
                      "DEMO STOPPED:",
@@ -475,12 +530,6 @@ public sealed class MonoGameMainMenu
                 0,
                 Truncate(session.Status, 36));
         }
-        screen.Write(
-            5,
-            20,
-            7,
-            0,
-            "LEFT/RIGHT SELECT  ENTER ACTIVATE");
     }
 
     private void DrawHeader(MonoGameTextScreen screen)
