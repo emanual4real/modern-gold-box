@@ -1,5 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Combat;
 using ModernGoldBox.Engine;
@@ -29,7 +31,7 @@ public sealed class CombatScreenSessionTests
         while (!screen.Completed)
         {
             Assert.Equal(CombatScreenMode.Commands, screen.Mode);
-            screen.MoveSelection(3 - screen.Selection);
+            screen.MoveSelection(5 - screen.Selection);
             screen.Activate();
         }
 
@@ -92,6 +94,92 @@ public sealed class CombatScreenSessionTests
             action => action.Attack is not null);
     }
 
+    [Fact]
+    public void PlayerCanSelectAndCastMemorizedSpell()
+    {
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(11));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        screen.MoveSelection(2);
+        screen.Activate();
+        Assert.Equal(
+            CombatScreenMode.CastSpell,
+            screen.Mode);
+        screen.Activate();
+        Assert.Equal(
+            CombatScreenMode.CastTarget,
+            screen.Mode);
+        screen.Activate();
+
+        Assert.True(
+            screen.Actions.Any(
+                action => action.Spell is not null),
+            screen.Status);
+        Assert.DoesNotContain(
+            mage.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(11));
+    }
+
+    [Fact]
+    public void PlayerCanUseScrollSpellAsItemSource()
+    {
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.AddItem(new(
+            new(10),
+            "Detect Scroll",
+            new(40),
+            new ScrollData(
+                new(new(11), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+        });
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        screen.MoveSelection(3);
+        screen.Activate();
+        Assert.Equal(
+            CombatScreenMode.UseItem,
+            screen.Mode);
+        screen.Activate();
+        Assert.Equal(
+            CombatScreenMode.UseTarget,
+            screen.Mode);
+        screen.Activate();
+
+        Assert.Contains(
+            screen.Actions,
+            action => action.Decision.Intent ==
+                CombatAiIntent.UseItem);
+        Assert.Empty(mage.Inventory);
+    }
+
     private static EclEncounterState CreateEncounter()
     {
         var encounter = new EclEncounterState();
@@ -103,13 +191,15 @@ public sealed class CombatScreenSessionTests
         int id,
         string name,
         Race race,
-        byte hitPoints) =>
+        byte hitPoints,
+        CharacterClass characterClass =
+            CharacterClass.Fighter) =>
         new(
             new(
                 new(id),
                 name,
                 race,
-                CharacterClass.Fighter,
+                characterClass,
                 0,
                 0),
             new(),

@@ -13,7 +13,14 @@ public sealed class CombatSpellCatalog
     }
 
     public CombatSpellProfile Get(SpellId spell) =>
-        profiles.GetValueOrDefault(spell) ??
+        TryGet(spell, out var profile)
+            ? profile
+            :
         throw new InvalidOperationException(
             $"Combat spell profile {spell.Value} is unavailable.");
+
+    public bool TryGet(
+        SpellId spell,
+        out CombatSpellProfile profile) =>
+        profiles.TryGetValue(spell, out profile!);
 }

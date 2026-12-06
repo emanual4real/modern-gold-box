@@ -6,5 +6,9 @@ public enum CombatScreenMode
     Commands,
     Target,
     Move,
+    CastSpell,
+    CastTarget,
+    UseItem,
+    UseTarget,
     Complete,
 }

@@ -10,6 +10,7 @@ public sealed class CombatEncounterCoordinator
     private readonly CombatAiStepService aiSteps;
     private readonly CombatAiItemSelectionService itemSelection;
     private readonly CombatAiSpellDecisionService itemSpellDecision;
+    private readonly bool itemUseAvailable;
     private readonly CombatMoveCommand move;
     private readonly CombatAttackCommand attack;
     private readonly CombatRangedAttackCommand ranged;
@@ -44,6 +45,7 @@ public sealed class CombatEncounterCoordinator
         move = new(attack);
         ranged = new(attack);
         flee = new(attack.Random);
+        itemUseAvailable = false;
         if (spells is not null)
         {
             var itemUse = baseItems is null
@@ -53,6 +55,7 @@ public sealed class CombatEncounterCoordinator
                         new CharacterInventoryCalculator(baseItems)));
             spell = new(spells, attack.Random, itemUse);
             spellEffects = new(spells, attack.Random);
+            itemUseAvailable = itemUse is not null;
         }
 
         this.turnUndead = turnUndead;
@@ -137,7 +140,8 @@ public sealed class CombatEncounterCoordinator
 
     public IReadOnlyList<CombatEncounterAction> RunCurrentTurn(
         CombatSession session,
-        CombatEncounterOptions? options = null)
+        CombatEncounterOptions? options = null,
+        bool prepare = true)
     {
         ArgumentNullException.ThrowIfNull(session);
         options ??= new();
@@ -160,7 +164,7 @@ public sealed class CombatEncounterCoordinator
                 options,
                 hostileHitPointPercent,
                 navigation,
-                prepare: policyIteration == 1));
+                prepare: prepare && policyIteration == 1));
             if (current.QueuedSpell is not null)
             {
                 break;
@@ -172,6 +176,28 @@ public sealed class CombatEncounterCoordinator
             FinishAiTurn(current);
         }
         return actions;
+    }
+
+    public CombatEncounterAction ExecutePlayerSpell(
+        CombatSession session,
+        CombatantState caster,
+        CombatantState target,
+        SpellId spell,
+        SpellCastSource? source = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(target);
+        return ExecuteSpell(
+            session,
+            caster,
+            new(
+                source?.Kind == SpellCastSourceKind.Item
+                    ? CombatAiIntent.UseItem
+                    : CombatAiIntent.CastSpell,
+                target.Character.Identity.Id,
+                spell),
+            source);
     }
 
     private CombatEncounterAction ExecuteTurn(
@@ -191,6 +217,7 @@ public sealed class CombatEncounterCoordinator
         }
 
         if (spell is not null &&
+            itemUseAvailable &&
             itemSelection.Select(
                 actor,
                 session.Combatants.Any(candidate =>
@@ -377,7 +404,8 @@ public sealed class CombatEncounterCoordinator
     private CombatEncounterAction ExecuteSpell(
         CombatSession session,
         CombatantState actor,
-        CombatAiDecision decision)
+        CombatAiDecision decision,
+        SpellCastSource? source = null)
     {
         if (spell is null || spellEffects is null)
         {
@@ -390,7 +418,9 @@ public sealed class CombatEncounterCoordinator
             actor,
             target,
             decision.Spell ??
-                throw new InvalidOperationException("The spell decision requires an ID."));
+                throw new InvalidOperationException(
+                    "The spell decision requires an ID."),
+            source);
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects.Dispatch(session, spellResult)
             : null;

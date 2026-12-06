@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 
@@ -11,6 +12,8 @@ public sealed class CombatScreenSession
     [
         "Attack",
         "Move",
+        "Cast",
+        "Use Item",
         "Guard",
         "End Turn",
     ];
@@ -31,6 +34,8 @@ public sealed class CombatScreenSession
     private readonly EclEncounterState encounter;
     private readonly IEclCreatureCatalog catalog;
     private readonly IRandom random;
+    private readonly CombatSpellCatalog spellCatalog =
+        SourceCombatSpellCatalog.Create();
     private readonly List<CombatEncounterAction> actions = [];
     private readonly List<CombatRoundResult> rounds = [];
     private CombatAttackCommand? attack;
@@ -40,6 +45,8 @@ public sealed class CombatScreenSession
     private CombatEncounterResult? result;
     private IReadOnlyList<CombatantState> combatants = [];
     private IReadOnlyList<CombatantState> targets = [];
+    private IReadOnlyList<SpellCastSelection> castEntries = [];
+    private SpellCastSelection? selectedCast;
 
     public CombatScreenSession(
         Party party,
@@ -96,6 +103,16 @@ public sealed class CombatScreenSession
                     target.Character.Identity.Name).ToArray(),
             CombatScreenMode.Move =>
                 MoveOptions.Select(option => option.Name).ToArray(),
+            CombatScreenMode.CastSpell =>
+                castEntries.Select(CastSpellLabel).ToArray(),
+            CombatScreenMode.UseItem =>
+                castEntries.Select(CastSpellLabel).ToArray(),
+            CombatScreenMode.CastTarget =>
+                targets.Select(target =>
+                    target.Character.Identity.Name).ToArray(),
+            CombatScreenMode.UseTarget =>
+                targets.Select(target =>
+                    target.Character.Identity.Name).ToArray(),
             _ => [],
         };
 
@@ -142,6 +159,18 @@ public sealed class CombatScreenSession
             case CombatScreenMode.Move:
                 MoveCurrent();
                 return;
+            case CombatScreenMode.CastSpell:
+                SelectCastSpell();
+                return;
+            case CombatScreenMode.CastTarget:
+                CastTarget(targets[Selection]);
+                return;
+            case CombatScreenMode.UseItem:
+                SelectUseItem();
+                return;
+            case CombatScreenMode.UseTarget:
+                CastTarget(targets[Selection]);
+                return;
             case CombatScreenMode.Complete:
                 ReturnRequested = true;
                 return;
@@ -155,7 +184,11 @@ public sealed class CombatScreenSession
     {
         if (Mode is
             CombatScreenMode.Target or
-            CombatScreenMode.Move)
+            CombatScreenMode.Move or
+            CombatScreenMode.CastSpell or
+            CombatScreenMode.CastTarget or
+            CombatScreenMode.UseItem or
+            CombatScreenMode.UseTarget)
         {
             Mode = CombatScreenMode.Commands;
             Selection = 0;
@@ -190,7 +223,9 @@ public sealed class CombatScreenSession
         combatants = expanded;
         attack = new(random);
         move = new(attack);
-        coordinator = new(attack);
+        coordinator = new(
+            attack,
+            spells: spellCatalog);
         combat = new(
             combatants,
             random,
@@ -313,9 +348,15 @@ public sealed class CombatScreenSession
                 Status = "Choose a direction.";
                 return;
             case 2:
-                GuardCurrent();
+                BeginCast();
                 return;
             case 3:
+                BeginUse();
+                return;
+            case 4:
+                GuardCurrent();
+                return;
+            case 5:
                 EndPlayerTurn();
                 return;
             default:
@@ -398,6 +439,117 @@ public sealed class CombatScreenSession
         FinishPlayerActions();
     }
 
+    private void BeginCast()
+    {
+        var current = Current!;
+        var spellEntries = new SpellCastSelectionBuilder()
+            .Build(current.Character, inCombat: true);
+        castEntries = spellEntries
+            .Where(entry =>
+                spellCatalog.TryGet(
+                    entry.Spell,
+                    out var profile) &&
+                profile.CombatAllowed)
+            .ToArray();
+        if (castEntries.Count == 0)
+        {
+            Status = "No spells are available to cast.";
+            return;
+        }
+        Mode = CombatScreenMode.CastSpell;
+        Selection = 0;
+        Status = "Choose a combat spell.";
+    }
+
+    private void SelectCastSpell()
+    {
+        selectedCast = castEntries[Selection];
+        targets = combat!.Combatants
+            .Where(target => target.IsInPlay)
+            .ToArray();
+        Mode = CombatScreenMode.CastTarget;
+        Selection = 0;
+        Status = "Choose a spell target.";
+    }
+
+    private void BeginUse()
+    {
+        if (!CombatActionPolicy.CanUseItem(Current!))
+        {
+            Status = "This character cannot use an item now.";
+            return;
+        }
+        castEntries = new SpellCastSelectionBuilder()
+            .Build(Current!.Character, inCombat: true)
+            .Where(entry =>
+                entry.Source.Kind ==
+                    SpellCastSourceKind.Item &&
+                spellCatalog.TryGet(
+                    entry.Spell,
+                    out var profile) &&
+                profile.CombatAllowed)
+            .ToArray();
+        if (castEntries.Count == 0)
+        {
+            Status = "No usable scrolls are available.";
+            return;
+        }
+        Mode = CombatScreenMode.UseItem;
+        Selection = 0;
+        Status = "Choose a scroll spell.";
+    }
+
+    private void SelectUseItem()
+    {
+        selectedCast = castEntries[Selection];
+        targets = combat!.Combatants
+            .Where(target => target.IsInPlay)
+            .ToArray();
+        Mode = CombatScreenMode.UseTarget;
+        Selection = 0;
+        Status = "Choose an item target.";
+    }
+
+    private void CastTarget(CombatantState target)
+    {
+        var current = Current!;
+        var selection = selectedCast!;
+        try
+        {
+            var outcome = coordinator!.ExecutePlayerSpell(
+                combat!,
+                current,
+                target,
+                selection.Spell,
+                selection.Source);
+            actions.Add(outcome);
+            Status =
+                $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"}.";
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            castEntries = [];
+            selectedCast = null;
+            if (current.QueuedSpell is not null)
+            {
+                var activeCombat = combat!;
+                actions.AddRange(coordinator.RunCurrentTurn(
+                    activeCombat,
+                    new(
+                        MaximumRounds: activeCombat.RoundLimit,
+                        SurpriseMask: encounter.SurpriseMask),
+                    prepare: false));
+            }
+            if (current.Initiative == 0)
+            {
+                FinishPlayerActions();
+            }
+        }
+        catch (InvalidOperationException exception)
+        {
+            Status = exception.Message;
+        }
+    }
+
     private void EndPlayerTurn()
     {
         var current = Current!;
@@ -448,5 +600,17 @@ public sealed class CombatScreenSession
                         .ToUpperInvariant();
         return $"R{action.Round} {actorName}{actorHealth} " +
             $"{detail}{targetText}";
+    }
+
+    private static string CastSpellLabel(
+        SpellCastSelection selection)
+    {
+        var name = KnownSpellNames.Get(selection.Spell) ??
+            $"Spell {selection.Spell.Value}";
+        var source = selection.Source.Kind ==
+            SpellCastSourceKind.Memorized
+            ? "memorized"
+            : selection.Source.Item!.Name;
+        return $"{name} ({source})";
     }
 }
