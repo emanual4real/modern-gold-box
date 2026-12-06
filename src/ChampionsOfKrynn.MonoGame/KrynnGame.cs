@@ -26,13 +26,16 @@ public sealed class KrynnGame : Game
         byte[]? gameFont = null,
         IReadOnlyList<DaxPicture>? titlePictures = null,
         MonoGameExplorationStart? explorationStart = null,
-        MonoGameExplorationStart? demoExplorationStart = null)
+        MonoGameExplorationStart? demoExplorationStart = null,
+        DaxPicture? borderSymbols = null)
     {
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
         this.demoExplorationStart = demoExplorationStart;
-        menu = new(demoExplorationStart is not null);
+        menu = new(
+            demoExplorationStart is not null,
+            borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -258,7 +261,7 @@ public sealed class KrynnGame : Game
             }
             else if (titleSequence.Complete)
             {
-                menu.Draw(screen);
+                menu.Draw(spriteBatch, screen);
             }
             else
             {
@@ -272,7 +275,7 @@ public sealed class KrynnGame : Game
             combat.Reset();
             exploration.Reset();
             menu.RecoverFromDemo(Keyboard.GetState(), exception);
-            menu.Draw(screen);
+            menu.Draw(spriteBatch, screen);
         }
         screen.Draw(spriteBatch);
         spriteBatch.End();
@@ -302,6 +305,7 @@ public sealed class KrynnGame : Game
         exploration.Dispose();
         screen.Dispose();
         combat.Dispose();
+        menu.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();

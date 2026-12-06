@@ -15,6 +15,7 @@ var fontArchiveIndex = Array.FindIndex(
         StringComparison.OrdinalIgnoreCase));
 byte[]? gameFont = null;
 Func<byte, DaxPicture>? symbolLoader = null;
+DaxPicture? borderSymbols = null;
 if (fontArchiveIndex >= 0)
 {
     if (fontArchiveIndex + 1 >= args.Length ||
@@ -37,6 +38,7 @@ if (fontArchiveIndex >= 0)
         gameFont = new GameFontCodec().Read(archive);
         var pictureCodec = new DaxPictureCodec();
         symbolLoader = id => pictureCodec.Read(archive, id);
+        borderSymbols = pictureCodec.Read(archive, 202);
         Console.WriteLine($"Loaded original game font from {path}.");
     }
     catch (Exception exception) when (
@@ -708,7 +710,8 @@ using var game = new KrynnGame(
     gameFont,
     titlePictures,
     explorationStart,
-    demoExplorationStart);
+    demoExplorationStart,
+    borderSymbols);
 game.Run();
 
 string OptionValue(string name, string defaultValue)

@@ -5,7 +5,9 @@ using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using ChampionsOfKrynn.Formats.Presentation;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.MonoGame;
@@ -18,33 +20,149 @@ public sealed class MonoGameMainMenu
 
     private readonly StartupMenuSession session = CreateSession();
     private readonly bool demoAvailable;
+    private readonly DaxPicture? borderSymbols;
+    private Texture2D? borderAtlas;
     private KeyboardState previousKeyboard;
     private bool playDemoVisible;
     private int playDemoSelection;
 
-    public MonoGameMainMenu(bool demoAvailable = false)
+    public MonoGameMainMenu(
+        bool demoAvailable = false,
+        DaxPicture? borderSymbols = null)
     {
         this.demoAvailable = demoAvailable;
+        this.borderSymbols = borderSymbols;
     }
 
-    private static void DrawBorder(
+    public void Dispose()
+    {
+        borderAtlas?.Dispose();
+        borderAtlas = null;
+    }
+
+    private void DrawBorder(
+        SpriteBatch spriteBatch,
         MonoGameTextScreen screen)
     {
-        const byte borderColor = 15;
-        var horizontal =
-            "+" + new string('-', 38) + "+";
-        screen.Write(0, 0, borderColor, 0, horizontal);
+        if (borderSymbols is null ||
+            borderSymbols.Frames.Count < 36)
+        {
+            DrawFallbackBorder(screen);
+            return;
+        }
+
+        borderAtlas ??= RenderBorderAtlas(spriteBatch);
+        byte[] top =
+        [
+            0, 0, 0, 0, 0, 0, 0, 10, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            14, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ];
+        for (var column = 0; column < 40; column++)
+        {
+            DrawBorderTile(
+                spriteBatch,
+                borderAtlas,
+                column,
+                0,
+                top[column]);
+            DrawBorderTile(
+                spriteBatch,
+                borderAtlas,
+                column,
+                23,
+                0);
+        }
         for (var row = 1; row < 24; row++)
         {
-            screen.Write(0, row, borderColor, 0, "|");
-            screen.Write(39, row, borderColor, 0, "|");
+            DrawBorderTile(
+                spriteBatch,
+                borderAtlas,
+                0,
+                row,
+                SideTile(row));
+            DrawBorderTile(
+                spriteBatch,
+                borderAtlas,
+                39,
+                row,
+                SideTile(row));
         }
-        screen.Write(
-            0,
-            24,
-            borderColor,
-            0,
-            horizontal);
+    }
+
+    private static void DrawFallbackBorder(
+        MonoGameTextScreen screen)
+    {
+        var horizontal = "+" + new string('-', 38) + "+";
+        screen.Write(0, 0, 15, 0, horizontal);
+        for (var row = 1; row < 24; row++)
+        {
+            screen.Write(0, row, 15, 0, "|");
+            screen.Write(39, row, 15, 0, "|");
+        }
+        screen.Write(0, 24, 15, 0, horizontal);
+    }
+
+    private Texture2D RenderBorderAtlas(
+        SpriteBatch spriteBatch)
+    {
+        const int borderSymbolFrame = 20;
+        const int frameCount = 15;
+        var pixels = new Color[frameCount * 8 * 8];
+        for (var frame = 0; frame < frameCount; frame++)
+        {
+            var source = borderSymbols!.Frames[
+                borderSymbolFrame + frame];
+            for (var y = 0; y < 8; y++)
+            {
+                for (var x = 0; x < 8; x++)
+                {
+                    var color =
+                        source[y * 8 + x];
+                    pixels[y * frameCount * 8 +
+                        frame * 8 + x] =
+                        EgaPalette.Color(
+                            color == 13
+                                ? (byte)0
+                                : color);
+                }
+            }
+        }
+
+        var atlas = new Texture2D(
+            spriteBatch.GraphicsDevice,
+            frameCount * 8,
+            8);
+        atlas.SetData(pixels);
+        return atlas;
+    }
+
+    private static int SideTile(int row) =>
+        row switch
+        {
+            0 or 23 => 0,
+            1 => 3,
+            22 => 5,
+            _ => 4,
+        };
+
+    private static void DrawBorderTile(
+        SpriteBatch spriteBatch,
+        Texture2D atlas,
+        int column,
+        int row,
+        int frame)
+    {
+        spriteBatch.Draw(
+            atlas,
+            new Rectangle(
+                column * 8,
+                row * 8,
+                8,
+                8),
+            new Rectangle(frame * 8, 0, 8, 8),
+            Color.White);
     }
 
     public bool ExitRequested => session.ExitRequested;
@@ -261,10 +379,12 @@ public sealed class MonoGameMainMenu
         session.Type(args.Character);
     }
 
-    public void Draw(MonoGameTextScreen screen)
+    public void Draw(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
     {
         screen.Clear();
-        DrawBorder(screen);
+        DrawBorder(spriteBatch, screen);
         if (playDemoVisible)
         {
             DrawPlayDemo(screen);
@@ -413,7 +533,7 @@ public sealed class MonoGameMainMenu
             Truncate(session.Status, 36));
         screen.Write(
             2,
-            23,
+            24,
             8,
             0,
             "UP/DOWN SELECT  ENTER ACTIVATE");
@@ -472,7 +592,7 @@ public sealed class MonoGameMainMenu
         {
             screen.Write(
                 2,
-                23,
+                24,
                 MenuColor,
                 0,
                 Truncate(session.Status, 36));
@@ -544,7 +664,7 @@ public sealed class MonoGameMainMenu
         }
         screen.Write(
             2,
-            23,
+            24,
             8,
             0,
             "ESC CANCEL");
