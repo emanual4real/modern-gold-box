@@ -266,6 +266,12 @@ public sealed class KrynnGame : Game
             else
             {
                 titleSequence.Draw(spriteBatch, screen);
+                if (titleSequence.CreditsVisible)
+                {
+                    menu.DrawCreditsFrame(
+                        spriteBatch,
+                        screen);
+                }
             }
         }
         catch (Exception exception) when (

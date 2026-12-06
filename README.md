@@ -103,6 +103,14 @@ line-by-line translation.
   task supplies the workspace's original-content paths when that development
   copy is present.
 
+  After the introduction clears, the Play/Demo prompt uses the original row-24
+  horizontal menu colors on a clean screen. The credits frame and ordinary
+  startup frame come from 8X8D1 entry 202. Demo uses the disk-2
+  ECL/GEO/PIC/WALLDEF/MON resources supplied by the
+  VS Code task, advances ECL delays and combat turns automatically, and returns
+  to the selector with an isolated empty party when it finishes or is
+  interrupted.
+
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
   training, knight promotion, input initialization, and the main game-loop

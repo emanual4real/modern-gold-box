@@ -21,6 +21,8 @@ public sealed class MonoGameTitleSequence
     }
 
     public bool Complete { get; private set; }
+    public bool CreditsVisible =>
+        !Complete && scene >= 3;
 
     public void Initialize(GraphicsDevice device)
     {

@@ -3,11 +3,11 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using ChampionsOfKrynn.Formats.Presentation;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.MonoGame;
@@ -20,8 +20,7 @@ public sealed class MonoGameMainMenu
 
     private readonly StartupMenuSession session = CreateSession();
     private readonly bool demoAvailable;
-    private readonly DaxPicture? borderSymbols;
-    private Texture2D? borderAtlas;
+    private readonly MonoGameFrameRenderer frameRenderer;
     private KeyboardState previousKeyboard;
     private bool playDemoVisible;
     private int playDemoSelection;
@@ -31,138 +30,12 @@ public sealed class MonoGameMainMenu
         DaxPicture? borderSymbols = null)
     {
         this.demoAvailable = demoAvailable;
-        this.borderSymbols = borderSymbols;
+        frameRenderer = new(borderSymbols);
     }
 
     public void Dispose()
     {
-        borderAtlas?.Dispose();
-        borderAtlas = null;
-    }
-
-    private void DrawBorder(
-        SpriteBatch spriteBatch,
-        MonoGameTextScreen screen)
-    {
-        if (borderSymbols is null ||
-            borderSymbols.Frames.Count < 36)
-        {
-            DrawFallbackBorder(screen);
-            return;
-        }
-
-        borderAtlas ??= RenderBorderAtlas(spriteBatch);
-        byte[] top =
-        [
-            0, 0, 0, 0, 0, 0, 0, 10, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 6,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            14, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        ];
-        for (var column = 0; column < 40; column++)
-        {
-            DrawBorderTile(
-                spriteBatch,
-                borderAtlas,
-                column,
-                0,
-                top[column]);
-            DrawBorderTile(
-                spriteBatch,
-                borderAtlas,
-                column,
-                23,
-                0);
-        }
-        for (var row = 1; row < 24; row++)
-        {
-            DrawBorderTile(
-                spriteBatch,
-                borderAtlas,
-                0,
-                row,
-                SideTile(row));
-            DrawBorderTile(
-                spriteBatch,
-                borderAtlas,
-                39,
-                row,
-                SideTile(row));
-        }
-    }
-
-    private static void DrawFallbackBorder(
-        MonoGameTextScreen screen)
-    {
-        var horizontal = "+" + new string('-', 38) + "+";
-        screen.Write(0, 0, 15, 0, horizontal);
-        for (var row = 1; row < 24; row++)
-        {
-            screen.Write(0, row, 15, 0, "|");
-            screen.Write(39, row, 15, 0, "|");
-        }
-        screen.Write(0, 24, 15, 0, horizontal);
-    }
-
-    private Texture2D RenderBorderAtlas(
-        SpriteBatch spriteBatch)
-    {
-        const int borderSymbolFrame = 20;
-        const int frameCount = 15;
-        var pixels = new Color[frameCount * 8 * 8];
-        for (var frame = 0; frame < frameCount; frame++)
-        {
-            var source = borderSymbols!.Frames[
-                borderSymbolFrame + frame];
-            for (var y = 0; y < 8; y++)
-            {
-                for (var x = 0; x < 8; x++)
-                {
-                    var color =
-                        source[y * 8 + x];
-                    pixels[y * frameCount * 8 +
-                        frame * 8 + x] =
-                        EgaPalette.Color(
-                            color == 13
-                                ? (byte)0
-                                : color);
-                }
-            }
-        }
-
-        var atlas = new Texture2D(
-            spriteBatch.GraphicsDevice,
-            frameCount * 8,
-            8);
-        atlas.SetData(pixels);
-        return atlas;
-    }
-
-    private static int SideTile(int row) =>
-        row switch
-        {
-            0 or 23 => 0,
-            1 => 3,
-            22 => 5,
-            _ => 4,
-        };
-
-    private static void DrawBorderTile(
-        SpriteBatch spriteBatch,
-        Texture2D atlas,
-        int column,
-        int row,
-        int frame)
-    {
-        spriteBatch.Draw(
-            atlas,
-            new Rectangle(
-                column * 8,
-                row * 8,
-                8,
-                8),
-            new Rectangle(frame * 8, 0, 8, 8),
-            Color.White);
+        frameRenderer.Dispose();
     }
 
     public bool ExitRequested => session.ExitRequested;
@@ -381,15 +254,25 @@ public sealed class MonoGameMainMenu
 
     public void Draw(
         SpriteBatch spriteBatch,
-        MonoGameTextScreen screen)
+        MonoGameTextScreen screen,
+        bool clear = true)
     {
-        screen.Clear();
-        DrawBorder(spriteBatch, screen);
+        if (clear)
+        {
+            screen.Clear();
+        }
+        if (!playDemoVisible)
+        {
+            frameRenderer.DrawWindowFrame(
+                spriteBatch,
+                screen);
+        }
         if (playDemoVisible)
         {
             DrawPlayDemo(screen);
             return;
         }
+
         DrawHeader(screen);
         if (session.CharacterCreation is { } creation)
         {
@@ -433,6 +316,13 @@ public sealed class MonoGameMainMenu
             DrawDialog(screen);
         }
     }
+
+    public void DrawCreditsFrame(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen) =>
+        frameRenderer.DrawCreditsFrame(
+            spriteBatch,
+            screen);
 
     public void ReturnFromDemo(
         KeyboardState keyboard)
