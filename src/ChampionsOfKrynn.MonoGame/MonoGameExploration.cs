@@ -11,23 +11,27 @@ public sealed class MonoGameExploration
 {
     private readonly ExplorationViewportService viewport = new();
     private ExplorationSession? session;
+    private string mapLabel = "SYNTHETIC MAP";
     private KeyboardState previousKeyboard;
 
     public bool Started => session is not null;
 
     public bool ExitRequested { get; private set; }
 
-    public void Start(CampSession camp)
+    public void Start(
+        CampSession camp,
+        MonoGameExplorationStart? start = null)
     {
         ArgumentNullException.ThrowIfNull(camp);
         session = new(
             camp.Party,
             camp.Clock,
-            CreateSyntheticMap(),
-            8,
-            8,
-            MapFacing.North,
+            start?.Map ?? CreateSyntheticMap(),
+            start?.X ?? 8,
+            start?.Y ?? 8,
+            start?.Facing ?? MapFacing.North,
             new SystemRandom());
+        mapLabel = start?.Label ?? "SYNTHETIC MAP";
         previousKeyboard = default;
         ExitRequested = false;
     }
@@ -96,7 +100,12 @@ public sealed class MonoGameExploration
         }
 
         screen.Clear();
-        screen.Write(2, 1, 14, 0, "EXPLORATION");
+        screen.Write(
+            2,
+            1,
+            14,
+            0,
+            Truncate($"EXPLORATION - {mapLabel}", 36));
         screen.Write(
             2,
             2,

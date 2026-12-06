@@ -45,7 +45,17 @@
         "--font-archive",
         "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/8X8D1.DAX",
         "--title-archive",
-        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/TITLE.DAX"
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/TITLE.DAX",
+        "--geo-archive",
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/GEO1.DAX",
+        "--geo-map",
+        "32",
+        "--geo-x",
+        "4",
+        "--geo-y",
+        "2",
+        "--geo-facing",
+        "N"
       ],
       "dependsOn": "Build Solution",
       "dependsOrder": "sequence",

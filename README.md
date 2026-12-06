@@ -78,24 +78,29 @@ line-by-line translation.
   ```sh
   dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
     --font-archive "/path/to/8X8D1.DAX" \
-    --title-archive "/path/to/TITLE.DAX"
+    --title-archive "/path/to/TITLE.DAX" \
+    --geo-archive "/path/to/GEO1.DAX" \
+    --geo-map 32 --geo-x 4 --geo-y 2 --geo-facing N
   ```
 
   The application reads font entry 201 at runtime and validates its exact
   177-glyph, 1,416-byte layout. `TITLE.DAX` entries 1-4 are decoded for the
   original 5/10/10-second title sequence. Entry 4 is composited over the
   retained entry-2/entry-3 frame exactly as in the source, followed by the
-  credits. Press any
-  key to skip the sequence. The application keeps no copied font or picture
-  asset. Invalid paths or archives are reported explicitly and use text/synthetic
-  fallbacks. The **Run MonoGame App** VS Code task supplies the workspace's
-  original-content paths when that development copy is present.
+  credits. Press any key to skip the sequence. GEO options select the 16x16
+  original map entry and validated starting cell; if they are omitted, the
+  exploration screen uses its synthetic dungeon. The application keeps no
+  copied font, picture, or map asset. Invalid paths or archives are reported
+  explicitly and use text/synthetic fallbacks. The **Run MonoGame App** VS Code
+  task supplies the workspace's original-content paths when that development
+  copy is present.
 
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
   training, knight promotion, input initialization, and the main game-loop
   transition for adventuring. **Begin Adventuring** opens a playable synthetic
-  dungeon with a first-person wireframe viewport and local map: W moves
+  dungeon or selected original GEO map with a first-person wireframe viewport
+  and local map: W moves
   forward, A/D turn, X turns around, S toggles search, M toggles the automap,
   B/P/K handle barriers, and Q exits. View currently shows a character
   summary; inventory, money, camp, original GEO/ECL scene loading, wall

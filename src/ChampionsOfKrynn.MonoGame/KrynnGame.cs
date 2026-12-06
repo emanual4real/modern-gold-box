@@ -12,16 +12,19 @@ public sealed class KrynnGame : Game
     private readonly MonoGameMainMenu menu = new();
     private readonly MonoGameExploration exploration = new();
     private readonly byte[]? gameFont;
+    private readonly MonoGameExplorationStart? explorationStart;
     private readonly MonoGameTitleSequence titleSequence;
     private SpriteBatch? spriteBatch;
     private RenderTarget2D? framebuffer;
 
     public KrynnGame(
         byte[]? gameFont = null,
-        IReadOnlyList<DaxPicture>? titlePictures = null)
+        IReadOnlyList<DaxPicture>? titlePictures = null,
+        MonoGameExplorationStart? explorationStart = null)
     {
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
+        this.explorationStart = explorationStart;
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -64,7 +67,9 @@ public sealed class KrynnGame : Game
         {
             if (!exploration.Started)
             {
-                exploration.Start(menu.CampSession);
+                exploration.Start(
+                    menu.CampSession,
+                    explorationStart);
             }
             exploration.Update(keyboard);
             if (exploration.ExitRequested)

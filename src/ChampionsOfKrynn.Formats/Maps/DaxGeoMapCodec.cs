@@ -11,8 +11,10 @@ public sealed class DaxGeoMapCodec
 
     public GeoMap Read(ReadOnlySpan<byte> archiveData, byte mapId)
     {
-        var archive = archiveCodec.Read(archiveData);
-        var entry = archiveCodec.GetEntry(archive, mapId);
+        var entry = archiveCodec.ReadEntry(
+            archiveData,
+            mapId,
+            DaxPayloadLength);
         if (entry.DecodedSize != DaxPayloadLength)
         {
             throw new InvalidDataException(
