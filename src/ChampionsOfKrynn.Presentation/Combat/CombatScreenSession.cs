@@ -1,7 +1,9 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -34,6 +36,10 @@ public sealed class CombatScreenSession
     private readonly EclEncounterState encounter;
     private readonly IEclCreatureCatalog catalog;
     private readonly IRandom random;
+    private readonly ExplorationMapState? mapState;
+    private readonly BaseItemCatalog? baseItems;
+    private readonly ReadiedItemQuery? readiedItems;
+    private readonly CombatWeaponCatalog? weapons;
     private readonly CombatSpellCatalog spellCatalog =
         SourceCombatSpellCatalog.Create();
     private readonly List<CombatEncounterAction> actions = [];
@@ -42,17 +48,22 @@ public sealed class CombatScreenSession
     private CombatMoveCommand? move;
     private CombatEncounterCoordinator? coordinator;
     private CombatSession? combat;
+    private CombatArenaState? arena;
     private CombatEncounterResult? result;
     private IReadOnlyList<CombatantState> combatants = [];
     private IReadOnlyList<CombatantState> targets = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
     private SpellCastSelection? selectedCast;
+    private readonly Dictionary<CharacterId, byte>
+        combatPictureIds = [];
 
     public CombatScreenSession(
         Party party,
         EclEncounterState encounter,
         IEclCreatureCatalog catalog,
-        IRandom random)
+        IRandom random,
+        ExplorationMapState? mapState = null,
+        BaseItemCatalog? baseItems = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -64,6 +75,26 @@ public sealed class CombatScreenSession
             throw new ArgumentNullException(nameof(catalog));
         this.random =
             random ?? throw new ArgumentNullException(nameof(random));
+        this.mapState = mapState;
+        this.baseItems = baseItems;
+        readiedItems = null;
+        weapons = null;
+        if (baseItems is not null)
+        {
+            readiedItems = new(baseItems);
+            var weaponTypes = Enumerable.Range(0, 129)
+                .Select(value => new ItemTypeId((byte)value))
+                .Where(type =>
+                    baseItems.TryGet(type, out var definition) &&
+                    definition.Slot == 0 &&
+                    definition.SmallDamageRolls > 0 &&
+                    definition.SmallDamageDice > 1)
+                .ToArray();
+            weapons = CombatWeaponCatalog.FromBaseItems(
+                baseItems,
+                weaponTypes,
+                new CombatWeaponProfile(2, 1, 2));
+        }
     }
 
     public CombatScreenMode Mode { get; private set; } =
@@ -83,6 +114,8 @@ public sealed class CombatScreenSession
 
     public IReadOnlyList<CombatEncounterAction> Actions => actions;
 
+    public CombatArenaState? Arena => arena;
+
     public int Selection { get; private set; }
 
     public int ActionSelection { get; private set; }
@@ -90,6 +123,9 @@ public sealed class CombatScreenSession
     public int Round => combat?.Round ?? 0;
 
     public CombatantState? Current => combat?.Current;
+
+    public byte CombatPictureId(CharacterId id) =>
+        combatPictureIds.GetValueOrDefault(id);
 
     public string Status { get; private set; } =
         "Press Enter to begin combat.";
@@ -212,12 +248,30 @@ public sealed class CombatScreenSession
                 index => new(
                     3 + index % 47,
                     1 + index / 47));
+        var enemyPictureIds = encounter.Monsters
+            .SelectMany(group =>
+                Enumerable.Repeat(
+                    group.CombatPictureId,
+                    group.Count))
+            .ToArray();
+        var enemyIndex = 0;
+        foreach (var combatant in expanded.Where(
+                     combatant =>
+                         !combatant.IsPartyMember))
+        {
+            combatPictureIds[
+                combatant.Character.Identity.Id] =
+                enemyPictureIds[enemyIndex++];
+        }
         foreach (var combatant in expanded)
         {
             combatant.SetPrimaryWeapon(
-                combatant.IsPartyMember
-                    ? new(2, 1, 8)
-                    : new(2, 1, 4));
+                weapons is not null
+                    ? weapons.Resolve(
+                        combatant.Character)
+                    : combatant.IsPartyMember
+                        ? new(2, 1, 8)
+                        : new(2, 1, 4));
         }
 
         combatants = expanded;
@@ -225,12 +279,49 @@ public sealed class CombatScreenSession
         move = new(attack);
         coordinator = new(
             attack,
-            spells: spellCatalog);
+            spells: spellCatalog,
+            ammunition: readiedItems is null
+                ? null
+                : combatant =>
+                    readiedItems.FindDamagingRangedWeapon(
+                        combatant.Character),
+            baseItems: baseItems,
+            weapons: weapons);
+        var generated = new CombatArenaState();
+        ICombatArenaMap activeArena = generated;
+        if (mapState is not null)
+        {
+            var dungeon =
+                new GeoDungeonArenaSource(mapState.Map);
+            generated = new DungeonArenaGenerator(random)
+                .Generate(
+                    dungeon,
+                    mapState.X,
+                    mapState.Y);
+            activeArena = generated;
+            var unplaced = new CombatPlacementService(
+                    activeArena,
+                    dungeon,
+                    mapState.X,
+                    mapState.Y,
+                    overland: false)
+                .PlaceAll(
+                    combatants,
+                    (GridDirection)mapState.Facing,
+                    encounter.Distance);
+            if (unplaced.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"{unplaced.Count} combatants could not be " +
+                    "placed in the generated dungeon arena.");
+            }
+        }
+        arena = generated;
         combat = new(
             combatants,
             random,
             roundLimit: 15,
-            arenaMap: new CombatArenaState());
+            arenaMap: activeArena);
         combat.Start();
         BeginRound();
         ContinueUntilPlayer();
@@ -479,11 +570,36 @@ public sealed class CombatScreenSession
             Status = "This character cannot use an item now.";
             return;
         }
-        castEntries = new SpellCastSelectionBuilder()
+        var selections = new SpellCastSelectionBuilder()
             .Build(Current!.Character, inCombat: true)
             .Where(entry =>
                 entry.Source.Kind ==
-                    SpellCastSourceKind.Item &&
+                    SpellCastSourceKind.Item);
+        if (baseItems is not null)
+        {
+            selections = selections.Concat(
+                Current!.Character.Inventory
+                    .Where(item =>
+                        item.Equipped &&
+                        item.Variant is StandardItemData)
+                    .Select(item =>
+                        (Item: item,
+                         Data: (StandardItemData)item.Variant))
+                    .Where(entry =>
+                        entry.Data.Special < 0x80 &&
+                        entry.Data.Effect.Value > 0)
+                    .Select(entry =>
+                    {
+                        var spellValue = entry.Data.Effect.Value > 56
+                            ? entry.Data.Effect.Value - 23
+                            : entry.Data.Effect.Value;
+                        return new SpellCastSelection(
+                            new(checked((byte)spellValue)),
+                            SpellCastSource.FromItem(entry.Item));
+                    }));
+        }
+        castEntries = selections
+            .Where(entry =>
                 spellCatalog.TryGet(
                     entry.Spell,
                     out var profile) &&

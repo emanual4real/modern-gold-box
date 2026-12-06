@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -30,6 +31,7 @@ public sealed class MonoGameExploration
     private string mapLabel = "SYNTHETIC MAP";
     private KeyboardState previousKeyboard;
     private IEclCreatureCatalog? creatureCatalog;
+    private BaseItemCatalog? itemCatalog;
 
     public bool Started => session is not null;
 
@@ -43,7 +45,20 @@ public sealed class MonoGameExploration
     public EclEncounterState CombatEncounter =>
         session?.Encounter ??
         throw new InvalidOperationException("Exploration has not started.");
+    public ExplorationMapState CombatMapState =>
+        session?.Map ??
+        throw new InvalidOperationException("Exploration has not started.");
     public IEclCreatureCatalog? CreatureCatalog => creatureCatalog;
+    public BaseItemCatalog? ItemCatalog => itemCatalog;
+    public DaxPicture? DungeonCombatTiles =>
+        dungeonCombatTiles;
+    public DaxPicture? RandomCombatTiles =>
+        randomCombatTiles;
+    public MonoGameCombatSpriteResources? CombatSprites =>
+        combatSprites;
+    private DaxPicture? dungeonCombatTiles;
+    private DaxPicture? randomCombatTiles;
+    private MonoGameCombatSpriteResources? combatSprites;
 
     public void Initialize(GraphicsDevice device)
     {
@@ -74,6 +89,10 @@ public sealed class MonoGameExploration
             start?.SymbolLoader);
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
+        itemCatalog = start?.ItemCatalog;
+        dungeonCombatTiles = start?.DungeonCombatTiles;
+        randomCombatTiles = start?.RandomCombatTiles;
+        combatSprites = start?.CombatSprites;
         commonWallSymbols =
             start?.SymbolLoader?.Invoke(203);
         session.InitializeScene();

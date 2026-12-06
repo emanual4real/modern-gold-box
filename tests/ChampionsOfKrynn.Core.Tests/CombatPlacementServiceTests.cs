@@ -64,6 +64,27 @@ public sealed class CombatPlacementServiceTests
     }
 
     [Fact]
+    public void ZeroIconDimensionUsesOneCell()
+    {
+        var player = Combatant(
+            1,
+            CombatSide.Player,
+            iconSize: 0);
+        var service = new CombatPlacementService(
+            new CombatArenaState(23));
+
+        var unplaced = service.PlaceAll(
+            [player],
+            GridDirection.South,
+            monsterDistance: 0);
+
+        Assert.Empty(unplaced);
+        Assert.NotEqual(
+            new CombatPosition(49, 24),
+            player.Position);
+    }
+
+    [Fact]
     public void ImpassableArenaReportsEveryUnplacedCombatant()
     {
         var player = Combatant(1, CombatSide.Player);

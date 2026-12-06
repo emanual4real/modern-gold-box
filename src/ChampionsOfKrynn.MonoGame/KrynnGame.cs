@@ -60,6 +60,7 @@ public sealed class KrynnGame : Game
         screen.Initialize(GraphicsDevice, gameFont);
         titleSequence.Initialize(GraphicsDevice);
         exploration.Initialize(GraphicsDevice);
+        combat.Initialize(GraphicsDevice);
         menu.Reset();
     }
 
@@ -126,7 +127,14 @@ public sealed class KrynnGame : Game
                     exploration.CombatParty,
                     exploration.CombatEncounter,
                     exploration.CreatureCatalog,
+                    exploration.CombatMapState,
+                    exploration.ItemCatalog,
                     keyboard);
+                combat.SetTiles(
+                    exploration.DungeonCombatTiles,
+                    exploration.RandomCombatTiles);
+                combat.SetSprites(
+                    exploration.CombatSprites);
                 return;
             }
             exploration.Update(keyboard);
@@ -177,7 +185,7 @@ public sealed class KrynnGame : Game
             samplerState: SamplerState.PointClamp);
         if (titleSequence.Complete && combat.Started)
         {
-            combat.Draw(screen);
+            combat.Draw(spriteBatch, screen);
         }
         else if (titleSequence.Complete && postCombat.Started)
         {
@@ -226,6 +234,7 @@ public sealed class KrynnGame : Game
         titleSequence.Dispose();
         exploration.Dispose();
         screen.Dispose();
+        combat.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();

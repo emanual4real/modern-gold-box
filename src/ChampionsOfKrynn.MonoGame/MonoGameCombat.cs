@@ -1,9 +1,14 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Combat;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Formats.Presentation;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -11,6 +16,16 @@ public sealed class MonoGameCombat
 {
     private CombatScreenSession? session;
     private KeyboardState previousKeyboard;
+    private GraphicsDevice? graphics;
+    private Texture2D? dungeonTileAtlas;
+    private Texture2D? randomTileAtlas;
+    private DaxPicture? dungeonTiles;
+    private DaxPicture? randomTiles;
+    private MonoGameCombatSpriteResources? sprites;
+    private readonly Dictionary<string, Texture2D>
+        spriteCache = [];
+    private readonly HashSet<string> missingSprites = [];
+    private string? spriteLoadError;
 
     public bool Started => session is not null;
 
@@ -21,6 +36,12 @@ public sealed class MonoGameCombat
         session?.Outcome ??
         throw new InvalidOperationException(
             "Combat has not produced an outcome.");
+
+    public void Initialize(GraphicsDevice device)
+    {
+        graphics =
+            device ?? throw new ArgumentNullException(nameof(device));
+    }
 
     public CombatEncounterResult Result =>
         session?.Result ??
@@ -36,20 +57,63 @@ public sealed class MonoGameCombat
         Party party,
         EclEncounterState encounter,
         IEclCreatureCatalog? catalog,
+        ExplorationMapState mapState,
+        BaseItemCatalog? itemCatalog,
         KeyboardState keyboard)
     {
         session = new(
             party,
             encounter,
             catalog ?? new SyntheticCreatureCatalog(),
-            new SystemRandom());
+            new SystemRandom(),
+            mapState,
+            itemCatalog);
         previousKeyboard = keyboard;
+        spriteLoadError = null;
+        missingSprites.Clear();
     }
+
+    public void SetTiles(
+        DaxPicture? dungeon,
+        DaxPicture? random)
+    {
+        if (!ReferenceEquals(dungeonTiles, dungeon))
+        {
+            dungeonTileAtlas?.Dispose();
+            dungeonTileAtlas = null;
+        }
+        if (!ReferenceEquals(randomTiles, random))
+        {
+            randomTileAtlas?.Dispose();
+            randomTileAtlas = null;
+        }
+        dungeonTiles = dungeon;
+        randomTiles = random;
+    }
+
+    public void SetSprites(
+        MonoGameCombatSpriteResources? resources) =>
+        sprites = resources;
 
     public void Reset()
     {
         session = null;
         previousKeyboard = default;
+        spriteLoadError = null;
+    }
+
+    public void Dispose()
+    {
+        dungeonTileAtlas?.Dispose();
+        randomTileAtlas?.Dispose();
+        foreach (var sprite in spriteCache.Values)
+        {
+            sprite.Dispose();
+        }
+        spriteCache.Clear();
+        dungeonTileAtlas = null;
+        randomTileAtlas = null;
+        graphics = null;
     }
 
     public void Update(KeyboardState keyboard)
@@ -91,7 +155,9 @@ public sealed class MonoGameCombat
         previousKeyboard = keyboard;
     }
 
-    public void Draw(MonoGameTextScreen screen)
+    public void Draw(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
     {
         if (session is null)
         {
@@ -153,7 +219,7 @@ public sealed class MonoGameCombat
         }
         if (session.Combatants.Count > 0)
         {
-            DrawBattlefield(screen);
+            DrawBattlefield(spriteBatch, screen);
         }
         if (!session.Completed && session.Options.Count > 0)
         {
@@ -164,7 +230,9 @@ public sealed class MonoGameCombat
             22,
             10,
             0,
-            Truncate(session.Status, 36));
+            Truncate(
+                spriteLoadError ?? session.Status,
+                36));
         screen.Write(
             2,
             24,
@@ -177,7 +245,9 @@ public sealed class MonoGameCombat
                     : "ENTER CONTINUE");
     }
 
-    private void DrawBattlefield(MonoGameTextScreen screen)
+    private void DrawBattlefield(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
     {
         if (session is null)
         {
@@ -191,7 +261,32 @@ public sealed class MonoGameCombat
         {
             for (var x = 0; x < width; x++)
             {
-                cells[x, y] = ' ';
+                if (TryTerrainTile(
+                        x,
+                        y,
+                        width,
+                        height,
+                        out var atlas,
+                        out var source,
+                        out var visible))
+                {
+                    spriteBatch.Draw(
+                        atlas,
+                        new Rectangle(
+                            (3 + x) *
+                            MonoGameTextScreen.CharacterWidth,
+                            (6 + y) *
+                            MonoGameTextScreen.CharacterHeight,
+                            MonoGameTextScreen.CharacterWidth,
+                            MonoGameTextScreen.CharacterHeight),
+                        source,
+                        Color.White);
+                    cells[x, y] = ' ';
+                }
+                else
+                {
+                    cells[x, y] = visible;
+                }
             }
         }
         foreach (var combatant in session.Combatants)
@@ -209,26 +304,342 @@ public sealed class MonoGameCombat
                 : combatant.Character.InPlay
                     ? '#'
                     : 'x';
+            if (SpriteTexture(combatant) is { } sprite)
+            {
+                spriteBatch.Draw(
+                    sprite,
+                    new Rectangle(
+                        (3 + x) *
+                        MonoGameTextScreen.CharacterWidth - 4,
+                        (6 + y) *
+                        MonoGameTextScreen.CharacterHeight - 4,
+                        16,
+                        16),
+                        null,
+                        Color.White,
+                        0,
+                        Vector2.Zero,
+                        (int)combatant.Facing > 3
+                            ? SpriteEffects.FlipHorizontally
+                            : SpriteEffects.None,
+                        0);
+                cells[x, y] = ' ';
+            }
         }
+        var hasTileArt =
+            dungeonTiles is not null ||
+            randomTiles is not null;
         for (var y = 0; y < height; y++)
         {
-            var row = new string(
-                Enumerable.Range(0, width)
-                    .Select(x => cells[x, y])
-                    .ToArray());
-            screen.Write(
-                3,
-                6 + y,
-                7,
-                0,
-                row);
+            if (hasTileArt)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    if (cells[x, y] == ' ')
+                    {
+                        continue;
+                    }
+                    screen.Write(
+                        3 + x,
+                        6 + y,
+                        7,
+                        0,
+                        cells[x, y].ToString());
+                }
+            }
+            else
+            {
+                var row = new string(
+                    Enumerable.Range(0, width)
+                        .Select(x => cells[x, y])
+                        .ToArray());
+                screen.Write(
+                    3,
+                    6 + y,
+                    7,
+                    0,
+                    row);
+            }
         }
         screen.Write(
             2,
             16,
             10,
             0,
-            " @ PARTY  # ENEMY  x DOWN");
+            " @ PARTY  # ENEMY  x DOWN  + DOOR");
+    }
+
+    private bool TryTerrainTile(
+        int displayX,
+        int displayY,
+        int width,
+        int height,
+        out Texture2D atlas,
+        out Rectangle source,
+        out char fallback)
+    {
+        var arena = session?.Arena;
+        if (arena is null)
+        {
+            atlas = null!;
+            source = default;
+            fallback = ' ';
+            return false;
+        }
+
+        var startX = displayX * CombatArenaState.Width / width;
+        var endX = (displayX + 1) *
+            CombatArenaState.Width / width;
+        var startY = displayY * CombatArenaState.Height / height;
+        var endY = (displayY + 1) *
+            CombatArenaState.Height / height;
+        var glyph = '.';
+        byte? tileId = null;
+        for (var y = startY; y < endY; y++)
+        {
+            for (var x = startX; x < endX; x++)
+            {
+                var terrain = SourceCombatTerrainCatalog.Get(
+                    arena.GetTerrainId(new(x, y)));
+                tileId ??= terrain.TileId;
+                if (terrain.MovementCost == byte.MaxValue)
+                {
+                    tileId = terrain.TileId;
+                    glyph = '#';
+                    break;
+                }
+                if (terrain.TileId == 8)
+                {
+                    tileId = terrain.TileId;
+                    glyph = '+';
+                }
+                var kind = arena.GetTerrain(new(x, y));
+                if (kind == CombatTerrainKind.StinkingCloud)
+                {
+                    glyph = '~';
+                }
+                else if (kind == CombatTerrainKind.AcidPool)
+                {
+                    glyph = '*';
+                }
+                else if (kind == CombatTerrainKind.Corpse)
+                {
+                    glyph = 'x';
+                }
+            }
+            if (glyph == '#')
+            {
+                break;
+            }
+        }
+        fallback = glyph;
+        if (tileId is null ||
+            !TryTileAtlas(
+                tileId.Value,
+                out atlas,
+                out var frame))
+        {
+            atlas = null!;
+            source = default;
+            return false;
+        }
+        source = new(
+            frame * 24,
+            0,
+            24,
+            24);
+        return true;
+    }
+
+    private Texture2D? SpriteTexture(
+        CombatantState combatant)
+    {
+        if (sprites is null)
+        {
+            return null;
+        }
+
+        var frameOffset =
+            (byte)((session!.Round & 1) == 0 ? 0 : 128);
+        DaxPicture? body = null;
+        DaxPicture? head = null;
+        string key;
+        if (combatant.IsPartyMember)
+        {
+            var headId = combatant.Character.Appearance.IconHead;
+            var bodyId = combatant.Character.Appearance.IconBody;
+            body = LoadSprite(
+                sprites.BodyLoader,
+                checked((byte)(bodyId + frameOffset)),
+                "B");
+            head = LoadSprite(
+                sprites.HeadLoader,
+                checked((byte)(headId + frameOffset)),
+                "H");
+            key = $"P:{headId}:{bodyId}:{frameOffset}";
+        }
+        else
+        {
+            var pictureId =
+                session.CombatPictureId(
+                    combatant.Character.Identity.Id);
+            body = LoadSprite(
+                sprites.EnemyLoader,
+                checked((byte)(pictureId + frameOffset)),
+                "E");
+            key = $"E:{pictureId}:{frameOffset}";
+        }
+
+        if (body is null)
+        {
+            body = LoadSprite(
+                sprites.GenericLoader,
+                frameOffset == 0
+                    ? (byte)0
+                    : (byte)128,
+                "G");
+            key = $"G:{frameOffset}";
+        }
+        if (body is null)
+        {
+            return null;
+        }
+        if (spriteCache.TryGetValue(key, out var texture))
+        {
+            return texture;
+        }
+
+        texture = RenderSprite(body, head);
+        spriteCache.Add(key, texture);
+        return texture;
+    }
+
+    private DaxPicture? LoadSprite(
+        Func<byte, DaxPicture>? loader,
+        byte id,
+        string kind)
+    {
+        if (loader is null)
+        {
+            return null;
+        }
+        var key = $"{kind}:{id}";
+        if (missingSprites.Contains(key))
+        {
+            return null;
+        }
+        try
+        {
+            return loader(id);
+        }
+        catch (Exception exception) when (
+            exception is KeyNotFoundException or
+                InvalidDataException or
+                EndOfStreamException or
+                FormatException or
+                OverflowException)
+        {
+            spriteLoadError =
+                $"SPRITE {id} UNAVAILABLE; USING FALLBACK";
+            missingSprites.Add(key);
+            return null;
+        }
+    }
+
+    private Texture2D RenderSprite(
+        DaxPicture body,
+        DaxPicture? head)
+    {
+        var width = body.PixelWidth;
+        var height = body.Height;
+        var bodyFrame = body.Frames[0];
+        var headFrame = head?.Frames[0];
+        var pixels = new Color[width * height];
+        for (var index = 0; index < pixels.Length; index++)
+        {
+            var color = bodyFrame[index];
+            pixels[index] = color == 0
+                ? Color.Transparent
+                : EgaPalette.Color(color);
+            if (headFrame is not null &&
+                headFrame[index] != 0)
+            {
+                pixels[index] =
+                    EgaPalette.Color(headFrame[index]);
+            }
+        }
+        var texture = new Texture2D(
+            graphics ??
+                throw new InvalidOperationException(
+                    "Combat has not been initialized."),
+            width,
+            height);
+        texture.SetData(pixels);
+        return texture;
+    }
+
+    private bool TryTileAtlas(
+        byte tileId,
+        out Texture2D atlas,
+        out int frame)
+    {
+        if (tileId <= 24 &&
+            dungeonTiles is not null)
+        {
+            atlas = dungeonTileAtlas ??=
+                RenderFrameAtlas(dungeonTiles);
+            frame = tileId;
+            return true;
+        }
+        if (tileId is >= 34 and <= 39 &&
+            randomTiles is not null)
+        {
+            atlas = randomTileAtlas ??=
+                RenderFrameAtlas(randomTiles);
+            frame = tileId - 34;
+            return true;
+        }
+        atlas = null!;
+        frame = 0;
+        return false;
+    }
+
+    private Texture2D RenderFrameAtlas(
+        DaxPicture pictures)
+    {
+        var frameCount = pictures.Frames.Count;
+        var pixels = new Color[
+            frameCount * pictures.PixelWidth *
+            pictures.Height];
+        for (var frame = 0;
+             frame < frameCount;
+             frame++)
+        {
+            var image = pictures.Frames[frame];
+            for (var y = 0; y < pictures.Height; y++)
+            {
+                for (var x = 0;
+                     x < pictures.PixelWidth;
+                     x++)
+                {
+                    var color = image[
+                        y * pictures.PixelWidth + x];
+                    pixels[
+                        y * frameCount *
+                        pictures.PixelWidth +
+                        frame * pictures.PixelWidth +
+                        x] = EgaPalette.Color(color);
+                }
+            }
+        }
+        var texture = new Texture2D(
+            graphics ??
+                throw new InvalidOperationException(
+                    "Combat has not been initialized."),
+            frameCount * pictures.PixelWidth,
+            pictures.Height);
+        texture.SetData(pixels);
+        return texture;
     }
 
     private void DrawOptions(MonoGameTextScreen screen)

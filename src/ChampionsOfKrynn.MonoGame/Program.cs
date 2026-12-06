@@ -1,6 +1,8 @@
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Formats.Items;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.MonoGame;
 
 const long maximumArchiveBytes = 1024 * 1024;
@@ -357,6 +359,46 @@ if (wallSetArchiveIndex >= 0)
     }
 }
 
+BaseItemCatalog? itemCatalog = null;
+var itemsFileIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--items-file",
+        StringComparison.OrdinalIgnoreCase));
+if (itemsFileIndex >= 0)
+{
+    var itemsPath = RequiredOptionPath(
+        "--items-file",
+        "ITEMS");
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--items-file requires a configured --geo-archive.");
+    }
+    try
+    {
+        itemCatalog = new BaseItemCatalogReader()
+            .Read(itemsPath);
+        explorationStart = explorationStart with
+        {
+            ItemCatalog = itemCatalog,
+        };
+        Console.WriteLine(
+            $"Loaded original item definitions from {itemsPath}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or
+            ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not load original item definitions from " +
+            $"{itemsPath}: {exception.Message} " +
+            "Combat will use fallback weapon profiles.");
+    }
+}
+
 var monsterCharacterArchiveIndex = Array.FindIndex(
     args,
     argument => string.Equals(
@@ -407,6 +449,142 @@ if (monsterCharacterArchiveIndex >= 0)
             $"Could not load the ECL monster catalog from " +
             $"{characterPath}: {exception.Message} " +
             "Combat will use synthetic creatures.");
+    }
+}
+
+var dungeonTilesIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--dungeon-combat-tiles",
+        StringComparison.OrdinalIgnoreCase));
+var randomTilesIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--random-combat-tiles",
+        StringComparison.OrdinalIgnoreCase));
+if (dungeonTilesIndex >= 0 || randomTilesIndex >= 0)
+{
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "Combat tiles require a configured --geo-archive.");
+    }
+    var dungeonPath = RequiredOptionPath(
+        "--dungeon-combat-tiles",
+        "DUNGCOM.DAX");
+    var randomPath = RequiredOptionPath(
+        "--random-combat-tiles",
+        "RANDCOM.DAX");
+    try
+    {
+        var codec = new DaxPictureCodec();
+        explorationStart = explorationStart with
+        {
+            DungeonCombatTiles = codec.Read(
+                ReadBoundedArchive(dungeonPath),
+                1),
+            RandomCombatTiles = codec.Read(
+                ReadBoundedArchive(randomPath),
+                1),
+        };
+        Console.WriteLine(
+            "Loaded original combat tile sets from " +
+            $"{dungeonPath} and {randomPath}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or
+            FormatException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not load combat tile sets: {exception.Message} " +
+            "Using state-derived battlefield markers.");
+    }
+}
+
+var headSpriteIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--combat-head-archive",
+        StringComparison.OrdinalIgnoreCase));
+var bodySpriteIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--combat-body-archive",
+        StringComparison.OrdinalIgnoreCase));
+var enemySpriteIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--combat-enemy-archive",
+        StringComparison.OrdinalIgnoreCase));
+var genericSpriteIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--combat-generic-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (headSpriteIndex >= 0 ||
+    bodySpriteIndex >= 0 ||
+    enemySpriteIndex >= 0 ||
+    genericSpriteIndex >= 0)
+{
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "Combat sprites require a configured --geo-archive.");
+    }
+    try
+    {
+        var codec = new DaxPictureCodec();
+        var head = headSpriteIndex >= 0
+            ? ReadBoundedArchive(OptionalOptionPath(
+                "--combat-head-archive")!)
+            : null;
+        var body = bodySpriteIndex >= 0
+            ? ReadBoundedArchive(OptionalOptionPath(
+                "--combat-body-archive")!)
+            : null;
+        var enemy = enemySpriteIndex >= 0
+            ? ReadBoundedArchive(OptionalOptionPath(
+                "--combat-enemy-archive")!)
+            : null;
+        var generic = genericSpriteIndex >= 0
+            ? ReadBoundedArchive(OptionalOptionPath(
+                "--combat-generic-archive")!)
+            : null;
+        explorationStart = explorationStart with
+        {
+            CombatSprites = new(
+                head is null
+                    ? null
+                    : id => codec.Read(head, id),
+                body is null
+                    ? null
+                    : id => codec.Read(body, id),
+                enemy is null
+                    ? null
+                    : id => codec.Read(enemy, id),
+                generic is null
+                    ? null
+                    : id => codec.Read(generic, id)),
+        };
+        Console.WriteLine(
+            "Loaded original combat sprite resources.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or
+            FormatException or ArgumentException or
+            KeyNotFoundException)
+    {
+        Console.Error.WriteLine(
+            $"Could not load combat sprites: {exception.Message} " +
+            "Using combat markers.");
     }
 }
 

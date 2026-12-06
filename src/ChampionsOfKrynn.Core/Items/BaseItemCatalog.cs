@@ -21,4 +21,9 @@ public sealed class BaseItemCatalog
 
         return definition;
     }
+
+    public bool TryGet(
+        ItemTypeId type,
+        out BaseItemDefinition definition) =>
+        definitions.TryGetValue(type, out definition!);
 }

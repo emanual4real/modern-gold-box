@@ -350,9 +350,15 @@ public sealed class CombatPlacementService
         var rawY = quadY +
             baseOffsetY * 5 +
             10;
+        var iconSize =
+            (byte)(combatant.Character.Appearance.IconDimensions & 0x07);
+        if (iconSize == 0)
+        {
+            iconSize = 1;
+        }
         var iconTiles = GridIconFootprint.GetTiles(
             new(rawX, rawY),
-            (byte)(combatant.Character.Appearance.IconDimensions & 0x07));
+            iconSize);
         if (iconTiles.Count == 0)
         {
             return false;

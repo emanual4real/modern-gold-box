@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Combat;
 using ModernGoldBox.Engine;
 
@@ -22,12 +23,18 @@ public sealed class CombatScreenSessionTests
         encounter.LoadMonster(7, 1, 3);
         var screen = new CombatScreenSession(
             new Party([player]),
-            encounter,
+            CreateEncounter(),
             new CreatureCatalog(),
             new FixedRandom(20));
 
         screen.Activate();
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        var enemy = screen.Combatants.Single(
+            combatant => !combatant.IsPartyMember);
+        Assert.Equal(
+            3,
+            screen.CombatPictureId(
+                enemy.Character.Identity.Id));
         while (!screen.Completed)
         {
             Assert.Equal(CombatScreenMode.Commands, screen.Mode);
@@ -178,6 +185,147 @@ public sealed class CombatScreenSessionTests
             action => action.Decision.Intent ==
                 CombatAiIntent.UseItem);
         Assert.Empty(mage.Inventory);
+    }
+
+    [Fact]
+    public void BaseItemsDriveEquippedWeaponAndChargedItemUse()
+    {
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.AddItem(new(
+            new(20),
+            "Sword",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        fighter.AddItem(new(
+            new(21),
+            "Detect Wand",
+            new(2),
+            new StandardItemData(1, new(11), 0))
+        {
+            Equipped = true,
+        });
+        var catalog = new BaseItemCatalog(
+        [
+            new(
+                new(1),
+                new(
+                    Slot: 0,
+                    Hands: 0,
+                    LargeDamageRolls: 1,
+                    LargeDamageDice: 8,
+                    LargeDamageModifier: 0,
+                    RateOfFire: 2,
+                    ArmorDescription: 0,
+                    DefenseFlags: 0,
+                    WeaponFlag: 0,
+                    SmallDamageRolls: 1,
+                    SmallDamageDice: 8,
+                    SmallDamageModifier: 0,
+                    Range: 0,
+                    ClassMask: 0,
+                    Properties: 0)),
+            new(
+                new(2),
+                new(
+                    Slot: 1,
+                    Hands: 0,
+                    LargeDamageRolls: 0,
+                    LargeDamageDice: 0,
+                    LargeDamageModifier: 0,
+                    RateOfFire: 0,
+                    ArmorDescription: 0,
+                    DefenseFlags: 0,
+                    WeaponFlag: 0,
+                    SmallDamageRolls: 0,
+                    SmallDamageDice: 0,
+                    SmallDamageModifier: 0,
+                    Range: 0,
+                    ClassMask: 0,
+                    Properties: 0)),
+        ]);
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: catalog);
+
+        screen.Activate();
+        Assert.Equal(
+            8,
+            screen.Current!.PrimaryWeapon!.DamageSides);
+
+        screen.MoveSelection(3);
+        screen.Activate();
+        Assert.Equal(
+            CombatScreenMode.UseItem,
+            screen.Mode);
+        screen.Activate();
+        screen.Activate();
+
+        Assert.Contains(
+            screen.Actions,
+            action => action.Decision.Intent ==
+                CombatAiIntent.UseItem);
+        Assert.DoesNotContain(
+            fighter.Inventory,
+            item => item.Type.Value == 2);
+    }
+
+    [Fact]
+    public void LiveMapUsesSourceDungeonPlacement()
+    {
+        var barriers = new byte[256];
+        Array.Fill(barriers, (byte)0x55);
+        var mapState = new ExplorationMapState(
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                barriers),
+            4,
+            4,
+            MapFacing.North);
+        var encounter = CreateEncounter();
+        encounter.SetupMonster(
+            0,
+            1,
+            0,
+            mapState,
+            view3d: true);
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            mapState);
+
+        screen.Activate();
+
+        Assert.NotNull(screen.Arena);
+        Assert.All(
+            screen.Combatants,
+            combatant => Assert.InRange(
+                combatant.Position.X,
+                0,
+                CombatPosition.MaximumX));
+        Assert.DoesNotContain(
+            screen.Combatants,
+            combatant => combatant.Position == new CombatPosition(1, 1));
+        Assert.DoesNotContain(
+            screen.Combatants,
+            combatant => combatant.Position == new CombatPosition(3, 1));
     }
 
     private static EclEncounterState CreateEncounter()
