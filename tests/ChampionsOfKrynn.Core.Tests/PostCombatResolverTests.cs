@@ -66,6 +66,48 @@ public sealed class PostCombatResolverTests
     }
 
     [Fact]
+    public void DefeatIsDeterminedBeforeRemovingEachMembersEffects()
+    {
+        // DetermineCombatResults, postcbt.pas:184-193; EffCharm, effhndlr.pas:838-842.
+        var hero = CreateMember(1, CreatureStatus.Okay);
+        hero.Runtime.Hostile = 1;
+        hero.AddEffect(new(KnownEffectIds.Charm, 1, 0, 1));
+        var party = new Party([hero]);
+
+        var result = PostCombatResolver.Resolve(party, duel: false, reviveZone: false);
+
+        Assert.True(result.PartyDestroyed);
+        Assert.Equal(0, hero.Runtime.Hostile);
+        Assert.Contains(KnownEffectIds.Charm, result.EffectsRemoved[hero.Identity.Id]);
+    }
+
+    [Fact]
+    public void CleanupRemovesHostilePartyMemberAndSelectsFirstSurvivor()
+    {
+        // PostCombatCreatureCleanup, postcbt.pas:530-552.
+        var first = CreateMember(1, CreatureStatus.Okay);
+        var hostile = CreateMember(2, CreatureStatus.Dead);
+        hostile.Runtime.Hostile = 1;
+        var last = CreateMember(3, CreatureStatus.Okay);
+        var party = new Party([first, hostile, last]);
+        party.Select(last.Identity.Id);
+        var combatants = new[]
+        {
+            new CombatantState(first, CombatSide.Player, new(1, 1), true),
+            new CombatantState(hostile, CombatSide.Enemy, new(2, 1), true),
+            new CombatantState(last, CombatSide.Player, new(3, 1), true),
+        };
+        var resolution = PostCombatResolver.Resolve(party, false, false, combatants);
+
+        var cleanup = PostCombatResolver.CompleteCreatureCleanup(
+            party, combatants, resolution, false, false);
+
+        Assert.Equal(1, cleanup.MonstersDefeated);
+        Assert.Equal(new[] { first, last }, party.Members);
+        Assert.Same(first, party.Current);
+    }
+
+    [Fact]
     public void VictoryRestoresRunningAndCleansPostCombatEffects()
     {
         var member = CreateMember(

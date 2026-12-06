@@ -126,10 +126,11 @@ Other modifier categories have not yet been audited for duplicate-node
 dispatch, aura effects, or full source ordering.
 Effects 118/119 also modify the original global attack-roll scratch on removal;
 that scratch state and its removal callbacks remain unmodeled.
-`CombatSession.EndAndCleanup` now runs the source HP-zero cleanup first, then
-removes the separate party post-combat list before the resolver runs, whereas
-`postcbt.pas:180-193` tests each member's side and NPC before that list. The
-resolver still does not yet test hostile side.
+`CombatSession.EndAndCleanup` runs the source HP-zero cleanup first.
+`PostCombatResolver` tests each party member's side and NPC before removing
+that member's post-combat effects, as in `postcbt.pas:180-193`. Hostile
+party-member cleanup is connected; loot, XP award timing, the first-creature
+bank flag, and complete post-combat presentation remain partial.
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|

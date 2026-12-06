@@ -49,6 +49,10 @@ Focused synthetic tests cover:
   inputs;
 - source combat-result values for ordinary victory, enemy escape, party
   defeat, and party flight, and the defeated-creature count;
+- source-ordered party effect removal, hostile party-member cleanup, revive-zone
+  and injectable duel results; destroyed parties stop ECL while a nonfatal
+  revive-zone loss can still report `$80` and continue;
+- post-combat zone flag resets, with the demo early-exit exception;
 - a synthetic load, movement, ECL event, combat, camp, save and reload flow,
   including restored search state and combat settings;
 - restored `moveLocked`/search behavior and original `prevEcl` ID/wall-set
@@ -69,9 +73,10 @@ The bytes outside currently named fields remain opaque and preserved:
 - ECL damage presentation/defeat messaging and broader callback families;
 - treasure item naming, production ITEM block loading, and loot handoff;
 - equipped-item effect callbacks for stolen equipment;
-- full post-combat cleanup and ordering, including effect-driven hostility
-  changes, duel/revive inputs, and defeat-path ECL handoff; combat-result
-  classification currently uses the existing partial post-combat policy;
+- remaining post-combat cleanup, including the first-creature bank flag,
+  loot and XP award ordering, and the transition after a destroyed party;
+  duel state is injectable but its source activation is not yet connected;
+  the headless ECL handler does not award post-combat XP or loot;
 - crash-atomic multi-file durability beyond staged rollback;
 - original-runtime acceptance and version/migration behavior.
 

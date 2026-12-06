@@ -8,23 +8,15 @@ public static class PostCombatResolver
     public static PostCombatResolution Resolve(
         Party party,
         bool duel,
-        bool reviveZone)
+        bool reviveZone,
+        IReadOnlyList<CombatantState>? combatants = null)
     {
         ArgumentNullException.ThrowIfNull(party);
 
         var effectsRemoved =
             new Dictionary<CharacterId, IReadOnlyList<EffectId>>();
-        foreach (var member in party.Members)
-        {
-            var removed = member.RemovePostCombatEffects();
-            if (removed.Count > 0)
-            {
-                effectsRemoved.Add(member.Identity.Id, removed);
-            }
-        }
-
         var (partyFled, partyDefeated, combatWon) =
-            DetermineResults(party, duel, reviveZone);
+            DetermineResults(party, duel, reviveZone, effectsRemoved, combatants);
 
         var removedMembers = new List<CharacterId>();
         if (partyDefeated)
@@ -104,17 +96,51 @@ public static class PostCombatResolver
             IsRemovedCreature(combatant) && !combatant.Character.InPlay));
     }
 
+    public static (ushort SourceCombatResult, ushort MonstersDefeated) CompleteCreatureCleanup(
+        Party party,
+        IReadOnlyList<CombatantState> combatants,
+        PostCombatResolution resolution,
+        bool duel,
+        bool reviveZone)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(combatants);
+        ArgumentNullException.ThrowIfNull(resolution);
+        var remaining = combatants.Where(combatant =>
+            !combatant.IsPartyMember || party.Members.Contains(combatant.Character)).ToArray();
+        var removedCreatures = remaining.Where(IsRemovedCreature).ToArray();
+        var defeated = CountDefeatedCreatures(remaining);
+        var result = resolution.PartyDestroyed
+            ? (ushort)0x80
+            : resolution.PartyFled
+                ? (ushort)0x81
+                : (duel || reviveZone && removedCreatures.Length != 0) &&
+                  resolution.Outcome != CombatOutcome.PlayerVictory
+                    ? (ushort)0x80
+                    : removedCreatures.Any(combatant =>
+                        combatant.Character.Status == CreatureStatus.Running)
+                        ? (ushort)1
+                        : (ushort)0;
+        party.RemoveWhere(member => member.Runtime.Hostile == 1);
+        party.TrySelectIndex(0);
+        return (result, defeated);
+    }
+
     private static bool IsRemovedCreature(CombatantState combatant) =>
         !combatant.IsPartyMember || combatant.Character.Runtime.Hostile == 1;
 
     private static (bool Fled, bool Defeated, bool Won) DetermineResults(
         Party party,
         bool duel,
-        bool reviveZone)
+        bool reviveZone,
+        Dictionary<CharacterId, IReadOnlyList<EffectId>>? effectsRemoved = null,
+        IReadOnlyList<CombatantState>? combatants = null)
     {
         var partyFled = party.Members.Any(
             member => member.Status == CreatureStatus.Running);
-        var alive = party.Members.Any(member =>
+        var alive = (combatants is null
+            ? party.Members
+            : combatants.Select(combatant => combatant.Character)).Any(member =>
             member.InPlay ||
             member.Status is
                 CreatureStatus.Unconscious or
@@ -122,6 +148,7 @@ public static class PostCombatResolver
                 CreatureStatus.Dying);
         var partyDefeated = !duel &&
             !(reviveZone && alive);
+        var combatWon = false;
 
         foreach (var member in party.Members)
         {
@@ -134,15 +161,23 @@ public static class PostCombatResolver
             {
                 partyDefeated = false;
             }
-        }
-
-        var combatWon = party.Members.Any(member =>
-            member.Status is
-                CreatureStatus.Animated or
-                CreatureStatus.Okay);
-        if (combatWon)
-        {
-            partyFled = false;
+            if (member.Status is CreatureStatus.Animated or CreatureStatus.Okay)
+            {
+                combatWon = true;
+                partyFled = false;
+            }
+            if (effectsRemoved is not null)
+            {
+                var combatant = combatants?.FirstOrDefault(candidate =>
+                    candidate.IsPartyMember && ReferenceEquals(candidate.Character, member));
+                var removed = member.RemovePostCombatEffects(combatant is null
+                    ? null
+                    : effect => CombatEffectLifecycleService.ApplyRemoval(combatant, effect));
+                if (removed.Count > 0)
+                {
+                    effectsRemoved.Add(member.Identity.Id, removed);
+                }
+            }
         }
 
         return (partyFled, partyDefeated, combatWon);

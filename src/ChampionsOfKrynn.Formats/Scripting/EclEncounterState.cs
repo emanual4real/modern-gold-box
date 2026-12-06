@@ -17,6 +17,7 @@ public sealed class EclEncounterState
     public byte PartySurpriseModifier { get; private set; }
     public byte EnemySurpriseModifier { get; private set; }
     public byte SurpriseMask { get; private set; }
+    public bool Duel { get; private set; }
 
     public void LoadMonster(
         byte creatureId,
@@ -73,6 +74,8 @@ public sealed class EclEncounterState
 
     public void SetSurpriseMask(byte surpriseMask) =>
         SurpriseMask = surpriseMask;
+
+    public void SetDuel(bool duel) => Duel = duel;
 
     public void Restore(
         byte distance,

@@ -141,10 +141,15 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             new(
                 MaximumRounds: roundLimit,
                 SurpriseMask: encounter.SurpriseMask));
+        var reviveZone = session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
+        var resolution = PostCombatResolver.Resolve(
+            party, encounter.Duel, reviveZone, combatants);
+        var cleanup = PostCombatResolver.CompleteCreatureCleanup(
+            party, combatants, resolution, encounter.Duel, reviveZone);
         return new(
-            CombatOutcome: LastEncounter.Outcome.Outcome,
-            SourceCombatResult: PostCombatResolver.GetSourceCombatResult(
-                party, combatants, duel: false, reviveZone: false),
-            MonstersDefeated: PostCombatResolver.CountDefeatedCreatures(combatants));
+            CombatOutcome: resolution.Outcome,
+            SourceCombatResult: cleanup.SourceCombatResult,
+            MonstersDefeated: cleanup.MonstersDefeated,
+            PartyDefeated: resolution.PartyDestroyed);
     }
 }

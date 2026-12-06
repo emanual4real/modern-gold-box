@@ -35,12 +35,16 @@ public sealed class MonoGamePostCombat
         Party party,
         CombatEncounterResult combat,
         IReadOnlyList<CombatantState> combatants,
-        KeyboardState keyboard)
+        KeyboardState keyboard,
+        bool reviveZone,
+        bool duel)
     {
         session = new(
             party,
             combat,
-            combatants);
+            combatants,
+            duel: duel,
+            reviveZone: reviveZone);
         input.Reset(keyboard.GetPressedKeys());
     }
 

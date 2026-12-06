@@ -8,6 +8,54 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class PostCombatScreenSessionTests
 {
     [Fact]
+    public void LostDuelKeepsPartyAndReportsSourceLoss()
+    {
+        // DetermineCombatResults:174-178, 209-216; PostCombatSummary:290-304.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Dying, 0);
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Running, 10);
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerDefeat, 1, 0, 1,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+
+        var screen = new PostCombatScreenSession(party, combat, combatants, duel: true);
+
+        Assert.False(screen.Resolution.PartyDestroyed);
+        Assert.Equal(0x80, screen.SourceCombatResult);
+        Assert.Equal(CreatureStatus.Unconscious, hero.Status);
+    }
+
+    [Fact]
+    public void ReviveZoneLostFightWritesDefeatWithoutDestroyingParty()
+    {
+        // DetermineCombatResults:174-178, 209-222; PostCombatSummary:290-304.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Dying, 0);
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Running, 10);
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerDefeat, 1, 0, 1,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+
+        var screen = new PostCombatScreenSession(party, combat, combatants, reviveZone: true);
+
+        Assert.False(screen.Resolution.PartyDestroyed);
+        Assert.Equal(0x80, screen.SourceCombatResult);
+        Assert.Equal(CreatureStatus.Okay, hero.Status);
+        Assert.Equal(1, hero.CurrentHitPoints);
+        Assert.Single(party.Members);
+    }
+
+    [Fact]
     public void ResolvesPartyAwardsExperienceAndWaitsForConfirmation()
     {
         var hero = CreateCharacter(

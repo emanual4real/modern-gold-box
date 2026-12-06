@@ -81,6 +81,9 @@ public sealed class MonoGameExploration
             byte.MaxValue);
     public byte CombatMovementModifier =>
         session?.CombatMovementModifier ?? 0;
+    public bool CombatReviveZone =>
+        session?.CombatReviveZone ?? false;
+    public bool CombatDuel => session?.CombatDuel ?? false;
     public void SetCombatGameDelay(byte value) =>
         session?.SetCombatGameDelay(value);
     public void SetCombatAttackedAlly(bool value) =>
@@ -357,10 +360,11 @@ public sealed class MonoGameExploration
     public bool ResolveCombat(
         CombatOutcome outcome,
         ushort sourceCombatResult,
-        ushort monstersDefeated)
+        ushort monstersDefeated,
+        bool demo = false)
     {
         var resumed = session?.SubmitCombat(
-            outcome, sourceCombatResult, monstersDefeated) == true;
+            outcome, sourceCombatResult, monstersDefeated, demo) == true;
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;

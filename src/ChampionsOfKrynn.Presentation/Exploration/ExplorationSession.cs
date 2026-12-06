@@ -45,6 +45,10 @@ public sealed class ExplorationSession
     public byte CombatMovementModifier =>
         worldState?.PartyMovementModifier ?? 0;
 
+    public bool CombatReviveZone =>
+        worldMemory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
+    public bool CombatDuel => encounter.Duel;
+
     public void SetCombatGameDelay(byte value)
     {
         worldState?.SetGameDelay(value);
@@ -491,7 +495,8 @@ public sealed class ExplorationSession
     public bool SubmitCombat(
         CombatOutcome outcome,
         ushort sourceCombatResult,
-        ushort monstersDefeated)
+        ushort monstersDefeated,
+        bool demo = false)
     {
         if (pendingInteraction is null ||
             pendingInteraction.EclEvent.Kind !=
@@ -509,14 +514,19 @@ public sealed class ExplorationSession
             var response = new EclEventResponse(
                 CombatOutcome: outcome,
                 SourceCombatResult: sourceCombatResult,
-                MonstersDefeated: monstersDefeated);
+                MonstersDefeated: monstersDefeated,
+                PartyDefeated: !demo && outcome == CombatOutcome.PlayerDefeat,
+                ResetPostCombatFlags: !demo);
             encounterHandler.CompleteCombat(interaction.Session, response);
             scripts.Resume(
                 interaction.Session,
                 interaction.EclEvent,
                 response);
             ApplyEclResults(messages);
-            RunNewScriptTransitions(messages);
+            if (!response.PartyDefeated)
+            {
+                RunNewScriptTransitions(messages);
+            }
             SceneCompleted = true;
         }
         catch (EclInteractionRequiredException next)
@@ -547,7 +557,12 @@ public sealed class ExplorationSession
         }
 
         SceneText = string.Join(" ", messages);
-        if (campEntryPending)
+        if (outcome == CombatOutcome.PlayerDefeat)
+        {
+            campEntryPending = false;
+            Status = "The party has been defeated.";
+        }
+        else if (campEntryPending)
         {
             campEntryPending = false;
             campEntryReady = true;

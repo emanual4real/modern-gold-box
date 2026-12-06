@@ -7,6 +7,75 @@ namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class EclScriptCoordinatorTests
 {
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 9)]
+    public void CombatDefeatStopsScriptOnlyWhenPartyDestroyed(bool destroyed, ushort expected)
+    {
+        // EclRun, eclvm.pas:2005; a revive-zone loss can also write $80
+        // without setting partyDefeated (postcbt.pas:174-178, 301-304).
+        var session = CreateSession([0x24, 0x09, 0, 9, 2, 0, 0x4B, 0x00]);
+        var handler = new EclEncounterEventHandler(
+            new EclEncounterState(), false,
+            next: new ResponseHandler(new(
+                CombatOutcome: destroyed ? CombatOutcome.PlayerDefeat : CombatOutcome.Continuing,
+                SourceCombatResult: 0x80,
+                MonstersDefeated: 0,
+                PartyDefeated: destroyed)));
+        var coordinator = new EclScriptCoordinator(new(new FixedRandom()), new GameClock(), handler);
+        session.Memory.WriteWord(KrynnZone1Registers.ReviveFlag, 7);
+        session.Memory.WriteWord(KrynnZone1Registers.PartyMovementModifier, 3);
+        session.Memory.WriteWord(KrynnZone1Registers.PartySize, 2);
+        session.Memory.WriteWord(0x4CF4, 12); // dungeonLevel, types.pas:500-502
+        session.Memory.WriteWord(0x4CF5, 1); // mirrorDuel, types.pas:502-503
+
+        coordinator.Run(session);
+
+        Assert.Equal(expected, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(0x80, session.Memory.ReadWord(KrynnZone1Registers.CombatResult));
+        Assert.Equal(0, session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag));
+        Assert.Equal(0, session.Memory.ReadWord(KrynnZone1Registers.PartyMovementModifier));
+        Assert.Equal(12, session.Memory.ReadWord(0x4CF4));
+        Assert.Equal(0, session.Memory.ReadWord(0x4CF5));
+        Assert.Equal(destroyed ? 0 : 2, session.Memory.ReadWord(KrynnZone1Registers.PartySize));
+    }
+
+    [Fact]
+    public void DemoCombatLeavesPostCombatFlagsIntact()
+    {
+        // PostCombat exits before flag clearing in demo mode, postcbt.pas:655-656, 694-699.
+        var session = CreateSession([]);
+        session.Memory.WriteWord(KrynnZone1Registers.ReviveFlag, 7);
+        session.Memory.WriteWord(KrynnZone1Registers.PartyMovementModifier, 3);
+        var handler = new EclEncounterEventHandler(new EclEncounterState(), false);
+        handler.CompleteCombat(session, new(
+            CombatOutcome: CombatOutcome.PlayerVictory,
+            SourceCombatResult: 0,
+            MonstersDefeated: 0,
+            ResetPostCombatFlags: false));
+
+        Assert.Equal(7, session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag));
+        Assert.Equal(3, session.Memory.ReadWord(KrynnZone1Registers.PartyMovementModifier));
+    }
+
+    [Fact]
+    public void ClearingMonstersDoesNotClearDuelBeforeCombat()
+    {
+        // EclClearMonsters, eclvm.pas:693-728; EclCombat:994.
+        var encounter = new EclEncounterState();
+        encounter.SetDuel(true);
+        var handler = new EclEncounterEventHandler(encounter, false);
+        var session = CreateSession([]);
+
+        handler.Handle(new(EclEventKind.ClearMonsters), session);
+        Assert.True(encounter.Duel);
+        handler.CompleteCombat(session, new(
+            CombatOutcome: CombatOutcome.Continuing,
+            SourceCombatResult: 0,
+            MonstersDefeated: 0));
+        Assert.False(encounter.Duel);
+    }
+
     [Fact]
     public void ExecuteNextAdvancesClock()
     {

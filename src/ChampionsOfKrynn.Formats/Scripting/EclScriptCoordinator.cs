@@ -173,6 +173,10 @@ public sealed class EclScriptCoordinator
                     "ECL combat requires a combat outcome response.");
             }
 
+            if (response.PartyDefeated)
+            {
+                session.State.Stop();
+            }
             return;
         }
 

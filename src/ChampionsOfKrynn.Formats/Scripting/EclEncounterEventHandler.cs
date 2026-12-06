@@ -119,7 +119,21 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         session.Memory.WriteWord(
             KrynnZone1Registers.SearchFlags,
             (ushort)(session.Memory.ReadWord(KrynnZone1Registers.SearchFlags) & 1));
+        if (response.ResetPostCombatFlags)
+        {
+            session.Memory.WriteWord(KrynnZone1Registers.NoCombatItems, 0);
+            session.Memory.WriteWord(KrynnZone1Registers.ReviveFlag, 0);
+            session.Memory.WriteWord(KrynnZone1Registers.MonsterThac0Modifier, 0);
+            session.Memory.WriteWord(KrynnZone1Registers.PartyThac0Modifier, 0);
+            session.Memory.WriteWord(KrynnZone1Registers.PartyMovementModifier, 0);
+            session.Memory.WriteWord(checked((ushort)(GbvmMemory.Zone0Base + 0x3EA / 2)), 0);
+        }
+        if (response.PartyDefeated)
+        {
+            session.Memory.WriteWord(KrynnZone1Registers.PartySize, 0);
+        }
         state.Clear();
+        state.SetDuel(false);
     }
 
     private static byte[] RequireByteValues(

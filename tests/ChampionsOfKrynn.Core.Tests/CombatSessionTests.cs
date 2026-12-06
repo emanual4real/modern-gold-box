@@ -1473,6 +1473,24 @@ public sealed class CombatSessionTests
         Assert.Empty(session.Terrain.AcidPools);
     }
 
+    [Fact]
+    public void EndAndCleanupLeavesPostCombatOnlyEffectsForResultDetermination()
+    {
+        // CombatDoneCleanup, combat.pas:81-89; DetermineCombatResults, postcbt.pas:184-193.
+        var player = CreateCombatant(1, new(1, 1));
+        player.Character.AddEffect(new(KnownEffectIds.Confusion, 1, 1, 0));
+        var session = new CombatSession([player], new FixedRandom(1));
+        session.Start();
+
+        session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        Assert.True(player.Character.HasEffect(KnownEffectIds.Confusion));
+        var result = PostCombatResolver.Resolve(
+            new Party([player.Character]), false, false, [player]);
+        Assert.Contains(KnownEffectIds.Confusion, result.EffectsRemoved[player.Character.Identity.Id]);
+        Assert.False(player.Character.HasEffect(KnownEffectIds.Confusion));
+    }
+
     [Theory]
     [InlineData(10, 9, true)]
     [InlineData(4, 3, true)]

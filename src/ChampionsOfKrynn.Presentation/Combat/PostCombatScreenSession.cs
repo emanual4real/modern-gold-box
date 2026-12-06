@@ -11,21 +11,24 @@ public sealed class PostCombatScreenSession
     public PostCombatScreenSession(
         Party party,
         CombatEncounterResult combat,
-        IReadOnlyList<CombatantState> combatants)
+        IReadOnlyList<CombatantState> combatants,
+        bool duel = false,
+        bool reviveZone = false)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(combatants);
         Combat = combat;
-        SourceCombatResult = PostCombatResolver.GetSourceCombatResult(
-            party, combatants, duel: false, reviveZone: false);
-        MonstersDefeated = PostCombatResolver.CountDefeatedCreatures(combatants);
         Resolution = PostCombatResolver.Resolve(
             party,
-            duel: false,
-            reviveZone: false);
-        ExperienceAwards = AwardExperience(combatants);
+            duel,
+            reviveZone,
+            combatants);
+        ExperienceAwards = AwardExperience(combatants, duel);
+        (SourceCombatResult, MonstersDefeated) =
+            PostCombatResolver.CompleteCreatureCleanup(
+                party, combatants, Resolution, duel, reviveZone);
     }
 
     public CombatEncounterResult Combat { get; }
@@ -51,7 +54,8 @@ public sealed class PostCombatScreenSession
 
     private IReadOnlyDictionary<CharacterId, int>
         AwardExperience(
-            IReadOnlyList<CombatantState> combatants)
+            IReadOnlyList<CombatantState> combatants,
+            bool duel)
     {
         if (Resolution.Outcome != CombatOutcome.PlayerVictory ||
             party.Members.Count == 0)
@@ -67,8 +71,10 @@ public sealed class PostCombatScreenSession
             return new Dictionary<CharacterId, int>();
         }
 
-        var share = PostCombatExperienceCalculator
-            .CalculateLootShare(
+        var share = duel
+            ? PostCombatExperienceCalculator.CalculateDuelShare(
+                party.Current ?? throw new InvalidOperationException("A duel requires a current character."))
+            : PostCombatExperienceCalculator.CalculateLootShare(
                 combatants
                     .Where(combatant =>
                         combatant.Side == CombatSide.Enemy),

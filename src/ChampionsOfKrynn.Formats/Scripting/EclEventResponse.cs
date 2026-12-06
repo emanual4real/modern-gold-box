@@ -8,4 +8,6 @@ public sealed record EclEventResponse(
     CombatOutcome? CombatOutcome = null,
     bool? Found = null,
     ushort? SourceCombatResult = null,
-    ushort? MonstersDefeated = null);
+    ushort? MonstersDefeated = null,
+    bool PartyDefeated = false,
+    bool ResetPostCombatFlags = true);

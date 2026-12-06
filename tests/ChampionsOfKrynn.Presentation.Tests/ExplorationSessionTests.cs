@@ -11,6 +11,37 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class ExplorationSessionTests
 {
+    [Theory]
+    [InlineData(CombatOutcome.PlayerDefeat, 0x80, 0)]
+    [InlineData(CombatOutcome.Continuing, 0x81, 9)]
+    public void PausedCombatPersistsResultAndStopsOnlyAfterPartyDestruction(
+        CombatOutcome outcome, ushort sourceResult, ushort expected)
+    {
+        // EclCombat and EclRun, eclvm.pas:982-1004, 2005.
+        var code = new byte[0x40];
+        byte[] instructions = [0x24, 0x09, 0, 9, 2, 0, 0x4B, 0x00];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript([0x8000, 0x8000, 0x8000, 0x8000, 0x8020], code, 0);
+        var world = new KrynnWorldState();
+        var session = CreateSession(CreateOpenMap(), 5, 5, script, worldState: world);
+        session.WorldMemory.WriteWord(KrynnZone1Registers.ReviveFlag, 7);
+        session.WorldMemory.WriteWord(KrynnZone1Registers.PartySize, 2);
+        session.Encounter.SetDuel(true);
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.True(session.CombatReviveZone);
+        Assert.True(session.CombatDuel);
+        Assert.True(session.SubmitCombat(outcome, sourceResult, 1), session.Status);
+
+        Assert.Equal(expected, session.WorldMemory.ReadWord(0x4B00));
+        Assert.Equal(sourceResult, world.CombatResult);
+        Assert.Equal(1, world.MonstersDefeated);
+        Assert.False(session.CombatReviveZone);
+        Assert.False(session.CombatDuel);
+        Assert.Equal(outcome == CombatOutcome.PlayerDefeat ? 0 : 2,
+            session.WorldMemory.ReadWord(KrynnZone1Registers.PartySize));
+    }
+
     [Fact]
     public void MovementUsesFacingClockSearchAndAutomapServices()
     {

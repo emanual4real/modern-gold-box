@@ -862,11 +862,7 @@ public sealed class CombatSession
             combatant.Character.RemoveHitPointZeroEffects();
             if (combatant.IsPartyMember)
             {
-                effectsRemoved[combatant.Character.Identity.Id] =
-                    combatant.Character.RemovePostCombatEffects(effect =>
-                        CombatEffectLifecycleService.ApplyRemoval(
-                            combatant,
-                            effect));
+                effectsRemoved[combatant.Character.Identity.Id] = [];
             }
 
             if (disarmedWeapons.Remove(
