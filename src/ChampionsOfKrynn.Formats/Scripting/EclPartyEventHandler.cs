@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -10,17 +11,30 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     private readonly IEclCreatureCatalog? catalog;
     private readonly IEclEventHandler? next;
     private readonly EclEncounterState? encounter;
+    private readonly EclDamageService damage;
+    private readonly EclRobService rob;
+    private readonly EclTreasureService treasure;
 
     public EclPartyEventHandler(
         Party party,
         IEclCreatureCatalog? catalog = null,
         IEclEventHandler? next = null,
-        EclEncounterState? encounter = null)
+        EclEncounterState? encounter = null,
+        IRandom? random = null,
+        Func<byte, IReadOnlyList<Item>>?
+            fixedTreasureLoader = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.catalog = catalog;
         this.next = next;
         this.encounter = encounter;
+        var sourceRandom =
+            random ?? new SystemRandom();
+        damage = new(sourceRandom);
+        rob = new(sourceRandom);
+        treasure = new(
+            sourceRandom,
+            fixedTreasureLoader);
     }
 
     public EclEventResponse? Handle(
@@ -77,6 +91,29 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                         eclEvent.Kind),
                     RequireByte(experience[0], eclEvent.Kind) != 0);
                 return null;
+            case EclEventKind.Damage:
+                DamageApplications =
+                    damage.Apply(
+                        party,
+                        RequireValues(
+                            eclEvent,
+                            5));
+                return null;
+            case EclEventKind.Rob:
+                RobResults =
+                    rob.Apply(
+                        party,
+                        RequireValues(
+                            eclEvent,
+                            3));
+                return null;
+            case EclEventKind.Treasure:
+                Treasure =
+                    treasure.Apply(
+                        RequireValues(
+                            eclEvent,
+                            8));
+                return null;
             case EclEventKind.FindMemorizedSpell:
                 FindMemorizedSpell(eclEvent, session);
                 return null;
@@ -112,6 +149,18 @@ public sealed class EclPartyEventHandler : IEclEventHandler
 
                 return next.Handle(eclEvent, session);
         }
+    }
+
+    public IReadOnlyList<EclDamageApplication>
+        DamageApplications { get; private set; } = [];
+
+    public IReadOnlyList<EclRobResult>
+        RobResults { get; private set; } = [];
+
+    public EclTreasureResult? Treasure
+    {
+        get;
+        private set;
     }
 
     private static IReadOnlyList<ushort> RequireValues(

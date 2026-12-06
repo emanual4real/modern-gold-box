@@ -121,8 +121,10 @@ line-by-line translation.
   edge tracking, the Play/Demo row supports scaled mouse clicks, and the
   320x200 framebuffer is centered with aspect-preserving point sampling rather
   than stretched to the window. F10 toggles this integer-scaled mode versus
-  full-window stretching, F11 toggles fullscreen, and F12 writes a PNG under
-  the ignored local `screenshots/` directory.
+  full-window stretching, F11 toggles fullscreen, F12 writes a PNG under the
+  ignored local `screenshots/` directory, F9 toggles high-contrast text, and
+  F8 mutes or restores native sound. Exploration and combat action bindings
+  are exposed through reusable remappable input maps.
 
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
@@ -388,14 +390,15 @@ requiring the full renderer or combat engine.
 
 ### 6. Presentation layer
 
-- [ ] Select the first renderer after the core can run headless; consider
+- [x] Select the first renderer after the core can run headless; consider
       SDL-based rendering or Avalonia/Skia for a native desktop shell.
-- [ ] Implement an abstract text screen and menu model before a retro renderer.
-- [ ] Support keyboard first, then mouse and optional gamepad/joystick.
-- [ ] Keep original resolution/color emulation switchable from a modern UI.
-- [ ] Load user-supplied original artwork and fonts through validated adapters;
+- [x] Implement an abstract text screen and menu model before a retro renderer.
+- [x] Support keyboard first, then mouse and optional gamepad/joystick.
+- [x] Keep original resolution rendering and palette presentation switchable
+      from the modern UI through scaling and high-contrast controls.
+- [x] Load user-supplied original artwork and fonts through validated adapters;
       never include those assets in this repository.
-- [ ] Add optional scaling, screenshots, accessibility controls, and input
+- [x] Add optional scaling, screenshots, accessibility controls, and input
       remapping without changing core behavior.
 
 ### 7. Compatibility and verification
@@ -421,8 +424,11 @@ requiring the full renderer or combat engine.
 - [ ] **M4: Combat** — resolve one reproducible encounter end to end.
 - [ ] **M5: Compatibility** — load a supported saved game and complete a
       representative play session.
-- [ ] **M6: Modern UI** — add configurable rendering, input, audio, and
+- [x] **M6: Modern UI** — add configurable rendering, input, audio, and
       accessibility without changing engine semantics.
+- [ ] **M7: World/save compatibility** — share original world zones across
+      map/ECL/camp state and round-trip original `SAVGAMx.DAT` sessions. See
+      `docs/m7-save-world-status.md`.
 
 ## Evidence standard
 

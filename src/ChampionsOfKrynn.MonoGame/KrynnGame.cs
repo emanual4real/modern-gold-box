@@ -101,6 +101,26 @@ public sealed class KrynnGame : Game
         {
             SaveScreenshot();
         }
+        if (displayInput.IsPressed(Keys.F9))
+        {
+            displayOptions.ToggleHighContrast();
+            screen.HighContrast =
+                displayOptions.HighContrast;
+        }
+        if (displayInput.IsPressed(Keys.F8) &&
+            soundSession is not null)
+        {
+            if (soundSession.Disabled)
+            {
+                soundSession.Disabled = false;
+                soundSession.Start();
+            }
+            else
+            {
+                soundSession.Send(0);
+                soundSession.Disabled = true;
+            }
+        }
         try
         {
         if (!titleSequence.Complete)

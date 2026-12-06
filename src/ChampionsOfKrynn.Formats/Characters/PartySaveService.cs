@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Formats.Saves;
 
 namespace ChampionsOfKrynn.Formats.Characters;
 
@@ -16,6 +17,15 @@ public sealed class PartySaveService(string directory)
         ArgumentNullException.ThrowIfNull(session);
         if (slot is < 'A' or > 'J')
             throw new ArgumentOutOfRangeException(nameof(slot), "A party save slot must be between A and J.");
+        if (session.WorldState is not null)
+        {
+            return new LegacyGameSaveWriter()
+                .Write(
+                    session,
+                    directory,
+                    slot,
+                    overwrite)[0];
+        }
 
         var fullDirectory = SaveDirectoryGuard.Validate(directory);
         var entries = Directory.Exists(fullDirectory)

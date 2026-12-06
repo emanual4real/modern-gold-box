@@ -90,6 +90,38 @@ def pointers(values):
         for index in range(0, len(values), 2)
     ]
 
+def parse_omf_ledata(path):
+    data = path.read_bytes()
+    segments = bytearray()
+    offset = 0
+    while offset < len(data):
+        if offset + 3 > len(data):
+            raise ValueError("truncated OMF record header")
+        record_type = data[offset]
+        length = data[offset + 1] | data[offset + 2] << 8
+        end = offset + 3 + length
+        if end > len(data):
+            raise ValueError("truncated OMF record")
+        payload = data[offset + 3:end - 1]
+        if record_type == 0xA0:
+            segment_index = payload[0]
+            if segment_index != 1:
+                raise ValueError(
+                    f"unexpected LEDATA segment index {segment_index}"
+                )
+            data_offset = payload[1] | payload[2] << 8
+            encoded = payload[3:]
+            required = data_offset + len(encoded)
+            if required > 65535:
+                raise ValueError("OMF code segment exceeds 64 KiB")
+            if required > len(segments):
+                segments.extend([0] * (required - len(segments)))
+            segments[data_offset:required] = encoded
+        offset = end
+    if not segments:
+        raise ValueError("sound object contains no LEDATA records")
+    return bytes(segments)
+
 
 def decode_first_step(script_data, start, absolute_base):
     cursor = start - absolute_base
@@ -232,17 +264,25 @@ def main():
         type=Path,
         help="write the parsed driver image as KrynnSoundDriverData C#",
     )
+    parser.add_argument(
+        "--driver-object",
+        type=Path,
+        help="use LEDATA from the assembled TASM object for the full driver image",
+    )
     args = parser.parse_args()
     labels, data = parse_data(Path(args.source))
     if args.emit_csharp is not None:
-        length = max(
-            labels[name] + len(payload)
-            for name, payload in data.items()
-        )
-        image = bytearray(length)
-        for name, payload in data.items():
-            start = labels[name]
-            image[start:start + len(payload)] = payload
+        if args.driver_object is not None:
+            image = parse_omf_ledata(args.driver_object)
+        else:
+            length = max(
+                labels[name] + len(payload)
+                for name, payload in data.items()
+            )
+            image = bytearray(length)
+            for name, payload in data.items():
+                start = labels[name]
+                image[start:start + len(payload)] = payload
         values = [f"0x{value:02X}" for value in image]
         rows = [
             "        " + ", ".join(values[index:index + 12]) + ","

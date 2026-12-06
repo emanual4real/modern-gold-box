@@ -11,8 +11,10 @@ public sealed class DisplayOptionsTests
 
         options.ToggleIntegerScaling();
         options.ToggleFullscreen();
+        options.ToggleHighContrast();
 
         Assert.False(options.IntegerScaling);
         Assert.True(options.Fullscreen);
+        Assert.True(options.HighContrast);
     }
 }

@@ -33,6 +33,10 @@ public sealed class LegacyGameSaveReaderTests
             WriteWord(save.Zone0, 0x18e, 5);
             WriteWord(save.Zone0, 0x190, 4);
             WriteWord(save.Zone0, 0x192, 13);
+            WriteWord(save.Zone0, 0x18a, 32);
+            WriteWord(save.Zone0, 0x1cc, 1);
+            WriteWord(save.Zone0, 0x1f8, 4);
+            WriteWord(save.Zone0, 0x1fe, 3);
             File.WriteAllBytes(
                 Path.Combine(directory, "SAVGAMA.DAT"),
                 new LegacyGameSaveCodec().Write(save));
@@ -61,6 +65,31 @@ public sealed class LegacyGameSaveReaderTests
                     .Current!
                     .Identity
                     .Name);
+            Assert.NotNull(result.Session.WorldState);
+            Assert.Equal(
+                save.Zone0,
+                result.Session.WorldState!
+                    .Zone0.ToArray());
+            Assert.Equal(
+                save.MapState.X,
+                result.Session.WorldState.MapX);
+            Assert.Equal(
+                save.WallSlots.Select(slot => slot.Id),
+                result.Session.WorldState.WallIds.ToArray());
+            Assert.Equal(
+                32,
+                result.Session.WorldState.GeoMapId);
+            Assert.True(
+                result.Session.WorldState.View3D);
+            Assert.Equal(
+                4,
+                result.Session.WorldState.GameDelay);
+            Assert.True(
+                result.Session.WorldState
+                    .PicturesEnabled);
+            Assert.True(
+                result.Session.WorldState
+                    .AnimationsEnabled);
             result.Session.AdvanceTime(70);
             Assert.Equal(5, result.Session.Clock[GameClockUnit.Minute]);
             Assert.Equal(5, result.Session.Clock[GameClockUnit.TenMinutes]);

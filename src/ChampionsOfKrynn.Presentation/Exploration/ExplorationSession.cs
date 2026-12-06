@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
+using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -30,6 +31,8 @@ public sealed class ExplorationSession
         new DaxPicture?[3];
     private readonly Func<byte, DaxPicture>? symbolLoader;
     private readonly Action<ushort>? soundCommand;
+    private readonly GbvmMemory worldMemory;
+    private readonly KrynnWorldState? worldState;
 
     public ExplorationSession(
         Party party,
@@ -47,7 +50,8 @@ public sealed class ExplorationSession
         Func<byte, DaxPicture>? symbolLoader = null,
         IEclCreatureCatalog? creatureCatalog = null,
         bool automatic = false,
-        Action<ushort>? soundCommand = null)
+        Action<ushort>? soundCommand = null,
+        KrynnWorldState? worldState = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -55,6 +59,15 @@ public sealed class ExplorationSession
             throw new ArgumentNullException(nameof(clock));
         this.symbolLoader = symbolLoader;
         this.soundCommand = soundCommand;
+        this.worldState = worldState;
+        worldMemory = new();
+        if (worldState is not null)
+        {
+            worldMemory.LoadWorldZones(
+                worldState.Zone0,
+                worldState.Zone1,
+                worldState.Zone2);
+        }
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
         Map = new(map, startX, startY, facing);
@@ -103,6 +116,8 @@ public sealed class ExplorationSession
     public EclEncounterState Encounter => encounter;
 
     public GameClock Clock => clock;
+
+    public GbvmMemory WorldMemory => worldMemory;
 
     public bool AutomapVisible { get; private set; }
 
@@ -157,7 +172,8 @@ public sealed class ExplorationSession
         {
             scripts.Run(new(
                 sceneScript,
-                EclEntryPoint.InitialEntry));
+                EclEntryPoint.InitialEntry,
+                worldMemory));
             ApplyEclResults(messages);
             RunNewScriptTransitions(messages);
             SceneCompleted = true;
@@ -510,18 +526,21 @@ public sealed class ExplorationSession
                 movement.Move3D(
                     ExplorationInput.Left,
                     Searching);
+                SynchronizeWorldState();
                 Status = $"Facing {Map.Facing}.";
                 return;
             case ExplorationAction.TurnRight:
                 movement.Move3D(
                     ExplorationInput.Right,
                     Searching);
+                SynchronizeWorldState();
                 Status = $"Facing {Map.Facing}.";
                 return;
             case ExplorationAction.TurnAround:
                 movement.Move3D(
                     ExplorationInput.Down,
                     Searching);
+                SynchronizeWorldState();
                 Status = $"Facing {Map.Facing}.";
                 return;
             case ExplorationAction.ToggleAutomap:
@@ -648,7 +667,10 @@ public sealed class ExplorationSession
         var messages = new List<string>();
         try
         {
-            scripts.Run(new(sceneScript!, entryPoint));
+            scripts.Run(new(
+                sceneScript!,
+                entryPoint,
+                worldMemory));
             ApplyEclResults(messages);
             RunNewScriptTransitions(messages);
         }
@@ -710,7 +732,10 @@ public sealed class ExplorationSession
                      })
             {
                 Ecl.Reset();
-                scripts.Run(new(sceneScript, entryPoint));
+                scripts.Run(new(
+                    sceneScript,
+                    entryPoint,
+                    worldMemory));
                 ApplyEclResults(messages);
                 if (Ecl.PendingScript is not null)
                 {
@@ -767,5 +792,23 @@ public sealed class ExplorationSession
                         checked((byte)definition.SymbolSetId))
                     : null;
         }
+        SynchronizeWorldState();
+    }
+
+    public void SynchronizeWorldState()
+    {
+        if (worldState is null)
+        {
+            return;
+        }
+        worldState.ReplaceZones(
+            worldMemory.ReadZone0Bytes(),
+            worldMemory.ReadZone1Bytes(),
+            worldMemory.ReadZone2Bytes());
+        worldState.MapX = checked((sbyte)Map.X);
+        worldState.MapY = checked((sbyte)Map.Y);
+        worldState.Facing = checked((byte)Map.Facing);
+        worldState.WallAhead = Map.WallAhead;
+        worldState.MapEvent = Map.Event;
     }
 }

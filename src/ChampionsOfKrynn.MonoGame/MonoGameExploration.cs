@@ -135,13 +135,38 @@ public sealed class MonoGameExploration
         bool automatic = false)
     {
         ArgumentNullException.ThrowIfNull(camp);
+        var world =
+            camp.GetOrCreateWorldState();
+        var restoredMap =
+            world.IsRestored &&
+            start?.MapLoader is { } mapLoader
+                ? mapLoader(world.GeoMapId)
+                : start?.Map;
+        var restoredFacing =
+            world.IsRestored
+                ? (MapFacing)world.Facing
+                : start?.Facing ?? MapFacing.North;
+        if (restoredFacing is not
+            (MapFacing.North or
+             MapFacing.East or
+             MapFacing.South or
+             MapFacing.West))
+        {
+            throw new InvalidDataException(
+                $"Saved map facing {world.Facing} is invalid.");
+        }
         session = new(
             camp.Party,
             camp.Clock,
-            start?.Map ?? CreateSyntheticMap(),
-            start?.X ?? 8,
-            start?.Y ?? 8,
-            start?.Facing ?? MapFacing.North,
+            restoredMap ??
+                CreateSyntheticMap(),
+            world.IsRestored
+                ? world.MapX
+                : start?.X ?? 8,
+            world.IsRestored
+                ? world.MapY
+                : start?.Y ?? 8,
+            restoredFacing,
             new SystemRandom(),
             start?.SceneScript,
             start?.MapLoader,
@@ -151,7 +176,8 @@ public sealed class MonoGameExploration
             start?.SymbolLoader,
             start?.CreatureCatalog,
             automatic,
-            soundCommand);
+            soundCommand,
+            world);
         this.automatic = automatic;
         automaticPause.Cancel();
         mapLabel = start?.Label ?? "SYNTHETIC MAP";

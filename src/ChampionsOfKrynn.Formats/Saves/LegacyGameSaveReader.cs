@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Core.Game;
 
 namespace ChampionsOfKrynn.Formats.Saves;
 
@@ -79,6 +80,25 @@ public sealed class LegacyGameSaveReader
             saveCountSinceChallenge: 0,
             preparationElapsedMinutes:
                 new Dictionary<int, int>());
+        session.RestoreWorldState(
+            new KrynnWorldState(
+                save.Zone0,
+                save.Zone1,
+                save.Zone2,
+                save.CurrentDisk,
+                save.MapState.X,
+                save.MapState.Y,
+                save.MapState.Facing,
+                save.MapState.WallAhead,
+                save.MapState.Event,
+                save.PreviousLocationType,
+                save.InterfaceState,
+                save.WallSlots
+                    .Select(slot => slot.Id)
+                    .ToArray(),
+                save.WallSlots
+                    .Select(slot => slot.Slot)
+                    .ToArray()));
         return new(save, session);
     }
 

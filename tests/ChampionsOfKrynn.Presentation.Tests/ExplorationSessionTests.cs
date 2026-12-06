@@ -674,6 +674,48 @@ public sealed class ExplorationSessionTests
         Assert.True(session.ConsumeCampEntry());
     }
 
+    [Fact]
+    public void SharedWorldZonesPersistAcrossExplorationMemory()
+    {
+        var zone0 = new byte[
+            KrynnWorldState.Zone0Length];
+        zone0[0x40] = 0x34;
+        zone0[0x41] = 0x12;
+        var world = new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            5,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            [-1, -1, -1],
+            [0, 0, 0]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            6,
+            worldState: world);
+
+        Assert.Equal(
+            0x1234,
+            session.WorldMemory.ReadWord(0x4B20));
+
+        session.WorldMemory.WriteWord(
+            0x4B21,
+            0x5678);
+        session.SynchronizeWorldState();
+
+        Assert.Equal(5, world.MapX);
+        Assert.Equal(6, world.MapY);
+        Assert.Equal(0x78, world.Zone0[0x42]);
+        Assert.Equal(0x56, world.Zone0[0x43]);
+    }
+
     private static ExplorationSession CreateSession(
         GeoMap map,
         int x,
@@ -683,7 +725,8 @@ public sealed class ExplorationSessionTests
         Func<byte, DaxPicture>? pictureLoader = null,
         Func<byte, WallSetDefinition>? wallSetLoader = null,
         bool automatic = false,
-        Action<ushort>? soundCommand = null) =>
+        Action<ushort>? soundCommand = null,
+        KrynnWorldState? worldState = null) =>
         new(
             new Party([new Character(
                 new(
@@ -706,7 +749,8 @@ public sealed class ExplorationSessionTests
             pictureLoader: pictureLoader,
             wallSetLoader: wallSetLoader,
             automatic: automatic,
-            soundCommand: soundCommand);
+            soundCommand: soundCommand,
+            worldState: worldState);
 
     private static GeoMap CreateOpenMap() =>
         new(

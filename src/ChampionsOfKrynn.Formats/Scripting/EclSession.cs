@@ -6,15 +6,17 @@ public sealed class EclSession
 
     public EclSession(
         EclScript script,
-        EclEntryPoint entryPoint = EclEntryPoint.SearchLocation)
+        EclEntryPoint entryPoint = EclEntryPoint.SearchLocation,
+        GbvmMemory? memory = null)
     {
         Script = script ?? throw new ArgumentNullException(nameof(script));
+        Memory = memory ?? new();
         Memory.LoadScript(script);
         State = new(script.EntryPoints[(int)entryPoint]);
     }
 
     public EclScript Script { get; }
-    public GbvmMemory Memory { get; } = new();
+    public GbvmMemory Memory { get; }
     public EclRunState State { get; }
 
     public EclInstruction Step()

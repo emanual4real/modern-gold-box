@@ -1,4 +1,5 @@
 using System.Text;
+using System.Buffers.Binary;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -163,6 +164,65 @@ public sealed class GbvmMemory
 
         Array.Clear(zone3);
         script.Code.Span.CopyTo(zone3);
+    }
+
+    public void LoadWorldZones(
+        ReadOnlySpan<byte> zone0Bytes,
+        ReadOnlySpan<byte> zone1Bytes,
+        ReadOnlySpan<byte> zone2Bytes)
+    {
+        LoadZone(zone0, zone0Bytes);
+        LoadZone(zone1, zone1Bytes);
+        LoadZone(zone2, zone2Bytes);
+    }
+
+    public byte[] ReadZone0Bytes() =>
+        ExportZone(zone0);
+
+    public byte[] ReadZone1Bytes() =>
+        ExportZone(zone1);
+
+    public byte[] ReadZone2Bytes() =>
+        ExportZone(zone2);
+
+    private static void LoadZone(
+        ushort[] destination,
+        ReadOnlySpan<byte> source)
+    {
+        if (source.Length !=
+            destination.Length * sizeof(ushort))
+        {
+            throw new ArgumentException(
+                "ECL world zone byte length does not match its word bank.");
+        }
+        for (var index = 0;
+             index < destination.Length;
+             index++)
+        {
+            destination[index] =
+                BinaryPrimitives.ReadUInt16LittleEndian(
+                    source.Slice(
+                        index * sizeof(ushort),
+                        sizeof(ushort)));
+        }
+    }
+
+    private static byte[] ExportZone(
+        ReadOnlySpan<ushort> source)
+    {
+        var bytes =
+            new byte[source.Length * sizeof(ushort)];
+        for (var index = 0;
+             index < source.Length;
+             index++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(
+                bytes.AsSpan(
+                    index * sizeof(ushort),
+                    sizeof(ushort)),
+                source[index]);
+        }
+        return bytes;
     }
 
     public static GbvmBank GetBank(ushort address)

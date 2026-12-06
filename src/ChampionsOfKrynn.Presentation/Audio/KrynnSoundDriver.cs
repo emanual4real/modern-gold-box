@@ -14,7 +14,7 @@ public static class KrynnSoundDriver
             throw new ArgumentOutOfRangeException(
                 nameof(mode),
                 mode,
-                "The source-validated native playback path currently supports PC speaker mode.");
+                "Native Tandy playback remains pending an original-runtime voice-state comparison.");
         }
         return new(
             new(

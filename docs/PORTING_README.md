@@ -485,8 +485,18 @@ Pascal carries forward. The implementation and test were corrected together.
       the source clock words, and advance through the camp session. Modern
       `.COK` bundles still round-trip; opaque world-state semantics, original
       save writing, graphics, and reference-runtime acceptance remain partial.
-- [ ] **M6: Presentation** — complete input, rendering, audio, and accessible
-      modern UI options without changing engine behavior.
+- [x] **M6: Presentation** — complete input, rendering, native audio, animation,
+      and accessible modern UI options without changing engine behavior.
+      MonoGame now covers keyboard/mouse, source frame rendering, original
+      assets/font, source PC-speaker PCM, 7x7 combat, ECL/combat animation and
+      targeting, configurable pacing, remapping, integer scaling, fullscreen,
+      screenshots, mute, and high-contrast text. Joystick and DOS-only
+      direct-video/device-timer paths remain intentionally excluded; Tandy
+      playback remains an explicit verification/compatibility gap.
+- [ ] **M7: World/save compatibility** — original world zones, map/ECL
+      variables, party state, and saved-game files round-trip through one
+      session owner, then pass normalized original-runtime acceptance. See
+      `m7-save-world-status.md`.
 
 ## Open process items
 
@@ -504,8 +514,9 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       existing advanced slices.
 - [x] Reconcile the milestone checkboxes above with the status documents.
       M1, M2's headless boundary, and the minimum synthetic M3-M5 scenarios
-      satisfy their stated milestone text; M0 and M6 remain incomplete for the reasons recorded
-      in their milestone notes.
+      satisfy their stated milestone text; M0's exact reference build and M6's
+      native presentation slice are complete, with optional/reference-only
+      exclusions recorded in their milestone notes.
 - [x] Move the fixed weapons and party placement out of
       `EclCombatEventHandler`. The Formats handler now requires injected
       placement and weapon policies; synthetic defaults live in the app/test

@@ -23,8 +23,13 @@ assembly:
 
 ```sh
 python3 tools/decode_sound_scripts.py \
+  --driver-object "origin source/champions-of-krynn/obj/SOUNDDRV.OBJ" \
   --emit-csharp src/ChampionsOfKrynn.Presentation/Audio/KrynnSoundDriverData.cs
 ```
+
+The assembled 5,728-byte image is bounded generated source data. It contains
+the PC-speaker/Tandy script region plus the code tail referenced by some script
+envelope and control fields; native execution never calls DOS interrupt code.
 
 The original archives were identified without copying them:
 
@@ -67,9 +72,10 @@ duration. The native player preserves this when
 `preserveSpeakerIdleVoiceDefect` is enabled, but skips only those exact idle
 scripts by default so movement effects produce PCM.
 
-The Tandy bank still contains field/envelope addresses outside the static data
-region; its full relocation behavior remains unverified. Production playback is
-therefore intentionally PC-speaker-only.
+The native interpreter can read the Tandy bank's linked code-tail addresses,
+but its production wave/voice behavior still lacks an original-runtime voice
+capture. Production playback is therefore intentionally PC-speaker-only rather
+than exposing an unverified Tandy mode.
 
 The next controlled original-runtime comparison should:
 

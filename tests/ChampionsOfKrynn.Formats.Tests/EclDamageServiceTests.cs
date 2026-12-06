@@ -1,0 +1,179 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Formats.Scripting;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Formats.Tests;
+
+public sealed class EclDamageServiceTests
+{
+    [Fact]
+    public void WholePartyDamageSkipsSavesAndAppliesSourceRoll()
+    {
+        var party = new Party(
+        [
+            Character(1, 20),
+            Character(2, 20),
+        ]);
+        var results = new EclDamageService(
+                new FixedRandom(3))
+            .Apply(
+                party,
+                [0xE0, 2, 4, 1, 0]);
+
+        Assert.Equal(2, results.Count);
+        Assert.All(
+            results,
+            result =>
+            {
+                Assert.Equal(7, result.Damage);
+                Assert.Equal(7, result.Applied);
+                Assert.False(result.Saved);
+                Assert.True(result.Hit);
+            });
+        Assert.All(
+            party.Members,
+            member =>
+                Assert.Equal(
+                    13,
+                    member.CurrentHitPoints));
+    }
+
+    [Fact]
+    public void CurrentCharacterSaveAvoidsDamage()
+    {
+        var current = Character(1, 10);
+        var other = Character(2, 10);
+        var party = new Party([current, other]);
+        party.Select(current.Identity.Id);
+
+        var result = Assert.Single(
+            new EclDamageService(
+                    new FixedRandom(20))
+                .Apply(
+                    party,
+                    [0x80, 1, 6, 0, 0x81]));
+
+        Assert.True(result.Saved);
+        Assert.False(result.Hit);
+        Assert.Equal(0, result.Applied);
+        Assert.Equal(
+            10,
+            current.CurrentHitPoints);
+        Assert.Equal(
+            10,
+            other.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void NonAreaAttacksRollFreshDamagePerAttempt()
+    {
+        var party = new Party(
+        [
+            Character(1, 20),
+            Character(2, 20),
+        ]);
+        var results = new EclDamageService(
+                new SequenceRandom(
+                    4,
+                    2,
+                    20,
+                    2,
+                    1,
+                    20,
+                    1))
+            .Apply(
+                party,
+                [2, 1, 4, 0, 60]);
+
+        Assert.Equal(2, results.Count);
+        Assert.All(
+            results,
+            result => Assert.True(result.Hit));
+        Assert.Equal(
+            [4, 2],
+            results.Select(
+                result => result.Damage));
+    }
+
+    [Fact]
+    public void PartyEventHandlerRecordsDamageApplications()
+    {
+        var party = new Party(
+        [
+            Character(1, 20),
+        ]);
+        var handler =
+            new EclPartyEventHandler(
+                party,
+                random: new FixedRandom(2));
+        var session = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(
+            new(
+                EclEventKind.Damage,
+                Values: [0xE0, 1, 4, 0, 0]),
+            session);
+
+        Assert.Single(
+            handler.DamageApplications);
+        Assert.Equal(
+            2,
+            party.Current!
+                .MaximumHitPoints -
+                party.Current.CurrentHitPoints);
+    }
+
+    private static Character Character(
+        int id,
+        byte hitPoints) =>
+        new(
+            new CharacterIdentity(
+                new(id),
+                $"Hero {id}",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new())
+        {
+            CurrentHitPoints = hitPoints,
+            MaximumHitPoints = hitPoints,
+            Progression = new()
+            {
+                BaseThac0 = 20,
+                BaseArmorClass = 10,
+                MovementBase = 12,
+            },
+        };
+
+    private sealed class FixedRandom(
+        int value) : IRandom
+    {
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            Math.Clamp(
+                value,
+                minimumInclusive,
+                maximumInclusive);
+    }
+
+    private sealed class SequenceRandom(
+        params int[] values) : IRandom
+    {
+        private int index;
+
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            Math.Clamp(
+                values[index++],
+                minimumInclusive,
+                maximumInclusive);
+    }
+}

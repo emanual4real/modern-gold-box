@@ -1,0 +1,142 @@
+namespace ChampionsOfKrynn.Core.Game;
+
+using System.Buffers.Binary;
+
+public sealed class KrynnWorldState
+{
+    public const int Zone0Length = 2_048;
+    public const int Zone1Length = 2_048;
+    public const int Zone2Length = 1_024;
+    public const int WallSlotCount = 3;
+
+    private byte[] zone0 =
+        new byte[Zone0Length];
+    private byte[] zone1 =
+        new byte[Zone1Length];
+    private byte[] zone2 =
+        new byte[Zone2Length];
+    private short[] wallIds =
+        new short[WallSlotCount];
+    private short[] wallSlots =
+        new short[WallSlotCount];
+
+    public KrynnWorldState()
+    {
+        IsRestored = false;
+    }
+
+    public KrynnWorldState(
+        ReadOnlySpan<byte> zone0,
+        ReadOnlySpan<byte> zone1,
+        ReadOnlySpan<byte> zone2,
+        byte currentDisk,
+        sbyte mapX,
+        sbyte mapY,
+        byte facing,
+        byte wallAhead,
+        byte mapEvent,
+        byte previousLocationType,
+        byte interfaceState,
+        ReadOnlySpan<short> wallIds,
+        ReadOnlySpan<short> wallSlots)
+    {
+        ReplaceZones(zone0, zone1, zone2);
+        CurrentDisk = currentDisk;
+        MapX = mapX;
+        MapY = mapY;
+        Facing = facing;
+        WallAhead = wallAhead;
+        MapEvent = mapEvent;
+        PreviousLocationType =
+            previousLocationType;
+        InterfaceState = interfaceState;
+        ReplaceWallSlots(
+            wallIds,
+            wallSlots);
+        IsRestored = true;
+    }
+
+    public byte CurrentDisk { get; set; }
+
+    public bool IsRestored { get; private set; }
+
+    public byte GeoMapId =>
+        (byte)ReadWord(zone0, 0x18A);
+
+    public bool View3D =>
+        ReadWord(zone0, 0x1CC) != 0;
+
+    public byte GameDelay =>
+        (byte)ReadWord(zone0, 0x1F8);
+
+    public bool PicturesEnabled =>
+        (ReadWord(zone0, 0x1FE) &
+         2) != 0;
+
+    public bool AnimationsEnabled =>
+        (ReadWord(zone0, 0x1FE) &
+         1) != 0;
+
+    public sbyte MapX { get; set; }
+
+    public sbyte MapY { get; set; }
+
+    public byte Facing { get; set; }
+
+    public byte WallAhead { get; set; }
+
+    public byte MapEvent { get; set; }
+
+    public byte PreviousLocationType { get; set; }
+
+    public byte InterfaceState { get; set; }
+
+    public ReadOnlySpan<byte> Zone0 => zone0;
+
+    public ReadOnlySpan<byte> Zone1 => zone1;
+
+    public ReadOnlySpan<byte> Zone2 => zone2;
+
+    public ReadOnlySpan<short> WallIds => wallIds;
+
+    public ReadOnlySpan<short> WallSlots => wallSlots;
+
+    public void ReplaceZones(
+        ReadOnlySpan<byte> newZone0,
+        ReadOnlySpan<byte> newZone1,
+        ReadOnlySpan<byte> newZone2)
+    {
+        if (newZone0.Length != Zone0Length ||
+            newZone1.Length != Zone1Length ||
+            newZone2.Length != Zone2Length)
+        {
+            throw new ArgumentException(
+                "Krynn world zones must preserve their source lengths.");
+        }
+        zone0 = newZone0.ToArray();
+        zone1 = newZone1.ToArray();
+        zone2 = newZone2.ToArray();
+    }
+
+    public void ReplaceWallSlots(
+        ReadOnlySpan<short> newWallIds,
+        ReadOnlySpan<short> newWallSlots)
+    {
+        if (newWallIds.Length != WallSlotCount ||
+            newWallSlots.Length != WallSlotCount)
+        {
+            throw new ArgumentException(
+                "Krynn world state requires exactly three wall slots.");
+        }
+        wallIds = newWallIds.ToArray();
+        wallSlots = newWallSlots.ToArray();
+    }
+
+    private static ushort ReadWord(
+        ReadOnlySpan<byte> zone,
+        int offset) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(
+            zone.Slice(
+                offset,
+                sizeof(ushort)));
+}

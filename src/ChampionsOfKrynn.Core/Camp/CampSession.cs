@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Game;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Camp;
@@ -22,10 +23,21 @@ public sealed class CampSession
     public Party Party { get; }
     public CampOptions Options { get; } = new();
     public GameClock Clock => clock;
+    public KrynnWorldState? WorldState { get; private set; }
     public CombatTerrainState Terrain => terrain;
     public int SaveCountSinceChallenge { get; private set; }
     public int NaturalHealingElapsedMinutes => naturalHealingElapsedMinutes;
     public bool IsActive { get; private set; }
+
+    public KrynnWorldState GetOrCreateWorldState() =>
+        WorldState ??= new();
+
+    public void RestoreWorldState(
+        KrynnWorldState worldState) =>
+        WorldState =
+            worldState ??
+            throw new ArgumentNullException(
+                nameof(worldState));
 
     public void Enter()
     {

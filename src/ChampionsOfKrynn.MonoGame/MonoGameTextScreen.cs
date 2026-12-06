@@ -18,6 +18,8 @@ public sealed class MonoGameTextScreen : ITextScreen
 
     public bool UsesOriginalFont => gameFont is not null;
 
+    public bool HighContrast { get; set; }
+
     public void Initialize(
         GraphicsDevice device,
         byte[]? originalFont = null)
@@ -74,8 +76,14 @@ public sealed class MonoGameTextScreen : ITextScreen
 
         foreach (var cell in cells)
         {
-            var foreground = EgaPalette.Color(cell.Foreground);
-            var background = EgaPalette.Color(cell.Background);
+            var (foregroundIndex, backgroundIndex) =
+                ResolveColors(
+                    cell.Foreground,
+                    cell.Background);
+            var foreground =
+                EgaPalette.Color(foregroundIndex);
+            var background =
+                EgaPalette.Color(backgroundIndex);
             var x = cell.Column * CharacterWidth;
             var y = cell.Row * CharacterHeight;
             spriteBatch.Draw(
@@ -108,6 +116,19 @@ public sealed class MonoGameTextScreen : ITextScreen
                     foreground);
             }
         }
+    }
+
+    private (byte Foreground, byte Background) ResolveColors(
+        byte foreground,
+        byte background)
+    {
+        if (!HighContrast)
+        {
+            return (foreground, background);
+        }
+        return foreground == 0 && background != 0
+            ? ((byte)0, (byte)15)
+            : ((byte)15, (byte)0);
     }
 
     public void Dispose()

@@ -5,6 +5,60 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class GbvmMemoryTests
 {
     [Fact]
+    public void WorldZonesRoundTripSourceBytes()
+    {
+        var zone0 = Enumerable.Range(
+                0,
+                2_048)
+            .Select(index =>
+                unchecked((byte)index))
+            .ToArray();
+        var zone1 = Enumerable.Range(
+                0,
+                2_048)
+            .Select(index =>
+                unchecked((byte)(index * 3)))
+            .ToArray();
+        var zone2 = Enumerable.Range(
+                0,
+                1_024)
+            .Select(index =>
+                unchecked((byte)(index + 7)))
+            .ToArray();
+        var memory = new GbvmMemory();
+
+        memory.LoadWorldZones(
+            zone0,
+            zone1,
+            zone2);
+
+        Assert.Equal(zone0, memory.ReadZone0Bytes());
+        Assert.Equal(zone1, memory.ReadZone1Bytes());
+        Assert.Equal(zone2, memory.ReadZone2Bytes());
+    }
+
+    [Fact]
+    public void SharedMemorySurvivesNewEclSession()
+    {
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+            new byte[1],
+            0);
+        var memory = new GbvmMemory();
+        memory.WriteWord(0x4B20, 0x1234);
+
+        var session = new EclSession(
+            script,
+            EclEntryPoint.InitialEntry,
+            memory);
+
+        Assert.Same(memory, session.Memory);
+        Assert.Equal(
+            0x1234,
+            session.Memory.ReadWord(0x4B20));
+    }
+
+    [Fact]
     public void RoutesAndRoundTripsWordBanks()
     {
         var memory = new GbvmMemory();
