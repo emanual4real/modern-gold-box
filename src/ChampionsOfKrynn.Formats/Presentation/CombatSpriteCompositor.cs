@@ -7,6 +7,17 @@ public static class CombatSpriteCompositor
         DaxPicture? head,
         IReadOnlyList<byte>? iconColors = null)
     {
+        return ComposeWithOpacity(
+            body,
+            head,
+            iconColors).Pixels;
+    }
+
+    public static (byte[] Pixels, bool[] Opacity) ComposeWithOpacity(
+        DaxPicture body,
+        DaxPicture? head,
+        IReadOnlyList<byte>? iconColors = null)
+    {
         ArgumentNullException.ThrowIfNull(body);
         var width = body.PixelWidth;
         var height = body.Height;
@@ -20,7 +31,12 @@ public static class CombatSpriteCompositor
         var pixels = body.Frames[0].ToArray();
         if (head is null)
         {
-            return Remap(pixels, iconColors);
+            var sourceOpacity = pixels
+                .Select(color => color != 0)
+                .ToArray();
+            return (
+                Remap(pixels, iconColors),
+                sourceOpacity);
         }
 
         var headWidth = Math.Min(width, head.PixelWidth);
@@ -38,7 +54,12 @@ public static class CombatSpriteCompositor
                 }
             }
         }
-        return Remap(pixels, iconColors);
+        var compositedOpacity = pixels
+            .Select(color => color != 0)
+            .ToArray();
+        return (
+            Remap(pixels, iconColors),
+            compositedOpacity);
     }
 
     private static byte[] Remap(

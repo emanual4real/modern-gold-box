@@ -52,4 +52,28 @@ public sealed class CombatSpriteCompositorTests
 
         Assert.Equal([5, 15, 6, 14, 7, 13, 8, 12], composed);
     }
+
+    [Fact]
+    public void PreservesSourceOpacityWhenRemappedToBlack()
+    {
+        var body = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[0, 1, 9, 0, 0, 0, 0, 0]]);
+
+        var (pixels, opacity) =
+            CombatSpriteCompositor.ComposeWithOpacity(
+                body,
+                null,
+                new byte[6]);
+
+        Assert.Equal(
+            [0, 0, 0, 0, 0, 0, 0, 0],
+            pixels);
+        Assert.Equal(
+            [false, true, true, false, false, false, false, false],
+            opacity);
+    }
 }

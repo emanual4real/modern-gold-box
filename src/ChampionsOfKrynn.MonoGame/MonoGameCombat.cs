@@ -638,17 +638,28 @@ public sealed class MonoGameCombat
         string key;
         if (combatant.IsPartyMember)
         {
-            var headId = combatant.Character.Appearance.IconHead;
-            var bodyId = combatant.Character.Appearance.IconBody;
+            var appearance = combatant.Character.Appearance;
+            var headId =
+                CombatPartySpriteIdResolver.Resolve(
+                    appearance.IconHead,
+                    appearance.IconSize,
+                    frameOffset);
+            var bodyId =
+                CombatPartySpriteIdResolver.Resolve(
+                    appearance.IconBody,
+                    appearance.IconSize,
+                    frameOffset);
             body = LoadSprite(
                 sprites.BodyLoader,
-                ActionFrameId(bodyId, frameOffset),
+                bodyId,
                 "B");
             head = LoadSprite(
                 sprites.HeadLoader,
-                ActionFrameId(headId, frameOffset),
+                headId,
                 "H");
-            key = $"P:{headId}:{bodyId}:{frameOffset}";
+            key =
+                $"P:{combatant.Character.Identity.Id.Value}:" +
+                $"{headId}:{bodyId}";
         }
         else
         {
@@ -691,7 +702,8 @@ public sealed class MonoGameCombat
                 body,
                 head,
                 combatant.IsPartyMember
-                    ? combatant.Character.Appearance.IconColors
+                    ? CombatPartySpriteAppearanceResolver.ResolveColors(
+                        combatant.Character.Appearance.IconColors)
                     : null);
         }
         catch (Exception exception) when (
@@ -757,7 +769,8 @@ public sealed class MonoGameCombat
     {
         var width = body.PixelWidth;
         var height = body.Height;
-        var source = CombatSpriteCompositor.Compose(
+        var (source, opacity) =
+            CombatSpriteCompositor.ComposeWithOpacity(
             body,
             head,
             iconColors);
@@ -765,7 +778,7 @@ public sealed class MonoGameCombat
         for (var index = 0; index < pixels.Length; index++)
         {
             var color = source[index];
-            pixels[index] = color == 0
+            pixels[index] = !opacity[index]
                 ? Color.Transparent
                 : EgaPalette.Color(color);
         }
