@@ -37,6 +37,12 @@ public sealed class ExplorationSession
     public byte CombatGameDelay =>
         worldState?.GameDelay ?? 0;
 
+    public ushort CombatMorale =>
+        worldState?.EncounterMorale ?? 0;
+
+    public byte CombatMovementModifier =>
+        worldState?.PartyMovementModifier ?? 0;
+
     public void SetCombatGameDelay(byte value) =>
         worldState?.SetGameDelay(value);
 
@@ -76,6 +82,17 @@ public sealed class ExplorationSession
                 worldState.Zone0,
                 worldState.Zone1,
                 worldState.Zone2);
+            encounter.Restore(
+                checked((byte)Math.Min(
+                    worldState.EncounterDistance,
+                    byte.MaxValue)),
+                worldState.SurpriseMask);
+            movementLock = worldState.MoveLocked;
+            Searching =
+                (worldState.SearchFlags & 1) != 0;
+            RestoreWallSets(
+                worldState,
+                wallSetLoader);
         }
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
@@ -565,6 +582,8 @@ public sealed class ExplorationSession
                 return;
             case ExplorationAction.ToggleSearch:
                 Searching = movement.ToggleSearch();
+                SynchronizeSearchFlag();
+                SynchronizeWorldState();
                 Status = Searching
                     ? "Searching while moving."
                     : "Searching stopped.";
@@ -631,6 +650,7 @@ public sealed class ExplorationSession
         }
         SceneText = string.Join(" ", sceneMessages);
         movementLock = result.MovementLock;
+        SynchronizeWorldState();
         lastDisposition = result.Movement.Disposition;
         if (result.Door is { Opened: true })
         {
@@ -810,6 +830,9 @@ public sealed class ExplorationSession
         {
             return;
         }
+        worldMemory.WriteWord(
+            KrynnZone1Registers.MoveLocked,
+            movementLock);
         worldState.ReplaceZones(
             worldMemory.ReadZone0Bytes(),
             worldMemory.ReadZone1Bytes(),
@@ -819,5 +842,54 @@ public sealed class ExplorationSession
         worldState.Facing = checked((byte)Map.Facing);
         worldState.WallAhead = Map.WallAhead;
         worldState.MapEvent = Map.Event;
+        worldState.SetMoveLocked(movementLock);
+    }
+
+    private void SynchronizeSearchFlag()
+    {
+        var flags = worldMemory.ReadWord(
+            KrynnZone1Registers.SearchFlags);
+        worldMemory.WriteWord(
+            KrynnZone1Registers.SearchFlags,
+            checked((ushort)(
+                (flags & 0xFFFE) |
+                (Searching ? 1 : 0))));
+    }
+
+    private void RestoreWallSets(
+        KrynnWorldState world,
+        Func<byte, WallSetDefinition>? loader)
+    {
+        if (loader is null)
+        {
+            return;
+        }
+        var ids = world.WallIds;
+        var slots = world.WallSlots;
+        for (var index = 0;
+             index < ids.Length;
+             index++)
+        {
+            var id = ids[index];
+            var slot = slots[index];
+            if (id <= 0 ||
+                slot is < 1 or > 3)
+            {
+                continue;
+            }
+            if (id > byte.MaxValue)
+            {
+                throw new InvalidDataException(
+                    $"Saved wall set ID {id} exceeds the DAX byte range.");
+            }
+            var definition =
+                loader(checked((byte)id));
+            wallSets[slot - 1] = definition;
+            wallSymbols[slot - 1] =
+                symbolLoader is null
+                    ? null
+                    : symbolLoader(
+                        checked((byte)definition.SymbolSetId));
+        }
     }
 }

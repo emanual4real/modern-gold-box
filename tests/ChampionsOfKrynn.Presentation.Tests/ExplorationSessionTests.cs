@@ -55,6 +55,31 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void RestoredMoveLockCancelsOneStepAndClearsRegister()
+    {
+        var world = new KrynnWorldState();
+        world.SetMoveLocked(255);
+        world.SetSearchFlags(3);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            worldState: world);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
+        Assert.True(session.Searching);
+        Assert.Equal(0, world.MoveLocked);
+        Assert.Equal(
+            0,
+            session.WorldMemory.ReadWord(
+                KrynnZone1Registers.MoveLocked));
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
+    }
+
+    [Fact]
     public void ViewportFindsFrontAndSideWallsAtSourceDepth()
     {
         var northEast = new byte[256];
@@ -539,6 +564,43 @@ public sealed class ExplorationSessionTests
         Assert.NotNull(session.WallSets[0]);
         Assert.NotNull(session.WallSets[1]);
         Assert.Null(session.ScenePicture);
+    }
+
+    [Fact]
+    public void RestoredWorldReloadsSavedWallSets()
+    {
+        var definition = new WallSetDefinition(
+            11,
+            3,
+            [new byte[DaxWallSetCodec.BlockLength]]);
+        var world = new KrynnWorldState(
+            new byte[KrynnWorldState.Zone0Length],
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            5,
+            5,
+            0,
+            0,
+            0,
+            1,
+            4,
+            [11, -1, -1],
+            [2, 0, 0]);
+
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            wallSetLoader: id =>
+            {
+                Assert.Equal(11, id);
+                return definition;
+            },
+            worldState: world);
+
+        Assert.Same(definition, session.WallSets[1]);
+        Assert.Null(session.WallSets[0]);
     }
 
     [Fact]

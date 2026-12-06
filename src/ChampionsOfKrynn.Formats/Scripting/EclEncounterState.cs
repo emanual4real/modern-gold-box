@@ -74,6 +74,15 @@ public sealed class EclEncounterState
     public void SetSurpriseMask(byte surpriseMask) =>
         SurpriseMask = surpriseMask;
 
+    public void Restore(
+        byte distance,
+        byte surpriseMask)
+    {
+        RequestedDistance = distance;
+        Distance = distance;
+        SurpriseMask = surpriseMask;
+    }
+
     public void Clear()
     {
         monsters.Clear();

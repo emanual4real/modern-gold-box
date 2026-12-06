@@ -15,6 +15,7 @@ M7 connects original-format world state to the active native session:
 - ECL `DAMAGE` applies to the shared party used by save state.
 - ECL `ROB` updates the same party money and inventory before persistence.
 - ECL `TREASURE` retains source money and random/fixed item state.
+- named Zone 1 combat registers survive save/reload and ECL/combat handoff.
 
 ## Source evidence
 
@@ -40,6 +41,15 @@ Focused synthetic tests cover:
 - ECL DAMAGE whole-party, current, random, save, and no-attacker branches.
 - ECL ROB retained-fraction money and weight-adjusted item removal branches.
 - ECL TREASURE seven-money, fixed-block, and `$80+n` random-item branches.
+- combat distance, morale, result, monster count, movement lock, search,
+  surprise, attacked-ally, and party movement modifier words;
+- ECL setup/approach/surprise/combat writes into shared Zone 1 memory;
+- restored encounter distance/surprise preload plus morale/movement combat
+  inputs;
+- source combat-result register values for victory, defeat, and flee/continued
+  outcomes.
+- restored `moveLocked`/search behavior and original `prevEcl` ID/wall-set
+  resource selection.
 
 All fixtures are synthetic; no decoded original save or character payload is
 stored in the repository.
@@ -49,7 +59,9 @@ stored in the repository.
 The bytes outside currently named fields remain opaque and preserved:
 
 - semantic interpretation of full Zone 0/1/2 register sets;
-- production GEO/ECL/map/resource restoration from saved IDs;
+- production picture/interface/encounter-resource restoration from all saved
+  IDs (GEO, previous ECL, and wall sets are now restored by the MonoGame
+  startup path);
 - original standalone-file deletion policy;
 - ECL damage presentation/defeat messaging and broader callback families;
 - treasure item naming, production ITEM block loading, and loot handoff;

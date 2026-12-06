@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -31,6 +32,9 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             case EclEventKind.LoadMonster:
                 var load = RequireByteValues(eclEvent, 3);
                 state.LoadMonster(load[0], load[1], load[2]);
+                session.Memory.WriteWord(
+                    KrynnZone1Registers.MonstersDefined,
+                    checked((ushort)state.CreatureCount));
                 return null;
             case EclEventKind.SetupMonster:
                 var setup = RequireByteValues(eclEvent, 3);
@@ -40,12 +44,15 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     setup[2],
                     mapState,
                     view3d);
+                SynchronizeEncounter(session.Memory);
                 return null;
             case EclEventKind.Approach:
                 state.Approach();
+                SynchronizeEncounter(session.Memory);
                 return null;
             case EclEventKind.ClearMonsters:
                 state.Clear();
+                ClearEncounterRegisters(session.Memory);
                 return null;
             case EclEventKind.Surprise:
                 if (eclEvent.Value is not { } surprise ||
@@ -56,6 +63,9 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 }
 
                 state.SetSurpriseMask((byte)surprise);
+                session.Memory.WriteWord(
+                    KrynnZone1Registers.SurpriseMask,
+                    surprise);
                 return null;
             case EclEventKind.Combat:
                 var response = next?.Handle(eclEvent, session) ??
@@ -66,6 +76,11 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     throw new InvalidOperationException(
                         "ECL combat requires a combat outcome response.");
                 }
+                session.Memory.WriteWord(
+                    KrynnZone1Registers.CombatResult,
+                    SourceCombatResult(
+                        response.CombatOutcome.Value));
+                ClearEncounterRegisters(session.Memory);
 
                 state.Clear();
                 return response;
@@ -78,6 +93,42 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 return next.Handle(eclEvent, session);
         }
     }
+
+    private void SynchronizeEncounter(GbvmMemory memory)
+    {
+        memory.WriteWord(
+            KrynnZone1Registers.EncounterDistance,
+            state.Distance);
+        memory.WriteWord(
+            KrynnZone1Registers.MonstersDefined,
+            checked((ushort)state.CreatureCount));
+        memory.WriteWord(
+            KrynnZone1Registers.SurpriseMask,
+            state.SurpriseMask);
+    }
+
+    private static void ClearEncounterRegisters(
+        GbvmMemory memory)
+    {
+        memory.WriteWord(
+            KrynnZone1Registers.EncounterDistance,
+            0);
+        memory.WriteWord(
+            KrynnZone1Registers.MonstersDefined,
+            0);
+        memory.WriteWord(
+            KrynnZone1Registers.SurpriseMask,
+            0);
+    }
+
+    private static ushort SourceCombatResult(
+        CombatOutcome outcome) =>
+        outcome switch
+        {
+            CombatOutcome.PlayerVictory => 0,
+            CombatOutcome.PlayerDefeat => 0x80,
+            _ => 0x81,
+        };
 
     private static byte[] RequireByteValues(
         EclEvent eclEvent,

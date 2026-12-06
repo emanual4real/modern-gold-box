@@ -75,6 +75,12 @@ public sealed class MonoGameExploration
     public BaseItemCatalog? ItemCatalog => itemCatalog;
     public byte CombatGameDelay =>
         session?.CombatGameDelay ?? 0;
+    public byte CombatMorale =>
+        (byte)Math.Min(
+            session?.CombatMorale ?? 0,
+            byte.MaxValue);
+    public byte CombatMovementModifier =>
+        session?.CombatMovementModifier ?? 0;
     public void SetCombatGameDelay(byte value) =>
         session?.SetCombatGameDelay(value);
     public void SetCombatAttackedAlly(bool value) =>
@@ -148,6 +154,12 @@ public sealed class MonoGameExploration
             start?.MapLoader is { } mapLoader
                 ? mapLoader(world.GeoMapId)
                 : start?.Map;
+        var restoredScript =
+            world.IsRestored &&
+            world.PreviousEclId > 0 &&
+            start?.ScriptLoader is { } scriptLoader
+                ? scriptLoader(world.PreviousEclId)
+                : start?.SceneScript;
         var restoredFacing =
             world.IsRestored
                 ? (MapFacing)world.Facing
@@ -174,7 +186,7 @@ public sealed class MonoGameExploration
                 : start?.Y ?? 8,
             restoredFacing,
             new SystemRandom(),
-            start?.SceneScript,
+            restoredScript,
             start?.MapLoader,
             start?.PictureLoader,
             start?.ScriptLoader,

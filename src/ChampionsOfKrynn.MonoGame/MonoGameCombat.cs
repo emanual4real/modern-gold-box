@@ -132,7 +132,9 @@ public sealed class MonoGameCombat
         BaseItemCatalog? itemCatalog,
         KeyboardState keyboard,
         bool automatic = false,
-        byte gameDelay = 0)
+        byte gameDelay = 0,
+        byte hostileMoraleBase = 0,
+        byte partyMovementModifier = 0)
     {
         session = new(
             party,
@@ -142,7 +144,9 @@ public sealed class MonoGameCombat
             mapState,
             itemCatalog,
             automatic,
-            gameDelay);
+            gameDelay,
+            hostileMoraleBase,
+            partyMovementModifier);
         this.automatic = automatic;
         automaticFrames = 0;
         presentedActionCount = 0;

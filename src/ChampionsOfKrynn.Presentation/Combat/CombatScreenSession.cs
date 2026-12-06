@@ -13,6 +13,8 @@ public sealed class CombatScreenSession
     private readonly Party party;
     private readonly EclEncounterState encounter;
     private readonly bool automatic;
+    private readonly byte hostileMoraleBase;
+    private readonly byte partyMovementModifier;
     private readonly IEclCreatureCatalog catalog;
     private readonly IRandom random;
     private readonly ExplorationMapState? mapState;
@@ -54,7 +56,9 @@ public sealed class CombatScreenSession
         ExplorationMapState? mapState = null,
         BaseItemCatalog? baseItems = null,
         bool automatic = false,
-        byte gameDelay = 0)
+        byte gameDelay = 0,
+        byte hostileMoraleBase = 0,
+        byte partyMovementModifier = 0)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -67,6 +71,8 @@ public sealed class CombatScreenSession
         this.random =
             random ?? throw new ArgumentNullException(nameof(random));
         this.automatic = automatic;
+        this.hostileMoraleBase = hostileMoraleBase;
+        this.partyMovementModifier = partyMovementModifier;
         this.mapState = mapState;
         this.baseItems = baseItems;
         GameDelay = gameDelay > 9 ? (byte)9 : gameDelay;
@@ -644,7 +650,9 @@ public sealed class CombatScreenSession
             combatants,
             random,
             roundLimit: 15,
-            arenaMap: activeArena);
+            arenaMap: activeArena,
+            partyMovementModifier:
+                partyMovementModifier);
         combat.Start();
         if (automatic)
         {
@@ -707,6 +715,8 @@ public sealed class CombatScreenSession
                         combat,
                         new(
                             MaximumRounds: combat.RoundLimit,
+                            HostileMoraleBase:
+                                hostileMoraleBase,
                             SurpriseMask:
                                 encounter.SurpriseMask,
                             MagicEnabled: MagicEnabled)));
@@ -724,6 +734,8 @@ public sealed class CombatScreenSession
                             new(
                                 MaximumRounds:
                                     combat.RoundLimit,
+                                HostileMoraleBase:
+                                    hostileMoraleBase,
                                 SurpriseMask:
                                     encounter.SurpriseMask,
                                 MagicEnabled: MagicEnabled),
@@ -755,6 +767,8 @@ public sealed class CombatScreenSession
                     combat,
                     new(
                         MaximumRounds: combat.RoundLimit,
+                        HostileMoraleBase:
+                            hostileMoraleBase,
                         SurpriseMask: encounter.SurpriseMask,
                         MagicEnabled: MagicEnabled)));
             combat.AdvanceTurn();
@@ -1085,6 +1099,8 @@ public sealed class CombatScreenSession
                         combat,
                         new(
                             MaximumRounds: combat.RoundLimit,
+                            HostileMoraleBase:
+                                hostileMoraleBase,
                             SurpriseMask:
                                 encounter.SurpriseMask,
                             MagicEnabled: MagicEnabled)));
@@ -1616,6 +1632,8 @@ public sealed class CombatScreenSession
                     activeCombat,
                     new(
                         MaximumRounds: activeCombat.RoundLimit,
+                        HostileMoraleBase:
+                            hostileMoraleBase,
                         SurpriseMask: encounter.SurpriseMask,
                         MagicEnabled: MagicEnabled),
                     prepare: false));
@@ -1661,6 +1679,8 @@ public sealed class CombatScreenSession
                         new(
                             MaximumRounds:
                                 activeCombat.RoundLimit,
+                            HostileMoraleBase:
+                                hostileMoraleBase,
                             SurpriseMask:
                                 encounter.SurpriseMask),
                         prepare: false));

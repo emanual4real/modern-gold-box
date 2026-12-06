@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Core.Combat;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Formats.Maps;
 
@@ -249,6 +250,14 @@ public sealed class EclScriptCoordinatorTests
         Assert.Equal(63, encounter.CreatureCount);
         Assert.Equal(63, monster.Count);
         Assert.Equal(0, encounter.Distance);
+        Assert.Equal(
+            0,
+            session.Memory.ReadWord(
+                KrynnZone1Registers.EncounterDistance));
+        Assert.Equal(
+            63,
+            session.Memory.ReadWord(
+                KrynnZone1Registers.MonstersDefined));
     }
 
     [Fact]
@@ -267,6 +276,38 @@ public sealed class EclScriptCoordinatorTests
         coordinator.ExecuteNext(session);
 
         Assert.Equal(2, encounter.SurpriseMask);
+        Assert.Equal(
+            2,
+            session.Memory.ReadWord(
+                KrynnZone1Registers.SurpriseMask));
+    }
+
+    [Theory]
+    [InlineData(CombatOutcome.PlayerVictory, 0)]
+    [InlineData(CombatOutcome.PlayerDefeat, 0x80)]
+    [InlineData(CombatOutcome.Continuing, 0x81)]
+    public void EncounterCombatWritesSourceResultRegister(
+        CombatOutcome outcome,
+        ushort expected)
+    {
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var handler = new EclEncounterEventHandler(
+            encounter,
+            view3d: false,
+            next: new ResponseHandler(
+                new(CombatOutcome: outcome)));
+        var session = CreateSession([]);
+
+        handler.Handle(
+            new(EclEventKind.Combat),
+            session);
+
+        Assert.Equal(
+            expected,
+            session.Memory.ReadWord(
+                KrynnZone1Registers.CombatResult));
+        Assert.Empty(encounter.Monsters);
     }
 
     [Fact]
@@ -299,6 +340,14 @@ public sealed class EclScriptCoordinatorTests
         Assert.Equal(1, map.MaximumOpenDistance());
         Assert.Equal(1, encounter.Distance);
         Assert.Equal(9, encounter.RequestedDistance);
+        Assert.Equal(
+            1,
+            session.Memory.ReadWord(
+                KrynnZone1Registers.EncounterDistance));
+        Assert.Equal(
+            0,
+            session.Memory.ReadWord(
+                KrynnZone1Registers.MonstersDefined));
     }
 
     [Fact]

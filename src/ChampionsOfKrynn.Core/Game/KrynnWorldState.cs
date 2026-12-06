@@ -66,6 +66,9 @@ public sealed class KrynnWorldState
     public bool View3D =>
         ReadWord(zone0, 0x1CC) != 0;
 
+    public byte PreviousEclId =>
+        (byte)ReadWord(zone0, 0x1E4);
+
     public byte GameDelay =>
         (byte)ReadWord(zone0, 0x1F8);
 
@@ -82,6 +85,9 @@ public sealed class KrynnWorldState
             value);
     }
 
+    public void SetPreviousEclId(byte value) =>
+        WriteWord(zone0, 0x1E4, value);
+
     public bool AttackedAlly =>
         ReadWord(zone1, 0x666) != 0;
 
@@ -89,6 +95,54 @@ public sealed class KrynnWorldState
         BinaryPrimitives.WriteUInt16LittleEndian(
             zone1.AsSpan(0x666, sizeof(ushort)),
             value ? (ushort)1 : (ushort)0);
+
+    public ushort EncounterDistance =>
+        ReadWord(zone1, 0x582);
+
+    public ushort EncounterMorale =>
+        ReadWord(zone1, 0x58C);
+
+    public ushort CombatResult =>
+        ReadWord(zone1, 0x58E);
+
+    public ushort MonstersDefined =>
+        ReadWord(zone1, 0x590);
+
+    public byte MoveLocked =>
+        (byte)ReadWord(zone1, 0x592);
+
+    public ushort SearchFlags =>
+        ReadWord(zone1, 0x594);
+
+    public byte SurpriseMask =>
+        (byte)ReadWord(zone1, 0x596);
+
+    public byte PartyMovementModifier =>
+        unchecked((byte)ReadWord(zone1, 0x6E4));
+
+    public void SetEncounterDistance(ushort value) =>
+        WriteWord(zone1, 0x582, value);
+
+    public void SetEncounterMorale(ushort value) =>
+        WriteWord(zone1, 0x58C, value);
+
+    public void SetCombatResult(ushort value) =>
+        WriteWord(zone1, 0x58E, value);
+
+    public void SetMonstersDefined(ushort value) =>
+        WriteWord(zone1, 0x590, value);
+
+    public void SetMoveLocked(byte value) =>
+        WriteWord(zone1, 0x592, value);
+
+    public void SetSearchFlags(ushort value) =>
+        WriteWord(zone1, 0x594, value);
+
+    public void SetSurpriseMask(byte value) =>
+        WriteWord(zone1, 0x596, value);
+
+    public void SetPartyMovementModifier(byte value) =>
+        WriteWord(zone1, 0x6E4, value);
 
     public bool PicturesEnabled =>
         (ReadWord(zone0, 0x1FE) &
@@ -160,4 +214,14 @@ public sealed class KrynnWorldState
             zone.Slice(
                 offset,
                 sizeof(ushort)));
+
+    private static void WriteWord(
+        byte[] zone,
+        int offset,
+        ushort value) =>
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone.AsSpan(
+                offset,
+                sizeof(ushort)),
+            value);
 }

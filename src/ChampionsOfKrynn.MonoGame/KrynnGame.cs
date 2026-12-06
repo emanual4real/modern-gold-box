@@ -210,7 +210,9 @@ public sealed class KrynnGame : Game
                     exploration.ItemCatalog,
                     keyboard,
                     menu.IsDemo,
-                    exploration.CombatGameDelay);
+                    exploration.CombatGameDelay,
+                    exploration.CombatMorale,
+                    exploration.CombatMovementModifier);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.RandomCombatTiles);
