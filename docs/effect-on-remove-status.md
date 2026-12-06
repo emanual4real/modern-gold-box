@@ -72,21 +72,40 @@ No current production spell profile silently reaches the unsupported-ID set.
 Original save files and future spell-profile additions still require explicit
 validation because their `OnRemove` bytes are externally supplied.
 
-## Recorded missing removal handlers
+## Complete source-table ownership
 
-The following registered source handlers are not accepted by the removal
-registry yet. Their source routines are trigger-, combat-, item-, or
-presentation-dependent:
+`EffectHandlerDispatcher` now contains the complete 111-entry set from
+`InitEffectHandlers`. Every source-registered ID has an explicit removal
+ownership result:
 
-`3, 13, 18, 26, 28, 29, 32, 33, 35, 37, 39, 41, 42, 45, 46,
-47, 48, 49, 50, 54, 57, 59, 61, 63, 64, 65, 66, 67, 68, 69, 70,
-71, 72, 73, 74, 75, 76, 77, 79, 81, 82, 86, 87, 88, 89, 93, 94, 95, 96, 97,
-98, 99, 100, 101, 103, 105, 112, 114, 115, 117`.
+- portable behavior is dispatched by `Call`;
+- combat/map/item-dependent behavior is marked as requiring an outer layer.
 
-If one of these IDs has `OnRemove != 0`, the node is removed but
-`HandlerIncomplete` is true. This explicit failure boundary prevents a
-handler-dependent spell or save state from being mistaken for complete
-portable behavior.
+There is no longer an unowned registered ID. A removal with an outer-layer
+requirement is still reported `HandlerIncomplete` until that caller supplies
+`outerLayerHandled=true`. This preserves the safety boundary without
+misclassifying a known handler as an unknown one.
+
+The source table deliberately does not register IDs
+`4, 6, 78, 83, 84, 85, 90, 104`. These remain outside `CanDispatch`.
+
+The 66 IDs without a portable character-local handler are:
+
+`3, 13, 15, 18, 22, 26, 28, 29, 32, 33, 34, 35, 37, 39, 41, 42,
+43, 44, 45, 46, 47, 48, 49, 50, 54, 57, 59, 61, 62, 63, 64, 65, 66,
+67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 79, 80, 81, 82, 86, 87, 88,
+89, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 105, 112, 114, 115,
+117`.
+
+Some of these are only synchronization callbacks, not independent
+character-state handlers. A portable handler can therefore also report an
+outer-layer requirement when its surrounding combat or camp state must be
+updated. Fourteen additional portable handlers report this synchronization
+requirement: `11, 21, 23, 27, 30, 31, 40, 51, 52, 53, 60, 106, 107, 111`.
+
+`EffectHandlerDispatcherTests` asserts that every registered ID is either
+portable or owned by an outer layer, and asserts the gaps in the original
+source table.
 
 Source routine definitions and dispatch order are in
 `origin source/champions-of-krynn/src/effhndlr.pas`. Wilderness and dungeon

@@ -4,14 +4,23 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 public static class EffectHandlerDispatcher
 {
+    private static readonly bool[] RegisteredHandlers =
+        CreateRegisteredHandlers();
+
+    public static bool CanDispatch(EffectId id) =>
+        (uint)id.Value < RegisteredHandlers.Length &&
+        RegisteredHandlers[id.Value];
+
     public static bool CanHandleRemoval(EffectId id) =>
-        IsRemovalHandledWithoutStateChange(id) ||
-        id == KnownEffectIds.Friends ||
-        id == KnownEffectIds.StrengthBonus ||
-        id == KnownEffectIds.StrengthBonusTwelve ||
-        SideEffectRemovalHandler.CanHandle(id);
+        CanDispatch(id) &&
+        (IsRemovalHandledWithoutStateChange(id) ||
+         id == KnownEffectIds.Friends ||
+         id == KnownEffectIds.StrengthBonus ||
+         id == KnownEffectIds.StrengthBonusTwelve ||
+         SideEffectRemovalHandler.CanHandle(id));
 
     public static bool RemovalNeedsOuterLayer(EffectId id) =>
+        CanDispatch(id) && !CanHandleRemoval(id) ||
         id == KnownEffectIds.Charm ||
         id == KnownEffectIds.ClearStinkingCloud ||
         id == KnownEffectIds.SpiritualHammer ||
@@ -33,6 +42,11 @@ public static class EffectHandlerDispatcher
         if (character.EffectHandlerOverride is { } overrideHandler)
         {
             return overrideHandler(character, id, node, removed);
+        }
+
+        if (!CanDispatch(id))
+        {
+            return false;
         }
 
         if (node is null)
@@ -84,6 +98,32 @@ public static class EffectHandlerDispatcher
 
     private static bool IsCombatActionEffect(EffectId id) =>
         id.Value is 27 or 31 or 51 or 52 or 53 or 106;
+
+    private static bool[] CreateRegisteredHandlers()
+    {
+        var registered = new bool[120];
+        foreach (var id in new byte[]
+        {
+            1, 2, 3, 5, 7, 8, 9, 10, 11, 12,
+            13, 14, 15, 16, 17, 18, 19, 20,
+            21, 22, 23, 24, 25, 26, 27, 28,
+            29, 30, 31, 32, 33, 34, 35, 36,
+            37, 38, 39, 40, 41, 42, 43, 44,
+            45, 46, 47, 48, 49, 50, 51, 52,
+            53, 54, 55, 56, 57, 58, 59, 60,
+            61, 62, 63, 64, 65, 66, 67, 68,
+            69, 70, 71, 72, 73, 74, 75, 76,
+            77, 79, 80, 81, 82, 86, 87, 88,
+            89, 91, 92, 93, 94, 95, 96, 97,
+            98, 99, 100, 101, 102, 103, 105,
+            106, 107, 108, 109, 110, 111, 112,
+            113, 114, 115, 116, 117, 118, 119,
+        })
+        {
+            registered[id] = true;
+        }
+        return registered;
+    }
 
     private static bool Apply(
         Character character,
