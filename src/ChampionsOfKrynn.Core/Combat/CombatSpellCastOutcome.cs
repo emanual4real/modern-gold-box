@@ -14,4 +14,6 @@ public sealed record CombatSpellCastOutcome(
     bool Succeeded = true,
     bool RetryTargetSelection = false,
     bool Aborted = false,
-    string? FailureReason = null);
+    string? FailureReason = null,
+    CombatPosition? TargetPosition = null,
+    IReadOnlyList<CharacterId>? AreaTargets = null);

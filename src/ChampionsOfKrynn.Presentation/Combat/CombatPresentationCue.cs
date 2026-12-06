@@ -4,4 +4,11 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 
 public sealed record CombatPresentationCue(
     CharacterId? AnimationActor,
-    ushort? SoundCommand);
+    CharacterId? Target,
+    ushort? SoundCommand,
+    bool TargetDowned = false,
+    bool Projectile = false,
+    byte? ProjectilePictureId = null,
+    byte ProjectileFrameCount = 0,
+    double ProjectilePaceSeconds = 0,
+    bool ProjectileMirrorHorizontally = false);

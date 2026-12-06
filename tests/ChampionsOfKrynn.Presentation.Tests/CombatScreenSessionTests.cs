@@ -140,6 +140,92 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void ManualCursorRequiresAValidCreatureBeforeAttack()
+    {
+        // cbtacts.pas:1596-1691 moves a bounded arena cursor and validates
+        // the creature/cell before accepting Enter or Target.
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+        Assert.Equal(
+            CombatScreenMode.Target,
+            screen.Mode);
+        var target = screen.FocusedCombatant!;
+        screen.BeginManualTarget();
+
+        Assert.Equal(
+            CombatScreenMode.ManualTarget,
+            screen.Mode);
+        Assert.True(screen.ManualAimValid);
+        Assert.Equal(
+            target.Position,
+            screen.FocusedPosition);
+
+        screen.MoveManualTarget(10, 0);
+        Assert.False(screen.ManualAimValid);
+        var actionCount = screen.Actions.Count;
+        screen.Activate();
+        Assert.Equal(actionCount, screen.Actions.Count);
+        Assert.Equal(
+            CombatScreenMode.ManualTarget,
+            screen.Mode);
+
+        screen.MoveManualTarget(-10, 0);
+        screen.Activate();
+
+        Assert.Contains(
+            screen.Actions,
+            action => action.Attack is not null);
+        Assert.NotEqual(
+            CombatScreenMode.ManualTarget,
+            screen.Mode);
+    }
+
+    [Fact]
+    public void ManualCursorBoundsToArenaEdges()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+        screen.BeginManualTarget();
+
+        screen.MoveManualTarget(-100, -100);
+        Assert.Equal(new CombatPosition(0, 0), screen.ManualAimPosition);
+        screen.MoveManualTarget(100, 100);
+        Assert.Equal(
+            new CombatPosition(
+                CombatPosition.MaximumX,
+                CombatPosition.MaximumY),
+            screen.ManualAimPosition);
+    }
+
+    [Fact]
     public void PlayerCanSelectAndCastMemorizedSpell()
     {
         var mage = CreateCharacter(
@@ -176,6 +262,88 @@ public sealed class CombatScreenSessionTests
         Assert.DoesNotContain(
             mage.Spells.Memorized,
             slot => slot?.Spell == new SpellId(11));
+    }
+
+    [Fact]
+    public void ManualSpellAimRejectsOutOfRangeCreature()
+    {
+        // magic.pas:794-805 supplies range; cbtacts.pas:1596-1684 walks
+        // the line and validates the cell before target confirmation.
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(11));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        screen.Combatants.Single(
+                combatant => !combatant.IsPartyMember)
+            .MoveTo(
+                new CombatPosition(
+                    CombatPosition.MaximumX,
+                    CombatPosition.MaximumY));
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.BeginManualTarget();
+
+        Assert.Equal(
+            CombatScreenMode.ManualTarget,
+            screen.Mode);
+        Assert.False(screen.ManualAimValid);
+        Assert.Null(screen.ManualAimTarget);
+    }
+
+    [Fact]
+    public void GroundSpellEntersPositionCursorAndQueuesCell()
+    {
+        // cbtacts.pas:1199-1211 selects a bare cell for area nibbles 8..14.
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(87));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+
+        Assert.Equal(
+            CombatScreenMode.ManualTarget,
+            screen.Mode);
+        Assert.True(screen.ManualAimValid);
+        Assert.Null(screen.ManualAimTarget);
+
+        screen.MoveManualTarget(1, 0);
+        screen.Activate();
+
+        Assert.Equal(
+            new CombatPosition(2, 1),
+            screen.Combatants[0].QueuedSpellTargetPosition);
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Decision.Spell == new SpellId(87));
     }
 
     [Fact]

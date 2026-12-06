@@ -1,5 +1,7 @@
 namespace ChampionsOfKrynn.Core.Combat;
 
+using ChampionsOfKrynn.Core.Items;
+
 public sealed record CombatWeaponProfile(
     byte HalfAttackRate,
     byte DamageDice,
@@ -14,7 +16,8 @@ public sealed record CombatWeaponProfile(
     sbyte LargeDamageModifier = 0,
     bool Throwable = false,
     byte DefenseFlags = 0,
-    sbyte Plus = 0)
+    sbyte Plus = 0,
+    ItemTypeId? ItemType = null)
 {
     public void Validate()
     {

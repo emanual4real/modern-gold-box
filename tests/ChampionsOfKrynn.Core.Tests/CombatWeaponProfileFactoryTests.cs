@@ -40,6 +40,9 @@ public sealed class CombatWeaponProfileFactoryTests
         Assert.True(profile.Ranged);
         Assert.True(profile.ConsumesAmmunition);
         Assert.True(profile.BackstabCapable);
+        Assert.Equal(
+            new ItemTypeId(3),
+            profile.ItemType);
     }
 
     [Fact]

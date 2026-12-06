@@ -60,7 +60,6 @@ public sealed class CombatSpellEffectDispatcher
             throw new InvalidOperationException("Only completed casts can dispatch effects.");
         }
 
-        var target = session.GetCombatant(cast.Target);
         var profile = catalog.Get(cast.Spell);
         var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
             definition.Id == profile.Spell);
@@ -87,6 +86,109 @@ public sealed class CombatSpellEffectDispatcher
                         : null,
                     SideApplications: applications));
         }
+        if (cast.AreaTargets is { } areaTargets)
+        {
+            if (areaTargets.Count == 0)
+            {
+                return WithPresentationEvents(
+                    cast,
+                    new(
+                        cast,
+                        null,
+                        0,
+                        0,
+                        null));
+            }
+            if (profile.TargetMode ==
+                    CombatSpellTargetMode.ResolvedSingle)
+            {
+                return WithPresentationEvents(
+                    cast,
+                    DispatchAreaResolved(
+                        session,
+                        cast,
+                        profile,
+                        spell,
+                        areaTargets));
+            }
+            if (profile.EffectKind ==
+                CombatSpellEffectKind.Damage)
+            {
+                return WithPresentationEvents(
+                    cast,
+                    DispatchAreaDamage(
+                        session,
+                        cast,
+                        profile,
+                        spell,
+                        areaTargets));
+            }
+            var results = areaTargets.Select(
+                    targetId => Dispatch(
+                        session,
+                        cast with
+                        {
+                            Target = targetId,
+                            TargetPosition = null,
+                            AreaTargets = null,
+                            PresentationEvents = null,
+                        }))
+                .ToArray();
+            return WithPresentationEvents(
+                cast,
+                new(
+                    cast,
+                    results.Select(result => result.SavingThrow)
+                        .FirstOrDefault(),
+                    results.Sum(result =>
+                        result.AmountRolled),
+                    results.Sum(result =>
+                        result.AmountApplied),
+                    results
+                        .Select(result =>
+                            result.EffectApplied)
+                        .FirstOrDefault(effect =>
+                            effect is not null),
+                    MinorGlobeNullified:
+                        results.Any(result =>
+                            result.MinorGlobeNullified),
+                    ReflectedTarget:
+                        results
+                            .Select(result =>
+                                result.ReflectedTarget)
+                            .FirstOrDefault(
+                                target =>
+                                    target is not null),
+                    ReflectedCast:
+                        results
+                            .Select(result =>
+                                result.ReflectedCast)
+                            .FirstOrDefault(
+                                reflected =>
+                                    reflected is not null),
+                    BerserkApplied:
+                        results.Any(result =>
+                            result.BerserkApplied),
+                    DispelMagicTriggered:
+                        results.Any(result =>
+                            result.DispelMagicTriggered),
+                    DispelledEffectIds:
+                        results
+                            .SelectMany(result =>
+                                result.DispelledEffectIds ?? [])
+                            .ToArray(),
+                    SideApplications:
+                        results
+                            .SelectMany(result =>
+                                result.SideApplications ?? [])
+                            .ToArray(),
+                    PresentationEvents:
+                        results
+                            .SelectMany(result =>
+                                result.PresentationEvents ?? [])
+                            .ToArray()));
+        }
+        var target = session.GetCombatant(cast.Target);
         if (target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
             spell is { Level: < 4 })
         {
@@ -309,6 +411,154 @@ public sealed class CombatSpellEffectDispatcher
             : throw new InvalidOperationException(
                 "A single-target spell produced an invalid application count.");
 
+    private CombatSpellEffectResult DispatchAreaResolved(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition? spell,
+        IReadOnlyList<CharacterId> targetIds)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var usedItem =
+            cast.Source?.Kind == SpellCastSourceKind.Item;
+        var casterLevel = CasterLevelRules.Calculate(
+            caster.Character,
+            spell ?? throw new InvalidOperationException(
+                "The area spell has no source definition."),
+            usedItem: usedItem);
+        var damage = profile.DamageMode switch
+        {
+            CombatSpellDamageMode.CasterLevel =>
+                checked((byte)casterLevel),
+            CombatSpellDamageMode.CasterLevelDice =>
+                checked((byte)Math.Max(
+                    0,
+                    Roll(
+                        checked((byte)casterLevel),
+                        profile.DiceSides) +
+                    profile.Modifier)),
+            CombatSpellDamageMode.CasterLevelBonus =>
+                checked((byte)Math.Max(
+                    0,
+                    Roll(
+                        profile.DiceCount,
+                        profile.DiceSides) +
+                    casterLevel +
+                    profile.Modifier)),
+            CombatSpellDamageMode.MagicMissiles =>
+                RollMagicMissiles(casterLevel),
+            _ => checked((byte)Math.Max(
+                0,
+                Roll(
+                    profile.DiceCount,
+                    profile.DiceSides) +
+                profile.Modifier)),
+        };
+        var attackRoll = spell.RangeBase == 255
+            ? new CombatAttackCommand(random)
+            : null;
+        var resolver = new ResolveSpellService(
+            random,
+            attackRoll is null
+                ? null
+                : (_, defender) =>
+                    attackRoll.RollSpellHit(
+                        session,
+                        caster,
+                        defender),
+            session);
+        var applications = targetIds
+            .SelectMany(targetId =>
+                resolver
+                    .Resolve(
+                        caster,
+                        cast.Spell,
+                        [
+                            session.GetCombatant(
+                                targetId),
+                        ],
+                        damage: damage,
+                        elementMask:
+                            profile.ElementMask,
+                        targetMessage:
+                            profile.EffectMessage,
+                        usedItem: usedItem,
+                        diceCount:
+                            profile.DiceCount)
+                    .Applications)
+            .ToArray();
+        return new(
+            cast,
+            null,
+            damage,
+            applications.Sum(application =>
+                application.EffectApplied
+                    ? 1
+                    : application.DamageApplied),
+            applications
+                .Select(application =>
+                    application.Effect.Value == 0
+                        ? null
+                        : (EffectId?)application.Effect)
+                .FirstOrDefault(effect =>
+                    effect is not null),
+            SideApplications: applications);
+    }
+
+    private CombatSpellEffectResult DispatchAreaDamage(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition? spell,
+        IReadOnlyList<CharacterId> targetIds)
+    {
+        var rolled = Math.Max(
+            0,
+            Roll(
+                profile.DiceCount,
+                profile.DiceSides) +
+            profile.Modifier);
+        var results = targetIds.Select(targetId =>
+        {
+            var target =
+                session.GetCombatant(targetId);
+            SavingThrowResult? save = null;
+            if (profile.SaveType is { } saveType)
+            {
+                save = savingThrows.Roll(
+                    target.Character,
+                    saveType,
+                    opposingCharacter:
+                        session.GetCombatant(
+                            cast.Caster).Character,
+                    element: profile.Element);
+            }
+            return DispatchDamage(
+                session,
+                cast with { Target = targetId },
+                target,
+                save,
+                rolled,
+                profile,
+                spell!,
+                multiTarget: true);
+        }).ToArray();
+        return new(
+            cast,
+            results
+                .Select(result => result.SavingThrow)
+                .FirstOrDefault(),
+            rolled,
+            results.Sum(result =>
+                result.AmountApplied),
+            null,
+            PresentationEvents:
+                results
+                    .SelectMany(result =>
+                        result.PresentationEvents ?? [])
+                    .ToArray());
+    }
+
     private byte RollMagicMissiles(int casterLevel)
     {
         var missileDice = checked((byte)(
@@ -351,7 +601,8 @@ public sealed class CombatSpellEffectDispatcher
         SavingThrowResult? save,
         int rolled,
         CombatSpellProfile profile,
-        SpellDefinition spell)
+        SpellDefinition spell,
+        bool multiTarget = false)
     {
         var incoming =
             new CombatIncomingDamageEffectService(random).Apply(
@@ -369,7 +620,7 @@ public sealed class CombatSpellEffectDispatcher
                         cast.Source?.Kind ==
                         SpellCastSourceKind.Item),
                 save is { Saved: true },
-                multiTarget: false);
+                multiTarget: multiTarget);
         var damage = save is { Saved: true } ?
             incoming.Damage / 2 :
             incoming.Damage;

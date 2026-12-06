@@ -57,6 +57,122 @@ public sealed class CombatSpellCommandTests
     }
 
     [Fact]
+    public void GroundCastRetainsPositionAndAreaTargets()
+    {
+        // cbtacts.pas:1128-1212; area nibbles 8..14 select a ground
+        // position and collect creatures within the low-three-bit radius.
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            5);
+        caster.Character.Spells.SetMemorized(
+            0,
+            new(47));
+        var command = CreateCommand(
+            new(
+                new(47),
+                0,
+                20,
+                EffectKind: CombatSpellEffectKind.Damage));
+
+        var result = command.BeginAtPosition(
+            session,
+            caster,
+            target.Position,
+            new(47));
+
+        Assert.True(result.Completed);
+        Assert.Equal(
+            target.Position,
+            result.TargetPosition);
+        Assert.Equal(
+            [
+                target.Character.Identity.Id,
+                caster.Character.Identity.Id,
+            ],
+            result.AreaTargets);
+        Assert.Equal(
+            target.Position,
+            result.PresentationEvents![2].Destination);
+        Assert.All(
+            caster.Character.Spells.Memorized,
+            slot => Assert.Null(slot));
+    }
+
+    [Fact]
+    public void DelayedGroundCastKeepsAreaSelectionForCompletion()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            5);
+        caster.Character.Spells.SetMemorized(
+            0,
+            new(47));
+        var command = CreateCommand(
+            new(
+                new(47),
+                6,
+                20,
+                EffectKind: CombatSpellEffectKind.Damage));
+
+        var begun = command.BeginAtPosition(
+            session,
+            caster,
+            target.Position,
+            new(47));
+        Assert.True(begun.Delayed);
+        Assert.Equal(
+            target.Position,
+            caster.QueuedSpellTargetPosition);
+        Assert.Equal(
+            [
+                target.Character.Identity.Id,
+                caster.Character.Identity.Id,
+            ],
+            caster.QueuedSpellAreaTargets);
+
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        var completed =
+            command.Complete(session, caster);
+
+        Assert.Equal(
+            target.Position,
+            completed.TargetPosition);
+        Assert.Equal(
+            [
+                target.Character.Identity.Id,
+                caster.Character.Identity.Id,
+            ],
+            completed.AreaTargets);
+        Assert.Null(
+            caster.QueuedSpellTargetPosition);
+        Assert.Null(
+            caster.QueuedSpellAreaTargets);
+    }
+
+    [Fact]
+    public void GroundCastRejectsSingleCreatureSpell()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(
+            0,
+            new(15));
+
+        Assert.Throws<InvalidOperationException>(
+            () => CreateCommand(
+                    new(new(15), 0, 6))
+                .BeginAtPosition(
+                    session,
+                    caster,
+                    target.Position,
+                    new(15)));
+    }
+
+    [Fact]
     public void ArmoredHumanMageCannotCastClassThreeSpellInCombat()
     {
         var (session, caster, target) = CreateEncounter();

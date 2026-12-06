@@ -20,6 +20,8 @@ public sealed class MonoGameExploration
     private readonly ExplorationViewportService viewport = new();
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly TextWindowLayout textLayout = new();
+    private readonly TextRevealState textReveal =
+        new(33);
     private GraphicsDevice? graphics;
     private Texture2D? scenePicture;
     private DaxPicture? scenePictureSource;
@@ -107,6 +109,11 @@ public sealed class MonoGameExploration
         controls.Set(action, keys);
     }
 
+    public void SetTextCharactersPerSecond(
+        double charactersPerSecond) =>
+        textReveal.SetCharactersPerSecond(
+            charactersPerSecond);
+
     public void Reset()
     {
         session = null;
@@ -169,6 +176,9 @@ public sealed class MonoGameExploration
         {
             return;
         }
+        textReveal.SetText(session.SceneText);
+        textReveal.Advance(
+            gameTime.ElapsedGameTime.TotalSeconds);
         input.Update(keyboard.GetPressedKeys());
         if (session.AwaitingEclInput)
         {
@@ -178,6 +188,12 @@ public sealed class MonoGameExploration
                     EclEventKind.Delay or
                     EclEventKind.AdvancePictureFrame)
             {
+                if (session.InteractionKind ==
+                        EclEventKind.Print &&
+                    !textReveal.Complete)
+                {
+                    return;
+                }
                 if (!automaticPause.IsWaiting)
                 {
                     automaticPause.Start(0.9);
@@ -366,10 +382,10 @@ public sealed class MonoGameExploration
         }
         DrawMap(screen, session);
         DrawScenePicture(spriteBatch, session);
-        if (session.SceneText.Length > 0)
+        if (textReveal.VisibleText.Length > 0)
         {
             var row = 17;
-            foreach (var line in session.SceneText
+            foreach (var line in textReveal.VisibleText
                          .Split('\n')
                          .SelectMany(
                              paragraph =>

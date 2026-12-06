@@ -120,6 +120,7 @@ public sealed class CombatSpellCommand
         if (profile.InitiativeDelay == 0)
         {
             ConsumeSpell(caster.Character, spell, source);
+            ClearQueuedGroundTarget(caster);
             caster.QueuedSpell = null;
             caster.QueuedSpellSource = null;
             caster.Initiative = 0;
@@ -138,6 +139,7 @@ public sealed class CombatSpellCommand
 
         caster.QueuedSpell = spell;
         caster.QueuedSpellSource = source;
+        ClearQueuedGroundTarget(caster);
         caster.Target = target.Character.Identity.Id;
         caster.Initiative = Math.Max(1, caster.Initiative - profile.InitiativeDelay);
         session.ReorderCurrentAfterCastDelay();
@@ -148,6 +150,161 @@ public sealed class CombatSpellCommand
             true,
             false,
             Source: source);
+    }
+
+    public CombatSpellCastOutcome BeginAtPosition(
+        CombatSession session,
+        CombatantState caster,
+        CombatPosition targetPosition,
+        SpellId spell,
+        SpellCastSource? source = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        if (!ReferenceEquals(session.Current, caster))
+        {
+            throw new InvalidOperationException(
+                "Only the current combatant can cast.");
+        }
+        if (!CombatActionPolicy.CanCast(caster))
+        {
+            throw new InvalidOperationException(
+                "The combatant cannot cast right now.");
+        }
+        var policy = SpellActivityPolicy.Check(
+            caster.Character,
+            SpellActivity.Cast);
+        if (!policy.Allowed)
+        {
+            throw new InvalidOperationException(
+                policy.FailureReason);
+        }
+
+        source ??= SpellCastSource.Memorized;
+        ValidateSource(caster.Character, source, spell);
+        if (source.Kind == SpellCastSourceKind.Memorized &&
+            !MagicSpellRules.ClassCanCastSpell(
+                caster.Character,
+                spell,
+                inCombat: true))
+        {
+            throw new InvalidOperationException(
+                "This character cannot cast that spell in combat.");
+        }
+        var profile = catalog.Get(spell);
+        if (!profile.CombatAllowed)
+        {
+            throw new InvalidOperationException(
+                "That is a camp-only spell.");
+        }
+        var definition =
+            KnownSpellDefinitions.All.SingleOrDefault(
+                candidate => candidate.Id == spell);
+        if (definition is null ||
+            definition.Area % 16 is < 8 or > 14)
+        {
+            throw new InvalidOperationException(
+                "That spell does not support a ground area target.");
+        }
+        var targetIds = session.CollectSpellTargets(
+                targetPosition,
+                iconSize: 1,
+                checked(definition.Area & 7))
+            .Select(entry =>
+                entry.Target.Character.Identity.Id)
+            .ToArray();
+        var fallbackTarget =
+            targetIds.FirstOrDefault(
+                caster.Character.Identity.Id);
+        if (caster.Character.HasEffect(
+                KnownEffectIds.RandomDispelMagic) &&
+            random.Next(1, 2) == 1)
+        {
+            return new(
+                spell,
+                caster.Character.Identity.Id,
+                fallbackTarget,
+                false,
+                false,
+                [
+                    new(
+                        SpellPresentationEventKind.CastMessage,
+                        caster.Character.Identity.Id,
+                        spell,
+                        Text: $"{caster.Character.Identity.Name} miscasts " +
+                            (KnownSpellNames.Get(spell) ??
+                             $"spell {spell.Value}"))
+                ],
+                source,
+                Succeeded: false,
+                FailureReason: "The spell miscasts.",
+                TargetPosition: targetPosition,
+                AreaTargets: targetIds);
+        }
+        var range = MagicSpellRules.CalculateSpellRange(
+            caster.Character,
+            definition,
+            castByItem:
+                source.Kind == SpellCastSourceKind.Item);
+        if (!session.WalkLine(
+                caster.Character.Identity.Id,
+                targetPosition,
+                range)
+            .Reached)
+        {
+            throw new InvalidOperationException(
+                "The spell target is out of range or line of sight.");
+        }
+        while (caster.Character.RemoveEffect(
+                   KnownEffectIds.Invisibility))
+        {
+        }
+        var presentation =
+            CreateGroundPresentationEvents(
+                caster,
+                targetPosition,
+                spell);
+        if (profile.InitiativeDelay == 0)
+        {
+            ConsumeSpell(
+                caster.Character,
+                spell,
+                source);
+            ClearQueuedGroundTarget(caster);
+            caster.Initiative = 0;
+            caster.Movement = 0;
+            return new(
+                spell,
+                caster.Character.Identity.Id,
+                fallbackTarget,
+                false,
+                true,
+                source.Kind == SpellCastSourceKind.Memorized
+                    ? presentation
+                    : null,
+                source,
+                TargetPosition: targetPosition,
+                AreaTargets: targetIds);
+        }
+        caster.QueuedSpell = spell;
+        caster.QueuedSpellSource = source;
+        caster.QueuedSpellTargetPosition = targetPosition;
+        caster.QueuedSpellAreaTargets = targetIds;
+        caster.Target = fallbackTarget;
+        caster.Initiative = Math.Max(
+            1,
+            caster.Initiative -
+            profile.InitiativeDelay);
+        session.ReorderCurrentAfterCastDelay();
+        return new(
+            spell,
+            caster.Character.Identity.Id,
+            fallbackTarget,
+            true,
+            false,
+            Source: source,
+            TargetPosition: targetPosition,
+            AreaTargets: targetIds);
     }
 
     public CombatSpellCastOutcome Complete(
@@ -165,9 +322,14 @@ public sealed class CombatSpellCommand
 
         var source = caster.QueuedSpellSource ??
             SpellCastSource.Memorized;
+        var targetPosition =
+            caster.QueuedSpellTargetPosition;
+        var areaTargets =
+            caster.QueuedSpellAreaTargets;
         ConsumeSpell(caster.Character, spell, source);
         caster.QueuedSpell = null;
         caster.QueuedSpellSource = null;
+        ClearQueuedGroundTarget(caster);
         caster.Initiative = 0;
         caster.Movement = 0;
         return new(
@@ -177,12 +339,19 @@ public sealed class CombatSpellCommand
             true,
             true,
             source.Kind == SpellCastSourceKind.Memorized
-                ? CreatePresentationEvents(
-                    caster,
-                    session.GetCombatant(target),
-                    spell)
+                ? targetPosition is { } position
+                    ? CreateGroundPresentationEvents(
+                        caster,
+                        position,
+                        spell)
+                    : CreatePresentationEvents(
+                        caster,
+                        session.GetCombatant(target),
+                        spell)
                 : null,
-            source);
+            source,
+            TargetPosition: targetPosition,
+            AreaTargets: areaTargets);
     }
 
     public CombatSpellCastOutcome ResolveCanceledTarget(
@@ -215,6 +384,7 @@ public sealed class CombatSpellCommand
 
         caster.QueuedSpell = null;
         caster.QueuedSpellSource = null;
+        ClearQueuedGroundTarget(caster);
         caster.Initiative = 0;
         caster.Movement = 0;
         return new(
@@ -356,5 +526,46 @@ public sealed class CombatSpellCommand
                 Destination: target.Position,
                 IconFacing: facing),
         ];
+    }
+
+    private static IReadOnlyList<SpellPresentationEvent> CreateGroundPresentationEvents(
+        CombatantState caster,
+        CombatPosition targetPosition,
+        SpellId spell)
+    {
+        var facing = (byte)CombatGeometry.DirectionToward(
+            caster.Position,
+            targetPosition);
+        return
+        [
+            new(
+                SpellPresentationEventKind.CastMessage,
+                caster.Character.Identity.Id,
+                spell,
+                Text: $"{caster.Character.Identity.Name} Casts a Spell: " +
+                    (KnownSpellNames.Get(spell) ??
+                     $"spell {spell.Value}")),
+            new(
+                SpellPresentationEventKind.CasterFacesTarget,
+                caster.Character.Identity.Id,
+                spell,
+                Origin: caster.Position,
+                Destination: targetPosition,
+                IconFacing: facing),
+            new(
+                SpellPresentationEventKind.ProjectileAnimation,
+                caster.Character.Identity.Id,
+                spell,
+                Origin: caster.Position,
+                Destination: targetPosition,
+                IconFacing: facing),
+        ];
+    }
+
+    private static void ClearQueuedGroundTarget(
+        CombatantState caster)
+    {
+        caster.QueuedSpellTargetPosition = null;
+        caster.QueuedSpellAreaTargets = null;
     }
 }

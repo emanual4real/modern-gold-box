@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Presentation.Audio;
 using ChampionsOfKrynn.Presentation.Combat;
 
@@ -30,6 +31,7 @@ public sealed class CombatPresentationCueServiceTests
         var cue = service.Create(action);
 
         Assert.Equal(new CharacterId(7), cue.AnimationActor);
+        Assert.Equal(new CharacterId(9), cue.Target);
         Assert.Equal(KrynnSoundCommands.Hit, cue.SoundCommand);
     }
 
@@ -82,5 +84,146 @@ public sealed class CombatPresentationCueServiceTests
             Assert.Null(cue.AnimationActor);
             Assert.Null(cue.SoundCommand);
         }
+    }
+
+    [Fact]
+    public void DownedTargetUsesCreatureDownedSoundAndFlag()
+    {
+        var cue = service.Create(
+            new(
+                1,
+                new CharacterId(7),
+                new(
+                    CombatAiIntent.MeleeAttack,
+                    new CharacterId(9)),
+                Attack: new(
+                    Hit: true,
+                    AttackRoll: 20,
+                    DamageRolled: 12,
+                    DamageApplied: 12,
+                    DefenderStatus: CreatureStatus.Dead,
+                    Overkill: 2)));
+
+        Assert.Equal(new CharacterId(9), cue.Target);
+        Assert.True(cue.TargetDowned);
+        Assert.Equal(
+            KrynnSoundCommands.CreatureDowned,
+            cue.SoundCommand);
+    }
+
+    [Theory]
+    [InlineData(47, KrynnSoundCommands.AlternateStep)]
+    [InlineData(51, KrynnSoundCommands.SpellFiftyOne)]
+    [InlineData(11, KrynnSoundCommands.DefaultSpell)]
+    public void SpellUsesSourceCommand(
+        byte spellId,
+        ushort command)
+    {
+        // magic.pas:950-959 selects commands 11, 8, or 2 for combat spell
+        // projectile playback.
+        var caster = new CharacterId(7);
+        var target = new CharacterId(9);
+        var cue = service.Create(
+            new(
+                1,
+                caster,
+                new(
+                    CombatAiIntent.CastSpell,
+                    target,
+                    new SpellId(spellId)),
+                Spell: new(
+                    new(
+                        new SpellId(spellId),
+                        caster,
+                        target,
+                        false,
+                        true),
+                    null,
+                    0,
+                    0,
+                    null)));
+
+        Assert.Equal(target, cue.Target);
+        Assert.Equal(command, cue.SoundCommand);
+    }
+
+    [Fact]
+    public void RangedAttackUsesMissileCue()
+    {
+        var cue = service.Create(
+            new(
+                1,
+                new CharacterId(7),
+                new(
+                    CombatAiIntent.RangedAttack,
+                    new CharacterId(9)),
+                Ranged: new(
+                    new(
+                        Hit: true,
+                        AttackRoll: 10,
+                        DamageRolled: 4,
+                        DamageApplied: 4,
+                        DefenderStatus: CreatureStatus.Okay,
+                        Overkill: 0),
+                    DoubledDistance: 6,
+                    RangePenalty: 0,
+                    AmmunitionConsumed: 1)));
+
+        Assert.True(cue.Projectile);
+        Assert.Equal(
+            KrynnSoundCommands.Miss,
+            cue.SoundCommand);
+        Assert.Equal(
+            (byte?)20,
+            cue.ProjectilePictureId);
+        Assert.Equal(new CharacterId(9), cue.Target);
+    }
+
+    [Fact]
+    public void SpellProjectileEventUsesSharedMovingIconCue()
+    {
+        var caster = new CharacterId(7);
+        var target = new CharacterId(9);
+        var spell = new SpellId(47);
+        var cue = service.Create(
+            new(
+                1,
+                caster,
+                new(
+                    CombatAiIntent.CastSpell,
+                    target,
+                    spell),
+                Spell: new(
+                    new(
+                        spell,
+                        caster,
+                        target,
+                        false,
+                        true,
+                        [
+                            new(
+                                SpellPresentationEventKind.ProjectileAnimation,
+                                caster,
+                                spell,
+                                target),
+                        ]),
+                    null,
+                    0,
+                    0,
+                    null,
+                    PresentationEvents:
+                    [
+                        new(
+                            SpellPresentationEventKind.ProjectileAnimation,
+                            caster,
+                            spell,
+                            target),
+                    ])));
+
+        Assert.True(cue.Projectile);
+        Assert.Equal(target, cue.Target);
+        Assert.Equal(
+            (byte?)18,
+            cue.ProjectilePictureId);
     }
 }

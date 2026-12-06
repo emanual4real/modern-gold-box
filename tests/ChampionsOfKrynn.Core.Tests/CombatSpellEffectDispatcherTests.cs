@@ -8,6 +8,68 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatSpellEffectDispatcherTests
 {
+    [Fact]
+    public void GroundCastDispatchesEachAreaTargetOnce()
+    {
+        // cbtacts.pas:1202-1211 builds the source target list around a
+        // ground-selected area cell, then resolves every collected target.
+        var profile = new CombatSpellProfile(
+            new(47),
+            CastTime: 3,
+            Range: 20,
+            EffectKind: CombatSpellEffectKind.Damage,
+            DiceCount: 2,
+            DiceSides: 6,
+            Element: DamageElement.Fire);
+        var caster = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player);
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            5);
+        var first = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy);
+        var second = CreateCombatant(
+            3,
+            new(3, 1),
+            CombatSide.Enemy);
+        var session = new CombatSession(
+            [caster, first, second],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        var cast = new CombatSpellCastOutcome(
+            profile.Spell,
+            caster.Character.Identity.Id,
+            first.Character.Identity.Id,
+            false,
+            true,
+            TargetPosition: first.Position,
+            AreaTargets:
+            [
+                first.Character.Identity.Id,
+                second.Character.Identity.Id,
+            ]);
+
+        var result =
+            new CombatSpellEffectDispatcher(
+                new([profile]),
+                new SequenceRandom(2, 4))
+                .Dispatch(session, cast);
+
+        Assert.Equal(12, result.AmountApplied);
+        Assert.Equal(
+            14,
+            first.Character.CurrentHitPoints);
+        Assert.Equal(
+            14,
+            second.Character.CurrentHitPoints);
+    }
+
     [Theory]
     [InlineData(15, 3, 3, 8, 8)]
     [InlineData(20, 3, 20, 11, 11)]

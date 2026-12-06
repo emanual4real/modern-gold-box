@@ -200,6 +200,42 @@ public sealed class CombatEncounterCoordinator
             source);
     }
 
+    public CombatEncounterAction ExecutePlayerSpellAt(
+        CombatSession session,
+        CombatantState caster,
+        CombatPosition targetPosition,
+        SpellId spellId,
+        SpellCastSource? source = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        if (spell is null || spellEffects is null)
+        {
+            throw new InvalidOperationException(
+                "Spell actions require a spell catalog.");
+        }
+        var cast = spell.BeginAtPosition(
+            session,
+            caster,
+            targetPosition,
+            spellId,
+            source);
+        var effect =
+            cast.Succeeded && cast.Completed
+                ? spellEffects.Dispatch(session, cast)
+                : null;
+        return new(
+            session.Round,
+            caster.Character.Identity.Id,
+            new(
+                source?.Kind == SpellCastSourceKind.Item
+                    ? CombatAiIntent.UseItem
+                    : CombatAiIntent.CastSpell,
+                cast.Target,
+                spellId),
+            Spell: effect);
+    }
+
     private CombatEncounterAction ExecuteTurn(
         CombatSession session,
         CombatantState actor,

@@ -156,8 +156,25 @@ line-by-line translation.
   Combat presentation is unpinned: target and movement selection now highlight
   their battlefield cell, actor action frames display for 350ms, hit/miss/move
   actions play native PC-speaker cues, and combat navigation/activation controls
-  are remappable. Manual free-cell aiming, missile/downed animation, camera
-  scrolling, and reference timing remain open.
+  are remappable. Bounded manual aiming can move over the 50 by 25 arena,
+  validates existing creature footprints/range, confirms through normal combat
+  commands, and pulses the target (red for downed results). Exact
+  one-side/multi-selection area policy, ranged/ammunition gates, full body
+  footprint repaint, camera scrolling, and reference timing remain open.
+  Source ground-area spells now retain the selected cell through
+  delayed casts, collect source-radius targets, and use one shared damage roll.
+  Source-specific projectile
+  sounds for spell IDs 47 and 51, plus the default spell command, now flow
+  through the same cue service. Ranged projectile COMSPR IDs, frame count,
+  pace, mirror direction, and sound now follow the source item-type branch;
+  spell projectiles use 18/146. Downed combatants alternate COMSPR 25/153 over
+  the source nine 10ms frames. User-owned assets fall back to a bounded marker.
+  Combat status messages use configurable
+  elapsed-time text reveal rather than replacing the entire line instantly.
+  ECL message pages can now reveal one configured number of characters per
+  second from elapsed frame time. Demo playback waits for the current page to
+  finish revealing before its continuation pause; exact source `gameDelay`
+  calibration remains configurable.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it

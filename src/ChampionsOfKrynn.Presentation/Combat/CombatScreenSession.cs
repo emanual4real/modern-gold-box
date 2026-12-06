@@ -55,6 +55,9 @@ public sealed class CombatScreenSession
     private IReadOnlyList<CombatantState> targets = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
     private SpellCastSelection? selectedCast;
+    private CombatScreenMode manualReturnMode;
+    private CombatPosition manualAimPosition;
+    private bool manualAimAllowsGround;
     private readonly Dictionary<CharacterId, byte>
         combatPictureIds = [];
 
@@ -130,11 +133,13 @@ public sealed class CombatScreenSession
     public CombatantState? Current => combat?.Current;
 
     public CombatantState? FocusedCombatant =>
-        Mode is CombatScreenMode.Target or
-            CombatScreenMode.CastTarget or
-            CombatScreenMode.UseTarget
-            ? targets.ElementAtOrDefault(Selection)
-            : Current;
+        Mode == CombatScreenMode.ManualTarget
+            ? ManualAimTarget
+            : Mode is CombatScreenMode.Target or
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget
+                ? targets.ElementAtOrDefault(Selection)
+                : Current;
 
     public CombatPosition? FocusedMoveDestination =>
         Mode == CombatScreenMode.Move && Current is { } current
@@ -150,6 +155,36 @@ public sealed class CombatScreenSession
                     0,
                     CombatPosition.MaximumY))
             : null;
+
+    public CombatPosition? FocusedPosition =>
+        Mode == CombatScreenMode.ManualTarget
+            ? manualAimPosition
+            : FocusedMoveDestination ??
+                FocusedCombatant?.Position;
+
+    public CombatPosition ManualAimPosition =>
+        manualAimPosition;
+
+    public CombatantState? ManualAimTarget =>
+        manualAimAllowsGround
+            ? null
+            : targets.FirstOrDefault(target =>
+                IsManualTargetAllowed(target) &&
+                GridIconFootprint.GetTiles(
+                        new(
+                            target.Position.X,
+                            target.Position.Y),
+                        NormalizeIconSize(target))
+                    .Contains(
+                        new(
+                            manualAimPosition.X,
+                            manualAimPosition.Y)));
+
+    public bool ManualAimValid =>
+        Mode == CombatScreenMode.ManualTarget &&
+        (manualAimAllowsGround
+            ? IsManualGroundAllowed()
+            : ManualAimTarget is not null);
 
     public byte CombatPictureId(CharacterId id) =>
         combatPictureIds.GetValueOrDefault(id);
@@ -245,6 +280,9 @@ public sealed class CombatScreenSession
             case CombatScreenMode.UseTarget:
                 CastTarget(targets[Selection]);
                 return;
+            case CombatScreenMode.ManualTarget:
+                ConfirmManualTarget();
+                return;
             case CombatScreenMode.Complete:
                 ReturnRequested = true;
                 return;
@@ -268,6 +306,76 @@ public sealed class CombatScreenSession
             Selection = 0;
             Status = "Choose a combat action.";
         }
+        else if (Mode == CombatScreenMode.ManualTarget)
+        {
+            Mode = manualReturnMode;
+            var manualTarget = ManualAimTarget;
+            Selection = Math.Max(
+                0,
+                manualTarget is null
+                    ? -1
+                    : targets.ToList().IndexOf(
+                        manualTarget));
+            Status = "Target selection cancelled.";
+            manualAimAllowsGround = false;
+        }
+    }
+
+    public void BeginManualTarget()
+    {
+        if (Mode is not
+            (CombatScreenMode.Target or
+             CombatScreenMode.CastTarget or
+             CombatScreenMode.UseTarget) ||
+            targets.Count == 0)
+        {
+            return;
+        }
+        manualReturnMode = Mode;
+        manualAimAllowsGround = false;
+        manualAimPosition =
+            targets[Selection].Position;
+        Mode = CombatScreenMode.ManualTarget;
+        Status = "Manual target cursor. Enter confirms; Esc cancels.";
+    }
+
+    private void BeginManualGroundTarget(
+        CombatScreenMode returnMode)
+    {
+        manualReturnMode = returnMode;
+        manualAimAllowsGround = true;
+        manualAimPosition = Current?.Position ??
+            throw new InvalidOperationException(
+                "Ground targeting requires a current combatant.");
+        Mode = CombatScreenMode.ManualTarget;
+        Status =
+            "Choose a ground cell. Enter confirms; Esc cancels.";
+    }
+
+    public void MoveManualTarget(
+        int deltaX,
+        int deltaY)
+    {
+        if (Mode != CombatScreenMode.ManualTarget)
+        {
+            return;
+        }
+        manualAimPosition = new(
+            Math.Clamp(
+                manualAimPosition.X + deltaX,
+                0,
+                CombatPosition.MaximumX),
+            Math.Clamp(
+                manualAimPosition.Y + deltaY,
+                0,
+                CombatPosition.MaximumY));
+        Status = ManualAimValid
+            ? manualAimAllowsGround
+                ? $"Ground target {manualAimPosition.X},{manualAimPosition.Y}."
+                : $"Target {ManualAimTarget!.Character.Identity.Name}."
+            : manualAimAllowsGround
+                ? "Ground target is out of range or blocked."
+                : "No target at cursor.";
     }
 
     private void BeginEncounter()
@@ -548,6 +656,37 @@ public sealed class CombatScreenSession
         }
     }
 
+    private void ConfirmManualTarget()
+    {
+        if (manualAimAllowsGround)
+        {
+            if (!IsManualGroundAllowed())
+            {
+                Status =
+                    "The ground target is out of range or line of sight.";
+                return;
+            }
+            CastGroundTarget();
+            return;
+        }
+        if (ManualAimTarget is not { } target)
+        {
+            Status = "The cursor does not identify a valid target.";
+            return;
+        }
+        var returnMode = manualReturnMode;
+        Selection = Array.IndexOf(
+            targets.ToArray(),
+            target);
+        Mode = returnMode;
+        if (returnMode == CombatScreenMode.Target)
+        {
+            AttackTarget(target);
+            return;
+        }
+        CastTarget(target);
+    }
+
     private void MoveCurrent()
     {
         var current = Current!;
@@ -622,6 +761,12 @@ public sealed class CombatScreenSession
     private void SelectCastSpell()
     {
         selectedCast = castEntries[Selection];
+        if (UsesGroundTarget(selectedCast.Spell))
+        {
+            BeginManualGroundTarget(
+                CombatScreenMode.CastSpell);
+            return;
+        }
         targets = combat!.Combatants
             .Where(target => target.IsInPlay)
             .ToArray();
@@ -685,6 +830,12 @@ public sealed class CombatScreenSession
     private void SelectUseItem()
     {
         selectedCast = castEntries[Selection];
+        if (UsesGroundTarget(selectedCast.Spell))
+        {
+            BeginManualGroundTarget(
+                CombatScreenMode.UseItem);
+            return;
+        }
         targets = combat!.Combatants
             .Where(target => target.IsInPlay)
             .ToArray();
@@ -721,6 +872,51 @@ public sealed class CombatScreenSession
                         MaximumRounds: activeCombat.RoundLimit,
                         SurpriseMask: encounter.SurpriseMask),
                     prepare: false));
+            }
+            if (current.Initiative == 0)
+            {
+                FinishPlayerActions();
+            }
+        }
+        catch (InvalidOperationException exception)
+        {
+            Status = exception.Message;
+        }
+    }
+
+    private void CastGroundTarget()
+    {
+        var current = Current!;
+        var selection = selectedCast!;
+        try
+        {
+            var outcome =
+                coordinator!.ExecutePlayerSpellAt(
+                    combat!,
+                    current,
+                    manualAimPosition,
+                    selection.Spell,
+                    selection.Source);
+            actions.Add(outcome);
+            Status =
+                $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"} at {manualAimPosition.X},{manualAimPosition.Y}.";
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            castEntries = [];
+            selectedCast = null;
+            manualAimAllowsGround = false;
+            if (current.QueuedSpell is not null)
+            {
+                var activeCombat = combat!;
+                actions.AddRange(
+                    coordinator.RunCurrentTurn(
+                        activeCombat,
+                        new(
+                            MaximumRounds:
+                                activeCombat.RoundLimit,
+                            SurpriseMask:
+                                encounter.SurpriseMask),
+                        prepare: false));
             }
             if (current.Initiative == 0)
             {
@@ -796,4 +992,90 @@ public sealed class CombatScreenSession
             : selection.Source.Item!.Name;
         return $"{name} ({source})";
     }
+
+    private static byte NormalizeIconSize(
+        CombatantState combatant)
+    {
+        var size = (byte)(
+            combatant.Character.Appearance.IconDimensions &
+            0x07);
+        return size == 0 ? (byte)1 : size;
+    }
+
+    private bool IsManualTargetAllowed(
+        CombatantState target)
+    {
+        if (manualReturnMode is CombatScreenMode.Target)
+        {
+            return true;
+        }
+        if (selectedCast is not { } selection ||
+            Current is not { } current ||
+            combat is not { } activeCombat)
+        {
+            return false;
+        }
+        var definition =
+            KnownSpellDefinitions.All.FirstOrDefault(
+                candidate =>
+                    candidate.Id == selection.Spell);
+        var range = definition is null
+            ? spellCatalog.TryGet(
+                    selection.Spell,
+                    out var profile)
+                ? profile.Range
+                : 0
+            : MagicSpellRules.CalculateSpellRange(
+                current.Character,
+                definition,
+                castByItem:
+                    selection.Source.Kind ==
+                    SpellCastSourceKind.Item);
+        return activeCombat.WalkLine(
+                current.Character.Identity.Id,
+                target.Position,
+                range)
+            .Reached &&
+            activeCombat.CanTarget(
+                current.Character.Identity.Id,
+                target.Character.Identity.Id,
+                allowSameSide: true);
+    }
+
+    private bool IsManualGroundAllowed()
+    {
+        if (selectedCast is not { } selection ||
+                Current is not { } current ||
+                combat is not { } activeCombat)
+        {
+                return false;
+        }
+        var definition =
+                KnownSpellDefinitions.All.FirstOrDefault(
+                    candidate =>
+                        candidate.Id == selection.Spell);
+        if (definition is null ||
+                definition.Area % 16 is < 8 or > 14)
+        {
+                return false;
+        }
+        var range = MagicSpellRules.CalculateSpellRange(
+                current.Character,
+                definition,
+                castByItem:
+                    selection.Source.Kind ==
+                    SpellCastSourceKind.Item);
+        return activeCombat.WalkLine(
+                    current.Character.Identity.Id,
+                    manualAimPosition,
+                    range)
+                .Reached;
+    }
+
+    private static bool UsesGroundTarget(
+        SpellId spell) =>
+        KnownSpellDefinitions.All.Any(
+                definition =>
+                    definition.Id == spell &&
+                    definition.Area % 16 is >= 8 and <= 14);
 }

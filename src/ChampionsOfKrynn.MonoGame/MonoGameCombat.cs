@@ -33,10 +33,21 @@ public sealed class MonoGameCombat
     private Action<ushort>? soundCommand;
     private int presentedActionCount;
     private double animationRemaining;
+    private double animationDuration = 0.35;
     private CharacterId? animationActor;
+    private CharacterId? animationTarget;
+    private bool targetDowned;
+    private bool projectile;
+    private CharacterId? projectileActor;
+    private byte projectilePictureId;
+    private byte projectileFrameCount;
+    private double projectilePaceSeconds;
+    private bool projectileMirrorHorizontally;
     private Texture2D? pixel;
     private readonly CombatPresentationCueService presentationCues =
         new();
+    private readonly TextRevealState statusText =
+        new(33);
     private readonly InputBindings<CombatPresentationAction, Keys>
         controls = new(
         [
@@ -48,6 +59,16 @@ public sealed class MonoGameCombat
                 new[] { Keys.Enter }),
             (CombatPresentationAction.Cancel,
                 new[] { Keys.Escape }),
+            (CombatPresentationAction.ManualAim,
+                new[] { Keys.Space }),
+            (CombatPresentationAction.CursorUp,
+                new[] { Keys.Up, Keys.W }),
+            (CombatPresentationAction.CursorDown,
+                new[] { Keys.Down, Keys.S }),
+            (CombatPresentationAction.CursorLeft,
+                new[] { Keys.Left, Keys.A }),
+            (CombatPresentationAction.CursorRight,
+                new[] { Keys.Right, Keys.D }),
         ]);
 
     public bool Started => session is not null;
@@ -76,6 +97,11 @@ public sealed class MonoGameCombat
         CombatPresentationAction action,
         params Keys[] keys) =>
         controls.Set(action, keys);
+
+    public void SetStatusCharactersPerSecond(
+        double charactersPerSecond) =>
+        statusText.SetCharactersPerSecond(
+            charactersPerSecond);
 
     public CombatEncounterResult Result =>
         session?.Result ??
@@ -109,6 +135,14 @@ public sealed class MonoGameCombat
         presentedActionCount = 0;
         animationRemaining = 0;
         animationActor = null;
+        animationTarget = null;
+        targetDowned = false;
+        projectile = false;
+        projectileActor = null;
+        projectilePictureId = 0;
+        projectileFrameCount = 0;
+        projectilePaceSeconds = 0;
+        projectileMirrorHorizontally = false;
         input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
         missingSprites.Clear();
@@ -139,11 +173,21 @@ public sealed class MonoGameCombat
     public void Reset()
     {
         session = null;
+        statusText.SetText(string.Empty);
+        statusText.CompleteImmediately();
         automatic = false;
         automaticFrames = 0;
         presentedActionCount = 0;
         animationRemaining = 0;
         animationActor = null;
+        animationTarget = null;
+        targetDowned = false;
+        projectile = false;
+        projectileActor = null;
+        projectilePictureId = 0;
+        projectileFrameCount = 0;
+        projectilePaceSeconds = 0;
+        projectileMirrorHorizontally = false;
         input.Reset([]);
         spriteLoadError = null;
     }
@@ -172,6 +216,9 @@ public sealed class MonoGameCombat
         {
             return;
         }
+        statusText.SetText(session.Status);
+        statusText.Advance(
+            gameTime.ElapsedGameTime.TotalSeconds);
         if (animationRemaining > 0)
         {
             animationRemaining = Math.Max(
@@ -181,6 +228,14 @@ public sealed class MonoGameCombat
             if (animationRemaining == 0)
             {
                 animationActor = null;
+                animationTarget = null;
+                targetDowned = false;
+                projectile = false;
+                projectileActor = null;
+                projectilePictureId = 0;
+                projectileFrameCount = 0;
+                projectilePaceSeconds = 0;
+                projectileMirrorHorizontally = false;
             }
         }
         input.Update(keyboard.GetPressedKeys());
@@ -194,7 +249,26 @@ public sealed class MonoGameCombat
             }
             return;
         }
-        if (session.Completed)
+        if (session.Mode == CombatScreenMode.ManualTarget)
+        {
+            if (Pressed(CombatPresentationAction.CursorUp))
+            {
+                session.MoveManualTarget(0, -1);
+            }
+            if (Pressed(CombatPresentationAction.CursorDown))
+            {
+                session.MoveManualTarget(0, 1);
+            }
+            if (Pressed(CombatPresentationAction.CursorLeft))
+            {
+                session.MoveManualTarget(-1, 0);
+            }
+            if (Pressed(CombatPresentationAction.CursorRight))
+            {
+                session.MoveManualTarget(1, 0);
+            }
+        }
+        else if (session.Completed)
         {
             if (Pressed(CombatPresentationAction.Previous))
             {
@@ -215,6 +289,14 @@ public sealed class MonoGameCombat
             {
                 session.MoveSelection(1);
             }
+        }
+        if (session.Mode is
+                (CombatScreenMode.Target or
+                 CombatScreenMode.CastTarget or
+                 CombatScreenMode.UseTarget) &&
+            Pressed(CombatPresentationAction.ManualAim))
+        {
+            session.BeginManualTarget();
         }
         if (Pressed(CombatPresentationAction.Activate))
         {
@@ -303,7 +385,8 @@ public sealed class MonoGameCombat
             10,
             0,
             Truncate(
-                spriteLoadError ?? session.Status,
+                spriteLoadError ??
+                statusText.VisibleText,
                 36));
         screen.Write(
             2,
@@ -312,7 +395,9 @@ public sealed class MonoGameCombat
             0,
             session.Completed
                 ? "UP/DOWN LOG  ENTER CONTINUE"
-                : session.Options.Count > 0
+                : session.Mode == CombatScreenMode.ManualTarget
+                    ? "ARROWS MOVE CURSOR  ENTER TARGET  ESC BACK"
+                    : session.Options.Count > 0
                     ? "UP/DOWN SELECT  ENTER ACTIVATE  ESC BACK"
                     : "ENTER CONTINUE");
     }
@@ -399,6 +484,18 @@ public sealed class MonoGameCombat
             }
         }
         DrawFocusCursor(
+            spriteBatch,
+            width,
+            height);
+        DrawTargetPulse(
+            spriteBatch,
+            width,
+            height);
+        DrawProjectile(
+            spriteBatch,
+            width,
+            height);
+        DrawDownedAnimation(
             spriteBatch,
             width,
             height);
@@ -773,10 +870,246 @@ public sealed class MonoGameCombat
         int displayWidth,
         int displayHeight)
     {
-        var target = session?.FocusedMoveDestination ??
-            session?.FocusedCombatant?.Position;
-        if (target is not { } position ||
-            pixel is null)
+        var target = session?.FocusedPosition;
+        if (target is not { } position)
+        {
+            return;
+        }
+        DrawCellCursor(
+            spriteBatch,
+            position,
+            displayWidth,
+            displayHeight,
+            Color.Yellow);
+    }
+
+    private void DrawTargetPulse(
+        SpriteBatch spriteBatch,
+        int displayWidth,
+        int displayHeight)
+    {
+        if (animationRemaining <= 0 ||
+            animationTarget is not { } target ||
+            session?.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id == target)
+                is not { } targetCombatant)
+        {
+            return;
+        }
+        DrawCellCursor(
+            spriteBatch,
+            targetCombatant.Position,
+            displayWidth,
+            displayHeight,
+            targetDowned ? Color.Red : Color.White,
+            thickness: 2);
+    }
+
+    private void DrawProjectile(
+        SpriteBatch spriteBatch,
+        int displayWidth,
+        int displayHeight)
+    {
+        if (!projectile ||
+            animationRemaining <= 0 ||
+            projectileActor is not { } actorId ||
+            animationTarget is not { } targetId ||
+            session is not { } activeSession ||
+            activeSession.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    actorId) is not { } actor ||
+            activeSession.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    targetId) is not { } target)
+        {
+            return;
+        }
+        var progress = Math.Clamp(
+            1 - animationRemaining / animationDuration,
+            0,
+            1);
+        var start = DisplayCellCenter(
+            actor.Position,
+            displayWidth,
+            displayHeight);
+        var end = DisplayCellCenter(
+            target.Position,
+            displayWidth,
+            displayHeight);
+        var current = new Vector2(
+            start.X + (end.X - start.X) * (float)progress,
+            start.Y + (end.Y - start.Y) * (float)progress);
+        var frame =
+            projectileFrameCount == 0 ||
+            projectilePaceSeconds == 0
+                ? (byte)(progress < 0.5 ? 0 : 1)
+                : (byte)(((int)(
+                    (animationDuration - animationRemaining) /
+                    projectilePaceSeconds)) %
+                    2);
+        var texture =
+            ProjectileTexture(
+                projectilePictureId,
+                frame);
+        if (texture is not null)
+        {
+            var size = Math.Max(
+                8,
+                Math.Min(
+                    texture.Width,
+                    MonoGameTextScreen.CharacterWidth * 2));
+            spriteBatch.Draw(
+                texture,
+                new Rectangle(
+                    (int)current.X - size / 2,
+                    (int)current.Y - size / 2,
+                    size,
+                    size),
+                null,
+                Color.White,
+                0,
+                Vector2.Zero,
+                projectileMirrorHorizontally
+                    ? SpriteEffects.FlipHorizontally
+                    : SpriteEffects.None,
+                0);
+            return;
+        }
+        if (pixel is not null)
+        {
+            spriteBatch.Draw(
+                pixel,
+                new Rectangle(
+                    (int)current.X - 2,
+                    (int)current.Y - 2,
+                    4,
+                    4),
+                Color.LightYellow);
+        }
+    }
+
+    private void DrawDownedAnimation(
+        SpriteBatch spriteBatch,
+        int displayWidth,
+        int displayHeight)
+    {
+        if (!targetDowned ||
+            animationRemaining <= 0 ||
+            animationTarget is not { } targetId ||
+            session?.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    targetId)
+                is not { } target ||
+            ProjectileTexture(
+                25,
+                (byte)(((int)(
+                    (animationDuration -
+                     animationRemaining) /
+                    0.01)) % 2)) is not { } texture)
+        {
+            return;
+        }
+        var center = DisplayCellCenter(
+            target.Position,
+            displayWidth,
+            displayHeight);
+        var size = Math.Max(
+            12,
+            Math.Min(
+                texture.Width,
+                MonoGameTextScreen.CharacterWidth * 3));
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(
+                (int)center.X - size / 2,
+                (int)center.Y - size / 2,
+                size,
+                size),
+            Color.White);
+    }
+
+    private static Vector2 DisplayCellCenter(
+        CombatPosition position,
+        int displayWidth,
+        int displayHeight)
+    {
+        var x = Math.Min(
+            displayWidth - 1,
+            position.X * displayWidth /
+            (CombatPosition.MaximumX + 1));
+        var y = Math.Min(
+            displayHeight - 1,
+            position.Y * displayHeight /
+            (CombatPosition.MaximumY + 1));
+        return new(
+            (3 + x) *
+                MonoGameTextScreen.CharacterWidth +
+            MonoGameTextScreen.CharacterWidth / 2,
+            (6 + y) *
+                MonoGameTextScreen.CharacterHeight +
+            MonoGameTextScreen.CharacterHeight / 2);
+    }
+
+    private Texture2D? ProjectileTexture(
+        byte pictureId,
+        byte frame)
+    {
+        if (sprites?.GenericLoader is not { } loader)
+        {
+            return null;
+        }
+        var id = frame == 0
+            ? pictureId
+            : checked((byte)(pictureId + 128));
+        var key = $"M:{id}";
+        if (spriteCache.TryGetValue(
+                key,
+                out var texture))
+        {
+            return texture;
+        }
+        var picture = LoadSprite(
+            loader,
+            id,
+            "M");
+        if (picture is null)
+        {
+            return null;
+        }
+        try
+        {
+            texture = RenderSprite(
+                picture,
+                null,
+                null);
+        }
+        catch (Exception exception) when (
+            exception is InvalidDataException or
+                FormatException or ArgumentException or
+                IndexOutOfRangeException)
+        {
+            spriteLoadError =
+                "MISSILE SPRITE COULD NOT BE COMPOSITED; USING FALLBACK";
+            missingSprites.Add(key);
+            return null;
+        }
+        spriteCache.Add(key, texture);
+        return texture;
+    }
+
+    private void DrawCellCursor(
+        SpriteBatch spriteBatch,
+        CombatPosition position,
+        int displayWidth,
+        int displayHeight,
+        Color color,
+        int thickness = 1)
+    {
+        if (pixel is null)
         {
             return;
         }
@@ -797,8 +1130,6 @@ public sealed class MonoGameCombat
                 MonoGameTextScreen.CharacterHeight -
             5;
         const int size = 18;
-        const int thickness = 1;
-        var color = Color.Yellow;
         spriteBatch.Draw(
             pixel,
             new Rectangle(left, top, size, thickness),
@@ -840,11 +1171,58 @@ public sealed class MonoGameCombat
             action = session.Actions[
                 presentedActionCount];
         }
-        var cue = presentationCues.Create(action);
+        var actorCombatant = session.Combatants.First(
+            combatant =>
+                combatant.Character.Identity.Id ==
+                action.Actor);
+        var target = action.Decision.Target is { } targetId
+            ? session.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    targetId)
+            : null;
+        var direction = target is null
+            ? (byte)0
+            : (byte)CombatGeometry.DirectionToward(
+                actorCombatant.Position,
+                target.Position);
+        var cue = presentationCues.Create(
+            action,
+            actorCombatant.PrimaryWeapon,
+            direction);
+        animationTarget = cue.Target;
+        targetDowned = cue.TargetDowned;
+        projectile = cue.Projectile;
+        projectileActor =
+            cue.Projectile ? action.Actor : null;
+        projectilePictureId =
+            cue.ProjectilePictureId ?? 0;
+        projectileFrameCount =
+            cue.ProjectileFrameCount;
+        projectilePaceSeconds =
+            cue.ProjectilePaceSeconds;
+        projectileMirrorHorizontally =
+            cue.ProjectileMirrorHorizontally;
+        animationDuration =
+            cue.TargetDowned
+                ? 0.09
+                : cue.Projectile && target is not null
+                ? Math.Max(
+                    0.35,
+                    Math.Max(
+                        1,
+                        CombatGeometry.ChebyshevDistance(
+                            actorCombatant.Position,
+                            target.Position)) *
+                    cue.ProjectileFrameCount *
+                    cue.ProjectilePaceSeconds)
+                : 0.35;
+        animationActor = null;
+        animationRemaining = 0;
         if (cue.AnimationActor is { } actor)
         {
             animationActor = actor;
-            animationRemaining = 0.35;
+            animationRemaining = animationDuration;
         }
         if (cue.SoundCommand is { } sound)
         {

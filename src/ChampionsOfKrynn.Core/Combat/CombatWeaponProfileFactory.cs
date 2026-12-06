@@ -33,7 +33,8 @@ public static class CombatWeaponProfileFactory
             LargeDamageModifier: definition.LargeDamageModifier,
             Throwable: (definition.Properties & 0x14) == 0x14 ||
                 type == KnownItemTypes.Hoopak,
-            DefenseFlags: definition.DefenseFlags);
+            DefenseFlags: definition.DefenseFlags,
+            ItemType: type);
     }
 
     private static byte RequirePositive(byte value)

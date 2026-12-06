@@ -6,4 +6,9 @@ public enum CombatPresentationAction
     Next,
     Activate,
     Cancel,
+    ManualAim,
+    CursorUp,
+    CursorDown,
+    CursorLeft,
+    CursorRight,
 }
