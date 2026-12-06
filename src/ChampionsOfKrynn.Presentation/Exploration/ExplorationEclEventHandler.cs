@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
@@ -13,19 +14,22 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     private readonly Func<byte, WallSetDefinition>? wallSetLoader;
     private readonly Dictionary<int, WallSetDefinition?> wallSetChanges = [];
     private readonly bool pauseOnDelay;
+    private readonly Action<ushort>? soundCommand;
 
     public ExplorationEclEventHandler(
         Func<byte, GeoMap>? mapLoader = null,
         Func<byte, DaxPicture>? pictureLoader = null,
         Func<byte, EclScript>? scriptLoader = null,
         Func<byte, WallSetDefinition>? wallSetLoader = null,
-        bool pauseOnDelay = false)
+        bool pauseOnDelay = false,
+        Action<ushort>? soundCommand = null)
     {
         this.mapLoader = mapLoader;
         this.pictureLoader = pictureLoader;
         this.scriptLoader = scriptLoader;
         this.wallSetLoader = wallSetLoader;
         this.pauseOnDelay = pauseOnDelay;
+        this.soundCommand = soundCommand;
     }
 
     public IReadOnlyList<string> Messages => messages;
@@ -79,6 +83,10 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 return null;
             case EclEventKind.SoundEffect:
+                soundCommand?.Invoke(
+                    eclEvent.Value == 10
+                        ? KrynnSoundCommands.AlternateStep
+                        : KrynnSoundCommands.Step);
                 return null;
             case EclEventKind.AdvancePictureFrame:
                 PendingPictureFrameAdvances++;

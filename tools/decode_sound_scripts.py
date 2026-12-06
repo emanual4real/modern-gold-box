@@ -10,8 +10,17 @@ def parse_data(path):
     labels = {}
     data = {}
     current = None
+    in_code = False
     for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.split(";", 1)[0].strip()
+        if not in_code:
+            if re.match(
+                r"^CODE\s+SEGMENT\b",
+                line,
+                re.IGNORECASE,
+            ):
+                in_code = True
+            continue
         if not line:
             continue
         label_match = re.match(
@@ -94,25 +103,30 @@ def decode_first_step(script_data, start, absolute_base):
         cursor += 1
         steps += 1
         if opcode < 0xFA:
-            if cursor + 1 >= len(script_data):
-                break
-            semitone = script_data[cursor] & 0x7F
-            last = bool(script_data[cursor] & 0x80)
-            length = script_data[cursor + 1]
-            cursor += 2
-            events.append(
-                {
-                    "kind": "note",
-                    "voice": opcode >> 5,
-                    "semitone": (
-                        None if semitone == 0x7F
-                        else semitone
-                    ),
-                    "length": length,
-                }
-            )
-            if last:
-                return events, cursor + absolute_base
+            chord_voice = opcode
+            while True:
+                if cursor + 1 >= len(script_data):
+                    return events, cursor + absolute_base
+                semitone_byte = script_data[cursor]
+                semitone = semitone_byte & 0x7F
+                last = bool(semitone_byte & 0x80)
+                length = script_data[cursor + 1]
+                cursor += 2
+                events.append(
+                    {
+                        "kind": "note",
+                        "voice": chord_voice >> 5,
+                        "semitone": (
+                            None if semitone == 0x7F
+                            else semitone
+                        ),
+                        "length": length,
+                    }
+                )
+                if last:
+                    return events, cursor + absolute_base
+                chord_voice = script_data[cursor]
+                cursor += 1
             continue
 
         if opcode == 0xFA:
@@ -213,8 +227,54 @@ def main():
         type=int,
         choices=range(0, 21),
     )
+    parser.add_argument(
+        "--emit-csharp",
+        type=Path,
+        help="write the parsed driver image as KrynnSoundDriverData C#",
+    )
     args = parser.parse_args()
     labels, data = parse_data(Path(args.source))
+    if args.emit_csharp is not None:
+        length = max(
+            labels[name] + len(payload)
+            for name, payload in data.items()
+        )
+        image = bytearray(length)
+        for name, payload in data.items():
+            start = labels[name]
+            image[start:start + len(payload)] = payload
+        values = [f"0x{value:02X}" for value in image]
+        rows = [
+            "        " + ", ".join(values[index:index + 12]) + ","
+            for index in range(0, len(values), 12)
+        ]
+        output = (
+            "namespace ChampionsOfKrynn.Presentation.Audio;\n\n"
+            "internal static class KrynnSoundDriverData\n"
+            "{\n"
+            f"    internal const ushort SpeakerTableOffset = "
+            f"0x{labels['soundsA']:04X};\n"
+            f"    internal const ushort TandyTableOffset = "
+            f"0x{labels['soundsB']:04X};\n"
+            f"    internal const ushort SpeakerFrequencyTableOffset = "
+            f"0x{labels['freqTableA']:04X};\n"
+            f"    internal const ushort TandyFrequencyTableOffset = "
+            f"0x{labels['freqTableB']:04X};\n"
+            f"    internal const ushort WaveTableOffset = "
+            f"0x{labels['waves']:04X};\n\n"
+            "    internal static readonly byte[] Image =\n"
+            "    [\n"
+            + "\n".join(rows)
+            + "\n    ];\n}\n"
+        )
+        args.emit_csharp.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+        args.emit_csharp.write_text(
+            output,
+            encoding="utf-8",
+        )
     script = data["scripts"]
     base = labels["scripts"]
     result = {

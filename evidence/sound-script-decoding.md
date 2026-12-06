@@ -2,9 +2,9 @@
 
 ## Scope
 
-This first pass decodes the script table embedded in
-`sounddrv.asm`. It does not execute the original DOS driver and does not
-reinterpret `MIDI.DAX` or `SOUND.DAX` driver payloads as native audio.
+This pass ports the embedded PC-speaker script table in `sounddrv.asm` to a
+deterministic native tick model. It does not execute the original DOS driver and
+does not reinterpret `MIDI.DAX` or `SOUND.DAX` driver payloads as native audio.
 
 ## Reproduce
 
@@ -18,6 +18,14 @@ For the full PC-speaker and Tandy tables:
 python3 tools/decode_sound_scripts.py
 ```
 
+Regenerate the native driver-image constant after changing the reference
+assembly:
+
+```sh
+python3 tools/decode_sound_scripts.py \
+  --emit-csharp src/ChampionsOfKrynn.Presentation/Audio/KrynnSoundDriverData.cs
+```
+
 The original archives were identified without copying them:
 
 - `MIDI.DAX`:
@@ -28,7 +36,8 @@ The original archives were identified without copying them:
 ## Decoded static observations
 
 - The reconstructed source segment places the embedded script data at
-  offset `0x0828`.
+  offset `0x07F8`. The earlier `0x0828` result counted the 48-byte `TVoice`
+  structure declaration before the `CODE` segment.
 - The script region is 2,473 bytes.
 - Each bank contains 21 four-voice pointer groups, for 84 voice-script
   pointers per bank.
@@ -44,15 +53,25 @@ The original archives were identified without copying them:
   - `0xFF`: set a voice field, with field zero ending the tick step.
 - The analyzer emits typed first-step events and resume addresses for each
   voice of a selected command.
+- `SoundDriverPlayer` models the 237 Hz tick, voice fields, script opcodes,
+  chord notes, calls, loops, envelopes, and vibrato, then emits 16-bit mono PCM.
+- MonoGame consumes PC-speaker commands through `DynamicSoundEffectInstance`.
+- Successful 3D movement and ECL sound calls now dispatch source commands 10
+  and 11 through that path.
 
 ## Conflicts and unverified behavior
 
-The static table is decodable, but pointer-derived sequences contain unusual
-large field offsets and zero-length/control streams. That is expected only in
-part because the original routines intentionally reuse the voice structure as
-scratch. Before synthesis, the analyzer's addresses need one runtime anchor.
+The PC-speaker source has an audible idle-voice defect. The auxiliary zero-time
+scripts execute after voice zero starts an effect and clear voice zero's
+duration. The native player preserves this when
+`preserveSpeakerIdleVoiceDefect` is enabled, but skips only those exact idle
+scripts by default so movement effects produce PCM.
 
-The blocked next experiment is a controlled original-runtime capture:
+The Tandy bank still contains field/envelope addresses outside the static data
+region; its full relocation behavior remains unverified. Production playback is
+therefore intentionally PC-speaker-only.
+
+The next controlled original-runtime comparison should:
 
 1. Trigger one known sound command.
 2. Capture the selected script address and a few timer-handler voice states.
@@ -61,15 +80,15 @@ The blocked next experiment is a controlled original-runtime capture:
 
 ## Confidence
 
-- **High:** opcode meanings from `sounddrv.asm`, static data extraction, and
-  pointer-table structure.
-- **Medium:** first-step sequence extraction.
-- **Low/unverified:** exact runtime address relocation, envelope/wave table
-  execution across repeated ticks, and audible equivalence.
+- **High:** opcode meanings, 237 Hz scheduling, static PC-speaker data
+  extraction, source command routing, and completion of commands 1-11.
+- **Medium:** the native waveform/envelope result is source-derived but has not
+  been compared with captured original audio or voice states.
+- **Low/unverified:** Tandy envelope relocation and audible equivalence.
 
 ## Smallest next implementation
 
-After the runtime anchor, implement a deterministic `SoundVoice` tick model
-and emit PCM sample blocks for MonoGame. Keep DOS driver execution isolated;
-load the original DAX payloads through bounded format readers and use the
-decoded script semantics rather than executing them.
+The next implementation slice is Tandy relocation and PCM validation, followed
+by wiring remaining title, camp, and combat call sites. Keep DOS driver
+execution isolated; native playback consumes the decoded script semantics
+rather than loading or executing the DOS driver.

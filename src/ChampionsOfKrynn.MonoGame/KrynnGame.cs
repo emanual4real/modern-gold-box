@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
+using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -26,6 +27,8 @@ public sealed class KrynnGame : Game
     private readonly MonoGameTitleSequence titleSequence;
     private SpriteBatch? spriteBatch;
     private RenderTarget2D? framebuffer;
+    private MonoGameSoundCommandSink? soundSink;
+    private SoundCommandSession? soundSession;
 
     public KrynnGame(
         byte[]? gameFont = null,
@@ -76,6 +79,7 @@ public sealed class KrynnGame : Game
         exploration.Initialize(GraphicsDevice);
         combat.Initialize(GraphicsDevice);
         menu.Reset();
+        StartSound();
     }
 
     protected override void Update(GameTime gameTime)
@@ -410,6 +414,13 @@ public sealed class KrynnGame : Game
 
     protected override void UnloadContent()
     {
+        if (soundSession is { Active: true })
+        {
+            soundSession.Send(255);
+        }
+        soundSink?.Dispose();
+        soundSink = null;
+        soundSession = null;
         Window.TextInput -= menu.OnTextInput;
         Window.TextInput -= exploration.OnTextInput;
         Window.TextInput -= camp.OnTextInput;
@@ -422,5 +433,30 @@ public sealed class KrynnGame : Game
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();
+    }
+
+    private void StartSound()
+    {
+        try
+        {
+            soundSink = new(
+                KrynnSoundDriver.CreatePlayer(
+                    SoundMode.PcSpeaker));
+            soundSession = new(
+                SoundMode.PcSpeaker,
+                soundSink);
+            soundSession.Start();
+            exploration.SetSoundCommand(
+                soundSession.Send);
+        }
+        catch (Microsoft.Xna.Framework.Audio.NoAudioHardwareException exception)
+        {
+            Console.Error.WriteLine(
+                $"Native audio is unavailable: {exception.Message}");
+            soundSink?.Dispose();
+            soundSink = null;
+            soundSession = null;
+            exploration.SetSoundCommand(null);
+        }
     }
 }

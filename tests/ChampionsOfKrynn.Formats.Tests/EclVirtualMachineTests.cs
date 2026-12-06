@@ -477,11 +477,20 @@ public sealed class EclVirtualMachineTests
         [
             0x2D, 2, low, high,
         ]);
+        if (kind == EclEventKind.SoundEffect)
+        {
+            session.Memory.WriteWord(0x03DE, 10);
+        }
 
         var result = new EclVirtualMachine(
             new FixedRandom(1)).Execute(session);
 
         Assert.Equal(kind, result.Event?.Kind);
+        Assert.Equal(
+            kind == EclEventKind.SoundEffect
+                ? (ushort)10
+                : null,
+            result.Event?.Value);
     }
 
     private static EclSession CreateSession(byte[] instructions)

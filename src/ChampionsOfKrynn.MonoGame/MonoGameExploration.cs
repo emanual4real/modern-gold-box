@@ -36,6 +36,7 @@ public sealed class MonoGameExploration
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
+    private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
 
     public bool Started => session is not null;
@@ -80,6 +81,12 @@ public sealed class MonoGameExploration
         pixel.SetData([Color.White]);
     }
 
+    public void SetSoundCommand(
+        Action<ushort>? command)
+    {
+        soundCommand = command;
+    }
+
     public void Reset()
     {
         session = null;
@@ -116,7 +123,8 @@ public sealed class MonoGameExploration
             start?.WallSetLoader,
             start?.SymbolLoader,
             start?.CreatureCatalog,
-            automatic);
+            automatic,
+            soundCommand);
         this.automatic = automatic;
         automaticPause.Cancel();
         mapLabel = start?.Label ?? "SYNTHETIC MAP";

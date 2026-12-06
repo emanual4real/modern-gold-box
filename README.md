@@ -138,6 +138,11 @@ line-by-line translation.
   operations; casting and save adapters remain separate. View currently shows a character
   summary; inventory, money, original GEO/ECL scene loading, wall
   textures, and the original 3D slice renderer remain separate adapter work.
+  Native PC-speaker PCM playback now covers source sound commands used by
+  exploration steps and ECL sound events. The original auxiliary idle-voice
+  duration-clearing defect is preserved behind an explicit compatibility
+  switch; MonoGame uses the corrected playable mode by default. Tandy playback
+  and reference-audible verification remain open.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it

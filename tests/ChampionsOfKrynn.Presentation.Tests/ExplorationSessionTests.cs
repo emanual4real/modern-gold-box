@@ -181,6 +181,47 @@ public sealed class ExplorationSessionTests
         Assert.Null(handler.WallSetChanges[2]);
     }
 
+    [Theory]
+    [InlineData(8, 10)]
+    [InlineData(10, 11)]
+    public void EclSoundEffectDispatchesSourceCommand(
+        ushort effect,
+        ushort command)
+    {
+        ushort? played = null;
+        var handler = new ExplorationEclEventHandler(
+            soundCommand: id => played = id);
+        var session = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(
+            new(EclEventKind.SoundEffect, effect),
+            session);
+
+        Assert.Equal(command, played);
+    }
+
+    [Fact]
+    public void SuccessfulMovementDispatchesStepSound()
+    {
+        var commands = new List<ushort>();
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            soundCommand: commands.Add);
+
+        session.Execute(
+            ExplorationAction.MoveForward);
+
+        Assert.Equal(
+            [10],
+            commands);
+    }
+
     [Fact]
     public void AreaGraphicsLoadPiecesUsesFirstAndThirdArguments()
     {
@@ -614,7 +655,8 @@ public sealed class ExplorationSessionTests
         Func<byte, EclScript>? scriptLoader = null,
         Func<byte, DaxPicture>? pictureLoader = null,
         Func<byte, WallSetDefinition>? wallSetLoader = null,
-        bool automatic = false) =>
+        bool automatic = false,
+        Action<ushort>? soundCommand = null) =>
         new(
             new Party([new Character(
                 new(
@@ -636,7 +678,8 @@ public sealed class ExplorationSessionTests
             scriptLoader: scriptLoader,
             pictureLoader: pictureLoader,
             wallSetLoader: wallSetLoader,
-            automatic: automatic);
+            automatic: automatic,
+            soundCommand: soundCommand);
 
     private static GeoMap CreateOpenMap() =>
         new(

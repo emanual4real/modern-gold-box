@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
+using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
@@ -28,6 +29,7 @@ public sealed class ExplorationSession
     private readonly DaxPicture?[] wallSymbols =
         new DaxPicture?[3];
     private readonly Func<byte, DaxPicture>? symbolLoader;
+    private readonly Action<ushort>? soundCommand;
 
     public ExplorationSession(
         Party party,
@@ -44,13 +46,15 @@ public sealed class ExplorationSession
         Func<byte, WallSetDefinition>? wallSetLoader = null,
         Func<byte, DaxPicture>? symbolLoader = null,
         IEclCreatureCatalog? creatureCatalog = null,
-        bool automatic = false)
+        bool automatic = false,
+        Action<ushort>? soundCommand = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
         this.clock = clock ??
             throw new ArgumentNullException(nameof(clock));
         this.symbolLoader = symbolLoader;
+        this.soundCommand = soundCommand;
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
         Map = new(map, startX, startY, facing);
@@ -66,7 +70,8 @@ public sealed class ExplorationSession
             pictureLoader,
             scriptLoader,
             wallSetLoader,
-            pauseOnDelay: automatic);
+            pauseOnDelay: automatic,
+            soundCommand: soundCommand);
         this.sceneScript = sceneScript;
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
@@ -566,6 +571,8 @@ public sealed class ExplorationSession
         lastDisposition = result.Movement.Disposition;
         if (result.Door is { Opened: true })
         {
+            soundCommand?.Invoke(
+                KrynnSoundCommands.Step);
             Status = "The barrier opens.";
             return;
         }
@@ -581,6 +588,8 @@ public sealed class ExplorationSession
         }
         if (result.Move is { Moved: true } move)
         {
+            soundCommand?.Invoke(
+                KrynnSoundCommands.Step);
             Status = move.Event == 0
                 ? $"Moved to {move.X},{move.Y}."
                 : $"Event {move.Event} at {move.X},{move.Y}.";

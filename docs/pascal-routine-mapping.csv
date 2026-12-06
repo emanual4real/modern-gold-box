@@ -376,7 +376,7 @@ eclvm,EclClearBox,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1
 eclvm,EclWho,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1632,
 eclvm,EclAddNpc,Partial,EclPartyEventHandler; ExplorationSession; DaxEclCreatureCatalog,StartupMenuSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1649,MonoGame exploration dispatches ADD NPC into the active party from an injected original creature catalog. Demo script 57 uses this for NPCs 60, 62 and 61; cleanup and full original NPC lifecycle remain unverified.
 eclvm,EclSpell,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1670,
-eclvm,EclCall,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1714,
+eclvm,EclCall,Partial,EclVirtualMachine; ExplorationEclEventHandler,EclVirtualMachineTests; ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1714,Known refresh/map/wall/move/picture call addresses are events. Sound-effect calls now retain the source special register and dispatch PC-speaker commands 10/11. Other original side effects and visual routing remain.
 eclvm,EclProgram,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1790,
 eclvm,EclProtection,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1828,
 eclvm,EclDump,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1834,
@@ -821,11 +821,11 @@ sndload,InstallTimer,Not started,,,origin source/champions-of-krynn/src/sndload.
 sndload,UninstallTimer,Not started,,,origin source/champions-of-krynn/src/sndload.pas:33,
 sndload,DriverDispatch,Not started,,,origin source/champions-of-krynn/src/sndload.pas:37,
 sndload,DriverCommand,Not started,,,origin source/champions-of-krynn/src/sndload.pas:40,
-sounddrv,SoundCommand,Partial,SoundCommandSession,SoundCommandSessionTests,origin source/champions-of-krynn/src/sounddrv.pas:39,Valid command gating, disabled/off behavior, sink dispatch, and CMD_STOP active-state clearing are implemented. PC-speaker/Tandy voice programming and timer/interrupt execution remain native-driver work.
+sounddrv,SoundCommand,Partial,SoundCommandSession; MonoGameSoundCommandSink; KrynnSoundDriver,SoundCommandSessionTests; SoundDriverPlayerTests,origin source/champions-of-krynn/src/sounddrv.pas:39,Valid command gating, disabled/off behavior, sink dispatch, PC-speaker command decoding, PCM output, and CMD_STOP active-state clearing are implemented. Tandy playback, audible reference comparison, and DOS timer behavior remain.
 sounddrv,StartSound,Partial,SoundCommandSession,SoundCommandSessionTests,origin source/champions-of-krynn/src/sounddrv.pas:62,Active-state ownership and the initial silence command are implemented. DOS timer installation and device voices remain.
 sounddrv,InstallSoundTimer,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:28,
 sounddrv,UninstallSoundTimer,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:31,
-sounddrv,ProgramSpeakerVoices,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:35,
+sounddrv,ProgramSpeakerVoices,Partial,SoundDriverPlayer; KrynnSoundDriver,SoundDriverPlayerTests,origin source/champions-of-krynn/src/sounddrv.pas:35,The 237 Hz four-voice script state and embedded PC-speaker commands render to PCM. The source idle-voice duration-clearing defect is configurable and skipped by default. Runtime audible verification remains.
 sounddrv,ProgramTandyVoices,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:39,
 sounddrv,SetVoiceByte,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:43,
 sounddrv,DriverData,Not started,,,origin source/champions-of-krynn/src/sounddrv.pas:46,

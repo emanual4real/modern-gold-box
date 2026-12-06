@@ -576,7 +576,12 @@ public sealed class EclVirtualMachine
             _ => throw new NotSupportedException(
                 $"ECL call address 0x{address:X4} is not implemented."),
         };
-        return Event(instruction, kind);
+        return Event(
+            instruction,
+            kind,
+            kind == EclEventKind.SoundEffect
+                ? session.Memory.ReadWord(0x03DE)
+                : null);
     }
 
     private EclExecutionResult Print(

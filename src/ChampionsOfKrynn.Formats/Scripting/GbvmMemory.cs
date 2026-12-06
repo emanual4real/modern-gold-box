@@ -213,6 +213,7 @@ public sealed class GbvmMemory
             0x00FC or
             0x033D or
             0x035F or
+            0x03DE or
             0xC04B or
             0xC04C or
             0xC04D or
