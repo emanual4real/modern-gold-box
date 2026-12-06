@@ -115,6 +115,48 @@ public sealed class ExplorationSession
     public string InteractionInput { get; private set; } =
         string.Empty;
 
+    public bool InitializeScene()
+    {
+        if (sceneScript is null)
+        {
+            return true;
+        }
+
+        Ecl.Reset();
+        var messages = new List<string>();
+        try
+        {
+            scripts.Run(new(
+                sceneScript,
+                EclEntryPoint.InitialEntry));
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
+        }
+        catch (EclInteractionRequiredException interaction)
+        {
+            pendingInteraction = interaction;
+            ResetInteractionInput();
+            Status = $"ECL prompt: {InteractionTitle}";
+            SceneText = string.Join(" ", messages);
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            Status = exception.Message;
+            SceneText = string.Join(
+                " ",
+                messages.Concat(Ecl.Messages));
+            return false;
+        }
+
+        SceneText = string.Join(" ", messages);
+        return true;
+    }
+
     public void MoveInteractionSelection(int amount)
     {
         var count = InteractionOptions.Count;

@@ -57,6 +57,7 @@ public sealed class MonoGameExploration
             start?.WallSetLoader,
             start?.SymbolLoader);
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
+        session.InitializeScene();
         previousKeyboard = default;
         ExitRequested = false;
     }

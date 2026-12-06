@@ -277,12 +277,56 @@ public sealed class ExplorationSessionTests
         Assert.Contains("continued", session.Status);
     }
 
+    [Fact]
+    public void InitialEntryLoadsPictureBeforeMovement()
+    {
+        var code = new byte[0x40];
+        var instructions = new byte[]
+        {
+            0x0E, 0, 7,
+            0x00,
+        };
+        Array.Copy(
+            instructions,
+            0,
+            code,
+            0x20,
+            instructions.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8020,
+        ],
+            code,
+            0);
+        var picture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[0, 0, 0, 0, 0, 0, 0, 0]]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: id =>
+                id == 7 ? picture : throw new KeyNotFoundException());
+
+        Assert.True(session.InitializeScene());
+        Assert.Same(picture, session.ScenePicture);
+    }
+
     private static ExplorationSession CreateSession(
         GeoMap map,
         int x,
         int y,
         EclScript? sceneScript = null,
-        Func<byte, EclScript>? scriptLoader = null) =>
+        Func<byte, EclScript>? scriptLoader = null,
+        Func<byte, DaxPicture>? pictureLoader = null) =>
         new(
             new Party([new Character(
                 new(
@@ -301,7 +345,8 @@ public sealed class ExplorationSessionTests
             MapFacing.North,
             new FixedRandom(),
             sceneScript,
-            scriptLoader: scriptLoader);
+            scriptLoader: scriptLoader,
+            pictureLoader: pictureLoader);
 
     private static GeoMap CreateOpenMap() =>
         new(

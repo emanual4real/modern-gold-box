@@ -327,7 +327,7 @@ eclvm,GameLoop,Partial,GameLoopSession; ExplorationDemoRunner,EclVirtualMachineT
 eclvm,PrimeEclVm,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:16,
 eclvm,EnterCamp,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:24,
 eclvm,CallEclScript,Partial,EclScriptCoordinator; ExplorationSession,ExplorationSessionTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:26,MonoGame movement events execute the active script's correctly indexed SearchLocation entry and collect print/map/resource events. The generic instruction engine is tested
-eclvm,NewEclDone,Partial,ExplorationSession; ExplorationEclEventHandler,ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:28,NEW SCRIPT applies a bounded transition sequence of InitialEntry
+eclvm,NewEclDone,Partial,ExplorationSession; ExplorationEclEventHandler,ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:28,Initial configured ECL runs before first movement; NEW SCRIPT applies a bounded transition sequence of InitialEntry
 eclvm,DispatchEclCommand,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:30,
 eclvm,EclExit,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:55,VM control-flow or arithmetic behavior is synthetic-tested.
 eclvm,EclGoto,Implemented,EclVirtualMachine,EclVirtualMachineTests; EclScriptCoordinatorTests,origin source/champions-of-krynn/src/eclvm.pas:79,VM control-flow or arithmetic behavior is synthetic-tested.
