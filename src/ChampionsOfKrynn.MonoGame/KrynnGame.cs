@@ -10,6 +10,7 @@ public sealed class KrynnGame : Game
     private readonly GraphicsDeviceManager graphics;
     private readonly MonoGameTextScreen screen = new();
     private readonly MonoGameMainMenu menu = new();
+    private readonly MonoGameExploration exploration = new();
     private readonly byte[]? gameFont;
     private readonly MonoGameTitleSequence titleSequence;
     private SpriteBatch? spriteBatch;
@@ -59,6 +60,18 @@ public sealed class KrynnGame : Game
         {
             titleSequence.Update(gameTime, keyboard);
         }
+        else if (menu.AdventureRequested)
+        {
+            if (!exploration.Started)
+            {
+                exploration.Start(menu.CampSession);
+            }
+            exploration.Update(keyboard);
+            if (exploration.ExitRequested)
+            {
+                menu.Quit();
+            }
+        }
         else
         {
             menu.Update(keyboard);
@@ -81,7 +94,11 @@ public sealed class KrynnGame : Game
         GraphicsDevice.Clear(Color.Black);
         spriteBatch.Begin(
             samplerState: SamplerState.PointClamp);
-        if (titleSequence.Complete)
+        if (titleSequence.Complete && menu.AdventureRequested)
+        {
+            exploration.Draw(screen);
+        }
+        else if (titleSequence.Complete)
         {
             menu.Draw(screen);
         }

@@ -1,4 +1,6 @@
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
@@ -18,6 +20,20 @@ public sealed class MonoGameMainMenu
     private KeyboardState previousKeyboard;
 
     public bool ExitRequested => session.ExitRequested;
+
+    public bool AdventureRequested =>
+        session.Mode == StartupMenuMode.Adventure &&
+        session.GameLoop.Phase == GameLoopPhase.Exploration;
+
+    public CampSession CampSession => session.Camp;
+
+    public void Quit()
+    {
+        if (!session.ExitRequested)
+        {
+            session.GameLoop.Quit();
+        }
+    }
 
     public void Reset()
     {
@@ -169,14 +185,7 @@ public sealed class MonoGameMainMenu
                 6,
                 7,
                 0,
-                "MAIN MENU ADVENTURE TRANSITION");
-            screen.Write(
-                2,
-                7,
-                7,
-                0,
-                "RENDERER ADAPTER PENDING");
-            screen.Write(2, 22, 8, 0, "ENTER OR ESC EXIT");
+                "ENTERING EXPLORATION");
         }
         else
         {

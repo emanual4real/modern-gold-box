@@ -495,7 +495,7 @@ effhndlr,AvoidMissile,Partial,CombatRangedAttackCommand.AvoidMissile; CombatRang
 effhndlr,FindDamagingWeapon,Partial,ReadiedItemQuery.FindDamagingWeapon; ReadiedItemQuery.FindDamagingRangedWeapon; CombatantState.PrimaryWeapon,ReadiedItemQueryTests; CombatSessionTests,origin source/champions-of-krynn/src/effhndlr.pas:1135,"FindDamagingWeapon prefers ranged/thrown ammunition or weapon selection and falls back to the readied slot-zero melee weapon. Plus-byte source, bank/item list, and complete source handler callers remain unported."
 effhndlr,PoisonTarget,Partial,CombatAttackCommand.ApplyPoisonHitEffects; CombatDamageService,CombatAttackCommandTests; CombatDamageServiceTests,origin source/champions-of-krynn/src/effhndlr.pas:1412-1429,"Uses save type 0, positive poison resistance strength adjustment, negative-modifier reset, Poisoned effect addition, Dead/HP-zero status, and follow-on damage guards. Target lookup message/animation and poison presentation remain unported."
 explore,ResolveMovement,Partial,ExplorationLoopCoordinator.Resolve,ExplorationLoopCoordinatorTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/explore.pas:12,Door and movement rules exist and GEO events can resolve mapped ECL; UI choices and cleanup remain outside the coordinator.
-explore,MapMainMenu,Partial,ExplorationMenuPolicy; ExplorationInputPolicy,ExplorationMenuPolicyTests; ExplorationInputPolicyTests,origin source/champions-of-krynn/src/explore.pas:21,"Rendering, sound, camp, cast, and view integration remain adapter work."
+explore,MapMainMenu,Partial,ExplorationMenuPolicy; ExplorationInputPolicy; ExplorationSession; MonoGameExploration,ExplorationMenuPolicyTests; ExplorationInputPolicyTests; ExplorationSessionTests,origin source/champions-of-krynn/src/explore.pas:21,"MonoGame supplies forward/turn commands, search, automap, barrier actions, party/clock display and quit on a synthetic dungeon. Sound, camp/cast/view integration, original scene dispatch and the DOS renderer remain adapter work."
 explore,PrimeExplore,Not started,,,origin source/champions-of-krynn/src/explore.pas:26,
 explore,ChangeBarrierImpassable,Not applicable,,,origin source/champions-of-krynn/src/explore.pas:53,Original routine exits before mutating and is intentionally not modeled as an operation.
 explore,ChangeBarrierPassable,Implemented,ExplorationMapState.OpenBarrierAhead,GeoMapCodecTests,origin source/champions-of-krynn/src/explore.pas:68,Pure state transition and externally observable boundary are covered synthetically.
@@ -705,7 +705,7 @@ maptiles,FreeIconAnim,Not started,,,origin source/champions-of-krynn/src/maptile
 maptiles,LoadIconAnim,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:36,
 maptiles,DrawIconAnimSprite,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:45,
 maptiles,PrimeMapTiles,Not started,,,origin source/champions-of-krynn/src/maptiles.pas:48,
-mapview,DisplayMapView,Not started,,,origin source/champions-of-krynn/src/mapview.pas:12,
+mapview,DisplayMapView,Partial,MonoGameExploration; ExplorationSession,ExplorationSessionTests,origin source/champions-of-krynn/src/mapview.pas:12,MonoGame renders the synthetic 16x16 exploration state as a local map or full automap with facing and wall cells. Original visibility
 mapview,PrimeMapView,Not started,,,origin source/champions-of-krynn/src/mapview.pas:16,
 mapview,HorizonUpperColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:37,
 mapview,HorizonLowerColorOf,Not started,,,origin source/champions-of-krynn/src/mapview.pas:49,
@@ -867,10 +867,10 @@ textrend,RenderCharTandy,Not started,,,origin source/champions-of-krynn/src/text
 textrend,PrintCharInWindow,Not started,,,origin source/champions-of-krynn/src/textrend.pas:342,
 textrend,FindNewIndex,Not started,,,origin source/champions-of-krynn/src/textrend.pas:353,
 view3d,SetView3DColors,Not started,,,origin source/champions-of-krynn/src/view3d.pas:14,
-view3d,GetWallType,Not started,,,origin source/champions-of-krynn/src/view3d.pas:22,
+view3d,GetWallType,Partial,ExplorationMapState.GetWallType; ExplorationViewportService,ExplorationSessionTests; GeoMapCodecTests,origin source/champions-of-krynn/src/view3d.pas:22,The four nibble planes and wrapped 16x16 lookup are available at arbitrary coordinates. Script-0/80 out-of-map behavior remains an adapter concern.
 view3d,GetBarrierType,Not started,,,origin source/champions-of-krynn/src/view3d.pas:30,
 view3d,GetMapEvent,Not started,,,origin source/champions-of-krynn/src/view3d.pas:37,
-view3d,Display3DMapView,Not started,,,origin source/champions-of-krynn/src/view3d.pas:45,
+view3d,Display3DMapView,Partial,ExplorationViewportService; MonoGameExploration,ExplorationSessionTests,origin source/champions-of-krynn/src/view3d.pas:45,MonoGame draws a wall-depth wireframe and side walls from the current GEO planes alongside the local map. Original wall slices
 view3d,LoadWallSet,Not started,,,origin source/champions-of-krynn/src/view3d.pas:56,
 view3d,Load3DMap,Not started,,,origin source/champions-of-krynn/src/view3d.pas:61,
 view3d,PrimeView3D,Not started,,,origin source/champions-of-krynn/src/view3d.pas:64,

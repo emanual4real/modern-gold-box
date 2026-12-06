@@ -94,9 +94,12 @@ line-by-line translation.
   The MonoGame startup menu now connects character creation, saved-character
   addition, party-member drop/remove/modify/view, modern party save/load,
   training, knight promotion, input initialization, and the main game-loop
-  transition for adventuring. View currently shows a character summary;
-  inventory, money, camp, and the exploration renderer remain separate
-  adapter work.
+  transition for adventuring. **Begin Adventuring** opens a playable synthetic
+  dungeon with a first-person wireframe viewport and local map: W moves
+  forward, A/D turn, X turns around, S toggles search, M toggles the automap,
+  B/P/K handle barriers, and Q exits. View currently shows a character
+  summary; inventory, money, camp, original GEO/ECL scene loading, wall
+  textures, and the original 3D slice renderer remain separate adapter work.
 
 The Pascal code in `origin source/` is the reference source for the
 modernization. Read and use it to understand and port behavior, but keep it

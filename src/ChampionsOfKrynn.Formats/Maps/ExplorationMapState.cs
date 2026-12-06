@@ -174,7 +174,10 @@ public sealed class ExplorationMapState
         return distance;
     }
 
-    private byte GetWallType(int x, int y, MapFacing facing)
+    public byte GetWallType(
+        int x,
+        int y,
+        MapFacing facing)
     {
         var offset = WrapCoordinate(y) * 16 + WrapCoordinate(x);
         return facing switch
