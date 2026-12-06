@@ -135,6 +135,45 @@ public sealed class CombatEncounterCoordinator
         return new(end, actions, rounds);
     }
 
+    public IReadOnlyList<CombatEncounterAction> RunCurrentTurn(
+        CombatSession session,
+        CombatEncounterOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        options ??= new();
+        var current = session.Current ??
+            throw new InvalidOperationException(
+                "The combat has no current combatant.");
+        var actions = new List<CombatEncounterAction>();
+        var navigation = new CombatAiNavigationState();
+        var hostileHitPointPercent =
+            session.CalculateHostileHitPointPercent(
+                options.HostileHitPointPercent);
+        for (var policyIteration = 1;
+             policyIteration <= 20 &&
+             current.Initiative > 0;
+             policyIteration++)
+        {
+            actions.Add(ExecuteTurn(
+                session,
+                current,
+                options,
+                hostileHitPointPercent,
+                navigation,
+                prepare: policyIteration == 1));
+            if (current.QueuedSpell is not null)
+            {
+                break;
+            }
+        }
+
+        if (current.Initiative > 0)
+        {
+            FinishAiTurn(current);
+        }
+        return actions;
+    }
+
     private CombatEncounterAction ExecuteTurn(
         CombatSession session,
         CombatantState actor,

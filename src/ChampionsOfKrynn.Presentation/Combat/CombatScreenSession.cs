@@ -7,11 +7,39 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 
 public sealed class CombatScreenSession
 {
+    private static readonly string[] CommandOptions =
+    [
+        "Attack",
+        "Move",
+        "Guard",
+        "End Turn",
+    ];
+
+    private static readonly (string Name, int X, int Y)[] MoveOptions =
+    [
+        ("North", 0, -1),
+        ("Northeast", 1, -1),
+        ("East", 1, 0),
+        ("Southeast", 1, 1),
+        ("South", 0, 1),
+        ("Southwest", -1, 1),
+        ("West", -1, 0),
+        ("Northwest", -1, -1),
+    ];
+
     private readonly Party party;
     private readonly EclEncounterState encounter;
     private readonly IEclCreatureCatalog catalog;
     private readonly IRandom random;
+    private readonly List<CombatEncounterAction> actions = [];
+    private readonly List<CombatRoundResult> rounds = [];
+    private CombatAttackCommand? attack;
+    private CombatMoveCommand? move;
+    private CombatEncounterCoordinator? coordinator;
+    private CombatSession? combat;
     private CombatEncounterResult? result;
+    private IReadOnlyList<CombatantState> combatants = [];
+    private IReadOnlyList<CombatantState> targets = [];
 
     public CombatScreenSession(
         Party party,
@@ -31,6 +59,9 @@ public sealed class CombatScreenSession
             random ?? throw new ArgumentNullException(nameof(random));
     }
 
+    public CombatScreenMode Mode { get; private set; } =
+        CombatScreenMode.Begin;
+
     public bool Completed => result is not null;
 
     public bool ReturnRequested { get; private set; }
@@ -41,18 +72,98 @@ public sealed class CombatScreenSession
 
     public int EnemyCount => encounter.CreatureCount;
 
-    public void Activate()
-    {
-        if (result is null)
+    public IReadOnlyList<CombatantState> Combatants => combatants;
+
+    public IReadOnlyList<CombatEncounterAction> Actions => actions;
+
+    public int Selection { get; private set; }
+
+    public int ActionSelection { get; private set; }
+
+    public int Round => combat?.Round ?? 0;
+
+    public CombatantState? Current => combat?.Current;
+
+    public string Status { get; private set; } =
+        "Press Enter to begin combat.";
+
+    public IReadOnlyList<string> Options =>
+        Mode switch
         {
-            result = RunEncounter();
+            CombatScreenMode.Commands => CommandOptions,
+            CombatScreenMode.Target =>
+                targets.Select(target =>
+                    target.Character.Identity.Name).ToArray(),
+            CombatScreenMode.Move =>
+                MoveOptions.Select(option => option.Name).ToArray(),
+            _ => [],
+        };
+
+    public string ActionSummary =>
+        actions.Count == 0
+            ? "No combat actions were recorded."
+            : FormatAction(actions[ActionSelection]);
+
+    public void MoveSelection(int amount)
+    {
+        if (Options.Count == 0)
+        {
             return;
         }
-
-        ReturnRequested = true;
+        Selection =
+            (Selection + amount % Options.Count + Options.Count) %
+            Options.Count;
     }
 
-    private CombatEncounterResult RunEncounter()
+    public void MoveAction(int amount)
+    {
+        if (actions.Count == 0)
+        {
+            return;
+        }
+        ActionSelection =
+            (ActionSelection + amount % actions.Count + actions.Count) %
+            actions.Count;
+    }
+
+    public void Activate()
+    {
+        switch (Mode)
+        {
+            case CombatScreenMode.Begin:
+                BeginEncounter();
+                return;
+            case CombatScreenMode.Commands:
+                ActivateCommand(Selection);
+                return;
+            case CombatScreenMode.Target:
+                AttackTarget(targets[Selection]);
+                return;
+            case CombatScreenMode.Move:
+                MoveCurrent();
+                return;
+            case CombatScreenMode.Complete:
+                ReturnRequested = true;
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown combat screen mode {Mode}.");
+        }
+    }
+
+    public void Cancel()
+    {
+        if (Mode is
+            CombatScreenMode.Target or
+            CombatScreenMode.Move)
+        {
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            Status = "Choose a combat action.";
+        }
+    }
+
+    private void BeginEncounter()
     {
         var partyCombatants = party.Members
             .Select((member, index) => new CombatantState(
@@ -61,14 +172,14 @@ public sealed class CombatScreenSession
                 new(1, 1 + index),
                 isPartyMember: true))
             .ToArray();
-        var combatants = new EclCombatEncounterFactory(catalog)
+        var expanded = new EclCombatEncounterFactory(catalog)
             .CreateCombatants(
                 encounter,
                 partyCombatants,
                 index => new(
                     3 + index % 47,
                     1 + index / 47));
-        foreach (var combatant in combatants)
+        foreach (var combatant in expanded)
         {
             combatant.SetPrimaryWeapon(
                 combatant.IsPartyMember
@@ -76,16 +187,266 @@ public sealed class CombatScreenSession
                     : new(2, 1, 4));
         }
 
-        var combat = new CombatSession(
+        combatants = expanded;
+        attack = new(random);
+        move = new(attack);
+        coordinator = new(attack);
+        combat = new(
             combatants,
             random,
             roundLimit: 15,
             arenaMap: new CombatArenaState());
-        return new CombatEncounterCoordinator(
-            new CombatAttackCommand(random)).Run(
-                combat,
-                new(
-                    MaximumRounds: combat.RoundLimit,
-                    SurpriseMask: encounter.SurpriseMask));
+        combat.Start();
+        BeginRound();
+        ContinueUntilPlayer();
+    }
+
+    private void BeginRound()
+    {
+        combat!.BeginRound(
+            combat.Round == 0
+                ? encounter.SurpriseMask
+                : (byte)0);
+    }
+
+    private void ContinueUntilPlayer()
+    {
+        while (combat!.IsActive)
+        {
+            var current = combat.Current;
+            if (current is null)
+            {
+                FinishRound();
+                if (result is not null)
+                {
+                    return;
+                }
+                continue;
+            }
+
+            if (current.IsPartyMember)
+            {
+                var preparation = combat.PrepareTurn(current);
+                if (!preparation.CanAct)
+                {
+                    current.EndActions();
+                    actions.Add(new(
+                        combat.Round,
+                        current.Character.Identity.Id,
+                        new(CombatAiIntent.Done)));
+                    combat.AdvanceTurn();
+                    continue;
+                }
+
+                Mode = CombatScreenMode.Commands;
+                Selection = 0;
+                Status =
+                    $"{current.Character.Identity.Name}'s turn.";
+                return;
+            }
+
+            actions.AddRange(
+                coordinator!.RunCurrentTurn(
+                    combat,
+                    new(
+                        MaximumRounds: combat.RoundLimit,
+                        SurpriseMask: encounter.SurpriseMask)));
+            combat.AdvanceTurn();
+        }
+    }
+
+    private void FinishRound()
+    {
+        var round = combat!.EndRound();
+        rounds.Add(round);
+        if (round.Complete)
+        {
+            var outcome = combat.EndAndCleanup(round.Outcome);
+            result = new(
+                outcome,
+                actions.ToArray(),
+                rounds.ToArray());
+            Mode = CombatScreenMode.Complete;
+            Selection = 0;
+            ActionSelection = Math.Max(0, actions.Count - 1);
+            Status = $"Combat outcome: {outcome.Outcome}.";
+            return;
+        }
+
+        if (combat.Round >= combat.RoundLimit)
+        {
+            var outcome = combat.EndAndCleanup(
+                CombatOutcome.RoundLimit);
+            result = new(
+                outcome,
+                actions.ToArray(),
+                rounds.ToArray());
+            Mode = CombatScreenMode.Complete;
+            Status = "Round limit reached.";
+            return;
+        }
+
+        BeginRound();
+    }
+
+    private void ActivateCommand(int command)
+    {
+        switch (command)
+        {
+            case 0:
+                targets = combat!.GetAdjacentEnemyTargets(
+                    Current!.Character.Identity.Id)
+                    .Select(entry => entry.Target)
+                    .ToArray();
+                if (targets.Count == 0)
+                {
+                    Status = "No adjacent enemy to attack.";
+                    return;
+                }
+                Mode = CombatScreenMode.Target;
+                Selection = 0;
+                Status = "Choose an attack target.";
+                return;
+            case 1:
+                Mode = CombatScreenMode.Move;
+                Selection = 0;
+                Status = "Choose a direction.";
+                return;
+            case 2:
+                GuardCurrent();
+                return;
+            case 3:
+                EndPlayerTurn();
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown combat command {command}.");
+        }
+    }
+
+    private void AttackTarget(CombatantState target)
+    {
+        var current = Current!;
+        var outcome = attack!.ExecuteEquipped(
+            combat!,
+            current,
+            target);
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(
+                CombatAiIntent.MeleeAttack,
+                target.Character.Identity.Id),
+            Attack: outcome));
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        Status = outcome.Hit
+            ? $"{current.Character.Identity.Name} hits for {outcome.DamageApplied}."
+            : $"{current.Character.Identity.Name} misses.";
+        if (current.Initiative == 0)
+        {
+            FinishPlayerActions();
+        }
+    }
+
+    private void MoveCurrent()
+    {
+        var current = Current!;
+        var direction = MoveOptions[Selection];
+        var destination = new CombatPosition(
+            Math.Clamp(
+                current.Position.X + direction.X,
+                0,
+                CombatPosition.MaximumX),
+            Math.Clamp(
+                current.Position.Y + direction.Y,
+                0,
+                CombatPosition.MaximumY));
+        var outcome = move!.Execute(
+            combat!,
+            current.Character.Identity.Id,
+            destination);
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.Move),
+            Movement: outcome));
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        Status = outcome.Moved
+            ? $"{current.Character.Identity.Name} moves."
+            : "That direction is blocked.";
+        if (current.Movement == 0 && current.Initiative == 0)
+        {
+            FinishPlayerActions();
+        }
+    }
+
+    private void GuardCurrent()
+    {
+        var current = Current!;
+        if (!current.TryGuard())
+        {
+            Status = "Guard is unavailable.";
+            return;
+        }
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.Guard)));
+        Status = $"{current.Character.Identity.Name} guards.";
+        FinishPlayerActions();
+    }
+
+    private void EndPlayerTurn()
+    {
+        var current = Current!;
+        current.EndActions();
+        actions.Add(new(
+            combat!.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.Done)));
+        FinishPlayerActions();
+    }
+
+    private void FinishPlayerActions()
+    {
+        combat!.AdvanceTurn();
+        ContinueUntilPlayer();
+    }
+
+    private string FormatAction(CombatEncounterAction action)
+    {
+        var actor = combatants
+            .FirstOrDefault(combatant =>
+                combatant.Character.Identity.Id == action.Actor);
+        var actorName = actor?.Character.Identity.Name ??
+            $"Character {action.Actor.Value}";
+        var actorHealth = actor is null
+            ? string.Empty
+            : $" {actor.Character.CurrentHitPoints}/" +
+              $"{actor.Character.MaximumHitPoints}";
+        var targetCombatant = action.Decision.Target is { } targetId
+            ? combatants
+                .FirstOrDefault(combatant =>
+                    combatant.Character.Identity.Id == targetId)
+            : null;
+        var targetText = targetCombatant is null
+            ? string.Empty
+            : $" -> {targetCombatant.Character.Identity.Name} " +
+              $"{targetCombatant.Character.CurrentHitPoints}/" +
+              $"{targetCombatant.Character.MaximumHitPoints}";
+        var detail = action.Attack is { } attack
+            ? attack.Hit
+                ? $"HIT {attack.DamageApplied}"
+                : "MISS"
+            : action.Movement is not null
+                ? action.Movement.Moved ? "MOVED" : "BLOCKED"
+                : action.Spell is not null
+                    ? "SPELL RESOLVED"
+                    : action.Decision.Intent.ToString()
+                        .ToUpperInvariant();
+        return $"R{action.Round} {actorName}{actorHealth} " +
+            $"{detail}{targetText}";
     }
 }
