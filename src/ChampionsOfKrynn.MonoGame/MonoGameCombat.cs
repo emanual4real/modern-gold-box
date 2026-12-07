@@ -55,6 +55,7 @@ public sealed class MonoGameCombat
     private readonly CombatViewportState viewport = new();
     private readonly TextRevealState statusText =
         new(33);
+    private readonly TextWindowLayout textLayout = new();
     private readonly InputBindings<CombatPresentationAction, Keys>
         controls = new(
         [
@@ -462,29 +463,15 @@ public sealed class MonoGameCombat
         {
             DrawOptions(screen);
         }
-        screen.Write(
-            23,
-            21,
-            10,
-            0,
-            Truncate(
-                spriteLoadError ??
-                statusText.VisibleText,
-                14));
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            session.Completed
-                ? "UP/DOWN LOG  ENTER CONTINUE"
-                : session.Mode == CombatScreenMode.ManualTarget
-                    ? "ARROWS MOVE CURSOR  ENTER TARGET  ESC BACK"
-                    : session.Mode == CombatScreenMode.Move
-                    ? "ARROWS/DIAGONALS MOVE  ENTER DONE  ESC UNDO"
-                    : session.Options.Count > 0
-                    ? "UP/DOWN SELECT  ENTER ACTIVATE  ESC BACK"
-                    : "ENTER CONTINUE");
+        if (spriteLoadError is { } error)
+        {
+            screen.Write(
+                23,
+                21,
+                10,
+                0,
+                Truncate(error, 14));
+        }
     }
 
     private void DrawBattlefield(
@@ -632,70 +619,63 @@ public sealed class MonoGameCombat
                 }
             }
         }
-        screen.Write(
-            23,
-            3,
-            10,
-            0,
-            "@ P  # E  x DOWN");
-        if (session.FocusedCombatant is { } focused &&
-            session.Mode is
-                CombatScreenMode.View or
-                CombatScreenMode.Target or
-                CombatScreenMode.CastTarget or
-                CombatScreenMode.UseTarget)
+        if ((session.FocusedCombatant ?? session.Current)
+            is { } focused)
         {
             var character = focused.Character;
             screen.Write(
                 23,
-                6,
-                14,
+                1,
+                !character.InPlay
+                    ? (byte)12
+                    : focused.IsPartyMember
+                        ? (byte)11
+                        : (byte)14,
                 0,
                 Truncate(
                     character.Identity.Name,
-                    14));
+                    16));
             screen.Write(
                 23,
-                7,
-                7,
+                3,
+                10,
                 0,
-                $"HP {character.CurrentHitPoints,3}/" +
-                $"{character.MaximumHitPoints,3}");
+                "Hitpoints");
+            screen.Write(
+                33,
+                3,
+                character.CurrentHitPoints <
+                    character.MaximumHitPoints
+                    ? (byte)14
+                    : (byte)10,
+                0,
+                character.CurrentHitPoints.ToString());
             screen.Write(
                 23,
-                8,
-                7,
+                5,
+                10,
                 0,
-                $"AC {focused.FrontArmorClass,3}");
+                "AC");
             screen.Write(
-                23,
-                9,
-                7,
+                26,
+                5,
+                10,
                 0,
-                Truncate(
-                    character.Status.ToString()
-                        .ToUpperInvariant(),
-                    14));
-            if (session.Mode == CombatScreenMode.View)
+                focused.FrontArmorClass.ToString());
+            var row = 7;
+            foreach (var line in textLayout
+                         .Wrap(
+                             character.Runtime.Equipped[0]?.Name ??
+                             "Unarmed",
+                             16)
+                         .Take(3))
             {
                 screen.Write(
                     23,
-                    11,
-                    7,
+                    row++,
+                    10,
                     0,
-                    $"THAC0 {focused.EffectiveThac0,3}");
-                screen.Write(
-                    23,
-                    12,
-                    7,
-                    0,
-                    $"MOVE  {focused.Movement,3}");
-                screen.Write(
-                    23,
-                    13,
-                    7,
-                    0,
-                    $"ATK   {focused.GetAttacksRemaining(1),3}");
+                    line);
             }
         }
     }
@@ -1051,7 +1031,7 @@ public sealed class MonoGameCombat
             position,
             displayWidth,
             displayHeight,
-            Color.Yellow);
+            Color.White);
     }
 
     private void DrawTargetPulse(

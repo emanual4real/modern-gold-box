@@ -757,8 +757,7 @@ public sealed class CombatScreenSession
 
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
-                Status =
-                    $"{current.Character.Identity.Name}'s turn.";
+                Status = "Choose a combat action.";
                 return;
             }
 
