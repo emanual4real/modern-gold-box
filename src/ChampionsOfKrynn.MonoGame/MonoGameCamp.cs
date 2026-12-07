@@ -30,12 +30,17 @@ public sealed class MonoGameCamp
         frameRenderer = new(borderSymbols);
     }
 
-    public void Start(CampSession camp)
+    public void Start(
+        CampSession camp,
+        string? saveDirectory = null)
     {
-        var saveDirectory = Path.Combine(
-            Environment.CurrentDirectory,
-            "saves");
-        var saves = new PartySaveService(saveDirectory);
+        var directory = string.IsNullOrWhiteSpace(
+            saveDirectory)
+            ? Path.Combine(
+                Environment.CurrentDirectory,
+                "saves")
+            : Path.GetFullPath(saveDirectory);
+        var saves = new PartySaveService(directory);
         session = new(
             camp,
             new SystemRandom(),

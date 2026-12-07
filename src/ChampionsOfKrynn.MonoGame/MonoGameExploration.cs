@@ -25,6 +25,8 @@ public sealed class MonoGameExploration
     private GraphicsDevice? graphics;
     private Texture2D? scenePicture;
     private DaxPicture? scenePictureSource;
+    private Texture2D? cursorTexture;
+    private DaxPicture? cursorSource;
     private DaxPicture? commonWallSymbols;
     private Texture2D? commonWallAtlas;
     private readonly DaxPicture?[] wallSymbolSources =
@@ -51,6 +53,7 @@ public sealed class MonoGameExploration
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
+    private bool overlandMovementMode;
     private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
 
@@ -147,6 +150,12 @@ public sealed class MonoGameExploration
         scenePicture?.Dispose();
         scenePicture = null;
         scenePictureSource = null;
+        cursorTexture?.Dispose();
+        cursorTexture = null;
+        cursorSource = null;
+        cursorTexture?.Dispose();
+        cursorTexture = null;
+        cursorSource = null;
         automatic = false;
         automaticPause.Cancel();
         input.Reset([]);
@@ -219,6 +228,14 @@ public sealed class MonoGameExploration
         combatSprites = start?.CombatSprites;
         commonWallSymbols =
             start?.SymbolLoader?.Invoke(203);
+        cursorSource = start?.CursorPicture;
+        cursorTexture = cursorSource is null
+            ? null
+            : RenderPicture(
+                graphics ??
+                throw new InvalidOperationException(
+                    "Exploration has not been initialized."),
+                cursorSource);
         session.InitializeScene();
         input.Reset([]);
         ExitRequested = false;
@@ -305,19 +322,68 @@ public sealed class MonoGameExploration
             return;
         }
 
-        if (Pressed(ExplorationAction.MoveForward))
+        if (session.IsOverland)
+        {
+            if (!overlandMovementMode)
+            {
+                if (Pressed(keyboard, Keys.M))
+                {
+                    overlandMovementMode = true;
+                }
+                if (Pressed(keyboard, Keys.E) ||
+                    Pressed(keyboard, Keys.C))
+                {
+                    if (session.BeginCamp())
+                    {
+                        CampRequested = true;
+                    }
+                }
+                return;
+            }
+            if (Pressed(keyboard, Keys.Escape) ||
+                Pressed(keyboard, Keys.E))
+            {
+                overlandMovementMode = false;
+                return;
+            }
+            if (Pressed(keyboard, Keys.W) ||
+                Pressed(keyboard, Keys.Up))
+            {
+                session.ExecuteOverland(ExplorationInput.Up);
+            }
+            if (Pressed(keyboard, Keys.D) ||
+                Pressed(keyboard, Keys.Right))
+            {
+                session.ExecuteOverland(ExplorationInput.Right);
+            }
+            if (Pressed(keyboard, Keys.S) ||
+                Pressed(keyboard, Keys.Down))
+            {
+                session.ExecuteOverland(ExplorationInput.Down);
+            }
+            if (Pressed(keyboard, Keys.A) ||
+                Pressed(keyboard, Keys.Left))
+            {
+                session.ExecuteOverland(ExplorationInput.Left);
+            }
+            return;
+        }
+        else if (Pressed(ExplorationAction.MoveForward))
         {
             session.Execute(ExplorationAction.MoveForward);
         }
-        if (Pressed(ExplorationAction.TurnLeft))
+        if (!session.IsOverland &&
+            Pressed(ExplorationAction.TurnLeft))
         {
             session.Execute(ExplorationAction.TurnLeft);
         }
-        if (Pressed(ExplorationAction.TurnRight))
+        if (!session.IsOverland &&
+            Pressed(ExplorationAction.TurnRight))
         {
             session.Execute(ExplorationAction.TurnRight);
         }
-        if (Pressed(ExplorationAction.TurnAround))
+        if (!session.IsOverland &&
+            Pressed(ExplorationAction.TurnAround))
         {
             session.Execute(ExplorationAction.TurnAround);
         }
@@ -413,12 +479,19 @@ public sealed class MonoGameExploration
             DrawInteraction(screen, session);
             return;
         }
+        if (session.IsOverland)
+        {
+            DrawOverlandScreen(spriteBatch, screen, session);
+            return;
+        }
         screen.Write(
             2,
             1,
             14,
             0,
-            Truncate($"EXPLORATION - {mapLabel}", 36));
+            Truncate(
+                $"EXPLORATION - {mapLabel}",
+                36));
         screen.Write(
             2,
             2,
@@ -433,7 +506,8 @@ public sealed class MonoGameExploration
             3,
             8,
             0,
-            $"POS {session.Map.X},{session.Map.Y} " +
+            $"POS {(session.IsOverland ? session.OverlandX : session.Map.X)}," +
+            $"{(session.IsOverland ? session.OverlandY : session.Map.Y)} " +
             $"FACE {FacingLabel(session.Map.Facing)} " +
             $"TIME {session.Clock[GameClockUnit.Hour]:00}:" +
             $"{session.Clock[GameClockUnit.TenMinutes] * 10:00} " +
@@ -497,6 +571,40 @@ public sealed class MonoGameExploration
             0,
             "B BASH P PICK K KNOCK  Q EXIT");
         frameRenderer.DrawViewFrame(spriteBatch, screen);
+    }
+
+    private void DrawOverlandScreen(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        frameRenderer.DrawRowDivider(
+            spriteBatch,
+            screen);
+        DrawScenePicture(
+            spriteBatch,
+            session,
+            x: MonoGameTextScreen.CharacterWidth,
+            y: MonoGameTextScreen.CharacterHeight);
+        if (cursorTexture is not null)
+        {
+            spriteBatch.Draw(
+                cursorTexture,
+                new Rectangle(
+                    (session.OverlandX + 1) *
+                    MonoGameTextScreen.CharacterWidth,
+                    (session.OverlandY + 1) *
+                    MonoGameTextScreen.CharacterHeight,
+                    cursorTexture.Width,
+                    cursorTexture.Height),
+                Color.White);
+        }
+        screen.Write(
+            2,
+            24,
+            10,
+            0,
+            overlandMovementMode ? "Exit" : "Move Encamp");
     }
 
     public void Dispose()
@@ -1094,7 +1202,9 @@ public sealed class MonoGameExploration
 
     private void DrawScenePicture(
         SpriteBatch spriteBatch,
-        ExplorationSession session)
+        ExplorationSession session,
+        int? x = null,
+        int? y = null)
     {
         if (session.ScenePicture is null)
         {
@@ -1119,8 +1229,8 @@ public sealed class MonoGameExploration
         spriteBatch.Draw(
             scenePicture,
             new Rectangle(
-                3 * MonoGameTextScreen.CharacterWidth,
-                3 * MonoGameTextScreen.CharacterHeight,
+                x ?? 3 * MonoGameTextScreen.CharacterWidth,
+                y ?? 3 * MonoGameTextScreen.CharacterHeight,
                 session.ScenePicture.PixelWidth,
                 session.ScenePicture.Height),
             new Rectangle(

@@ -84,6 +84,7 @@ line-by-line translation.
     --ecl-archive "/path/to/ECL1.DAX" --ecl-script 32 \
     --treasure-archive "/path/to/ITEM1.DAX" \
     --pic-archive "/path/to/PIC1.DAX" \
+    --bigpic-archive "/path/to/BIGPIC1.DAX" \
     --walldef-archive "/path/to/WALLDEF1.DAX"
   ```
 
@@ -101,6 +102,22 @@ line-by-line translation.
   an unsupported event pauses with an explicit status message. The application
   can decode bounded fixed TREASURE blocks from the configured ITEM archive;
   random treasure remains synthetic when no matching block archive is supplied.
+  To begin directly from an original DOS party save, point at the save folder
+  and slot:
+
+  ```sh
+  dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+    --load-slot A \
+    --save-directory "/path/to/COK/SAVE" \
+    --geo-archive "/path/to/GEO1.DAX" \
+    --ecl-archive "/path/to/ECL1.DAX" \
+    --pic-archive "/path/to/PIC1.DAX" \
+    --bigpic-archive "/path/to/BIGPIC1.DAX"
+  ```
+
+  The title prompt is skipped only for an explicitly loaded slot. The restored
+  camp/world becomes the active session and any configured GEO/ECL/PIC/item
+  loaders are applied to it.
   keeps no copied font, picture, map, or script asset. Invalid paths or archives are reported
   explicitly and use text/synthetic fallbacks. The **Run MonoGame App** VS Code
   task supplies the workspace's original-content paths when that development
@@ -460,4 +477,23 @@ The VS Code task **Run Original DOS Game** runs DOSBox-X using a verified,
 writable copy of the game under
 `~/.local/share/modern-gold-box/original-game/GAME`. The task creates this
 copy on first use and retains it, including game saves, on subsequent runs.
-The original game files remain read-only.
+The original game files remain read-only. The launcher auto-selects PulseAudio
+or ALSA when available and otherwise uses dummy audio rather than failing.
+For deterministic testing in a headless/container session, capture the DOS
+speaker/mixer stream outside the repository:
+
+```sh
+python3 tools/run_original_game.py \
+  --audio-capture "/tmp/champions-of-krynn.raw"
+```
+
+The capture is SDL raw PCM at 44,100 Hz, stereo, signed 16-bit little-endian.
+If `ffmpeg` is available, convert it for listening with:
+
+```sh
+ffmpeg -f s16le -ar 44100 -ac 2 \
+  -i /tmp/champions-of-krynn.raw /tmp/champions-of-krynn.wav
+```
+
+Capture output is rejected when it targets the repository, and existing
+capture files are never overwritten.

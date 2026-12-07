@@ -106,6 +106,13 @@ Focused synthetic tests cover:
   including restored search state and combat settings;
 - restored `moveLocked`/search behavior and original `prevEcl` ID/wall-set
   resource selection.
+- one real DOS Slot A snapshot loaded from a disposable copy and round-tripped
+  with exact normalized zone/map/wall/party/combat state. The evidence,
+  hashes, and remaining byte-level gaps are recorded in
+  [M7 Slot A acceptance evidence](./m7-slot-a-acceptance.md).
+- MonoGame can begin directly from an original A-J slot with
+  `--load-slot`/`--save-directory`; restored state uses the selected save
+  directory for subsequent party saves and derives its previous ECL script.
 
 All fixtures are synthetic; no decoded original save or character payload is
 stored in the repository.
@@ -127,7 +134,10 @@ The bytes outside currently named fields remain opaque and preserved:
   `gameinit.pas:166,276` clears it and `eclvm.pas:994` clears it again.
   The state remains injectable but no production activation is justified by
   current evidence;
-- original-runtime acceptance and version/migration behavior.
+- a bounded original-runtime movement/ECL/combat/camp/reload sequence and
+  version/migration behavior.
+- a surviving-combat post-combat/save/reload sequence; the first original
+  encounter killed the party and correctly returned to an empty main menu.
 
 No M7 status should be called **Verified** until a disposable original save is
 loaded, advanced through movement/ECL/combat/camp, saved, reloaded, and compared
@@ -138,7 +148,10 @@ as normalized state.
 1. Duplicate one user-owned DOS v1.2 save and all companion files into a
    disposable directory; hash the originals before and after the experiment.
 2. In the disposable copy, load the save in the historical runtime, perform one
-   move, one ECL interaction, one combat, camp once, save, and reload.
+   move, one ECL interaction, one combat, camp once, save, and reload. When the
+   host has no audio device, run `tools/run_original_game.py` with
+   `--audio-capture /tmp/m7-reference.raw` so the PC-speaker stream is retained
+   for later comparison without enabling a fake native audio path.
 3. Load the untouched copy in the modern path, reproduce the same synthetic
    input sequence without requiring original pixels, and save to a separate
    output directory.

@@ -21,6 +21,7 @@ public sealed record MonoGameExplorationStart(
     BaseItemCatalog? ItemCatalog = null,
     Func<byte, IReadOnlyList<Item>>?
         FixedTreasureLoader = null,
+    DaxPicture? CursorPicture = null,
     DaxPicture? DungeonCombatTiles = null,
     DaxPicture? RandomCombatTiles = null,
     MonoGameCombatSpriteResources? CombatSprites = null);

@@ -21,7 +21,7 @@ public sealed class MonoGameMainMenu
     private const string PlayDemoQuery =
         "Champions of Krynn v1.2";
 
-    private readonly StartupMenuSession session = CreateSession();
+    private readonly StartupMenuSession session;
     private readonly bool demoAvailable;
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly PlayDemoPromptSession prompt = new(30);
@@ -33,10 +33,12 @@ public sealed class MonoGameMainMenu
 
     public MonoGameMainMenu(
         bool demoAvailable = false,
-        DaxPicture? borderSymbols = null)
+        DaxPicture? borderSymbols = null,
+        string? saveDirectory = null)
     {
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
+        session = CreateSession(saveDirectory);
     }
 
     public void Dispose()
@@ -62,6 +64,12 @@ public sealed class MonoGameMainMenu
         session.GameLoop.Phase == GameLoopPhase.PostCombat;
 
     public CampSession CampSession => session.Camp;
+
+    public void LoadCamp(CampSession camp) =>
+        session.LoadSession(camp);
+
+    public void BeginLoadedAdventure() =>
+        session.BeginLoadedAdventure();
 
     public void Quit()
     {
@@ -790,13 +798,17 @@ public sealed class MonoGameMainMenu
             ? value
             : value[..length];
 
-    private static StartupMenuSession CreateSession()
+    private static StartupMenuSession CreateSession(
+        string? saveDirectory)
     {
-        var saveDirectory = Path.Combine(
-            Environment.CurrentDirectory,
-            "saves");
-        var creationSaves = new CreatedCharacterSaveService(saveDirectory);
-        var partySaves = new PartySaveService(saveDirectory);
+        var directory = string.IsNullOrWhiteSpace(
+            saveDirectory)
+            ? Path.Combine(
+                Environment.CurrentDirectory,
+                "saves")
+            : Path.GetFullPath(saveDirectory);
+        var creationSaves = new CreatedCharacterSaveService(directory);
+        var partySaves = new PartySaveService(directory);
         var partyReader = new PartySaveReader();
         var savedCharacters = new SavedCharacterAdditionService(
             new CharacterSaveReader(),
@@ -807,13 +819,13 @@ public sealed class MonoGameMainMenu
                 creationSaves.Save,
                 creationSaves.Delete,
                 () => savedCharacters.DiscoverSavedCharacters(
-                    saveDirectory),
+                    directory),
                 (party, stem) => savedCharacters.AddToParty(
                     party,
-                    saveDirectory,
+                    directory,
                     stem),
                 partySaves.Save,
-                () => partyReader.DiscoverModern(saveDirectory),
-                slot => partyReader.ReadModern(saveDirectory, slot)));
+                () => partyReader.Discover(directory),
+                slot => partyReader.Read(directory, slot)));
     }
 }

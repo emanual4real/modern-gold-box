@@ -1,6 +1,8 @@
+using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -578,6 +580,32 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void LoadFiles127IsANoOpWithoutConfiguredMapLoader()
+    {
+        // EclLoadFiles, eclvm.pas:496-548 treats 127 as no map request.
+        var code = new byte[0x40];
+        byte[] instructions =
+        [
+            0x21, 0, 127, 0, 127, 0, 127,
+            0x00,
+        ];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script);
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.Null(session.Ecl.PendingMap);
+        Assert.Null(session.InteractionKind);
+    }
+
+    [Fact]
     public void DemoAdvancesAndCyclesPictureFrames()
     {
         var code = new byte[0x50];
@@ -870,6 +898,9 @@ public sealed class ExplorationSessionTests
             KrynnWorldState.Zone0Length];
         zone0[0x40] = 0x34;
         zone0[0x41] = 0x12;
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x1CC, 2),
+            1);
         var world = new KrynnWorldState(
             zone0,
             new byte[KrynnWorldState.Zone1Length],
@@ -903,6 +934,47 @@ public sealed class ExplorationSessionTests
         Assert.Equal(6, world.MapY);
         Assert.Equal(0x78, world.Zone0[0x42]);
         Assert.Equal(0x56, world.Zone0[0x43]);
+    }
+
+    [Fact]
+    public void RestoredOverlandCursorDoesNotReplaceMapState()
+    {
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x186, 2),
+            1);
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x188, 2),
+            3);
+        var world = new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            7,
+            13,
+            0,
+            0,
+            0,
+            3,
+            2,
+            [-1, -1, -1],
+            [0, 0, 0]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            worldState: world);
+
+        session.ExecuteOverland(
+            ExplorationInput.Down);
+        session.SynchronizeWorldState();
+
+        Assert.Equal(7, world.MapX);
+        Assert.Equal(13, world.MapY);
+        Assert.Equal(1, session.OverlandX);
+        Assert.Equal(4, session.OverlandY);
+        Assert.Equal(4, world.OverlandY);
     }
 
     private static ExplorationSession CreateSession(

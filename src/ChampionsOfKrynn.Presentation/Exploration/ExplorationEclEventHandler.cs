@@ -146,14 +146,17 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 return null;
             case EclEventKind.LoadFiles:
                 if (eclEvent.Values is not { Count: >= 1 } values ||
-                    values[0] > byte.MaxValue ||
-                    mapLoader is null)
+                    values[0] > byte.MaxValue)
                 {
                     break;
                 }
                 if (values[0] is 127 or 255)
                 {
                     return null;
+                }
+                if (mapLoader is null)
+                {
+                    break;
                 }
                 PendingMap = mapLoader((byte)values[0]);
                 return null;

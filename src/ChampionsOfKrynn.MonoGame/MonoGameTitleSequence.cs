@@ -96,6 +96,8 @@ public sealed class MonoGameTitleSequence
         Complete = false;
     }
 
+    public void Skip() => Complete = true;
+
     public void Draw(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen)

@@ -109,6 +109,35 @@ public sealed class StartupMenuSession
 
     public bool IsDemo { get; private set; }
 
+    public void LoadSession(CampSession loaded)
+    {
+        ArgumentNullException.ThrowIfNull(loaded);
+        if (GameLoop.Phase != GameLoopPhase.MainMenu ||
+            Party.Members.Count != 0)
+        {
+            throw new InvalidOperationException(
+                "A restored session can only be loaded into an empty main menu.");
+        }
+        Camp = loaded;
+        Party = loaded.Party;
+        ReturnToMainMenu(
+            "Loaded original party save.");
+        GameLoop.TrainingMask = 0;
+    }
+
+    public void BeginLoadedAdventure()
+    {
+        if (Mode != StartupMenuMode.MainMenu ||
+            GameLoop.Phase != GameLoopPhase.MainMenu ||
+            Party.Members.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "A loaded party is required at the main menu.");
+        }
+        GameLoop.BeginAdventuring();
+        Mode = StartupMenuMode.Adventure;
+    }
+
     public IReadOnlyList<StartupMenuOption> Options =>
         Party.Members.Count == 0
             ? EmptyPartyOptions

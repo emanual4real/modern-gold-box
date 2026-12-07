@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Launch the original game from a separate writable working copy."""
 
+import argparse
 import hashlib
 import os
 from pathlib import Path
@@ -12,6 +13,65 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "original content" / "Champions of Krynn" / "GAME"
 WORKING_COPY = Path.home() / ".local" / "share" / "modern-gold-box" / "original-game" / "GAME"
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Launch the original game from a writable copy.")
+    parser.add_argument(
+        "--audio-driver",
+        choices=("auto", "pulseaudio", "alsa", "disk", "dummy"),
+        default="auto",
+        help="SDL audio backend; auto selects a host backend when available.")
+    parser.add_argument(
+        "--audio-capture",
+        type=Path,
+        help="Capture SDL raw PCM outside the repository; implies disk audio.")
+    return parser.parse_args()
+
+
+def configure_audio(
+    environment: dict[str, str],
+    driver: str,
+    capture: Path | None,
+) -> None:
+    if capture is not None:
+        capture = capture.expanduser().resolve()
+        if capture.is_relative_to(ROOT):
+            raise ValueError(
+                "Audio capture output must be outside the repository.")
+        if capture.exists():
+            raise ValueError(
+                f"Audio capture output already exists: {capture}")
+        capture.parent.mkdir(parents=True, exist_ok=True)
+        environment["SDL_AUDIODRIVER"] = "disk"
+        environment["SDL_DISKAUDIOFILE"] = str(capture)
+        print(f"Capturing DOSBox-X audio as raw PCM: {capture}", flush=True)
+        return
+
+    if driver == "disk" or (
+            driver == "auto" and
+            environment.get("SDL_AUDIODRIVER") == "disk"):
+        raise ValueError(
+            "SDL disk audio requires --audio-capture with an explicit output path.")
+
+    if driver == "auto":
+        if environment.get("SDL_AUDIODRIVER"):
+            return
+        pulse = (
+            environment.get("PULSE_SERVER") or
+            Path(
+                environment.get(
+                    "XDG_RUNTIME_DIR",
+                    "")).joinpath("pulse", "native").exists())
+        driver = "pulseaudio" if pulse else (
+            "alsa" if Path("/dev/snd").exists() else "dummy")
+        if driver == "dummy":
+            print(
+                "No host audio backend is available; DOSBox-X is using "
+                "dummy audio. Use --audio-capture for test output.",
+                flush=True)
+    environment["SDL_AUDIODRIVER"] = driver
 
 
 def check_no_symlinks(directory: Path) -> None:
@@ -52,15 +112,22 @@ def prepare_copy(source: Path, destination: Path) -> None:
 
 def main() -> int:
     try:
+        args = parse_args()
         prepare_copy(SOURCE, WORKING_COPY)
         print(f"Launching writable game copy: {WORKING_COPY}", flush=True)
         environment = os.environ.copy()
         environment.setdefault("SDL_VIDEODRIVER", "wayland")
+        configure_audio(
+            environment,
+            args.audio_driver,
+            args.audio_capture)
         os.execvpe(
             "dosbox-x",
             [
                 "dosbox-x", "-noconfig", "-noautoexec", "-nopromptfolder",
                 "-nomenu", "-fastlaunch",
+                "-set", "mixer rate=44100",
+                "-set", "speaker pcspeaker=true",
                 "-c", f'mount c "{WORKING_COPY}"',
                 "-c", "c:", "-c", r"cd \COK", "-c", "START.EXE",
             ],

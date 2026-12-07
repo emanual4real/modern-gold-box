@@ -3,9 +3,38 @@ using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Camp;
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.MonoGame;
 
 const long maximumArchiveBytes = 1024 * 1024;
+
+CampSession? loadedCamp = null;
+var saveDirectory = OptionValue(
+    "--save-directory",
+    string.Empty);
+var loadedSlot = OptionValue(
+    "--load-slot",
+    string.Empty);
+if (loadedSlot.Length > 0)
+{
+    if (loadedSlot.Length != 1 ||
+        loadedSlot[0] is < 'A' or > 'J')
+    {
+        throw new ArgumentException(
+            "--load-slot must be one letter A through J.");
+    }
+    if (string.IsNullOrWhiteSpace(saveDirectory))
+    {
+        throw new ArgumentException(
+            "--load-slot requires --save-directory.");
+    }
+    loadedCamp = new PartySaveReader().Read(
+        Path.GetFullPath(saveDirectory),
+        loadedSlot[0]);
+    Console.WriteLine(
+        $"Loaded original party save {loadedSlot} from {saveDirectory}.");
+}
 
 var fontArchiveIndex = Array.FindIndex(
     args,
@@ -187,6 +216,20 @@ if (geoArchiveIndex >= 0)
             $"{exception.Message} Using the synthetic dungeon.");
     }
 }
+if (explorationStart is null && loadedCamp?.WorldState is not null)
+{
+    var world = loadedCamp.WorldState;
+    explorationStart = new(
+        new GeoMap(
+            new byte[256],
+            new byte[256],
+            new byte[256],
+            new byte[256]),
+        world.MapX,
+        world.MapY,
+        (MapFacing)world.Facing,
+        "RESTORED WORLD");
+}
 
 var eclArchiveIndex = Array.FindIndex(
     args,
@@ -208,12 +251,13 @@ if (eclArchiveIndex >= 0)
     if (explorationStart is null)
     {
         throw new ArgumentException(
-            "--ecl-archive requires a configured --geo-archive.");
+            "--ecl-archive requires --geo-archive or --load-slot.");
     }
 
     var path = Path.GetFullPath(pathValue);
     var scriptValue = OptionValue(
         "--ecl-script",
+        loadedCamp?.WorldState?.PreviousEclId.ToString() ??
         OptionValue("--geo-map", "32"));
     if (!byte.TryParse(
             scriptValue,
@@ -305,6 +349,68 @@ if (pictureArchiveIndex >= 0)
         Console.Error.WriteLine(
             $"Could not prepare the ECL picture archive at {path}: " +
             $"{exception.Message} Picture events will report as unsupported.");
+    }
+}
+
+var bigPictureArchiveIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--bigpic-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (bigPictureArchiveIndex >= 0)
+{
+    var path = Path.GetFullPath(
+        RequiredOptionPath(
+            "--bigpic-archive",
+            "BIGPIC<n>.DAX"));
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--bigpic-archive requires a configured --geo-archive or --load-slot.");
+    }
+    try
+    {
+        var length = new FileInfo(path).Length;
+        if (length > maximumArchiveBytes)
+        {
+            throw new InvalidDataException(
+                $"Big-picture archive exceeds the {maximumArchiveBytes}-byte limit.");
+        }
+        var archive = File.ReadAllBytes(path);
+        var codec = new DaxPictureCodec();
+        var cursorPath =
+            Path.Combine(
+                Path.GetDirectoryName(path)!,
+                "CURSOR.DAX");
+        DaxPicture? cursor = File.Exists(cursorPath)
+            ? codec.Read(
+                File.ReadAllBytes(cursorPath),
+                1)
+            : null;
+        var regularPictureLoader =
+            explorationStart.PictureLoader;
+        explorationStart = explorationStart with
+        {
+            PictureLoader = id =>
+                id >= 112
+                    ? codec.Read(archive, id)
+                    : regularPictureLoader?.Invoke(id) ??
+                      throw new KeyNotFoundException(
+                          $"PIC entry {id} has no configured archive."),
+            CursorPicture = cursor,
+        };
+        Console.WriteLine(
+            $"Loaded original ECL big-picture archive from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the ECL big-picture archive at {path}: " +
+            $"{exception.Message} Big-picture events will report as unsupported.");
     }
 }
 
@@ -771,7 +877,9 @@ using var game = new KrynnGame(
     titlePictures,
     explorationStart,
     demoExplorationStart,
-    borderSymbols);
+    borderSymbols,
+    loadedCamp,
+    saveDirectory);
 game.Run();
 
 string OptionValue(string name, string defaultValue)

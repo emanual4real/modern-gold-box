@@ -62,6 +62,10 @@ public sealed class KrynnWorldState
 
     public byte GeoMapId =>
         (byte)ReadWord(zone0, 0x18A);
+    public int OverlandX =>
+        ReadWord(zone0, 0x186);
+    public int OverlandY =>
+        ReadWord(zone0, 0x188);
 
     public bool View3D =>
         ReadWord(zone0, 0x1CC) != 0;

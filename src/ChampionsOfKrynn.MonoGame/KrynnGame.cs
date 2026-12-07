@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Combat;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -29,21 +30,28 @@ public sealed class KrynnGame : Game
     private RenderTarget2D? framebuffer;
     private MonoGameSoundCommandSink? soundSink;
     private SoundCommandSession? soundSession;
+    private readonly CampSession? loadedCamp;
+    private readonly string? saveDirectory;
 
     public KrynnGame(
         byte[]? gameFont = null,
         IReadOnlyList<DaxPicture>? titlePictures = null,
         MonoGameExplorationStart? explorationStart = null,
         MonoGameExplorationStart? demoExplorationStart = null,
-        DaxPicture? borderSymbols = null)
+        DaxPicture? borderSymbols = null,
+        CampSession? loadedCamp = null,
+        string? saveDirectory = null)
     {
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
         this.demoExplorationStart = demoExplorationStart;
+        this.loadedCamp = loadedCamp;
+        this.saveDirectory = saveDirectory;
         menu = new(
             demoExplorationStart is not null,
-            borderSymbols);
+            borderSymbols,
+            saveDirectory);
         exploration = new(borderSymbols);
         camp = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
@@ -79,6 +87,12 @@ public sealed class KrynnGame : Game
         exploration.Initialize(GraphicsDevice);
         combat.Initialize(GraphicsDevice);
         menu.Reset();
+        if (loadedCamp is not null)
+        {
+            menu.LoadCamp(loadedCamp);
+            menu.BeginLoadedAdventure();
+            titleSequence.Skip();
+        }
         StartSound();
     }
 
@@ -232,7 +246,7 @@ public sealed class KrynnGame : Game
             {
                 exploration.AcknowledgeCamp();
                 menu.EnterCamp();
-                camp.Start(menu.CampSession);
+                camp.Start(menu.CampSession, saveDirectory);
                 return;
             }
             if (exploration.CombatRequested)
@@ -277,7 +291,7 @@ public sealed class KrynnGame : Game
         {
             if (!camp.Started)
             {
-                camp.Start(menu.CampSession);
+                camp.Start(menu.CampSession, saveDirectory);
             }
             camp.Update(keyboard);
             if (camp.ExitRequested)

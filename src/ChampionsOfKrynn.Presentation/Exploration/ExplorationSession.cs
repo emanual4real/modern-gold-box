@@ -21,6 +21,7 @@ public sealed class ExplorationSession
     private readonly EclScriptCoordinator scripts;
     private readonly EclEncounterState encounter = new();
     private readonly EclEncounterEventHandler encounterHandler;
+    private readonly OverlandMovementState? overland;
     private readonly EclPartyEventHandler partyHandler;
     private EclScript? sceneScript;
     private byte movementLock;
@@ -104,6 +105,12 @@ public sealed class ExplorationSession
         this.symbolLoader = symbolLoader;
         this.soundCommand = soundCommand;
         this.worldState = worldState;
+        if (worldState is { IsRestored: true, View3D: false })
+        {
+            overland = new(
+                worldState.OverlandX,
+                worldState.OverlandY);
+        }
         worldMemory = new();
         if (worldState is not null)
         {
@@ -130,8 +137,19 @@ public sealed class ExplorationSession
         {
             search.ToggleSearch();
         }
-        movement = new(Map, clock, search);
-        movement.Enter3DMovementMode();
+        movement = new(
+            Map,
+            clock,
+            search,
+            overland);
+        if (overland is null)
+        {
+            movement.Enter3DMovementMode();
+        }
+        else
+        {
+            movement.EnterOverlandMovementMode();
+        }
         var doors = new ExplorationDoorCommandService(
             new PickLockCommand(random),
             new BashDoorCommand(random),
@@ -177,6 +195,9 @@ public sealed class ExplorationSession
     }
 
     public ExplorationMapState Map { get; }
+    public bool IsOverland => overland is not null;
+    public int OverlandX => overland?.X ?? Map.X;
+    public int OverlandY => overland?.Y ?? Map.Y;
 
     public ExplorationEclEventHandler Ecl { get; }
 
@@ -704,6 +725,33 @@ public sealed class ExplorationSession
         }
     }
 
+    public void ExecuteOverland(ExplorationInput input)
+    {
+        if (overland is null ||
+            AwaitingEclInput ||
+            PartyDefeated)
+        {
+            return;
+        }
+        var (movementLock, result) =
+            coordinator.ResolveOverland(
+                this.movementLock,
+                input);
+        this.movementLock = movementLock;
+        if (result.Move is { Moved: true } move)
+        {
+            Status =
+                $"Moved to {move.X},{move.Y}.";
+            soundCommand?.Invoke(
+                KrynnSoundCommands.Step);
+        }
+        else
+        {
+            Status = "No movement.";
+        }
+        SynchronizeWorldState();
+    }
+
     private void Move(DoorAction? doorAction)
     {
         Ecl.Reset();
@@ -978,6 +1026,15 @@ public sealed class ExplorationSession
             worldMemory.ReadZone2Bytes());
         worldState.MapX = checked((sbyte)Map.X);
         worldState.MapY = checked((sbyte)Map.Y);
+        if (overland is not null)
+        {
+            worldMemory.WriteWord(
+                GbvmMemory.Zone0Base + 0x186 / 2,
+                checked((ushort)overland.X));
+            worldMemory.WriteWord(
+                GbvmMemory.Zone0Base + 0x188 / 2,
+                checked((ushort)overland.Y));
+        }
         worldState.Facing = checked((byte)Map.Facing);
         worldState.WallAhead = Map.WallAhead;
         worldState.MapEvent = Map.Event;
