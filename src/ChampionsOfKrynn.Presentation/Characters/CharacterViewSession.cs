@@ -42,6 +42,7 @@ public sealed class CharacterViewSession
         CharacterViewMode.Sheet;
     public int Selection { get; private set; }
     public int ItemActionSelection { get; private set; }
+    public int MoneyActionSelection { get; private set; }
     public string Status { get; private set; } = string.Empty;
     public string TextInput { get; private set; } = string.Empty;
     public CharacterSheetView Sheet { get; private set; } = null!;
@@ -51,10 +52,21 @@ public sealed class CharacterViewSession
     public Item? SelectedItem => selectedItem;
     public CoinType? SelectedCoin => selectedCoin;
     public Character? SelectedTarget => selectedTarget;
+    public Character? CurrentMoneyTarget =>
+        Mode == CharacterViewMode.MoneyTarget &&
+        PartyMoneyTargets.Count > Selection
+            ? PartyMoneyTargets[Selection]
+            : selectedTarget;
+    public Character? CurrentItemTarget =>
+        Mode == CharacterViewMode.ItemTarget &&
+        party.Members.Count > Selection
+            ? party.Members[Selection]
+            : selectedTarget;
     public IReadOnlyList<string> ItemRows =>
         Character.Inventory
             .Select(ItemLabel)
             .ToArray();
+    public IReadOnlyList<string> MoneyRows => MoneyTypes();
     public int ItemSelection =>
         Mode == CharacterViewMode.Items
             ? Selection
@@ -78,18 +90,26 @@ public sealed class CharacterViewSession
                 "will be gone forever",
             _ => string.Empty,
         };
+    public string MoneyAmountPrompt =>
+        selectedCoin is { } type
+            ? $"How much {MoneyTypeName(type)} will you " +
+              (moneyOperation == MoneyOperation.Trade
+                  ? "trade? "
+                  : "drop? ")
+            : string.Empty;
 
     public IReadOnlyList<string> Options => Mode switch
     {
         CharacterViewMode.Sheet => SheetOptions(),
         CharacterViewMode.Items => ItemRows,
         CharacterViewMode.Spells => SpellNames(),
-        CharacterViewMode.ItemTarget or
-            CharacterViewMode.MoneyTarget =>
-                party.Members
-                    .Where(member => !ReferenceEquals(member, Character))
-                    .Select(member => member.Identity.Name)
-                    .ToArray(),
+        CharacterViewMode.ItemTarget =>
+            party.Members
+                .Select(member => member.Identity.Name)
+                .ToArray(),
+        CharacterViewMode.MoneyTarget => PartyMoneyTargets
+            .Select(member => member.Identity.Name)
+            .ToArray(),
         CharacterViewMode.MoneyTypes => MoneyTypes(),
         CharacterViewMode.MoneyAmount => [],
         CharacterViewMode.Confirmation => ["Yes", "No"],
@@ -149,6 +169,18 @@ public sealed class CharacterViewSession
         Status = string.Empty;
     }
 
+    public void MoveMoneyActionSelection(int amount)
+    {
+        if (Mode is not CharacterViewMode.MoneyTarget and not
+                CharacterViewMode.MoneyTypes and not
+                CharacterViewMode.ItemTarget)
+        {
+            return;
+        }
+        MoneyActionSelection =
+            (MoneyActionSelection + amount % 2 + 2) % 2;
+    }
+
     public void Activate()
     {
         switch (Mode)
@@ -167,14 +199,37 @@ public sealed class CharacterViewSession
                 ReturnToSheet();
                 return;
             case CharacterViewMode.ItemTarget:
-                SelectItemTarget();
+                if (MoneyActionSelection == 0)
+                {
+                    SelectItemTarget();
+                }
+                else
+                {
+                    Mode = CharacterViewMode.Items;
+                    Selection = SelectedItemIndex();
+                    MoneyActionSelection = 0;
+                }
                 return;
             case CharacterViewMode.MoneyTarget:
-                SelectMoneyTarget();
+                if (MoneyActionSelection == 0)
+                {
+                    SelectMoneyTarget();
+                }
+                else
+                {
+                    ReturnToSheet();
+                }
                 return;
             case CharacterViewMode.MoneyTypes:
-                selectedCoin = AvailableMoneyTypes()[Selection];
-                BeginMoneyAmount();
+                if (MoneyActionSelection == 0)
+                {
+                    selectedCoin = AvailableMoneyTypes()[Selection];
+                    BeginMoneyAmount();
+                }
+                else
+                {
+                    Cancel();
+                }
                 return;
             case CharacterViewMode.MoneyAmount:
                 CompleteMoney();
@@ -257,6 +312,52 @@ public sealed class CharacterViewSession
             ReturnToSheet();
             return;
         }
+        if (Mode == CharacterViewMode.MoneyTarget)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'S')
+            {
+                MoneyActionSelection = 0;
+                SelectMoneyTarget();
+            }
+            else if (normalized == 'E')
+            {
+                ReturnToSheet();
+            }
+            return;
+        }
+        if (Mode == CharacterViewMode.ItemTarget)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'S')
+            {
+                MoneyActionSelection = 0;
+                SelectItemTarget();
+            }
+            else if (normalized == 'E')
+            {
+                Mode = CharacterViewMode.Items;
+                Selection = SelectedItemIndex();
+                MoneyActionSelection = 0;
+            }
+            return;
+        }
+        if (Mode == CharacterViewMode.MoneyTypes)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'S' &&
+                AvailableMoneyTypes().Count > 0)
+            {
+                MoneyActionSelection = 0;
+                selectedCoin = AvailableMoneyTypes()[Selection];
+                BeginMoneyAmount();
+            }
+            else if (normalized == 'E')
+            {
+                Cancel();
+            }
+            return;
+        }
         if (Mode == CharacterViewMode.Items &&
             Character.Inventory.Count > 0)
         {
@@ -279,7 +380,14 @@ public sealed class CharacterViewSession
         {
             return;
         }
-        TextInput += value;
+        var candidate = TextInput + value;
+        var maximum = selectedCoin is { } type
+            ? Math.Min(Character.Money[type], ushort.MaxValue)
+            : ushort.MaxValue;
+        TextInput = long.TryParse(candidate, out var amount) &&
+                    amount > maximum
+            ? maximum.ToString()
+            : candidate;
         Status = string.Empty;
     }
 
@@ -313,6 +421,7 @@ public sealed class CharacterViewSession
             case "Drop":
                 moneyOperation = MoneyOperation.Drop;
                 Mode = CharacterViewMode.MoneyTypes;
+                MoneyActionSelection = 0;
                 break;
             case "Exit":
                 ExitRequested = true;
@@ -490,15 +599,14 @@ public sealed class CharacterViewSession
         }
         Mode = CharacterViewMode.ItemTarget;
         Selection = 0;
+        MoneyActionSelection = 0;
         Status = string.Empty;
     }
 
     private void SelectItemTarget()
     {
-        var targets = party.Members
-            .Where(member => !ReferenceEquals(member, Character))
-            .ToArray();
-        if (targets.Length == 0 || selectedItem is null || baseItems is null)
+        var targets = party.Members;
+        if (targets.Count == 0 || selectedItem is null || baseItems is null)
         {
             Status = baseItems is null
                 ? "Trading requires a loaded ITEMS file."
@@ -644,10 +752,7 @@ public sealed class CharacterViewSession
 
     private void BeginMoneyTrade()
     {
-        var targets = party.Members
-            .Where(member => !ReferenceEquals(member, Character))
-            .ToArray();
-        if (targets.Length == 0)
+        if (PartyMoneyTargets.Count == 0)
         {
             Status = "There is no other party member.";
             return;
@@ -655,16 +760,16 @@ public sealed class CharacterViewSession
         moneyOperation = MoneyOperation.Trade;
         Mode = CharacterViewMode.MoneyTarget;
         Selection = 0;
+        MoneyActionSelection = 0;
         Status = string.Empty;
     }
 
     private void SelectMoneyTarget()
     {
-        selectedTarget = party.Members
-            .Where(member => !ReferenceEquals(member, Character))
-            .ElementAt(Selection);
+        selectedTarget = PartyMoneyTargets.ElementAt(Selection);
         Mode = CharacterViewMode.MoneyTypes;
         Selection = 0;
+        MoneyActionSelection = 0;
     }
 
     private IReadOnlyList<CoinType> AvailableMoneyTypes() =>
@@ -676,8 +781,12 @@ public sealed class CharacterViewSession
     private IReadOnlyList<string> MoneyTypes() =>
         AvailableMoneyTypes()
             .Select(type =>
-                $"{type,-10} {Character.Money[type]}")
+                type.ToString().PadRight(14) +
+                Character.Money[type])
             .ToArray();
+
+    private IReadOnlyList<Character> PartyMoneyTargets =>
+        party.Members;
 
     private void BeginMoneyAmount()
     {
@@ -875,6 +984,19 @@ public sealed class CharacterViewSession
         item.FirstNameId != 0 ||
         item.SecondNameId != 0 ||
         item.ThirdNameId != 0;
+
+    private static string MoneyTypeName(CoinType type) =>
+        type switch
+        {
+            CoinType.Silver => "silver",
+            CoinType.Copper => "Copper",
+            CoinType.Bronze => "bronze",
+            CoinType.Platinum => "platinum",
+            CoinType.Steel => "steel",
+            CoinType.Gems => "Gems",
+            CoinType.Jewelry => "Jewelry",
+            _ => type.ToString(),
+        } + " ";
 
     private static string StripStoredItemDisplayPrefix(string name)
     {

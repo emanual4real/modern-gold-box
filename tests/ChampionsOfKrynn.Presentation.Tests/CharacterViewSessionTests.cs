@@ -151,6 +151,10 @@ public sealed class CharacterViewSessionTests
         Assert.False(joined.Equipped);
         SelectItemAction(session, "Trade");
         session.Activate();
+        Assert.Equal(
+            ["Tanis", "Goldmoon"],
+            session.Options);
+        session.MoveSelection(1);
         session.Activate();
         Assert.Empty(first.Inventory);
         Assert.Single(second.Inventory);
@@ -312,6 +316,10 @@ public sealed class CharacterViewSessionTests
 
         Select(session, "Trade");
         session.Activate();
+        Assert.Equal(
+            ["Caramon", "Tasslehoff"],
+            session.Options);
+        session.MoveSelection(1);
         session.Activate();
         Assert.Equal(CharacterViewMode.MoneyTypes, session.Mode);
         Assert.DoesNotContain(

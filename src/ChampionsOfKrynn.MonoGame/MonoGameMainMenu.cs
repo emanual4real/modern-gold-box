@@ -352,6 +352,14 @@ public sealed class MonoGameMainMenu
                             session.CharacterView
                                 .MoveItemActionSelection(-1);
                         }
+                        else if (session.CharacterView?.Mode is
+                            CharacterViewMode.ItemTarget or
+                            CharacterViewMode.MoneyTarget or
+                            CharacterViewMode.MoneyTypes)
+                        {
+                            session.CharacterView
+                                .MoveMoneyActionSelection(-1);
+                        }
                         else
                         {
                             session.MoveSelection(-1);
@@ -364,6 +372,14 @@ public sealed class MonoGameMainMenu
                         {
                             session.CharacterView
                                 .MoveItemActionSelection(1);
+                        }
+                        else if (session.CharacterView?.Mode is
+                            CharacterViewMode.ItemTarget or
+                            CharacterViewMode.MoneyTarget or
+                            CharacterViewMode.MoneyTypes)
+                        {
+                            session.CharacterView
+                                .MoveMoneyActionSelection(1);
                         }
                         else
                         {
@@ -719,17 +735,18 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private void DrawPartyRoster(MonoGameTextScreen screen)
+    private void DrawPartyRoster(
+        MonoGameTextScreen screen,
+        Character? highlighted = null)
     {
+        highlighted ??= session.Party.Current;
         screen.Write(1, 2, 15, 0, "Name");
         screen.Write(33, 2, 15, 0, "AC  HP");
         foreach (var (member, index) in
                  session.Party.Members.Select(
                      (member, index) => (member, index)))
         {
-            var active = ReferenceEquals(
-                member,
-                session.Party.Current);
+            var active = ReferenceEquals(member, highlighted);
             var nameColor = active ? (byte)15 : (byte)11;
             screen.Write(
                 1,
@@ -987,6 +1004,43 @@ public sealed class MonoGameMainMenu
                 view.Selection);
             return;
         }
+        if (view.Mode is CharacterViewMode.ItemTarget or
+            CharacterViewMode.MoneyTarget)
+        {
+            frameRenderer.DrawWindowFrame(
+                spriteBatch,
+                screen);
+            DrawPartyRoster(
+                screen,
+                view.Mode == CharacterViewMode.ItemTarget
+                    ? view.CurrentItemTarget
+                    : view.CurrentMoneyTarget);
+            var query = view.Mode == CharacterViewMode.ItemTarget
+                ? "Trade with Whom? "
+                : "Trade to? ";
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                query);
+            DrawHorizontalOptions(
+                screen,
+                ["Select", "Exit"],
+                view.MoneyActionSelection,
+                query.Length);
+            return;
+        }
+        if (view.Mode is CharacterViewMode.MoneyTypes or
+            CharacterViewMode.MoneyAmount)
+        {
+            frameRenderer.DrawCharacterSheetFrame(
+                spriteBatch,
+                screen);
+            DrawCharacterSheet(screen, view);
+            DrawMoneySelection(screen, view);
+            return;
+        }
 
         frameRenderer.DrawTitleInset(spriteBatch, screen);
         if (view.Mode != CharacterViewMode.Items &&
@@ -1003,21 +1057,6 @@ public sealed class MonoGameMainMenu
         if (view.Mode == CharacterViewMode.Items)
         {
             DrawItemMenu(screen, view);
-        }
-        else if (view.Mode == CharacterViewMode.MoneyAmount)
-        {
-            screen.Write(
-                2,
-                5,
-                MenuColor,
-                0,
-                $"AMOUNT {view.TextInput}_");
-            screen.Write(
-                2,
-                8,
-                8,
-                0,
-                "DIGITS ENTER  ESC CANCEL");
         }
         else if (view.Mode == CharacterViewMode.Confirmation)
         {
@@ -1038,19 +1077,6 @@ public sealed class MonoGameMainMenu
         else
         {
             DrawVerticalOptions(screen, view);
-        }
-        if (view.SelectedItem is { } item &&
-            view.Mode == CharacterViewMode.ItemTarget)
-        {
-            screen.Write(
-                2,
-                21,
-                7,
-                0,
-                Truncate(
-                    $"{item.Name}  QTY {item.Quantity}  " +
-                    (item.Equipped ? "READIED" : "UNREADIED"),
-                    36));
         }
         if (view.Status.Length > 0)
         {
@@ -1273,6 +1299,47 @@ public sealed class MonoGameMainMenu
                     $"{index + 1,2} {view.Options[index]}",
                     36));
         }
+    }
+
+    private static void DrawMoneySelection(
+        MonoGameTextScreen screen,
+        CharacterViewSession view)
+    {
+        for (var index = 0; index < view.MoneyRows.Count; index++)
+        {
+            var active = index == view.Selection;
+            screen.Write(
+                20,
+                9 + index,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                Truncate(view.MoneyRows[index], 19));
+        }
+        if (view.Mode == CharacterViewMode.MoneyAmount)
+        {
+            var prompt = view.MoneyAmountPrompt;
+            screen.Write(
+                0,
+                24,
+                MenuColor,
+                0,
+                Truncate(
+                    prompt + view.TextInput + "_",
+                    40));
+            return;
+        }
+        const string query = "Select type of coin ";
+        screen.Write(
+            0,
+            24,
+            QueryColor,
+            0,
+            query);
+        DrawHorizontalOptions(
+            screen,
+            ["Select", "Exit"],
+            view.MoneyActionSelection,
+            query.Length + 1);
     }
 
     private static void DrawItemMenu(
