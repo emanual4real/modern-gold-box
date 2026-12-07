@@ -400,10 +400,9 @@ public sealed class StartupMenuSessionTests
         session.Activate();
         Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
 
-        session.MoveSelection(6);
+        session.MoveSelection(7);
         session.AdjustModification(true);
-        session.MoveSelection(2);
-        session.Activate();
+        session.Type('K');
 
         Assert.Equal(hp + 1, character.MaximumHitPoints);
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);

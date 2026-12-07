@@ -156,6 +156,11 @@ public sealed class CharacterSaveReader
         }
 
         var expectedName = stem + extension;
+        var canonical = Path.Combine(directory, expectedName);
+        if (File.Exists(canonical))
+        {
+            return canonical;
+        }
         var matches = Directory.EnumerateFiles(directory)
             .Where(path => string.Equals(Path.GetFileName(path), expectedName, StringComparison.OrdinalIgnoreCase))
             .Take(2)

@@ -61,10 +61,14 @@ public sealed class LegacyGameSaveWriter
         Directory.CreateDirectory(fullDirectory);
         LegacyGameSaveTransaction.Recover(fullDirectory);
 
-        var targets = BuildTargetPaths(
+        var activeTargets = BuildTargetPaths(
             fullDirectory,
             slot,
             session.Party.Members.Count);
+        var targets = BuildTargetPaths(
+            fullDirectory,
+            slot,
+            8);
         foreach (var target in targets.Where(
                      path =>
                          File.Exists(path) ||
@@ -126,6 +130,17 @@ public sealed class LegacyGameSaveWriter
                     file.Staged,
                     file.Target);
             }
+            var stagedTargets = staged
+                .Select(file => file.Target)
+                .ToHashSet(
+                    StringComparer.OrdinalIgnoreCase);
+            foreach (var stale in targets.Where(
+                         target =>
+                             !stagedTargets.Contains(target) &&
+                             File.Exists(target)))
+            {
+                File.Delete(stale);
+            }
             LegacyGameSaveTransaction.MarkCommitted(
                 stage);
             committed = true;
@@ -135,7 +150,7 @@ public sealed class LegacyGameSaveWriter
             CharacterStandaloneFileCleanup.Delete(
                 session.Party,
                 fullDirectory);
-            return targets;
+            return activeTargets;
         }
         catch (Exception commitError)
         {

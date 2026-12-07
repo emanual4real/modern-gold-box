@@ -71,6 +71,77 @@ public sealed class PartySaveServiceTests
     }
 
     [Fact]
+    public void PartySaveRemovesMatchingStandaloneCharacterFiles()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var character = CreateCharacter(1, "Tika");
+            new CharacterSaveWriter().Write(
+                character,
+                Path.Combine(directory, "TIKA"));
+            var saves = new PartySaveService(directory);
+
+            saves.Save(
+                new Party([character]),
+                'A',
+                false);
+
+            Assert.False(File.Exists(
+                Path.Combine(directory, "TIKA.who")));
+            Assert.False(File.Exists(
+                Path.Combine(directory, "TIKA.stf")));
+            Assert.False(File.Exists(
+                Path.Combine(directory, "TIKA.sfx")));
+            Assert.True(File.Exists(
+                Path.Combine(directory, "SAVGAMA.COK")));
+            Assert.True(File.Exists(
+                Path.Combine(directory, "CHRDATA1.who")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ModifiedPartyCanOverwriteAndReloadSlotWithoutDuplicates()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var character = CreateCharacter(1, "Tika");
+            var saves = new PartySaveService(directory);
+            var party = new Party([character]);
+            saves.Save(party, 'A', false);
+            character.Identity.Rename("Tanis");
+            character.Abilities[Ability.Strength] =
+                new(18, 18);
+
+            saves.Save(party, 'A', true);
+            var restored = new PartySaveReader()
+                .Read(directory, 'A');
+
+            Assert.Equal(
+                "Tanis",
+                Assert.Single(restored.Party.Members)
+                    .Identity.Name);
+            Assert.Single(
+                Directory.GetFiles(
+                    directory,
+                    "SAVGAMA.COK"));
+            Assert.Single(
+                Directory.GetFiles(
+                    directory,
+                    "CHRDATA1.who"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RefusesLegacyAndUnownedFilesWithoutChangingThem()
     {
         var directory = CreateDirectory();

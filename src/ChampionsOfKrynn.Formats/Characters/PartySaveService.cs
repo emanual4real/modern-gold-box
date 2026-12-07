@@ -156,7 +156,23 @@ public sealed class PartySaveService(string directory)
                 throw;
             }
 
-            return existing.GetValueOrDefault(manifestName) ?? Path.Combine(fullDirectory, manifestName);
+            try
+            {
+                CharacterStandaloneFileCleanup.Delete(
+                    session.Party,
+                    fullDirectory);
+            }
+            catch (Exception exception) when (
+                exception is IOException or
+                    InvalidDataException or
+                    UnauthorizedAccessException)
+            {
+                throw new IOException(
+                    $"Slot {slot} was saved, but standalone character cleanup failed.",
+                    exception);
+            }
+            return existing.GetValueOrDefault(manifestName) ??
+                Path.Combine(fullDirectory, manifestName);
         }
         finally
         {

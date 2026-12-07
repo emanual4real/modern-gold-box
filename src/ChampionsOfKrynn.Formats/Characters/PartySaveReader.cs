@@ -101,8 +101,12 @@ public sealed class PartySaveReader
 
         var fullDirectory = Path.GetFullPath(directory);
         var manifestName = $"SAVGAM{slot}.COK";
+        var canonicalManifest =
+            Path.Combine(fullDirectory, manifestName);
         var matches = Directory.Exists(fullDirectory)
-            ? Directory.EnumerateFiles(fullDirectory)
+            ? File.Exists(canonicalManifest)
+                ? [canonicalManifest]
+                : Directory.EnumerateFiles(fullDirectory)
                 .Where(path =>
                     string.Equals(
                         Path.GetFileName(path),

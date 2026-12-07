@@ -180,6 +180,56 @@ public sealed class LegacyGameSaveWriterTests
     }
 
     [Fact]
+    public void OverwriteRemovesStaleHigherNumberedCharacterFiles()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var first = CreateCharacter();
+            first.Identity.Rename("First");
+            var second = new Character(
+                new CharacterIdentity(
+                    new(51),
+                    "Second",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 10,
+                MaximumHitPoints = 10,
+            };
+            second.Identity.Rename("Second");
+            var larger = new CampSession(
+                new Party([first, second]));
+            larger.RestoreWorldState(
+                new KrynnWorldState());
+            var smaller = new CampSession(
+                new Party([first]));
+            smaller.RestoreWorldState(
+                new KrynnWorldState());
+            var service = new PartySaveService(directory);
+
+            service.Save(larger, 'A', false);
+            service.Save(smaller, 'A', true);
+
+            Assert.True(File.Exists(
+                Path.Combine(directory, "CHRDATA1.sav")));
+            Assert.Empty(Directory.GetFiles(
+                directory,
+                "CHRDATA2.*"));
+        }
+        finally
+        {
+            Directory.Delete(
+                directory,
+                recursive: true);
+        }
+    }
+
+    [Fact]
     public void CommitFailureRollsBackEveryOriginalFile()
     {
         var directory = CreateDirectory();

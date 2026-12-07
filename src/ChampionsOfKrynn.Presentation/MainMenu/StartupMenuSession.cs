@@ -80,6 +80,8 @@ public sealed class StartupMenuSession
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
     public int SavedCharacterActionSelection { get; private set; }
+    public int ModificationActionSelection { get; private set; }
+    public int ModificationCursor { get; private set; }
     public int PartyPickMenuSelection => partyPickMenuSelection;
     public string MainMenuConfirmationPrompt => Mode switch
     {
@@ -253,6 +255,12 @@ public sealed class StartupMenuSession
         if (CharacterCreation is not null)
         {
             CharacterCreation.MoveSelection(amount);
+            return;
+        }
+        if (Mode == StartupMenuMode.ModifyCharacter)
+        {
+            Selection = (Selection + amount % 8 + 8) % 8;
+            Status = string.Empty;
             return;
         }
         if (Mode == StartupMenuMode.ViewCharacter &&
@@ -533,6 +541,59 @@ public sealed class StartupMenuSession
             }
             return;
         }
+        if (Mode == StartupMenuMode.ModifyCharacter)
+        {
+            if (Selection == 6)
+            {
+                var normalized = char.ToUpperInvariant(character);
+                if (normalized == 'A')
+                {
+                    AdjustModification(true);
+                    return;
+                }
+                if (normalized == 'S')
+                {
+                    AdjustModification(false);
+                    return;
+                }
+                if (TextInput.Length > 0 &&
+                    ModificationCursor < TextInput.Length &&
+                    character is >= ' ' and <= 'z')
+                {
+                    TextInput =
+                        TextInput[..ModificationCursor] +
+                        character +
+                        TextInput[(ModificationCursor + 1)..];
+                    ModificationCursor++;
+                }
+                else if (character is >= ' ' and <= 'z' &&
+                         TextInput.Length < 15)
+                {
+                    TextInput += character;
+                    ModificationCursor = 0;
+                }
+            }
+            else
+            {
+                switch (char.ToUpperInvariant(character))
+                {
+                    case 'A':
+                        AdjustModification(true);
+                        break;
+                    case 'S':
+                        AdjustModification(false);
+                        break;
+                    case 'K':
+                        KeepModification();
+                        break;
+                    case 'E':
+                        CancelModification();
+                        break;
+                }
+            }
+            Status = string.Empty;
+            return;
+        }
         if ((Mode is StartupMenuMode.ChoosePartySave or
             StartupMenuMode.ChoosePartySaveSlot) &&
             TrySelectSaveSlot(character, out var slotIndex))
@@ -578,6 +639,16 @@ public sealed class StartupMenuSession
             CharacterCreation.Backspace();
             return;
         }
+        if (Mode == StartupMenuMode.ModifyCharacter &&
+            Selection == 6 &&
+            ModificationCursor > 0)
+        {
+            TextInput = TextInput.Remove(
+                ModificationCursor - 1,
+                1);
+            ModificationCursor--;
+            return;
+        }
         if (Mode == StartupMenuMode.ViewCharacter &&
             CharacterView is not null)
         {
@@ -603,14 +674,34 @@ public sealed class StartupMenuSession
             return;
         }
 
-        if (Selection < 6)
+        if (Selection == 6)
+        {
+            if (increase)
+            {
+                ModificationCursor =
+                    TextInput.Length == 0 ||
+                    ModificationCursor >= TextInput.Length - 1
+                        ? 0
+                        : ModificationCursor + 1;
+            }
+            else
+            {
+                ModificationCursor =
+                    TextInput.Length == 0
+                        ? 0
+                        : ModificationCursor == 0
+                            ? TextInput.Length - 1
+                            : ModificationCursor - 1;
+            }
+        }
+        else if (Selection < 6)
         {
             modification.AdjustAbility(
                 selectedCharacter,
                 (Ability)Selection,
                 increase);
         }
-        else if (Selection == 6)
+        else if (Selection == 7)
         {
             modification.SetMaximumHitPoints(
                 selectedCharacter,
@@ -974,8 +1065,19 @@ public sealed class StartupMenuSession
         {
             return;
         }
+
         SavedCharacterActionSelection =
             (SavedCharacterActionSelection + amount % 2 + 2) % 2;
+    }
+
+    public void MoveModificationAction(int amount)
+    {
+        if (Mode != StartupMenuMode.ModifyCharacter)
+        {
+            return;
+        }
+        ModificationActionSelection =
+            (ModificationActionSelection + amount % 4 + 4) % 4;
     }
 
     private string AdditionFailureMessage(
@@ -1226,32 +1328,50 @@ public sealed class StartupMenuSession
         modificationSnapshot = service.Capture(character);
         Mode = StartupMenuMode.ModifyCharacter;
         Selection = 0;
-        Status = "LEFT/RIGHT ADJUST  ENTER EDIT/KEEP/CANCEL";
+        ModificationActionSelection = 0;
+        TextInput = character.Identity.Name;
+        ModificationCursor = TextInput.Length;
+        Status = string.Empty;
     }
 
-    private void ActivateModification()
+    public void ActivateModification()
     {
-        if (Selection == 7)
+        switch (ModificationActionSelection)
         {
-            Mode = StartupMenuMode.EnterModifiedName;
-            TextInput = selectedCharacter!.Identity.Name;
-            Status = string.Empty;
+            case 0:
+                AdjustModification(true);
+                return;
+            case 1:
+                AdjustModification(false);
+                return;
+            case 2:
+                KeepModification();
+                return;
+            case 3:
+                CancelModification();
+                return;
+        }
+    }
+
+    private void KeepModification()
+    {
+        if (CharacterCreationSession
+            .SaveFileStem(TextInput).Length == 0)
+        {
+            Status = "Enter a valid character name.";
             return;
         }
-        if (Selection == 8)
-        {
-            modification!.Finalize(selectedCharacter!);
-            ReturnToMainMenu(
-                "Changes kept in the party. Save to persist them.");
-            return;
-        }
-        if (Selection == 9)
-        {
-            modification!.Cancel(
-                selectedCharacter!,
-                modificationSnapshot!);
-            ReturnToMainMenu("Changes canceled.");
-        }
+        selectedCharacter!.Identity.Rename(TextInput);
+        modification!.Finalize(selectedCharacter);
+        ReturnToMainMenu();
+    }
+
+    private void CancelModification()
+    {
+        modification!.Cancel(
+            selectedCharacter!,
+            modificationSnapshot!);
+        ReturnToMainMenu();
     }
 
     private void PrepareTraining()

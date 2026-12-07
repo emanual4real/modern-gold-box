@@ -365,6 +365,12 @@ public sealed class MonoGameMainMenu
             }
             else
             {
+                if (session.Mode == StartupMenuMode.ModifyCharacter &&
+                    session.Selection == 6 &&
+                    Pressed(keyboard, Keys.Back))
+                {
+                    session.Backspace();
+                }
                 if (session.Mode == StartupMenuMode.ViewCharacter &&
                     session.CharacterView?.AcceptsTextInput == true &&
                     Pressed(keyboard, Keys.Back))
@@ -478,11 +484,11 @@ public sealed class MonoGameMainMenu
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
-                        session.AdjustModification(false);
+                        session.MoveModificationAction(-1);
                     }
                     if (Pressed(keyboard, Keys.Right))
                     {
-                        session.AdjustModification(true);
+                        session.MoveModificationAction(1);
                     }
                 }
                 if (Pressed(keyboard, Keys.Enter) ||
@@ -590,6 +596,15 @@ public sealed class MonoGameMainMenu
             DrawSavedCharacterMenu(
                 spriteBatch,
                 screen);
+        }
+        else if (session.Mode ==
+                 StartupMenuMode.ModifyCharacter &&
+                 session.SelectedCharacter is { } modified)
+        {
+            DrawModificationScreen(
+                spriteBatch,
+                screen,
+                modified);
         }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
@@ -995,6 +1010,85 @@ public sealed class MonoGameMainMenu
                     : "UP/DOWN SELECT  ENTER CONFIRM");
         }
 
+    }
+
+    private void DrawModificationScreen(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        Character character)
+    {
+        frameRenderer.DrawCharacterSheetFrame(
+            spriteBatch,
+            screen);
+        var sheet = new CharacterSheetBuilder()
+            .Build(character);
+        sheet = sheet with
+        {
+            Name = session.Selection == 6
+                ? session.TextInput
+                : sheet.Name,
+        };
+        DrawCharacterSheet(screen, sheet);
+
+        if (session.Selection < 6)
+        {
+            var ability = (Ability)session.Selection;
+            var row = sheet.Abilities
+                .Select((value, index) => (value, index))
+                .Single(pair =>
+                    pair.value.Ability == ability)
+                .index;
+            screen.Write(
+                5,
+                9 + row,
+                13,
+                0,
+                character.Abilities[ability].Current.ToString());
+        }
+        else if (session.Selection == 7)
+        {
+            screen.Write(
+                31,
+                3,
+                13,
+                0,
+                $"{sheet.CurrentHitPoints}/" +
+                $"{sheet.MaximumHitPoints}");
+        }
+        else
+        {
+            screen.Write(
+                1,
+                1,
+                13,
+                0,
+                Truncate(session.TextInput, 17));
+            if (session.ModificationCursor <
+                session.TextInput.Length)
+            {
+                screen.Write(
+                    1 + session.ModificationCursor,
+                    1,
+                    15,
+                    0,
+                    session.TextInput[
+                        session.ModificationCursor]
+                        .ToString());
+            }
+        }
+
+        const string query = "Modify: ";
+        screen.Write(
+            0,
+            24,
+            QueryColor,
+            0,
+            query);
+        DrawHorizontalOptions(
+            screen,
+            ["Add", "Subtract", "Keep", "Exit"],
+            session.ModificationActionSelection,
+            query.Length);
     }
 
     private void DrawCharacterCreation(

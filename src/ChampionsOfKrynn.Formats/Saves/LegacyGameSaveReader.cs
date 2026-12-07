@@ -117,6 +117,16 @@ public sealed class LegacyGameSaveReader
         }
 
         var expectedName = $"SAVGAM{slot}.DAT";
+        var canonical = Path.Combine(directory, expectedName);
+        if (File.Exists(canonical))
+        {
+            if (new FileInfo(canonical).LinkTarget is not null)
+            {
+                throw new IOException(
+                    "Original save files cannot be symbolic links.");
+            }
+            return canonical;
+        }
         var matches = Directory.EnumerateFiles(directory)
             .Where(path =>
                 string.Equals(

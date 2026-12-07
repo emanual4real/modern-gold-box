@@ -165,7 +165,7 @@ public sealed class ConsolePartyLoadIntegrationTests
     [Theory]
     [InlineData("SAVGAMA.COK")]
     [InlineData("CHRDATA1.who")]
-    public void AmbiguousCaseVariantsAreReportedWithoutLoading(string name)
+    public void CanonicalCaseVariantLoadsDespiteDuplicateArtifact(string name)
     {
         if (OperatingSystem.IsWindows()) return;
         var directory = CreateDirectory();
@@ -185,9 +185,13 @@ public sealed class ConsolePartyLoadIntegrationTests
                     (_, _, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(),
                     () => [], (_, _) => throw new InvalidOperationException());
 
-            Assert.Same(party, result.Party);
+            Assert.NotSame(party, result.Party);
+            Assert.Single(result.Party.Members);
             Assert.Empty(party.Members);
-            Assert.Contains("Multiple files match", output.ToString());
+            Assert.Contains("Loaded party save A.", output.ToString());
+            Assert.DoesNotContain(
+                "Multiple files match",
+                output.ToString());
         }
         finally
         {
