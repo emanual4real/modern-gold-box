@@ -32,6 +32,9 @@ public sealed class MonoGameMainMenu
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly TextRevealState itemConfirmationText =
         new(60);
+    private readonly PresentationPause menuToastPause = new();
+    private string observedMenuToast = string.Empty;
+    private string menuToast = string.Empty;
     private bool playDemoVisible;
     private bool preservePromptTimeout;
 
@@ -177,6 +180,7 @@ public sealed class MonoGameMainMenu
             mouse.LeftButton == ButtonState.Pressed
                 ? [true]
                 : []);
+        UpdateMenuToast(gameTime.ElapsedGameTime.TotalSeconds);
         if (playDemoVisible)
         {
             var pointerColumn = 0;
@@ -543,6 +547,7 @@ public sealed class MonoGameMainMenu
         {
             DrawDialog(screen);
         }
+        DrawMenuToast(screen);
     }
 
     public void DrawCreditsFrame(
@@ -871,15 +876,6 @@ public sealed class MonoGameMainMenu
                     : "UP/DOWN SELECT  ENTER CONFIRM");
         }
 
-        if (session.Status.Length > 0)
-        {
-            screen.Write(
-                2,
-                24,
-                MenuColor,
-                0,
-                Truncate(session.Status, 36));
-        }
     }
 
     private static void DrawCharacterCreation(
@@ -1078,15 +1074,6 @@ public sealed class MonoGameMainMenu
         {
             DrawVerticalOptions(screen, view);
         }
-        if (view.Status.Length > 0)
-        {
-            screen.Write(
-                2,
-                23,
-                MenuColor,
-                0,
-                Truncate(view.Status, 36));
-        }
         if (view.Mode is not CharacterViewMode.Items and not
                 CharacterViewMode.Confirmation)
         {
@@ -1272,15 +1259,64 @@ public sealed class MonoGameMainMenu
                 0,
                 Truncate(sheet.ArmorName, 37));
         }
-        if (view.Status.Length > 0)
+    }
+
+    private void UpdateMenuToast(double elapsedSeconds)
+    {
+        var text = ActiveMenuToast();
+        if (!string.Equals(
+                text,
+                observedMenuToast,
+                StringComparison.Ordinal))
         {
-            screen.Write(
-                20,
-                21,
-                12,
-                0,
-                Truncate(view.Status, 18));
+            observedMenuToast = text;
+            menuToast = text;
+            if (text.Length == 0)
+            {
+                menuToastPause.Cancel();
+            }
+            else
+            {
+                menuToastPause.Start(1.2);
+            }
         }
+        if (menuToastPause.Advance(elapsedSeconds))
+        {
+            menuToast = string.Empty;
+        }
+    }
+
+    private string ActiveMenuToast()
+    {
+        var status = session.Mode == StartupMenuMode.ViewCharacter
+            ? session.CharacterView?.Status ?? string.Empty
+            : session.Status;
+        if (status.StartsWith(
+                "UP/DOWN SELECT",
+                StringComparison.Ordinal) ||
+            status.StartsWith(
+                "LEFT/RIGHT ADJUST",
+                StringComparison.Ordinal))
+        {
+            return string.Empty;
+        }
+        return status;
+    }
+
+    private void DrawMenuToast(MonoGameTextScreen screen)
+    {
+        if (!menuToastPause.IsWaiting ||
+            menuToast.Length == 0)
+        {
+            return;
+        }
+        screen.ClearArea(0, 24, 40, 1);
+        screen.Write(
+            0,
+            24,
+            MenuColor,
+            0,
+            Truncate(menuToast, 40));
     }
 
     private static void DrawVerticalOptions(
