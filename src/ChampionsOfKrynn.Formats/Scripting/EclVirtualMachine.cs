@@ -345,8 +345,29 @@ public sealed class EclVirtualMachine
         EclSession session)
     {
         RequireCount(instruction, 2);
-        var value = ResolveOperand(session, instruction.Operands[0]);
-        var address = RequireWord(instruction, 1);
+        var source = instruction.Operands[0];
+        var address = instruction.Operands[1].Kind switch
+        {
+            EclOperandKind.WordLiteral or
+            EclOperandKind.WordAddress or
+            EclOperandKind.StringAddress =>
+                instruction.Operands[1].Value,
+            _ => throw new InvalidDataException(
+                "ECL SAVE destination is not a word address."),
+        };
+        if (source.Kind is
+            EclOperandKind.InlineString or
+            EclOperandKind.StringAddress)
+        {
+            var text = source.Kind == EclOperandKind.InlineString
+                ? source.Text ?? throw new InvalidDataException(
+                    "ECL SAVE inline string has no decoded text.")
+                : session.Memory.ReadString(source.Value);
+            session.Memory.WriteString(address, text);
+            return new(instruction, false);
+        }
+
+        var value = ResolveOperand(session, source);
         session.Memory.WriteWord(address, value);
         return new(instruction, false, true, address, value);
     }

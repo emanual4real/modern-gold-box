@@ -310,11 +310,18 @@ public sealed class MonoGameExploration
             }
             if (session.InteractionOptions.Count > 0)
             {
-                if (Pressed(keyboard, Keys.Up))
+                var horizontal =
+                    session.InteractionKind ==
+                        EclEventKind.HorizontalMenu;
+                if (Pressed(
+                        keyboard,
+                        horizontal ? Keys.Left : Keys.Up))
                 {
                     session.MoveInteractionSelection(-1);
                 }
-                if (Pressed(keyboard, Keys.Down))
+                if (Pressed(
+                        keyboard,
+                        horizontal ? Keys.Right : Keys.Down))
                 {
                     session.MoveInteractionSelection(1);
                 }
@@ -496,6 +503,7 @@ public sealed class MonoGameExploration
 
         screen.Clear();
         if (session.AwaitingEclInput &&
+            !session.IsOverland &&
             session.InteractionKind !=
                 EclEventKind.Print &&
             !(automatic &&
@@ -627,6 +635,11 @@ public sealed class MonoGameExploration
                     cursorTexture.Height),
                 Color.White);
         }
+        if (session.AwaitingEclInput)
+        {
+            DrawOverlandInteraction(screen, session);
+            return;
+        }
         if (overlandMovementMode)
         {
             screen.Write(
@@ -652,6 +665,70 @@ public sealed class MonoGameExploration
                     option.Text);
                 column += option.Text.Length + 1;
             }
+        }
+    }
+
+    private void DrawOverlandInteraction(
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        var row = 17;
+        foreach (var line in session.SceneText
+                     .Split('\n')
+                     .SelectMany(
+                         paragraph =>
+                             textLayout.Wrap(
+                                 paragraph,
+                                 38))
+                     .Take(6))
+        {
+            screen.Write(0, row++, 14, 0, line);
+        }
+
+        if (session.InteractionKind == EclEventKind.Print)
+        {
+            screen.Write(0, 24, 8, 0, "Press any key");
+            return;
+        }
+        if (session.InteractionOptions.Count == 0)
+        {
+            return;
+        }
+
+        if (session.InteractionKind ==
+            EclEventKind.HorizontalMenu)
+        {
+            var column = 0;
+            for (var index = 0;
+                 index < session.InteractionOptions.Count;
+                 index++)
+            {
+                var selected =
+                    index == session.InteractionSelection;
+                var option = session.InteractionOptions[index];
+                screen.Write(
+                    column,
+                    24,
+                    selected ? (byte)0 : (byte)10,
+                    selected ? (byte)15 : (byte)0,
+                    option);
+                column += option.Length + 1;
+            }
+            return;
+        }
+
+        for (var index = 0;
+             index < session.InteractionOptions.Count;
+             index++)
+        {
+            var selected =
+                index == session.InteractionSelection;
+            screen.Write(
+                0,
+                17 + index,
+                selected ? (byte)0 : (byte)10,
+                selected ? (byte)15 : (byte)0,
+                Truncate(session.InteractionOptions[index], 38));
         }
     }
 
@@ -733,8 +810,13 @@ public sealed class MonoGameExploration
         if (session.InteractionKind == EclEventKind.Damage)
         {
             var row = 7;
-            foreach (var line in textLayout
-                         .Wrap(session.SceneText, 38)
+            foreach (var line in session.SceneText
+                         .Split('\n')
+                         .SelectMany(
+                             paragraph =>
+                                 textLayout.Wrap(
+                                     paragraph,
+                                     38))
                          .Take(10))
             {
                 screen.Write(

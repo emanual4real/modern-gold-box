@@ -173,7 +173,7 @@ public sealed class ExplorationSessionTests
             new byte[256],
             events,
             new byte[256]);
-        var code = new byte[0x30];
+        var code = new byte[0x40];
         code[0] = 0x0A;
         code[0x20] = 0x00;
         var script = new EclScript(
@@ -975,6 +975,64 @@ public sealed class ExplorationSessionTests
         Assert.Equal(1, session.OverlandX);
         Assert.Equal(4, session.OverlandY);
         Assert.Equal(4, world.OverlandY);
+    }
+
+    [Fact]
+    public void RestoredOverlandMovementRunsSearchEncounterEntry()
+    {
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x186, 2),
+            1);
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x188, 2),
+            3);
+        var world = new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            7,
+            13,
+            0,
+            0,
+            0,
+            3,
+            2,
+            [-1, -1, -1],
+            [0, 0, 0]);
+        var code = new byte[0x40];
+        byte[] encounter =
+        [
+            0x09,
+            0x80, 1, 0x04,
+            0x81, 0x00, 0x4B,
+            0x12, 0x80, 1, 0x04,
+            0x0B, 0, 7, 0, 1, 0, 3,
+            0x24,
+            0x00,
+        ];
+        Array.Copy(encounter, 0, code, 0x20, encounter.Length);
+        var script = new EclScript(
+            [0x8000, 0x8020, 0x8000, 0x8000, 0x8000],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            worldState: world);
+
+        session.ExecuteOverland(ExplorationInput.Right);
+
+        Assert.Equal(2, session.OverlandX);
+        Assert.Equal(3, session.OverlandY);
+        Assert.Equal(EclEventKind.Combat, session.InteractionKind);
+        Assert.Equal(1, session.Encounter.CreatureCount);
+        Assert.Equal(2, world.OverlandX);
+        Assert.Equal("A", session.WorldMemory.ReadString(0x4B00));
+        Assert.Equal("A", session.SceneText);
     }
 
     private static ExplorationSession CreateSession(

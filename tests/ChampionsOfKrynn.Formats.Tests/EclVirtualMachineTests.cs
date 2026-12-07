@@ -43,6 +43,24 @@ public sealed class EclVirtualMachineTests
     }
 
     [Fact]
+    public void SaveWritesInlineStringToGbvmStringAddress()
+    {
+        var session = CreateSession(
+        [
+            0x09,
+            0x80, 1, 0x04,
+            0x81, 0x00, 0x4B,
+            0x00,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        var result = machine.Execute(session);
+
+        Assert.False(result.WroteMemory);
+        Assert.Equal("A", session.Memory.ReadString(0x4B00));
+    }
+
+    [Fact]
     public void DivisionStoresRemainder()
     {
         var session = CreateSession(

@@ -733,6 +733,38 @@ public sealed class ExplorationSession
         {
             return;
         }
+        if (sceneScript is not null)
+        {
+            Ecl.Reset();
+            var messages = new List<string>();
+            try
+            {
+                scripts.Run(new(
+                    sceneScript,
+                    EclEntryPoint.VmRun,
+                    worldMemory));
+                ApplyEclResults(messages);
+                RunNewScriptTransitions(messages);
+            }
+            catch (EclInteractionRequiredException interaction)
+            {
+                SetOverlandInteraction(interaction, messages);
+                return;
+            }
+            catch (Exception exception) when (
+                exception is NotSupportedException or
+                    InvalidDataException or
+                    KeyNotFoundException or
+                    InvalidOperationException)
+            {
+                SceneText = string.Join(
+                    " ",
+                    messages.Concat(Ecl.Messages));
+                Status = exception.Message;
+                return;
+            }
+        }
+
         var (movementLock, result) =
             coordinator.ResolveOverland(
                 this.movementLock,
@@ -750,6 +782,63 @@ public sealed class ExplorationSession
             Status = "No movement.";
         }
         SynchronizeWorldState();
+        if (sceneScript is null)
+        {
+            return;
+        }
+
+        Ecl.Reset();
+        var encounterMessages = new List<string>();
+        try
+        {
+            scripts.Run(new(
+                sceneScript,
+                EclEntryPoint.SearchLocation,
+                worldMemory));
+            ApplyEclResults(encounterMessages);
+            RunNewScriptTransitions(encounterMessages);
+        }
+        catch (EclInteractionRequiredException interaction)
+        {
+            ApplyEclResults(encounterMessages);
+            pendingInteraction = interaction;
+            ResetInteractionInput();
+            SceneText = string.Join(
+                " ",
+                encounterMessages);
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
+            return;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            SceneText = string.Join(
+                " ",
+                encounterMessages.Concat(Ecl.Messages));
+            Status = exception.Message;
+            return;
+        }
+        SceneText = string.Join(" ", encounterMessages);
+    }
+
+    private void SetOverlandInteraction(
+        EclInteractionRequiredException interaction,
+        List<string> messages)
+    {
+        ApplyEclResults(messages);
+        pendingInteraction = interaction;
+        ResetInteractionInput();
+        SceneText = string.Join(
+            " ",
+            messages);
+        Status = InteractionKind == EclEventKind.Print
+            ? "Press any key to continue."
+            : $"ECL prompt: {InteractionTitle}";
     }
 
     private void Move(DoorAction? doorAction)
@@ -1020,12 +1109,6 @@ public sealed class ExplorationSession
         worldMemory.WriteWord(
             KrynnZone1Registers.MoveLocked,
             movementLock);
-        worldState.ReplaceZones(
-            worldMemory.ReadZone0Bytes(),
-            worldMemory.ReadZone1Bytes(),
-            worldMemory.ReadZone2Bytes());
-        worldState.MapX = checked((sbyte)Map.X);
-        worldState.MapY = checked((sbyte)Map.Y);
         if (overland is not null)
         {
             worldMemory.WriteWord(
@@ -1035,6 +1118,12 @@ public sealed class ExplorationSession
                 GbvmMemory.Zone0Base + 0x188 / 2,
                 checked((ushort)overland.Y));
         }
+        worldState.ReplaceZones(
+            worldMemory.ReadZone0Bytes(),
+            worldMemory.ReadZone1Bytes(),
+            worldMemory.ReadZone2Bytes());
+        worldState.MapX = checked((sbyte)Map.X);
+        worldState.MapY = checked((sbyte)Map.Y);
         worldState.Facing = checked((byte)Map.Facing);
         worldState.WallAhead = Map.WallAhead;
         worldState.MapEvent = Map.Event;
