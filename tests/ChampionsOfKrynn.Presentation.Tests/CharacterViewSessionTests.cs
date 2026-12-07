@@ -237,8 +237,24 @@ public sealed class CharacterViewSessionTests
         Assert.Equal(
             "LOSE PENDING SCRIBE?",
             session.Title);
+        Assert.Equal(["Yes", "No"], session.Options);
+        Assert.Equal([" No   1 Spell"], session.ItemRows);
+        Assert.Equal(1, session.Selection);
+        Assert.Equal(
+            "is it Okay to lose it? ",
+            session.ConfirmationPrompt);
+        Assert.Contains(
+            "was going to scribe from that scroll",
+            session.ConfirmationMessage);
+        session.MoveSelection(-1);
         session.Activate();
         Assert.Equal("DROP ITEM FOREVER?", session.Title);
+        Assert.Equal(1, session.Selection);
+        Assert.Equal("Drop It? ", session.ConfirmationPrompt);
+        Assert.Contains(
+            "will be gone forever",
+            session.ConfirmationMessage);
+        session.MoveSelection(-1);
         session.Activate();
 
         Assert.Empty(character.Inventory);

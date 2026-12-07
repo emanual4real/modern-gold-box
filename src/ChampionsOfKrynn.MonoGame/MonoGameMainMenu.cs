@@ -30,6 +30,8 @@ public sealed class MonoGameMainMenu
     private readonly ScreenPointerMapper pointerMapper = new();
     private readonly InputEdgeTracker<bool> pointer = new();
     private readonly InputEdgeTracker<Keys> input = new();
+    private readonly TextRevealState itemConfirmationText =
+        new(60);
     private bool playDemoVisible;
     private bool preservePromptTimeout;
 
@@ -248,6 +250,25 @@ public sealed class MonoGameMainMenu
             }
 
             return;
+        }
+
+        if (session.CharacterView is { } characterView &&
+            characterView.Mode ==
+                CharacterViewMode.Confirmation &&
+            characterView.SelectedItem is not null)
+        {
+            itemConfirmationText.SetText(
+                characterView.ConfirmationMessage);
+            itemConfirmationText.Advance(
+                gameTime.ElapsedGameTime.TotalSeconds);
+            if (!itemConfirmationText.Complete)
+            {
+                return;
+            }
+        }
+        else
+        {
+            itemConfirmationText.SetText(string.Empty);
         }
 
         if (session.CharacterCreation is { } creation)
@@ -832,7 +853,9 @@ public sealed class MonoGameMainMenu
         }
 
         frameRenderer.DrawTitleInset(spriteBatch, screen);
-        if (view.Mode != CharacterViewMode.Items)
+        if (view.Mode != CharacterViewMode.Items &&
+            (view.Mode != CharacterViewMode.Confirmation ||
+             view.SelectedItem is null))
         {
             screen.Write(
                 2,
@@ -862,6 +885,15 @@ public sealed class MonoGameMainMenu
         }
         else if (view.Mode == CharacterViewMode.Confirmation)
         {
+            if (view.SelectedItem is not null)
+            {
+                DrawItemMenu(
+                    screen,
+                    view,
+                    drawActions: false);
+                DrawItemConfirmation(screen, view);
+                return;
+            }
             DrawHorizontalOptions(
                 screen,
                 view.Options,
@@ -872,8 +904,7 @@ public sealed class MonoGameMainMenu
             DrawVerticalOptions(screen, view);
         }
         if (view.SelectedItem is { } item &&
-            view.Mode is CharacterViewMode.ItemTarget or
-                CharacterViewMode.Confirmation)
+            view.Mode == CharacterViewMode.ItemTarget)
         {
             screen.Write(
                 2,
@@ -1094,9 +1125,9 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
-        for (var index = 0; index < view.Options.Count; index++)
+        for (var index = 0; index < view.ItemRows.Count; index++)
         {
-            var active = index == view.Selection;
+            var active = index == view.ItemSelection;
             screen.Write(
                 2,
                 4 + index,
@@ -1110,7 +1141,8 @@ public sealed class MonoGameMainMenu
 
     private static void DrawItemMenu(
         MonoGameTextScreen screen,
-        CharacterViewSession view)
+        CharacterViewSession view,
+        bool drawActions = true)
     {
         screen.Write(
             1,
@@ -1140,20 +1172,72 @@ public sealed class MonoGameMainMenu
                 5 + index,
                 active ? (byte)0 : MenuColor,
                 active ? HighlightColor : (byte)0,
-                Truncate(view.Options[index], 38));
+                Truncate(view.ItemRows[index], 38));
         }
-        DrawHorizontalOptions(
-            screen,
-            view.ItemActionOptions,
-            view.ItemActionSelection);
+        if (drawActions)
+        {
+            DrawHorizontalOptions(
+                screen,
+                view.ItemActionOptions,
+                view.ItemActionSelection);
+        }
+    }
+
+    private void DrawItemConfirmation(
+        MonoGameTextScreen screen,
+        CharacterViewSession view)
+    {
+        var message = itemConfirmationText.VisibleText;
+        var split = message.Length <= 38
+            ? message.Length
+            : message.LastIndexOf(
+                ' ',
+                Math.Min(38, message.Length - 1));
+        if (split <= 0)
+        {
+            split = Math.Min(38, message.Length);
+        }
+        screen.Write(
+            1,
+            21,
+            14,
+            0,
+            message[..split]);
+        if (split < message.Length)
+        {
+            screen.Write(
+                1,
+                22,
+                14,
+                0,
+                Truncate(
+                    message[(split + 1)..]
+                        .TrimStart(),
+                    38));
+        }
+        if (itemConfirmationText.Complete)
+        {
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                view.ConfirmationPrompt);
+            DrawHorizontalOptions(
+                screen,
+                view.Options,
+                view.Selection,
+                view.ConfirmationPrompt.Length);
+        }
     }
 
     private static void DrawHorizontalOptions(
         MonoGameTextScreen screen,
         IReadOnlyList<string> options,
-        int selection)
+        int selection,
+        int startColumn = 0)
     {
-        var column = 0;
+        var column = startColumn;
         for (var index = 0; index < options.Count; index++)
         {
             var text = options[index];

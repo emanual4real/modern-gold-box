@@ -51,13 +51,38 @@ public sealed class CharacterViewSession
     public Item? SelectedItem => selectedItem;
     public CoinType? SelectedCoin => selectedCoin;
     public Character? SelectedTarget => selectedTarget;
+    public IReadOnlyList<string> ItemRows =>
+        Character.Inventory
+            .Select(ItemLabel)
+            .ToArray();
+    public int ItemSelection =>
+        Mode == CharacterViewMode.Items
+            ? Selection
+            : SelectedItemIndex();
+    public string ConfirmationPrompt =>
+        confirmationOperation switch
+        {
+            ConfirmationOperation.LosePendingScribing =>
+                "is it Okay to lose it? ",
+            ConfirmationOperation.DropItem => "Drop It? ",
+            _ => string.Empty,
+        };
+    public string ConfirmationMessage =>
+        confirmationOperation switch
+        {
+            ConfirmationOperation.LosePendingScribing =>
+                $"{Character.Identity.Name} was going to scribe " +
+                "from that scroll",
+            ConfirmationOperation.DropItem when selectedItem is not null =>
+                $"Your {FormatItemName(selectedItem)} " +
+                "will be gone forever",
+            _ => string.Empty,
+        };
 
     public IReadOnlyList<string> Options => Mode switch
     {
         CharacterViewMode.Sheet => SheetOptions(),
-        CharacterViewMode.Items => Character.Inventory
-            .Select(ItemLabel)
-            .ToArray(),
+        CharacterViewMode.Items => ItemRows,
         CharacterViewMode.Spells => SpellNames(),
         CharacterViewMode.ItemTarget or
             CharacterViewMode.MoneyTarget =>
@@ -417,7 +442,7 @@ public sealed class CharacterViewSession
                 confirmationOperation =
                     ConfirmationOperation.LosePendingScribing;
                 Mode = CharacterViewMode.Confirmation;
-                Selection = 0;
+                Selection = 1;
             }
             return;
         }
@@ -490,7 +515,7 @@ public sealed class CharacterViewSession
                 ? ConfirmationOperation.LosePendingScribing
                 : ConfirmationOperation.DropItem;
         Mode = CharacterViewMode.Confirmation;
-        Selection = 0;
+        Selection = 1;
         Status = string.Empty;
     }
 
@@ -518,7 +543,7 @@ public sealed class CharacterViewSession
             }
             confirmationOperation = ConfirmationOperation.DropItem;
             Mode = CharacterViewMode.Confirmation;
-            Selection = 0;
+            Selection = 1;
             return;
         }
         if (selectedItem is null || baseItems is null)
