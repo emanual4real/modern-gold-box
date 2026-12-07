@@ -9,29 +9,27 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class ConsoleCharacterCreationTests
 {
     [Fact]
-    public void MainMenuCreatesAndSelectsCharacterOnlyAfterConfirmation()
+    public void MainMenuCreatesAndSavesCharacterWithoutAddingToParty()
     {
         // chargen.pas:310-391,535-569,827-840: source choices and final confirmation.
         var party = new Party();
         var session = new GameLoopSession(GameLoopPhase.MainMenu);
-        using var input = new StringReader("1\n7\n1\n2\n1\nTika\ny\n9\ny\n");
+        using var input = new StringReader("1\n7\n1\n2\n1\nTika\ny\n5\ny\n");
         using var output = new StringWriter();
 
         new ConsoleMainMenu((_, _, _) => throw new InvalidOperationException("Party save was not expected."), () => [], _ => throw new InvalidOperationException("Party load was not expected.")).Run(session, party, new SystemRandom(new Random(1)), input, output,
             (_, stem, _) => stem + ".who", (_, _) => throw new InvalidOperationException(),
             () => [], (_, _) => throw new InvalidOperationException());
 
-        var character = Assert.Single(party.Members);
-        Assert.Same(character, party.Current);
-        Assert.Equal("Tika", character.Identity.Name);
-        Assert.Equal(Race.Human, character.Identity.Race);
-        Assert.Equal(CharacterClass.Fighter, character.Identity.CharacterClass);
+        Assert.Empty(party.Members);
+        Assert.Null(party.Current);
         Assert.Equal(GameLoopPhase.Ended, session.Phase);
         Assert.Contains("Saved Tika to TIKA.who.", output.ToString());
         Assert.DoesNotContain("Save file name", output.ToString());
-        Assert.Contains("Tika joined the party.", output.ToString());
-        Assert.Contains("Party: Tika", output.ToString());
-        Assert.Contains("Exit to DOS? (y/n)", output.ToString());
+        Assert.Contains(
+            "Tika was saved. Use Add Character to Party to join.",
+            output.ToString());
+        Assert.DoesNotContain("Party: Tika", output.ToString());
     }
 
     [Fact]
@@ -39,7 +37,19 @@ public sealed class ConsoleCharacterCreationTests
     {
         using var input = new StringReader("1\n7\n1\n2\n1\nTika\ny\n9\nn\n9\ny\n");
         using var output = new StringWriter();
-        var party = new Party();
+        var party = new Party(
+        [
+            new(
+                new(
+                    new(1),
+                    "Existing",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new()),
+        ]);
         var session = new GameLoopSession(GameLoopPhase.MainMenu);
 
         new ConsoleMainMenu((_, _, _) => throw new InvalidOperationException("Party save was not expected."), () => [], _ => throw new InvalidOperationException("Party load was not expected.")).Run(session, party, new SystemRandom(new Random(1)), input, output,
@@ -125,7 +135,8 @@ public sealed class ConsoleCharacterCreationTests
     [InlineData("A.B-C_D", "AB-C_D")]
     public void FilenameIsDerivedFromCharacterName(string name, string expectedStem)
     {
-        using var input = new StringReader($"1\n7\n1\n2\n1\n{name}\ny\n9\ny\n");
+        using var input = new StringReader(
+            $"1\n7\n1\n2\n1\n{name}\ny\n5\n");
         using var output = new StringWriter();
         var party = new Party();
         string? actualStem = null;
@@ -136,7 +147,7 @@ public sealed class ConsoleCharacterCreationTests
             () => [], (_, _) => throw new InvalidOperationException());
 
         Assert.Equal(expectedStem, actualStem);
-        Assert.Single(party.Members);
+        Assert.Empty(party.Members);
     }
 
     [Fact]
@@ -163,7 +174,9 @@ public sealed class ConsoleCharacterCreationTests
 
         Assert.True(saved);
         Assert.Equal(Party.MaximumMembers, party.Members.Count);
-        Assert.Contains("Character was saved but could not join the party: PartyLimit.", output.ToString());
+        Assert.Contains(
+            "Tika was saved. Use Add Character to Party to join.",
+            output.ToString());
     }
 
     [Fact]

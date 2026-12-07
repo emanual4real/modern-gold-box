@@ -93,21 +93,12 @@ public sealed class ConsoleMainMenu(
 
                 var character = new ConsoleCharacterCreation().Create(
                     new(id), random, input, output);
-                if (character is not null && SaveCharacter(character, output, saveCharacter))
+                if (character is not null &&
+                    SaveCharacter(character, output, saveCharacter))
                 {
-                    var failure = party.Members.Count >= Party.MaximumMembers
-                        ? PartyAdditionFailure.PartyLimit
-                        : PartyAdditionPolicy.Check(party, character);
-                    if (failure == PartyAdditionFailure.None)
-                    {
-                        party.Add(character);
-                        party.Select(character.Identity.Id);
-                        output.WriteLine($"{character.Identity.Name} joined the party.");
-                    }
-                    else
-                    {
-                        output.WriteLine($"Character was saved but could not join the party: {failure}.");
-                    }
+                    output.WriteLine(
+                        $"{character.Identity.Name} was saved. " +
+                        "Use Add Character to Party to join.");
                 }
                 session.ReturnToMainMenu();
                 continue;

@@ -712,27 +712,11 @@ public sealed class StartupMenuSession
             }
         }
 
-        var failure = Party.Members.Count >= Party.MaximumMembers
-            ? PartyAdditionFailure.PartyLimit
-            : PartyAdditionPolicy.Check(Party, character);
-        if (failure != PartyAdditionFailure.None)
-        {
-            CharacterCreation = null;
-            Mode = StartupMenuMode.MainMenu;
-            GameLoop.ReturnToMainMenu();
-            Status = $"Character could not join the party: {failure}.";
-            return false;
-        }
-
-        Party.Add(character);
-        Party.Select(character.Identity.Id);
         CharacterCreation = null;
         Mode = StartupMenuMode.MainMenu;
         GameLoop.ReturnToMainMenu();
         Selection = 0;
-        Status = services is null
-            ? $"{character.Identity.Name} joined the party."
-            : $"{character.Identity.Name} saved and joined the party.";
+        Status = string.Empty;
         return true;
     }
 

@@ -995,14 +995,21 @@ public sealed class MonoGameMainMenu
         }
         else if (creation.Step == CharacterCreationStep.Name)
         {
+            const string prompt = "Character name: ";
             screen.Write(
                 0,
                 24,
                 QueryColor,
                 0,
+                prompt);
+            screen.Write(
+                prompt.Length,
+                24,
+                HighlightColor,
+                0,
                 Truncate(
-                    "Character name: " + creation.Name,
-                    40));
+                    creation.Name,
+                    40 - prompt.Length));
         }
         else
         {

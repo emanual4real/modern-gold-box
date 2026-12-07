@@ -49,10 +49,9 @@ when its evidence meets
   symbolic link or inside the protected source and original-content trees is
   refused.
 
-  The saved character is also added to the current in-memory party when allowed.
-  The original instead saves and frees the newly created character. Use
-  **Add Character to Party** to select saved characters by filename; press Enter
-  to return to the main menu.
+  The saved character is freed from the active creation flow and is not added
+  to the party automatically. Use **Add Character to Party** to select saved
+  characters by filename; press Enter to return to the main menu.
 
   **Save Current Game** saves the current party in a modern A-J slot under
   `saves/`, asking before replacing an existing slot. These snapshots are not

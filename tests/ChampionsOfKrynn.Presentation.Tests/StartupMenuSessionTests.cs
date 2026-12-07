@@ -87,7 +87,7 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
-    public void CreationRequiresConfirmationAndSaveBeforeJoiningParty()
+    public void CreationRequiresSaveButDoesNotJoinParty()
     {
         var saves = new List<string>();
         var session = CreateSession(
@@ -102,9 +102,9 @@ public sealed class StartupMenuSessionTests
 
         Assert.Single(saves);
         Assert.Equal("ARIN", saves[0]);
-        Assert.Single(session.Party.Members);
-        Assert.Equal("ARIN", session.Party.Current?.Identity.Name);
+        Assert.Empty(session.Party.Members);
         Assert.Equal(GameLoopPhase.MainMenu, session.GameLoop.Phase);
+        Assert.Empty(session.Status);
     }
 
     [Fact]
@@ -147,17 +147,20 @@ public sealed class StartupMenuSessionTests
 
             session.SubmitCharacterCreation();
 
-            Assert.Single(session.Party.Members);
             Assert.True(File.Exists(
                 Path.Combine(directory, "APPEAR.who")));
+            Assert.Empty(session.Party.Members);
+            var saved = new CharacterSaveReader().Read(
+                directory,
+                "APPEAR",
+                new(99),
+                index => new(index + 1_000));
             Assert.Equal(
                 expectedHead,
-                session.Party.Members[0]
-                    .Appearance.IconHead);
+                saved.Appearance.IconHead);
             Assert.Equal(
                 expectedColor,
-                session.Party.Members[0]
-                    .Appearance.IconColors[5]);
+                saved.Appearance.IconColors[5]);
 
             var retry = CreateSession(
                 saveCharacter: saves.Save,
@@ -180,7 +183,7 @@ public sealed class StartupMenuSessionTests
                 retryCreation.Step);
             retryCreation.MoveSelection(-1);
             retry.SubmitCharacterCreation();
-            Assert.Single(retry.Party.Members);
+            Assert.Empty(retry.Party.Members);
             Assert.Empty(retryCreation.Status);
         }
         finally
@@ -547,6 +550,7 @@ public sealed class StartupMenuSessionTests
             creation.Type(character);
         }
         session.SubmitCharacterCreation();
+        var candidate = creation.Candidate;
         session.Type('E');
         session.Type('Y');
         Assert.Equal(
@@ -554,6 +558,11 @@ public sealed class StartupMenuSessionTests
             creation.Step);
         session.CharacterCreation!.MoveSelection(-1);
         session.SubmitCharacterCreation();
+        if (candidate is not null)
+        {
+            session.Party.Add(candidate);
+            session.Party.Select(candidate.Identity.Id);
+        }
     }
 
     private static void CompleteHumanFighter(

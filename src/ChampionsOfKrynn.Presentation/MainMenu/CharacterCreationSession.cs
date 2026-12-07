@@ -328,6 +328,7 @@ public sealed class CharacterCreationSession
                         "Enter 1-15 Latin-1 characters with a valid file name.";
                     return false;
                 }
+                Name = Name.ToUpperInvariant();
                 Candidate!.Identity.Rename(Name);
                 Appearance = new(Candidate);
                 Advance(CharacterCreationStep.Appearance);
