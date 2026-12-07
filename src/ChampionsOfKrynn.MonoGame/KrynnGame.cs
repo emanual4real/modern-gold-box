@@ -227,6 +227,8 @@ public sealed class KrynnGame : Game
                         ? demoExplorationStart
                         : explorationStart,
                     menu.IsDemo);
+                exploration.SuppressHeldInput(keyboard);
+                return;
             }
             if (exploration.PartyDefeated)
             {
@@ -247,6 +249,7 @@ public sealed class KrynnGame : Game
                 exploration.AcknowledgeCamp();
                 menu.EnterCamp();
                 camp.Start(menu.CampSession, saveDirectory);
+                camp.SuppressHeldInput(keyboard);
                 return;
             }
             if (exploration.CombatRequested)
@@ -292,6 +295,7 @@ public sealed class KrynnGame : Game
             if (!camp.Started)
             {
                 camp.Start(menu.CampSession, saveDirectory);
+                camp.SuppressHeldInput(keyboard);
             }
             camp.Update(keyboard);
             if (camp.ExitRequested)

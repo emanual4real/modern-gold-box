@@ -7,6 +7,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -54,6 +55,8 @@ public sealed class MonoGameExploration
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
     private bool overlandMovementMode;
+    private readonly HorizontalMenuSession overlandMenu =
+        new("Move Encamp");
     private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
 
@@ -161,6 +164,11 @@ public sealed class MonoGameExploration
         input.Reset([]);
     }
 
+    public void SuppressHeldInput(KeyboardState keyboard)
+    {
+        input.Reset(keyboard.GetPressedKeys());
+    }
+
     public void Start(
         CampSession camp,
         MonoGameExplorationStart? start = null,
@@ -171,6 +179,7 @@ public sealed class MonoGameExploration
             camp.GetOrCreateWorldState();
         var restoredMap =
             world.IsRestored &&
+            world.View3D &&
             start?.MapLoader is { } mapLoader
                 ? mapLoader(world.GeoMapId)
                 : start?.Map;
@@ -179,7 +188,10 @@ public sealed class MonoGameExploration
             world.PreviousEclId > 0 &&
             start?.ScriptLoader is { } scriptLoader
                 ? scriptLoader(world.PreviousEclId)
-                : start?.SceneScript;
+                : world.PreviousEclId > 0 &&
+                  start?.ScriptLoader is { } currentScriptLoader
+                    ? currentScriptLoader(world.PreviousEclId)
+                    : start?.SceneScript;
         var restoredFacing =
             world.IsRestored
                 ? (MapFacing)world.Facing
@@ -326,14 +338,30 @@ public sealed class MonoGameExploration
         {
             if (!overlandMovementMode)
             {
+                if (Pressed(keyboard, Keys.Left))
+                {
+                    overlandMenu.Move(-1);
+                }
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    overlandMenu.Move(1);
+                }
                 if (Pressed(keyboard, Keys.M))
                 {
-                    overlandMovementMode = true;
+                    overlandMenu.TrySelect('M');
                 }
                 if (Pressed(keyboard, Keys.E) ||
                     Pressed(keyboard, Keys.C))
                 {
-                    if (session.BeginCamp())
+                    overlandMenu.TrySelect('E');
+                }
+                if (Pressed(keyboard, Keys.Enter))
+                {
+                    if (overlandMenu.SelectedHotkey == 'M')
+                    {
+                        overlandMovementMode = true;
+                    }
+                    else if (session.BeginCamp())
                     {
                         CampRequested = true;
                     }
@@ -599,12 +627,32 @@ public sealed class MonoGameExploration
                     cursorTexture.Height),
                 Color.White);
         }
-        screen.Write(
-            2,
-            24,
-            10,
-            0,
-            overlandMovementMode ? "Exit" : "Move Encamp");
+        if (overlandMovementMode)
+        {
+            screen.Write(
+                0,
+                24,
+                10,
+                0,
+                "Exit");
+        }
+        else
+        {
+            var column = 0;
+            foreach (var option in overlandMenu.Options)
+            {
+                var selected =
+                    option == overlandMenu.Options[
+                        overlandMenu.Selection];
+                screen.Write(
+                    column,
+                    24,
+                    selected ? (byte)0 : (byte)10,
+                    selected ? (byte)15 : (byte)0,
+                    option.Text);
+                column += option.Text.Length + 1;
+            }
+        }
     }
 
     public void Dispose()

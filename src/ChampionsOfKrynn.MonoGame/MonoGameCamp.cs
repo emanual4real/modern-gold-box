@@ -54,6 +54,11 @@ public sealed class MonoGameCamp
         input.Reset([]);
     }
 
+    public void SuppressHeldInput(KeyboardState keyboard)
+    {
+        input.Reset(keyboard.GetPressedKeys());
+    }
+
     public void Update(KeyboardState keyboard)
     {
         input.Update(keyboard.GetPressedKeys());
