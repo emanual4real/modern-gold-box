@@ -52,7 +52,8 @@ public sealed class KrynnGame : Game
             demoExplorationStart is not null,
             borderSymbols,
             saveDirectory,
-            explorationStart?.ItemCatalog);
+            explorationStart?.ItemCatalog,
+            explorationStart?.CombatSprites);
         exploration = new(borderSymbols);
         camp = new(borderSymbols);
         combat = new(borderSymbols);
@@ -85,6 +86,7 @@ public sealed class KrynnGame : Game
             MonoGameTextScreen.Width,
             MonoGameTextScreen.Height);
         screen.Initialize(GraphicsDevice, gameFont);
+        menu.Initialize(GraphicsDevice);
         titleSequence.Initialize(GraphicsDevice);
         exploration.Initialize(GraphicsDevice);
         combat.Initialize(GraphicsDevice);

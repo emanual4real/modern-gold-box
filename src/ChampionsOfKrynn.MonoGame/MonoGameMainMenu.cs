@@ -33,6 +33,9 @@ public sealed class MonoGameMainMenu
     private readonly TextRevealState itemConfirmationText =
         new(60);
     private readonly PresentationPause menuToastPause = new();
+    private readonly MonoGameCombatSpriteResources? spriteResources;
+    private readonly Dictionary<string, Texture2D> appearanceTextures = [];
+    private GraphicsDevice? graphics;
     private string observedMenuToast = string.Empty;
     private string menuToast = string.Empty;
     private bool playDemoVisible;
@@ -42,16 +45,29 @@ public sealed class MonoGameMainMenu
         bool demoAvailable = false,
         DaxPicture? borderSymbols = null,
         string? saveDirectory = null,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        MonoGameCombatSpriteResources? spriteResources = null)
     {
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
+        this.spriteResources = spriteResources;
         session = CreateSession(saveDirectory, baseItems);
+    }
+
+    public void Initialize(GraphicsDevice graphicsDevice)
+    {
+        graphics = graphicsDevice ??
+            throw new ArgumentNullException(nameof(graphicsDevice));
     }
 
     public void Dispose()
     {
         frameRenderer.Dispose();
+        foreach (var texture in appearanceTextures.Values)
+        {
+            texture.Dispose();
+        }
+        appearanceTextures.Clear();
     }
 
     public bool ExitRequested => session.ExitRequested;
@@ -279,7 +295,7 @@ public sealed class MonoGameMainMenu
         {
             if (Pressed(keyboard, Keys.Escape))
             {
-                session.CancelCharacterCreation();
+                session.Cancel();
             }
             else if (creation.Step == CharacterCreationStep.Name)
             {
@@ -934,6 +950,18 @@ public sealed class MonoGameMainMenu
         {
             return;
         }
+        if (creation.Step == CharacterCreationStep.Appearance &&
+            creation.Appearance is { } appearance)
+        {
+            frameRenderer.DrawWindowFrame(
+                spriteBatch,
+                screen);
+            DrawCharacterAppearance(
+                spriteBatch,
+                screen,
+                appearance);
+            return;
+        }
         frameRenderer.DrawCharacterSheetFrame(
             spriteBatch,
             screen);
@@ -978,7 +1006,11 @@ public sealed class MonoGameMainMenu
         }
         else
         {
-            var query = $"Save {creation.Name}? ";
+            var query = creation.Step ==
+                CharacterCreationStep.SaveConflict
+                    ? $"Overwrite " +
+                      $"{CharacterCreationSession.SaveFileStem(creation.Name)}? "
+                    : $"Save {creation.Name}? ";
             screen.Write(
                 0,
                 24,
@@ -1104,6 +1136,206 @@ public sealed class MonoGameMainMenu
                 0,
                 "UP/DOWN SELECT  ENTER  ESC BACK");
         }
+    }
+
+    private void DrawCharacterAppearance(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        CharacterAppearanceSession appearance)
+    {
+        screen.Write(8, 6, 15, 0, "old");
+        screen.Write(
+            3,
+            10,
+            15,
+            0,
+            "ready   action");
+        screen.Write(8, 12, 15, 0, "new");
+        screen.Write(
+            3,
+            16,
+            15,
+            0,
+            "ready   action");
+        DrawAppearanceSprite(
+            spriteBatch,
+            24,
+            48,
+            appearance.OriginalHead,
+            appearance.OriginalBody,
+            appearance.OriginalColors,
+            appearance.OriginalSize,
+            0);
+        DrawAppearanceSprite(
+            spriteBatch,
+            96,
+            48,
+            appearance.OriginalHead,
+            appearance.OriginalBody,
+            appearance.OriginalColors,
+            appearance.OriginalSize,
+            1);
+        DrawAppearanceSprite(
+            spriteBatch,
+            24,
+            96,
+            appearance.Character.Appearance.IconHead,
+            appearance.Character.Appearance.IconBody,
+            appearance.Character.Appearance.IconColors,
+            appearance.Character.Appearance.IconSize,
+            0);
+        DrawAppearanceSprite(
+            spriteBatch,
+            96,
+            96,
+            appearance.Character.Appearance.IconHead,
+            appearance.Character.Appearance.IconBody,
+            appearance.Character.Appearance.IconColors,
+            appearance.Character.Appearance.IconSize,
+            1);
+        if (appearance.Mode ==
+            CharacterAppearanceMode.Confirmation)
+        {
+            const string query = "Is this icon ok? ";
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                query);
+            DrawHorizontalOptions(
+                screen,
+                appearance.Options,
+                appearance.Selection,
+                query.Length);
+        }
+        else
+        {
+            DrawHorizontalOptions(
+                screen,
+                appearance.Options,
+                appearance.Selection);
+        }
+    }
+
+    private void DrawAppearanceSprite(
+        SpriteBatch spriteBatch,
+        int x,
+        int y,
+        byte head,
+        byte body,
+        IReadOnlyList<byte> colors,
+        byte size,
+        int frame)
+    {
+        DrawAppearanceCursor(spriteBatch, x, y);
+        if (spriteResources?.HeadLoader is null ||
+            spriteResources.BodyLoader is null ||
+            graphics is null)
+        {
+            return;
+        }
+        var actionOffset = frame == 0 ? 0 : 128;
+        var sizeOffset = size == 2 ? 64 : 0;
+        var entryOffset = checked(actionOffset + sizeOffset);
+        var key =
+            $"{head}:{body}:{size}:{string.Join(',', colors)}:{frame}";
+        if (!appearanceTextures.TryGetValue(key, out var texture))
+        {
+            try
+            {
+                var composed = CombatSpriteCompositor
+                    .ComposeWithOpacity(
+                        spriteResources.BodyLoader(
+                            checked((byte)(body + entryOffset))),
+                        spriteResources.HeadLoader(
+                            checked((byte)(head + entryOffset))),
+                        colors,
+                        0);
+                var bodyPicture =
+                    spriteResources.BodyLoader(
+                        checked((byte)(body + entryOffset)));
+                var pixels = new Color[composed.Pixels.Length];
+                for (var index = 0;
+                     index < composed.Pixels.Length;
+                     index++)
+                {
+                    pixels[index] = composed.Opacity[index]
+                        ? EgaPalette.Color(
+                            composed.Pixels[index])
+                        : Color.Transparent;
+                }
+                texture = new(
+                    graphics,
+                    bodyPicture.PixelWidth,
+                    bodyPicture.Height);
+                texture.SetData(pixels);
+                appearanceTextures[key] = texture;
+            }
+            catch (Exception exception) when (
+                exception is KeyNotFoundException or
+                    InvalidDataException or
+                    EndOfStreamException or
+                    FormatException or
+                    OverflowException)
+            {
+                return;
+            }
+        }
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(
+                x,
+                y,
+                texture.Width,
+                texture.Height),
+            Color.White);
+    }
+
+    private void DrawAppearanceCursor(
+        SpriteBatch spriteBatch,
+        int x,
+        int y)
+    {
+        if (spriteResources?.GenericLoader is null ||
+            graphics is null)
+        {
+            return;
+        }
+        const string key = "cursor:25";
+        if (!appearanceTextures.TryGetValue(key, out var texture))
+        {
+            try
+            {
+                var cursor =
+                    spriteResources.GenericLoader(25);
+                var source = cursor.Frames[0];
+                var pixels = source
+                    .Select(color => color == 0
+                        ? Color.Transparent
+                        : EgaPalette.Color(color))
+                    .ToArray();
+                texture = new(
+                    graphics,
+                    cursor.PixelWidth,
+                    cursor.Height);
+                texture.SetData(pixels);
+                appearanceTextures[key] = texture;
+            }
+            catch (Exception exception) when (
+                exception is KeyNotFoundException or
+                    InvalidDataException or
+                    EndOfStreamException or
+                    FormatException or
+                    OverflowException)
+            {
+                return;
+            }
+        }
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(x, y, texture.Width, texture.Height),
+            Color.White);
     }
 
     private static void DrawCharacterSheet(

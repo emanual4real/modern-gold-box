@@ -394,7 +394,11 @@ public sealed class StartupMenuSession
     {
         if (CharacterCreation is not null)
         {
-            CancelCharacterCreation();
+            CharacterCreation.Cancel();
+            if (CharacterCreation.DiscardRequested)
+            {
+                CancelCharacterCreation();
+            }
             return;
         }
         if (Mode == StartupMenuMode.ViewCharacter &&
@@ -674,7 +678,8 @@ public sealed class StartupMenuSession
             return true;
         }
 
-        if (submittedStep != CharacterCreationStep.Save ||
+        if (submittedStep is not CharacterCreationStep.Save and not
+                CharacterCreationStep.SaveConflict ||
             CharacterCreation.Candidate is not { } character)
         {
             return true;
@@ -686,7 +691,15 @@ public sealed class StartupMenuSession
         {
             try
             {
-                services.SaveCharacter(character, stem, false);
+                services.SaveCharacter(
+                    character,
+                    stem,
+                    CharacterCreation.OverwriteRequested);
+            }
+            catch (CharacterSaveConflictException)
+            {
+                CharacterCreation.ShowSaveConflict();
+                return false;
             }
             catch (Exception exception) when (
                 IsSaveException(exception))

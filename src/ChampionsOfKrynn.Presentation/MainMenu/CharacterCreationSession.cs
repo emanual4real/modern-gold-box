@@ -106,8 +106,10 @@ public sealed class CharacterCreationSession
     public string Status { get; private set; } = string.Empty;
 
     public Character? Candidate { get; private set; }
+    public CharacterAppearanceSession? Appearance { get; private set; }
     public bool DiscardRequested { get; private set; }
     public bool ReadyToCommit { get; private set; }
+    public bool OverwriteRequested { get; private set; }
 
     public IReadOnlyList<string> Options =>
         Step switch
@@ -121,7 +123,8 @@ public sealed class CharacterCreationSession
             CharacterCreationStep.Alignment =>
                 alignments.Select(value => AlignmentNames[value]).ToArray(),
             CharacterCreationStep.Confirm or
-                CharacterCreationStep.Save => ["Yes", "No"],
+                CharacterCreationStep.Save or
+                CharacterCreationStep.SaveConflict => ["Yes", "No"],
             _ => [],
         };
 
@@ -136,19 +139,46 @@ public sealed class CharacterCreationSession
             CharacterCreationStep.Name => "Enter Character Name",
             CharacterCreationStep.Confirm => "Reroll Stats?",
             CharacterCreationStep.Save => "Save Character?",
+            CharacterCreationStep.SaveConflict =>
+                "Overwrite Character?",
             _ => throw new InvalidOperationException(
                 $"Unknown creation step {Step}."),
         };
 
     public void MoveSelection(int amount)
     {
+        if (Step == CharacterCreationStep.Appearance &&
+            Appearance is not null)
+        {
+            Appearance.MoveSelection(amount);
+            return;
+        }
         var count = Options.Count;
         if (count == 0)
         {
             return;
         }
-
         Selection = (Selection + amount % count + count) % count;
+        Status = string.Empty;
+    }
+
+    public void Cancel()
+    {
+        if (Step == CharacterCreationStep.Appearance &&
+            Appearance is not null)
+        {
+            Appearance.Cancel();
+            return;
+        }
+        DiscardRequested = true;
+    }
+
+    public void ShowSaveConflict()
+    {
+        Step = CharacterCreationStep.SaveConflict;
+        Selection = 1;
+        ReadyToCommit = false;
+        OverwriteRequested = false;
         Status = string.Empty;
     }
 
@@ -161,7 +191,8 @@ public sealed class CharacterCreationSession
     public void Type(char character)
     {
         if (Step is CharacterCreationStep.Confirm or
-            CharacterCreationStep.Save)
+            CharacterCreationStep.Save or
+            CharacterCreationStep.SaveConflict)
         {
             var normalized = char.ToUpperInvariant(character);
             if (normalized is 'Y' or 'N')
@@ -182,6 +213,16 @@ public sealed class CharacterCreationSession
             else if (normalized == 'E')
             {
                 DiscardRequested = true;
+            }
+            return;
+        }
+        if (Step == CharacterCreationStep.Appearance &&
+            Appearance is not null)
+        {
+            Appearance.Type(character);
+            if (Appearance.Completed)
+            {
+                Submit();
             }
             return;
         }
@@ -288,8 +329,16 @@ public sealed class CharacterCreationSession
                     return false;
                 }
                 Candidate!.Identity.Rename(Name);
-                Advance(CharacterCreationStep.Save);
-                Selection = 1;
+                Appearance = new(Candidate);
+                Advance(CharacterCreationStep.Appearance);
+                return true;
+            case CharacterCreationStep.Appearance:
+                Appearance!.Activate();
+                if (Appearance.Completed)
+                {
+                    Advance(CharacterCreationStep.Save);
+                    Selection = 1;
+                }
                 return true;
             case CharacterCreationStep.Save:
                 if (Selection == 1)
@@ -298,6 +347,17 @@ public sealed class CharacterCreationSession
                 }
                 else
                 {
+                    ReadyToCommit = true;
+                }
+                return Candidate is not null;
+            case CharacterCreationStep.SaveConflict:
+                if (Selection == 1)
+                {
+                    DiscardRequested = true;
+                }
+                else
+                {
+                    OverwriteRequested = true;
                     ReadyToCommit = true;
                 }
                 return Candidate is not null;

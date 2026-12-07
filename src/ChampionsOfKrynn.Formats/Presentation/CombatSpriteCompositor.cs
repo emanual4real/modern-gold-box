@@ -16,19 +16,31 @@ public static class CombatSpriteCompositor
     public static (byte[] Pixels, bool[] Opacity) ComposeWithOpacity(
         DaxPicture body,
         DaxPicture? head,
-        IReadOnlyList<byte>? iconColors = null)
+        IReadOnlyList<byte>? iconColors = null) =>
+        ComposeWithOpacity(
+            body,
+            head,
+            iconColors,
+            0);
+
+    public static (byte[] Pixels, bool[] Opacity) ComposeWithOpacity(
+        DaxPicture body,
+        DaxPicture? head,
+        IReadOnlyList<byte>? iconColors,
+        int frame)
     {
         ArgumentNullException.ThrowIfNull(body);
+        ArgumentOutOfRangeException.ThrowIfNegative(frame);
         var width = body.PixelWidth;
         var height = body.Height;
-        if (body.Frames.Count == 0 ||
-            head is not null && head.Frames.Count == 0)
+        if (frame >= body.Frames.Count ||
+            head is not null && frame >= head.Frames.Count)
         {
             throw new InvalidDataException(
-                "Combat sprite layers require at least one frame.");
+                $"Combat sprite frame {frame} is unavailable.");
         }
 
-        var pixels = body.Frames[0].ToArray();
+        var pixels = body.Frames[frame].ToArray();
         if (head is null)
         {
             var sourceOpacity = pixels
@@ -41,7 +53,7 @@ public static class CombatSpriteCompositor
 
         var headWidth = Math.Min(width, head.PixelWidth);
         var headHeight = Math.Min(height, head.Height);
-        var headPixels = head.Frames[0];
+        var headPixels = head.Frames[frame];
         for (var y = 0; y < headHeight; y++)
         {
             for (var x = 0; x < headWidth; x++)

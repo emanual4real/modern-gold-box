@@ -76,4 +76,41 @@ public sealed class CombatSpriteCompositorTests
             [false, true, true, false, false, false, false, false],
             opacity);
     }
+
+    [Fact]
+    public void CompositesRequestedReadyOrActionFrame()
+    {
+        var body = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [
+                [1, 1, 1, 1, 1, 1, 1, 1],
+                [2, 2, 2, 2, 2, 2, 2, 2],
+            ]);
+        var head = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [
+                [0, 3, 0, 0, 0, 0, 0, 0],
+                [4, 0, 0, 0, 0, 0, 0, 0],
+            ]);
+
+        var ready = CombatSpriteCompositor
+            .ComposeWithOpacity(body, head, null, 0);
+        var action = CombatSpriteCompositor
+            .ComposeWithOpacity(body, head, null, 1);
+
+        Assert.Equal(3, ready.Pixels[1]);
+        Assert.All(
+            ready.Pixels,
+            color => Assert.NotEqual(4, color));
+        Assert.Equal(4, action.Pixels[0]);
+        Assert.All(
+            action.Pixels,
+            color => Assert.NotEqual(3, color));
+    }
 }

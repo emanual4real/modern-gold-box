@@ -9,5 +9,7 @@ public enum CharacterCreationStep
     Alignment,
     Confirm,
     Name,
+    Appearance,
     Save,
+    SaveConflict,
 }

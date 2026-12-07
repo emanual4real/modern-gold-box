@@ -108,6 +108,91 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void ChangedAppearanceSavesThroughRealCharacterFiles()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"krynn-appearance-{Guid.NewGuid():N}");
+        try
+        {
+            var saves = new CreatedCharacterSaveService(directory);
+            var session = CreateSession(
+                saveCharacter: saves.Save,
+                deleteCharacter: saves.Delete);
+            session.BeginCharacterCreation();
+            var creation = session.CharacterCreation!;
+            MoveToName(creation);
+            foreach (var character in "APPEAR")
+            {
+                creation.Type(character);
+            }
+            session.SubmitCharacterCreation();
+            session.Type('P');
+            session.Type('H');
+            session.Type('N');
+            session.Type('K');
+            session.Type('E');
+            session.Type('1');
+            session.Type('W');
+            session.Type('N');
+            session.Type('K');
+            session.Type('E');
+            session.Type('E');
+            session.Type('Y');
+            var candidate = creation.Candidate!;
+            var expectedHead = candidate.Appearance.IconHead;
+            var expectedColor =
+                candidate.Appearance.IconColors[5];
+            creation.MoveSelection(-1);
+
+            session.SubmitCharacterCreation();
+
+            Assert.Single(session.Party.Members);
+            Assert.True(File.Exists(
+                Path.Combine(directory, "APPEAR.who")));
+            Assert.Equal(
+                expectedHead,
+                session.Party.Members[0]
+                    .Appearance.IconHead);
+            Assert.Equal(
+                expectedColor,
+                session.Party.Members[0]
+                    .Appearance.IconColors[5]);
+
+            var retry = CreateSession(
+                saveCharacter: saves.Save,
+                deleteCharacter: saves.Delete);
+            retry.BeginCharacterCreation();
+            var retryCreation = retry.CharacterCreation!;
+            MoveToName(retryCreation);
+            foreach (var character in "APPEAR")
+            {
+                retryCreation.Type(character);
+            }
+            retry.SubmitCharacterCreation();
+            retry.Type('E');
+            retry.Type('Y');
+            retryCreation.MoveSelection(-1);
+            retry.SubmitCharacterCreation();
+
+            Assert.Equal(
+                CharacterCreationStep.SaveConflict,
+                retryCreation.Step);
+            retryCreation.MoveSelection(-1);
+            retry.SubmitCharacterCreation();
+            Assert.Single(retry.Party.Members);
+            Assert.Empty(retryCreation.Status);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void InvalidNameRemainsInNameStep()
     {
         var session = CreateSession();
@@ -462,6 +547,11 @@ public sealed class StartupMenuSessionTests
             creation.Type(character);
         }
         session.SubmitCharacterCreation();
+        session.Type('E');
+        session.Type('Y');
+        Assert.Equal(
+            CharacterCreationStep.Save,
+            creation.Step);
         session.CharacterCreation!.MoveSelection(-1);
         session.SubmitCharacterCreation();
     }
@@ -477,6 +567,11 @@ public sealed class StartupMenuSessionTests
         }
 
         Assert.True(session.SubmitCharacterCreation());
+        Assert.Equal(
+            CharacterCreationStep.Appearance,
+            creation.Step);
+        session.Type('E');
+        session.Type('Y');
         Assert.Equal(CharacterCreationStep.Save, creation.Step);
         Assert.Empty(session.Party.Members);
         creation.MoveSelection(-1);

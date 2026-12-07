@@ -93,7 +93,9 @@ when its evidence meets
   preview the generated character sheet and answer `Reroll stats?` with Y or N.
   After accepting the roll, enter the character name and answer `Save Name?`.
   Select/Exit menu actions, S/E hotkeys, and Escape follow the source flow.
-  Icon customization remains deferred.
+  The icon appearance editor supports head/weapon (body), both color layers,
+  size, rollback/Keep/Exit, and old/new previews from configured CHEAD/CBODY
+  archives.
 
   To use the original 8x8 font, supply a user-owned DAX archive:
 
