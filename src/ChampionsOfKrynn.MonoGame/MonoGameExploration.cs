@@ -682,7 +682,7 @@ public sealed class MonoGameExploration
                                  38))
                      .Take(6))
         {
-            screen.Write(0, row++, 14, 0, line);
+            screen.Write(0, row++, 10, 0, line);
         }
 
         if (session.InteractionKind == EclEventKind.Print)
