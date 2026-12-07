@@ -16,6 +16,7 @@ namespace ChampionsOfKrynn.MonoGame;
 
 public sealed class MonoGameCombat
 {
+    private readonly MonoGameFrameRenderer frameRenderer;
     private CombatScreenSession? session;
     private readonly InputEdgeTracker<Keys> input = new();
     private GraphicsDevice? graphics;
@@ -43,6 +44,11 @@ public sealed class MonoGameCombat
     private byte projectileFrameCount;
     private double projectilePaceSeconds;
     private bool projectileMirrorHorizontally;
+
+    public MonoGameCombat(DaxPicture? borderSymbols = null)
+    {
+        frameRenderer = new(borderSymbols);
+    }
     private Texture2D? pixel;
     private readonly CombatPresentationCueService presentationCues =
         new();
@@ -418,42 +424,11 @@ public sealed class MonoGameCombat
         }
 
         screen.Clear();
-        screen.Write(
-            2,
-            1,
-            14,
-            0,
-            "ECL COMBAT");
-        screen.Write(
-            2,
-            2,
-            10,
-            0,
-            session.Current is { } current
-                ? $"ROUND {session.Round}  " +
-                  $"TURN {current.Character.Identity.Name}"
-                : session.Round > 0
-                    ? $"ROUND {session.Round}"
-                    : "ENCOUNTER READY");
+        frameRenderer.DrawCombatFrame(spriteBatch, screen);
         if (session.Result is { } result)
         {
             screen.Write(
-                2,
-                3,
-                10,
-                0,
-                $"OUTCOME {result.Outcome.Outcome}  " +
-                $"P{result.Outcome.PlayerSurvivors}/" +
-                $"E{result.Outcome.EnemySurvivors}");
-            screen.Write(
-                2,
-                4,
-                7,
-                0,
-                $"ROUNDS {result.Rounds.Count}  " +
-                $"ACTIONS {result.Actions.Count}");
-            screen.Write(
-                25,
+                23,
                 15,
                 7,
                 0,
@@ -472,21 +447,12 @@ public sealed class MonoGameCombat
                 var selected =
                     index == session.ActionSelection;
                 screen.Write(
-                    25,
+                    23,
                     16 + index - start,
                     selected ? (byte)0 : (byte)7,
                     selected ? (byte)15 : (byte)0,
                     Truncate(line, 14));
             }
-        }
-        else
-        {
-            screen.Write(
-                2,
-                4,
-                10,
-                0,
-                $"ENEMIES {session.EnemyCount}");
         }
         if (session.Combatants.Count > 0)
         {
@@ -497,7 +463,7 @@ public sealed class MonoGameCombat
             DrawOptions(screen);
         }
         screen.Write(
-            25,
+            23,
             21,
             10,
             0,
@@ -549,9 +515,9 @@ public sealed class MonoGameCombat
                     spriteBatch.Draw(
                         atlas,
                         new Rectangle(
-                            (2 + x * 3) *
+                            (1 + x * 3) *
                             MonoGameTextScreen.CharacterWidth,
-                            (3 + y * 3) *
+                            (1 + y * 3) *
                             MonoGameTextScreen.CharacterHeight,
                             24,
                             24),
@@ -596,9 +562,9 @@ public sealed class MonoGameCombat
                 spriteBatch.Draw(
                     sprite,
                     new Rectangle(
-                        (2 + x * 3) *
+                        (1 + x * 3) *
                             MonoGameTextScreen.CharacterWidth,
-                        (3 + y * 3) *
+                        (1 + y * 3) *
                             MonoGameTextScreen.CharacterHeight,
                         sprite.Width,
                         sprite.Height),
@@ -646,8 +612,8 @@ public sealed class MonoGameCombat
                         continue;
                     }
                     screen.Write(
-                        2 + x * 3,
-                        3 + y * 3,
+                        1 + x * 3,
+                        1 + y * 3,
                         7,
                         0,
                         cells[x, y].ToString());
@@ -658,8 +624,8 @@ public sealed class MonoGameCombat
                 for (var x = 0; x < size; x++)
                 {
                     screen.Write(
-                        2 + x * 3,
-                        3 + y * 3,
+                        1 + x * 3,
+                        1 + y * 3,
                         7,
                         0,
                         cells[x, y].ToString());
@@ -667,7 +633,7 @@ public sealed class MonoGameCombat
             }
         }
         screen.Write(
-            25,
+            23,
             3,
             10,
             0,
@@ -681,7 +647,7 @@ public sealed class MonoGameCombat
         {
             var character = focused.Character;
             screen.Write(
-                25,
+                23,
                 6,
                 14,
                 0,
@@ -689,20 +655,20 @@ public sealed class MonoGameCombat
                     character.Identity.Name,
                     14));
             screen.Write(
-                25,
+                23,
                 7,
                 7,
                 0,
                 $"HP {character.CurrentHitPoints,3}/" +
                 $"{character.MaximumHitPoints,3}");
             screen.Write(
-                25,
+                23,
                 8,
                 7,
                 0,
                 $"AC {focused.FrontArmorClass,3}");
             screen.Write(
-                25,
+                23,
                 9,
                 7,
                 0,
@@ -713,19 +679,19 @@ public sealed class MonoGameCombat
             if (session.Mode == CombatScreenMode.View)
             {
                 screen.Write(
-                    25,
+                    23,
                     11,
                     7,
                     0,
                     $"THAC0 {focused.EffectiveThac0,3}");
                 screen.Write(
-                    25,
+                    23,
                     12,
                     7,
                     0,
                     $"MOVE  {focused.Movement,3}");
                 screen.Write(
-                    25,
+                    23,
                     13,
                     7,
                     0,
@@ -1254,10 +1220,10 @@ public sealed class MonoGameCombat
             return null;
         }
         return new(
-            (2 + cell.X * 3) *
+            (1 + cell.X * 3) *
                 MonoGameTextScreen.CharacterWidth +
             12,
-            (3 + cell.Y * 3) *
+            (1 + cell.Y * 3) *
                 MonoGameTextScreen.CharacterHeight +
             12);
     }
@@ -1329,10 +1295,10 @@ public sealed class MonoGameCombat
         var x = cell.X;
         var y = cell.Y;
         var left =
-            (2 + x * 3) *
+            (1 + x * 3) *
             MonoGameTextScreen.CharacterWidth;
         var top =
-            (3 + y * 3) *
+            (1 + y * 3) *
             MonoGameTextScreen.CharacterHeight;
         const int size = 24;
         spriteBatch.Draw(

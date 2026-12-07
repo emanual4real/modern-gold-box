@@ -16,7 +16,7 @@ public sealed class KrynnGame : Game
     private readonly MonoGameMainMenu menu;
     private readonly MonoGameExploration exploration;
     private readonly MonoGameCamp camp;
-    private readonly MonoGameCombat combat = new();
+    private readonly MonoGameCombat combat;
     private readonly MonoGamePostCombat postCombat = new();
     private readonly PixelDisplayLayout displayLayout = new();
     private readonly DisplayOptions displayOptions = new();
@@ -54,6 +54,7 @@ public sealed class KrynnGame : Game
             saveDirectory);
         exploration = new(borderSymbols);
         camp = new(borderSymbols);
+        combat = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
