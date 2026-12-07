@@ -123,9 +123,28 @@ The bytes outside currently named fields remain opaque and preserved:
   families, plus NEW ECL graphics/interface redraw details, remain;
 - ECL ROB unavailable catalog/unsupported-special-item callback paths;
 - remaining post-combat cleanup, including demo-duel handling;
-  duel state is injectable but its source activation is not yet connected;
+  the reconstructed source never assigns `duelFlag` nonzero: only
+  `gameinit.pas:166,276` clears it and `eclvm.pas:994` clears it again.
+  The state remains injectable but no production activation is justified by
+  current evidence;
 - original-runtime acceptance and version/migration behavior.
 
 No M7 status should be called **Verified** until a disposable original save is
 loaded, advanced through movement/ECL/combat/camp, saved, reloaded, and compared
 as normalized state.
+
+## Remaining acceptance handoff
+
+1. Duplicate one user-owned DOS v1.2 save and all companion files into a
+   disposable directory; hash the originals before and after the experiment.
+2. In the disposable copy, load the save in the historical runtime, perform one
+   move, one ECL interaction, one combat, camp once, save, and reload.
+3. Load the untouched copy in the modern path, reproduce the same synthetic
+   input sequence without requiring original pixels, and save to a separate
+   output directory.
+4. Compare normalized zone bytes, map position/facing, wall IDs/slots, clock,
+   party/status/equipment/money, ECL combat result/count, bank flag, and
+   selected-character state.
+5. Record commands, tool versions, hashes, differences, confidence, and the
+   smallest follow-up experiment. This remains **requires user acceptance**
+   and is not satisfiable from the synthetic test suite alone.
