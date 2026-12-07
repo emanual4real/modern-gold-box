@@ -52,6 +52,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         wallSetChanges;
 
     public bool ClearPicture { get; private set; }
+    public bool CampProgramRequested { get; private set; }
 
     public void Reset()
     {
@@ -63,6 +64,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         PendingScript = null;
         wallSetChanges.Clear();
         ClearPicture = false;
+        CampProgramRequested = false;
     }
 
     public EclEventResponse? Handle(
@@ -170,6 +172,17 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     break;
                 }
                 PendingScript = scriptLoader((byte)scriptId);
+                return null;
+            case EclEventKind.ProgramMenu:
+                var program =
+                    eclEvent.Values is { Count: > 0 }
+                        ? eclEvent.Values[0]
+                        : eclEvent.Value;
+                if (program is 0 or 9)
+                {
+                    CampProgramRequested = true;
+                    return null;
+                }
                 return null;
             case EclEventKind.InputNumber:
             case EclEventKind.InputString:

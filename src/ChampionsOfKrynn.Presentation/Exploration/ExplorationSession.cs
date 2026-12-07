@@ -1077,6 +1077,11 @@ public sealed class ExplorationSession
             Map.LoadMap(map);
             Status = "A new scene map loaded.";
         }
+        if (Ecl.CampProgramRequested)
+        {
+            campEntryPending = false;
+            campEntryReady = true;
+        }
         if (Ecl.PendingPicture is { } picture)
         {
             ScenePicture = picture;

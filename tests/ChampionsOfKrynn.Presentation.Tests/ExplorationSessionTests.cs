@@ -263,6 +263,29 @@ public sealed class ExplorationSessionTests
         Assert.Equal(command, played);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(9)]
+    public void ProgramMenuRequestsCampForInnScriptFlow(
+        int program)
+    {
+        var handler = new ExplorationEclEventHandler();
+        var session = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(
+            new(
+                EclEventKind.ProgramMenu,
+                Values: [(ushort)program]),
+            session);
+
+        Assert.True(handler.CampProgramRequested);
+        Assert.Null(handler.UnsupportedEvent);
+    }
+
     [Fact]
     public void OversizedEclMessagePausesForPagedContinuation()
     {

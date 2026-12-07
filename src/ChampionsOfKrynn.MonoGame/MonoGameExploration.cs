@@ -471,6 +471,10 @@ public sealed class MonoGameExploration
         {
             ExitRequested = true;
         }
+        if (session.ConsumeCampEntry())
+        {
+            CampRequested = true;
+        }
 
     }
 

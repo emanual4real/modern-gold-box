@@ -377,7 +377,7 @@ eclvm,EclWho,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1632,
 eclvm,EclAddNpc,Partial,EclPartyEventHandler; ExplorationSession; DaxEclCreatureCatalog,StartupMenuSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1649,MonoGame exploration dispatches ADD NPC into the active party from an injected original creature catalog. Demo script 57 uses this for NPCs 60
 eclvm,EclSpell,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1670,
 eclvm,EclCall,Partial,EclVirtualMachine; ExplorationEclEventHandler,EclVirtualMachineTests; ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1714,Known refresh/map/wall/move/picture call addresses are events. Sound-effect calls now retain the source special register and dispatch PC-speaker commands 10/11. Other original side effects and visual routing remain.
-eclvm,EclProgram,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1790,
+eclvm,EclProgram,Partial,ExplorationEclEventHandler; ExplorationSession; MonoGameExploration,ExplorationSessionTests,origin source/champions-of-krynn/src/eclvm.pas:1790,Inn/script flows route PROGRAM 0 and 9 through the integrated Camp surface. Source PROGRAM 9 already means Camp; source PROGRAM 0 requests the native party main menu
 eclvm,EclProtection,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1828,
 eclvm,EclDump,Not started,,,origin source/champions-of-krynn/src/eclvm.pas:1834,
 eclvm,EclFindSpecial,Partial,EclPartyEventHandler,EclVirtualMachineTests; EclScriptCoordinatorTests; EclEncounterAcceptanceTests; UnifiedGameLoopAcceptanceTests,origin source/champions-of-krynn/src/eclvm.pas:1847,Special search callback exists.
