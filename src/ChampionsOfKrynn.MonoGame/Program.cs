@@ -129,6 +129,7 @@ if (titleArchiveIndex >= 0)
 }
 
 MonoGameExplorationStart? explorationStart = null;
+Func<byte, DaxPicture>? campPictureLoader = null;
 Func<byte, GeoMap>? geoMapLoader = null;
 var geoArchiveIndex = Array.FindIndex(
     args,
@@ -317,12 +318,6 @@ if (pictureArchiveIndex >= 0)
         throw new ArgumentException(
             "--pic-archive requires a path to a PIC DAX archive.");
     }
-    if (explorationStart is null)
-    {
-        throw new ArgumentException(
-            "--pic-archive requires a configured --geo-archive.");
-    }
-
     var path = Path.GetFullPath(pathValue);
     try
     {
@@ -334,10 +329,14 @@ if (pictureArchiveIndex >= 0)
         }
         var archive = File.ReadAllBytes(path);
         var codec = new DaxPictureAnimationCodec();
-        explorationStart = explorationStart with
+        campPictureLoader = id => codec.Read(archive, id);
+        if (explorationStart is not null)
         {
-            PictureLoader = id => codec.Read(archive, id),
-        };
+            explorationStart = explorationStart with
+            {
+                PictureLoader = campPictureLoader,
+            };
+        }
         Console.WriteLine(
             $"Loaded original ECL picture archive from {path}.");
     }
@@ -893,7 +892,8 @@ using var game = new KrynnGame(
     demoExplorationStart,
     borderSymbols,
     loadedCamp,
-    saveDirectory);
+    saveDirectory,
+    campPictureLoader);
 game.Run();
 
 string OptionValue(string name, string defaultValue)

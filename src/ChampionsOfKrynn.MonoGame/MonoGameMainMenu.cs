@@ -1587,7 +1587,7 @@ public sealed class MonoGameMainMenu
         CharacterViewSession view) =>
         DrawCharacterSheet(screen, view.Sheet);
 
-    private static void DrawCharacterSheet(
+    internal static void DrawCharacterSheet(
         MonoGameTextScreen screen,
         CharacterSheetView sheet)
     {

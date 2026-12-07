@@ -11,6 +11,34 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class CampScreenSessionTests
 {
     [Fact]
+    public void SourceMenusUseExpectedOrderAndHotkeys()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "First")])),
+            new FixedRandom());
+
+        Assert.Equal(
+            ["Save", "View", "Magic", "Rest", "Alter", "Fix", "Exit"],
+            screen.Options);
+        Assert.True(screen.ActivateHotkey('M'));
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.Equal(
+            ["Cast", "Memorize", "Scribe", "Display", "Rest", "Exit"],
+            screen.Options);
+
+        screen.Cancel();
+        Assert.True(screen.ActivateHotkey('A'));
+        Assert.Equal(
+            ["Order", "Drop", "Speed", "Icon", "Pics", "Level", "Exit"],
+            screen.Options);
+        Assert.True(screen.ActivateHotkey('L'));
+        Assert.Equal(
+            ["Novice", "Squire", "Veteran", "Adept", "Champion"],
+            screen.Options);
+    }
+
+    [Fact]
     public void RestAndViewUseActiveCampState()
     {
         var first = CreateCharacter(1, "First");
@@ -20,11 +48,11 @@ public sealed class CampScreenSessionTests
             camp,
             new FixedRandom());
 
-        screen.MoveSelection(4);
+        screen.MoveSelection(3);
         screen.Activate();
         Assert.Contains("Rested", screen.Status);
 
-        screen.MoveSelection(-4);
+        screen.MoveSelection(-2);
         screen.Activate();
         Assert.Equal(CampScreenMode.View, screen.Mode);
         screen.SelectNext();
@@ -43,17 +71,20 @@ public sealed class CampScreenSessionTests
             camp,
             new FixedRandom());
 
-        screen.MoveSelection(6);
+        screen.MoveSelection(4);
         screen.Activate();
-        screen.MoveSelection(1);
         screen.Activate();
+        screen.SelectNext();
+        screen.Activate();
+        screen.SelectPrevious();
 
         Assert.Same(
             "Second",
             camp.Party.Members[0].Identity.Name);
 
         screen.Cancel();
-        screen.MoveSelection(8);
+        screen.Cancel();
+        screen.MoveSelection(2);
         screen.Activate();
 
         Assert.True(screen.ExitRequested);
@@ -77,6 +108,8 @@ public sealed class CampScreenSessionTests
             new FixedRandom());
 
         memorize.MoveSelection(2);
+        memorize.Activate();
+        memorize.MoveSelection(1);
         memorize.Activate();
         Assert.Equal(CampScreenMode.Memorize, memorize.Mode);
         memorize.Activate();
@@ -109,7 +142,9 @@ public sealed class CampScreenSessionTests
             new CampSession(new Party([cleric])),
             new FixedRandom());
 
-        scribe.MoveSelection(3);
+        scribe.MoveSelection(2);
+        scribe.Activate();
+        scribe.MoveSelection(2);
         scribe.Activate();
         Assert.Equal(CampScreenMode.Scribe, scribe.Mode);
         scribe.Activate();
@@ -136,7 +171,8 @@ public sealed class CampScreenSessionTests
             new CampSession(new Party([caster, target])),
             new FixedRandom());
 
-        screen.MoveSelection(1);
+        screen.MoveSelection(2);
+        screen.Activate();
         screen.Activate();
         Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
         screen.Activate();
@@ -167,7 +203,8 @@ public sealed class CampScreenSessionTests
             new CampSession(new Party([caster])),
             new FixedRandom());
 
-        fireShield.MoveSelection(1);
+        fireShield.MoveSelection(2);
+        fireShield.Activate();
         fireShield.Activate();
         fireShield.Activate();
         Assert.Equal(
@@ -183,7 +220,8 @@ public sealed class CampScreenSessionTests
         var combatOnly = new CampScreenSession(
             new CampSession(new Party([caster])),
             new FixedRandom());
-        combatOnly.MoveSelection(1);
+        combatOnly.MoveSelection(2);
+        combatOnly.Activate();
         combatOnly.Activate();
         combatOnly.Activate();
 
@@ -198,7 +236,7 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
-    public void SaveChoosesSlotAndConfirmsOverwrite()
+    public void SaveChoosesSlotAndOverwritesDirectly()
     {
         char? savedSlot = null;
         var overwriteRequested = false;
@@ -208,30 +246,45 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             services: new((session, slot, overwrite) =>
             {
-                if (!overwrite)
-                {
-                    throw new PartySaveConflictException("Exists.");
-                }
-
                 savedSlot = slot;
-                overwriteRequested = true;
+                overwriteRequested = overwrite;
                 return $"SAVGAM{slot}.COK";
             }));
 
-        screen.MoveSelection(7);
         screen.Activate();
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
         screen.MoveSelection(1);
         screen.Activate();
 
-        Assert.Equal(
-            CampScreenMode.ConfirmSaveOverwrite,
-            screen.Mode);
-        screen.Activate();
-
         Assert.Equal('B', savedSlot);
         Assert.True(overwriteRequested);
+        Assert.Equal(
+            CampScreenMode.ConfirmQuitAfterSave,
+            screen.Mode);
+        screen.Activate();
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
+    }
+
+    [Fact]
+    public void QuitAfterSaveRequestsApplicationExit()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "Saver")])),
+            new FixedRandom(),
+            services: new((_, slot, _) =>
+                $"SAVGAM{slot}.DAT"));
+
+        screen.Activate();
+        screen.Activate();
+        Assert.Equal(
+            CampScreenMode.ConfirmQuitAfterSave,
+            screen.Mode);
+        screen.MoveSelection(-1);
+        screen.Activate();
+
+        Assert.True(screen.QuitRequested);
+        Assert.True(screen.ExitRequested);
     }
 
     [Fact]
@@ -254,7 +307,6 @@ public sealed class CampScreenSessionTests
                 return $"SAVGAM{slot}.COK";
             }));
 
-        screen.MoveSelection(7);
         screen.Activate();
         Assert.Equal(
             CampScreenMode.CopyProtection,
@@ -288,7 +340,6 @@ public sealed class CampScreenSessionTests
             new FixedRandom(),
             services: new((session, slot, overwrite) =>
                 $"SAVGAM{slot}.COK"));
-        screen.MoveSelection(7);
         screen.Activate();
         screen.Cancel();
         for (var save = 0; save < 9; save++)
@@ -296,7 +347,6 @@ public sealed class CampScreenSessionTests
             Assert.False(camp.RegisterSave());
         }
 
-        screen.MoveSelection(7);
         screen.Activate();
 
         Assert.Equal(
@@ -320,7 +370,7 @@ public sealed class CampScreenSessionTests
             new(3),
             pending: true);
 
-        screen.MoveSelection(4);
+        screen.MoveSelection(3);
         screen.Activate();
 
         Assert.Equal(
@@ -353,7 +403,7 @@ public sealed class CampScreenSessionTests
             new(3),
             pending: true);
 
-        screen.MoveSelection(4);
+        screen.MoveSelection(3);
         screen.Activate();
         screen.MoveSelection(-1);
         screen.Activate();

@@ -22,6 +22,7 @@ public sealed class CampScreenSession
     private SpellCastSelection? selectedCast;
     private char pendingSaveSlot;
     private int pendingRestMinutes;
+    private bool placingPartyMember;
 
     public CampScreenSession(
         CampSession session,
@@ -55,15 +56,38 @@ public sealed class CampScreenSession
     public CampScreenMode Mode { get; private set; }
 
     public int Selection { get; private set; }
+    public bool PlacingPartyMember => placingPartyMember;
 
     public bool ExitRequested => !Session.IsActive;
 
     public bool RestInterrupted { get; private set; }
+    public bool QuitRequested { get; private set; }
 
     public string Status { get; private set; } =
         "The party makes camp.";
 
     public string TextInput { get; private set; } = string.Empty;
+
+    public IReadOnlyList<string> DisplayLines
+    {
+        get
+        {
+            var lines = new List<string>();
+            foreach (var member in Session.Party.Members)
+            {
+                lines.Add(member.Identity.Name);
+                var visible = member.Effects
+                    .Select(effect => KnownEffectNames.Get(effect.Id))
+                    .OfType<string>()
+                    .ToArray();
+                lines.AddRange(visible.Length > 0
+                    ? visible.Select(name => $" {name}")
+                    : [" <No Spell Effects>"]);
+                lines.Add(string.Empty);
+            }
+            return lines;
+        }
+    }
 
     public CopyProtectionQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
@@ -75,23 +99,79 @@ public sealed class CampScreenSession
         {
             CampScreenMode.Commands =>
             [
+                "Save",
                 "View",
+                "Magic",
+                "Rest",
+                "Alter",
+                "Fix",
+                "Exit",
+            ],
+            CampScreenMode.Magic =>
+            [
                 "Cast",
                 "Memorize",
                 "Scribe",
+                "Display",
                 "Rest",
-                "Fix",
-                "Alter",
-                "Save",
                 "Exit",
             ],
             CampScreenMode.Alter =>
             [
-                "Move Up",
-                "Move Down",
-                "Drop Current",
-                "Return",
+                "Order",
+                "Drop",
+                "Speed",
+                "Icon",
+                "Pics",
+                "Level",
+                "Exit",
             ],
+            CampScreenMode.PartyOrder =>
+                placingPartyMember
+                    ? ["Place", "Exit"]
+                    : ["Select", "Exit"],
+            CampScreenMode.Difficulty =>
+            [
+                "Novice",
+                "Squire",
+                "Veteran",
+                "Adept",
+                "Champion",
+            ],
+            CampScreenMode.Speed =>
+            new string?[]
+            {
+                Session.Options.GameDelay > 0
+                    ? "Faster"
+                    : null,
+                Session.Options.GameDelay < 9
+                    ? "Slower"
+                    : null,
+                "Exit",
+            }.Where(value => value is not null)
+                .Select(value => value!)
+                .ToArray(),
+            CampScreenMode.Display =>
+                DisplayLines.ToArray(),
+            CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm =>
+                ["Yes", "No"],
+            CampScreenMode.ConfirmQuitAfterSave =>
+                ["Yes", "No"],
+            CampScreenMode.Pictures =>
+            new string?[]
+            {
+                Session.Options.PicturesEnabled
+                    ? "Pics on"
+                    : "Pics off",
+                Session.Options.PicturesEnabled
+                    ? Session.Options.AnimationsEnabled
+                        ? "Animation on"
+                        : "Animation off"
+                    : null,
+                "Exit",
+            }.Where(value => value is not null)
+                .Select(value => value!)
+                .ToArray(),
             CampScreenMode.CastSpell =>
                 castEntries.Select(CastSpellLabel).ToArray(),
             CampScreenMode.CastTarget =>
@@ -109,9 +189,7 @@ public sealed class CampScreenSession
                 "Cold",
             ],
             CampScreenMode.SaveSlot =>
-                Enumerable.Range('A', 10)
-                    .Select(value => $"Slot {(char)value}")
-                    .ToArray(),
+                ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
             CampScreenMode.ConfirmSaveOverwrite =>
             [
                 "Yes",
@@ -134,21 +212,145 @@ public sealed class CampScreenSession
         {
             return;
         }
+        if (Mode == CampScreenMode.Display)
+        {
+            Mode = CampScreenMode.Magic;
+            Selection = 3;
+            return;
+        }
+        if (Mode == CampScreenMode.DropConfirm)
+        {
+            if (Selection == 0)
+            {
+                var result = commands.DropCurrent(Session);
+                if (result.RequiresQuitConfirmation)
+                {
+                    Mode = CampScreenMode.QuitConfirm;
+                    Selection = 1;
+                    return;
+                }
+                Status = result.Message ?? "Character dropped.";
+            }
+            Mode = CampScreenMode.Alter;
+            Selection = 1;
+            return;
+        }
+        if (Mode == CampScreenMode.QuitConfirm)
+        {
+            if (Selection == 0)
+            {
+                QuitRequested = true;
+                Session.Exit();
+            }
+            else
+            {
+                Mode = CampScreenMode.Alter;
+                Selection = 1;
+            }
+            return;
+        }
         Selection =
             (Selection + amount % Options.Count + Options.Count) %
             Options.Count;
+    }
+
+    public bool ActivateHotkey(char value)
+    {
+        if (Mode == CampScreenMode.SaveSlot)
+        {
+            var slot = char.ToUpperInvariant(value);
+            if (slot is >= 'A' and <= 'J')
+            {
+                Selection = slot - 'A';
+                Activate();
+                return true;
+            }
+        }
+        for (var index = 0; index < Options.Count; index++)
+        {
+            if (char.ToUpperInvariant(Options[index][0]) !=
+                char.ToUpperInvariant(value))
+            {
+                continue;
+            }
+
+            Selection = index;
+            Activate();
+            return true;
+        }
+
+        return false;
     }
 
     public void Activate()
     {
         if (Mode == CampScreenMode.Commands)
         {
-            if ((CampCommand)Selection == CampCommand.Save)
+            ActivateMainCommand();
+            return;
+        }
+        if (Mode == CampScreenMode.Magic)
+        {
+            ActivateMagic();
+            return;
+        }
+        if (Mode == CampScreenMode.PartyOrder)
+        {
+            placingPartyMember =
+                !placingPartyMember;
+            Selection = 0;
+            return;
+        }
+        if (Mode == CampScreenMode.Difficulty)
+        {
+            Session.Options.SetDifficulty(
+                (Difficulty)(Selection + 1));
+            Mode = CampScreenMode.Alter;
+            Selection = 5;
+            return;
+        }
+        if (Mode == CampScreenMode.Speed)
+        {
+            var option = Options[Selection];
+            if (option == "Faster")
             {
-                BeginSave();
-                return;
+                Session.Options.SpeedUp();
             }
-            ActivateCommand((CampCommand)Selection);
+            else if (option == "Slower")
+            {
+                Session.Options.SlowDown();
+            }
+            else
+            {
+                Mode = CampScreenMode.Alter;
+                Selection = 2;
+            }
+            return;
+        }
+        if (Mode == CampScreenMode.Pictures)
+        {
+            var option = Options[Selection];
+            if (option.StartsWith("Pics", StringComparison.Ordinal))
+            {
+                Session.Options.TogglePictures();
+            }
+            else if (option.StartsWith(
+                         "Animation",
+                         StringComparison.Ordinal))
+            {
+                Session.Options.ToggleAnimations();
+            }
+            else
+            {
+                Mode = CampScreenMode.Alter;
+                Selection = 4;
+            }
+            return;
+        }
+        if (Mode == CampScreenMode.View)
+        {
+            Mode = CampScreenMode.Commands;
+            Selection = 1;
             return;
         }
         if (Mode == CampScreenMode.Alter)
@@ -183,12 +385,26 @@ public sealed class CampScreenSession
         }
         if (Mode == CampScreenMode.SaveSlot)
         {
-            TrySave((char)('A' + Selection), overwrite: false);
+            TrySave((char)('A' + Selection), overwrite: true);
             return;
         }
         if (Mode == CampScreenMode.ConfirmSaveOverwrite)
         {
             ActivateSaveOverwrite();
+            return;
+        }
+        if (Mode == CampScreenMode.ConfirmQuitAfterSave)
+        {
+            if (Selection == 0)
+            {
+                QuitRequested = true;
+                Session.Exit();
+            }
+            else
+            {
+                Mode = CampScreenMode.Commands;
+                Selection = 0;
+            }
             return;
         }
         if (Mode == CampScreenMode.RestInterruption)
@@ -220,8 +436,30 @@ public sealed class CampScreenSession
             {
                 copyProtection.Cancel();
             }
-            Mode = CampScreenMode.Commands;
-            Selection = 0;
+            (Mode, Selection) = Mode switch
+            {
+                CampScreenMode.Magic =>
+                    (CampScreenMode.Commands, 2),
+                CampScreenMode.Display =>
+                    (CampScreenMode.Magic, 3),
+                CampScreenMode.Alter =>
+                    (CampScreenMode.Commands, 4),
+                CampScreenMode.DropConfirm or
+                    CampScreenMode.QuitConfirm =>
+                    (CampScreenMode.Alter, 1),
+                CampScreenMode.ConfirmQuitAfterSave =>
+                    (CampScreenMode.Commands, 0),
+                CampScreenMode.PartyOrder =>
+                    (CampScreenMode.Alter, 0),
+                CampScreenMode.Speed =>
+                    (CampScreenMode.Alter, 2),
+                CampScreenMode.Pictures =>
+                    (CampScreenMode.Alter, 4),
+                CampScreenMode.Difficulty =>
+                    (CampScreenMode.Alter, 5),
+                _ => (CampScreenMode.Commands, 0),
+            };
+            placingPartyMember = false;
             TextInput = string.Empty;
             Status = "Returned to camp.";
             return;
@@ -257,7 +495,12 @@ public sealed class CampScreenSession
 
     public void SelectPrevious()
     {
-        if (Mode == CampScreenMode.View)
+        if (Mode == CampScreenMode.PartyOrder &&
+            placingPartyMember)
+        {
+            commands.MoveUp(Session);
+        }
+        else if (Mode is CampScreenMode.View or CampScreenMode.PartyOrder)
         {
             Session.Party.SelectPrevious();
             Status = $"Viewing {Session.Party.Current?.Identity.Name}.";
@@ -266,10 +509,72 @@ public sealed class CampScreenSession
 
     public void SelectNext()
     {
-        if (Mode == CampScreenMode.View)
+        if (Mode == CampScreenMode.PartyOrder &&
+            placingPartyMember)
+        {
+            commands.MoveDown(Session);
+        }
+        else if (Mode is CampScreenMode.View or CampScreenMode.PartyOrder)
         {
             Session.Party.SelectNext();
             Status = $"Viewing {Session.Party.Current?.Identity.Name}.";
+        }
+    }
+
+    private void ActivateMainCommand()
+    {
+        switch (Selection)
+        {
+            case 0:
+                BeginSave();
+                return;
+            case 1:
+                ActivateCommand(CampCommand.View);
+                return;
+            case 2:
+                Mode = CampScreenMode.Magic;
+                Selection = 0;
+                return;
+            case 3:
+                ActivateCommand(CampCommand.Rest);
+                return;
+            case 4:
+                Mode = CampScreenMode.Alter;
+                Selection = 0;
+                return;
+            case 5:
+                ActivateCommand(CampCommand.Fix);
+                return;
+            case 6:
+                ActivateCommand(CampCommand.Exit);
+                return;
+        }
+    }
+
+    private void ActivateMagic()
+    {
+        switch (Selection)
+        {
+            case 0:
+                ActivateCommand(CampCommand.Cast);
+                return;
+            case 1:
+                ActivateCommand(CampCommand.Memorize);
+                return;
+            case 2:
+                ActivateCommand(CampCommand.Scribe);
+                return;
+            case 3:
+                Mode = CampScreenMode.Display;
+                Selection = 0;
+                return;
+            case 4:
+                ActivateCommand(CampCommand.Rest);
+                return;
+            case 5:
+                Mode = CampScreenMode.Commands;
+                Selection = 2;
+                return;
         }
     }
 
@@ -335,21 +640,33 @@ public sealed class CampScreenSession
         switch (Selection)
         {
             case 0:
-                Status = commands.MoveUp(Session).Message ??
-                    "Move failed.";
+                Mode = CampScreenMode.PartyOrder;
+                Selection = 0;
+                placingPartyMember = false;
                 return;
             case 1:
-                Status = commands.MoveDown(Session).Message ??
-                    "Move failed.";
+                Mode = CampScreenMode.DropConfirm;
+                Selection = 1;
                 return;
             case 2:
-                Status = commands.DropCurrent(Session).Message ??
-                    "Drop failed.";
+                Mode = CampScreenMode.Speed;
+                Selection = 0;
                 return;
             case 3:
-                Mode = CampScreenMode.Commands;
+                Status =
+                    "Icon editing uses the appearance adapter.";
+                return;
+            case 4:
+                Mode = CampScreenMode.Pictures;
                 Selection = 0;
-                Status = "Returned to camp.";
+                return;
+            case 5:
+                Mode = CampScreenMode.Difficulty;
+                Selection = (int)Session.Options.Difficulty - 1;
+                return;
+            case 6:
+                Mode = CampScreenMode.Commands;
+                Selection = 4;
                 return;
             default:
                 throw new InvalidOperationException(
@@ -451,14 +768,9 @@ public sealed class CampScreenSession
                 Session,
                 slot,
                 overwrite);
-            ReturnFromSave(
-                $"Saved party slot {slot} to {Path.GetFileName(path)}.");
-        }
-        catch (PartySaveConflictException)
-        {
-            Mode = CampScreenMode.ConfirmSaveOverwrite;
-            Selection = 0;
-            Status = $"Overwrite party save slot {slot}?";
+            Mode = CampScreenMode.ConfirmQuitAfterSave;
+            Selection = 1;
+            Status = string.Empty;
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -561,7 +873,7 @@ public sealed class CampScreenSession
     private void ReturnAfterRest(string status)
     {
         Mode = CampScreenMode.Commands;
-        Selection = (int)CampCommand.Rest;
+        Selection = 3;
         TextInput = string.Empty;
         Status = status;
     }

@@ -40,7 +40,8 @@ public sealed class KrynnGame : Game
         MonoGameExplorationStart? demoExplorationStart = null,
         DaxPicture? borderSymbols = null,
         CampSession? loadedCamp = null,
-        string? saveDirectory = null)
+        string? saveDirectory = null,
+        Func<byte, DaxPicture>? campPictureLoader = null)
     {
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
@@ -55,7 +56,11 @@ public sealed class KrynnGame : Game
             explorationStart?.ItemCatalog,
             explorationStart?.CombatSprites);
         exploration = new(borderSymbols);
-        camp = new(borderSymbols);
+        camp = new(
+            borderSymbols,
+            campPictureLoader ??
+            explorationStart?.PictureLoader ??
+            demoExplorationStart?.PictureLoader);
         combat = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
@@ -305,7 +310,11 @@ public sealed class KrynnGame : Game
                 camp.SuppressHeldInput(keyboard);
             }
             camp.Update(keyboard);
-            if (camp.ExitRequested)
+            if (camp.QuitRequested)
+            {
+                Exit();
+            }
+            else if (camp.ExitRequested)
             {
                 var interrupted = camp.RestInterrupted;
                 menu.LeaveCamp();
