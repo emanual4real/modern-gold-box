@@ -24,7 +24,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         IRandom? random = null,
         Func<byte, IReadOnlyList<Item>>?
             fixedTreasureLoader = null,
-        Action<EclEvent, EclSession>? damageCompleted = null)
+        Action<EclEvent, EclSession>? damageCompleted = null,
+        EquipmentCommand? equipment = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.catalog = catalog;
@@ -34,7 +35,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         var sourceRandom =
             random ?? new SystemRandom();
         damage = new(sourceRandom);
-        rob = new(sourceRandom);
+        rob = new(sourceRandom, equipment);
         treasure = new(
             sourceRandom,
             fixedTreasureLoader);
@@ -116,11 +117,16 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                             3));
                 return null;
             case EclEventKind.Treasure:
-                Treasure =
+                var nextTreasure =
                     treasure.Apply(
                         RequireValues(
                             eclEvent,
                             8));
+                Treasure = new(
+                    nextTreasure.Money,
+                    nextTreasure.Items
+                        .Concat(Treasure?.Items ?? [])
+                        .ToArray());
                 return null;
             case EclEventKind.FindMemorizedSpell:
                 FindMemorizedSpell(eclEvent, session);
@@ -177,6 +183,13 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     {
         get;
         private set;
+    }
+
+    public EclTreasureResult? ConsumeTreasure()
+    {
+        var consumed = Treasure;
+        Treasure = null;
+        return consumed;
     }
 
     private static IReadOnlyList<ushort> RequireValues(

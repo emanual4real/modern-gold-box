@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 
@@ -84,6 +85,63 @@ public sealed class EclRobServiceTests
                     0)));
 
         Assert.Single(handler.RobResults);
+    }
+
+    [Fact]
+    public void RobbedEquippedItemRunsUnreadyEffectCallback()
+    {
+        // RobItems, eclmenu.pas:1057-1068 calls ToggleReadyItem first.
+        var character = Character(1);
+        character.Abilities[Ability.Strength] = new(10, 10);
+        character.Runtime.ClassMask = 0x08;
+        var item = new Item(
+            new(1),
+            "Strength scroll",
+            new(40),
+            new ScrollData(
+                new(new(0), false),
+                new(new(1), false),
+                new(new(5), true)));
+        character.AddItem(item);
+        var equipment = new EquipmentCommand(
+            new BaseItemCatalog(
+            [
+                new(
+                    new(40),
+                    new(
+                        Slot: 0,
+                        Hands: 0,
+                        LargeDamageRolls: 0,
+                        LargeDamageDice: 0,
+                        LargeDamageModifier: 0,
+                        RateOfFire: 0,
+                        ArmorDescription: 0,
+                        DefenseFlags: 0,
+                        WeaponFlag: 0,
+                        SmallDamageRolls: 0,
+                        SmallDamageDice: 0,
+                        SmallDamageModifier: 0,
+                        Range: 0,
+                        ClassMask: 0x08,
+                        Properties: 0)),
+            ]));
+        Assert.True(
+            equipment.Toggle(character, item).Succeeded);
+        Assert.Equal(
+            19,
+            character.Abilities[Ability.Strength].Current);
+
+        new EclRobService(
+                new FixedRandom(1),
+                equipment)
+            .Apply(
+                new Party([character]),
+                [0, 0, 100]);
+
+        Assert.Empty(character.Inventory);
+        Assert.Equal(
+            10,
+            character.Abilities[Ability.Strength].Current);
     }
 
     private static Character Character(int id)

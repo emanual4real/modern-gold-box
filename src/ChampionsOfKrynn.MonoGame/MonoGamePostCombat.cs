@@ -46,7 +46,8 @@ public sealed class MonoGamePostCombat
         bool duel,
         bool suppressLootItems = false,
         BaseItemCatalog? itemCatalog = null,
-        bool withholdExperience = false)
+        bool withholdExperience = false,
+        PostCombatLoot? pendingTreasure = null)
     {
         session = new(
             party,
@@ -56,7 +57,8 @@ public sealed class MonoGamePostCombat
             reviveZone: reviveZone,
             suppressLootItems: suppressLootItems,
             itemCatalog: itemCatalog,
-            withholdExperience: withholdExperience);
+            withholdExperience: withholdExperience,
+            pendingTreasure: pendingTreasure);
         input.Reset(keyboard.GetPressedKeys());
     }
 

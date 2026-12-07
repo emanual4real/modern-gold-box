@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -57,6 +58,10 @@ public sealed class ExplorationSession
     public bool CombatSuppressesLootItems =>
         worldMemory.ReadWord(
             KrynnZone1Registers.NoCombatItems) == 1;
+    public PostCombatLoot? ConsumeCombatTreasure() =>
+        partyHandler.ConsumeTreasure() is { } treasure
+            ? new(treasure.Money, treasure.Items)
+            : null;
 
     public void SetCombatGameDelay(byte value)
     {
@@ -87,7 +92,8 @@ public sealed class ExplorationSession
         IEclCreatureCatalog? creatureCatalog = null,
         bool automatic = false,
         Action<ushort>? soundCommand = null,
-        KrynnWorldState? worldState = null)
+        KrynnWorldState? worldState = null,
+        BaseItemCatalog? itemCatalog = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -148,7 +154,10 @@ public sealed class ExplorationSession
             encounterHandler,
             random: random,
             damageCompleted: (eclEvent, session) =>
-                throw new EclInteractionRequiredException(eclEvent, session));
+                throw new EclInteractionRequiredException(eclEvent, session),
+            equipment: itemCatalog is null
+                ? null
+                : new EquipmentCommand(itemCatalog));
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,

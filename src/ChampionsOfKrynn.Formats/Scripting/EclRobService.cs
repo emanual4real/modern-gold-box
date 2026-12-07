@@ -7,11 +7,15 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 public sealed class EclRobService
 {
     private readonly IRandom random;
+    private readonly EquipmentCommand? equipment;
 
-    public EclRobService(IRandom random)
+    public EclRobService(
+        IRandom random,
+        EquipmentCommand? equipment = null)
     {
         this.random =
             random ?? throw new ArgumentNullException(nameof(random));
+        this.equipment = equipment;
     }
 
     public IReadOnlyList<EclRobResult> Apply(
@@ -79,13 +83,24 @@ public sealed class EclRobService
                     : (byte)0;
             }
             if (random.Next(1, 100) <= chance &&
-                character.RemoveItem(item.Id))
+                RemoveItem(character, item))
             {
                 removed.Add(item.Id);
             }
         }
         RecalculateInventory(character, removed);
         return removed;
+    }
+
+    private bool RemoveItem(
+        Character character,
+        Item item)
+    {
+        if (item.Equipped && equipment is not null)
+        {
+            equipment.Toggle(character, item);
+        }
+        return character.RemoveItem(item.Id);
     }
 
     private static void RecalculateInventory(

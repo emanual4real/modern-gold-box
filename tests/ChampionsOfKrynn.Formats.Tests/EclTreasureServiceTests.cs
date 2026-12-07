@@ -96,6 +96,46 @@ public sealed class EclTreasureServiceTests
             handler.Treasure!.Money);
     }
 
+    [Fact]
+    public void LaterTreasureEventKeepsPreviouslyPrependedItems()
+    {
+        var item = Item(1);
+        var handler = new EclPartyEventHandler(
+            new Party([new Character(
+                new(
+                    new(1),
+                    "Hero",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())]),
+            random: new FixedRandom(1),
+            fixedTreasureLoader: _ => [item]);
+        var session = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(
+            new(EclEventKind.Treasure,
+                Values: [1, 0, 0, 0, 0, 0, 0, 7]),
+            session);
+        handler.Handle(
+            new(EclEventKind.Treasure,
+                Values: [2, 0, 0, 0, 0, 0, 0, 255]),
+            session);
+
+        Assert.Same(
+            item,
+            Assert.Single(handler.Treasure!.Items));
+        Assert.Equal(2, handler.Treasure.Money.Silver);
+        Assert.Same(handler.Treasure, handler.ConsumeTreasure());
+        Assert.Null(handler.Treasure);
+    }
+
     private static Item Item(int id) =>
         new(
             new(id),

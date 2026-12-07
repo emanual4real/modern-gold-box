@@ -177,7 +177,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatDuel,
                     exploration.CombatSuppressesLootItems,
                     exploration.ItemCatalog,
-                    exploration.CombatWithholdsExperience);
+                    exploration.CombatWithholdsExperience,
+                    exploration.ConsumeCombatTreasure());
                 combat.Reset();
             }
             return;

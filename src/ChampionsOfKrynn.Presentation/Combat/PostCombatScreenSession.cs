@@ -16,7 +16,8 @@ public sealed class PostCombatScreenSession
         bool reviveZone = false,
         bool suppressLootItems = false,
         BaseItemCatalog? itemCatalog = null,
-        bool withholdExperience = false)
+        bool withholdExperience = false,
+        PostCombatLoot? pendingTreasure = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -33,6 +34,14 @@ public sealed class PostCombatScreenSession
             Resolution,
             combatants,
             suppressLootItems);
+        if (pendingTreasure is not null &&
+            !Resolution.PartyDestroyed &&
+            !Resolution.PartyFled)
+        {
+            loot = MergeTreasure(
+                loot,
+                pendingTreasure);
+        }
         ExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
@@ -218,5 +227,25 @@ public sealed class PostCombatScreenSession
         {
             Mode = PostCombatScreenMode.LootMenu;
         }
+    }
+
+    private static PostCombatLoot MergeTreasure(
+        PostCombatLoot combatLoot,
+        PostCombatLoot pending)
+    {
+        var left = combatLoot.Money;
+        var right = pending.Money;
+        return new(
+            new(
+                checked(left.Silver + right.Silver),
+                checked(left.Copper + right.Copper),
+                checked(left.Bronze + right.Bronze),
+                checked(left.Platinum + right.Platinum),
+                checked(left.Steel + right.Steel),
+                checked(left.Gems + right.Gems),
+                checked(left.Jewelry + right.Jewelry)),
+            combatLoot.Items
+                .Concat(pending.Items)
+                .ToArray());
     }
 }

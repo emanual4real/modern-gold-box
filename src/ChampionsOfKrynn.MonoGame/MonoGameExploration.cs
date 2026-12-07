@@ -88,6 +88,8 @@ public sealed class MonoGameExploration
     public bool CombatDuel => session?.CombatDuel ?? false;
     public bool CombatWithholdsExperience =>
         session?.CombatWithholdsExperience ?? false;
+    public PostCombatLoot? ConsumeCombatTreasure() =>
+        session?.ConsumeCombatTreasure();
     public bool CombatSuppressesLootItems =>
         session?.CombatSuppressesLootItems ?? false;
     public void SetCombatGameDelay(byte value) =>
@@ -204,7 +206,8 @@ public sealed class MonoGameExploration
             start?.CreatureCatalog,
             automatic,
             soundCommand,
-            world);
+            world,
+            start?.ItemCatalog);
         this.automatic = automatic;
         automaticPause.Cancel();
         mapLabel = start?.Label ?? "SYNTHETIC MAP";

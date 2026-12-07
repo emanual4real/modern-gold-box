@@ -276,6 +276,50 @@ public sealed class PostCombatScreenSessionTests
         Assert.Equal(0, hero.Progression.Experience);
     }
 
+    [Fact]
+    public void PendingEclTreasureFeedsPostCombatXpAndLoot()
+    {
+        var hero = CreateCharacter(
+            1, "Hero", CreatureStatus.Okay, 20);
+        var enemy = CreateCharacter(
+            2, "Enemy", CreatureStatus.Dead, 0);
+        var combatants = new[]
+        {
+            new CombatantState(
+                hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(
+                enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(
+                CombatOutcome.PlayerVictory,
+                1,
+                1,
+                0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+            [],
+            []);
+        var pending = new PostCombatLoot(
+            Money.Empty with { Silver = 100 },
+            [new(
+                new(9),
+                "ECL treasure",
+                new(1),
+                new StandardItemData(0, new(0), 0))]);
+
+        var screen = new PostCombatScreenSession(
+            new Party([hero]),
+            combat,
+            combatants,
+            pendingTreasure: pending);
+
+        Assert.Equal(1, screen.ExperienceAwards[hero.Identity.Id]);
+        Assert.Equal(100, screen.Loot.Money.Silver);
+        Assert.Equal(
+            "ECL treasure",
+            Assert.Single(screen.Loot.Items).Name);
+    }
+
     private static Character CreateCharacter(
         int id,
         string name,
