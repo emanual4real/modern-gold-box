@@ -65,6 +65,9 @@ public sealed class LegacyGameSaveReader
                     checked(characterId.Value * 1_000 + itemIndex))));
         }
         var session = new CampSession(new Party(members));
+        CharacterStandaloneFileCleanup.Delete(
+            session.Party,
+            fullDirectory);
         var clock = new long[]
         {
             0,

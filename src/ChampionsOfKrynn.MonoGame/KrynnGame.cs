@@ -176,7 +176,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatReviveZone,
                     exploration.CombatDuel,
                     exploration.CombatSuppressesLootItems,
-                    exploration.ItemCatalog);
+                    exploration.ItemCatalog,
+                    exploration.CombatWithholdsExperience);
                 combat.Reset();
             }
             return;

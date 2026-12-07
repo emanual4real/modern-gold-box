@@ -133,6 +133,63 @@ public sealed class LegacyGameSaveReaderTests
         }
     }
 
+    [Fact]
+    public void LoadDeletesMatchingStandaloneCharacterFiles()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"legacy-load-cleanup-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var character = CreateCharacter();
+            var characterStem =
+                Path.Combine(directory, "CHRDATA1");
+            new CharacterSaveWriter().Write(
+                character,
+                characterStem);
+            File.Move(
+                characterStem + ".who",
+                characterStem + ".sav");
+            File.WriteAllBytes(
+                Path.Combine(directory, "SAVGAMA.DAT"),
+                new LegacyGameSaveCodec().Write(
+                    CreateSave()));
+            var standaloneStem =
+                CharacterSaveFileName.CreateStem(
+                    character.Identity.Name);
+            new CreatedCharacterSaveService(directory).Save(
+                character,
+                standaloneStem,
+                overwrite: false);
+
+            new LegacyGameSaveReader().Read(
+                directory,
+                'A');
+
+            Assert.False(File.Exists(
+                Path.Combine(
+                    directory,
+                    standaloneStem + ".who")));
+            Assert.False(File.Exists(
+                Path.Combine(
+                    directory,
+                    standaloneStem + ".stf")));
+            Assert.False(File.Exists(
+                Path.Combine(
+                    directory,
+                    standaloneStem + ".sfx")));
+            Assert.True(File.Exists(
+                characterStem + ".sav"));
+        }
+        finally
+        {
+            Directory.Delete(
+                directory,
+                recursive: true);
+        }
+    }
+
     private static LegacyGameSave CreateSave(
         string characterStem = "CHRDATA1")
     {

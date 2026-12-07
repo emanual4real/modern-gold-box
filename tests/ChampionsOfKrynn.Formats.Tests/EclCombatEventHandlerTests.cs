@@ -82,14 +82,17 @@ public sealed class EclCombatEventHandlerTests
                 Assert.Equal(2, combatants.Count);
             });
 
+        var session = CreateSession();
+        session.Memory.WriteWord(0x4CF5, 1);
         handler.Handle(
             new(EclEventKind.Combat),
-            CreateSession());
+            session);
 
         Assert.Equal(1, factoryCalls);
         Assert.Equal(1, placementCalls);
         Assert.Same(arena, handler.LastArena);
         Assert.NotNull(handler.LastTerrain);
+        Assert.Empty(handler.LastExperienceAwards);
     }
 
     [Fact]

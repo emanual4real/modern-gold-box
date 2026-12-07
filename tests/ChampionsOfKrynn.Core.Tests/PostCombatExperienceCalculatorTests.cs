@@ -149,6 +149,41 @@ public sealed class PostCombatExperienceCalculatorTests
         Assert.Equal(expected, hero.Progression.Experience);
     }
 
+    [Fact]
+    public void AwardCombatHonorsZoneWithholdFlag()
+    {
+        // AwardExperience exits when zone0.mirrorDuel is nonzero,
+        // postcbt.pas:115-121.
+        var hero = CreateCharacter(1, CharacterClass.Fighter);
+        var enemy = CreateCharacter(2, CharacterClass.Fighter);
+        enemy.Status = CreatureStatus.Dead;
+        enemy.Progression = new() { ExperienceAward = 100 };
+        var combatants = new[]
+        {
+            new CombatantState(
+                hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(
+                enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var resolution = new PostCombatResolution(
+            CombatOutcome.PlayerVictory,
+            false,
+            false,
+            new Dictionary<CharacterId, IReadOnlyList<EffectId>>(),
+            []);
+
+        var awards =
+            PostCombatExperienceCalculator.AwardCombat(
+                new Party([hero]),
+                resolution,
+                combatants,
+                duel: false,
+                withholdExperience: true);
+
+        Assert.Empty(awards);
+        Assert.Equal(0, hero.Progression.Experience);
+    }
+
     private static Character CreateCharacter(
         int id,
         CharacterClass characterClass) =>

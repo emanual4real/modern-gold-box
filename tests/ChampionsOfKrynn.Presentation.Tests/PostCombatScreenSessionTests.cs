@@ -240,6 +240,42 @@ public sealed class PostCombatScreenSessionTests
             Assert.Single(screen.NpcShareMessages));
     }
 
+    [Fact]
+    public void WithheldExperienceUsesBankWithdrawalSummary()
+    {
+        // PostCombatSummary checks mirrorDuel, postcbt.pas:311-324.
+        var hero = CreateCharacter(
+            1, "Hero", CreatureStatus.Okay, 20);
+        var enemy = CreateCharacter(
+            2, "Enemy", CreatureStatus.Dead, 0, 100);
+        var combatants = new[]
+        {
+            new CombatantState(
+                hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(
+                enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(
+                CombatOutcome.PlayerVictory,
+                1,
+                1,
+                0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+            [],
+            []);
+
+        var screen = new PostCombatScreenSession(
+            new Party([hero]),
+            combat,
+            combatants,
+            withholdExperience: true);
+
+        Assert.True(screen.WithheldExperience);
+        Assert.Empty(screen.ExperienceAwards);
+        Assert.Equal(0, hero.Progression.Experience);
+    }
+
     private static Character CreateCharacter(
         int id,
         string name,

@@ -86,6 +86,8 @@ public sealed class MonoGameExploration
     public bool CombatReviveZone =>
         session?.CombatReviveZone ?? false;
     public bool CombatDuel => session?.CombatDuel ?? false;
+    public bool CombatWithholdsExperience =>
+        session?.CombatWithholdsExperience ?? false;
     public bool CombatSuppressesLootItems =>
         session?.CombatSuppressesLootItems ?? false;
     public void SetCombatGameDelay(byte value) =>

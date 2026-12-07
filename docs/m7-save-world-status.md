@@ -50,8 +50,8 @@ Focused synthetic tests cover:
 - reload of the written save;
 - journaled original-save replacement with automatic read/write recovery,
   including rollback after a mid-commit failure;
-- successful original-save writes delete verified matching name-derived
-  standalone WHO/STF/SFX copies for each party member;
+- successful original-save writes and loads delete verified matching
+  name-derived standalone WHO/STF/SFX copies for each party member;
 - overwrite conflict and protected-directory refusal;
 - automatic `PartySaveService` routing to original format when world state is
   active.
@@ -72,6 +72,8 @@ Focused synthetic tests cover:
   inputs;
 - source combat-result values for ordinary victory, enemy escape, party
   defeat, and party flight, and the defeated-creature count;
+- Zone 0 `mirrorDuel`/XP-withhold state reaches synchronous and MonoGame
+  post-combat award logic and selects a bank-withdrawal summary;
 - synchronous ECL combat and MonoGame post-combat share the same
   source-derived XP award path before creature cleanup;
 - defeated nonparty coins and source-ordered unequipped item copies feed

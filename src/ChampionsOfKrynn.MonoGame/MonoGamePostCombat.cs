@@ -45,7 +45,8 @@ public sealed class MonoGamePostCombat
         bool reviveZone,
         bool duel,
         bool suppressLootItems = false,
-        BaseItemCatalog? itemCatalog = null)
+        BaseItemCatalog? itemCatalog = null,
+        bool withholdExperience = false)
     {
         session = new(
             party,
@@ -54,7 +55,8 @@ public sealed class MonoGamePostCombat
             duel: duel,
             reviveZone: reviveZone,
             suppressLootItems: suppressLootItems,
-            itemCatalog: itemCatalog);
+            itemCatalog: itemCatalog,
+            withholdExperience: withholdExperience);
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -273,6 +275,15 @@ public sealed class MonoGamePostCombat
                 14,
                 0,
                 Truncate(message, 36));
+        }
+        if (session.WithheldExperience)
+        {
+            screen.Write(
+                2,
+                21,
+                10,
+                0,
+                "BANK WITHDRAWAL: XP WITHHELD");
         }
         screen.Write(
             2,

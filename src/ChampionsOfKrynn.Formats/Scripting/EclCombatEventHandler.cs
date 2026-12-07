@@ -154,6 +154,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         var reviveZone = session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
         var resolution = PostCombatResolver.Resolve(
             party, encounter.Duel, reviveZone, combatants);
+        var withholdExperience =
+            session.Memory.ReadWord(0x4CF5) != 0;
         LastLoot = PostCombatLootCollector.CollectFor(
             resolution,
             combatants,
@@ -167,7 +169,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 combatants,
                 encounter.Duel,
                 LastLoot.Money,
-                LastLoot.Items);
+                LastLoot.Items,
+                withholdExperience);
         var cleanup = PostCombatResolver.CompleteCreatureCleanup(
             party, combatants, resolution, encounter.Duel, reviveZone);
         var npcShare = NpcTreasureShareService.Share(

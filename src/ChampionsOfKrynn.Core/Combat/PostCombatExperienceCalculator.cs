@@ -11,7 +11,8 @@ public static class PostCombatExperienceCalculator
         IReadOnlyList<CombatantState> combatants,
         bool duel,
         Money? lootMoney = null,
-        IEnumerable<Item>? treasureItems = null)
+        IEnumerable<Item>? treasureItems = null,
+        bool withholdExperience = false)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(resolution);
@@ -44,7 +45,7 @@ public static class PostCombatExperienceCalculator
         return Award(
             party,
             share,
-            withholdExperience: false);
+            withholdExperience);
     }
 
     public static int CalculateDuelShare(Character current) =>

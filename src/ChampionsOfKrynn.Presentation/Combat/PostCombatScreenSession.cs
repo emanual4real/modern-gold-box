@@ -15,10 +15,12 @@ public sealed class PostCombatScreenSession
         bool duel = false,
         bool reviveZone = false,
         bool suppressLootItems = false,
-        BaseItemCatalog? itemCatalog = null)
+        BaseItemCatalog? itemCatalog = null,
+        bool withholdExperience = false)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
+        WithheldExperience = withholdExperience;
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(combatants);
         Combat = combat;
@@ -38,7 +40,8 @@ public sealed class PostCombatScreenSession
                 combatants,
                 duel,
                 loot.Money,
-                loot.Items);
+                loot.Items,
+                withholdExperience);
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
@@ -67,6 +70,7 @@ public sealed class PostCombatScreenSession
     public ushort SourceCombatResult { get; }
     public ushort MonstersDefeated { get; }
     public bool BankFlagRaised { get; }
+    public bool WithheldExperience { get; }
     public PostCombatLootSession LootSession { get; }
     public PostCombatLoot Loot => LootSession.RemainingLoot();
     public IReadOnlyList<Character> NpcShareRecipients { get; }
