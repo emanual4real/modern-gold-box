@@ -4,12 +4,39 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
+using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class CampScreenSessionTests
 {
+    [Fact]
+    public void ViewUsesSelectableCharacterViewSession()
+    {
+        var character = CreateCharacter(1, "Viewer");
+        character.Money = character.Money.With(CoinType.Steel, 10);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([character])),
+            new FixedRandom());
+
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        var view = Assert.IsType<CharacterViewSession>(
+            screen.CharacterView);
+        Assert.Equal(
+            ["Trade", "Drop", "Exit"],
+            view.Options);
+        screen.MoveViewActionSelection(1);
+        screen.Activate();
+        Assert.Equal(CharacterViewMode.MoneyTypes, view.Mode);
+
+        screen.Cancel();
+        screen.Cancel();
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+    }
+
     [Fact]
     public void SourceMenusUseExpectedOrderAndHotkeys()
     {
@@ -55,8 +82,10 @@ public sealed class CampScreenSessionTests
         screen.MoveSelection(-2);
         screen.Activate();
         Assert.Equal(CampScreenMode.View, screen.Mode);
-        screen.SelectNext();
-        Assert.Same(second, camp.Party.Current);
+        Assert.Same(
+            first,
+            Assert.IsType<CharacterViewSession>(
+                screen.CharacterView).Character);
     }
 
     [Fact]

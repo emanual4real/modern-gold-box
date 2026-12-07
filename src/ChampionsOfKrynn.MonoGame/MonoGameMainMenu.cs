@@ -860,11 +860,19 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         Character? highlighted = null)
     {
-        highlighted ??= session.Party.Current;
+        DrawPartyRoster(screen, session.Party, highlighted);
+    }
+
+    private static void DrawPartyRoster(
+        MonoGameTextScreen screen,
+        Party party,
+        Character? highlighted = null)
+    {
+        highlighted ??= party.Current;
         screen.Write(1, 2, 15, 0, "Name");
         screen.Write(33, 2, 15, 0, "AC  HP");
         foreach (var (member, index) in
-                 session.Party.Members.Select(
+                 party.Members.Select(
                      (member, index) => (member, index)))
         {
             var active = ReferenceEquals(member, highlighted);
@@ -1282,7 +1290,22 @@ public sealed class MonoGameMainMenu
     private void DrawCharacterView(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
-        CharacterViewSession view)
+        CharacterViewSession view) =>
+        DrawCharacterView(
+            spriteBatch,
+            screen,
+            view,
+            frameRenderer,
+            session.Party,
+            itemConfirmationText);
+
+    internal static void DrawCharacterView(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        CharacterViewSession view,
+        MonoGameFrameRenderer frameRenderer,
+        Party party,
+        TextRevealState confirmationText)
     {
         if (view.Mode == CharacterViewMode.Sheet)
         {
@@ -1304,6 +1327,7 @@ public sealed class MonoGameMainMenu
                 screen);
             DrawPartyRoster(
                 screen,
+                party,
                 view.Mode == CharacterViewMode.ItemTarget
                     ? view.CurrentItemTarget
                     : view.CurrentMoneyTarget);
@@ -1358,7 +1382,10 @@ public sealed class MonoGameMainMenu
                     screen,
                     view,
                     drawActions: false);
-                DrawItemConfirmation(screen, view);
+                DrawItemConfirmation(
+                    screen,
+                    view,
+                    confirmationText);
                 return;
             }
             DrawHorizontalOptions(
@@ -1819,7 +1846,7 @@ public sealed class MonoGameMainMenu
             Truncate(menuToast, 40));
     }
 
-    private static void DrawVerticalOptions(
+    internal static void DrawVerticalOptions(
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
@@ -1837,7 +1864,7 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private static void DrawMoneySelection(
+    internal static void DrawMoneySelection(
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
@@ -1878,7 +1905,7 @@ public sealed class MonoGameMainMenu
             query.Length + 1);
     }
 
-    private static void DrawItemMenu(
+    internal static void DrawItemMenu(
         MonoGameTextScreen screen,
         CharacterViewSession view,
         bool drawActions = true)
@@ -1924,9 +1951,18 @@ public sealed class MonoGameMainMenu
 
     private void DrawItemConfirmation(
         MonoGameTextScreen screen,
-        CharacterViewSession view)
+        CharacterViewSession view) =>
+        DrawItemConfirmation(
+            screen,
+            view,
+            itemConfirmationText);
+
+    private static void DrawItemConfirmation(
+        MonoGameTextScreen screen,
+        CharacterViewSession view,
+        TextRevealState confirmationText)
     {
-        var message = itemConfirmationText.VisibleText;
+        var message = confirmationText.VisibleText;
         var split = message.Length <= 38
             ? message.Length
             : message.LastIndexOf(
@@ -1954,7 +1990,7 @@ public sealed class MonoGameMainMenu
                         .TrimStart(),
                     38));
         }
-        if (itemConfirmationText.Complete)
+        if (confirmationText.Complete)
         {
             screen.Write(
                 0,
@@ -1970,7 +2006,7 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private static void DrawHorizontalOptions(
+    internal static void DrawHorizontalOptions(
         MonoGameTextScreen screen,
         IReadOnlyList<string> options,
         int selection,

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
@@ -15,6 +16,9 @@ public sealed class MonoGameCamp
 {
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly Func<byte, DaxPicture>? pictureLoader;
+    private readonly BaseItemCatalog? baseItems;
+    private readonly TextRevealState characterViewConfirmation =
+        new(60);
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
     private long pictureStartedAt;
@@ -34,10 +38,12 @@ public sealed class MonoGameCamp
 
     public MonoGameCamp(
         DaxPicture? borderSymbols = null,
-        Func<byte, DaxPicture>? pictureLoader = null)
+        Func<byte, DaxPicture>? pictureLoader = null,
+        BaseItemCatalog? baseItems = null)
     {
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
+        this.baseItems = baseItems;
     }
 
     public void Start(
@@ -54,7 +60,8 @@ public sealed class MonoGameCamp
         session = new(
             camp,
             new SystemRandom(),
-            services: new(saves.Save));
+            services: new(saves.Save),
+            baseItems: baseItems);
         try
         {
             pictureSource = pictureLoader?.Invoke(59);
@@ -89,26 +96,62 @@ public sealed class MonoGameCamp
         input.Reset(keyboard.GetPressedKeys());
     }
 
-    public void Update(KeyboardState keyboard)
+    public void Update(
+        GameTime gameTime,
+        KeyboardState keyboard)
     {
         input.Update(keyboard.GetPressedKeys());
         if (session is null)
         {
             return;
         }
+        if (session.CharacterView is { } characterView &&
+            characterView.Mode ==
+                CharacterViewMode.Confirmation &&
+            characterView.SelectedItem is not null)
+        {
+            characterViewConfirmation.SetText(
+                characterView.ConfirmationMessage);
+            characterViewConfirmation.Advance(
+                gameTime.ElapsedGameTime.TotalSeconds);
+            if (!characterViewConfirmation.Complete)
+            {
+                return;
+            }
+        }
+        else
+        {
+            characterViewConfirmation.SetText(string.Empty);
+        }
 
         if (session.Mode == CampScreenMode.View)
         {
             if (Pressed(keyboard, Keys.Left))
             {
-                session.SelectPrevious();
+                session.MoveViewActionSelection(-1);
             }
             if (Pressed(keyboard, Keys.Right))
             {
-                session.SelectNext();
+                session.MoveViewActionSelection(1);
+            }
+            if (Pressed(keyboard, Keys.Up))
+            {
+                session.MoveSelection(-1);
+            }
+            if (Pressed(keyboard, Keys.Down))
+            {
+                session.MoveSelection(1);
+            }
+            if (Pressed(keyboard, Keys.Back))
+            {
+                session.Backspace();
             }
             if (Pressed(keyboard, Keys.Enter) ||
-                Pressed(keyboard, Keys.Escape))
+                Pressed(keyboard, Keys.Space))
+            {
+                session.Activate();
+            }
+            if (Pressed(keyboard, Keys.Escape))
             {
                 session.Cancel();
             }
@@ -201,13 +244,7 @@ public sealed class MonoGameCamp
         }
 
         screen.Clear();
-        if (session.Mode == CampScreenMode.View)
-        {
-            frameRenderer.DrawCharacterSheetFrame(
-                spriteBatch,
-                screen);
-        }
-        else
+        if (session.Mode != CampScreenMode.View)
         {
             frameRenderer.DrawViewFrame(spriteBatch, screen);
             DrawCampPicture(spriteBatch);
@@ -215,11 +252,15 @@ public sealed class MonoGameCamp
         }
 
         if (session.Mode == CampScreenMode.View &&
-            session.Session.Party.Current is { } character)
+            session.CharacterView is { } characterView)
         {
-            MonoGameMainMenu.DrawCharacterSheet(
+            MonoGameMainMenu.DrawCharacterView(
+                spriteBatch,
                 screen,
-                new CharacterSheetBuilder().Build(character));
+                characterView,
+                frameRenderer,
+                session.Session.Party,
+                characterViewConfirmation);
         }
 
         else if (session.Mode ==
@@ -293,7 +334,8 @@ public sealed class MonoGameCamp
 
         if (session.Mode != CampScreenMode.Commands &&
             session.Mode is not CampScreenMode.SaveSlot and not
-                CampScreenMode.ConfirmQuitAfterSave)
+                CampScreenMode.ConfirmQuitAfterSave and not
+                CampScreenMode.View)
         {
             screen.Write(
                 1,
@@ -302,7 +344,10 @@ public sealed class MonoGameCamp
                 0,
                 Truncate(session.Status, 38));
         }
-        DrawBottomLine(screen);
+        if (session.Mode != CampScreenMode.View)
+        {
+            DrawBottomLine(screen);
+        }
     }
 
     public void Dispose()

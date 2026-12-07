@@ -1,7 +1,9 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
@@ -23,12 +25,14 @@ public sealed class CampScreenSession
     private char pendingSaveSlot;
     private int pendingRestMinutes;
     private bool placingPartyMember;
+    private readonly BaseItemCatalog? baseItems;
 
     public CampScreenSession(
         CampSession session,
         IRandom random,
         ICampCopyProtectionChallenge? challenge = null,
-        CampScreenServices? services = null)
+        CampScreenServices? services = null,
+        BaseItemCatalog? baseItems = null)
     {
         Session = session ??
             throw new ArgumentNullException(nameof(session));
@@ -45,6 +49,7 @@ public sealed class CampScreenSession
         memorize = new(KnownSpellDefinitions.All);
         scribe = new(KnownSpellDefinitions.All);
         this.services = services;
+        this.baseItems = baseItems;
         if (!Session.IsActive)
         {
             Session.Enter();
@@ -56,6 +61,7 @@ public sealed class CampScreenSession
     public CampScreenMode Mode { get; private set; }
 
     public int Selection { get; private set; }
+    public CharacterViewSession? CharacterView { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
 
     public bool ExitRequested => !Session.IsActive;
@@ -208,6 +214,12 @@ public sealed class CampScreenSession
 
     public void MoveSelection(int amount)
     {
+        if (Mode == CampScreenMode.View &&
+            CharacterView is { } view)
+        {
+            view.MoveSelection(amount);
+            return;
+        }
         if (Options.Count == 0)
         {
             return;
@@ -349,8 +361,16 @@ public sealed class CampScreenSession
         }
         if (Mode == CampScreenMode.View)
         {
-            Mode = CampScreenMode.Commands;
-            Selection = 1;
+            if (CharacterView is { } view)
+            {
+                view.Activate();
+                if (view.ExitRequested)
+                {
+                    CharacterView = null;
+                    Mode = CampScreenMode.Commands;
+                    Selection = 1;
+                }
+            }
             return;
         }
         if (Mode == CampScreenMode.Alter)
@@ -432,6 +452,16 @@ public sealed class CampScreenSession
     {
         if (Mode != CampScreenMode.Commands)
         {
+            if (Mode == CampScreenMode.View &&
+                CharacterView is { } view &&
+                !view.Cancel())
+            {
+                return;
+            }
+            if (Mode == CampScreenMode.View)
+            {
+                CharacterView = null;
+            }
             if (Mode == CampScreenMode.CopyProtection)
             {
                 copyProtection.Cancel();
@@ -481,6 +511,10 @@ public sealed class CampScreenSession
             }
             TextInput += value;
         }
+        else if (Mode == CampScreenMode.View)
+        {
+            CharacterView?.Type(value);
+        }
     }
 
     public void Backspace()
@@ -491,6 +525,10 @@ public sealed class CampScreenSession
         {
             TextInput = TextInput[..^1];
         }
+        else if (Mode == CampScreenMode.View)
+        {
+            CharacterView?.Backspace();
+        }
     }
 
     public void SelectPrevious()
@@ -500,7 +538,7 @@ public sealed class CampScreenSession
         {
             commands.MoveUp(Session);
         }
-        else if (Mode is CampScreenMode.View or CampScreenMode.PartyOrder)
+        else if (Mode == CampScreenMode.PartyOrder)
         {
             Session.Party.SelectPrevious();
             Status = $"Viewing {Session.Party.Current?.Identity.Name}.";
@@ -514,10 +552,29 @@ public sealed class CampScreenSession
         {
             commands.MoveDown(Session);
         }
-        else if (Mode is CampScreenMode.View or CampScreenMode.PartyOrder)
+        else if (Mode == CampScreenMode.PartyOrder)
         {
             Session.Party.SelectNext();
             Status = $"Viewing {Session.Party.Current?.Identity.Name}.";
+        }
+    }
+
+    public void MoveViewActionSelection(int amount)
+    {
+        if (CharacterView?.Mode == CharacterViewMode.Items)
+        {
+            CharacterView.MoveItemActionSelection(amount);
+        }
+        else if (CharacterView?.Mode is
+                 CharacterViewMode.ItemTarget or
+                 CharacterViewMode.MoneyTarget or
+                 CharacterViewMode.MoneyTypes)
+        {
+            CharacterView.MoveMoneyActionSelection(amount);
+        }
+        else
+        {
+            CharacterView?.MoveSelection(amount);
         }
     }
 
@@ -591,8 +648,14 @@ public sealed class CampScreenSession
         {
             case CampCommand.View:
                 Mode = CampScreenMode.View;
-                Status =
-                    $"Viewing {Session.Party.Current?.Identity.Name}.";
+                if (Session.Party.Current is { } current)
+                {
+                    CharacterView = new(
+                        Session.Party,
+                        current,
+                        baseItems);
+                }
+                Status = string.Empty;
                 return;
             case CampCommand.Rest:
                 BeginRest();

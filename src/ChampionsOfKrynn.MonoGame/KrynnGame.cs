@@ -60,7 +60,9 @@ public sealed class KrynnGame : Game
             borderSymbols,
             campPictureLoader ??
             explorationStart?.PictureLoader ??
-            demoExplorationStart?.PictureLoader);
+            demoExplorationStart?.PictureLoader,
+            explorationStart?.ItemCatalog ??
+            demoExplorationStart?.ItemCatalog);
         combat = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
@@ -309,7 +311,7 @@ public sealed class KrynnGame : Game
                 camp.Start(menu.CampSession, saveDirectory);
                 camp.SuppressHeldInput(keyboard);
             }
-            camp.Update(keyboard);
+            camp.Update(gameTime, keyboard);
             if (camp.QuitRequested)
             {
                 Exit();
