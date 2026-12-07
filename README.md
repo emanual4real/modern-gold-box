@@ -90,9 +90,10 @@ when its evidence meets
   Run `dotnet run --project src/ChampionsOfKrynn.MonoGame` to open the
   DesktopGL shell. The game starts with an empty party. Select **Create New
   Character**, choose race, gender, class, deity and alignment when applicable,
-  enter a name, and press Enter to preview the generated character. Press `R`
-  to reroll or Enter again to add the character to the party. Press Escape to
-  cancel creation.
+  preview the generated character sheet and answer `Reroll stats?` with Y or N.
+  After accepting the roll, enter the character name and answer `Save Name?`.
+  Select/Exit menu actions, S/E hotkeys, and Escape follow the source flow.
+  Icon customization remains deferred.
 
   To use the original 8x8 font, supply a user-owned DAX archive:
 

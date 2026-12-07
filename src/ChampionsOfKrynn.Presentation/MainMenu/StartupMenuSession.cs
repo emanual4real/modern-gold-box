@@ -454,6 +454,14 @@ public sealed class StartupMenuSession
         if (CharacterCreation is not null)
         {
             CharacterCreation.Type(character);
+            if (CharacterCreation.DiscardRequested)
+            {
+                CancelCharacterCreation();
+            }
+            else if (CharacterCreation.ReadyToCommit)
+            {
+                SubmitCharacterCreation();
+            }
             return;
         }
         if (Mode == StartupMenuMode.MainMenu &&
@@ -660,8 +668,13 @@ public sealed class StartupMenuSession
         {
             return false;
         }
+        if (CharacterCreation.DiscardRequested)
+        {
+            CancelCharacterCreation();
+            return true;
+        }
 
-        if (submittedStep != CharacterCreationStep.Confirm ||
+        if (submittedStep != CharacterCreationStep.Save ||
             CharacterCreation.Candidate is not { } character)
         {
             return true;

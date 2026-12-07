@@ -462,6 +462,7 @@ public sealed class StartupMenuSessionTests
             creation.Type(character);
         }
         session.SubmitCharacterCreation();
+        session.CharacterCreation!.MoveSelection(-1);
         session.SubmitCharacterCreation();
     }
 
@@ -476,8 +477,9 @@ public sealed class StartupMenuSessionTests
         }
 
         Assert.True(session.SubmitCharacterCreation());
-        Assert.Equal(CharacterCreationStep.Confirm, creation.Step);
+        Assert.Equal(CharacterCreationStep.Save, creation.Step);
         Assert.Empty(session.Party.Members);
+        creation.MoveSelection(-1);
         Assert.True(session.SubmitCharacterCreation());
     }
 
@@ -488,6 +490,11 @@ public sealed class StartupMenuSessionTests
         Assert.True(creation.Submit());
         creation.MoveSelection(1);
         Assert.True(creation.Submit());
+        Assert.True(creation.Submit());
+        Assert.Equal(
+            CharacterCreationStep.Confirm,
+            creation.Step);
+        Assert.Equal(1, creation.Selection);
         Assert.True(creation.Submit());
         Assert.Equal(CharacterCreationStep.Name, creation.Step);
     }

@@ -99,12 +99,15 @@ public sealed class CharacterCreationSession
     public CharacterCreationStep Step { get; private set; }
 
     public int Selection { get; private set; }
+    public int ActionSelection { get; private set; }
 
     public string Name { get; private set; } = string.Empty;
 
     public string Status { get; private set; } = string.Empty;
 
     public Character? Candidate { get; private set; }
+    public bool DiscardRequested { get; private set; }
+    public bool ReadyToCommit { get; private set; }
 
     public IReadOnlyList<string> Options =>
         Step switch
@@ -117,6 +120,8 @@ public sealed class CharacterCreationSession
                 deities.Select(value => DeityNames[value]).ToArray(),
             CharacterCreationStep.Alignment =>
                 alignments.Select(value => AlignmentNames[value]).ToArray(),
+            CharacterCreationStep.Confirm or
+                CharacterCreationStep.Save => ["Yes", "No"],
             _ => [],
         };
 
@@ -129,7 +134,8 @@ public sealed class CharacterCreationSession
             CharacterCreationStep.Deity => "Pick God",
             CharacterCreationStep.Alignment => "Pick Alignment",
             CharacterCreationStep.Name => "Enter Character Name",
-            CharacterCreationStep.Confirm => "Confirm Character",
+            CharacterCreationStep.Confirm => "Reroll Stats?",
+            CharacterCreationStep.Save => "Save Character?",
             _ => throw new InvalidOperationException(
                 $"Unknown creation step {Step}."),
         };
@@ -146,8 +152,39 @@ public sealed class CharacterCreationSession
         Status = string.Empty;
     }
 
+    public void MoveActionSelection(int amount)
+    {
+        ActionSelection =
+            (ActionSelection + amount % 2 + 2) % 2;
+    }
+
     public void Type(char character)
     {
+        if (Step is CharacterCreationStep.Confirm or
+            CharacterCreationStep.Save)
+        {
+            var normalized = char.ToUpperInvariant(character);
+            if (normalized is 'Y' or 'N')
+            {
+                Selection = normalized == 'Y' ? 0 : 1;
+                Submit();
+            }
+            return;
+        }
+        if (Step <= CharacterCreationStep.Alignment)
+        {
+            var normalized = char.ToUpperInvariant(character);
+            if (normalized == 'S')
+            {
+                ActionSelection = 0;
+                Submit();
+            }
+            else if (normalized == 'E')
+            {
+                DiscardRequested = true;
+            }
+            return;
+        }
         if (Step != CharacterCreationStep.Name ||
             Name.Length >= 15 ||
             character > '\u00ff' ||
@@ -174,6 +211,12 @@ public sealed class CharacterCreationSession
     public bool Submit()
     {
         Status = string.Empty;
+        if (Step <= CharacterCreationStep.Alignment &&
+            ActionSelection == 1)
+        {
+            DiscardRequested = true;
+            return true;
+        }
         switch (Step)
         {
             case CharacterCreationStep.Race:
@@ -212,19 +255,10 @@ public sealed class CharacterCreationSession
                 return true;
             case CharacterCreationStep.Alignment:
                 alignment = alignments[Selection];
-                Advance(CharacterCreationStep.Name);
-                return true;
-            case CharacterCreationStep.Name:
-                if (!IsValidName(Name))
-                {
-                    Status =
-                        "Enter 1-15 Latin-1 characters with a valid file name.";
-                    return false;
-                }
                 Candidate = creation.Create(
                     new(
                         id,
-                        Name,
+                        "NEWCHAR",
                         race,
                         characterClass,
                         gender,
@@ -235,8 +269,37 @@ public sealed class CharacterCreationSession
                             : null),
                     random);
                 Advance(CharacterCreationStep.Confirm);
+                Selection = 1;
                 return true;
             case CharacterCreationStep.Confirm:
+                if (Selection == 0)
+                {
+                    Reroll();
+                    Selection = 1;
+                    return true;
+                }
+                Advance(CharacterCreationStep.Name);
+                return true;
+            case CharacterCreationStep.Name:
+                if (!IsValidName(Name))
+                {
+                    Status =
+                        "Enter 1-15 Latin-1 characters with a valid file name.";
+                    return false;
+                }
+                Candidate!.Identity.Rename(Name);
+                Advance(CharacterCreationStep.Save);
+                Selection = 1;
+                return true;
+            case CharacterCreationStep.Save:
+                if (Selection == 1)
+                {
+                    DiscardRequested = true;
+                }
+                else
+                {
+                    ReadyToCommit = true;
+                }
                 return Candidate is not null;
             default:
                 throw new InvalidOperationException(
@@ -252,7 +315,7 @@ public sealed class CharacterCreationSession
         }
 
         creation.Reroll(Candidate, random);
-        Status = "Abilities rerolled.";
+        Status = string.Empty;
     }
 
     public static bool IsValidName(string value) =>
@@ -278,6 +341,7 @@ public sealed class CharacterCreationSession
     {
         Step = step;
         Selection = 0;
+        ActionSelection = 0;
         Status = string.Empty;
     }
 }

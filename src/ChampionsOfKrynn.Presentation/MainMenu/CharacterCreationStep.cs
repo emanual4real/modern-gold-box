@@ -7,6 +7,7 @@ public enum CharacterCreationStep
     CharacterClass,
     Deity,
     Alignment,
-    Name,
     Confirm,
+    Name,
+    Save,
 }

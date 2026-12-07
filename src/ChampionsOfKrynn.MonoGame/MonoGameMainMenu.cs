@@ -294,6 +294,30 @@ public sealed class MonoGameMainMenu
             }
             else
             {
+                if (Pressed(keyboard, Keys.Left))
+                {
+                    if (creation.Step <=
+                        CharacterCreationStep.Alignment)
+                    {
+                        creation.MoveActionSelection(-1);
+                    }
+                    else
+                    {
+                        creation.MoveSelection(-1);
+                    }
+                }
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    if (creation.Step <=
+                        CharacterCreationStep.Alignment)
+                    {
+                        creation.MoveActionSelection(1);
+                    }
+                    else
+                    {
+                        creation.MoveSelection(1);
+                    }
+                }
                 if (Pressed(keyboard, Keys.Up))
                 {
                     creation.MoveSelection(-1);
@@ -301,13 +325,6 @@ public sealed class MonoGameMainMenu
                 if (Pressed(keyboard, Keys.Down))
                 {
                     creation.MoveSelection(1);
-                }
-                if (Pressed(
-                        keyboard,
-                        Keys.R) &&
-                    creation.Step == CharacterCreationStep.Confirm)
-                {
-                    creation.Reroll();
                 }
                 if (Pressed(keyboard, Keys.Enter) ||
                     Pressed(keyboard, Keys.Space))
@@ -516,7 +533,10 @@ public sealed class MonoGameMainMenu
 
         if (session.CharacterCreation is { } creation)
         {
-            DrawCharacterCreation(screen, creation);
+            DrawCharacterCreation(
+                spriteBatch,
+                screen,
+                creation);
             return;
         }
 
@@ -878,109 +898,109 @@ public sealed class MonoGameMainMenu
 
     }
 
-    private static void DrawCharacterCreation(
+    private void DrawCharacterCreation(
+        SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         CharacterCreationSession creation)
     {
-        screen.Write(
-            2,
-            3,
-            QueryColor,
-            0,
-            creation.Title.ToUpperInvariant());
-        if (creation.Step is
-            CharacterCreationStep.Name)
+        if (creation.Step <= CharacterCreationStep.Alignment)
         {
             screen.Write(
+                1,
                 2,
-                6,
-                MenuColor,
+                QueryColor,
                 0,
-                Truncate(creation.Name + "_", 36));
-            screen.Write(
-                2,
-                8,
-                8,
-                0,
-                "1-15 CHARACTERS  ENTER CONTINUE");
-        }
-        else if (creation.Step is
-                 CharacterCreationStep.Confirm &&
-                 creation.Candidate is { } character)
-        {
-            DrawCharacterSummary(screen, character);
-            screen.Write(
-                2,
-                20,
-                10,
-                0,
-                "ENTER ADD TO PARTY  R REROLL");
-        }
-        else
-        {
+                creation.Title);
             for (var index = 0;
                  index < creation.Options.Count;
                  index++)
             {
                 var active = index == creation.Selection;
                 screen.Write(
-                    3,
-                    5 + index,
+                    1,
+                    3 + index,
                     active ? (byte)0 : MenuColor,
                     active ? HighlightColor : (byte)0,
-                    $"{index + 1,2} {creation.Options[index]}");
+                    "  " + creation.Options[index]);
             }
+            DrawHorizontalOptions(
+                screen,
+                ["Select", "Exit"],
+                creation.ActionSelection);
+            return;
+        }
+
+        if (creation.Candidate is not { } candidate)
+        {
+            return;
+        }
+        frameRenderer.DrawCharacterSheetFrame(
+            spriteBatch,
+            screen);
+        var sheet = new CharacterSheetBuilder()
+            .Build(candidate);
+        if (creation.Step == CharacterCreationStep.Confirm)
+        {
+            sheet = sheet with { Name = string.Empty };
+        }
+        else if (creation.Step is CharacterCreationStep.Name or
+                 CharacterCreationStep.Save)
+        {
+            sheet = sheet with { Name = creation.Name };
+        }
+        DrawCharacterSheet(screen, sheet);
+
+        if (creation.Step == CharacterCreationStep.Confirm)
+        {
+            const string query = "Reroll stats? ";
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                query);
+            DrawHorizontalOptions(
+                screen,
+                ["Yes", "No"],
+                creation.Selection,
+                query.Length);
+        }
+        else if (creation.Step == CharacterCreationStep.Name)
+        {
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                Truncate(
+                    "Character name: " + creation.Name,
+                    40));
+        }
+        else
+        {
+            var query = $"Save {creation.Name}? ";
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                Truncate(query, 40));
+            DrawHorizontalOptions(
+                screen,
+                ["Yes", "No"],
+                creation.Selection,
+                query.Length);
         }
 
         if (creation.Status.Length > 0)
         {
             screen.Write(
-                2,
+                1,
                 22,
                 12,
                 0,
                 Truncate(creation.Status, 36));
         }
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "ESC CANCEL");
-    }
-
-    private static void DrawCharacterSummary(
-        MonoGameTextScreen screen,
-        Character character)
-    {
-        screen.Write(
-            2,
-            5,
-            14,
-            0,
-            Truncate(character.Identity.Name, 36));
-        screen.Write(
-            2,
-            7,
-            7,
-            0,
-            $"{character.Identity.Race} {character.Identity.CharacterClass}");
-        var row = 9;
-        foreach (var ability in Enum.GetValues<Ability>())
-        {
-            screen.Write(
-                2,
-                row++,
-                7,
-                0,
-                $"{ability,-12} {character.Abilities[ability].Current,2}");
-        }
-        screen.Write(
-            2,
-            row,
-            7,
-            0,
-            $"HP {character.CurrentHitPoints}/{character.MaximumHitPoints}");
     }
 
     private void DrawCharacterView(
@@ -1088,9 +1108,13 @@ public sealed class MonoGameMainMenu
 
     private static void DrawCharacterSheet(
         MonoGameTextScreen screen,
-        CharacterViewSession view)
+        CharacterViewSession view) =>
+        DrawCharacterSheet(screen, view.Sheet);
+
+    private static void DrawCharacterSheet(
+        MonoGameTextScreen screen,
+        CharacterSheetView sheet)
     {
-        var sheet = view.Sheet;
         screen.Write(
             1,
             1,
