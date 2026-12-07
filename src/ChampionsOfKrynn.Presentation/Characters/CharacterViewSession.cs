@@ -780,10 +780,19 @@ public sealed class CharacterViewSession
 
     private IReadOnlyList<string> MoneyTypes() =>
         AvailableMoneyTypes()
-            .Select(type =>
-                type.ToString().PadRight(14) +
-                Character.Money[type])
+            .Select(FormatMoneyRow)
             .ToArray();
+
+    private string FormatMoneyRow(CoinType type)
+    {
+        var name = type.ToString();
+        var amount = Character.Money[type].ToString();
+        return moneyOperation == MoneyOperation.Trade
+            ? name.PadRight(14) + amount
+            : name.PadRight(
+                  Math.Max(name.Length, 19 - amount.Length)) +
+              amount;
+    }
 
     private IReadOnlyList<Character> PartyMoneyTargets =>
         party.Members;
@@ -792,19 +801,19 @@ public sealed class CharacterViewSession
     {
         TextInput = string.Empty;
         Mode = CharacterViewMode.MoneyAmount;
-        Status = selectedCoin is { } type
-            ? $"Maximum {Character.Money[type]}"
-            : string.Empty;
+        Status = string.Empty;
     }
 
     private void CompleteMoney()
     {
-        if (!long.TryParse(TextInput, out var amount) ||
-            selectedCoin is not { } type)
+        if (selectedCoin is not { } type)
         {
             Status = "Enter a valid amount.";
             return;
         }
+        var amount = TextInput.Length == 0
+            ? 0
+            : long.Parse(TextInput);
         if (amount > ushort.MaxValue)
         {
             Status = "Amount cannot exceed 65535.";
@@ -835,9 +844,7 @@ public sealed class CharacterViewSession
                 : "Money transfer failed.";
             return;
         }
-        Status = moneyOperation == MoneyOperation.Trade
-            ? $"Traded {amount} {type}."
-            : $"Dropped {amount} {type}.";
+        Status = string.Empty;
         RefreshSheet();
         if (AvailableMoneyTypes().Count == 0)
         {

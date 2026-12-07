@@ -294,12 +294,6 @@ public sealed class MonoGameMainMenu
             }
             else
             {
-                if (session.Mode == StartupMenuMode.ViewCharacter &&
-                    session.CharacterView?.AcceptsTextInput == true &&
-                    Pressed(keyboard, Keys.Back))
-                {
-                    session.Backspace();
-                }
                 if (Pressed(keyboard, Keys.Up))
                 {
                     creation.MoveSelection(-1);
@@ -338,6 +332,12 @@ public sealed class MonoGameMainMenu
             }
             else
             {
+                if (session.Mode == StartupMenuMode.ViewCharacter &&
+                    session.CharacterView?.AcceptsTextInput == true &&
+                    Pressed(keyboard, Keys.Back))
+                {
+                    session.Backspace();
+                }
                 if (Pressed(keyboard, Keys.Up))
                 {
                     session.MoveSelection(-1);
@@ -1360,7 +1360,7 @@ public sealed class MonoGameMainMenu
                 MenuColor,
                 0,
                 Truncate(
-                    prompt + view.TextInput + "_",
+                    prompt + view.TextInput,
                     40));
             return;
         }

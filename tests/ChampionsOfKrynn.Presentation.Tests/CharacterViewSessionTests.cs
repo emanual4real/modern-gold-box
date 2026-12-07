@@ -326,6 +326,12 @@ public sealed class CharacterViewSessionTests
             session.Options,
             option => option.Contains("Silver", StringComparison.Ordinal));
         session.Activate();
+        Assert.Empty(session.Status);
+        session.Type('9');
+        session.Type('9');
+        Assert.Equal("20", session.TextInput);
+        session.Backspace();
+        session.Backspace();
         foreach (var value in "7")
         {
             session.Type(value);
@@ -339,6 +345,9 @@ public sealed class CharacterViewSessionTests
         session.Cancel();
         Select(session, "Drop");
         session.Activate();
+        Assert.Equal(
+            "Copper           13",
+            session.Options[0]);
         session.Activate();
         foreach (var value in "3")
         {

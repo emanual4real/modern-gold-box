@@ -995,7 +995,7 @@ without reference comparison or user acceptance.
 | `viewchar` | `SellItem` | Partial | ItemSaleService | ItemSaleServiceTests | `origin source/champions-of-krynn/src/viewchar.pas:106` | Quote |
 | `viewchar` | `IdentifyItem` | Partial | ItemIdentificationService | ItemIdentificationServiceTests | `origin source/champions-of-krynn/src/viewchar.pas:108` | 100-steel character/pool payment and identification-mask mutation are implemented; shop confirmation and messages remain in Presentation/App. |
 | `viewchar` | `TradeTreasureMenu` | Partial | PartyMoneyService; CharacterViewSession; MonoGameMainMenu | PartyMoneyServiceTests; CharacterViewSessionTests | `origin source/champions-of-krynn/src/viewchar.pas:110` | Trade now keeps the main-menu party roster visible for the alternate target picker |
-| `viewchar` | `DropMoneyMenu` | Partial | PartyMoneyService; CharacterViewSession | PartyMoneyServiceTests; CharacterViewSessionTests | `origin source/champions-of-krynn/src/viewchar.pas:112` | Main-menu source slots 1-6 |
+| `viewchar` | `DropMoneyMenu` | Partial | PartyMoneyService; CharacterViewSession; MonoGameMainMenu | PartyMoneyServiceTests; CharacterViewSessionTests | `origin source/champions-of-krynn/src/viewchar.pas:112` | Drop stays on the character sheet |
 | `viewchar` | `CanHeal` | Implemented | PaladinCharacterService | PaladinCharacterServiceTests | `origin source/champions-of-krynn/src/viewchar.pas:1155` |  |
 | `viewchar` | `CanCure` | Implemented | PaladinCharacterService | PaladinCharacterServiceTests | `origin source/champions-of-krynn/src/viewchar.pas:1166` |  |
 | `viewchar` | `PaladinLayOnHands` | Implemented | PaladinCharacterService | PaladinCharacterServiceTests | `origin source/champions-of-krynn/src/viewchar.pas:1173` |  |
