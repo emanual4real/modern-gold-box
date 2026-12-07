@@ -207,7 +207,8 @@ public sealed class MonoGameExploration
             automatic,
             soundCommand,
             world,
-            start?.ItemCatalog);
+            start?.ItemCatalog,
+            start?.FixedTreasureLoader);
         this.automatic = automatic;
         automaticPause.Cancel();
         mapLabel = start?.Label ?? "SYNTHETIC MAP";

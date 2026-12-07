@@ -18,6 +18,7 @@ public sealed class EclSession
     public EclScript Script { get; }
     public GbvmMemory Memory { get; }
     public EclRunState State { get; }
+    private EclTreasureResult? treasure;
 
     public EclInstruction Step()
     {
@@ -28,6 +29,18 @@ public sealed class EclSession
         State.SetInstructionPointer(checked(
             (ushort)(State.InstructionPointer + instruction.Length)));
         return instruction;
+    }
+
+    public void SetTreasure(
+        EclTreasureResult result) =>
+        treasure = result ??
+            throw new ArgumentNullException(nameof(result));
+
+    public EclTreasureResult? ConsumeTreasure()
+    {
+        var consumed = treasure;
+        treasure = null;
+        return consumed;
     }
 
     private ushort ResolveOperand(EclOperand operand)

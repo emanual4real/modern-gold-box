@@ -82,6 +82,7 @@ line-by-line translation.
     --geo-archive "/path/to/GEO1.DAX" \
     --geo-map 32 --geo-x 4 --geo-y 2 --geo-facing N \
     --ecl-archive "/path/to/ECL1.DAX" --ecl-script 32 \
+    --treasure-archive "/path/to/ITEM1.DAX" \
     --pic-archive "/path/to/PIC1.DAX" \
     --walldef-archive "/path/to/WALLDEF1.DAX"
   ```
@@ -98,6 +99,8 @@ line-by-line translation.
   transitions are presented or applied. ECL number/string prompts and vertical
   or horizontal menus pause the script until MonoGame receives a response;
   an unsupported event pauses with an explicit status message. The application
+  can decode bounded fixed TREASURE blocks from the configured ITEM archive;
+  random treasure remains synthetic when no matching block archive is supplied.
   keeps no copied font, picture, map, or script asset. Invalid paths or archives are reported
   explicitly and use text/synthetic fallbacks. The **Run MonoGame App** VS Code
   task supplies the workspace's original-content paths when that development

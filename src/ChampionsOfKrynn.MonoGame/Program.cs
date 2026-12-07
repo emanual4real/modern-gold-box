@@ -401,6 +401,66 @@ if (itemsFileIndex >= 0)
     }
 }
 
+var treasureArchiveIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--treasure-archive",
+        StringComparison.OrdinalIgnoreCase));
+if (treasureArchiveIndex >= 0)
+{
+    var treasurePath = RequiredOptionPath(
+        "--treasure-archive",
+        "ITEM<n>.DAX");
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--treasure-archive requires a configured --geo-archive.");
+    }
+    try
+    {
+        var length = new FileInfo(treasurePath).Length;
+        if (length > maximumArchiveBytes)
+        {
+            throw new InvalidDataException(
+                $"Treasure archive exceeds the {maximumArchiveBytes}-byte limit.");
+        }
+        var archive = File.ReadAllBytes(treasurePath);
+        var codec = new DaxItemBlockCodec();
+        var nextItemId = 1_000_000;
+        explorationStart = explorationStart with
+        {
+            FixedTreasureLoader = id =>
+            {
+                var loaded = codec.Read(
+                    archive,
+                    id,
+                    nextItemId);
+                nextItemId = checked(
+                    nextItemId + loaded.Count);
+                return loaded;
+            },
+        };
+        Console.WriteLine(
+            $"Loaded original fixed treasure blocks from {treasurePath}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or
+            UnauthorizedAccessException or
+            EndOfStreamException or
+            InvalidDataException or
+            FormatException or
+            KeyNotFoundException or
+            OverflowException or
+            ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the treasure archive at " +
+            $"{treasurePath}: {exception.Message} " +
+            "ECL TREASURE fixed blocks will report as unsupported.");
+    }
+}
+
 var monsterCharacterArchiveIndex = Array.FindIndex(
     args,
     argument => string.Equals(

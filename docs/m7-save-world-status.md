@@ -121,11 +121,9 @@ The bytes outside currently named fields remain opaque and preserved:
 - ECL damage now carries per-character hit/death messages through pauses and
   movement-event presentation; exact death-message timing and broader callback
   families, plus NEW ECL graphics/interface redraw details, remain;
-- production ITEM block loading and exact treasure item naming;
 - ECL ROB unavailable catalog/unsupported-special-item callback paths;
 - remaining post-combat cleanup, including demo-duel handling;
   duel state is injectable but its source activation is not yet connected;
-  the headless ECL handler uses enemy XP without the pending treasure handoff;
 - original-runtime acceptance and version/migration behavior.
 
 No M7 status should be called **Verified** until a disposable original save is

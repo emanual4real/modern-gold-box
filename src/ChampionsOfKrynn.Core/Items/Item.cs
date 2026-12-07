@@ -69,11 +69,15 @@ public sealed class Item
         }
     }
 
-    public Item Copy(ItemId id, byte quantity, bool equipped)
+    public Item Copy(
+        ItemId id,
+        byte quantity,
+        bool equipped,
+        string? name = null)
     {
         return new(
             id,
-            Name,
+            name ?? Name,
             Type,
             Variant,
             FirstNameId,

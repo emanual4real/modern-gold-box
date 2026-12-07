@@ -162,6 +162,16 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             suppressItems:
                 session.Memory.ReadWord(
                     KrynnZone1Registers.NoCombatItems) == 1);
+        if (session.ConsumeTreasure() is { } pending &&
+            !resolution.PartyDestroyed &&
+            !resolution.PartyFled)
+        {
+            LastLoot = PostCombatLoot.Merge(
+                LastLoot,
+                new(
+                    pending.Money,
+                    pending.Items));
+        }
         LastExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,

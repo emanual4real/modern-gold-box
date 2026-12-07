@@ -127,7 +127,16 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                     nextTreasure.Items
                         .Concat(Treasure?.Items ?? [])
                         .ToArray());
+                session.SetTreasure(Treasure);
                 return null;
+            case EclEventKind.Combat:
+                var response = next?.Handle(
+                    eclEvent,
+                    session) ??
+                    throw new InvalidOperationException(
+                        "No ECL event handler is configured for Combat.");
+                Treasure = null;
+                return response;
             case EclEventKind.FindMemorizedSpell:
                 FindMemorizedSpell(eclEvent, session);
                 return null;

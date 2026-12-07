@@ -93,7 +93,9 @@ public sealed class ExplorationSession
         bool automatic = false,
         Action<ushort>? soundCommand = null,
         KrynnWorldState? worldState = null,
-        BaseItemCatalog? itemCatalog = null)
+        BaseItemCatalog? itemCatalog = null,
+        Func<byte, IReadOnlyList<Item>>?
+            fixedTreasureLoader = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -157,7 +159,8 @@ public sealed class ExplorationSession
                 throw new EclInteractionRequiredException(eclEvent, session),
             equipment: itemCatalog is null
                 ? null
-                : new EquipmentCommand(itemCatalog));
+                : new EquipmentCommand(itemCatalog),
+            fixedTreasureLoader: fixedTreasureLoader);
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,

@@ -28,26 +28,32 @@ public sealed class EclCombatEventHandlerTests
                 ? new(2, 1, 8)
                 : new(2, 1, 4));
 
+        var session = CreateSession();
+        session.SetTreasure(
+            new(
+                Money.Empty with { Silver = 100 },
+                []));
         var response = handler.Handle(
             new(EclEventKind.Combat),
-            CreateSession());
+            session);
 
         Assert.NotNull(handler.LastEncounter);
         Assert.Equal(
             CombatOutcome.PlayerVictory,
             response?.CombatOutcome);
         Assert.Equal(
-            501,
+            502,
             Assert.Single(
                 handler.LastExperienceAwards).Value);
         Assert.Equal(
-            501,
+            502,
             party.Members[0].Progression.Experience);
         Assert.Equal(
-            100,
+            200,
             handler.LastLoot.Money.Silver);
         Assert.Single(handler.LastLoot.Items);
         Assert.True(response?.BankFlagRaised);
+        Assert.Null(session.ConsumeTreasure());
         Assert.Single(encounter.Monsters);
     }
 

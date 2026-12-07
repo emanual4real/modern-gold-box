@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Combat;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
@@ -352,9 +353,9 @@ public sealed class MonoGamePostCombat
                     selected ? (byte)0 : (byte)10,
                     selected ? (byte)15 : (byte)0,
                     Truncate(
-                        session.LootSession.ItemPrefix(
-                            session.LootSession.Items[index]) +
-                        session.LootSession.Items[index].Name,
+                        ItemDisplayNameService.Format(
+                            session.LootSession.Items[index],
+                            session.LootSession.DetectsMagic),
                         36));
             }
         }
