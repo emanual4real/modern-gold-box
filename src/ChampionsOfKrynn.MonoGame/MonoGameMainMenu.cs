@@ -484,15 +484,32 @@ public sealed class MonoGameMainMenu
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
-                        session.MoveModificationAction(-1);
+                        if (session.Selection == 6)
+                        {
+                            session.AdjustModification(false);
+                        }
+                        else
+                        {
+                            session.MoveModificationAction(-1);
+                        }
                     }
                     if (Pressed(keyboard, Keys.Right))
                     {
-                        session.MoveModificationAction(1);
+                        if (session.Selection == 6)
+                        {
+                            session.AdjustModification(true);
+                        }
+                        else
+                        {
+                            session.MoveModificationAction(1);
+                        }
                     }
                 }
                 if (Pressed(keyboard, Keys.Enter) ||
-                    Pressed(keyboard, Keys.Space))
+                    Pressed(keyboard, Keys.Space) &&
+                    !(session.Mode ==
+                      StartupMenuMode.ModifyCharacter &&
+                      session.Selection == 6))
                 {
                     session.Activate();
                 }
@@ -1024,12 +1041,27 @@ public sealed class MonoGameMainMenu
             .Build(character);
         sheet = sheet with
         {
-            Name = session.Selection == 6
-                ? session.TextInput
-                : sheet.Name,
+            Name = session.TextInput,
         };
         DrawCharacterSheet(screen, sheet);
 
+        if (session.Selection != 6)
+        {
+            screen.ClearArea(1, 1, 17, 1);
+            for (var index = 0;
+                 index < Math.Min(
+                     session.TextInput.Length,
+                     15);
+                 index++)
+            {
+                screen.Write(
+                    1 + index,
+                    1,
+                    MenuColor,
+                    0,
+                    session.TextInput[index].ToString());
+            }
+        }
         if (session.Selection < 6)
         {
             var ability = (Ability)session.Selection;
@@ -1038,12 +1070,30 @@ public sealed class MonoGameMainMenu
                 .Single(pair =>
                     pair.value.Ability == ability)
                 .index;
+            var stat = sheet.Abilities[row];
+            var exceptional =
+                ability == Ability.Strength &&
+                stat.Current == 18 &&
+                stat.ExceptionalStrength > 0
+                    ? $"({stat.ExceptionalStrengthText})"
+                    : string.Empty;
+            screen.ClearArea(5, 9 + row, 8, 1);
             screen.Write(
                 5,
                 9 + row,
                 13,
                 0,
-                character.Abilities[ability].Current.ToString());
+                $"{stat.Current,2}{exceptional}");
+            if (stat.Modified ||
+                stat.ModifiedExceptionalStrength)
+            {
+                screen.Write(
+                    12,
+                    9 + row,
+                    13,
+                    0,
+                    "*");
+            }
         }
         else if (session.Selection == 7)
         {
@@ -1057,24 +1107,34 @@ public sealed class MonoGameMainMenu
         }
         else
         {
-            screen.Write(
-                1,
-                1,
-                13,
-                0,
-                Truncate(session.TextInput, 17));
-            if (session.ModificationCursor <
-                session.TextInput.Length)
+            screen.ClearArea(1, 1, 17, 1);
+            for (var index = 0;
+                 index < Math.Min(
+                     session.TextInput.Length,
+                     15);
+                 index++)
             {
                 screen.Write(
-                    1 + session.ModificationCursor,
+                    1 + index,
                     1,
-                    15,
+                    13,
                     0,
-                    session.TextInput[
-                        session.ModificationCursor]
-                        .ToString());
+                    session.TextInput[index].ToString());
             }
+            var cursorCharacter =
+                session.ModificationCursor <
+                    session.TextInput.Length
+                    ? session.TextInput[
+                        session.ModificationCursor]
+                    : ' ';
+            screen.Write(
+                1 + session.ModificationCursor,
+                1,
+                15,
+                0,
+                cursorCharacter == ' '
+                    ? "%"
+                    : cursorCharacter.ToString());
         }
 
         const string query = "Modify: ";

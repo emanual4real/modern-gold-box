@@ -545,17 +545,6 @@ public sealed class StartupMenuSession
         {
             if (Selection == 6)
             {
-                var normalized = char.ToUpperInvariant(character);
-                if (normalized == 'A')
-                {
-                    AdjustModification(true);
-                    return;
-                }
-                if (normalized == 'S')
-                {
-                    AdjustModification(false);
-                    return;
-                }
                 if (TextInput.Length > 0 &&
                     ModificationCursor < TextInput.Length &&
                     character is >= ' ' and <= 'z')
@@ -570,7 +559,7 @@ public sealed class StartupMenuSession
                          TextInput.Length < 15)
                 {
                     TextInput += character;
-                    ModificationCursor = 0;
+                    ModificationCursor = TextInput.Length;
                 }
             }
             else
@@ -1330,7 +1319,7 @@ public sealed class StartupMenuSession
         Selection = 0;
         ModificationActionSelection = 0;
         TextInput = character.Identity.Name;
-        ModificationCursor = TextInput.Length;
+        ModificationCursor = 0;
         Status = string.Empty;
     }
 

@@ -402,9 +402,18 @@ public sealed class StartupMenuSessionTests
 
         session.MoveSelection(7);
         session.AdjustModification(true);
+        session.MoveSelection(-1);
+        foreach (var letter in "XASQ!")
+        {
+            session.Type(letter);
+        }
+        Assert.Equal("XASQ!", session.TextInput);
+        Assert.Equal(5, session.ModificationCursor);
+        session.MoveSelection(1);
         session.Type('K');
 
         Assert.Equal(hp + 1, character.MaximumHitPoints);
+        Assert.Equal("XASQ!", character.Identity.Name);
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         Assert.Equal(1, character.Runtime.Modified);
     }
