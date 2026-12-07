@@ -1387,6 +1387,7 @@ public sealed class CombatSessionTests
     [Fact]
     public void EndAndCleanupRestoresBankedDisarmedWeapon()
     {
+        // BankPoolClone, postcbt.pas:617-638.
         var attacker = CreateCombatant(1, new(1, 1));
         var defender = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
         var weapon = new Item(

@@ -92,6 +92,8 @@ Focused synthetic tests cover:
   and injectable duel results; destroyed parties stop ECL while a nonfatal
   revive-zone loss can still report `$80` and continue;
 - post-combat zone flag resets, with the demo early-exit exception;
+- disarmed weapons banked during combat are restored to their owners before
+  post-combat resolution completes;
 - first-removed-creature bank flag ordering and preservation in live, headless,
   and demo handoffs, including an ECL read and synthetic save/reload;
 - destroyed-party combat stops the paused ECL script, returns to an empty
