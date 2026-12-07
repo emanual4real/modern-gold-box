@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
@@ -11,15 +12,18 @@ public sealed class LegacyGameSaveWriter
     private readonly string[] protectedRoots;
     private readonly LegacyGameSaveCodec codec = new();
     private readonly CharacterSaveWriter characterWriter;
+    private readonly Action<string>? beforeCommit;
 
     public LegacyGameSaveWriter(
-        IEnumerable<string>? protectedRoots = null)
+        IEnumerable<string>? protectedRoots = null,
+        Action<string>? beforeCommit = null)
     {
         this.protectedRoots = protectedRoots?
             .Select(Path.GetFullPath)
             .Select(Path.TrimEndingDirectorySeparator)
             .ToArray() ?? [];
         characterWriter = new(this.protectedRoots);
+        this.beforeCommit = beforeCommit;
     }
 
     public IReadOnlyList<string> Write(
@@ -55,6 +59,7 @@ public sealed class LegacyGameSaveWriter
                 "Saving inside a protected source or original-content directory is not allowed.");
         }
         Directory.CreateDirectory(fullDirectory);
+        LegacyGameSaveTransaction.Recover(fullDirectory);
 
         var targets = BuildTargetPaths(
             fullDirectory,
@@ -83,12 +88,12 @@ public sealed class LegacyGameSaveWriter
         }
 
         var stage =
-            Path.Combine(
+            LegacyGameSaveTransaction.CreateDirectory(
                 fullDirectory,
-                $".savgam-{Guid.NewGuid():N}");
+                slot);
         Directory.CreateDirectory(stage);
-        var backups = new List<(string Target, string Backup)>();
-        var committed = new List<string>();
+        var journalWritten = false;
+        var committed = false;
         try
         {
             var staged =
@@ -97,8 +102,13 @@ public sealed class LegacyGameSaveWriter
                     world,
                     stage,
                     slot);
-            foreach (var target in targets)
+            LegacyGameSaveTransaction.WriteJournal(
+                stage,
+                targets);
+            journalWritten = true;
+            for (var index = 0; index < targets.Length; index++)
             {
+                var target = targets[index];
                 if (!File.Exists(target))
                 {
                     continue;
@@ -106,48 +116,56 @@ public sealed class LegacyGameSaveWriter
                 var backup =
                     Path.Combine(
                         stage,
-                        $"backup-{backups.Count}");
+                        $"backup-{index}");
                 File.Move(target, backup);
-                backups.Add((target, backup));
             }
             foreach (var file in staged)
             {
+                beforeCommit?.Invoke(file.Target);
                 File.Move(
                     file.Staged,
                     file.Target);
-                committed.Add(file.Target);
             }
+            LegacyGameSaveTransaction.MarkCommitted(
+                stage);
+            committed = true;
             Directory.Delete(
                 stage,
                 recursive: true);
             return targets;
         }
-        catch
+        catch (Exception commitError)
         {
-            foreach (var path in committed)
+            try
             {
-                if (File.Exists(path))
-                {
-                    File.Delete(path);
-                }
+                LegacyGameSaveTransaction.Recover(
+                    fullDirectory);
             }
-            foreach (var (target, backup) in backups)
+            catch (Exception recoveryError) when (
+                recoveryError is IOException or
+                    InvalidDataException)
             {
-                if (File.Exists(backup))
-                {
-                    File.Move(
-                        backup,
-                        target,
-                        overwrite: true);
-                }
+                throw new IOException(
+                    $"Legacy save failed and could not be rolled back; recovery files remain in {stage}.",
+                    new AggregateException(
+                        commitError,
+                        recoveryError));
             }
-            if (Directory.Exists(stage))
+            if (committed)
             {
-                Directory.Delete(
-                    stage,
-                    recursive: true);
+                throw new IOException(
+                    "Legacy save was committed, but transaction cleanup failed.",
+                    commitError);
             }
-            throw;
+            if (!journalWritten)
+            {
+                ExceptionDispatchInfo
+                    .Capture(commitError)
+                    .Throw();
+            }
+            throw new IOException(
+                "Legacy save transaction failed and was rolled back.",
+                commitError);
         }
     }
 

@@ -179,6 +179,112 @@ public sealed class LegacyGameSaveWriterTests
         }
     }
 
+    [Fact]
+    public void CommitFailureRollsBackEveryOriginalFile()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var session = CreateSession();
+            var writer = new LegacyGameSaveWriter();
+            var paths = writer.Write(
+                session,
+                directory,
+                'A',
+                overwrite: false);
+            var original = paths.ToDictionary(
+                path => path,
+                File.ReadAllBytes);
+            session.Party.Members[0].CurrentHitPoints = 3;
+            var commits = 0;
+            var failing = new LegacyGameSaveWriter(
+                beforeCommit: _ =>
+                {
+                    commits++;
+                    if (commits == 2)
+                    {
+                        throw new IOException("Injected commit failure.");
+                    }
+                });
+
+            var exception = Assert.Throws<IOException>(
+                () => failing.Write(
+                    session,
+                    directory,
+                    'A',
+                    overwrite: true));
+
+            Assert.Contains("rolled back", exception.Message);
+            foreach (var (path, expected) in original)
+            {
+                Assert.Equal(expected, File.ReadAllBytes(path));
+            }
+            Assert.Empty(
+                Directory.GetDirectories(
+                    directory,
+                    ".legacy-save-*"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ReaderRecoversInterruptedOriginalSaveTransaction()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var session = CreateSession();
+            var paths = new LegacyGameSaveWriter().Write(
+                session,
+                directory,
+                'A');
+            var transaction = Path.Combine(
+                directory,
+                $".legacy-save-A-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(transaction);
+            var journal = new List<string>();
+            for (var index = 0; index < paths.Count; index++)
+            {
+                var path = paths[index];
+                var backup = Path.Combine(
+                    transaction,
+                    $"backup-{index}");
+                File.Move(path, backup);
+                File.WriteAllBytes(path, [0xDD]);
+                journal.Add(
+                    $"1|{Path.GetFileName(path)}");
+            }
+            File.WriteAllLines(
+                Path.Combine(
+                    transaction,
+                    "transaction.journal"),
+                journal);
+
+            var loaded =
+                new LegacyGameSaveReader()
+                    .Read(directory, 'A');
+
+            Assert.Single(
+                loaded.Session.Party.Members);
+            Assert.Empty(
+                Directory.GetDirectories(
+                    directory,
+                    ".legacy-save-*"));
+            Assert.All(
+                paths,
+                path => Assert.NotEqual(
+                    new byte[] { 0xDD },
+                    File.ReadAllBytes(path)));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(
@@ -194,6 +300,24 @@ public sealed class LegacyGameSaveWriterTests
             CurrentHitPoints = 10,
             MaximumHitPoints = 10,
         };
+
+    private static CampSession CreateSession()
+    {
+        var session = new CampSession(
+            new Party([CreateCharacter()]));
+        session.RestoreWorldState(
+            new KrynnWorldState());
+        return session;
+    }
+
+    private static string CreateDirectory()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"legacy-transaction-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        return directory;
+    }
 
     private static byte[] Pattern(
         int length,

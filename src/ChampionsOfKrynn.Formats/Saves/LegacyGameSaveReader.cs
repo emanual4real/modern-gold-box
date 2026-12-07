@@ -24,6 +24,7 @@ public sealed class LegacyGameSaveReader
         }
 
         var fullDirectory = Path.GetFullPath(directory);
+        LegacyGameSaveTransaction.Recover(fullDirectory);
         var savePath = FindSaveFile(fullDirectory, slot);
         using var stream = new FileStream(
             savePath,

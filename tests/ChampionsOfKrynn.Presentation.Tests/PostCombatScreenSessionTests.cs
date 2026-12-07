@@ -157,6 +157,36 @@ public sealed class PostCombatScreenSessionTests
         Assert.Equal(
             "Magic treasure",
             Assert.Single(screen.Loot.Items).Name);
+
+        screen.Activate();
+        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
+        Assert.False(screen.ReturnRequested);
+        screen.BeginCharacterView();
+        Assert.Equal(
+            PostCombatScreenMode.ViewCharacter,
+            screen.Mode);
+        screen.EndCharacterView();
+        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
+        screen.BeginMoneyTake();
+        Assert.Equal(
+            PostCombatScreenMode.TakeMoney,
+            screen.Mode);
+        screen.TypeMoneyDigit('2');
+        screen.TypeMoneyDigit('5');
+        screen.SubmitMoneyTake();
+        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
+        Assert.Equal(25, hero.Money.Silver);
+        Assert.Equal(75, screen.Loot.Money.Silver);
+        screen.RequestExit();
+        Assert.Equal(
+            PostCombatScreenMode.ConfirmAbandon,
+            screen.Mode);
+        screen.Activate();
+        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
+        screen.RequestExit();
+        screen.SelectAbandon(true);
+        screen.Activate();
+        Assert.True(screen.ReturnRequested);
     }
 
     [Fact]

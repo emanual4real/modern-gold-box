@@ -48,6 +48,8 @@ Focused synthetic tests cover:
 - legacy reader attachment of world zones and map/wall metadata;
 - original DAT + companion save writing;
 - reload of the written save;
+- journaled original-save replacement with automatic read/write recovery,
+  including rollback after a mid-commit failure;
 - overwrite conflict and protected-directory refusal;
 - automatic `PartySaveService` routing to original format when world state is
   active.
@@ -78,7 +80,10 @@ Focused synthetic tests cover:
   recipient messages;
 - post-combat loot state transfers requested coins or an unequipped item copy
   to the selected party member, rejects overloaded/uncataloged item transfers,
-  and exposes source pool/share operations;
+  and exposes source pool/share operations; MonoGame provides numeric coin
+  amount entry plus character/item selection and an abandon-treasure
+  confirmation; Detect Magic consumes the first eligible memorized spell and
+  marks plus/save-bonus/cursed loot with the source `* ` prefix;
 - source-ordered party effect removal, hostile party-member cleanup, revive-zone
   and injectable duel results; destroyed parties stop ECL while a nonfatal
   revive-zone loss can still report `$80` and continue;
@@ -108,14 +113,11 @@ The bytes outside currently named fields remain opaque and preserved:
 - original standalone-file deletion policy;
 - per-character ECL damage messages, exact death-message timing and broader
   callback families; NEW ECL graphics/interface redraw details remain;
-- treasure item naming, production ITEM block loading, loot-menu
-  selection/input and abandoned-treasure confirmation;
+- treasure item naming and production ITEM block loading;
 - equipped-item effect callbacks for stolen equipment;
-- remaining post-combat cleanup, including the interactive loot menu and
-  demo-duel handling;
+- remaining post-combat cleanup, including demo-duel handling;
   duel state is injectable but its source activation is not yet connected;
   the headless ECL handler uses enemy XP without the pending loot handoff;
-- crash-atomic multi-file durability beyond staged rollback;
 - original-runtime acceptance and version/migration behavior.
 
 No M7 status should be called **Verified** until a disposable original save is

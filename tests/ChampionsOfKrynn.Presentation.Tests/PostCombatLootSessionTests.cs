@@ -1,7 +1,9 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Presentation.Combat;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -77,6 +79,34 @@ public sealed class PostCombatLootSessionTests
         Assert.Single(session.Items);
     }
 
+    [Fact]
+    public void DetectMagicConsumesSpellAndMarksMagicalLoot()
+    {
+        // LootMenu, postcbt.pas:469-494; PrintItemString, charhlp.pas:475-485.
+        var hero = CreateCharacter(1);
+        hero.Spells.SetMemorized(0, new(5));
+        var item = new Item(
+            new(7),
+            "Magic sword",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Plus = 1,
+        };
+        var session = new PostCombatLootSession(
+            new Party([hero]),
+            new(Money.Empty, [item]),
+            random: new FixedRandom());
+
+        Assert.True(session.CanDetectMagic);
+        Assert.True(session.DetectMagic());
+
+        Assert.Null(hero.Spells.Memorized[0]);
+        Assert.True(hero.HasEffect(KnownEffectIds.DetectMagic));
+        Assert.Equal("* ", session.ItemPrefix(item));
+        Assert.False(session.CanDetectMagic);
+    }
+
     private static Character CreateCharacter(int id) =>
         new(
             new(
@@ -92,4 +122,12 @@ public sealed class PostCombatLootSessionTests
             CurrentHitPoints = 20,
             MaximumHitPoints = 20,
         };
+
+    private sealed class FixedRandom : IRandom
+    {
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            minimumInclusive;
+    }
 }
