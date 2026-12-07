@@ -116,8 +116,9 @@ The bytes outside currently named fields remain opaque and preserved:
 - production picture/interface/encounter-resource restoration from all saved
   IDs (GEO, previous ECL, and wall sets are now restored by the MonoGame
   startup path);
-- per-character ECL damage messages, exact death-message timing and broader
-  callback families; NEW ECL graphics/interface redraw details remain;
+- ECL damage now carries per-character hit/death messages through pauses and
+  movement-event presentation; exact death-message timing and broader callback
+  families, plus NEW ECL graphics/interface redraw details, remain;
 - treasure item naming and production ITEM block loading;
 - equipped-item effect callbacks for stolen equipment;
 - remaining post-combat cleanup, including demo-duel handling;

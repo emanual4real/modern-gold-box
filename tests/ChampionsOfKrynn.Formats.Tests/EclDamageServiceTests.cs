@@ -29,6 +29,7 @@ public sealed class EclDamageServiceTests
                 Assert.Equal(7, result.Applied);
                 Assert.False(result.Saved);
                 Assert.True(result.Hit);
+                Assert.Contains("is hit FOR 7", result.Message);
             });
         Assert.All(
             party.Members,
@@ -36,6 +37,18 @@ public sealed class EclDamageServiceTests
                 Assert.Equal(
                     13,
                     member.CurrentHitPoints));
+    }
+
+    [Fact]
+    public void LethalEclDamageUsesSourceDeathMessage()
+    {
+        var party = new Party([Character(1, 10)]);
+
+        var result = Assert.Single(
+            new EclDamageService(new FixedRandom(20))
+                .Apply(party, [0xE0, 1, 20, 1, 0]));
+
+        Assert.Equal("Hero 1 dies.", result.Message);
     }
 
     [Fact]

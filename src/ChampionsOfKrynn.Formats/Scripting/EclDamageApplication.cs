@@ -7,4 +7,5 @@ public sealed record EclDamageApplication(
     int Damage,
     int Applied,
     bool Saved,
-    bool Hit);
+    bool Hit,
+    string? Message);

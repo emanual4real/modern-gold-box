@@ -20,6 +20,7 @@ public sealed class ExplorationSession
     private readonly EclScriptCoordinator scripts;
     private readonly EclEncounterState encounter = new();
     private readonly EclEncounterEventHandler encounterHandler;
+    private readonly EclPartyEventHandler partyHandler;
     private EclScript? sceneScript;
     private byte movementLock;
     private MovementDisposition lastDisposition =
@@ -141,16 +142,17 @@ public sealed class ExplorationSession
             view3d: true,
             Map,
             Ecl);
+        partyHandler = new(
+            party,
+            creatureCatalog,
+            encounterHandler,
+            random: random,
+            damageCompleted: (eclEvent, session) =>
+                throw new EclInteractionRequiredException(eclEvent, session));
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,
-            new EclPartyEventHandler(
-                party,
-                creatureCatalog,
-                encounterHandler,
-                random: random,
-                damageCompleted: (eclEvent, session) =>
-                    throw new EclInteractionRequiredException(eclEvent, session)),
+            partyHandler,
             Map);
         coordinator = new(
             doors,
@@ -714,7 +716,9 @@ public sealed class ExplorationSession
             ApplyEclResults(sceneMessages);
             pendingInteraction = interaction;
             ResetInteractionInput();
-            SceneText = string.Join(" ", Ecl.Messages);
+            SceneText = string.Join(
+                " ",
+                sceneMessages.Concat(Ecl.Messages));
             Status = InteractionKind == EclEventKind.Print
                 ? "Press any key to continue."
                 : $"ECL prompt: {InteractionTitle}";
@@ -899,6 +903,10 @@ public sealed class ExplorationSession
             search.ToggleSearch();
         }
         Searching = searching;
+        messages.AddRange(
+            partyHandler.ConsumeDamageApplications()
+                .Select(application => application.Message)
+                .OfType<string>());
         messages.AddRange(Ecl.Messages);
         if (Ecl.PendingMap is { } map)
         {

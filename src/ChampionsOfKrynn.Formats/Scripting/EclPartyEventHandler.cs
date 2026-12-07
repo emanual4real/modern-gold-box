@@ -162,6 +162,14 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     public IReadOnlyList<EclDamageApplication>
         DamageApplications { get; private set; } = [];
 
+    public IReadOnlyList<EclDamageApplication>
+        ConsumeDamageApplications()
+    {
+        var consumed = DamageApplications;
+        DamageApplications = [];
+        return consumed;
+    }
+
     public IReadOnlyList<EclRobResult>
         RobResults { get; private set; } = [];
 

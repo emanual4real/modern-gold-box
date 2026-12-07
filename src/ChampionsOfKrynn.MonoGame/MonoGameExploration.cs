@@ -557,7 +557,7 @@ public sealed class MonoGameExploration
             EgaPalette.Color(color));
     }
 
-    private static void DrawInteraction(
+    private void DrawInteraction(
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
@@ -572,6 +572,18 @@ public sealed class MonoGameExploration
                 36));
         if (session.InteractionKind == EclEventKind.Damage)
         {
+            var row = 7;
+            foreach (var line in textLayout
+                         .Wrap(session.SceneText, 38)
+                         .Take(10))
+            {
+                screen.Write(
+                    2,
+                    row++,
+                    10,
+                    0,
+                    line);
+            }
             screen.Write(2, 24, 8, 0, "ENTER CONTINUE");
             return;
         }

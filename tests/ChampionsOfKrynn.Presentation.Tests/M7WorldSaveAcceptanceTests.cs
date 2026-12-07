@@ -42,7 +42,7 @@ public sealed class M7WorldSaveAcceptanceTests
         var code = new byte[0x40];
         byte[] instructions =
         [
-            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, fatal ? (byte)10 : (byte)9, 0, 0,
+            0x2E, 0, 0xE0, 0, 0, 0, 0, 0, fatal ? (byte)21 : (byte)9, 0, 0,
             0x09, 0, 9, 2, 0, 0x4B, 0x00,
         ];
         Array.Copy(instructions, 0, code, 0x20, instructions.Length);
@@ -69,6 +69,11 @@ public sealed class M7WorldSaveAcceptanceTests
         Assert.Equal(0, exploration.WorldMemory.ReadWord(0x4B00));
         Assert.Equal(fatal ? "The entire party is killed!" : "Damage suffered.",
             exploration.InteractionTitle);
+        Assert.Contains(
+            fatal
+                ? "M7 Hero dies."
+                : "M7 Hero is hit FOR 9 points of Damage.",
+            exploration.SceneText);
         Assert.False(exploration.PartyDefeated);
         var position = (exploration.Map.X, exploration.Map.Y);
         exploration.Execute(ExplorationAction.MoveForward);

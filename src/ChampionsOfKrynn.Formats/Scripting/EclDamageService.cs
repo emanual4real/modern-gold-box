@@ -182,8 +182,15 @@ public sealed class EclDamageService
         List<EclDamageApplication> results)
     {
         var applied = 0;
+        string? message = null;
         if (hit)
         {
+            if (target.Status != CreatureStatus.Dead)
+            {
+                message = target.CurrentHitPoints + 10 < damage
+                    ? $"{target.Identity.Name} dies."
+                    : $"{target.Identity.Name} is hit FOR {damage} points of Damage.";
+            }
             var combatant =
                 new CombatantState(
                     target,
@@ -201,7 +208,8 @@ public sealed class EclDamageService
                 damage,
                 applied,
                 saved,
-                hit));
+                hit,
+                message));
     }
 
     private int RollDamage(
