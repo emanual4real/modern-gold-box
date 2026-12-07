@@ -73,6 +73,21 @@ public sealed class StartupMenuSession
     private string originalCharacterName = string.Empty;
     private char pendingPartySlot;
     private int dropConfirmation;
+    private int exitConfirmation;
+    private bool recentlySaved;
+    private int partyPickMenuSelection;
+    public int PartyPickActionSelection { get; private set; }
+    public int PartyPickMenuSelection => partyPickMenuSelection;
+    public string MainMenuConfirmationPrompt => Mode switch
+    {
+        StartupMenuMode.ConfirmDrop => dropConfirmation == 0
+            ? $"Drop {selectedCharacter?.Identity.Name} forever? "
+            : "Are you sure? ",
+        StartupMenuMode.ConfirmExit => exitConfirmation == 0
+            ? "Quit to DOS "
+            : "Game NOT saved.  Quit anyway? ",
+        _ => string.Empty,
+    };
 
     public StartupMenuSession(
         IRandom random,
@@ -234,6 +249,18 @@ public sealed class StartupMenuSession
             CharacterView.MoveSelection(amount);
             return;
         }
+        if (Mode == StartupMenuMode.ChoosePartyMember)
+        {
+            if (Party.Members.Count == 0)
+            {
+                return;
+            }
+            Selection = (
+                Selection + amount % Party.Members.Count +
+                Party.Members.Count) % Party.Members.Count;
+            Party.TrySelectIndex(Selection);
+            return;
+        }
 
         var options = ActiveOptions();
         if (options.Count == 0)
@@ -260,7 +287,14 @@ public sealed class StartupMenuSession
                 ActivateMainMenu();
                 return;
             case StartupMenuMode.ChoosePartyMember:
-                SelectPartyMember();
+                if (PartyPickActionSelection == 0)
+                {
+                    SelectPartyMember();
+                }
+                else
+                {
+                    ReturnToMainMenu();
+                }
                 return;
             case StartupMenuMode.ChooseSavedCharacter:
                 AddSavedCharacter();
@@ -329,14 +363,7 @@ public sealed class StartupMenuSession
                 }
                 return;
             case StartupMenuMode.ConfirmExit:
-                if (Selection == 0)
-                {
-                    GameLoop.Quit();
-                }
-                else
-                {
-                    ReturnToMainMenu("Exit canceled.");
-                }
+                ConfirmExit();
                 return;
             case StartupMenuMode.ViewCharacter or
                 StartupMenuMode.Adventure:
@@ -434,6 +461,30 @@ public sealed class StartupMenuSession
         {
             Selection = mainIndex;
             ActivateMainMenu();
+            return;
+        }
+        if (Mode == StartupMenuMode.ChoosePartyMember)
+        {
+            if (char.ToUpperInvariant(character) == 'S')
+            {
+                PartyPickActionSelection = 0;
+                SelectPartyMember();
+            }
+            else if (char.ToUpperInvariant(character) == 'E')
+            {
+                ReturnToMainMenu();
+            }
+            return;
+        }
+        if (Mode is StartupMenuMode.ConfirmDrop or
+            StartupMenuMode.ConfirmExit)
+        {
+            var normalized = char.ToUpperInvariant(character);
+            if (normalized is 'Y' or 'N')
+            {
+                Selection = normalized == 'Y' ? 0 : 1;
+                Activate();
+            }
             return;
         }
         if ((Mode is StartupMenuMode.ChoosePartySave or
@@ -681,22 +732,22 @@ public sealed class StartupMenuSession
             return;
         }
 
-        if (Party.Members.Count == 0)
-        {
-            GameLoop.Quit();
-        }
-        else
-        {
-            Mode = StartupMenuMode.ConfirmExit;
-            Selection = 0;
-            Status = "Exit without saving?";
-        }
+        partyPickMenuSelection = Selection;
+        exitConfirmation = 0;
+        Mode = StartupMenuMode.ConfirmExit;
+        Selection = 1;
+        Status = string.Empty;
     }
 
     private void ActivateMainMenu()
     {
         var action = Options[Selection].Action;
         pendingAction = action;
+        if (action is not StartupMenuAction.Exit and not
+            StartupMenuAction.SaveCurrentGame)
+        {
+            recentlySaved = false;
+        }
         switch (action)
         {
             case StartupMenuAction.CreateCharacter:
@@ -754,6 +805,7 @@ public sealed class StartupMenuSession
             return;
         }
 
+        partyPickMenuSelection = Selection;
         Mode = StartupMenuMode.ChoosePartyMember;
         Selection = Party.Current is null
             ? 0
@@ -762,7 +814,18 @@ public sealed class StartupMenuSession
                 .First(pair =>
                     ReferenceEquals(pair.member, Party.Current))
                 .index;
+        PartyPickActionSelection = 0;
         Status = string.Empty;
+    }
+
+    public void MovePartyPickAction(int amount)
+    {
+        if (Mode != StartupMenuMode.ChoosePartyMember)
+        {
+            return;
+        }
+        PartyPickActionSelection =
+            (PartyPickActionSelection + amount % 2 + 2) % 2;
     }
 
     private void SelectPartyMember()
@@ -781,7 +844,7 @@ public sealed class StartupMenuSession
             case StartupMenuAction.DropCharacter:
                 Mode = StartupMenuMode.ConfirmDrop;
                 dropConfirmation = 0;
-                Selection = 0;
+                Selection = 1;
                 return;
             case StartupMenuAction.RemoveCharacter:
                 originalCharacterName = selectedCharacter.Identity.Name;
@@ -877,6 +940,7 @@ public sealed class StartupMenuSession
             }
             Camp = loaded;
             Party = loaded.Party;
+            recentlySaved = false;
             ReturnToMainMenu($"Loaded party save {slot}.");
         }
         catch (Exception exception) when (
@@ -899,6 +963,7 @@ public sealed class StartupMenuSession
                 Camp,
                 pendingPartySlot,
                 overwrite);
+            recentlySaved = true;
             ReturnToMainMenu($"Saved party to {Path.GetFileName(path)}.");
         }
         catch (PartySaveConflictException)
@@ -926,7 +991,7 @@ public sealed class StartupMenuSession
         if (dropConfirmation == 0)
         {
             dropConfirmation++;
-            Selection = 0;
+            Selection = 1;
             Status = string.Empty;
             return;
         }
@@ -955,6 +1020,33 @@ public sealed class StartupMenuSession
             $"{character.Identity.Name} was dropped from the party.");
     }
 
+    private void ConfirmExit()
+    {
+        if (Selection != 0)
+        {
+            if (exitConfirmation == 1 &&
+                Party.Members.Count > 0 &&
+                services is not null)
+            {
+                Mode = StartupMenuMode.ChoosePartySaveSlot;
+                Selection = 0;
+                Status = string.Empty;
+                return;
+            }
+            ReturnToMainMenu("Exit canceled.");
+            return;
+        }
+        if (exitConfirmation == 0 &&
+            Party.Members.Count > 0 &&
+            !recentlySaved)
+        {
+            exitConfirmation = 1;
+            Selection = 1;
+            return;
+        }
+        GameLoop.Quit();
+    }
+
     private void RemoveCharacter(bool overwrite)
     {
         var character = selectedCharacter!;
@@ -962,7 +1054,7 @@ public sealed class StartupMenuSession
         {
             Mode = StartupMenuMode.ConfirmDrop;
             dropConfirmation = 0;
-            Selection = 0;
+            Selection = 1;
             return;
         }
         if (!RequireServices())

@@ -54,6 +54,36 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(
             StartupMenuMode.ChoosePartyMember,
             session.Mode);
+        Assert.Equal(0, session.PartyPickActionSelection);
+        session.MovePartyPickAction(1);
+        Assert.Equal(1, session.PartyPickActionSelection);
+    }
+
+    [Fact]
+    public void ExitConfirmationRemainsInlineAndDefaultsToNo()
+    {
+        var session = CreateSession();
+        CreatePartyMember(session);
+
+        ActivateAction(session, StartupMenuAction.Exit);
+
+        Assert.Equal(
+            StartupMenuMode.ConfirmExit,
+            session.Mode);
+        Assert.Equal(1, session.Selection);
+        Assert.Equal(
+            "Quit to DOS ",
+            session.MainMenuConfirmationPrompt);
+        session.MoveSelection(-1);
+        session.Activate();
+        Assert.Equal(
+            "Game NOT saved.  Quit anyway? ",
+            session.MainMenuConfirmationPrompt);
+        Assert.Equal(1, session.Selection);
+        session.Type('N');
+        Assert.Equal(
+            StartupMenuMode.ChoosePartySaveSlot,
+            session.Mode);
     }
 
     [Fact]
@@ -245,7 +275,20 @@ public sealed class StartupMenuSessionTests
         var dropped = session.Party.Current!;
         ActivateAction(session, StartupMenuAction.DropCharacter);
         session.Activate();
+        Assert.Equal(
+            StartupMenuMode.ConfirmDrop,
+            session.Mode);
+        Assert.Equal(1, session.Selection);
+        Assert.StartsWith(
+            "Drop SECOND forever?",
+            session.MainMenuConfirmationPrompt);
+        session.MoveSelection(-1);
         session.Activate();
+        Assert.Equal(1, session.Selection);
+        Assert.Equal(
+            "Are you sure? ",
+            session.MainMenuConfirmationPrompt);
+        session.MoveSelection(-1);
         session.Activate();
 
         Assert.Empty(session.Party.Members);

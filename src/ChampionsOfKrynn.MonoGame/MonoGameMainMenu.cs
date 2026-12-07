@@ -384,6 +384,30 @@ public sealed class MonoGameMainMenu
                         session.MoveSelection(1);
                     }
                 }
+                if (session.Mode == StartupMenuMode.ChoosePartyMember)
+                {
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        session.MovePartyPickAction(-1);
+                    }
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        session.MovePartyPickAction(1);
+                    }
+                }
+                if (session.Mode is
+                    StartupMenuMode.ConfirmDrop or
+                    StartupMenuMode.ConfirmExit)
+                {
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        session.MoveSelection(-1);
+                    }
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        session.MoveSelection(1);
+                    }
+                }
                 if (session.Mode == StartupMenuMode.ModifyCharacter)
                 {
                     if (Pressed(keyboard, Keys.Left))
@@ -476,7 +500,11 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-        if (session.Mode == StartupMenuMode.MainMenu)
+        if (session.Mode is
+            StartupMenuMode.MainMenu or
+            StartupMenuMode.ChoosePartyMember or
+            StartupMenuMode.ConfirmDrop or
+            StartupMenuMode.ConfirmExit)
         {
             DrawMainMenu(screen);
         }
@@ -632,11 +660,19 @@ public sealed class MonoGameMainMenu
             DrawPartyRoster(screen);
         }
 
+        var choosingCharacter =
+            session.Mode == StartupMenuMode.ChoosePartyMember;
+        var confirming = session.Mode is
+            StartupMenuMode.ConfirmDrop or
+            StartupMenuMode.ConfirmExit;
+        var menuSelection = choosingCharacter || confirming
+            ? session.PartyPickMenuSelection
+            : session.Selection;
         for (var index = 0;
              index < session.Options.Count;
              index++)
         {
-            var active = index == session.Selection;
+            var active = index == menuSelection;
             screen.Write(
                 9,
                 12 + index,
@@ -645,19 +681,42 @@ public sealed class MonoGameMainMenu
                 session.Options[index].Label);
         }
 
-        const string query = "Choose a FUNCTION ";
+        var query = choosingCharacter
+            ? "Pick Character "
+            : confirming
+                ? session.MainMenuConfirmationPrompt
+                : "Choose a FUNCTION ";
         screen.Write(
             0,
             24,
             QueryColor,
             0,
             query);
-        screen.Write(
-            query.Length,
-            24,
-            0,
-            HighlightColor,
-            "Select");
+        if (choosingCharacter)
+        {
+            DrawHorizontalOptions(
+                screen,
+                ["Select", "Exit"],
+                session.PartyPickActionSelection,
+                query.Length);
+        }
+        else if (confirming)
+        {
+            DrawHorizontalOptions(
+                screen,
+                session.DialogOptions,
+                session.Selection,
+                query.Length);
+        }
+        else
+        {
+            screen.Write(
+                query.Length,
+                24,
+                0,
+                HighlightColor,
+                "Select");
+        }
     }
 
     private void DrawPartyRoster(MonoGameTextScreen screen)
