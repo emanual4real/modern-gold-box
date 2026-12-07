@@ -912,6 +912,47 @@ public sealed class CombatScreenSessionTests
             combatant => combatant.Position == new CombatPosition(3, 1));
     }
 
+    [Fact]
+    public void OverlandCombatUsesWildernessArenaAndPlacement()
+    {
+        var mapState = new ExplorationMapState(
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            7,
+            13,
+            MapFacing.East);
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            mapState,
+            overland: true);
+
+        screen.Activate();
+
+        Assert.NotNull(screen.Arena);
+        Assert.DoesNotContain(
+            screen.Arena.ToByteArray(),
+            terrain => terrain == 0);
+        var player = Assert.Single(
+            screen.Combatants,
+            combatant => combatant.IsPartyMember);
+        var enemy = Assert.Single(
+            screen.Combatants,
+            combatant => !combatant.IsPartyMember);
+        Assert.Equal(new CombatPosition(26, 12), player.Position);
+        Assert.NotEqual(player.Position, enemy.Position);
+        Assert.True(enemy.Position.X > player.Position.X);
+    }
+
     private static void SelectOption(
         CombatScreenSession screen,
         string option)

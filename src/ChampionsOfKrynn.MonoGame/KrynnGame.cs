@@ -267,9 +267,11 @@ public sealed class KrynnGame : Game
                     menu.IsDemo,
                     exploration.CombatGameDelay,
                     exploration.CombatMorale,
-                    exploration.CombatMovementModifier);
+                    exploration.CombatMovementModifier,
+                    exploration.CombatOverland);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
+                    exploration.WildernessCombatTiles,
                     exploration.RandomCombatTiles);
                 combat.SetSprites(
                     exploration.CombatSprites);

@@ -21,9 +21,12 @@ public sealed class MonoGameCombat
     private readonly InputEdgeTracker<Keys> input = new();
     private GraphicsDevice? graphics;
     private Texture2D? dungeonTileAtlas;
+    private Texture2D? wildernessTileAtlas;
     private Texture2D? randomTileAtlas;
     private DaxPicture? dungeonTiles;
+    private DaxPicture? wildernessTiles;
     private DaxPicture? randomTiles;
+    private bool activeWilderness;
     private MonoGameCombatSpriteResources? sprites;
     private readonly Dictionary<string, Texture2D>
         spriteCache = [];
@@ -141,7 +144,8 @@ public sealed class MonoGameCombat
         bool automatic = false,
         byte gameDelay = 0,
         byte hostileMoraleBase = 0,
-        byte partyMovementModifier = 0)
+        byte partyMovementModifier = 0,
+        bool overland = false)
     {
         session = new(
             party,
@@ -153,7 +157,9 @@ public sealed class MonoGameCombat
             automatic,
             gameDelay,
             hostileMoraleBase,
-            partyMovementModifier);
+            partyMovementModifier,
+            overland);
+        activeWilderness = overland;
         session.Activate();
         this.automatic = automatic;
         automaticFrames = 0;
@@ -176,6 +182,7 @@ public sealed class MonoGameCombat
 
     public void SetTiles(
         DaxPicture? dungeon,
+        DaxPicture? wilderness,
         DaxPicture? random)
     {
         if (!ReferenceEquals(dungeonTiles, dungeon))
@@ -189,6 +196,12 @@ public sealed class MonoGameCombat
             randomTileAtlas = null;
         }
         dungeonTiles = dungeon;
+        if (!ReferenceEquals(wildernessTiles, wilderness))
+        {
+            wildernessTileAtlas?.Dispose();
+            wildernessTileAtlas = null;
+        }
+        wildernessTiles = wilderness;
         randomTiles = random;
     }
 
@@ -587,6 +600,7 @@ public sealed class MonoGameCombat
             size);
         var hasTileArt =
             dungeonTiles is not null ||
+            wildernessTiles is not null ||
             randomTiles is not null;
         for (var y = 0; y < size; y++)
         {
@@ -913,6 +927,15 @@ public sealed class MonoGameCombat
         out Texture2D atlas,
         out int frame)
     {
+        if (activeWilderness &&
+            tileId <= 32 &&
+            wildernessTiles is not null)
+        {
+            atlas = wildernessTileAtlas ??=
+                RenderFrameAtlas(wildernessTiles);
+            frame = tileId;
+            return true;
+        }
         if (tileId <= 24 &&
             dungeonTiles is not null)
         {

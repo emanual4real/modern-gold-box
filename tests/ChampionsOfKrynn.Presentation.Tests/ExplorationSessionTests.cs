@@ -1008,6 +1008,7 @@ public sealed class ExplorationSessionTests
             0x80, 1, 0x04,
             0x81, 0x00, 0x4B,
             0x12, 0x80, 1, 0x04,
+            0x0C, 0, 9, 0, 9, 0, 9,
             0x0B, 0, 7, 0, 1, 0, 3,
             0x24,
             0x00,
@@ -1030,6 +1031,7 @@ public sealed class ExplorationSessionTests
         Assert.Equal(3, session.OverlandY);
         Assert.Equal(EclEventKind.Combat, session.InteractionKind);
         Assert.Equal(1, session.Encounter.CreatureCount);
+        Assert.Equal(2, session.Encounter.Distance);
         Assert.Equal(2, world.OverlandX);
         Assert.Equal("A", session.WorldMemory.ReadString(0x4B00));
         Assert.Equal("A", session.SceneText);

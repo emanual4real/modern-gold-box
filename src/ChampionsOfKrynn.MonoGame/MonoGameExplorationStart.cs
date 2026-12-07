@@ -23,5 +23,6 @@ public sealed record MonoGameExplorationStart(
         FixedTreasureLoader = null,
     DaxPicture? CursorPicture = null,
     DaxPicture? DungeonCombatTiles = null,
+    DaxPicture? WildernessCombatTiles = null,
     DaxPicture? RandomCombatTiles = null,
     MonoGameCombatSpriteResources? CombatSprites = null);

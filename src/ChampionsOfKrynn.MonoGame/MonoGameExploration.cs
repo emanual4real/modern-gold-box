@@ -79,6 +79,8 @@ public sealed class MonoGameExploration
     public ExplorationMapState CombatMapState =>
         session?.Map ??
         throw new InvalidOperationException("Exploration has not started.");
+    public bool CombatOverland =>
+        session?.IsOverland == true;
     public IEclCreatureCatalog? CreatureCatalog => creatureCatalog;
     public BaseItemCatalog? ItemCatalog => itemCatalog;
     public byte CombatGameDelay =>
@@ -104,11 +106,14 @@ public sealed class MonoGameExploration
         session?.SetCombatAttackedAlly(value);
     public DaxPicture? DungeonCombatTiles =>
         dungeonCombatTiles;
+    public DaxPicture? WildernessCombatTiles =>
+        wildernessCombatTiles;
     public DaxPicture? RandomCombatTiles =>
         randomCombatTiles;
     public MonoGameCombatSpriteResources? CombatSprites =>
         combatSprites;
     private DaxPicture? dungeonCombatTiles;
+    private DaxPicture? wildernessCombatTiles;
     private DaxPicture? randomCombatTiles;
     private MonoGameCombatSpriteResources? combatSprites;
 
@@ -236,6 +241,7 @@ public sealed class MonoGameExploration
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
         dungeonCombatTiles = start?.DungeonCombatTiles;
+        wildernessCombatTiles = start?.WildernessCombatTiles;
         randomCombatTiles = start?.RandomCombatTiles;
         combatSprites = start?.CombatSprites;
         commonWallSymbols =

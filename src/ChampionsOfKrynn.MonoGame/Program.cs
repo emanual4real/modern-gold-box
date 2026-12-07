@@ -632,7 +632,15 @@ var randomTilesIndex = Array.FindIndex(
         argument,
         "--random-combat-tiles",
         StringComparison.OrdinalIgnoreCase));
-if (dungeonTilesIndex >= 0 || randomTilesIndex >= 0)
+var wildernessTilesIndex = Array.FindIndex(
+    args,
+    argument => string.Equals(
+        argument,
+        "--wilderness-combat-tiles",
+        StringComparison.OrdinalIgnoreCase));
+if (dungeonTilesIndex >= 0 ||
+    wildernessTilesIndex >= 0 ||
+    randomTilesIndex >= 0)
 {
     if (explorationStart is null)
     {
@@ -642,6 +650,9 @@ if (dungeonTilesIndex >= 0 || randomTilesIndex >= 0)
     var dungeonPath = RequiredOptionPath(
         "--dungeon-combat-tiles",
         "DUNGCOM.DAX");
+    var wildernessPath = RequiredOptionPath(
+        "--wilderness-combat-tiles",
+        "WILDCOM.DAX");
     var randomPath = RequiredOptionPath(
         "--random-combat-tiles",
         "RANDCOM.DAX");
@@ -653,13 +664,16 @@ if (dungeonTilesIndex >= 0 || randomTilesIndex >= 0)
             DungeonCombatTiles = codec.Read(
                 ReadBoundedArchive(dungeonPath),
                 1),
+            WildernessCombatTiles = codec.Read(
+                ReadBoundedArchive(wildernessPath),
+                1),
             RandomCombatTiles = codec.Read(
                 ReadBoundedArchive(randomPath),
                 1),
         };
         Console.WriteLine(
             "Loaded original combat tile sets from " +
-            $"{dungeonPath} and {randomPath}.");
+            $"{dungeonPath}, {wildernessPath} and {randomPath}.");
     }
     catch (Exception exception) when (
         exception is IOException or UnauthorizedAccessException or

@@ -19,6 +19,7 @@ public sealed class CombatScreenSession
     private readonly IRandom random;
     private readonly ExplorationMapState? mapState;
     private readonly BaseItemCatalog? baseItems;
+    private readonly bool overland;
     private readonly ReadiedItemQuery? readiedItems;
     private readonly CombatWeaponCatalog? weapons;
     private readonly CombatSpellCatalog spellCatalog =
@@ -58,7 +59,8 @@ public sealed class CombatScreenSession
         bool automatic = false,
         byte gameDelay = 0,
         byte hostileMoraleBase = 0,
-        byte partyMovementModifier = 0)
+        byte partyMovementModifier = 0,
+        bool overland = false)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -73,6 +75,7 @@ public sealed class CombatScreenSession
         this.automatic = automatic;
         this.hostileMoraleBase = hostileMoraleBase;
         this.partyMovementModifier = partyMovementModifier;
+        this.overland = overland;
         this.mapState = mapState;
         this.baseItems = baseItems;
         GameDelay = gameDelay > 9 ? (byte)9 : gameDelay;
@@ -618,7 +621,28 @@ public sealed class CombatScreenSession
             weapons: weapons);
         var generated = new CombatArenaState();
         ICombatArenaMap activeArena = generated;
-        if (mapState is not null)
+        if (overland)
+        {
+            generated = new WildernessArenaGenerator(random)
+                .Generate(15);
+            activeArena = generated;
+            var unplaced = new CombatPlacementService(
+                    activeArena,
+                    overland: true)
+                .PlaceAll(
+                    combatants,
+                    mapState is null
+                        ? GridDirection.North
+                        : (GridDirection)mapState.Facing,
+                    encounter.Distance);
+            if (unplaced.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"{unplaced.Count} combatants could not be " +
+                    "placed in the wilderness arena.");
+            }
+        }
+        else if (mapState is not null)
         {
             var dungeon =
                 new GeoDungeonArenaSource(mapState.Map);

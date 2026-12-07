@@ -72,6 +72,8 @@
         "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/ITEMS",
         "--dungeon-combat-tiles",
         "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/DUNGCOM.DAX",
+        "--wilderness-combat-tiles",
+        "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/WILDCOM.DAX",
         "--random-combat-tiles",
         "${workspaceFolder}/original content/Champions of Krynn/GAME/COK/RANDCOM.DAX",
         "--combat-head-archive",

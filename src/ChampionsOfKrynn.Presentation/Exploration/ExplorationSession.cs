@@ -165,7 +165,7 @@ public sealed class ExplorationSession
         this.sceneScript = sceneScript;
         encounterHandler = new EclEncounterEventHandler(
             encounter,
-            view3d: true,
+            view3d: overland is null,
             Map,
             Ecl);
         partyHandler = new(
@@ -770,6 +770,18 @@ public sealed class ExplorationSession
                 this.movementLock,
                 input);
         this.movementLock = movementLock;
+        if (result.Facing is { } facing)
+        {
+            Map.SetFacing(facing switch
+            {
+                OverlandFacing.East => MapFacing.East,
+                OverlandFacing.SouthEast or
+                    OverlandFacing.South or
+                    OverlandFacing.SouthWest => MapFacing.South,
+                OverlandFacing.West => MapFacing.West,
+                _ => MapFacing.North,
+            });
+        }
         if (result.Move is { Moved: true } move)
         {
             Status =
