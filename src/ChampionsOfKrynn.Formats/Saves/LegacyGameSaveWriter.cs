@@ -132,6 +132,9 @@ public sealed class LegacyGameSaveWriter
             Directory.Delete(
                 stage,
                 recursive: true);
+            DeleteStandaloneCharacterFiles(
+                session,
+                fullDirectory);
             return targets;
         }
         catch (Exception commitError)
@@ -154,7 +157,7 @@ public sealed class LegacyGameSaveWriter
             if (committed)
             {
                 throw new IOException(
-                    "Legacy save was committed, but transaction cleanup failed.",
+                    "Legacy save was committed, but final cleanup failed.",
                     commitError);
             }
             if (!journalWritten)
@@ -286,6 +289,26 @@ public sealed class LegacyGameSaveWriter
             checked((byte)
                 session.Party.Members.Count),
             names);
+    }
+
+    private static void DeleteStandaloneCharacterFiles(
+        CampSession session,
+        string directory)
+    {
+        var saves = new CreatedCharacterSaveService(
+            directory);
+        foreach (var member in session.Party.Members)
+        {
+            var stem =
+                CharacterSaveFileName.CreateStem(
+                    member.Identity.Name);
+            if (stem.Length == 0)
+            {
+                throw new IOException(
+                    $"Character {member.Identity.Name} has no valid standalone save name.");
+            }
+            saves.Delete(member, stem);
+        }
     }
 
     private static string[] BuildTargetPaths(

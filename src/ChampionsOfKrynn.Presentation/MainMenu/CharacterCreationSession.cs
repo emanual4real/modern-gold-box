@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Formats.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
@@ -262,13 +263,7 @@ public sealed class CharacterCreationSession
         SaveFileStem(value).Length > 0;
 
     public static string SaveFileStem(string value) =>
-        new string(
-            value.Where(character =>
-                char.IsAsciiLetterOrDigit(character) ||
-                character is '-' or '_')
-            .Take(8)
-            .ToArray())
-            .ToUpperInvariant();
+        CharacterSaveFileName.CreateStem(value);
 
     private static bool IsCleric(CharacterClass characterClass) =>
         characterClass is

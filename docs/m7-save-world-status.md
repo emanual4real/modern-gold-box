@@ -50,6 +50,8 @@ Focused synthetic tests cover:
 - reload of the written save;
 - journaled original-save replacement with automatic read/write recovery,
   including rollback after a mid-commit failure;
+- successful original-save writes delete verified matching name-derived
+  standalone WHO/STF/SFX copies for each party member;
 - overwrite conflict and protected-directory refusal;
 - automatic `PartySaveService` routing to original format when world state is
   active.
@@ -110,7 +112,6 @@ The bytes outside currently named fields remain opaque and preserved:
 - production picture/interface/encounter-resource restoration from all saved
   IDs (GEO, previous ECL, and wall sets are now restored by the MonoGame
   startup path);
-- original standalone-file deletion policy;
 - per-character ECL damage messages, exact death-message timing and broader
   callback families; NEW ECL graphics/interface redraw details remain;
 - treasure item naming and production ITEM block loading;

@@ -285,6 +285,49 @@ public sealed class LegacyGameSaveWriterTests
         }
     }
 
+    [Fact]
+    public void SuccessfulSaveDeletesMatchingStandaloneCharacterFiles()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var character = CreateCharacter();
+            var stem =
+                CharacterSaveFileName.CreateStem(
+                    character.Identity.Name);
+            var standalone =
+                new CreatedCharacterSaveService(directory);
+            standalone.Save(
+                character,
+                stem,
+                overwrite: false);
+            var session = new CampSession(
+                new Party([character]));
+            session.RestoreWorldState(
+                new KrynnWorldState());
+
+            new LegacyGameSaveWriter().Write(
+                session,
+                directory,
+                'A');
+
+            Assert.False(File.Exists(
+                Path.Combine(directory, stem + ".who")));
+            Assert.False(File.Exists(
+                Path.Combine(directory, stem + ".stf")));
+            Assert.False(File.Exists(
+                Path.Combine(directory, stem + ".sfx")));
+            Assert.True(File.Exists(
+                Path.Combine(directory, "SAVGAMA.DAT")));
+            Assert.True(File.Exists(
+                Path.Combine(directory, "CHRDATA1.sav")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(
