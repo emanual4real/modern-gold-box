@@ -96,6 +96,26 @@ when its evidence meets
   size, rollback/Keep/Exit, and old/new previews from configured CHEAD/CBODY
   archives.
 
+  Persistent launch paths belong in
+  `src/ChampionsOfKrynn.MonoGame/appsettings.json`. It exposes only the save
+  directory and the directory containing the required original game content.
+  The application discovers the expected `8X8D1.DAX`, `TITLE.DAX`, `GEO1.DAX`,
+  `ECL1.DAX`, picture, wall, item, monster, sprite, combat, and optional disk-2
+  demo filenames within that directory. Relative paths are resolved from the
+  directory containing the configuration file. The application looks for
+  `appsettings.json` in the working directory and then beside the executable.
+  Both configured directories are required. They may be omitted only when
+  equivalent paths are supplied on the command line.
+  Select another file with:
+
+  ```sh
+  dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
+    --config "/path/to/appsettings.json"
+  ```
+
+  Command-line options override matching values from `appsettings.json`, so
+  existing launch scripts continue to work.
+
   To use the original 8x8 font, supply a user-owned DAX archive:
 
   ```sh

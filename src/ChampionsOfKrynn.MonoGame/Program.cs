@@ -9,6 +9,9 @@ using ChampionsOfKrynn.MonoGame;
 
 const long maximumArchiveBytes = 1024 * 1024;
 
+var commandLine = args;
+args = [..commandLine, ..MonoGameAppSettingsLoader.LoadArguments(commandLine)];
+
 CampSession? loadedCamp = null;
 var saveDirectory = OptionValue(
     "--save-directory",
