@@ -81,6 +81,8 @@ public sealed class MonoGameExploration
         throw new InvalidOperationException("Exploration has not started.");
     public bool CombatOverland =>
         session?.IsOverland == true;
+    public OverlandFacing CombatOverlandFacing =>
+        session?.OverlandFacing ?? OverlandFacing.North;
     public IEclCreatureCatalog? CreatureCatalog => creatureCatalog;
     public BaseItemCatalog? ItemCatalog => itemCatalog;
     public byte CombatGameDelay =>

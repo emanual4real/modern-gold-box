@@ -277,6 +277,8 @@ def write_markdown(rows: list[list[str]], unmapped: int) -> None:
     units = sorted({row[0] for row in rows})
     source_units = sum(1 for _ in PASCAL_DIR.glob("*.pas"))
     implemented = status_counts["Implemented"] + status_counts["Verified"]
+    incomplete = status_counts["Partial"] + status_counts["Not started"]
+    implemented_percent = implemented / len(rows) * 100 if rows else 0
 
     lines = [
         "# Pascal Source Routine Implementation Tracker",
@@ -291,6 +293,9 @@ def write_markdown(rows: list[list[str]], unmapped: int) -> None:
         f"- Units with routine declarations: {len(units)}",
         f"- Pascal routine declarations: {len(rows)}",
         f"- Implemented or Verified mappings: {implemented}",
+        f"- Implemented or Verified percentage: {implemented_percent:.1f}%",
+        f"- Partial or Not started mappings: {incomplete}",
+        f"- Verified mappings: {status_counts['Verified']}",
         f"- Unmapped routines: {unmapped}",
         "",
         "| Status | Routines |",
@@ -311,7 +316,10 @@ def write_markdown(rows: list[list[str]], unmapped: int) -> None:
             "Status requirements are defined in Step 13 of",
             "[PORTING_README.md](./PORTING_README.md). A generated status is only as",
             "good as the evidence recorded in the mapping CSV. `Unmapped` means a",
-            "Pascal routine has no source-of-truth mapping row yet.",
+            "Pascal routine has no source-of-truth mapping row yet. Routine counts",
+            "measure declarations, not observable game completion: a Partial mapping",
+            "is intentionally not counted as implemented, and no routine is Verified",
+            "without reference comparison or user acceptance.",
             "",
             "## Unit summary",
             "",

@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Combat;
@@ -934,7 +935,8 @@ public sealed class CombatScreenSessionTests
             new CreatureCatalog(),
             new FixedRandom(20),
             mapState,
-            overland: true);
+            overland: true,
+            overlandFacing: OverlandFacing.NorthEast);
 
         screen.Activate();
 
@@ -948,9 +950,49 @@ public sealed class CombatScreenSessionTests
         var enemy = Assert.Single(
             screen.Combatants,
             combatant => !combatant.IsPartyMember);
-        Assert.Equal(new CombatPosition(26, 12), player.Position);
+        Assert.Equal(new CombatPosition(27, 13), player.Position);
         Assert.NotEqual(player.Position, enemy.Position);
-        Assert.True(enemy.Position.X > player.Position.X);
+        Assert.Equal(new CombatPosition(27, 12), enemy.Position);
+    }
+
+    [Fact]
+    public void CaravanNorthFormationUsesSourceTeamRows()
+    {
+        var party = new Party(Enumerable.Range(1, 6)
+            .Select(index => CreateCharacter(
+                index,
+                $"Hero {index}",
+                Race.Human,
+                20)));
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(1, 4, 1);
+        var screen = new CombatScreenSession(
+            party,
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            overland: true,
+            overlandFacing: OverlandFacing.North);
+
+        screen.Activate();
+
+        var positions = screen.Combatants
+            .Select(combatant => combatant.Position)
+            .ToArray();
+        Assert.Equal(
+        [
+            new CombatPosition(27, 13),
+            new CombatPosition(28, 13),
+            new CombatPosition(26, 13),
+            new CombatPosition(28, 14),
+            new CombatPosition(29, 14),
+            new CombatPosition(27, 14),
+            new CombatPosition(27, 12),
+            new CombatPosition(26, 12),
+            new CombatPosition(26, 11),
+            new CombatPosition(25, 11),
+        ],
+            positions);
     }
 
     private static void SelectOption(

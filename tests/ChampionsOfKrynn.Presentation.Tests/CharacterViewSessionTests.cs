@@ -1,0 +1,338 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Presentation.Characters;
+
+namespace ChampionsOfKrynn.Presentation.Tests;
+
+public sealed class CharacterViewSessionTests
+{
+    [Fact]
+    public void SheetUsesSourceLabelsStatsAndOneBasedMoneySlots()
+    {
+        // viewchar.pas:148-246,249-320: class decoration, six abilities,
+        // one-based coin slots, THAC0, movement effects, and damage.
+        var character = CreateCharacter(
+            1,
+            "Flint",
+            robeOrder: 2,
+            knightOrder: 3);
+        character.Identity.Age = 47;
+        character.Identity.Deity = 1;
+        character.Progression.SetClassLevel(0, 2);
+        character.Progression.SetClassLevel(2, 3);
+        character.Progression.SetClassLevel(5, 4);
+        character.Progression.SetClassLevel(7, 1);
+        character.Progression.Experience = 125_000;
+        character.Progression.ExceptionalStrength = 100;
+        character.Progression.BaseExceptionalStrength = 80;
+        character.Abilities[Ability.Strength] = new(18, 18);
+        character.Money = new(11, 12, 13, 14, 15, 16, 17);
+        character.Progression.BaseThac0 = 18;
+        character.Progression.MovementBase = 9;
+        character.CurrentHitPoints = 31;
+        character.MaximumHitPoints = 40;
+        character.Runtime.FrontArmorClass = 3;
+        character.Runtime.AdjustedThac0 = 20;
+        character.Runtime.CurrentMovement = 8;
+        character.Runtime.Encumbrance = 456;
+        character.Runtime.SetCurrentProfile(1, 2, 3, 8, 4);
+        character.AddEffect(new(
+            KnownEffectIds.Hasted,
+            1,
+            1,
+            0));
+        character.AddEffect(new(
+            KnownEffectIds.Slowed,
+            1,
+            1,
+            0));
+
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character);
+
+        Assert.Equal(
+            "Paladine Fighter/Red Mage of the Rose",
+            session.Sheet.CharacterClass);
+        Assert.Equal(6, session.Sheet.Money.Count);
+        Assert.DoesNotContain(
+            session.Sheet.Money,
+            row => row.Type == CoinType.Silver);
+        Assert.Contains(
+            session.Sheet.Money,
+            row => row.Type == CoinType.Copper && row.Amount == 12);
+        Assert.Equal(40, session.Sheet.Thac0);
+        Assert.Equal(8, session.Sheet.Movement);
+        Assert.Equal("3d8+4", session.Sheet.Damage);
+        var strength = session.Sheet.Abilities[
+            (int)Ability.Strength];
+        Assert.Equal("00", strength.ExceptionalStrengthText);
+        Assert.True(strength.ModifiedExceptionalStrength);
+        Assert.Equal("  42", CharacterSheetBuilder.RightAlign("42", 4));
+    }
+
+    [Fact]
+    public void SheetOptionsAndSpellViewUseMemorizedSpells()
+    {
+        // viewchar.pas:350-382 and 1116-1152: actions appear from current
+        // inventory/spells/money, and menu type zero shows memorized spells.
+        var character = CreateCharacter(1, "Tika");
+        character.Spells.SetMemorized(0, new(15));
+        character.Abilities[Ability.Intelligence] = new(12, 12);
+        character.AddItem(CreateItem(1, "Knife", 1));
+        character.Money = character.Money with { Copper = 25 };
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character);
+
+        Assert.Equal(
+            ["Items", "Spells", "Trade", "Drop", "Exit"],
+            session.Options.Where(option => option is
+                "Items" or "Spells" or "Trade" or "Drop" or "Exit"));
+
+        Select(session, "Spells");
+        session.Activate();
+
+        Assert.Equal(
+            CharacterViewMode.Spells,
+            session.Mode);
+        Assert.Equal(
+            ["Magic Missile"],
+            session.Options);
+    }
+
+    [Fact]
+    public void ItemActionsReadyHalveJoinTradeAndDropUseSourceServices()
+    {
+        // viewchar.pas:460-574,615-694,696-757,392-412.
+        var first = CreateCharacter(1, "Tanis");
+        var second = CreateCharacter(2, "Goldmoon");
+        first.Runtime.ClassMask = 0x08;
+        var arrow = CreateItem(1, "Arrow", 4, quantity: 4);
+        first.AddItem(arrow);
+        var catalog = CreateCatalog(
+            (4, Definition(slot: 0, hands: 1, classMask: 0x08)));
+        var session = new CharacterViewSession(
+            new Party([first, second]),
+            first,
+            catalog);
+
+        Select(session, "Items");
+        session.Activate();
+        session.Activate();
+        Select(session, "Ready");
+        session.Activate();
+        Assert.True(arrow.Equipped);
+
+        Select(session, "Halve");
+        session.Activate();
+        Assert.Equal(2, first.Inventory.Count);
+        Assert.True(first.Inventory[0].Equipped);
+        Assert.False(first.Inventory[1].Equipped);
+
+        Select(session, "Join");
+        session.Activate();
+        Assert.Single(first.Inventory);
+        var joined = Assert.Single(first.Inventory);
+        Assert.Equal(4, joined.Quantity);
+
+        Select(session, "Ready");
+        session.Activate();
+        Assert.False(joined.Equipped);
+        Select(session, "Trade");
+        session.Activate();
+        session.Activate();
+        Assert.Empty(first.Inventory);
+        Assert.Single(second.Inventory);
+    }
+
+    [Fact]
+    public void EquippedItemMustBeUnreadiedBeforeDrop()
+    {
+        // viewchar.pas:392-412 and 513-528.
+        var character = CreateCharacter(1, "Raistlin");
+        var item = CreateItem(1, "Staff", 1);
+        item.Equipped = true;
+        character.AddItem(item);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            CreateCatalog((1, Definition(slot: 0, hands: 1))));
+
+        Select(session, "Items");
+        session.Activate();
+        session.Activate();
+        Select(session, "Drop");
+        session.Activate();
+
+        Assert.Equal("Must be unreadied", session.Status);
+        Assert.Equal(CharacterViewMode.ItemActions, session.Mode);
+        Assert.Single(character.Inventory);
+    }
+
+    [Fact]
+    public void PendingScribingRequiresLossThenDropConfirmation()
+    {
+        // viewchar.pas:401-411,517-528.
+        var character = CreateCharacter(1, "Dalamar");
+        var scroll = new Item(
+            new(1),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(3), true),
+                new(new(0), false),
+                new(new(0), false)));
+        character.AddItem(scroll);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            CreateCatalog((39, Definition(slot: 8, hands: 0))));
+
+        Select(session, "Items");
+        session.Activate();
+        session.Activate();
+        Select(session, "Drop");
+        session.Activate();
+
+        Assert.Equal(
+            "LOSE PENDING SCRIBE?",
+            session.Title);
+        session.Activate();
+        Assert.Equal("DROP ITEM FOREVER?", session.Title);
+        session.Activate();
+
+        Assert.Empty(character.Inventory);
+    }
+
+    [Fact]
+    public void MoneyTradeAndDropUseCoinSlotsAndBoundedInput()
+    {
+        // viewchar.pas:916-1075: types 1..6, target before trade amount,
+        // and discard rather than pool for DropMoneyMenu.
+        var first = CreateCharacter(1, "Caramon");
+        var second = CreateCharacter(2, "Tasslehoff");
+        first.Money = new(100, 20, 0, 0, 0, 0, 0);
+        first.Runtime.Encumbrance = 120;
+        var session = new CharacterViewSession(
+            new Party([first, second]),
+            first);
+
+        Select(session, "Trade");
+        session.Activate();
+        session.Activate();
+        Assert.Equal(CharacterViewMode.MoneyTypes, session.Mode);
+        Assert.DoesNotContain(
+            session.Options,
+            option => option.Contains("Silver", StringComparison.Ordinal));
+        session.Activate();
+        foreach (var value in "7")
+        {
+            session.Type(value);
+        }
+        session.Activate();
+
+        Assert.Equal(13, first.Money.Copper);
+        Assert.Equal(7, second.Money.Copper);
+
+        session.Cancel();
+        session.Cancel();
+        Select(session, "Drop");
+        session.Activate();
+        session.Activate();
+        foreach (var value in "3")
+        {
+            session.Type(value);
+        }
+        session.Activate();
+
+        Assert.Equal(10, first.Money.Copper);
+        Assert.Equal(100, first.Money.Silver);
+    }
+
+    private static void Select(
+        CharacterViewSession session,
+        string option)
+    {
+        var index = session.Options
+            .Select((value, position) => (value, position))
+            .First(pair => pair.value.StartsWith(
+                option,
+                StringComparison.Ordinal))
+            .position;
+        session.MoveSelection(index - session.Selection);
+    }
+
+    private static Character CreateCharacter(
+        int id,
+        string name,
+        byte robeOrder = 0,
+        byte knightOrder = 0)
+    {
+        var character = new Character(
+            new(
+                new(id),
+                name,
+                Race.Human,
+                CharacterClass.FighterMage,
+                0,
+                0)
+            {
+                RobeOrder = robeOrder,
+                KnightOrder = knightOrder,
+            },
+            new(),
+            new SpellbookState());
+        character.Progression.MovementBase = 12;
+        character.Progression.BaseThac0 = 40;
+        character.Runtime.CurrentMovement = 12;
+        character.Runtime.ClassMask = 0x08;
+        character.CurrentHitPoints = 10;
+        character.MaximumHitPoints = 10;
+        return character;
+    }
+
+    private static Item CreateItem(
+        int id,
+        string name,
+        int type,
+        byte quantity = 1) =>
+        new(
+            new(id),
+            name,
+            new((byte)type),
+            new StandardItemData(0, new(0), 0))
+        {
+            Quantity = quantity,
+            Weight = 1,
+        };
+
+    private static BaseItemCatalog CreateCatalog(
+        params (int Type, BaseItemDefinition Definition)[] items) =>
+        new(items.Select(item =>
+            new KeyValuePair<ItemTypeId, BaseItemDefinition>(
+                new((byte)item.Type),
+                item.Definition)));
+
+    private static BaseItemDefinition Definition(
+        byte slot,
+        byte hands,
+        byte classMask = 0x08) =>
+        new(
+            slot,
+            hands,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            classMask,
+            0);
+}

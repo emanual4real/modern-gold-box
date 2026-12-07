@@ -107,6 +107,9 @@ public sealed class StartupMenuSessionTests
 
         Assert.Equal(StartupMenuMode.ViewCharacter, session.Mode);
         Assert.Same(imported, session.SelectedCharacter);
+        Assert.NotNull(session.CharacterView);
+        Assert.Same(imported, session.CharacterView.Character);
+        Assert.Equal(["Exit"], session.CharacterView.Options);
     }
 
     [Fact]

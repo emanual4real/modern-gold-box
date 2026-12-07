@@ -51,7 +51,8 @@ public sealed class KrynnGame : Game
         menu = new(
             demoExplorationStart is not null,
             borderSymbols,
-            saveDirectory);
+            saveDirectory,
+            explorationStart?.ItemCatalog);
         exploration = new(borderSymbols);
         camp = new(borderSymbols);
         combat = new(borderSymbols);
@@ -268,7 +269,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatGameDelay,
                     exploration.CombatMorale,
                     exploration.CombatMovementModifier,
-                    exploration.CombatOverland);
+                    exploration.CombatOverland,
+                    exploration.CombatOverlandFacing);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.WildernessCombatTiles,

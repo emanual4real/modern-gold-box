@@ -1,0 +1,743 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
+
+namespace ChampionsOfKrynn.Presentation.Characters;
+
+public sealed class CharacterViewSession
+{
+    private readonly Party party;
+    private readonly BaseItemCatalog? baseItems;
+    private readonly CharacterSheetBuilder sheetBuilder = new();
+    private readonly PartyMoneyService money = new();
+    private Item? selectedItem;
+    private CoinType? selectedCoin;
+    private Character? selectedTarget;
+    private MoneyOperation moneyOperation;
+    private ItemOperation itemOperation;
+    private ConfirmationOperation confirmationOperation;
+
+    public CharacterViewSession(
+        Party party,
+        Character character,
+        BaseItemCatalog? baseItems = null)
+    {
+        this.party = party ??
+            throw new ArgumentNullException(nameof(party));
+        Character = character ??
+            throw new ArgumentNullException(nameof(character));
+        if (!party.Members.Contains(character))
+        {
+            throw new ArgumentException(
+                "The character must belong to the party.",
+                nameof(character));
+        }
+        this.baseItems = baseItems;
+        RefreshSheet();
+    }
+
+    public Character Character { get; }
+    public CharacterViewMode Mode { get; private set; } =
+        CharacterViewMode.Sheet;
+    public int Selection { get; private set; }
+    public string Status { get; private set; } = string.Empty;
+    public string TextInput { get; private set; } = string.Empty;
+    public CharacterSheetView Sheet { get; private set; } = null!;
+    public bool ExitRequested { get; private set; }
+    public bool AcceptsTextInput =>
+        Mode == CharacterViewMode.MoneyAmount;
+    public Item? SelectedItem => selectedItem;
+    public CoinType? SelectedCoin => selectedCoin;
+    public Character? SelectedTarget => selectedTarget;
+
+    public IReadOnlyList<string> Options => Mode switch
+    {
+        CharacterViewMode.Sheet => SheetOptions(),
+        CharacterViewMode.Items => Character.Inventory
+            .Select(ItemLabel)
+            .ToArray(),
+        CharacterViewMode.ItemActions => ItemActions(),
+        CharacterViewMode.Spells => SpellNames(),
+        CharacterViewMode.ItemTarget or
+            CharacterViewMode.MoneyTarget =>
+                party.Members
+                    .Where(member => !ReferenceEquals(member, Character))
+                    .Select(member => member.Identity.Name)
+                    .ToArray(),
+        CharacterViewMode.MoneyTypes => MoneyTypes(),
+        CharacterViewMode.MoneyAmount => [],
+        CharacterViewMode.Confirmation => ["Yes", "No"],
+        _ => throw new InvalidOperationException(
+            $"Unknown view mode {Mode}."),
+    };
+
+    public string Title => Mode switch
+    {
+        CharacterViewMode.Sheet => "VIEW CHARACTER",
+        CharacterViewMode.Items => "ITEMS",
+        CharacterViewMode.ItemActions => selectedItem?.Name ?? "ITEM",
+        CharacterViewMode.Spells => "SPELLS IN MEMORY",
+        CharacterViewMode.ItemTarget => "TRADE WITH WHOM?",
+        CharacterViewMode.MoneyTarget => "TRADE TO?",
+        CharacterViewMode.MoneyTypes => "SELECT TYPE OF COIN",
+        CharacterViewMode.MoneyAmount => moneyOperation switch
+        {
+            MoneyOperation.Trade => $"HOW MUCH WILL YOU TRADE?",
+            MoneyOperation.Drop => $"HOW MUCH WILL YOU DROP?",
+            _ => "ENTER AMOUNT",
+        },
+        CharacterViewMode.Confirmation => confirmationOperation switch
+        {
+            ConfirmationOperation.LosePendingScribing =>
+                "LOSE PENDING SCRIBE?",
+            ConfirmationOperation.DropItem => "DROP ITEM FOREVER?",
+            _ => "CONFIRM?",
+        },
+        _ => "VIEW CHARACTER",
+    };
+
+    public void MoveSelection(int amount)
+    {
+        var count = Options.Count;
+        if (count == 0)
+        {
+            return;
+        }
+        Selection = (
+            Selection + amount % count + count) % count;
+        Status = string.Empty;
+    }
+
+    public void Activate()
+    {
+        switch (Mode)
+        {
+            case CharacterViewMode.Sheet:
+                ActivateSheet();
+                return;
+            case CharacterViewMode.Items:
+                if (Character.Inventory.Count > 0)
+                {
+                    selectedItem = Character.Inventory[Selection];
+                    Mode = CharacterViewMode.ItemActions;
+                    Selection = 0;
+                }
+                return;
+            case CharacterViewMode.ItemActions:
+                ActivateItemAction();
+                return;
+            case CharacterViewMode.Spells:
+                ReturnToSheet();
+                return;
+            case CharacterViewMode.ItemTarget:
+                SelectItemTarget();
+                return;
+            case CharacterViewMode.MoneyTarget:
+                SelectMoneyTarget();
+                return;
+            case CharacterViewMode.MoneyTypes:
+                selectedCoin = AvailableMoneyTypes()[Selection];
+                BeginMoneyAmount();
+                return;
+            case CharacterViewMode.MoneyAmount:
+                CompleteMoney();
+                return;
+            case CharacterViewMode.Confirmation:
+                Confirm(Selection == 0);
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Cannot activate {Mode}.");
+        }
+    }
+
+    public bool Cancel()
+    {
+        if (Mode == CharacterViewMode.Sheet)
+        {
+            ExitRequested = true;
+            return true;
+        }
+
+        var nextMode = Mode switch
+        {
+            CharacterViewMode.Items or
+                CharacterViewMode.Spells =>
+                CharacterViewMode.Sheet,
+            CharacterViewMode.ItemActions or
+                CharacterViewMode.Confirmation =>
+                CharacterViewMode.Items,
+            CharacterViewMode.ItemTarget =>
+                CharacterViewMode.ItemActions,
+            CharacterViewMode.MoneyTarget =>
+                CharacterViewMode.Sheet,
+            CharacterViewMode.MoneyTypes =>
+                moneyOperation == MoneyOperation.Trade
+                    ? CharacterViewMode.MoneyTarget
+                    : CharacterViewMode.Sheet,
+            CharacterViewMode.MoneyAmount =>
+                CharacterViewMode.MoneyTypes,
+            _ => CharacterViewMode.Sheet,
+        };
+        Mode = nextMode;
+        Selection = nextMode == CharacterViewMode.Items
+            ? SelectedItemIndex()
+            : 0;
+        Status = string.Empty;
+        TextInput = string.Empty;
+        return false;
+    }
+
+    public void Type(char value)
+    {
+        if (!AcceptsTextInput ||
+            !char.IsAsciiDigit(value) ||
+            TextInput.Length >= 5)
+        {
+            return;
+        }
+        TextInput += value;
+        Status = string.Empty;
+    }
+
+    public void Backspace()
+    {
+        if (!AcceptsTextInput ||
+            TextInput.Length == 0)
+        {
+            return;
+        }
+        TextInput = TextInput[..^1];
+    }
+
+    private void ActivateSheet()
+    {
+        var option = Options[Selection];
+        switch (option)
+        {
+            case "Items":
+                if (Character.Inventory.Count > 0)
+                {
+                    Mode = CharacterViewMode.Items;
+                }
+                break;
+            case "Spells":
+                Mode = CharacterViewMode.Spells;
+                break;
+            case "Trade":
+                BeginMoneyTrade();
+                return;
+            case "Drop":
+                moneyOperation = MoneyOperation.Drop;
+                Mode = CharacterViewMode.MoneyTypes;
+                break;
+            case "Exit":
+                ExitRequested = true;
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown sheet option {option}.");
+        }
+        Selection = 0;
+        Status = string.Empty;
+    }
+
+    private IReadOnlyList<string> SheetOptions()
+    {
+        var options = new List<string>();
+        if (Character.Inventory.Count > 0)
+        {
+            options.Add("Items");
+        }
+        if (Character.Spells.Memorized.Any(slot => slot is not null))
+        {
+            options.Add("Spells");
+        }
+        if (CanTrade && AvailableMoneyTypes().Count > 0)
+        {
+            options.Add("Trade");
+        }
+        if (AvailableMoneyTypes().Count > 0)
+        {
+            options.Add("Drop");
+        }
+        options.Add("Exit");
+        return options;
+    }
+
+    private bool CanTrade =>
+        Character.Identity.Npc < 0x80 ||
+        !Character.InPlay ||
+        Character.Status == CreatureStatus.Animated;
+
+    private IReadOnlyList<string> ItemActions()
+    {
+        var options = new List<string> { "Ready" };
+        if (CanTrade)
+        {
+            options.Add("Trade");
+        }
+        options.Add("Drop");
+        if (Character.Inventory.Count < 16)
+        {
+            options.Add("Halve");
+        }
+        options.Add("Join");
+        options.Add("Exit");
+        return options;
+    }
+
+    private void ActivateItemAction()
+    {
+        var item = selectedItem ??
+            throw new InvalidOperationException(
+                "No item is selected.");
+        switch (ItemActions()[Selection])
+        {
+            case "Ready":
+                ToggleReady(item);
+                return;
+            case "Trade":
+                BeginItemTrade(item);
+                return;
+            case "Drop":
+                BeginItemDrop(item);
+                return;
+            case "Halve":
+                Halve(item);
+                return;
+            case "Join":
+                Join(item);
+                return;
+            case "Exit":
+                Mode = CharacterViewMode.Items;
+                Selection = SelectedItemIndex();
+                return;
+            default:
+                throw new InvalidOperationException(
+                    "Unknown item action.");
+        }
+    }
+
+    private void ToggleReady(Item item)
+    {
+        if (baseItems is null)
+        {
+            Status =
+                "Ready/unready requires a loaded ITEMS file.";
+            return;
+        }
+        try
+        {
+            var result = new EquipmentCommand(baseItems)
+                .Toggle(Character, item);
+            if (!result.Succeeded)
+            {
+                Status = result.Failure switch
+                {
+                    EquipmentToggleFailure.Cursed =>
+                        "It's Cursed",
+                    EquipmentToggleFailure.WrongClass =>
+                        "Wrong Class",
+                    EquipmentToggleFailure.SlotOccupied =>
+                        $"Already using {FindItem(result.OccupyingItem)?.Name ?? "that slot"}",
+                    EquipmentToggleFailure.HandsFull =>
+                        "Your hands are full!",
+                    EquipmentToggleFailure.WrongMagicalOrder =>
+                        "Wrong Magical Order",
+                    EquipmentToggleFailure.KenderOnly =>
+                        "Usable Only By Kender",
+                    EquipmentToggleFailure.UnsupportedSpecialEffect =>
+                        "This item's special effect is not implemented.",
+                    _ => "The item could not be readied.",
+                };
+                return;
+            }
+            new EquipmentRecalculationService(baseItems)
+                .Recalculate(Character);
+            RefreshSheet();
+            Status =
+                $"{item.Name} {(result.Equipped ? "readied" : "unreadied")}.";
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or
+                ArgumentException or OverflowException)
+        {
+            Status = $"Could not change readiness: {exception.Message}";
+        }
+    }
+
+    private void BeginItemTrade(Item item)
+    {
+        if (baseItems is null)
+        {
+            Status = "Trading requires a loaded ITEMS file.";
+            return;
+        }
+        var availability = CheckRemoval(item);
+        if (availability != ItemRemovalAvailability.Available)
+        {
+            if (availability == ItemRemovalAvailability.MustUnready)
+            {
+                Status = "Must be unreadied";
+            }
+            else
+            {
+                itemOperation = ItemOperation.Trade;
+                confirmationOperation =
+                    ConfirmationOperation.LosePendingScribing;
+                Mode = CharacterViewMode.Confirmation;
+                Selection = 0;
+            }
+            return;
+        }
+        BeginItemTargetSelection();
+    }
+
+    private void BeginItemTargetSelection()
+    {
+        if (party.Members.All(
+                member => ReferenceEquals(member, Character)))
+        {
+            Status = "There is no other party member.";
+            return;
+        }
+        Mode = CharacterViewMode.ItemTarget;
+        Selection = 0;
+        Status = string.Empty;
+    }
+
+    private void SelectItemTarget()
+    {
+        var targets = party.Members
+            .Where(member => !ReferenceEquals(member, Character))
+            .ToArray();
+        if (targets.Length == 0 || selectedItem is null || baseItems is null)
+        {
+            Status = baseItems is null
+                ? "Trading requires a loaded ITEMS file."
+                : "Trade canceled.";
+            Mode = CharacterViewMode.ItemActions;
+            Selection = 0;
+            return;
+        }
+        var target = targets[Selection];
+        var inventory = CreateInventoryService();
+        if (!inventory.TryTransfer(Character, target, selectedItem))
+        {
+            Status = "Overloaded";
+            Mode = CharacterViewMode.ItemActions;
+            return;
+        }
+        Status = $"{selectedItem.Name} given to {target.Identity.Name}.";
+        Mode = CharacterViewMode.Items;
+        Selection = 0;
+        selectedItem = null;
+        RefreshSheet();
+    }
+
+    private void BeginItemDrop(Item item)
+    {
+        var availability = CheckRemoval(item);
+        if (availability == ItemRemovalAvailability.MustUnready)
+        {
+            Status = "Must be unreadied";
+            return;
+        }
+        itemOperation = ItemOperation.Drop;
+        confirmationOperation =
+            availability == ItemRemovalAvailability.PendingScribing
+                ? ConfirmationOperation.LosePendingScribing
+                : ConfirmationOperation.DropItem;
+        Mode = CharacterViewMode.Confirmation;
+        Selection = 0;
+        Status = string.Empty;
+    }
+
+    private void Confirm(bool yes)
+    {
+        if (!yes)
+        {
+            Mode = CharacterViewMode.ItemActions;
+            Selection = 0;
+            return;
+        }
+        if (confirmationOperation ==
+            ConfirmationOperation.LosePendingScribing)
+        {
+            if (selectedItem is null)
+            {
+                ReturnToSheet();
+                return;
+            }
+            if (itemOperation == ItemOperation.Trade)
+            {
+                BeginItemTargetSelection();
+                return;
+            }
+            confirmationOperation = ConfirmationOperation.DropItem;
+            Mode = CharacterViewMode.Confirmation;
+            Selection = 0;
+            return;
+        }
+        if (selectedItem is null || baseItems is null)
+        {
+            Status = baseItems is null
+                ? "Dropping requires a loaded ITEMS file."
+                : "No item is selected.";
+            Mode = CharacterViewMode.ItemActions;
+            return;
+        }
+        var name = selectedItem.Name;
+        CreateInventoryService().TryRemove(Character, selectedItem);
+        Status = $"{name} dropped.";
+        selectedItem = null;
+        Mode = CharacterViewMode.Items;
+        Selection = 0;
+        RefreshSheet();
+    }
+
+    private void Halve(Item item)
+    {
+        if (baseItems is null)
+        {
+            Status = "Halving requires a loaded ITEMS file.";
+            return;
+        }
+        var nextId = AllocateItemId();
+        var split = CreateInventoryService()
+            .TryHalve(Character, item, nextId);
+        Status = split is null
+            ? "Can't halve that"
+            : $"{item.Name} split.";
+        RefreshSheet();
+    }
+
+    private void Join(Item item)
+    {
+        if (baseItems is null)
+        {
+            Status = "Joining requires a loaded ITEMS file.";
+            return;
+        }
+        var removed = CreateInventoryService()
+            .JoinStacks(Character, item);
+        Status = removed == 0
+            ? "No matching stacks."
+            : $"{removed} stack(s) joined.";
+        RefreshSheet();
+    }
+
+    private ItemRemovalAvailability CheckRemoval(Item item) =>
+        new ItemInventoryService(
+                new CharacterInventoryCalculator(
+                    baseItems ?? EmptyCatalog()))
+            .CheckRemoval(item);
+
+    private void BeginMoneyTrade()
+    {
+        var targets = party.Members
+            .Where(member => !ReferenceEquals(member, Character))
+            .ToArray();
+        if (targets.Length == 0)
+        {
+            Status = "There is no other party member.";
+            return;
+        }
+        moneyOperation = MoneyOperation.Trade;
+        Mode = CharacterViewMode.MoneyTarget;
+        Selection = 0;
+        Status = string.Empty;
+    }
+
+    private void SelectMoneyTarget()
+    {
+        selectedTarget = party.Members
+            .Where(member => !ReferenceEquals(member, Character))
+            .ElementAt(Selection);
+        Mode = CharacterViewMode.MoneyTypes;
+        Selection = 0;
+    }
+
+    private IReadOnlyList<CoinType> AvailableMoneyTypes() =>
+        Enum.GetValues<CoinType>()
+            .Where(type => (byte)type != 0 &&
+                Character.Money[type] > 0)
+            .ToArray();
+
+    private IReadOnlyList<string> MoneyTypes() =>
+        AvailableMoneyTypes()
+            .Select(type =>
+                $"{type,-10} {Character.Money[type]}")
+            .ToArray();
+
+    private void BeginMoneyAmount()
+    {
+        TextInput = string.Empty;
+        Mode = CharacterViewMode.MoneyAmount;
+        Status = selectedCoin is { } type
+            ? $"Maximum {Character.Money[type]}"
+            : string.Empty;
+    }
+
+    private void CompleteMoney()
+    {
+        if (!long.TryParse(TextInput, out var amount) ||
+            selectedCoin is not { } type)
+        {
+            Status = "Enter a valid amount.";
+            return;
+        }
+        if (amount > ushort.MaxValue)
+        {
+            Status = "Amount cannot exceed 65535.";
+            return;
+        }
+        if (amount > Character.Money[type])
+        {
+            Status = "Amount exceeds available coins.";
+            return;
+        }
+        var success = moneyOperation == MoneyOperation.Trade
+            ? selectedTarget is not null &&
+                money.Trade(
+                    Character,
+                    selectedTarget,
+                    type,
+                    amount)
+            : money.Drop(
+                Character,
+                type,
+                amount,
+                Money.Empty,
+                retainInPool: false).Succeeded;
+        if (!success)
+        {
+            Status = moneyOperation == MoneyOperation.Trade
+                ? "Overloaded"
+                : "Money transfer failed.";
+            return;
+        }
+        Status = moneyOperation == MoneyOperation.Trade
+            ? $"Traded {amount} {type}."
+            : $"Dropped {amount} {type}.";
+        RefreshSheet();
+        if (AvailableMoneyTypes().Count == 0)
+        {
+            ReturnToSheet();
+        }
+        else
+        {
+            Mode = CharacterViewMode.MoneyTypes;
+            Selection = 0;
+            TextInput = string.Empty;
+        }
+    }
+
+    private IReadOnlyList<string> SpellNames()
+    {
+        var menu = new SpellMenuListBuilder()
+            .Build(
+                Character,
+                SpellMenuMode.Memorized,
+                inCombat: false);
+        return menu.Spells
+            .Select((spell, index) =>
+            {
+                var name = KnownSpellDefinitions.All
+                    .FirstOrDefault(definition =>
+                        definition.Id == spell)?.Name ??
+                    $"Spell {spell.Value}";
+                var count = menu.GetCount(index);
+                return count > 1
+                    ? $"{name} x{count}"
+                    : name;
+            })
+            .ToArray();
+    }
+
+    private void ReturnToSheet()
+    {
+        Mode = CharacterViewMode.Sheet;
+        Selection = 0;
+        RefreshSheet();
+    }
+
+    private void RefreshSheet()
+    {
+        try
+        {
+            Sheet = sheetBuilder.Build(Character, baseItems);
+        }
+        catch (Exception exception) when (
+            exception is InvalidOperationException or
+                ArgumentException or OverflowException)
+        {
+            Sheet = sheetBuilder.Build(Character);
+            Status = $"Character stats are partial: {exception.Message}";
+        }
+    }
+
+    private ItemInventoryService CreateInventoryService() =>
+        new(new CharacterInventoryCalculator(
+            baseItems ?? throw new InvalidOperationException(
+                "Inventory recalculation requires a loaded ITEMS file.")));
+
+    private BaseItemCatalog EmptyCatalog() => new([]);
+
+    private ItemId AllocateItemId()
+    {
+        var value = Character.Inventory.Count == 0
+            ? 0
+            : Character.Inventory.Max(item => item.Id.Value) + 1;
+        return new(checked(value));
+    }
+
+    private int SelectedItemIndex()
+    {
+        if (selectedItem is null)
+        {
+            return 0;
+        }
+        for (var index = 0;
+             index < Character.Inventory.Count;
+             index++)
+        {
+            if (ReferenceEquals(
+                    Character.Inventory[index],
+                    selectedItem))
+            {
+                return index;
+            }
+        }
+        return 0;
+    }
+
+    private Item? FindItem(ItemId? id) =>
+        id is { } itemId
+            ? Character.Inventory.FirstOrDefault(
+                item => item.Id == itemId)
+            : null;
+
+    private static string ItemLabel(Item item) =>
+        $"{item.Name}{(item.Quantity > 1 ? $" x{item.Quantity}" : string.Empty)}" +
+        (item.Equipped ? " [ready]" : string.Empty);
+
+    private enum MoneyOperation
+    {
+        Trade,
+        Drop,
+    }
+
+    private enum ItemOperation
+    {
+        Trade,
+        Drop,
+    }
+
+    private enum ConfirmationOperation
+    {
+        LosePendingScribing,
+        DropItem,
+    }
+}

@@ -6,6 +6,7 @@ using ChampionsOfKrynn.Presentation.Combat;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -145,7 +146,8 @@ public sealed class MonoGameCombat
         byte gameDelay = 0,
         byte hostileMoraleBase = 0,
         byte partyMovementModifier = 0,
-        bool overland = false)
+        bool overland = false,
+        OverlandFacing overlandFacing = OverlandFacing.North)
     {
         session = new(
             party,
@@ -158,7 +160,8 @@ public sealed class MonoGameCombat
             gameDelay,
             hostileMoraleBase,
             partyMovementModifier,
-            overland);
+            overland,
+            overlandFacing);
         activeWilderness = overland;
         session.Activate();
         this.automatic = automatic;

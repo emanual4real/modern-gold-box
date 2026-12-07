@@ -3,7 +3,9 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
@@ -55,6 +57,7 @@ public sealed class StartupMenuSession
 
     private readonly IRandom random;
     private readonly StartupMenuServices? services;
+    private readonly BaseItemCatalog? baseItems;
     private readonly CharacterTrainingService training = new();
     private readonly LevelUpSpellService levelUpSpells = new();
     private readonly KnightPromotionService promotion =
@@ -73,11 +76,13 @@ public sealed class StartupMenuSession
 
     public StartupMenuSession(
         IRandom random,
-        StartupMenuServices? services = null)
+        StartupMenuServices? services = null,
+        BaseItemCatalog? baseItems = null)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
         this.services = services;
+        this.baseItems = baseItems;
         Party = new();
         Camp = new(Party);
     }
@@ -101,6 +106,8 @@ public sealed class StartupMenuSession
     public CharacterCreationSession? CharacterCreation { get; private set; }
 
     public Character? SelectedCharacter => selectedCharacter;
+
+    public CharacterViewSession? CharacterView { get; private set; }
 
     public IReadOnlyList<SpellId> AvailableSpells => availableSpells;
 
@@ -221,6 +228,12 @@ public sealed class StartupMenuSession
             CharacterCreation.MoveSelection(amount);
             return;
         }
+        if (Mode == StartupMenuMode.ViewCharacter &&
+            CharacterView is not null)
+        {
+            CharacterView.MoveSelection(amount);
+            return;
+        }
 
         var options = ActiveOptions();
         if (options.Count == 0)
@@ -331,6 +344,14 @@ public sealed class StartupMenuSession
                 {
                     GameLoop.Quit();
                 }
+                else if (CharacterView is not null)
+                {
+                    CharacterView.Activate();
+                    if (CharacterView.ExitRequested)
+                    {
+                        ReturnToMainMenu();
+                    }
+                }
                 else
                 {
                     ReturnToMainMenu();
@@ -347,6 +368,15 @@ public sealed class StartupMenuSession
         if (CharacterCreation is not null)
         {
             CancelCharacterCreation();
+            return;
+        }
+        if (Mode == StartupMenuMode.ViewCharacter &&
+            CharacterView is not null)
+        {
+            if (CharacterView.Cancel())
+            {
+                ReturnToMainMenu();
+            }
             return;
         }
 
@@ -399,6 +429,12 @@ public sealed class StartupMenuSession
             CharacterCreation.Type(character);
             return;
         }
+        if (Mode == StartupMenuMode.ViewCharacter &&
+            CharacterView is not null)
+        {
+            CharacterView.Type(character);
+            return;
+        }
 
         if (Mode is StartupMenuMode.EnterModifiedName)
         {
@@ -428,6 +464,12 @@ public sealed class StartupMenuSession
         if (CharacterCreation is not null)
         {
             CharacterCreation.Backspace();
+            return;
+        }
+        if (Mode == StartupMenuMode.ViewCharacter &&
+            CharacterView is not null)
+        {
+            CharacterView.Backspace();
             return;
         }
 
@@ -716,6 +758,10 @@ public sealed class StartupMenuSession
         {
             case StartupMenuAction.ViewCharacter:
                 Mode = StartupMenuMode.ViewCharacter;
+                CharacterView = new(
+                    Party,
+                    selectedCharacter,
+                    baseItems);
                 return;
             case StartupMenuAction.DropCharacter:
                 Mode = StartupMenuMode.ConfirmDrop;
@@ -1122,6 +1168,7 @@ public sealed class StartupMenuSession
         TextInput = string.Empty;
         Status = status ?? "UP/DOWN SELECT  ENTER ACTIVATE";
         selectedCharacter = null;
+        CharacterView = null;
         modification = null;
         modificationSnapshot = null;
         preparedTraining = null;

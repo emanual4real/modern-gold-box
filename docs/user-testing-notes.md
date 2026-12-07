@@ -1,0 +1,203 @@
+# User Testing Notes
+
+Record manual play-test results here. Use one entry per issue or acceptance
+check so fixes can be compared with the tested build and reproducible steps.
+
+## Test Environment
+
+- Date/time:
+- Tester:
+- Build or branch:
+- Launch method:
+- Save slot:
+- Assets used:
+- Original version/reference:
+
+## Triage and coverage
+
+The 2026-12-07 routine baseline is 241 Implemented, 405 Partial, 242 Not
+started, and 0 Verified out of 908 Pascal routines. **Implemented** means
+owned and test-covered at the documented source boundary; it does not mean
+the user-visible result matches the original.
+
+Prioritize a shared View Character slice before visual cleanup:
+
+1. inventory the View Character behavior needed in the main menu, camp, combat,
+   and post-combat;
+2. complete one reusable sheet and item-action session, including equipment
+   recalculation and explicit unsupported-action errors;
+3. test the same loaded character through menu View and combat View, including
+   ready/unready, use, trade, spells, and money where supported by the source;
+4. capture the original and modern load/save dialogs and loaded character
+   list;
+5. continue through the first wilderness encounter and compare exact
+   party/enemy coordinates and facing;
+6. verify the Demo flow after that shared interaction path is stable;
+7. retest sound outside the development container on a host with audio.
+
+Do not close an issue from a synthetic unit test alone. Each accepted issue
+must identify the tested build, save/slot, exact input sequence, original
+reference, and normalized observation.
+
+## Entry
+
+### Test
+
+Describe the screen, action, encounter, or behavior tested.
+
+### Reproduction
+
+1. 
+
+### Expected
+
+Describe the intended result, including original-game behavior when known.
+
+### Observed
+
+Describe the actual result.
+
+### Evidence
+
+- Screenshot or video:
+- Console/task output:
+- Save file or slot:
+- Relevant logs:
+
+### Status
+
+- [ ] New
+- [ ] Reproduced
+- [ ] In progress
+- [ ] Fixed
+- [ ] Verified
+- [ ] Deferred
+
+### Notes
+
+Add source references, coordinates, input sequence, confidence, and any
+remaining questions.
+
+## View Character acceptance handoff
+
+Build and launch MonoGame with an original `ITEMS` file and a known party/save.
+The `ITEMS` catalog is required for readiness, transfer, split, join, drop
+recalculation, and the original derived-equipment statistics.
+
+### Main sheet
+
+- [ ] Select View Character from the loaded-party main menu.
+- [ ] Compare name/status, gender/age, alignment, race, decorated class name,
+      class levels, and experience with the DOS original.
+- [ ] Compare all six current ability values, exceptional-strength formatting,
+      and `*` markers.
+- [ ] Compare current/max HP, AC, encumbrance, THAC0, haste/slow movement, and
+      damage text.
+- [ ] Confirm that money types 1-6 are shown and source slot 0 remains hidden.
+- [ ] Compare the readied weapon and armor rows.
+
+### Items
+
+- [ ] Enter Items and compare item order, names, quantities, and ready state.
+- [ ] Ready/unready ordinary items and compare all failure messages: cursed,
+      wrong class, occupied slot, hands full, wrong magical order, and Kender
+      only.
+- [ ] Verify pending-scribing scrolls ask before trade/drop.
+- [ ] Trade an item to another party member and compare overload behavior.
+- [ ] Drop an item and compare the two confirmations when scribing is pending.
+- [ ] Halve and Join compatible stacks.
+- [ ] Verify unsupported special-item callbacks are rejected without changing
+      equipment state.
+
+### Spells and money
+
+- [ ] Open Spells and compare the memorized-spell list.
+- [ ] Trade a coin type 1-6 to another party member with a bounded amount.
+- [ ] Drop a coin amount and confirm it is not retained in a pool.
+- [ ] Attempt invalid and overloaded amounts and compare the result.
+
+### Scope excluded from this main-menu slice
+
+- Item Use is not offered because the source main-menu interface does not enable
+  it.
+- Sell and Identify are shop/temple actions, not main-menu actions.
+- Raw debug item details require the source debug mode and are not included.
+- Additional special-item effects must remain explicit unsupported errors until
+  their callbacks are ported.
+
+## Open Issues
+
+### View Character is incomplete and duplicated across contexts
+
+- Status: In progress / acceptance pending
+- Expected: The same source-compatible character sheet and action flow is
+  available from the main menu, camp, combat, and post-combat.
+- Observed: The main-menu MonoGame flow now has a reusable sheet and item/spell/
+  money session, but combat View still has a separate minimal workflow.
+- Next check: Complete the acceptance checklist above in the original DOS
+  runtime and record differences individually. Combat/camp reuse follows after
+  main-menu acceptance.
+
+### Demo does not work
+
+- Status: New
+- Expected: The Play Demo flow starts and completes without requiring additional
+  setup.
+- Observed: Demo does not work.
+- Next check: Record the exact failure, screen state, and console output.
+
+### Sound does not work
+
+- Status: New / environment-dependent
+- Expected: Original sound effects play during menu, exploration, and combat.
+- Observed: No sound output. Native audio may be unavailable in the
+  development container.
+- Next check: Run the same build outside the dev container and capture the
+  result. Distinguish host audio configuration from an application defect.
+
+### Main menu displays startup text that should not be present
+
+- Status: New
+- Expected: The main menu matches the original screen without startup/debug
+  text.
+- Observed: Extra startup text is displayed on the main menu.
+- Next check: Capture the exact text and compare its placement with the
+  original title/main-menu flow.
+
+### Loaded character list is misplaced and lacks AC and HP
+
+- Status: New
+- Expected: After loading a save, party members appear in the original
+  positions with armor class and hit points shown.
+- Observed: The loaded character list is in the wrong location, and AC and HP
+  are missing.
+- Next check: Capture Slot D immediately after Begin Adventure and compare it
+  with the corresponding original-runtime frame.
+
+### Load and Save selections are vertical instead of horizontal
+
+- Status: New
+- Expected: Load and Save choices use the original horizontal selection menu.
+- Observed: Their selections are presented vertically.
+- Next check: Record the exact dialog mode and input behavior for both
+  loading and saving.
+
+### Much of the main menu does not match the original game
+
+- Status: New
+- Expected: Main-menu layout, labels, colors, selection behavior, borders, and
+  dialogs follow the original game.
+- Observed: Multiple main-menu details differ from the original.
+- Next check: Add screenshots and enumerate each mismatch as a separate
+  comparison note.
+
+### First encounter enemies are still placed incorrectly
+
+- Status: New / previously fixed, not accepted
+- Expected: Caravan enemies use the original wilderness formation relative to
+  the six-member party and northward movement.
+- Observed: Enemies are still in the wrong position.
+- Reference note: The original Slot C encounter was reported as approximately
+  12 diagonal cells northwest of the party.
+- Next check: Capture synchronized original and modern screenshots at the
+  first battle frame and compare exact arena coordinates.

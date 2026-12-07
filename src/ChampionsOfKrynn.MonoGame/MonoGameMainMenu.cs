@@ -2,9 +2,11 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Presentation.Characters;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -34,11 +36,12 @@ public sealed class MonoGameMainMenu
     public MonoGameMainMenu(
         bool demoAvailable = false,
         DaxPicture? borderSymbols = null,
-        string? saveDirectory = null)
+        string? saveDirectory = null,
+        BaseItemCatalog? baseItems = null)
     {
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
-        session = CreateSession(saveDirectory);
+        session = CreateSession(saveDirectory, baseItems);
     }
 
     public void Dispose()
@@ -266,6 +269,12 @@ public sealed class MonoGameMainMenu
             }
             else
             {
+                if (session.Mode == StartupMenuMode.ViewCharacter &&
+                    session.CharacterView?.AcceptsTextInput == true &&
+                    Pressed(keyboard, Keys.Back))
+                {
+                    session.Backspace();
+                }
                 if (Pressed(keyboard, Keys.Up))
                 {
                     creation.MoveSelection(-1);
@@ -311,6 +320,17 @@ public sealed class MonoGameMainMenu
                 if (Pressed(keyboard, Keys.Down))
                 {
                     session.MoveSelection(1);
+                }
+                if (session.Mode == StartupMenuMode.ViewCharacter)
+                {
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        session.MoveSelection(-1);
+                    }
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        session.MoveSelection(1);
+                    }
                 }
                 if (session.Mode == StartupMenuMode.ModifyCharacter)
                 {
@@ -385,7 +405,8 @@ public sealed class MonoGameMainMenu
         {
             screen.Clear();
         }
-        if (!playDemoVisible)
+        if (!playDemoVisible &&
+            session.Mode != StartupMenuMode.ViewCharacter)
         {
             frameRenderer.DrawWindowFrame(
                 spriteBatch,
@@ -409,21 +430,9 @@ public sealed class MonoGameMainMenu
             DrawMainMenu(screen);
         }
         else if (session.Mode == StartupMenuMode.ViewCharacter &&
-                 session.SelectedCharacter is { } character)
+                 session.CharacterView is { } view)
         {
-            screen.Write(
-                2,
-                3,
-                11,
-                0,
-                "VIEW CHARACTER");
-            DrawCharacterSummary(screen, character);
-            screen.Write(
-                2,
-                22,
-                8,
-                0,
-                "ENTER OR ESC RETURN");
+            DrawCharacterView(spriteBatch, screen, view);
         }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
@@ -786,6 +795,308 @@ public sealed class MonoGameMainMenu
             $"HP {character.CurrentHitPoints}/{character.MaximumHitPoints}");
     }
 
+    private void DrawCharacterView(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        CharacterViewSession view)
+    {
+        if (view.Mode == CharacterViewMode.Sheet)
+        {
+            frameRenderer.DrawCharacterSheetFrame(
+                spriteBatch,
+                screen);
+            DrawCharacterSheet(screen, view);
+            DrawHorizontalOptions(screen, view);
+            return;
+        }
+
+        frameRenderer.DrawTitleInset(spriteBatch, screen);
+        screen.Write(
+            2,
+            1,
+            QueryColor,
+            0,
+            Truncate(view.Title, 36));
+        if (view.Mode == CharacterViewMode.MoneyAmount)
+        {
+            screen.Write(
+                2,
+                5,
+                MenuColor,
+                0,
+                $"AMOUNT {view.TextInput}_");
+            screen.Write(
+                2,
+                8,
+                8,
+                0,
+                "DIGITS ENTER  ESC CANCEL");
+        }
+        else if (view.Mode == CharacterViewMode.Confirmation)
+        {
+            DrawHorizontalOptions(screen, view);
+        }
+        else
+        {
+            DrawVerticalOptions(screen, view);
+        }
+        if (view.SelectedItem is { } item &&
+            view.Mode is CharacterViewMode.ItemActions or
+                CharacterViewMode.ItemTarget or
+                CharacterViewMode.Confirmation)
+        {
+            screen.Write(
+                2,
+                21,
+                7,
+                0,
+                Truncate(
+                    $"{item.Name}  QTY {item.Quantity}  " +
+                    (item.Equipped ? "READIED" : "UNREADIED"),
+                    36));
+        }
+        if (view.Status.Length > 0)
+        {
+            screen.Write(
+                2,
+                23,
+                12,
+                0,
+                Truncate(view.Status, 36));
+        }
+        screen.Write(
+            2,
+            24,
+            8,
+            0,
+            "UP/DOWN SELECT  ENTER  ESC BACK");
+    }
+
+    private static void DrawCharacterSheet(
+        MonoGameTextScreen screen,
+        CharacterViewSession view)
+    {
+        var sheet = view.Sheet;
+        screen.Write(
+            1,
+            1,
+            11,
+            0,
+            Truncate(sheet.Name, 17));
+        screen.Write(
+            20,
+            1,
+            15,
+            0,
+            "STATUS:");
+        screen.Write(
+            27,
+            1,
+            10,
+            0,
+            Truncate(sheet.Status, 11));
+        screen.Write(1, 3, 15, 0, sheet.Gender);
+        screen.Write(
+            8,
+            3,
+            15,
+            0,
+            $"{sheet.Age} YEARS");
+        screen.Write(
+            1,
+            4,
+            15,
+            0,
+            Truncate(sheet.Alignment, 18));
+        screen.Write(
+            20,
+            4,
+            15,
+            0,
+            Truncate(sheet.Race, 18));
+        screen.Write(
+            1,
+            5,
+            15,
+            0,
+            Truncate(sheet.CharacterClass, 36));
+        screen.Write(1, 7, 15, 0, "LEVEL");
+        screen.Write(7, 7, 10, 0, sheet.Levels);
+        screen.Write(
+            20,
+            7,
+            15,
+            0,
+            $"EXPERIENCE {sheet.Experience}");
+        foreach (var (ability, index) in
+                 sheet.Abilities.Select((row, index) => (row, index)))
+        {
+            var label = ability.Ability.ToString()[..3].ToUpperInvariant();
+            var strength = ability.Ability == Ability.Strength &&
+                ability.Current == 18 &&
+                ability.ExceptionalStrength > 0
+                    ? $"({ability.ExceptionalStrengthText})"
+                    : string.Empty;
+            screen.Write(
+                1,
+                9 + index,
+                10,
+                0,
+                $"{label} ");
+            screen.Write(
+                5,
+                9 + index,
+                10,
+                0,
+                $"{ability.Current,2}{strength}");
+            if (ability.Modified ||
+                ability.ModifiedExceptionalStrength)
+            {
+                screen.Write(
+                    12,
+                    9 + index,
+                    10,
+                    0,
+                    "*");
+            }
+        }
+        foreach (var (money, index) in
+                 sheet.Money.Select((row, index) => (row, index)))
+        {
+            screen.Write(
+                20,
+                9 + index,
+                10,
+                0,
+                Truncate(money.Type.ToString(), 10));
+            var amount = money.Amount.ToString();
+            screen.Write(
+                38 - amount.Length,
+                9 + index,
+                10,
+                0,
+                amount);
+        }
+        screen.Write(20, 3, 15, 0, "HIT POINTS ");
+        screen.Write(
+            31,
+            3,
+            10,
+            0,
+            $"{sheet.CurrentHitPoints}/{sheet.MaximumHitPoints}");
+        screen.Write(1, 17, 15, 0, "ARMOR CLASS");
+        screen.Write(
+            15,
+            17,
+            10,
+            0,
+            sheet.ArmorClass.ToString());
+        screen.Write(20, 17, 15, 0, "ENCUMBRANCE");
+        screen.Write(
+            33,
+            17,
+            10,
+            0,
+            CharacterSheetBuilder.RightAlign(
+                sheet.Encumbrance.ToString(),
+                5));
+        screen.Write(1, 18, 15, 0, "THAC0");
+        screen.Write(
+            16,
+            18,
+            10,
+            0,
+            CharacterSheetBuilder.RightAlign(
+                sheet.Thac0.ToString(),
+                2));
+        screen.Write(20, 18, 15, 0, "MOVEMENT");
+        screen.Write(
+            35,
+            18,
+            10,
+            0,
+            CharacterSheetBuilder.RightAlign(
+                sheet.Movement.ToString(),
+                3));
+        screen.Write(1, 19, 15, 0, "DAMAGE");
+        screen.Write(
+            11,
+            19,
+            10,
+            0,
+            CharacterSheetBuilder.RightAlign(
+                sheet.Damage,
+                7));
+        if (sheet.WeaponName is not null)
+        {
+            screen.Write(
+                1,
+                21,
+                7,
+                0,
+                Truncate(sheet.WeaponName, 37));
+        }
+        if (sheet.ArmorName is not null)
+        {
+            screen.Write(
+                1,
+                22,
+                7,
+                0,
+                Truncate(sheet.ArmorName, 37));
+        }
+        if (view.Status.Length > 0)
+        {
+            screen.Write(
+                20,
+                21,
+                12,
+                0,
+                Truncate(view.Status, 18));
+        }
+    }
+
+    private static void DrawVerticalOptions(
+        MonoGameTextScreen screen,
+        CharacterViewSession view)
+    {
+        for (var index = 0; index < view.Options.Count; index++)
+        {
+            var active = index == view.Selection;
+            screen.Write(
+                2,
+                4 + index,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                Truncate(
+                    $"{index + 1,2} {view.Options[index]}",
+                    36));
+        }
+    }
+
+    private static void DrawHorizontalOptions(
+        MonoGameTextScreen screen,
+        CharacterViewSession view)
+    {
+        var column = 1;
+        for (var index = 0; index < view.Options.Count; index++)
+        {
+            var text = view.Options[index];
+            if (column + text.Length + 1 > 39)
+            {
+                break;
+            }
+            var active = index == view.Selection;
+            screen.Write(
+                column,
+                24,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                text);
+            column += text.Length + 1;
+        }
+    }
+
     private bool Pressed(
         KeyboardState _,
         Keys key) =>
@@ -799,7 +1110,8 @@ public sealed class MonoGameMainMenu
             : value[..length];
 
     private static StartupMenuSession CreateSession(
-        string? saveDirectory)
+        string? saveDirectory,
+        BaseItemCatalog? baseItems)
     {
         var directory = string.IsNullOrWhiteSpace(
             saveDirectory)
@@ -826,6 +1138,7 @@ public sealed class MonoGameMainMenu
                     stem),
                 partySaves.Save,
                 () => partyReader.Discover(directory),
-                slot => partyReader.Read(directory, slot)));
+                slot => partyReader.Read(directory, slot)),
+            baseItems);
     }
 }

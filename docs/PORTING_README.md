@@ -272,23 +272,65 @@ For each system:
 - add focused unit tests before broad integration tests;
 - compare normalized results with controlled reference observations.
 
-### Recorded deviation from this order
+### Current dependency and coverage state
 
-As of 2026-12-02 the port has not followed this order. Exploration (items
-4–5), ECL (6), and combat (7) have headless slices. Character generation (1),
-inventory, shops, and temples (2), and most effect and spell handlers (3) are
-largely unported; there is no C# owner yet for `chargen.pas`, `shop.pas`, or
-`temple.pas`. Combat and camp rules that depend on those systems run against
-partial handlers and injected stand-ins. The gaps are listed under "Deferred"
-in `combat-port-status.md` and `ecl-map-port-status.md`, and under "Remaining
+The port has not followed the dependency order. As of 2026-12-07, the routine
+inventory contains 908 Pascal routines: 241 are Implemented, 405 are Partial,
+242 are Not started, 20 are intentionally deferred or not applicable, and none
+are Verified. This is the expected shape of the current port: character rules,
+formats, camp, exploration, ECL, combat, and save/load all have owners and
+focused tests, but their cross-system integration and presentation adapters
+are not complete.
+
+The largest incomplete unit-level groups are presentation and dispatch paths
+that depend on them: `effhndlr.pas` (94 Partial), `magic.pas` (60 Partial),
+`eclvm.pas` (35 Partial and 11 Not started), `eclmenu.pas` (29 Not started),
+`cbtacts.pas` (27 Partial), `blit.pas` (22 Not started), and `charhlp.pas`
+(21 Not started). Routine totals are useful for avoiding false completion
+claims, but do not by themselves establish priority; many declarations are
+helper or DOS-adapter routines with different user impact.
+
+Combat, camp, and exploration therefore still run against named partial
+handlers or injected stand-ins. The gaps are listed under "Deferred" in
+`combat-port-status.md` and `ecl-map-port-status.md`, and under "Remaining
 camp work" in `camp-port-status.md`.
+
+### Recommended next slice
+
+The next slice should complete **View Character as a reusable session**, not
+patch separate menu and combat summaries:
+
+1. Move the console-only character sheet and item behavior behind a
+   presentation-session model in `ChampionsOfKrynn.Presentation`.
+2. Complete the source character sheet fields and source-derived AC, THAC0,
+   movement, damage, effect, spell, and money views.
+3. Connect the item action flow for ready/unready, use, trade, drop, halve,
+   join, sell, identify, and unsupported-action errors, while preserving the
+   current explicit rejection of unimplemented callbacks.
+4. Integrate the same session into the startup menu, camp, combat, and
+   post-combat. Combat View must return through the same state and recalculate
+   attack budgets after state-changing item actions.
+5. Add focused source-derived tests, then capture one original-versus-modern
+   sequence through load/save, the loaded party, View Character, and the first
+   wilderness encounter.
+6. Promote only specifically accepted behaviors to **Verified**; leave
+   unrelated routines at their current status.
+
+This slice has the highest current leverage because `viewchar.pas` is not a
+menu-only unit: its inventory, equipment, spell, and recalculation behavior is
+reused during camp and combat. The current main-menu MonoGame view is a
+read-only summary, combat View is a minimal Exit mode, and richer item actions
+are confined to a console adapter. Completing the shared flow removes that
+duplication before presentation comparison. Sound should be tested on a host
+with working audio after the interaction path is stable, because the current
+dev-container result cannot distinguish host audio from an application fault.
 
 Before extending exploration, ECL, or combat further, either:
 
 1. return to items 1–3; or
 2. record in the affected status document which prerequisite is stubbed, what
    the stub does, and which behaviors are therefore unverified.
-This deviation is recorded as of 2026-12-02 in the "Stubbed prerequisites and
+This deviation is recorded in the "Stubbed prerequisites and
 unverified behavior\" sections of `camp-port-status.md`,
 `combat-port-status.md`, and `ecl-map-port-status.md`. Those sections are the
 completion criterion for option 2; a synthetic end-to-end slice may proceed
@@ -516,14 +558,20 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       comparison with Turbo Pascal 6.0 before a behavior can be **Verified**.
 - [x] Record the Step 9 ordering deviation and its stubbed prerequisites in
       `camp-port-status.md`, `combat-port-status.md`, and
-      `ecl-map-port-status.md`. Returning to items 1–3 remains the recommended
-      next source-porting direction, but is not required to document the
-      existing advanced slices.
+      `ecl-map-port-status.md`. The recommended next step is now the shared
+      View Character slice recorded above.
+- [ ] Create and integrate a shared View Character session covering the main
+      menu, camp, combat, and post-combat, including its incomplete item,
+      equipment, spell, money, and recalculation actions.
+- [ ] Capture the original-versus-modern load/View/first-encounter sequence,
+      resolve the documented mismatches, and record accepted routine evidence.
+      This is required before claiming additional M6 presentation completion.
 - [x] Reconcile the milestone checkboxes above with the status documents.
       M1, M2's headless boundary, and the minimum synthetic M3-M5 scenarios
-      satisfy their stated milestone text; M0's exact reference build and M6's
-      native presentation slice are complete, with optional/reference-only
-      exclusions recorded in their milestone notes.
+      satisfy their stated milestone text. M0's exact reference build is
+      complete. M6 remains open pending observable presentation acceptance;
+      optional and reference-only exclusions are recorded in its milestone
+      note.
 - [x] Move the fixed weapons and party placement out of
       `EclCombatEventHandler`. The Formats handler now requires injected
       placement and weapon policies; synthetic defaults live in the app/test

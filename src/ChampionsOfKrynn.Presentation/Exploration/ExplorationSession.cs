@@ -109,7 +109,8 @@ public sealed class ExplorationSession
         {
             overland = new(
                 worldState.OverlandX,
-                worldState.OverlandY);
+                worldState.OverlandY,
+                (OverlandFacing)worldState.Facing);
         }
         worldMemory = new();
         if (worldState is not null)
@@ -198,6 +199,8 @@ public sealed class ExplorationSession
     public bool IsOverland => overland is not null;
     public int OverlandX => overland?.X ?? Map.X;
     public int OverlandY => overland?.Y ?? Map.Y;
+    public OverlandFacing OverlandFacing =>
+        overland?.Facing ?? (OverlandFacing)Map.Facing;
 
     public ExplorationEclEventHandler Ecl { get; }
 
@@ -1136,7 +1139,9 @@ public sealed class ExplorationSession
             worldMemory.ReadZone2Bytes());
         worldState.MapX = checked((sbyte)Map.X);
         worldState.MapY = checked((sbyte)Map.Y);
-        worldState.Facing = checked((byte)Map.Facing);
+        worldState.Facing = overland is not null
+            ? checked((byte)overland.Facing)
+            : checked((byte)Map.Facing);
         worldState.WallAhead = Map.WallAhead;
         worldState.MapEvent = Map.Event;
         worldState.SetMoveLocked(movementLock);

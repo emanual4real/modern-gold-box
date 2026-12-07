@@ -19,6 +19,25 @@ accepted by the user. Rows marked **Implemented** before 2026-12-02 predate
 the requirement that test expectations cite Pascal source lines and have not
 been re-audited against it.
 
+## Coverage baseline (2026-12-07)
+
+The generated routine tracker contains 908 Pascal declarations:
+
+- 241 Implemented (26.5%);
+- 405 Partial;
+- 242 Not started;
+- 20 Intentionally deferred or Not applicable;
+- 0 Verified.
+
+An implementation mapping establishes ownership and focused test evidence, but
+does not prove original-game parity. The immediate next work is the shared
+View Character slice documented in
+[PORTING_README.md](./PORTING_README.md#recommended-next-slice): complete its
+sheet, item, equipment, spell, money, and recalculation behavior once, then
+reuse it from the main menu, camp, combat, and post-combat. This is preferred
+over adding separate screen-specific patches or broadening ECL coverage while
+the same combat/menu interactions remain incomplete.
+
 | Pascal unit | Scope | Status | C# owner / evidence |
 |---|---|---|---|
 | `types.pas` | Character/item types and declarations needed by camp | Implemented | `ChampionsOfKrynn.Core`; all 86 declarations mapped in `step-4-types-map.md` |
@@ -28,7 +47,7 @@ been re-audited against it.
 | `money.pas` | Pool/share/trade/drop/take coin state, treasure generation, and appraisal | Partial | `PartyMoneyService`, `RandomItemGenerator`, `ItemAppraisalService`, and `BoundedNumberInput`; deterministic overload, remainder, NPC eligibility, transfer, source random-item tables, scroll generation, gem/jewelry appraisal, sell/keep, and bounded amount input are covered. Original menu drawing and production runtime presentation remain |
 | `camp.pas` | Headless spell prep, memorization, scribing, party order, options, rest, Fix, and request dispatch | Implemented | `ChampionsOfKrynn.Core/Camp` and `Magic`; see `camp-port-status.md` |
 | `camp.pas` | Cast effects, display labels, save coordination, clock/effect aging, and console adapter | Partial | See "Remaining camp work" in `camp-port-status.md` |
-| `viewchar.pas` | Main-menu character view | Partial | `ConsoleMainMenu` selects a party member and reuses the `ConsoleCampPresentation` sheet. Its Items menu routes ordinary and supported special ready/unready through the callback-aware item command; effects lacking an implemented removal handler remain explicitly blocked. Random treasure item generation, headless appraisal, and the source paladin no-op capabilities are now owned. Other item, spell, and money presentation, complete sheet fields, and full derived-stat recalculation remain unported. |
+| `viewchar.pas` | Main-menu character sheet and shared presentation state | Partial | `CharacterViewSession` and `CharacterSheetBuilder` now own the MonoGame main-menu sheet and action state. The sheet renders source identity/class decorations, levels, experience, abilities, slots 1-6 money, HP/AC/encumbrance/THAC0/movement/damage, and readied equipment. Items supports ready/unready, eligible trade, drop, halve and join; spells display memorized entries; money supports target selection, bounded amount entry, trade and drop. Unsupported equipment callbacks fail explicitly. Context-enabled item use, shop sell/identify, debug item details, camp/combat reuse, complete recalculation, and user acceptance remain partial. |
 | `explore.pas` | Doors, movement, search, automap policy, and map-menu input | Partial | `ChampionsOfKrynn.Core/Exploration` and `ChampionsOfKrynn.Formats/Maps`; see `ecl-map-port-status.md` |
 | `eclvm.pas` / `eclmenu.pas` | ECL/GBVM decoding, execution, and event callbacks | Partial | `ChampionsOfKrynn.Formats/Scripting`; see `ecl-map-port-status.md` |
 | `combat.pas`, `cbtacts.pas`, `combatst.pas`, `combatai.pas`, `cbtmap.pas`, `pathing.pas`, `postcbt.pas` | Headless combat, pathing, and post-combat | Partial | `ChampionsOfKrynn.Core/Combat` and `ModernGoldBox.Engine`; see `combat-port-status.md`, including its known defects |

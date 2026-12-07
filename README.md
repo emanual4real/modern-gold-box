@@ -5,6 +5,27 @@ into C#. The immediate goal is a faithful, testable engine with idiomatic,
 maintainable modern architecture—not a visual redesign or a literal
 line-by-line translation.
 
+## Port status
+
+As of 2026-12-07, the generated
+[routine tracker](docs/pascal-function-implementation-tracker.md) inventories
+908 Pascal routines: 241 are mapped as Implemented and 647 are Partial or Not
+started. None are yet Verified by a reproducible reference comparison or user
+acceptance. Routine counts are declaration-level coverage, not a completion
+percentage for a playable game; many presentation adapters and cross-system
+callbacks remain partial even where their headless rules exist.
+
+The current priority is to complete one shared observable interaction rather
+than add another broad subsystem: View Character and its Items, equipment,
+spell, money, and derived-stat behavior. The same session must serve the main
+menu, camp, combat, and post-combat instead of each screen maintaining a
+different partial implementation. Once the shared flow works, compare it
+through startup, load/save selection, the loaded party, and the first
+wilderness encounter. Record each accepted comparison in the
+[user testing notes](docs/user-testing-notes.md) and promote routine status only
+when its evidence meets
+[Step 13](docs/PORTING_README.md#step-13-track-evidence-and-close-a-porting-slice).
+
 ## Repository contents and boundaries
 
 - `archive/` contains previous reverse-engineering work, notes, tools, and

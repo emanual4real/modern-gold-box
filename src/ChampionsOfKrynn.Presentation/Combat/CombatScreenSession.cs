@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
@@ -20,6 +21,7 @@ public sealed class CombatScreenSession
     private readonly ExplorationMapState? mapState;
     private readonly BaseItemCatalog? baseItems;
     private readonly bool overland;
+    private readonly OverlandFacing? overlandFacing;
     private readonly ReadiedItemQuery? readiedItems;
     private readonly CombatWeaponCatalog? weapons;
     private readonly CombatSpellCatalog spellCatalog =
@@ -60,7 +62,8 @@ public sealed class CombatScreenSession
         byte gameDelay = 0,
         byte hostileMoraleBase = 0,
         byte partyMovementModifier = 0,
-        bool overland = false)
+        bool overland = false,
+        OverlandFacing? overlandFacing = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -76,6 +79,7 @@ public sealed class CombatScreenSession
         this.hostileMoraleBase = hostileMoraleBase;
         this.partyMovementModifier = partyMovementModifier;
         this.overland = overland;
+        this.overlandFacing = overlandFacing;
         this.mapState = mapState;
         this.baseItems = baseItems;
         GameDelay = gameDelay > 9 ? (byte)9 : gameDelay;
@@ -631,9 +635,8 @@ public sealed class CombatScreenSession
                     overland: true)
                 .PlaceAll(
                     combatants,
-                    mapState is null
-                        ? GridDirection.North
-                        : (GridDirection)mapState.Facing,
+                    (GridDirection)(
+                        overlandFacing ?? OverlandFacing.North),
                     encounter.Distance);
             if (unplaced.Count > 0)
             {

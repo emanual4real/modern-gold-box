@@ -5,10 +5,14 @@ public sealed class OverlandMovementState
     public const int MaximumX = 37;
     public const int MaximumY = 14;
 
-    public OverlandMovementState(int x, int y)
+    public OverlandMovementState(
+        int x,
+        int y,
+        OverlandFacing facing = OverlandFacing.North)
     {
         X = ClampX(x);
         Y = ClampY(y);
+        Facing = facing;
         PreviousX = X;
         PreviousY = Y;
     }
@@ -17,9 +21,11 @@ public sealed class OverlandMovementState
     public int Y { get; private set; }
     public int PreviousX { get; private set; }
     public int PreviousY { get; private set; }
+    public OverlandFacing Facing { get; private set; }
 
     public OverlandMoveResult Move(OverlandFacing facing)
     {
+        Facing = facing;
         PreviousX = X;
         PreviousY = Y;
         var (deltaX, deltaY) = facing switch

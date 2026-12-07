@@ -2,10 +2,10 @@ using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
-using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ModernGoldBox.Engine;
 
@@ -1001,6 +1001,7 @@ public sealed class ExplorationSessionTests
             2,
             [-1, -1, -1],
             [0, 0, 0]);
+        world.Facing = (byte)OverlandFacing.NorthEast;
         var code = new byte[0x40];
         byte[] encounter =
         [
@@ -1035,6 +1036,10 @@ public sealed class ExplorationSessionTests
         Assert.Equal(2, world.OverlandX);
         Assert.Equal("A", session.WorldMemory.ReadString(0x4B00));
         Assert.Equal("A", session.SceneText);
+        Assert.Equal(OverlandFacing.East, session.OverlandFacing);
+        Assert.Equal(
+            (byte)OverlandFacing.East,
+            world.Facing);
     }
 
     private static ExplorationSession CreateSession(
