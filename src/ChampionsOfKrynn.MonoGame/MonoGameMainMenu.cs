@@ -325,11 +325,29 @@ public sealed class MonoGameMainMenu
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
-                        session.MoveSelection(-1);
+                        if (session.CharacterView?.Mode ==
+                            CharacterViewMode.Items)
+                        {
+                            session.CharacterView
+                                .MoveItemActionSelection(-1);
+                        }
+                        else
+                        {
+                            session.MoveSelection(-1);
+                        }
                     }
                     if (Pressed(keyboard, Keys.Right))
                     {
-                        session.MoveSelection(1);
+                        if (session.CharacterView?.Mode ==
+                            CharacterViewMode.Items)
+                        {
+                            session.CharacterView
+                                .MoveItemActionSelection(1);
+                        }
+                        else
+                        {
+                            session.MoveSelection(1);
+                        }
                     }
                 }
                 if (session.Mode == StartupMenuMode.ModifyCharacter)
@@ -806,18 +824,28 @@ public sealed class MonoGameMainMenu
                 spriteBatch,
                 screen);
             DrawCharacterSheet(screen, view);
-            DrawHorizontalOptions(screen, view);
+            DrawHorizontalOptions(
+                screen,
+                view.Options,
+                view.Selection);
             return;
         }
 
         frameRenderer.DrawTitleInset(spriteBatch, screen);
-        screen.Write(
-            2,
-            1,
-            QueryColor,
-            0,
-            Truncate(view.Title, 36));
-        if (view.Mode == CharacterViewMode.MoneyAmount)
+        if (view.Mode != CharacterViewMode.Items)
+        {
+            screen.Write(
+                2,
+                1,
+                QueryColor,
+                0,
+                Truncate(view.Title, 36));
+        }
+        if (view.Mode == CharacterViewMode.Items)
+        {
+            DrawItemMenu(screen, view);
+        }
+        else if (view.Mode == CharacterViewMode.MoneyAmount)
         {
             screen.Write(
                 2,
@@ -834,15 +862,17 @@ public sealed class MonoGameMainMenu
         }
         else if (view.Mode == CharacterViewMode.Confirmation)
         {
-            DrawHorizontalOptions(screen, view);
+            DrawHorizontalOptions(
+                screen,
+                view.Options,
+                view.Selection);
         }
         else
         {
             DrawVerticalOptions(screen, view);
         }
         if (view.SelectedItem is { } item &&
-            view.Mode is CharacterViewMode.ItemActions or
-                CharacterViewMode.ItemTarget or
+            view.Mode is CharacterViewMode.ItemTarget or
                 CharacterViewMode.Confirmation)
         {
             screen.Write(
@@ -860,16 +890,20 @@ public sealed class MonoGameMainMenu
             screen.Write(
                 2,
                 23,
-                12,
+                MenuColor,
                 0,
                 Truncate(view.Status, 36));
         }
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "UP/DOWN SELECT  ENTER  ESC BACK");
+        if (view.Mode is not CharacterViewMode.Items and not
+                CharacterViewMode.Confirmation)
+        {
+            screen.Write(
+                2,
+                24,
+                8,
+                0,
+                "UP/DOWN SELECT  ENTER  ESC BACK");
+        }
     }
 
     private static void DrawCharacterSheet(
@@ -1074,19 +1108,60 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private static void DrawHorizontalOptions(
+    private static void DrawItemMenu(
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
-        var column = 1;
+        screen.Write(
+            1,
+            1,
+            11,
+            0,
+            $"{view.Character.Identity.Name}'s");
+        screen.Write(
+            Math.Min(
+                38,
+                view.Character.Identity.Name.Length + 4),
+            1,
+            MenuColor,
+            0,
+            "ITEMS");
+        screen.Write(
+            1,
+            3,
+            15,
+            0,
+            "READY ITEM");
         for (var index = 0; index < view.Options.Count; index++)
         {
-            var text = view.Options[index];
+            var active = index == view.Selection;
+            screen.Write(
+                1,
+                5 + index,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                Truncate(view.Options[index], 38));
+        }
+        DrawHorizontalOptions(
+            screen,
+            view.ItemActionOptions,
+            view.ItemActionSelection);
+    }
+
+    private static void DrawHorizontalOptions(
+        MonoGameTextScreen screen,
+        IReadOnlyList<string> options,
+        int selection)
+    {
+        var column = 0;
+        for (var index = 0; index < options.Count; index++)
+        {
+            var text = options[index];
             if (column + text.Length + 1 > 39)
             {
                 break;
             }
-            var active = index == view.Selection;
+            var active = index == selection;
             screen.Write(
                 column,
                 24,

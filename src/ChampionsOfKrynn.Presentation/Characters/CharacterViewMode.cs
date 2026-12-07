@@ -4,7 +4,6 @@ public enum CharacterViewMode
 {
     Sheet,
     Items,
-    ItemActions,
     Spells,
     ItemTarget,
     MoneyTarget,

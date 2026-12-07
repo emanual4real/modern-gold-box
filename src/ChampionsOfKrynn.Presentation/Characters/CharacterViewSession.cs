@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Items;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
 
@@ -40,6 +41,7 @@ public sealed class CharacterViewSession
     public CharacterViewMode Mode { get; private set; } =
         CharacterViewMode.Sheet;
     public int Selection { get; private set; }
+    public int ItemActionSelection { get; private set; }
     public string Status { get; private set; } = string.Empty;
     public string TextInput { get; private set; } = string.Empty;
     public CharacterSheetView Sheet { get; private set; } = null!;
@@ -56,7 +58,6 @@ public sealed class CharacterViewSession
         CharacterViewMode.Items => Character.Inventory
             .Select(ItemLabel)
             .ToArray(),
-        CharacterViewMode.ItemActions => ItemActions(),
         CharacterViewMode.Spells => SpellNames(),
         CharacterViewMode.ItemTarget or
             CharacterViewMode.MoneyTarget =>
@@ -75,7 +76,6 @@ public sealed class CharacterViewSession
     {
         CharacterViewMode.Sheet => "VIEW CHARACTER",
         CharacterViewMode.Items => "ITEMS",
-        CharacterViewMode.ItemActions => selectedItem?.Name ?? "ITEM",
         CharacterViewMode.Spells => "SPELLS IN MEMORY",
         CharacterViewMode.ItemTarget => "TRADE WITH WHOM?",
         CharacterViewMode.MoneyTarget => "TRADE TO?",
@@ -108,6 +108,22 @@ public sealed class CharacterViewSession
         Status = string.Empty;
     }
 
+    public void MoveItemActionSelection(int amount)
+    {
+        if (Mode != CharacterViewMode.Items)
+        {
+            return;
+        }
+        var count = ItemActionOptions.Count;
+        if (count == 0)
+        {
+            return;
+        }
+        ItemActionSelection = (
+            ItemActionSelection + amount % count + count) % count;
+        Status = string.Empty;
+    }
+
     public void Activate()
     {
         switch (Mode)
@@ -119,12 +135,8 @@ public sealed class CharacterViewSession
                 if (Character.Inventory.Count > 0)
                 {
                     selectedItem = Character.Inventory[Selection];
-                    Mode = CharacterViewMode.ItemActions;
-                    Selection = 0;
+                    ActivateItemAction();
                 }
-                return;
-            case CharacterViewMode.ItemActions:
-                ActivateItemAction();
                 return;
             case CharacterViewMode.Spells:
                 ReturnToSheet();
@@ -164,11 +176,10 @@ public sealed class CharacterViewSession
             CharacterViewMode.Items or
                 CharacterViewMode.Spells =>
                 CharacterViewMode.Sheet,
-            CharacterViewMode.ItemActions or
-                CharacterViewMode.Confirmation =>
+            CharacterViewMode.Confirmation =>
                 CharacterViewMode.Items,
             CharacterViewMode.ItemTarget =>
-                CharacterViewMode.ItemActions,
+                CharacterViewMode.Items,
             CharacterViewMode.MoneyTarget =>
                 CharacterViewMode.Sheet,
             CharacterViewMode.MoneyTypes =>
@@ -190,6 +201,22 @@ public sealed class CharacterViewSession
 
     public void Type(char value)
     {
+        if (Mode == CharacterViewMode.Items &&
+            Character.Inventory.Count > 0)
+        {
+            var index = ItemActionOptions
+                .ToList()
+                .FindIndex(option =>
+                    char.ToUpperInvariant(option[0]) ==
+                    char.ToUpperInvariant(value));
+            if (index >= 0)
+            {
+                ItemActionSelection = index;
+                selectedItem = Character.Inventory[Selection];
+                ActivateItemAction();
+            }
+            return;
+        }
         if (!AcceptsTextInput ||
             !char.IsAsciiDigit(value) ||
             TextInput.Length >= 5)
@@ -270,21 +297,24 @@ public sealed class CharacterViewSession
         !Character.InPlay ||
         Character.Status == CreatureStatus.Animated;
 
-    private IReadOnlyList<string> ItemActions()
+    public IReadOnlyList<string> ItemActionOptions
     {
-        var options = new List<string> { "Ready" };
-        if (CanTrade)
+        get
         {
-            options.Add("Trade");
+            var options = new List<string> { "Ready" };
+            if (CanTrade)
+            {
+                options.Add("Trade");
+            }
+            options.Add("Drop");
+            if (Character.Inventory.Count < 16)
+            {
+                options.Add("Halve");
+            }
+            options.Add("Join");
+            options.Add("Exit");
+            return options;
         }
-        options.Add("Drop");
-        if (Character.Inventory.Count < 16)
-        {
-            options.Add("Halve");
-        }
-        options.Add("Join");
-        options.Add("Exit");
-        return options;
     }
 
     private void ActivateItemAction()
@@ -292,7 +322,9 @@ public sealed class CharacterViewSession
         var item = selectedItem ??
             throw new InvalidOperationException(
                 "No item is selected.");
-        switch (ItemActions()[Selection])
+        var action = ItemActionOptions[ItemActionSelection];
+        ItemActionSelection = 0;
+        switch (action)
         {
             case "Ready":
                 ToggleReady(item);
@@ -310,8 +342,7 @@ public sealed class CharacterViewSession
                 Join(item);
                 return;
             case "Exit":
-                Mode = CharacterViewMode.Items;
-                Selection = SelectedItemIndex();
+                ReturnToSheet();
                 return;
             default:
                 throw new InvalidOperationException(
@@ -340,7 +371,7 @@ public sealed class CharacterViewSession
                     EquipmentToggleFailure.WrongClass =>
                         "Wrong Class",
                     EquipmentToggleFailure.SlotOccupied =>
-                        $"Already using {FindItem(result.OccupyingItem)?.Name ?? "that slot"}",
+                        $"Already using {FormatItemName(FindItem(result.OccupyingItem))}",
                     EquipmentToggleFailure.HandsFull =>
                         "Your hands are full!",
                     EquipmentToggleFailure.WrongMagicalOrder =>
@@ -356,8 +387,7 @@ public sealed class CharacterViewSession
             new EquipmentRecalculationService(baseItems)
                 .Recalculate(Character);
             RefreshSheet();
-            Status =
-                $"{item.Name} {(result.Equipped ? "readied" : "unreadied")}.";
+            Status = string.Empty;
         }
         catch (Exception exception) when (
             exception is InvalidOperationException or
@@ -417,8 +447,9 @@ public sealed class CharacterViewSession
             Status = baseItems is null
                 ? "Trading requires a loaded ITEMS file."
                 : "Trade canceled.";
-            Mode = CharacterViewMode.ItemActions;
-            Selection = 0;
+            Mode = CharacterViewMode.Items;
+            Selection = SelectedItemIndex();
+            ItemActionSelection = 0;
             return;
         }
         var target = targets[Selection];
@@ -426,14 +457,23 @@ public sealed class CharacterViewSession
         if (!inventory.TryTransfer(Character, target, selectedItem))
         {
             Status = "Overloaded";
-            Mode = CharacterViewMode.ItemActions;
+            Mode = CharacterViewMode.Items;
+            Selection = SelectedItemIndex();
+            ItemActionSelection = 0;
             return;
         }
-        Status = $"{selectedItem.Name} given to {target.Identity.Name}.";
-        Mode = CharacterViewMode.Items;
-        Selection = 0;
+        Status = string.Empty;
         selectedItem = null;
-        RefreshSheet();
+        if (Character.Inventory.Count == 0)
+        {
+            ReturnToSheet();
+        }
+        else
+        {
+            Mode = CharacterViewMode.Items;
+            Selection = 0;
+            RefreshSheet();
+        }
     }
 
     private void BeginItemDrop(Item item)
@@ -458,8 +498,9 @@ public sealed class CharacterViewSession
     {
         if (!yes)
         {
-            Mode = CharacterViewMode.ItemActions;
-            Selection = 0;
+            Mode = CharacterViewMode.Items;
+            Selection = SelectedItemIndex();
+            ItemActionSelection = 0;
             return;
         }
         if (confirmationOperation ==
@@ -485,16 +526,24 @@ public sealed class CharacterViewSession
             Status = baseItems is null
                 ? "Dropping requires a loaded ITEMS file."
                 : "No item is selected.";
-            Mode = CharacterViewMode.ItemActions;
+            Mode = CharacterViewMode.Items;
+            Selection = SelectedItemIndex();
+            ItemActionSelection = 0;
             return;
         }
-        var name = selectedItem.Name;
         CreateInventoryService().TryRemove(Character, selectedItem);
-        Status = $"{name} dropped.";
+        Status = string.Empty;
         selectedItem = null;
-        Mode = CharacterViewMode.Items;
-        Selection = 0;
-        RefreshSheet();
+        if (Character.Inventory.Count == 0)
+        {
+            ReturnToSheet();
+        }
+        else
+        {
+            Mode = CharacterViewMode.Items;
+            Selection = 0;
+            RefreshSheet();
+        }
     }
 
     private void Halve(Item item)
@@ -509,7 +558,7 @@ public sealed class CharacterViewSession
             .TryHalve(Character, item, nextId);
         Status = split is null
             ? "Can't halve that"
-            : $"{item.Name} split.";
+            : string.Empty;
         RefreshSheet();
     }
 
@@ -520,11 +569,8 @@ public sealed class CharacterViewSession
             Status = "Joining requires a loaded ITEMS file.";
             return;
         }
-        var removed = CreateInventoryService()
-            .JoinStacks(Character, item);
-        Status = removed == 0
-            ? "No matching stacks."
-            : $"{removed} stack(s) joined.";
+        CreateInventoryService().JoinStacks(Character, item);
+        Status = string.Empty;
         RefreshSheet();
     }
 
@@ -719,9 +765,86 @@ public sealed class CharacterViewSession
                 item => item.Id == itemId)
             : null;
 
-    private static string ItemLabel(Item item) =>
-        $"{item.Name}{(item.Quantity > 1 ? $" x{item.Quantity}" : string.Empty)}" +
-        (item.Equipped ? " [ready]" : string.Empty);
+    private string ItemLabel(Item item)
+    {
+        var detectMagic = party.Members.Any(
+            member => member.HasEffect(
+                KnownEffectIds.DetectMagic));
+        if (HasNameComponents(item))
+        {
+            return " " + ItemDisplayNameService.Format(
+                item,
+                detectMagic,
+                inventoryView: true);
+        }
+        var name = StripStoredItemDisplayPrefix(item.Name);
+        var label = item.Equipped ? " Yes  " : " No   ";
+        if (detectMagic &&
+            (item.Plus > 0 ||
+             item.SaveBonus > 0 ||
+             item.Cursed))
+        {
+            label += "* ";
+        }
+        if (item.Quantity > 0)
+        {
+            label += $"{item.Quantity} ";
+        }
+        return label + name;
+    }
+
+    private static string FormatItemName(Item? item)
+    {
+        if (item is null)
+        {
+            return "that slot";
+        }
+        if (HasNameComponents(item))
+        {
+            return ItemDisplayNameService.Format(item);
+        }
+        var name = StripStoredItemDisplayPrefix(item.Name);
+        return item.Quantity > 0
+            ? $"{item.Quantity} {name}"
+            : name;
+    }
+
+    private static bool HasNameComponents(Item item) =>
+        item.FirstNameId != 0 ||
+        item.SecondNameId != 0 ||
+        item.ThirdNameId != 0;
+
+    private static string StripStoredItemDisplayPrefix(string name)
+    {
+        var text = name.TrimStart();
+        if (text.StartsWith(
+                "Yes  ",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            text = text[5..].TrimStart();
+        }
+        else if (text.StartsWith(
+                     "No   ",
+                     StringComparison.OrdinalIgnoreCase))
+        {
+            text = text[5..].TrimStart();
+        }
+        if (text.StartsWith(
+                "* ",
+                StringComparison.Ordinal))
+        {
+            text = text[2..].TrimStart();
+        }
+        var separator = text.IndexOf(' ');
+        if (separator > 0 &&
+            byte.TryParse(
+                text.AsSpan(0, separator),
+                out _))
+        {
+            text = text[(separator + 1)..].TrimStart();
+        }
+        return text;
+    }
 
     private enum MoneyOperation
     {

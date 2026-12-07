@@ -98,7 +98,9 @@ recalculation, and the original derived-equipment statistics.
 
 ### Items
 
-- [ ] Enter Items and compare item order, names, quantities, and ready state.
+- [ ] Enter Items and verify the source single-screen layout: Up/Down selects
+      an item row while Ready/Trade/Drop/Halve/Join/Exit remain together at
+      the bottom. Compare item order, names, quantities, and ready state.
 - [ ] Ready/unready ordinary items and compare all failure messages: cursed,
       wrong class, occupied slot, hands full, wrong magical order, and Kender
       only.

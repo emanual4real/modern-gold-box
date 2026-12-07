@@ -109,7 +109,11 @@ public sealed class CharacterViewSessionTests
         var first = CreateCharacter(1, "Tanis");
         var second = CreateCharacter(2, "Goldmoon");
         first.Runtime.ClassMask = 0x08;
-        var arrow = CreateItem(1, "Arrow", 4, quantity: 4);
+        var arrow = CreateItem(
+            1,
+            " Yes  4 Arrow",
+            4,
+            quantity: 4);
         first.AddItem(arrow);
         var catalog = CreateCatalog(
             (4, Definition(slot: 0, hands: 1, classMask: 0x08)));
@@ -120,27 +124,33 @@ public sealed class CharacterViewSessionTests
 
         Select(session, "Items");
         session.Activate();
-        session.Activate();
-        Select(session, "Ready");
-        session.Activate();
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
+        Assert.Equal([" No   4 Arrow"], session.Options);
+        Assert.Equal(
+            ["Ready", "Trade", "Drop", "Halve", "Join", "Exit"],
+            session.ItemActionOptions);
+        session.Type('R');
         Assert.True(arrow.Equipped);
+        Assert.Equal([" Yes  4 Arrow"], session.Options);
+        Assert.Empty(session.Status);
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
 
-        Select(session, "Halve");
+        SelectItemAction(session, "Halve");
         session.Activate();
         Assert.Equal(2, first.Inventory.Count);
         Assert.True(first.Inventory[0].Equipped);
         Assert.False(first.Inventory[1].Equipped);
 
-        Select(session, "Join");
+        SelectItemAction(session, "Join");
         session.Activate();
         Assert.Single(first.Inventory);
         var joined = Assert.Single(first.Inventory);
         Assert.Equal(4, joined.Quantity);
 
-        Select(session, "Ready");
+        SelectItemAction(session, "Ready");
         session.Activate();
         Assert.False(joined.Equipped);
-        Select(session, "Trade");
+        SelectItemAction(session, "Trade");
         session.Activate();
         session.Activate();
         Assert.Empty(first.Inventory);
@@ -162,13 +172,42 @@ public sealed class CharacterViewSessionTests
 
         Select(session, "Items");
         session.Activate();
-        session.Activate();
-        Select(session, "Drop");
+        SelectItemAction(session, "Drop");
         session.Activate();
 
         Assert.Equal("Must be unreadied", session.Status);
-        Assert.Equal(CharacterViewMode.ItemActions, session.Mode);
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
         Assert.Single(character.Inventory);
+    }
+
+    [Fact]
+    public void OccupiedSlotWarningUsesCleanItemName()
+    {
+        // viewchar.pas:665-671 calls PrintItemString outside inventory view.
+        var character = CreateCharacter(1, "Caramon");
+        var equipped = CreateItem(
+            1,
+            " No   1 Longsword",
+            1);
+        equipped.Equipped = true;
+        var candidate = CreateItem(2, "Sword", 2);
+        character.AddItem(equipped);
+        character.AddItem(candidate);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            CreateCatalog(
+                (1, Definition(slot: 0, hands: 1)),
+                (2, Definition(slot: 0, hands: 1))));
+
+        Select(session, "Items");
+        session.Activate();
+        session.MoveSelection(1);
+        session.Activate();
+
+        Assert.Equal(
+            "Already using 1 Longsword",
+            session.Status);
     }
 
     [Fact]
@@ -192,8 +231,7 @@ public sealed class CharacterViewSessionTests
 
         Select(session, "Items");
         session.Activate();
-        session.Activate();
-        Select(session, "Drop");
+        SelectItemAction(session, "Drop");
         session.Activate();
 
         Assert.Equal(
@@ -262,6 +300,20 @@ public sealed class CharacterViewSessionTests
                 StringComparison.Ordinal))
             .position;
         session.MoveSelection(index - session.Selection);
+    }
+
+    private static void SelectItemAction(
+        CharacterViewSession session,
+        string option)
+    {
+        var index = session.ItemActionOptions
+            .Select((value, position) => (value, position))
+            .First(pair => pair.value.StartsWith(
+                option,
+                StringComparison.Ordinal))
+            .position;
+        session.MoveItemActionSelection(
+            index - session.ItemActionSelection);
     }
 
     private static Character CreateCharacter(
