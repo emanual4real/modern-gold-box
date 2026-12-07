@@ -263,11 +263,19 @@ public sealed class MonoGameExploration
             return;
         }
         textReveal.SetText(session.SceneText);
+        textReveal.SetCharactersPerSecond(
+            1000.0 / (Math.Max(1, (int)session.CombatGameDelay) * 3));
         textReveal.Advance(
             gameTime.ElapsedGameTime.TotalSeconds);
         input.Update(keyboard.GetPressedKeys());
         if (session.AwaitingEclInput)
         {
+            if (session.InteractionKind !=
+                    EclEventKind.Combat &&
+                !textReveal.Complete)
+            {
+                return;
+            }
             if (automatic &&
                 session.InteractionKind is
                     EclEventKind.Print or
@@ -673,7 +681,7 @@ public sealed class MonoGameExploration
         ExplorationSession session)
     {
         var row = 17;
-        foreach (var line in session.SceneText
+        foreach (var line in textReveal.VisibleText
                      .Split('\n')
                      .SelectMany(
                          paragraph =>
@@ -682,7 +690,12 @@ public sealed class MonoGameExploration
                                  38))
                      .Take(6))
         {
-            screen.Write(0, row++, 10, 0, line);
+            screen.Write(1, row++, 10, 0, line);
+        }
+
+        if (!textReveal.Complete)
+        {
+            return;
         }
 
         if (session.InteractionKind == EclEventKind.Print)
