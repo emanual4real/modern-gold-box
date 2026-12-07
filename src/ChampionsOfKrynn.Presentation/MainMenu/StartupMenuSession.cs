@@ -68,6 +68,8 @@ public sealed class StartupMenuSession
     private CharacterModificationSnapshot? modificationSnapshot;
     private CharacterTrainingResult? preparedTraining;
     private IReadOnlyList<string> savedCharacters = [];
+    private IReadOnlyList<string> savedCharacterLabels = [];
+    private readonly HashSet<string> addedSavedCharacters = [];
     private IReadOnlyList<char> partySaves = [];
     private IReadOnlyList<SpellId> availableSpells = [];
     private string originalCharacterName = string.Empty;
@@ -77,6 +79,7 @@ public sealed class StartupMenuSession
     private bool recentlySaved;
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
+    public int SavedCharacterActionSelection { get; private set; }
     public int PartyPickMenuSelection => partyPickMenuSelection;
     public string MainMenuConfirmationPrompt => Mode switch
     {
@@ -174,7 +177,13 @@ public sealed class StartupMenuSession
                 Party.Members
                     .Select(member => member.Identity.Name)
                     .ToArray(),
-            StartupMenuMode.ChooseSavedCharacter => savedCharacters,
+            StartupMenuMode.ChooseSavedCharacter => savedCharacterLabels
+                .Select((label, index) =>
+                    addedSavedCharacters.Contains(
+                        savedCharacters[index])
+                        ? $"* {label}"
+                        : label)
+                .ToArray(),
             StartupMenuMode.ChoosePartySave => partySaves
                 .Select(slot => $"Slot {slot}")
                 .ToArray(),
@@ -297,7 +306,14 @@ public sealed class StartupMenuSession
                 }
                 return;
             case StartupMenuMode.ChooseSavedCharacter:
-                AddSavedCharacter();
+                if (SavedCharacterActionSelection == 0)
+                {
+                    AddSavedCharacter();
+                }
+                else
+                {
+                    ReturnToMainMenu();
+                }
                 return;
             case StartupMenuMode.ChoosePartySave:
                 LoadPartySave();
@@ -483,6 +499,20 @@ public sealed class StartupMenuSession
                 SelectPartyMember();
             }
             else if (char.ToUpperInvariant(character) == 'E')
+            {
+                ReturnToMainMenu();
+            }
+            return;
+        }
+        if (Mode == StartupMenuMode.ChooseSavedCharacter)
+        {
+            var normalized = char.ToUpperInvariant(character);
+            if (normalized == 'A')
+            {
+                SavedCharacterActionSelection = 0;
+                AddSavedCharacter();
+            }
+            else if (normalized == 'E')
             {
                 ReturnToMainMenu();
             }
@@ -885,11 +915,19 @@ public sealed class StartupMenuSession
                 Status = "No saved characters found.";
                 return;
             }
+            savedCharacterLabels = services.SavedCharacterDisplayName is null
+                ? savedCharacters
+                : savedCharacters
+                    .Select(
+                        services.SavedCharacterDisplayName)
+                    .ToArray();
+            addedSavedCharacters.Clear();
             Mode = StartupMenuMode.ChooseSavedCharacter;
             Selection = 0;
+            SavedCharacterActionSelection = 0;
         }
         catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException)
+            IsSaveException(exception))
         {
             Status = $"Could not list saved characters: {exception.Message}";
         }
@@ -898,16 +936,26 @@ public sealed class StartupMenuSession
     private void AddSavedCharacter()
     {
         var stem = savedCharacters[Selection];
+        if (addedSavedCharacters.Contains(stem))
+        {
+            return;
+        }
         try
         {
             var failure = services!.AddCharacter(Party, stem);
             if (failure != PartyAdditionFailure.None)
             {
-                Status = $"Character could not join the party: {failure}.";
+                Status = AdditionFailureMessage(failure);
                 return;
             }
-            ReturnToMainMenu(
-                $"{Party.Current!.Identity.Name} joined the party.");
+            addedSavedCharacters.Add(stem);
+            Status = string.Empty;
+            if (Party.Members.Count >= Party.MaximumMembers ||
+                Party.Members.Count(member =>
+                    member.Identity.Npc < 0x80) >= 6)
+            {
+                ReturnToMainMenu();
+            }
         }
         catch (Exception exception) when (
             IsSaveException(exception))
@@ -915,6 +963,32 @@ public sealed class StartupMenuSession
             Status = $"Could not load {stem}: {exception.Message}";
         }
     }
+
+    public void MoveSavedCharacterAction(int amount)
+    {
+        if (Mode != StartupMenuMode.ChooseSavedCharacter)
+        {
+            return;
+        }
+        SavedCharacterActionSelection =
+            (SavedCharacterActionSelection + amount % 2 + 2) % 2;
+    }
+
+    private string AdditionFailureMessage(
+        PartyAdditionFailure failure) =>
+        failure switch
+        {
+            PartyAdditionFailure.PaladinWithEvil =>
+                "paladins do not join with evil scum",
+            PartyAdditionFailure.RangerLimit =>
+                "too many rangers in party",
+            PartyAdditionFailure.EvilWithPaladin =>
+                $"{Party.Members.First(member =>
+                    member.Progression.ClassLevels[3] > 0)
+                    .Identity.Name} " +
+                "will tolerate no evil!",
+            _ => string.Empty,
+        };
 
     private void DiscoverPartySaves()
     {

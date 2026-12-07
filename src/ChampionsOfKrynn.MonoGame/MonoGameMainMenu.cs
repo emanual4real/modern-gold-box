@@ -437,6 +437,18 @@ public sealed class MonoGameMainMenu
                         session.MoveSelection(1);
                     }
                 }
+                if (session.Mode ==
+                    StartupMenuMode.ChooseSavedCharacter)
+                {
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        session.MoveSavedCharacterAction(-1);
+                    }
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        session.MoveSavedCharacterAction(1);
+                    }
+                }
                 if (session.Mode == StartupMenuMode.ChoosePartyMember)
                 {
                     if (Pressed(keyboard, Keys.Left))
@@ -568,6 +580,13 @@ public sealed class MonoGameMainMenu
                  session.CharacterView is { } view)
         {
             DrawCharacterView(spriteBatch, screen, view);
+        }
+        else if (session.Mode ==
+                 StartupMenuMode.ChooseSavedCharacter)
+        {
+            DrawSavedCharacterMenu(
+                spriteBatch,
+                screen);
         }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
@@ -854,6 +873,41 @@ public sealed class MonoGameMainMenu
                 label);
             column += 2;
         }
+    }
+
+    private void DrawSavedCharacterMenu(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
+    {
+        frameRenderer.DrawWindowFrame(
+            spriteBatch,
+            screen);
+        for (var index = 0;
+             index < session.DialogOptions.Count;
+             index++)
+        {
+            var active = index == session.Selection;
+            screen.Write(
+                1,
+                2 + index,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                Truncate(
+                    session.DialogOptions[index],
+                    38));
+        }
+        const string query = "Add a character: ";
+        screen.Write(
+            0,
+            24,
+            QueryColor,
+            0,
+            query);
+        DrawHorizontalOptions(
+            screen,
+            ["Add", "Exit"],
+            session.SavedCharacterActionSelection,
+            query.Length);
     }
 
     private void DrawDialog(MonoGameTextScreen screen)
@@ -1804,8 +1858,9 @@ public sealed class MonoGameMainMenu
         var creationSaves = new CreatedCharacterSaveService(directory);
         var partySaves = new PartySaveService(directory);
         var partyReader = new PartySaveReader();
+        var characterReader = new CharacterSaveReader();
         var savedCharacters = new SavedCharacterAdditionService(
-            new CharacterSaveReader(),
+            characterReader,
             new CharacterDerivedStatCalculator());
         return new(
             new SystemRandom(),
@@ -1820,7 +1875,13 @@ public sealed class MonoGameMainMenu
                     stem),
                 partySaves.Save,
                 () => partyReader.Discover(directory),
-                slot => partyReader.Read(directory, slot)),
+                slot => partyReader.Read(directory, slot),
+                stem => characterReader.Read(
+                    directory,
+                    stem,
+                    new(1),
+                    index => new(index + 1))
+                    .Identity.Name),
             baseItems);
     }
 }

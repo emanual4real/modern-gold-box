@@ -10,4 +10,5 @@ public sealed record StartupMenuServices(
     Func<Party, string, PartyAdditionFailure> AddCharacter,
     Func<CampSession, char, bool, string> SaveParty,
     Func<IReadOnlyList<char>> DiscoverPartySaves,
-    Func<char, CampSession> LoadParty);
+    Func<char, CampSession> LoadParty,
+    Func<string, string>? SavedCharacterDisplayName = null);

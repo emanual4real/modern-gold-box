@@ -244,6 +244,12 @@ public sealed class StartupMenuSessionTests
         session.Activate();
 
         Assert.Single(session.Party.Members);
+        Assert.Equal(
+            StartupMenuMode.ChooseSavedCharacter,
+            session.Mode);
+        Assert.Equal("* TIKA", session.DialogOptions[0]);
+        session.Type('E');
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
         ActivateAction(session, StartupMenuAction.ViewCharacter);
         session.Activate();
 
@@ -433,6 +439,7 @@ public sealed class StartupMenuSessionTests
             });
         ActivateAction(session, StartupMenuAction.AddCharacter);
         session.Activate();
+        session.Type('E');
         session.GameLoop.TrainingMask = 0xff;
 
         ActivateAction(
