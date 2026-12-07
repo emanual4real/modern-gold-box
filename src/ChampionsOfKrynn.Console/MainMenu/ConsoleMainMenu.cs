@@ -295,14 +295,9 @@ public sealed class ConsoleMainMenu(
             }
             catch (PartySaveConflictException)
             {
-                if (!Confirm(input, output, $"Overwrite saved game {slot}? (y/n): "))
-                {
-                    output.WriteLine("Save canceled.");
-                    return;
-                }
                 path = saveParty(campSession, slot.Value, true);
             }
-            output.WriteLine($"Saved party to {path}.");
+            output.WriteLine();
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or InvalidDataException or

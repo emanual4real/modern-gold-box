@@ -9,12 +9,12 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class ConsolePartySaveTests
 {
     [Fact]
-    public void SavePromptsForValidSlotAndConfirmsOverwrite()
+    public void SaveUsesValidSlotAndOverwritesExistingGame()
     {
         // saveload.pas:759-762: save slots are A through J and can be canceled.
         var party = CreateParty();
         var attempts = new List<(char Slot, bool Overwrite)>();
-        using var input = new StringReader("7\nk\nb\nn\n7\nb\ny\n9\ny\n");
+        using var input = new StringReader("7\nk\nb\n9\ny\n");
         using var output = new StringWriter();
         new ConsoleMainMenu((selected, slot, overwrite) =>
         {
@@ -27,10 +27,10 @@ public sealed class ConsolePartySaveTests
             (_, _, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(),
             () => [], (_, _) => throw new InvalidOperationException());
 
-        Assert.Equal([('B', false), ('B', false), ('B', true)], attempts);
+        Assert.Equal([('B', false), ('B', true)], attempts);
         Assert.Contains("Choose a save slot from A through J.", output.ToString());
-        Assert.Contains("Save canceled.", output.ToString());
-        Assert.Contains("Saved party to SAVGAMB.COK.", output.ToString());
+        Assert.DoesNotContain("Save canceled.", output.ToString());
+        Assert.DoesNotContain("Saved party to", output.ToString());
         Assert.Single(party.Members);
     }
 

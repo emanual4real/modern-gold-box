@@ -1143,13 +1143,16 @@ public sealed class StartupMenuSession
                 pendingPartySlot,
                 overwrite);
             recentlySaved = true;
-            ReturnToMainMenu($"Saved party to {Path.GetFileName(path)}.");
+            ReturnToMainMenu();
         }
         catch (PartySaveConflictException)
         {
-            Mode = StartupMenuMode.ConfirmPartySaveOverwrite;
-            Selection = 0;
-            Status = string.Empty;
+            if (!overwrite)
+            {
+                SaveParty(overwrite: true);
+                return;
+            }
+            Status = $"Save failed: slot {pendingPartySlot} could not be overwritten.";
         }
         catch (Exception exception) when (
             IsSaveException(exception))

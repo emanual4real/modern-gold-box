@@ -315,11 +315,8 @@ public sealed class StartupMenuSessionTests
 
         ActivateAction(session, StartupMenuAction.SaveCurrentGame);
         session.Activate();
-        Assert.Equal(
-            StartupMenuMode.ConfirmPartySaveOverwrite,
-            session.Mode);
-        session.Activate();
         Assert.True(partyOverwrite);
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
 
         session.BeginCharacterCreation();
         session.CancelCharacterCreation();
