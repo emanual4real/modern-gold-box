@@ -122,8 +122,7 @@ public sealed class CharacterViewSessionTests
             first,
             catalog);
 
-        Select(session, "Items");
-        session.Activate();
+        session.Type('I');
         Assert.Equal(CharacterViewMode.Items, session.Mode);
         Assert.Equal([" No   4 Arrow"], session.Options);
         Assert.Equal(
@@ -246,16 +245,14 @@ public sealed class CharacterViewSessionTests
         Assert.Contains(
             "was going to scribe from that scroll",
             session.ConfirmationMessage);
-        session.MoveSelection(-1);
-        session.Activate();
+        session.Type('Y');
         Assert.Equal("DROP ITEM FOREVER?", session.Title);
         Assert.Equal(1, session.Selection);
         Assert.Equal("Drop It? ", session.ConfirmationPrompt);
         Assert.Contains(
             "will be gone forever",
             session.ConfirmationMessage);
-        session.MoveSelection(-1);
-        session.Activate();
+        session.Type('Y');
 
         Assert.Empty(character.Inventory);
     }

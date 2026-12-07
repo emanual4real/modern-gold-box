@@ -226,6 +226,37 @@ public sealed class CharacterViewSession
 
     public void Type(char value)
     {
+        if (Mode == CharacterViewMode.Sheet)
+        {
+            var options = SheetOptions();
+            var index = options
+                .ToList()
+                .FindIndex(option =>
+                    char.ToUpperInvariant(option[0]) ==
+                    char.ToUpperInvariant(value));
+            if (index >= 0)
+            {
+                Selection = index;
+                ActivateSheet();
+            }
+            return;
+        }
+        if (Mode == CharacterViewMode.Confirmation)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized is 'Y' or 'N')
+            {
+                Selection = normalized == 'Y' ? 0 : 1;
+                Confirm(Selection == 0);
+            }
+            return;
+        }
+        if (Mode == CharacterViewMode.Spells &&
+            char.ToUpperInvariant(value) == 'E')
+        {
+            ReturnToSheet();
+            return;
+        }
         if (Mode == CharacterViewMode.Items &&
             Character.Inventory.Count > 0)
         {

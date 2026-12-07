@@ -1233,7 +1233,7 @@ public sealed class MonoGameMainMenu
             screen.Write(
                 1,
                 21,
-                7,
+                MenuColor,
                 0,
                 Truncate(sheet.WeaponName, 37));
         }
@@ -1242,7 +1242,7 @@ public sealed class MonoGameMainMenu
             screen.Write(
                 1,
                 22,
-                7,
+                MenuColor,
                 0,
                 Truncate(sheet.ArmorName, 37));
         }
@@ -1382,12 +1382,33 @@ public sealed class MonoGameMainMenu
                 break;
             }
             var active = index == selection;
-            screen.Write(
-                column,
-                24,
-                active ? (byte)0 : MenuColor,
-                active ? HighlightColor : (byte)0,
-                text);
+            if (active)
+            {
+                screen.Write(
+                    column,
+                    24,
+                    0,
+                    HighlightColor,
+                    text);
+            }
+            else
+            {
+                screen.Write(
+                    column,
+                    24,
+                    HighlightColor,
+                    0,
+                    text[..1]);
+                if (text.Length > 1)
+                {
+                    screen.Write(
+                        column + 1,
+                        24,
+                        MenuColor,
+                        0,
+                        text[1..]);
+                }
+            }
             column += text.Length + 1;
         }
     }
