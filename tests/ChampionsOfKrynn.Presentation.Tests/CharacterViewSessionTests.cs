@@ -261,6 +261,46 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void DropPreservesInventorySelectionAndRemovesSelectedItem()
+    {
+        // viewchar.pas:517-528,536-540: the list redraw keeps the current
+        // index and clamps it only when the former last item is removed.
+        var character = CreateCharacter(1, "Sturm");
+        var first = CreateItem(1, "Dagger", 1);
+        var selected = CreateItem(2, "Shield", 2);
+        var last = CreateItem(3, "Helm", 3);
+        character.AddItem(first);
+        character.AddItem(selected);
+        character.AddItem(last);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            CreateCatalog(
+                (1, Definition(slot: 1, hands: 1)),
+                (2, Definition(slot: 2, hands: 0)),
+                (3, Definition(slot: 3, hands: 0))));
+
+        Select(session, "Items");
+        session.Activate();
+        session.MoveSelection(1);
+        SelectItemAction(session, "Drop");
+        session.Activate();
+
+        Assert.Same(selected, session.SelectedItem);
+        Assert.Equal(1, session.ItemSelection);
+        Assert.Equal(3, session.ItemRows.Count);
+        session.MoveSelection(-1);
+        session.Activate();
+
+        Assert.Equal(2, character.Inventory.Count);
+        Assert.Contains(first, character.Inventory);
+        Assert.Contains(last, character.Inventory);
+        Assert.DoesNotContain(selected, character.Inventory);
+        Assert.Equal(1, session.Selection);
+        Assert.Equal(" No   1 Helm", session.ItemRows[1]);
+    }
+
+    [Fact]
     public void MoneyTradeAndDropUseCoinSlotsAndBoundedInput()
     {
         // viewchar.pas:916-1075: types 1..6, target before trade amount,

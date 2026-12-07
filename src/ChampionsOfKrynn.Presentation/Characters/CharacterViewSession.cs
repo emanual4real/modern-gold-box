@@ -479,6 +479,7 @@ public sealed class CharacterViewSession
         }
         var target = targets[Selection];
         var inventory = CreateInventoryService();
+        var transferredIndex = SelectedItemIndex();
         if (!inventory.TryTransfer(Character, target, selectedItem))
         {
             Status = "Overloaded";
@@ -496,7 +497,9 @@ public sealed class CharacterViewSession
         else
         {
             Mode = CharacterViewMode.Items;
-            Selection = 0;
+            Selection = Math.Min(
+                transferredIndex,
+                Character.Inventory.Count - 1);
             RefreshSheet();
         }
     }
@@ -556,6 +559,7 @@ public sealed class CharacterViewSession
             ItemActionSelection = 0;
             return;
         }
+        var droppedIndex = SelectedItemIndex();
         CreateInventoryService().TryRemove(Character, selectedItem);
         Status = string.Empty;
         selectedItem = null;
@@ -566,7 +570,9 @@ public sealed class CharacterViewSession
         else
         {
             Mode = CharacterViewMode.Items;
-            Selection = 0;
+            Selection = Math.Min(
+                droppedIndex,
+                Character.Inventory.Count - 1);
             RefreshSheet();
         }
     }

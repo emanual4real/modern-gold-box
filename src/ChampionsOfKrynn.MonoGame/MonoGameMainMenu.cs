@@ -1125,9 +1125,9 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
-        for (var index = 0; index < view.ItemRows.Count; index++)
+        for (var index = 0; index < view.Options.Count; index++)
         {
-            var active = index == view.ItemSelection;
+            var active = index == view.Selection;
             screen.Write(
                 2,
                 4 + index,
@@ -1164,9 +1164,9 @@ public sealed class MonoGameMainMenu
             15,
             0,
             "READY ITEM");
-        for (var index = 0; index < view.Options.Count; index++)
+        for (var index = 0; index < view.ItemRows.Count; index++)
         {
-            var active = index == view.Selection;
+            var active = index == view.ItemSelection;
             screen.Write(
                 1,
                 5 + index,
