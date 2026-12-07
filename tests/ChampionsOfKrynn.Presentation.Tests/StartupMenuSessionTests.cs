@@ -329,7 +329,6 @@ public sealed class StartupMenuSessionTests
             StartupMenuMode.ConfirmCharacterSaveOverwrite,
             session.Mode);
 
-        session.MoveSelection(1);
         session.Activate();
         foreach (var character in "RENAMED")
         {

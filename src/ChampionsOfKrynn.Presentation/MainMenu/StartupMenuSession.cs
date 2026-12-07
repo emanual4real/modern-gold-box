@@ -89,6 +89,9 @@ public sealed class StartupMenuSession
         StartupMenuMode.ConfirmExit => exitConfirmation == 0
             ? "Quit to DOS "
             : "Game NOT saved.  Quit anyway? ",
+        StartupMenuMode.ConfirmCharacterSaveOverwrite =>
+            $"Overwrite " +
+            $"{CharacterCreationSession.SaveFileStem(selectedCharacter?.Identity.Name ?? string.Empty)}? ",
         _ => string.Empty,
     };
 
@@ -519,7 +522,8 @@ public sealed class StartupMenuSession
             return;
         }
         if (Mode is StartupMenuMode.ConfirmDrop or
-            StartupMenuMode.ConfirmExit)
+            StartupMenuMode.ConfirmExit or
+            StartupMenuMode.ConfirmCharacterSaveOverwrite)
         {
             var normalized = char.ToUpperInvariant(character);
             if (normalized is 'Y' or 'N')
@@ -1155,7 +1159,7 @@ public sealed class StartupMenuSession
         catch (CharacterSaveConflictException)
         {
             Mode = StartupMenuMode.ConfirmCharacterSaveOverwrite;
-            Selection = 0;
+            Selection = 1;
             return;
         }
         catch (Exception exception) when (
@@ -1168,8 +1172,7 @@ public sealed class StartupMenuSession
         }
 
         RemoveSelectedCharacter();
-        ReturnToMainMenu(
-            $"{character.Identity.Name} was saved and removed from the party.");
+        ReturnToMainMenu();
     }
 
     private void BeginCharacterSaveRename()
@@ -1177,7 +1180,7 @@ public sealed class StartupMenuSession
         Mode = StartupMenuMode.EnterCharacterSaveName;
         TextInput = string.Empty;
         Selection = 0;
-        Status = "1-8 ASCII letters, digits, '-' or '_'.";
+        Status = string.Empty;
     }
 
     private void SubmitText()

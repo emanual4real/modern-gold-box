@@ -462,7 +462,8 @@ public sealed class MonoGameMainMenu
                 }
                 if (session.Mode is
                     StartupMenuMode.ConfirmDrop or
-                    StartupMenuMode.ConfirmExit)
+                    StartupMenuMode.ConfirmExit or
+                    StartupMenuMode.ConfirmCharacterSaveOverwrite)
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
@@ -572,7 +573,9 @@ public sealed class MonoGameMainMenu
             StartupMenuMode.MainMenu or
             StartupMenuMode.ChoosePartyMember or
             StartupMenuMode.ConfirmDrop or
-            StartupMenuMode.ConfirmExit)
+            StartupMenuMode.ConfirmExit or
+            StartupMenuMode.ConfirmCharacterSaveOverwrite or
+            StartupMenuMode.EnterCharacterSaveName)
         {
             DrawMainMenu(screen);
         }
@@ -740,8 +743,13 @@ public sealed class MonoGameMainMenu
             session.Mode == StartupMenuMode.ChoosePartyMember;
         var confirming = session.Mode is
             StartupMenuMode.ConfirmDrop or
-            StartupMenuMode.ConfirmExit;
-        var menuSelection = choosingCharacter || confirming
+            StartupMenuMode.ConfirmExit or
+            StartupMenuMode.ConfirmCharacterSaveOverwrite;
+        var enteringSaveName =
+            session.Mode ==
+            StartupMenuMode.EnterCharacterSaveName;
+        var menuSelection =
+            choosingCharacter || confirming || enteringSaveName
             ? session.PartyPickMenuSelection
             : session.Selection;
         for (var index = 0;
@@ -761,7 +769,9 @@ public sealed class MonoGameMainMenu
             ? "Pick Character "
             : confirming
                 ? session.MainMenuConfirmationPrompt
-                : "Choose a FUNCTION ";
+                : enteringSaveName
+                    ? "New file name: "
+                    : "Choose a FUNCTION ";
         screen.Write(
             0,
             24,
@@ -783,6 +793,25 @@ public sealed class MonoGameMainMenu
                 session.DialogOptions,
                 session.Selection,
                 query.Length);
+        }
+        else if (enteringSaveName)
+        {
+            const string prompt = "New file name: ";
+            screen.Write(
+                0,
+                24,
+                MenuColor,
+                0,
+                prompt);
+            screen.Write(
+                prompt.Length,
+                24,
+                HighlightColor,
+                0,
+                Truncate(
+                    session.TextInput,
+                    40 - prompt.Length));
+            return;
         }
         else
         {
