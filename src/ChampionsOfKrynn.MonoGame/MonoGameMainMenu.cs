@@ -371,6 +371,19 @@ public sealed class MonoGameMainMenu
                         }
                     }
                 }
+                if (session.Mode is
+                    StartupMenuMode.ChoosePartySave or
+                    StartupMenuMode.ChoosePartySaveSlot)
+                {
+                    if (Pressed(keyboard, Keys.Left))
+                    {
+                        session.MoveSelection(-1);
+                    }
+                    if (Pressed(keyboard, Keys.Right))
+                    {
+                        session.MoveSelection(1);
+                    }
+                }
                 if (session.Mode == StartupMenuMode.ModifyCharacter)
                 {
                     if (Pressed(keyboard, Keys.Left))
@@ -413,10 +426,10 @@ public sealed class MonoGameMainMenu
             out menuPointerRow);
         if (pointer.IsPressed(true) &&
             menuPointerMapped &&
-            menuPointerColumn is >= 2 and <= 38 &&
+            menuPointerColumn is >= 9 and <= 38 &&
             session.Mode == StartupMenuMode.MainMenu)
         {
-            var optionIndex = menuPointerRow - 6;
+            var optionIndex = menuPointerRow - 12;
             if (optionIndex >= 0 &&
                 optionIndex < session.Options.Count)
             {
@@ -457,7 +470,6 @@ public sealed class MonoGameMainMenu
             return;
         }
 
-        DrawHeader(screen);
         if (session.CharacterCreation is { } creation)
         {
             DrawCharacterCreation(screen, creation);
@@ -613,33 +625,11 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private void DrawHeader(MonoGameTextScreen screen)
-    {
-        screen.Write(
-            2,
-            1,
-            14,
-            0,
-            "CHAMPIONS OF KRYNN");
-    }
-
     private void DrawMainMenu(MonoGameTextScreen screen)
     {
-        screen.Write(2, 3, QueryColor, 0, "STARTUP");
         if (session.Party.Members.Count > 0)
         {
-            screen.Write(
-                2,
-                4,
-                8,
-                0,
-                Truncate(
-                    "PARTY " +
-                    string.Join(
-                        ", ",
-                        session.Party.Members.Select(
-                            member => member.Identity.Name)),
-                    36));
+            DrawPartyRoster(screen);
         }
 
         for (var index = 0;
@@ -648,29 +638,116 @@ public sealed class MonoGameMainMenu
         {
             var active = index == session.Selection;
             screen.Write(
-                3,
-                6 + index,
+                9,
+                12 + index,
                 active ? (byte)0 : MenuColor,
                 active ? HighlightColor : (byte)0,
-                $"{index + 1,2} {session.Options[index].Label}");
+                session.Options[index].Label);
         }
 
+        const string query = "Choose a FUNCTION ";
         screen.Write(
-            2,
-            22,
-            MenuColor,
             0,
-            Truncate(session.Status, 36));
-        screen.Write(
-            2,
             24,
-            8,
+            QueryColor,
             0,
-            "UP/DOWN SELECT  ENTER ACTIVATE");
+            query);
+        screen.Write(
+            query.Length,
+            24,
+            0,
+            HighlightColor,
+            "Select");
+    }
+
+    private void DrawPartyRoster(MonoGameTextScreen screen)
+    {
+        screen.Write(1, 2, 15, 0, "Name");
+        screen.Write(33, 2, 15, 0, "AC  HP");
+        foreach (var (member, index) in
+                 session.Party.Members.Select(
+                     (member, index) => (member, index)))
+        {
+            var active = ReferenceEquals(
+                member,
+                session.Party.Current);
+            var nameColor = active ? (byte)15 : (byte)11;
+            screen.Write(
+                1,
+                4 + index,
+                nameColor,
+                0,
+                Truncate(member.Identity.Name, 30));
+            var armorText = FormatRosterArmorClass(member);
+            var hitPoints = member.CurrentHitPoints
+                .ToString();
+            screen.Write(
+                35 - armorText.Length,
+                4 + index,
+                10,
+                0,
+                armorText);
+            screen.Write(
+                39 - hitPoints.Length,
+                4 + index,
+                member.CurrentHitPoints <
+                member.MaximumHitPoints
+                    ? (byte)14
+                    : (byte)10,
+                0,
+                hitPoints);
+        }
+    }
+
+    private static string FormatRosterArmorClass(
+        Character character)
+    {
+        var armor = character.Runtime.FrontArmorClass ??
+            character.Progression.BaseArmorClass;
+        return armor < 0
+            ? $"-{Math.Abs(armor)}"
+            : armor.ToString();
+    }
+
+    private void DrawSaveSlotMenu(MonoGameTextScreen screen)
+    {
+        var loading =
+            session.Mode == StartupMenuMode.ChoosePartySave;
+        var query = loading
+            ? "Load Which Game: "
+            : "Save Which Game: ";
+        screen.Write(
+            0,
+            24,
+            QueryColor,
+            0,
+            query);
+        var column = query.Length;
+        foreach (var (option, index) in
+                 session.DialogOptions.Select(
+                     (option, index) => (option, index)))
+        {
+            var label = option[^1].ToString();
+            var active = index == session.Selection;
+            screen.Write(
+                column,
+                24,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                label);
+            column += 2;
+        }
     }
 
     private void DrawDialog(MonoGameTextScreen screen)
     {
+        if (session.Mode is
+            StartupMenuMode.ChoosePartySave or
+            StartupMenuMode.ChoosePartySaveSlot)
+        {
+            DrawSaveSlotMenu(screen);
+            return;
+        }
         screen.Write(
             2,
             3,

@@ -429,6 +429,21 @@ public sealed class StartupMenuSession
             CharacterCreation.Type(character);
             return;
         }
+        if (Mode == StartupMenuMode.MainMenu &&
+            TrySelectHotkey(character, out var mainIndex))
+        {
+            Selection = mainIndex;
+            ActivateMainMenu();
+            return;
+        }
+        if ((Mode is StartupMenuMode.ChoosePartySave or
+            StartupMenuMode.ChoosePartySaveSlot) &&
+            TrySelectSaveSlot(character, out var slotIndex))
+        {
+            Selection = slotIndex;
+            Activate();
+            return;
+        }
         if (Mode == StartupMenuMode.ViewCharacter &&
             CharacterView is not null)
         {
@@ -1180,6 +1195,41 @@ public sealed class StartupMenuSession
         Mode == StartupMenuMode.MainMenu
             ? Options.Select(option => option.Label).ToArray()
             : DialogOptions;
+
+    private bool TrySelectHotkey(
+        char value,
+        out int index)
+    {
+        var normalized = char.ToUpperInvariant(value);
+        for (index = 0; index < Options.Count; index++)
+        {
+            var label = Options[index].Label;
+            if (label.Length > 0 &&
+                char.ToUpperInvariant(label[0]) == normalized)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool TrySelectSaveSlot(
+        char value,
+        out int index)
+    {
+        var normalized = char.ToUpperInvariant(value);
+        var slots = DialogOptions;
+        for (index = 0; index < slots.Count; index++)
+        {
+            var text = slots[index];
+            if (text.Length > 0 &&
+                char.ToUpperInvariant(text[^1]) == normalized)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private bool RequireServices()
     {

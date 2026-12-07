@@ -159,28 +159,30 @@ recalculation, and the original derived-equipment statistics.
 
 ### Main menu displays startup text that should not be present
 
-- Status: New
+- Status: In progress / acceptance pending
 - Expected: The main menu matches the original screen without startup/debug
   text.
-- Observed: Extra startup text is displayed on the main menu.
-- Next check: Capture the exact text and compare its placement with the
-  original title/main-menu flow.
+- Observed: The added `CHAMPIONS OF KRYNN`, `STARTUP`, party summary, and
+  instruction/status text have been removed from the MonoGame main menu.
+- Next check: Compare the source frame, roster, function list, and row-24
+  prompt directly with the DOS runtime.
 
 ### Loaded character list is misplaced and lacks AC and HP
 
-- Status: New
+- Status: In progress / acceptance pending
 - Expected: After loading a save, party members appear in the original
   positions with armor class and hit points shown.
-- Observed: The loaded character list is in the wrong location, and AC and HP
-  are missing.
+- Observed: The main-menu roster now uses `Name` at column 1, `AC  HP` at
+  column 33, rows 4 onward, and right-aligned AC/HP values.
 - Next check: Capture Slot D immediately after Begin Adventure and compare it
   with the corresponding original-runtime frame.
 
 ### Load and Save selections are vertical instead of horizontal
 
-- Status: New
+- Status: In progress / acceptance pending
 - Expected: Load and Save choices use the original horizontal selection menu.
-- Observed: Their selections are presented vertically.
+- Observed: Load and Save now use the row-24 source horizontal prompts and
+  A-J letter hotkeys.
 - Next check: Record the exact dialog mode and input behavior for both
   loading and saving.
 

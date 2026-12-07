@@ -33,6 +33,30 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void MainMenuUsesSourceHotkeys()
+    {
+        var session = CreateSession(
+            discoverPartySaves: () => ['C'],
+            loadParty: _ => new CampSession(
+                new Party([CreateCharacter(1, "Loaded")])));
+
+        session.Type('L');
+
+        Assert.Equal(
+            StartupMenuMode.ChoosePartySave,
+            session.Mode);
+        session.Type('C');
+        Assert.Equal(
+            GameLoopPhase.MainMenu,
+            session.GameLoop.Phase);
+        Assert.Single(session.Party.Members);
+        session.Type('V');
+        Assert.Equal(
+            StartupMenuMode.ChoosePartyMember,
+            session.Mode);
+    }
+
+    [Fact]
     public void CreationRequiresConfirmationAndSaveBeforeJoiningParty()
     {
         var saves = new List<string>();
