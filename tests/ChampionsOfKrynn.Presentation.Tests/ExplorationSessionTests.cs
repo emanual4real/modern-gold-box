@@ -393,6 +393,98 @@ public sealed class ExplorationSessionTests
         Assert.Null(session.Ecl.UnsupportedEvent);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void NewScriptResumesRemainingEntryPointsAfterPrompt(
+        int pausedEntry)
+    {
+        // NewEclDone, eclvm.pas:2020-2048 runs Initial, VmRun and Search.
+        var oldCode = new byte[] { 0x20, 0, 12, 0x00 };
+        var oldScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8000, 5).ToArray(),
+            oldCode,
+            0);
+        var newCode = new byte[0x60];
+        WriteNewScriptEntry(newCode, 0x10, 1, pausedEntry == 0);
+        WriteNewScriptEntry(newCode, 0x20, 2, pausedEntry == 1);
+        WriteNewScriptEntry(newCode, 0x30, 3, pausedEntry == 2);
+        var newScript = new EclScript(
+        [
+            0x8020,
+            0x8030,
+            0x8000,
+            0x8000,
+            0x8010,
+        ], newCode, 0);
+        var session = CreateSession(
+            CreateOpenMap(), 0, 0, oldScript,
+            id =>
+            {
+                Assert.Equal(12, id);
+                return newScript;
+            });
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.Equal(EclEventKind.InputNumber, session.InteractionKind);
+        Assert.Equal(pausedEntry + 1, session.WorldMemory.ReadWord(0x4B00));
+
+        session.TypeInteraction('7');
+        Assert.True(session.SubmitInteraction(), session.Status);
+
+        Assert.False(session.AwaitingEclInput);
+        Assert.Equal(3, session.WorldMemory.ReadWord(0x4B00));
+        Assert.Equal(7, session.WorldMemory.ReadWord(0x4B01));
+    }
+
+    [Fact]
+    public void NewScriptRequestedAfterPromptStartsANestedEntrySequence()
+    {
+        // NewEclDone repeats for NEWECL from any entry script, eclvm.pas:2022-2048.
+        var oldScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8000, 5).ToArray(),
+            new byte[] { 0x20, 0, 12, 0x00 },
+            0);
+        var firstCode = new byte[0x40];
+        byte[] firstEntry =
+        [
+            0x0F, 0, 0, 2, 1, 0x4B,
+            0x20, 0, 13,
+            0x00,
+        ];
+        Array.Copy(firstEntry, 0, firstCode, 0x10, firstEntry.Length);
+        var first = new EclScript(
+        [
+            0x8030, 0x8030, 0x8000, 0x8000, 0x8010,
+        ], firstCode, 0);
+        var finalCode = new byte[0x40];
+        WriteNewScriptEntry(finalCode, 0x10, 4, false);
+        WriteNewScriptEntry(finalCode, 0x20, 5, false);
+        WriteNewScriptEntry(finalCode, 0x30, 6, false);
+        var final = new EclScript(
+        [
+            0x8020, 0x8030, 0x8000, 0x8000, 0x8010,
+        ], finalCode, 0);
+        var loaded = new List<byte>();
+        var session = CreateSession(
+            CreateOpenMap(), 0, 0, oldScript,
+            id =>
+            {
+                loaded.Add(id);
+                return id == 12 ? first : final;
+            });
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.Equal(EclEventKind.InputNumber, session.InteractionKind);
+        session.TypeInteraction('8');
+        Assert.True(session.SubmitInteraction(), session.Status);
+
+        Assert.Equal([12, 13], loaded);
+        Assert.False(session.AwaitingEclInput);
+        Assert.Equal(6, session.WorldMemory.ReadWord(0x4B00));
+    }
+
     [Fact]
     public void NumericEclPromptPausesAndResumesCurrentSession()
     {
@@ -855,6 +947,29 @@ public sealed class ExplorationSessionTests
             new byte[256],
             new byte[256],
             new byte[256]);
+
+    private static void WriteNewScriptEntry(
+        byte[] code,
+        int offset,
+        byte value,
+        bool pause)
+    {
+        byte[] instructions =
+        [
+            0x09, 0, value, 2, 0, 0x4B,
+            0x0F, 0, 0, 2, 1, 0x4B,
+            0x00,
+        ];
+        Array.Copy(
+            instructions, 0, code, offset,
+            pause
+                ? instructions.Length
+                : 7);
+        if (!pause)
+        {
+            code[offset + 6] = 0;
+        }
+    }
 
     private sealed class FixedRandom : IRandom
     {

@@ -36,6 +36,13 @@ public sealed class EclCombatEventHandlerTests
         Assert.Equal(
             CombatOutcome.PlayerVictory,
             response?.CombatOutcome);
+        Assert.Equal(
+            100,
+            Assert.Single(
+                handler.LastExperienceAwards).Value);
+        Assert.Equal(
+            100,
+            party.Members[0].Progression.Experience);
         Assert.True(response?.BankFlagRaised);
         Assert.Single(encounter.Monsters);
     }
@@ -284,6 +291,7 @@ public sealed class EclCombatEventHandlerTests
                     BaseThac0 = 20,
                     BaseArmorClass = 10,
                     MovementBase = 12,
+                    ExperienceAward = 100,
                 },
             };
     }

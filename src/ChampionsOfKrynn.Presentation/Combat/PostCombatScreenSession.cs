@@ -1,6 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
-using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -25,7 +24,12 @@ public sealed class PostCombatScreenSession
             duel,
             reviveZone,
             combatants);
-        ExperienceAwards = AwardExperience(combatants, duel);
+        ExperienceAwards =
+            PostCombatExperienceCalculator.AwardCombat(
+                party,
+                Resolution,
+                combatants,
+                duel);
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
@@ -52,39 +56,4 @@ public sealed class PostCombatScreenSession
             .ToArray();
 
     public void Activate() => ReturnRequested = true;
-
-    private IReadOnlyDictionary<CharacterId, int>
-        AwardExperience(
-            IReadOnlyList<CombatantState> combatants,
-            bool duel)
-    {
-        if (Resolution.Outcome != CombatOutcome.PlayerVictory ||
-            party.Members.Count == 0)
-        {
-            return new Dictionary<CharacterId, int>();
-        }
-
-        var recipients = party.Members.Count(member =>
-            member.InPlay &&
-            member.Status != CreatureStatus.Animated);
-        if (recipients == 0)
-        {
-            return new Dictionary<CharacterId, int>();
-        }
-
-        var share = duel
-            ? PostCombatExperienceCalculator.CalculateDuelShare(
-                party.Current ?? throw new InvalidOperationException("A duel requires a current character."))
-            : PostCombatExperienceCalculator.CalculateLootShare(
-                combatants
-                    .Where(combatant =>
-                        combatant.Side == CombatSide.Enemy),
-                Money.Empty,
-                [],
-                recipients);
-        return PostCombatExperienceCalculator.Award(
-            party,
-            share,
-            withholdExperience: false);
-    }
 }

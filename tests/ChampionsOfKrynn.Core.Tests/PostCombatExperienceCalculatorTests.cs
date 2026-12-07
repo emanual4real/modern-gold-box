@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -107,6 +108,45 @@ public sealed class PostCombatExperienceCalculatorTests
                 withholdExperience: false);
 
         Assert.Empty(awards);
+    }
+
+    [Theory]
+    [InlineData(CombatOutcome.PlayerVictory, 100)]
+    [InlineData(CombatOutcome.Continuing, 0)]
+    [InlineData(CombatOutcome.PlayerDefeat, 0)]
+    public void AwardCombatOnlyAwardsVictory(
+        CombatOutcome outcome,
+        int expected)
+    {
+        // DetermineCombatResults, postcbt.pas:196-199, awards after combatWon.
+        var hero = CreateCharacter(1, CharacterClass.Fighter);
+        var enemy = CreateCharacter(2, CharacterClass.Fighter);
+        enemy.Progression = new() { ExperienceAward = 100 };
+        enemy.Status = CreatureStatus.Dead;
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(
+                hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(
+                enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var resolution = new PostCombatResolution(
+            outcome,
+            PartyFled: false,
+            PartyDestroyed: outcome == CombatOutcome.PlayerDefeat,
+            new Dictionary<CharacterId, IReadOnlyList<EffectId>>(),
+            []);
+
+        var awards =
+            PostCombatExperienceCalculator.AwardCombat(
+                party,
+                resolution,
+                combatants,
+                duel: false);
+
+        Assert.Equal(expected, awards.Values.Sum());
+        Assert.Equal(expected, hero.Progression.Experience);
     }
 
     private static Character CreateCharacter(

@@ -57,11 +57,15 @@ Focused synthetic tests cover:
 - combat distance, morale, result, defeated-creature count, movement lock, search,
   surprise, attacked-ally, and party movement modifier words;
 - movement-triggered ECL and paused combat resume use the shared world memory;
+- paused NEW ECL transitions resume the remaining Initial/VmRun/Search
+  entry-point sequence, including a nested NEW ECL requested after a prompt;
 - ECL setup/approach/surprise/combat writes into shared Zone 1 memory;
 - restored encounter distance/surprise preload plus morale/movement combat
   inputs;
 - source combat-result values for ordinary victory, enemy escape, party
   defeat, and party flight, and the defeated-creature count;
+- synchronous ECL combat and MonoGame post-combat share the same
+  source-derived XP award path before creature cleanup;
 - source-ordered party effect removal, hostile party-member cleanup, revive-zone
   and injectable duel results; destroyed parties stop ECL while a nonfatal
   revive-zone loss can still report `$80` and continue;
@@ -90,13 +94,12 @@ The bytes outside currently named fields remain opaque and preserved:
   startup path);
 - original standalone-file deletion policy;
 - per-character ECL damage messages, exact death-message timing and broader
-  callback families; paused NEW ECL transitions do not yet resume the full
-  remaining entry-point sequence;
+  callback families; NEW ECL graphics/interface redraw details remain;
 - treasure item naming, production ITEM block loading, and loot handoff;
 - equipped-item effect callbacks for stolen equipment;
-- remaining post-combat cleanup, including loot and XP award ordering;
+- remaining post-combat cleanup, including loot ordering and demo-duel handling;
   duel state is injectable but its source activation is not yet connected;
-  the headless ECL handler does not award post-combat XP or loot;
+  the headless ECL handler uses enemy XP without the pending loot handoff;
 - crash-atomic multi-file durability beyond staged rollback;
 - original-runtime acceptance and version/migration behavior.
 

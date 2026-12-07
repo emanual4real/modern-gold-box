@@ -5,6 +5,48 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class PostCombatExperienceCalculator
 {
+    public static IReadOnlyDictionary<CharacterId, int> AwardCombat(
+        Party party,
+        PostCombatResolution resolution,
+        IReadOnlyList<CombatantState> combatants,
+        bool duel,
+        Money? lootMoney = null,
+        IEnumerable<Item>? treasureItems = null)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(resolution);
+        ArgumentNullException.ThrowIfNull(combatants);
+        if (resolution.Outcome != CombatOutcome.PlayerVictory ||
+            party.Members.Count == 0)
+        {
+            return new Dictionary<CharacterId, int>();
+        }
+
+        var recipients = party.Members.Count(member =>
+            member.InPlay &&
+            member.Status != CreatureStatus.Animated);
+        if (recipients == 0)
+        {
+            return new Dictionary<CharacterId, int>();
+        }
+
+        var share = duel
+            ? CalculateDuelShare(
+                party.Current ??
+                throw new InvalidOperationException(
+                    "A duel requires a current character."))
+            : CalculateLootShare(
+                combatants.Where(combatant =>
+                    combatant.Side == CombatSide.Enemy),
+                lootMoney ?? Money.Empty,
+                treasureItems ?? [],
+                recipients);
+        return Award(
+            party,
+            share,
+            withholdExperience: false);
+    }
+
     public static int CalculateDuelShare(Character current) =>
         checked(
             current?.Progression.HighestLevel is sbyte and > 0

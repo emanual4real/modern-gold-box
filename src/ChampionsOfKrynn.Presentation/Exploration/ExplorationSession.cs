@@ -27,6 +27,9 @@ public sealed class ExplorationSession
     private EclInteractionRequiredException? pendingInteraction;
     private bool campEntryPending;
     private bool campEntryReady;
+    private int newScriptEntryIndex;
+    private bool newScriptTransitionActive;
+    private int newScriptTransitionCount;
     private readonly WallSetDefinition?[] wallSets =
         new WallSetDefinition?[3];
     private readonly DaxPicture?[] wallSymbols =
@@ -822,36 +825,61 @@ public sealed class ExplorationSession
     private void RunNewScriptTransitions(
         List<string> messages)
     {
-        for (var transition = 0; transition < 8; transition++)
+        BeginNewScriptTransition();
+        while (newScriptTransitionActive)
         {
-            var next = Ecl.PendingScript;
-            if (next is null)
+            if (!newScriptTransitionActive ||
+                newScriptEntryIndex >= NewScriptEntryPoints.Length)
             {
+                newScriptTransitionActive = false;
+                newScriptEntryIndex = 0;
+                newScriptTransitionCount = 0;
                 return;
             }
-            sceneScript = next;
-            foreach (var entryPoint in new[]
-                     {
-                         EclEntryPoint.InitialEntry,
-                         EclEntryPoint.VmRun,
-                         EclEntryPoint.SearchLocation,
-                     })
+
+            var entryPoint = NewScriptEntryPoints[
+                newScriptEntryIndex++];
+            Ecl.Reset();
+            scripts.Run(new(
+                sceneScript!,
+                entryPoint,
+                worldMemory));
+            ApplyEclResults(messages);
+            BeginNewScriptTransition();
+            if (newScriptEntryIndex >= NewScriptEntryPoints.Length &&
+                Ecl.PendingScript is null)
             {
-                Ecl.Reset();
-                scripts.Run(new(
-                    sceneScript,
-                    entryPoint,
-                    worldMemory));
-                ApplyEclResults(messages);
-                if (Ecl.PendingScript is not null)
-                {
-                    break;
-                }
+                newScriptTransitionActive = false;
+                newScriptEntryIndex = 0;
+                newScriptTransitionCount = 0;
             }
         }
+    }
 
-        throw new InvalidOperationException(
-            "ECL script transitions exceeded the safety limit.");
+    private static readonly EclEntryPoint[] NewScriptEntryPoints =
+    [
+        EclEntryPoint.InitialEntry,
+        EclEntryPoint.VmRun,
+        EclEntryPoint.SearchLocation,
+    ];
+
+    private void BeginNewScriptTransition()
+    {
+        var next = Ecl.PendingScript;
+        if (next is null)
+        {
+            return;
+        }
+
+        sceneScript = next;
+        newScriptEntryIndex = 0;
+        newScriptTransitionActive = true;
+        newScriptTransitionCount++;
+        if (newScriptTransitionCount > 8)
+        {
+            throw new InvalidOperationException(
+                "ECL script transitions exceeded the safety limit.");
+        }
     }
 
     private void ApplyEclResults(
