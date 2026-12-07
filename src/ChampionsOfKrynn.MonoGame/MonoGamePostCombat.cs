@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Core.Items;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 
@@ -43,7 +44,8 @@ public sealed class MonoGamePostCombat
         KeyboardState keyboard,
         bool reviveZone,
         bool duel,
-        bool suppressLootItems = false)
+        bool suppressLootItems = false,
+        BaseItemCatalog? itemCatalog = null)
     {
         session = new(
             party,
@@ -51,7 +53,8 @@ public sealed class MonoGamePostCombat
             combatants,
             duel: duel,
             reviveZone: reviveZone,
-            suppressLootItems: suppressLootItems);
+            suppressLootItems: suppressLootItems,
+            itemCatalog: itemCatalog);
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -117,6 +120,19 @@ public sealed class MonoGamePostCombat
                 10,
                 0,
                 $"ID {award.Key.Value} XP +{award.Value}");
+        }
+        foreach (var message in session.NpcShareMessages)
+        {
+            if (row >= 20)
+            {
+                break;
+            }
+            screen.Write(
+                2,
+                row++,
+                14,
+                0,
+                Truncate(message, 36));
         }
         screen.Write(
             2,

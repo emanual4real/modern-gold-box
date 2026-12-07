@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Items;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -13,7 +14,8 @@ public sealed class PostCombatScreenSession
         IReadOnlyList<CombatantState> combatants,
         bool duel = false,
         bool reviveZone = false,
-        bool suppressLootItems = false)
+        bool suppressLootItems = false,
+        BaseItemCatalog? itemCatalog = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -25,7 +27,7 @@ public sealed class PostCombatScreenSession
             duel,
             reviveZone,
             combatants);
-        Loot = PostCombatLootCollector.CollectFor(
+        var loot = PostCombatLootCollector.CollectFor(
             Resolution,
             combatants,
             suppressLootItems);
@@ -35,11 +37,28 @@ public sealed class PostCombatScreenSession
                 Resolution,
                 combatants,
                 duel,
-                Loot.Money,
-                Loot.Items);
+                loot.Money,
+                loot.Items);
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
+        var npcShare = NpcTreasureShareService.Share(
+            party,
+            loot.Money);
+        loot = loot with
+        {
+            Money = npcShare.RemainingMoney,
+        };
+        NpcShareRecipients = npcShare.Recipients;
+        NpcShareMessages = NpcShareRecipients
+            .Select(member =>
+                $"{member.Identity.Name} takes and hides " +
+                $"{(member.Identity.Gender == 0 ? "his" : "her")} share.")
+            .ToArray();
+        LootSession = new(
+            party,
+            loot,
+            itemCatalog);
     }
 
     public CombatEncounterResult Combat { get; }
@@ -48,7 +67,10 @@ public sealed class PostCombatScreenSession
     public ushort SourceCombatResult { get; }
     public ushort MonstersDefeated { get; }
     public bool BankFlagRaised { get; }
-    public PostCombatLoot Loot { get; }
+    public PostCombatLootSession LootSession { get; }
+    public PostCombatLoot Loot => LootSession.RemainingLoot();
+    public IReadOnlyList<Character> NpcShareRecipients { get; }
+    public IReadOnlyList<string> NpcShareMessages { get; }
 
     public IReadOnlyDictionary<CharacterId, int>
         ExperienceAwards { get; }

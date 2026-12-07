@@ -30,6 +30,11 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             new Dictionary<CharacterId, int>();
     public PostCombatLoot LastLoot { get; private set; } =
         new(Money.Empty, []);
+    public IReadOnlyList<Character> LastNpcShareRecipients
+    {
+        get;
+        private set;
+    } = [];
 
     public EclCombatEventHandler(
         Party party,
@@ -165,6 +170,14 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 LastLoot.Items);
         var cleanup = PostCombatResolver.CompleteCreatureCleanup(
             party, combatants, resolution, encounter.Duel, reviveZone);
+        var npcShare = NpcTreasureShareService.Share(
+            party,
+            LastLoot.Money);
+        LastLoot = LastLoot with
+        {
+            Money = npcShare.RemainingMoney,
+        };
+        LastNpcShareRecipients = npcShare.Recipients;
         return new(
             CombatOutcome: resolution.Outcome,
             SourceCombatResult: cleanup.SourceCombatResult,

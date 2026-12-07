@@ -159,6 +159,57 @@ public sealed class PostCombatScreenSessionTests
             Assert.Single(screen.Loot.Items).Name);
     }
 
+    [Fact]
+    public void NpcTreasureShareRunsAfterExperienceIsCalculated()
+    {
+        // NpcTreasureShare, postcbt.pas:570-601, called after AwardExperience.
+        var hero = CreateCharacter(
+            1, "Hero", CreatureStatus.Okay, 20);
+        var npc = CreateCharacter(
+            2, "Kender", CreatureStatus.Okay, 20);
+        npc.Identity.SetNpc(0x81);
+        npc.Runtime.Modified = 1;
+        var enemy = CreateCharacter(
+            3, "Enemy", CreatureStatus.Dead, 0);
+        enemy.Money = Money.Empty with { Silver = 200 };
+        enemy.AddItem(new(
+            new(1),
+            "Magic treasure",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Plus = 1,
+        });
+        var combatants = new[]
+        {
+            new CombatantState(
+                hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(
+                npc, CombatSide.Player, new(1, 2), true),
+            new CombatantState(
+                enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(
+                CombatOutcome.PlayerVictory,
+                1,
+                1,
+                0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+            [],
+            []);
+
+        var screen = new PostCombatScreenSession(
+            new Party([hero, npc]), combat, combatants);
+
+        Assert.Equal(201, screen.ExperienceAwards[hero.Identity.Id]);
+        Assert.Equal(201, screen.ExperienceAwards[npc.Identity.Id]);
+        Assert.Equal(100, screen.Loot.Money.Silver);
+        Assert.Equal(
+            "Kender takes and hides his share.",
+            Assert.Single(screen.NpcShareMessages));
+    }
+
     private static Character CreateCharacter(
         int id,
         string name,
