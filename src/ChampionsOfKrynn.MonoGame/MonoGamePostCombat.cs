@@ -42,14 +42,16 @@ public sealed class MonoGamePostCombat
         IReadOnlyList<CombatantState> combatants,
         KeyboardState keyboard,
         bool reviveZone,
-        bool duel)
+        bool duel,
+        bool suppressLootItems = false)
     {
         session = new(
             party,
             combat,
             combatants,
             duel: duel,
-            reviveZone: reviveZone);
+            reviveZone: reviveZone,
+            suppressLootItems: suppressLootItems);
         input.Reset(keyboard.GetPressedKeys());
     }
 

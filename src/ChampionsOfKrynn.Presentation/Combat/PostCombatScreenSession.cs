@@ -12,7 +12,8 @@ public sealed class PostCombatScreenSession
         CombatEncounterResult combat,
         IReadOnlyList<CombatantState> combatants,
         bool duel = false,
-        bool reviveZone = false)
+        bool reviveZone = false,
+        bool suppressLootItems = false)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -24,12 +25,18 @@ public sealed class PostCombatScreenSession
             duel,
             reviveZone,
             combatants);
+        Loot = PostCombatLootCollector.CollectFor(
+            Resolution,
+            combatants,
+            suppressLootItems);
         ExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
                 Resolution,
                 combatants,
-                duel);
+                duel,
+                Loot.Money,
+                Loot.Items);
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
@@ -41,6 +48,7 @@ public sealed class PostCombatScreenSession
     public ushort SourceCombatResult { get; }
     public ushort MonstersDefeated { get; }
     public bool BankFlagRaised { get; }
+    public PostCombatLoot Loot { get; }
 
     public IReadOnlyDictionary<CharacterId, int>
         ExperienceAwards { get; }

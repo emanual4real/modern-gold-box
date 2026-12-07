@@ -27,6 +27,8 @@ M7 connects original-format world state to the active native session:
 - `types.pas:475-481` maps clock words at save-zone byte offsets.
 - `postcbt.pas:527-539` sets Zone 0 `bankFlag` only if the first removed
   creature is out of play; otherwise its prior word is unchanged.
+- `postcbt.pas:47-109` gathers defeated hostile money/items in source prepend
+  order and adds their value before dividing combat experience.
 - `eclvm.pas:1516-1520,1560-1574` rolls a target before the
   non-area damage branches, checks all party members' in-play flags, and
   pauses after damage, displaying a death message when nobody remains in play.
@@ -66,6 +68,9 @@ Focused synthetic tests cover:
   defeat, and party flight, and the defeated-creature count;
 - synchronous ECL combat and MonoGame post-combat share the same
   source-derived XP award path before creature cleanup;
+- defeated nonparty coins and source-ordered unequipped item copies feed
+  post-combat XP in both combat paths; the no-combat-items register
+  suppresses item collection without suppressing money;
 - source-ordered party effect removal, hostile party-member cleanup, revive-zone
   and injectable duel results; destroyed parties stop ECL while a nonfatal
   revive-zone loss can still report `$80` and continue;
@@ -95,7 +100,8 @@ The bytes outside currently named fields remain opaque and preserved:
 - original standalone-file deletion policy;
 - per-character ECL damage messages, exact death-message timing and broader
   callback families; NEW ECL graphics/interface redraw details remain;
-- treasure item naming, production ITEM block loading, and loot handoff;
+- treasure item naming, production ITEM block loading, ownership transfer
+  and the loot menu;
 - equipped-item effect callbacks for stolen equipment;
 - remaining post-combat cleanup, including loot ordering and demo-duel handling;
   duel state is injectable but its source activation is not yet connected;

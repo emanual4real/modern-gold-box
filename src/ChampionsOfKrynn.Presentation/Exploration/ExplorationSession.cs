@@ -51,6 +51,9 @@ public sealed class ExplorationSession
     public bool CombatReviveZone =>
         worldMemory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
     public bool CombatDuel => encounter.Duel;
+    public bool CombatSuppressesLootItems =>
+        worldMemory.ReadWord(
+            KrynnZone1Registers.NoCombatItems) == 1;
 
     public void SetCombatGameDelay(byte value)
     {

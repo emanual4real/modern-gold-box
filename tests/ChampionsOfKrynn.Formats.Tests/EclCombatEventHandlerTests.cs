@@ -15,7 +15,7 @@ public sealed class EclCombatEventHandlerTests
         var encounter = new EclEncounterState();
         encounter.LoadMonster(7, 1, 3);
         var factory = new EclCombatEncounterFactory(
-            new RecordingCatalog());
+            new RecordingCatalog(includeLoot: true));
         var handler = new EclCombatEventHandler(
             party,
             encounter,
@@ -37,12 +37,16 @@ public sealed class EclCombatEventHandlerTests
             CombatOutcome.PlayerVictory,
             response?.CombatOutcome);
         Assert.Equal(
-            100,
+            501,
             Assert.Single(
                 handler.LastExperienceAwards).Value);
         Assert.Equal(
-            100,
+            501,
             party.Members[0].Progression.Experience);
+        Assert.Equal(
+            100,
+            handler.LastLoot.Money.Silver);
+        Assert.Single(handler.LastLoot.Items);
         Assert.True(response?.BankFlagRaised);
         Assert.Single(encounter.Monsters);
     }
@@ -264,12 +268,14 @@ public sealed class EclCombatEventHandlerTests
                 new byte[64],
                 20));
 
-    private sealed class RecordingCatalog : IEclCreatureCatalog
+    private sealed class RecordingCatalog(
+        bool includeLoot = false) : IEclCreatureCatalog
     {
         public Character Create(
             byte creatureId,
-            int encounterIndex) =>
-            new(
+            int encounterIndex)
+        {
+            var character = new Character(
                 new(
                     new(1_000 + encounterIndex),
                     "Goblin",
@@ -294,6 +300,21 @@ public sealed class EclCombatEventHandlerTests
                     ExperienceAward = 100,
                 },
             };
+            if (includeLoot)
+            {
+                character.Money =
+                    Money.Empty with { Silver = 100 };
+                character.AddItem(new(
+                    new(1),
+                    "Loot",
+                    new(1),
+                    new StandardItemData(0, new(0), 0))
+                {
+                    Plus = 1,
+                });
+            }
+            return character;
+        }
     }
 
     private sealed class FixedRandom : IRandom

@@ -28,6 +28,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
     public IReadOnlyDictionary<CharacterId, int>
         LastExperienceAwards { get; private set; } =
             new Dictionary<CharacterId, int>();
+    public PostCombatLoot LastLoot { get; private set; } =
+        new(Money.Empty, []);
 
     public EclCombatEventHandler(
         Party party,
@@ -147,12 +149,20 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         var reviveZone = session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
         var resolution = PostCombatResolver.Resolve(
             party, encounter.Duel, reviveZone, combatants);
+        LastLoot = PostCombatLootCollector.CollectFor(
+            resolution,
+            combatants,
+            suppressItems:
+                session.Memory.ReadWord(
+                    KrynnZone1Registers.NoCombatItems) == 1);
         LastExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
                 resolution,
                 combatants,
-                encounter.Duel);
+                encounter.Duel,
+                LastLoot.Money,
+                LastLoot.Items);
         var cleanup = PostCombatResolver.CompleteCreatureCleanup(
             party, combatants, resolution, encounter.Duel, reviveZone);
         return new(
