@@ -698,6 +698,16 @@ public sealed class MonoGameExploration
         if (session.InteractionKind ==
             EclEventKind.HorizontalMenu)
         {
+            if (session.InteractionOptions.Count == 1)
+            {
+                screen.Write(
+                    0,
+                    24,
+                    15,
+                    0,
+                    session.InteractionOptions[0]);
+                return;
+            }
             var column = 0;
             for (var index = 0;
                  index < session.InteractionOptions.Count;

@@ -454,6 +454,30 @@ public sealed class EclVirtualMachineTests
     }
 
     [Fact]
+    public void SingleChoiceHorizontalMenuUsesKeyboardContinueWording()
+    {
+        byte[] code =
+        [
+            0x2B,
+            1, 0, 0x4B,
+            0, 1,
+            0x81, 0x10, 0x4B,
+            0,
+        ];
+        var session = CreateSession(code);
+        session.Memory.WriteString(
+            0x4B10,
+            "PRESS BUTTON OR RETURN TO CONTINUE.");
+
+        var result = new EclVirtualMachine(new FixedRandom(1))
+            .Execute(session);
+
+        Assert.Equal(
+            ["PRESS <ENTER>/<RETURN> TO CONTINUE"],
+            result.Event?.Options);
+    }
+
+    [Fact]
     public void ProtectionPreservesOriginalNoOp()
     {
         var session = CreateSession([0x3C, 0, 7]);

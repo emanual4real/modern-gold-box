@@ -147,6 +147,7 @@ public sealed class MonoGameCombat
             gameDelay,
             hostileMoraleBase,
             partyMovementModifier);
+        session.Activate();
         this.automatic = automatic;
         automaticFrames = 0;
         presentedActionCount = 0;

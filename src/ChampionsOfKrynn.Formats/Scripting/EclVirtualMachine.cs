@@ -649,6 +649,13 @@ public sealed class EclVirtualMachine
             .Skip(prefixCount)
             .Select(operand => ResolveString(session, operand))
             .ToArray();
+        if (options.Length == 1 &&
+            options[0].Equals(
+                "PRESS BUTTON OR RETURN TO CONTINUE.",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            options[0] = "PRESS <ENTER>/<RETURN> TO CONTINUE";
+        }
         return Event(
             instruction,
             vertical ? EclEventKind.VerticalMenu : EclEventKind.HorizontalMenu,
