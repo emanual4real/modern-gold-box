@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
@@ -137,6 +138,45 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             ["Novice", "Squire", "Veteran", "Adept", "Champion"],
             screen.Options);
+    }
+
+    [Fact]
+    public void IconUsesCurrentCharacterAppearanceEditorAndReturnsToAlter()
+    {
+        var first = CreateCharacter(1, "First");
+        var second = CreateCharacter(2, "Second");
+        var screen = new CampScreenSession(
+            new CampSession(new Party([first, second])),
+            new FixedRandom());
+        screen.SelectNext();
+        screen.ActivateHotkey('A');
+        screen.ActivateHotkey('I');
+
+        Assert.Equal(CampScreenMode.Icon, screen.Mode);
+        Assert.Same(second, screen.Appearance!.Character);
+        Assert.Equal(
+            ["Parts", "1st-color", "2nd-color", "Size", "Exit"],
+            screen.Appearance.Options);
+
+        screen.ActivateHotkey('P');
+        Assert.Equal(
+            CharacterAppearanceMode.Parts,
+            screen.Appearance.Mode);
+        screen.Cancel();
+        Assert.Equal(
+            CharacterAppearanceMode.Main,
+            screen.Appearance.Mode);
+
+        screen.ActivateHotkey('E');
+        Assert.Equal(
+            CharacterAppearanceMode.Confirmation,
+            screen.Appearance.Mode);
+        screen.ActivateHotkey('Y');
+
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Equal(3, screen.Selection);
+        Assert.Null(screen.Appearance);
+        Assert.Equal("Icon updated.", screen.Status);
     }
 
     [Fact]

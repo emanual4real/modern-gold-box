@@ -9,6 +9,7 @@ public enum CampScreenMode
     PartyOrder,
     Difficulty,
     Speed,
+    Icon,
     Pictures,
     Display,
     DropConfirm,

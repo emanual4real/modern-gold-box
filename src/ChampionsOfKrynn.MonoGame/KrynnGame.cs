@@ -62,7 +62,9 @@ public sealed class KrynnGame : Game
             explorationStart?.PictureLoader ??
             demoExplorationStart?.PictureLoader,
             explorationStart?.ItemCatalog ??
-            demoExplorationStart?.ItemCatalog);
+            demoExplorationStart?.ItemCatalog,
+            explorationStart?.CombatSprites ??
+            demoExplorationStart?.CombatSprites);
         combat = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";

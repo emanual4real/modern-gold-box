@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using System.Buffers.Binary;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
@@ -124,6 +125,7 @@ public sealed class CampScreenSession
 
     public int Selection { get; private set; }
     public CharacterViewSession? CharacterView { get; private set; }
+    public CharacterAppearanceSession? Appearance { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
 
     public bool ExitRequested => !Session.IsActive;
@@ -582,6 +584,8 @@ public sealed class CampScreenSession
             }.Where(value => value is not null)
                 .Select(value => value!)
                 .ToArray(),
+            CampScreenMode.Icon =>
+                Appearance?.Options ?? [],
             CampScreenMode.Display =>
                 [],
             CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm =>
@@ -649,6 +653,11 @@ public sealed class CampScreenSession
 
     public void MoveSelection(int amount)
     {
+        if (Mode == CampScreenMode.Icon && Appearance is not null)
+        {
+            Appearance.MoveSelection(amount);
+            return;
+        }
         if (Mode == CampScreenMode.Resting)
         {
             if (pendingFix is null)
@@ -710,6 +719,12 @@ public sealed class CampScreenSession
             }
             return false;
         }
+        if (Mode == CampScreenMode.Icon && Appearance is not null)
+        {
+            Appearance.Type(value);
+            FinishAppearance();
+            return true;
+        }
         if (Mode == CampScreenMode.SaveSlot)
         {
             var slot = char.ToUpperInvariant(value);
@@ -738,6 +753,12 @@ public sealed class CampScreenSession
 
     public void Activate()
     {
+        if (Mode == CampScreenMode.Icon && Appearance is not null)
+        {
+            Appearance.Activate();
+            FinishAppearance();
+            return;
+        }
         if (Mode == CampScreenMode.Resting)
         {
             if (pendingFix is null)
@@ -948,6 +969,11 @@ public sealed class CampScreenSession
 
     public void Cancel()
     {
+        if (Mode == CampScreenMode.Icon && Appearance is not null)
+        {
+            Appearance.Cancel();
+            return;
+        }
         if (Mode == CampScreenMode.Resting)
         {
             InterruptRest();
@@ -1060,6 +1086,12 @@ public sealed class CampScreenSession
 
     public void Type(char value)
     {
+        if (Mode == CampScreenMode.Icon && Appearance is not null)
+        {
+            Appearance.Type(value);
+            FinishAppearance();
+            return;
+        }
         if (Mode == CampScreenMode.Resting)
         {
             if (pendingFix is null)
@@ -1433,8 +1465,14 @@ public sealed class CampScreenSession
                 DisplayGameSpeed();
                 return;
             case 3:
-                Status =
-                    "Icon editing uses the appearance adapter.";
+                if (Session.Party.Current is not { } appearanceTarget)
+                {
+                    Status = "The party has no current character.";
+                    return;
+                }
+                Appearance = new(appearanceTarget);
+                Mode = CampScreenMode.Icon;
+                Status = string.Empty;
                 return;
             case 4:
                 Mode = CampScreenMode.Pictures;
@@ -1452,6 +1490,18 @@ public sealed class CampScreenSession
                 throw new InvalidOperationException(
                     $"Unknown alter selection {Selection}.");
         }
+    }
+
+    private void FinishAppearance()
+    {
+        if (Appearance?.Completed != true)
+        {
+            return;
+        }
+        Appearance = null;
+        Mode = CampScreenMode.Alter;
+        Selection = 3;
+        Status = "Icon updated.";
     }
 
     private void ActivateDropConfirmation()

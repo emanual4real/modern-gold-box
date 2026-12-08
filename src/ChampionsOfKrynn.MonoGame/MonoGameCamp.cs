@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Graphics;
@@ -18,6 +19,8 @@ public sealed class MonoGameCamp
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly BaseItemCatalog? baseItems;
+    private readonly MonoGameCombatSpriteResources? spriteResources;
+    private readonly Dictionary<string, Texture2D> appearanceTextures = [];
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly PresentationPause restMessagePause = new();
@@ -43,11 +46,13 @@ public sealed class MonoGameCamp
     public MonoGameCamp(
         DaxPicture? borderSymbols = null,
         Func<byte, DaxPicture>? pictureLoader = null,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        MonoGameCombatSpriteResources? spriteResources = null)
     {
         frameRenderer = new(borderSymbols);
         this.pictureLoader = pictureLoader;
         this.baseItems = baseItems;
+        this.spriteResources = spriteResources;
     }
 
     public void Start(
@@ -92,6 +97,11 @@ public sealed class MonoGameCamp
         pictureSource = null;
         pictureTexture?.Dispose();
         pictureTexture = null;
+        foreach (var texture in appearanceTextures.Values)
+        {
+            texture.Dispose();
+        }
+        appearanceTextures.Clear();
         input.Reset([]);
     }
 
@@ -422,9 +432,12 @@ public sealed class MonoGameCamp
             CampScreenMode.CastFireShield;
         var displayMenu =
             session.Mode == CampScreenMode.Display;
+        var iconMenu =
+            session.Mode == CampScreenMode.Icon;
         if (session.Mode != CampScreenMode.View &&
             !spellMenu &&
-            !displayMenu)
+            !displayMenu &&
+            !iconMenu)
         {
             frameRenderer.DrawViewFrame(spriteBatch, screen);
             DrawCampPicture(spriteBatch);
@@ -436,14 +449,22 @@ public sealed class MonoGameCamp
                 spriteBatch,
                 screen);
         }
-        else if (displayMenu)
+        else if (displayMenu || iconMenu)
         {
             frameRenderer.DrawWindowFrame(
                 spriteBatch,
                 screen);
         }
 
-        if (session.Mode == CampScreenMode.View &&
+        if (session.Mode == CampScreenMode.Icon &&
+            session.Appearance is { } appearance)
+        {
+            DrawCharacterAppearance(
+                spriteBatch,
+                screen,
+                appearance);
+        }
+        else if (session.Mode == CampScreenMode.View &&
             session.CharacterView is { } characterView)
         {
             MonoGameMainMenu.DrawCharacterView(
@@ -621,6 +642,7 @@ public sealed class MonoGameCamp
                  session.Mode is not CampScreenMode.SaveSlot and not
                      CampScreenMode.ConfirmQuitAfterSave and not
                      CampScreenMode.View and not
+                     CampScreenMode.Icon and not
                      CampScreenMode.Memorize and not
                      CampScreenMode.Display)
         {
@@ -674,6 +696,162 @@ public sealed class MonoGameCamp
         {
             DrawBottomLine(screen);
         }
+    }
+
+    private void DrawCharacterAppearance(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        CharacterAppearanceSession appearance)
+    {
+        screen.Write(8, 6, 15, 0, "old");
+        screen.Write(3, 10, 15, 0, "ready   action");
+        screen.Write(8, 12, 15, 0, "new");
+        screen.Write(3, 16, 15, 0, "ready   action");
+        DrawAppearanceSprite(
+            spriteBatch,
+            24,
+            48,
+            appearance.OriginalHead,
+            appearance.OriginalBody,
+            appearance.OriginalColors,
+            appearance.OriginalSize,
+            0);
+        DrawAppearanceSprite(
+            spriteBatch,
+            96,
+            48,
+            appearance.OriginalHead,
+            appearance.OriginalBody,
+            appearance.OriginalColors,
+            appearance.OriginalSize,
+            1);
+        DrawAppearanceSprite(
+            spriteBatch,
+            24,
+            96,
+            appearance.Character.Appearance.IconHead,
+            appearance.Character.Appearance.IconBody,
+            appearance.Character.Appearance.IconColors,
+            appearance.Character.Appearance.IconSize,
+            0);
+        DrawAppearanceSprite(
+            spriteBatch,
+            96,
+            96,
+            appearance.Character.Appearance.IconHead,
+            appearance.Character.Appearance.IconBody,
+            appearance.Character.Appearance.IconColors,
+            appearance.Character.Appearance.IconSize,
+            1);
+    }
+
+    private void DrawAppearanceSprite(
+        SpriteBatch spriteBatch,
+        int x,
+        int y,
+        byte head,
+        byte body,
+        IReadOnlyList<byte> colors,
+        byte size,
+        int frame)
+    {
+        DrawAppearanceCursor(spriteBatch, x, y);
+        if (spriteResources?.HeadLoader is null ||
+            spriteResources.BodyLoader is null)
+        {
+            return;
+        }
+        var actionOffset = frame == 0 ? 0 : 128;
+        var sizeOffset = size == 2 ? 64 : 0;
+        var entryOffset = checked(actionOffset + sizeOffset);
+        var key =
+            $"{head}:{body}:{size}:{string.Join(',', colors)}:{frame}";
+        if (!appearanceTextures.TryGetValue(key, out var texture))
+        {
+            try
+            {
+                var bodyPicture = spriteResources.BodyLoader(
+                    checked((byte)(body + entryOffset)));
+                var composed = CombatSpriteCompositor.ComposeWithOpacity(
+                    bodyPicture,
+                    spriteResources.HeadLoader(
+                        checked((byte)(head + entryOffset))),
+                    colors,
+                    0);
+                var pixels = new Color[composed.Pixels.Length];
+                for (var index = 0;
+                     index < composed.Pixels.Length;
+                     index++)
+                {
+                    pixels[index] = composed.Opacity[index]
+                        ? EgaPalette.Color(composed.Pixels[index])
+                        : Color.Transparent;
+                }
+                texture = new(
+                    spriteBatch.GraphicsDevice,
+                    bodyPicture.PixelWidth,
+                    bodyPicture.Height);
+                texture.SetData(pixels);
+                appearanceTextures[key] = texture;
+            }
+            catch (Exception exception) when (
+                exception is KeyNotFoundException or
+                    InvalidDataException or
+                    EndOfStreamException or
+                    FormatException or
+                    OverflowException)
+            {
+                return;
+            }
+        }
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(x, y, texture.Width, texture.Height),
+            Color.White);
+    }
+
+    private void DrawAppearanceCursor(
+        SpriteBatch spriteBatch,
+        int x,
+        int y)
+    {
+        if (spriteResources?.GenericLoader is null)
+        {
+            return;
+        }
+        const string key = "cursor:25";
+        if (!appearanceTextures.TryGetValue(key, out var texture))
+        {
+            try
+            {
+                var cursor = spriteResources.GenericLoader(25);
+                var source = cursor.Frames[0];
+                var pixels = source
+                    .Select(color => color == 0
+                        ? Color.Transparent
+                        : EgaPalette.Color(color))
+                    .ToArray();
+                texture = new(
+                    spriteBatch.GraphicsDevice,
+                    cursor.PixelWidth,
+                    cursor.Height);
+                texture.SetData(pixels);
+                appearanceTextures[key] = texture;
+            }
+            catch (Exception exception) when (
+                exception is KeyNotFoundException or
+                    InvalidDataException or
+                    EndOfStreamException or
+                    FormatException or
+                    OverflowException)
+            {
+                return;
+            }
+        }
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(x, y, texture.Width, texture.Height),
+            Color.White);
     }
 
     private void DrawRestTime(MonoGameTextScreen screen)
@@ -974,6 +1152,28 @@ public sealed class MonoGameCamp
                 session.Options,
                 session.Selection,
                 query.Length);
+            return;
+        }
+        if (session.Mode == CampScreenMode.Icon &&
+            session.Appearance is { } appearance)
+        {
+            if (appearance.Mode == CharacterAppearanceMode.Confirmation)
+            {
+                const string query = "Is this icon ok? ";
+                screen.Write(0, 24, 13, 0, query);
+                MonoGamePresentationHelpers.DrawHorizontalOptions(
+                    screen,
+                    appearance.Options,
+                    appearance.Selection,
+                    query.Length);
+            }
+            else
+            {
+                MonoGamePresentationHelpers.DrawHorizontalOptions(
+                    screen,
+                    appearance.Options,
+                    appearance.Selection);
+            }
             return;
         }
         if (session.Mode == CampScreenMode.Scribe)
