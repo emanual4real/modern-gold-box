@@ -1016,7 +1016,6 @@ public sealed class MonoGameCamp
     private int CurrentPictureFrame()
     {
         if (pictureSource is null ||
-            !session!.Session.Options.AnimationsEnabled ||
             pictureSource.Frames.Count < 2)
         {
             return 0;
