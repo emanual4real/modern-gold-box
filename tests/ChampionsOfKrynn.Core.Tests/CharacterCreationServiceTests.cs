@@ -6,6 +6,16 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CharacterCreationServiceTests
 {
     [Fact]
+    public void NewCharacterStartsWithTenBaseArmorClass()
+    {
+        var character = new CharacterCreationService().Create(
+            HumanFighter(),
+            new FixedRandom(3));
+
+        Assert.Equal(10, character.Progression.BaseArmorClass);
+    }
+
+    [Fact]
     public void CreatesDeterministicHumanFighterState()
     {
         var character = new CharacterCreationService().Create(

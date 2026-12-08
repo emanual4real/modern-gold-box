@@ -46,6 +46,10 @@ public sealed class CharacterCreationService
             },
             new(),
             new());
+        character.Progression = new()
+        {
+            BaseArmorClass = 10,
+        };
         CharacterCreationInitializationService.ApplyRace(character);
         CharacterCreationInitializationService.ApplyClass(
             character,
