@@ -29,6 +29,39 @@ public sealed class CharacterTrainingService
         this.derivedStats = derivedStats ?? new();
     }
 
+    public static bool CanTrain(
+        Character character,
+        byte trainableClassMask)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (character.Status != CreatureStatus.Okay)
+        {
+            return false;
+        }
+
+        for (var classIndex = 0; classIndex < 8; classIndex++)
+        {
+            var level = character.Progression.ClassLevels[classIndex];
+            if (level <= 0 ||
+                (ClassBits[classIndex] & trainableClassMask) == 0 ||
+                IsAtKenderLimit(character, classIndex, level))
+            {
+                continue;
+            }
+            var required = NextLevelExperience(
+                ClassSuborderRules.GetIndex(
+                    character,
+                    classIndex),
+                level);
+            if (required > 0 &&
+                character.Progression.Experience >= required)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public CharacterTrainingResult Train(
         Character character,
         byte trainableClassMask,

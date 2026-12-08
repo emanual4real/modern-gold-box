@@ -263,11 +263,8 @@ public sealed class ExplorationSessionTests
         Assert.Equal(command, played);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(9)]
-    public void ProgramMenuRequestsCampForInnScriptFlow(
-        int program)
+    [Fact]
+    public void ProgramZeroRequestsMainMenu()
     {
         var handler = new ExplorationEclEventHandler();
         var session = new EclSession(
@@ -279,10 +276,32 @@ public sealed class ExplorationSessionTests
         handler.Handle(
             new(
                 EclEventKind.ProgramMenu,
-                Values: [(ushort)program]),
+                Values: [0]),
+            session);
+
+        Assert.True(handler.MainMenuProgramRequested);
+        Assert.False(handler.CampProgramRequested);
+        Assert.Null(handler.UnsupportedEvent);
+    }
+
+    [Fact]
+    public void ProgramNineRequestsCamp()
+    {
+        var handler = new ExplorationEclEventHandler();
+        var session = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(
+            new(
+                EclEventKind.ProgramMenu,
+                Values: [9]),
             session);
 
         Assert.True(handler.CampProgramRequested);
+        Assert.False(handler.MainMenuProgramRequested);
         Assert.Null(handler.UnsupportedEvent);
     }
 

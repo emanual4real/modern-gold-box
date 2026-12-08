@@ -53,6 +53,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 
     public bool ClearPicture { get; private set; }
     public bool CampProgramRequested { get; private set; }
+    public bool MainMenuProgramRequested { get; private set; }
 
     public void Reset()
     {
@@ -65,6 +66,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         wallSetChanges.Clear();
         ClearPicture = false;
         CampProgramRequested = false;
+        MainMenuProgramRequested = false;
     }
 
     public EclEventResponse? Handle(
@@ -178,7 +180,12 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     eclEvent.Values is { Count: > 0 }
                         ? eclEvent.Values[0]
                         : eclEvent.Value;
-                if (program is 0 or 9)
+                if (program == 0)
+                {
+                    MainMenuProgramRequested = true;
+                    return null;
+                }
+                if (program == 9)
                 {
                     CampProgramRequested = true;
                     return null;

@@ -95,6 +95,9 @@ public sealed class MonoGameMainMenu
     public void BeginLoadedAdventure() =>
         session.BeginLoadedAdventure();
 
+    public void ReturnFromActiveAdventure(ushort trainingMask) =>
+        session.ReturnFromActiveAdventure(trainingMask);
+
     public void Quit()
     {
         if (!session.ExitRequested)
@@ -469,7 +472,10 @@ public sealed class MonoGameMainMenu
                 if (session.Mode is
                     StartupMenuMode.ConfirmDrop or
                     StartupMenuMode.ConfirmExit or
-                    StartupMenuMode.ConfirmCharacterSaveOverwrite)
+                    StartupMenuMode.ConfirmCharacterSaveOverwrite or
+                    StartupMenuMode.ConfirmPartySaveOverwrite or
+                    StartupMenuMode.ConfirmTraining or
+                    StartupMenuMode.ConfirmKnightPromotion)
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
@@ -622,6 +628,12 @@ public sealed class MonoGameMainMenu
                 spriteBatch,
                 screen,
                 modified);
+        }
+        else if (session.Mode ==
+                 StartupMenuMode.ConfirmTraining &&
+                 session.SelectedCharacter is { } trainee)
+        {
+            DrawTrainingConfirmation(screen, trainee);
         }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
@@ -860,13 +872,18 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         Character? highlighted = null)
     {
-        DrawPartyRoster(screen, session.Party, highlighted);
+        DrawPartyRoster(
+            screen,
+            session.Party,
+            highlighted,
+            session.GameLoop.TrainingMask);
     }
 
     private static void DrawPartyRoster(
         MonoGameTextScreen screen,
         Party party,
-        Character? highlighted = null)
+        Character? highlighted = null,
+        ushort trainingMask = 0)
     {
         highlighted ??= party.Current;
         screen.Write(1, 2, 15, 0, "Name");
@@ -876,7 +893,15 @@ public sealed class MonoGameMainMenu
                      (member, index) => (member, index)))
         {
             var active = ReferenceEquals(member, highlighted);
-            var nameColor = active ? (byte)15 : (byte)11;
+            var canTrain = trainingMask > 0 &&
+                CharacterTrainingService.CanTrain(
+                    member,
+                    unchecked((byte)trainingMask));
+            var nameColor = active
+                ? (byte)15
+                : canTrain
+                    ? (byte)13
+                    : (byte)11;
             screen.Write(
                 1,
                 4 + index,
@@ -988,6 +1013,7 @@ public sealed class MonoGameMainMenu
             DrawSaveSlotMenu(screen);
             return;
         }
+
         screen.Write(
             2,
             3,
@@ -1035,6 +1061,41 @@ public sealed class MonoGameMainMenu
                     : "UP/DOWN SELECT  ENTER CONFIRM");
         }
 
+    }
+
+    private void DrawTrainingConfirmation(
+        MonoGameTextScreen screen,
+        Character character)
+    {
+        screen.Write(
+            4,
+            4,
+            11,
+            0,
+            Truncate(character.Identity.Name, 15));
+        screen.Write(
+            4 + Math.Min(character.Identity.Name.Length, 15),
+            4,
+            MenuColor,
+            0,
+            " will become:");
+        var row = 5;
+        foreach (var line in session.TrainingLines.Take(6))
+        {
+            screen.Write(
+                6,
+                row++,
+                MenuColor,
+                0,
+                Truncate(line, 32));
+        }
+        const string query = "Do you wish to train? ";
+        screen.Write(0, 24, 14, 0, query);
+        DrawHorizontalOptions(
+            screen,
+            session.DialogOptions,
+            session.Selection,
+            query.Length);
     }
 
     private void DrawModificationScreen(

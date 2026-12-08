@@ -12,6 +12,25 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class StartupMenuSessionTests
 {
     [Fact]
+    public void ReturningFromActiveAdventurePreservesTrainingOptions()
+    {
+        var character = CreateCharacter(1, "Hero");
+        var screen = CreateSession();
+        screen.Party.Add(character);
+        screen.GameLoop.TrainingMask = 0x7F;
+        screen.BeginLoadedAdventure();
+
+        screen.ReturnFromActiveAdventure(0x7F);
+
+        Assert.Contains(
+            screen.Options,
+            option => option.Label == "Train Character");
+        Assert.Contains(
+            screen.Options,
+            option => option.Label == "Knight Change Classes");
+    }
+
+    [Fact]
     public void DemoBypassesCharacterMenuAndCanReturnWithoutParty()
     {
         var session = CreateSession();
@@ -428,8 +447,8 @@ public sealed class StartupMenuSessionTests
         ActivateAction(session, StartupMenuAction.TrainCharacter);
         session.Activate();
         Assert.Equal(StartupMenuMode.ConfirmTraining, session.Mode);
-        session.Activate();
-
+        Assert.Equal(1, session.Selection);
+        session.Type('Y');
         Assert.Equal(level + 1, fighter.Progression.ClassLevels[2]);
 
         var knight = CreateKnight();

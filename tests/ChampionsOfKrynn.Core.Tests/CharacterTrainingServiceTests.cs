@@ -7,6 +7,19 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CharacterTrainingServiceTests
 {
     [Fact]
+    public void ReportsTrainingEligibilityWithoutChangingExperience()
+    {
+        var character = CreateFighter();
+        character.Progression.Experience = 8001;
+
+        Assert.True(
+            CharacterTrainingService.CanTrain(character, 0x08));
+        Assert.Equal(8001, character.Progression.Experience);
+        Assert.False(
+            CharacterTrainingService.CanTrain(character, 0x10));
+    }
+
+    [Fact]
     public void TrainsEligibleClassesAndRollsSharedHitPoints()
     {
         var character = CreateFighter();

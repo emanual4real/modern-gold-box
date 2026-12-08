@@ -79,6 +79,7 @@ public sealed class StartupMenuSession
     private bool recentlySaved;
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
+    public IReadOnlyList<string> TrainingLines { get; private set; } = [];
     public int SavedCharacterActionSelection { get; private set; }
     public int ModificationActionSelection { get; private set; }
     public int ModificationCursor { get; private set; }
@@ -531,7 +532,10 @@ public sealed class StartupMenuSession
         }
         if (Mode is StartupMenuMode.ConfirmDrop or
             StartupMenuMode.ConfirmExit or
-            StartupMenuMode.ConfirmCharacterSaveOverwrite)
+            StartupMenuMode.ConfirmCharacterSaveOverwrite or
+            StartupMenuMode.ConfirmPartySaveOverwrite or
+            StartupMenuMode.ConfirmTraining or
+            StartupMenuMode.ConfirmKnightPromotion)
         {
             var normalized = char.ToUpperInvariant(character);
             if (normalized is 'Y' or 'N')
@@ -597,7 +601,6 @@ public sealed class StartupMenuSession
             CharacterView.Type(character);
             return;
         }
-
         if (Mode is StartupMenuMode.EnterModifiedName)
         {
             if (TextInput.Length < 15 &&
@@ -763,6 +766,18 @@ public sealed class StartupMenuSession
         }
         GameLoop.ReturnToMainMenu();
         ResetDefeatedParty();
+    }
+
+    public void ReturnFromActiveAdventure(ushort trainingMask)
+    {
+        if (GameLoop.Phase != GameLoopPhase.Exploration || IsDemo)
+        {
+            throw new InvalidOperationException(
+                "A non-demo exploration session is required.");
+        }
+        GameLoop.ReturnToMainMenu();
+        GameLoop.TrainingMask = trainingMask;
+        ReturnToMainMenu();
     }
 
     private void ResetDefeatedParty()
@@ -1382,7 +1397,7 @@ public sealed class StartupMenuSession
         }
 
         Mode = StartupMenuMode.ConfirmTraining;
-        Selection = 0;
+        Selection = 1;
         Status = string.Join(
             ", ",
             CharacterTrainingService.TrainedClassIndexes(
@@ -1390,6 +1405,15 @@ public sealed class StartupMenuSession
                     preparedTraining.TrainedClassMask)
                 .Select(index =>
                     $"level {character.Progression.ClassLevels[index] + 1}"));
+        TrainingLines =
+            CharacterTrainingService.TrainedClassIndexes(
+                    character,
+                    preparedTraining.TrainedClassMask)
+                .Select((index, position) =>
+                    $"{(position == 0 ? "a" : "and a")} level " +
+                    $"{character.Progression.ClassLevels[index] + 1} " +
+                    $"{(CharacterClass)index}")
+                .ToArray();
     }
 
     private void CompleteTraining()
@@ -1413,7 +1437,7 @@ public sealed class StartupMenuSession
             }
         }
 
-        ReturnToMainMenu("Training complete.");
+        ReturnToMainMenu("Congratulations...");
     }
 
     private void LearnSpell()
@@ -1421,7 +1445,7 @@ public sealed class StartupMenuSession
         levelUpSpells.Learn(
             selectedCharacter!,
             availableSpells[Selection]);
-        ReturnToMainMenu("Training complete; spell learned.");
+        ReturnToMainMenu("Congratulations...");
     }
 
     private void PreparePromotion()

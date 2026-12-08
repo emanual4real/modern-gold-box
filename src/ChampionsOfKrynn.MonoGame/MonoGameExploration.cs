@@ -64,6 +64,8 @@ public sealed class MonoGameExploration
 
     public bool ExitRequested { get; private set; }
     public bool CampRequested { get; private set; }
+    public bool MainMenuRequested { get; private set; }
+    public ushort TrainingMask => session?.TrainingMask ?? 0;
     public bool CombatRequested =>
         session?.InteractionKind == EclEventKind.Combat;
     public bool SceneCompleted =>
@@ -155,6 +157,7 @@ public sealed class MonoGameExploration
         session = null;
         ExitRequested = false;
         CampRequested = false;
+        MainMenuRequested = false;
         creatureCatalog = null;
         itemCatalog = null;
         scenePicture?.Dispose();
@@ -353,6 +356,10 @@ public sealed class MonoGameExploration
                 {
                     CampRequested = true;
                 }
+                if (session.ConsumeMainMenuEntry())
+                {
+                    MainMenuRequested = true;
+                }
             }
             return;
         }
@@ -475,6 +482,10 @@ public sealed class MonoGameExploration
         {
             CampRequested = true;
         }
+        if (session.ConsumeMainMenuEntry())
+        {
+            MainMenuRequested = true;
+        }
 
     }
 
@@ -482,6 +493,12 @@ public sealed class MonoGameExploration
     {
         CampRequested = false;
         session?.ConsumeCampEntry();
+    }
+
+    public void AcknowledgeMainMenu()
+    {
+        MainMenuRequested = false;
+        session?.ConsumeMainMenuEntry();
     }
 
     public void RunCampInterrupted()
@@ -501,6 +518,10 @@ public sealed class MonoGameExploration
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;
+        }
+        if (resumed && session!.ConsumeMainMenuEntry())
+        {
+            MainMenuRequested = true;
         }
         return resumed;
     }

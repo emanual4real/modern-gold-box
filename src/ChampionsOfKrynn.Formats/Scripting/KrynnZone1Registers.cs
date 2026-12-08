@@ -2,6 +2,7 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 
 public static class KrynnZone1Registers
 {
+    public static readonly ushort TrainingMask = Address(0x550);
     public static readonly ushort EncounterDistance = Address(0x582);
     public static readonly ushort EncounterMorale = Address(0x58C);
     public static readonly ushort CombatResult = Address(0x58E);

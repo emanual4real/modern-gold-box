@@ -263,6 +263,14 @@ public sealed class KrynnGame : Game
                 camp.SuppressHeldInput(keyboard);
                 return;
             }
+            if (exploration.MainMenuRequested)
+            {
+                exploration.AcknowledgeMainMenu();
+                var trainingMask = exploration.TrainingMask;
+                exploration.Reset();
+                menu.ReturnFromActiveAdventure(trainingMask);
+                return;
+            }
             if (exploration.CombatRequested)
             {
                 exploration.SetCombatAttackedAlly(false);

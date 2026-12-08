@@ -30,6 +30,7 @@ public sealed class ExplorationSession
     private EclInteractionRequiredException? pendingInteraction;
     private bool campEntryPending;
     private bool campEntryReady;
+    private bool mainMenuEntryReady;
     private int newScriptEntryIndex;
     private bool newScriptTransitionActive;
     private int newScriptTransitionCount;
@@ -345,6 +346,16 @@ public sealed class ExplorationSession
         campEntryReady = false;
         return ready;
     }
+
+    public bool ConsumeMainMenuEntry()
+    {
+        var ready = mainMenuEntryReady;
+        mainMenuEntryReady = false;
+        return ready;
+    }
+
+    public ushort TrainingMask =>
+        worldMemory.ReadWord(KrynnZone1Registers.TrainingMask);
 
     public void MoveInteractionSelection(int amount)
     {
@@ -1080,6 +1091,10 @@ public sealed class ExplorationSession
         {
             campEntryPending = false;
             campEntryReady = true;
+        }
+        if (Ecl.MainMenuProgramRequested)
+        {
+            mainMenuEntryReady = true;
         }
         if (Ecl.PendingPicture is { } picture)
         {
