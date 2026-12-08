@@ -21,10 +21,12 @@ public sealed class CampScreenSession
     private readonly CopyProtectionPromptSession copyProtection;
     private readonly NoncombatSpellTargetService castTargets = new();
     private IReadOnlyList<SpellMenuEntry> spellEntries = [];
+    private IReadOnlyList<SpellMenuRow> spellRows = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
     private SpellCastSelection? selectedCast;
     private char pendingSaveSlot;
     private int pendingRestMinutes;
+    private int memorizeActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
 
@@ -54,6 +56,19 @@ public sealed class CampScreenSession
         if (!Session.IsActive)
         {
             Session.Enter();
+        }
+
+    }
+
+    public void MoveMemorizeAction(int amount)
+    {
+        if (Mode == CampScreenMode.Memorize)
+        {
+            memorizeActionSelection =
+                SelectionCursor.Move(
+                    memorizeActionSelection,
+                    amount,
+                    2);
         }
     }
 
@@ -95,6 +110,93 @@ public sealed class CampScreenSession
             return lines;
         }
     }
+
+    public IReadOnlyList<string> MemorizeSlotLines
+    {
+        get
+        {
+            var character = Session.Party.Current;
+            if (Mode != CampScreenMode.Memorize || character is null)
+            {
+                return [];
+            }
+            var calculator = new SpellSlotCalculator(
+                KnownSpellDefinitions.All);
+            var labels = new[]
+            {
+                "    Cleric Spells:",
+                "     Druid Spells:",
+                "   Special Spells:",
+                "Magic-User Spells:",
+            };
+            var result = new List<string>();
+            for (byte spellClass = 0; spellClass < 4; spellClass++)
+            {
+                var values = new List<string>();
+                var visible = false;
+                if (spellClass == 2)
+                {
+                    if (character.Progression.ClassLevels[
+                            (int)CharacterClass.Cleric] <= 0)
+                    {
+                        continue;
+                    }
+                    visible = character.Identity.Deity != 6;
+                    values.Add(
+                        calculator.Calculate(
+                                character,
+                                0,
+                                spellClass)
+                            .Remaining
+                            .ToString());
+                    values.AddRange(
+                        Enumerable.Repeat(" ", 4));
+                }
+                else
+                {
+                    for (byte level = 1; level <= 5; level++)
+                    {
+                        var allowance =
+                            character.SpellSlots.Get(
+                                spellClass,
+                                level);
+                        if (allowance > 0)
+                        {
+                            visible = true;
+                            values.Add(
+                                calculator.Calculate(
+                                        character,
+                                        level,
+                                        spellClass)
+                                    .Remaining
+                                    .ToString());
+                        }
+                        else
+                        {
+                            values.Add(" ");
+                        }
+                    }
+
+                }
+                if (visible)
+                {
+                    result.Add(
+                        $"{labels[spellClass]} " +
+                        string.Join("  ", values));
+                }
+            }
+            return result;
+        }
+    }
+
+    public IReadOnlyList<SpellMenuRow> MemorizeSpellRows =>
+        spellRows;
+    public SpellMenuEntry? SelectedMemorizeEntry =>
+        Mode == CampScreenMode.Memorize &&
+        Selection < spellEntries.Count
+            ? spellEntries[Selection]
+            : null;
+    public int MemorizeActionSelection => memorizeActionSelection;
 
     public CopyProtectionQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
@@ -210,6 +312,9 @@ public sealed class CampScreenSession
             CampScreenMode.Memorize or
                 CampScreenMode.Scribe =>
                 spellEntries.Select(SpellLabel).ToArray(),
+            CampScreenMode.MemorizePendingConfirm or
+                CampScreenMode.MemorizeConfirm =>
+                ["Yes", "No"],
             _ => [],
         };
 
@@ -444,6 +549,12 @@ public sealed class CampScreenSession
             ActivateMemorize();
             return;
         }
+        if (Mode is CampScreenMode.MemorizePendingConfirm or
+            CampScreenMode.MemorizeConfirm)
+        {
+            ActivateMemorizeConfirmation();
+            return;
+        }
         if (Mode == CampScreenMode.Scribe)
         {
             ActivateScribe();
@@ -452,6 +563,31 @@ public sealed class CampScreenSession
 
     public void Cancel()
     {
+        if (Mode is CampScreenMode.MemorizePendingConfirm or
+            CampScreenMode.MemorizeConfirm)
+        {
+            return;
+        }
+        if (Mode == CampScreenMode.Memorize)
+        {
+            spellEntries = PendingMemorizeEntries(
+                Session.Party.Current!);
+            if (spellEntries.Count > 0)
+            {
+                Mode = CampScreenMode.MemorizeConfirm;
+                Selection = 0;
+                Status = "Memorize these spells?";
+            }
+            else
+            {
+                Mode = CampScreenMode.Magic;
+                Selection = 1;
+                spellEntries = [];
+                spellRows = [];
+                Status = string.Empty;
+            }
+            return;
+        }
         if (Mode != CampScreenMode.Commands)
         {
             if (Mode == CampScreenMode.View &&
@@ -474,6 +610,9 @@ public sealed class CampScreenSession
                     (CampScreenMode.Commands, 2),
                 CampScreenMode.Display =>
                     (CampScreenMode.Magic, 3),
+                CampScreenMode.MemorizePendingConfirm or
+                    CampScreenMode.MemorizeConfirm =>
+                    (CampScreenMode.Magic, 1),
                 CampScreenMode.Alter =>
                     (CampScreenMode.Commands, 4),
                 CampScreenMode.DropConfirm or
@@ -516,6 +655,20 @@ public sealed class CampScreenSession
         else if (Mode == CampScreenMode.View)
         {
             CharacterView?.Type(value);
+        }
+        else if (Mode == CampScreenMode.Memorize)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'M')
+            {
+                memorizeActionSelection = 0;
+                Activate();
+            }
+            else if (normalized == 'E')
+            {
+                memorizeActionSelection = 1;
+                Activate();
+            }
         }
     }
 
@@ -689,10 +842,7 @@ public sealed class CampScreenSession
                 Status = "Exited camp.";
                 return;
             case CampCommand.Memorize:
-                BeginSpell(
-                    SpellMenuMode.KnownNotMemorized,
-                    SpellActivity.Memorize,
-                    CampScreenMode.Memorize);
+                BeginMemorize();
                 return;
             case CampCommand.Scribe:
                 BeginSpell(
@@ -1145,15 +1295,187 @@ public sealed class CampScreenSession
             $"Choose a spell to {activity.ToString().ToLowerInvariant()}.";
     }
 
+    private void BeginMemorize()
+    {
+        var character = Session.Party.Current;
+        if (character is null)
+        {
+            Status = "The party has no current character.";
+            return;
+        }
+        var policy = SpellActivityPolicy.Check(
+            character,
+            SpellActivity.Memorize);
+        if (!policy.Allowed)
+        {
+            Status = $"Cannot memorize: {policy.FailureReason}";
+            return;
+        }
+        spellEntries = PendingMemorizeEntries(character);
+        spellRows = BuildSpellRows(character, spellEntries);
+        if (spellEntries.Count > 0)
+        {
+            Mode = CampScreenMode.MemorizePendingConfirm;
+            Selection = 0;
+            Status = "Memorize these spells?";
+            return;
+        }
+        BeginMemorizeSelection();
+    }
+
+    private IReadOnlyList<SpellMenuEntry> PendingMemorizeEntries(
+        Character character) =>
+        new SpellMenuListBuilder()
+            .Build(
+                character,
+                SpellMenuMode.PendingMemorization,
+                false)
+            .Entries!
+            .Where(entry => entry.Spell.Value > 0)
+            .ToArray();
+
+    private void BeginMemorizeSelection()
+    {
+        var character = Session.Party.Current!;
+        var menu = new SpellMenuListBuilder().Build(
+                character,
+                SpellMenuMode.KnownNotMemorized,
+                false);
+        spellEntries = menu.Entries!
+            .Where(entry =>
+                entry.Spell.Value > 0 &&
+                KnownSpellDefinitions.All.Any(
+                    definition => definition.Id == entry.Spell))
+            .ToArray();
+        spellRows = menu.Rows ?? [];
+        if (!HasMemorizeSlots(character) || spellEntries.Count == 0)
+        {
+            Status = $"{character.Identity.Name} cannot memorize any spells.";
+            Mode = CampScreenMode.Magic;
+            Selection = 1;
+            spellEntries = [];
+            spellRows = [];
+            return;
+        }
+        Mode = CampScreenMode.Memorize;
+        Selection = 0;
+        memorizeActionSelection = 0;
+        Status = "Choose a spell to memorize.";
+    }
+
+    private static bool HasMemorizeSlots(Character character)
+    {
+        for (var spellClass = 0; spellClass < 4; spellClass++)
+        {
+            for (var spellLevel = 1; spellLevel <= 5; spellLevel++)
+            {
+                if (character.SpellSlots.Get(
+                        (byte)spellClass,
+                        (byte)spellLevel) > 0)
+                {
+                    return true;
+                }
+            }
+        }
+        return character.Progression.ClassLevels[
+            (int)CharacterClass.Cleric] > 0 &&
+            character.Identity.Deity != 6;
+    }
+
+    private static IReadOnlyList<SpellMenuRow> BuildSpellRows(
+        Character character,
+        IReadOnlyList<SpellMenuEntry> entries)
+    {
+        var level = (byte?)null;
+        var rows = new List<SpellMenuRow>();
+        foreach (var entry in entries)
+        {
+            var definition = KnownSpellDefinitions.All[
+                entry.Spell.Value - 1];
+            if (level != definition.Level)
+            {
+                level = definition.Level;
+                rows.Add(SpellMenuRow.Header(level.Value));
+            }
+            rows.Add(SpellMenuRow.Spell(entry));
+        }
+        return rows;
+    }
+
+    private void ActivateMemorizeConfirmation()
+    {
+        if (Selection == 1)
+        {
+            CampSpellActivities.ResetMemorize(
+                Session.Party.Current!);
+            if (Mode == CampScreenMode.MemorizePendingConfirm)
+            {
+                BeginMemorizeSelection();
+                return;
+            }
+        }
+        else if (Mode == CampScreenMode.MemorizePendingConfirm)
+        {
+            ReturnAfterSpell();
+            return;
+        }
+        Mode = CampScreenMode.Magic;
+        Selection = 1;
+        spellEntries = [];
+        spellRows = [];
+        Status = string.Empty;
+    }
+
     private void ActivateMemorize()
     {
+        if (memorizeActionSelection == 1)
+        {
+            spellEntries = PendingMemorizeEntries(
+                Session.Party.Current!);
+            if (spellEntries.Count > 0)
+            {
+                Mode = CampScreenMode.MemorizeConfirm;
+                Selection = 0;
+                Status = "Memorize these spells?";
+                spellRows = BuildSpellRows(
+                    Session.Party.Current!,
+                    spellEntries);
+            }
+            else
+            {
+                Mode = CampScreenMode.Magic;
+                Selection = 1;
+                spellEntries = [];
+                spellRows = [];
+            }
+            return;
+        }
         var result = memorize.Execute(
             Session.Party.Current!,
             spellEntries[Selection].Spell);
         Status = result.Succeeded
             ? "Memorization started."
             : result.FailureReason ?? "Memorization failed.";
-        ReturnAfterSpell();
+        if (!result.Succeeded)
+        {
+            return;
+        }
+        spellEntries = spellEntries
+            .Where(entry => entry.Spell != spellEntries[Selection].Spell)
+            .ToArray();
+        if (spellEntries.Count == 0)
+        {
+            spellEntries = PendingMemorizeEntries(
+                Session.Party.Current!);
+            Mode = CampScreenMode.MemorizeConfirm;
+            Selection = 0;
+            Status = "Memorize these spells?";
+            return;
+        }
+        spellRows = BuildSpellRows(
+            Session.Party.Current!,
+            spellEntries);
+        Selection = Math.Min(Selection, spellEntries.Count - 1);
     }
 
     private void ActivateScribe()
@@ -1175,6 +1497,7 @@ public sealed class CampScreenSession
         Mode = CampScreenMode.Commands;
         Selection = 0;
         spellEntries = [];
+        spellRows = [];
     }
 
     private static string SpellLabel(SpellMenuEntry entry)

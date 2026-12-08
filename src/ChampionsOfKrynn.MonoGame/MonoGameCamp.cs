@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
@@ -183,11 +184,25 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Left))
             {
-                session.MoveSelection(-1);
+                if (session.Mode == CampScreenMode.Memorize)
+                {
+                    session.MoveMemorizeAction(-1);
+                }
+                else
+                {
+                    session.MoveSelection(-1);
+                }
             }
             if (Pressed(keyboard, Keys.Right))
             {
-                session.MoveSelection(1);
+                if (session.Mode == CampScreenMode.Memorize)
+                {
+                    session.MoveMemorizeAction(1);
+                }
+                else
+                {
+                    session.MoveSelection(1);
+                }
             }
             if (Pressed(keyboard, Keys.Up))
             {
@@ -241,11 +256,23 @@ public sealed class MonoGameCamp
         }
 
         screen.Clear();
-        if (session.Mode != CampScreenMode.View)
+        var spellMenu = session.Mode is
+            CampScreenMode.Memorize or
+            CampScreenMode.MemorizePendingConfirm or
+            CampScreenMode.MemorizeConfirm or
+            CampScreenMode.Scribe;
+        if (session.Mode != CampScreenMode.View &&
+            !spellMenu)
         {
             frameRenderer.DrawViewFrame(spriteBatch, screen);
             DrawCampPicture(spriteBatch);
             DrawParty(screen);
+        }
+        else if (spellMenu)
+        {
+            frameRenderer.DrawMemorizeFrame(
+                spriteBatch,
+                screen);
         }
 
         if (session.Mode == CampScreenMode.View &&
@@ -325,6 +352,52 @@ public sealed class MonoGameCamp
                     session.DisplayLines[index]);
             }
         }
+        else if (session.Mode is
+                 CampScreenMode.Memorize or
+                 CampScreenMode.MemorizePendingConfirm or
+                 CampScreenMode.MemorizeConfirm)
+        {
+            var row = 5;
+            foreach (var spell in session.MemorizeSpellRows)
+            {
+                var active =
+                    session.Mode == CampScreenMode.Memorize &&
+                    !spell.IsHeader &&
+                    spell.Entry == session.SelectedMemorizeEntry;
+                screen.Write(
+                    spell.IsHeader ? 3 : 4,
+                    row++,
+                    active
+                        ? (byte)0
+                        : spell.IsHeader
+                            ? (byte)13
+                            : (byte)10,
+                    active ? (byte)15 : (byte)0,
+                    Truncate(
+                        spell.IsHeader
+                            ? spell.LevelName
+                            : KnownSpellDefinitions.All[
+                                spell.Entry!.Spell.Value - 1].Name,
+                        34));
+                if (row > 15)
+                {
+                    break;
+                }
+            }
+            if (session.Mode == CampScreenMode.Memorize)
+            {
+                row = 18;
+                foreach (var line in session.MemorizeSlotLines)
+                {
+                    screen.Write(
+                        1,
+                        row++,
+                        10,
+                        0,
+                        Truncate(line, 38));
+                }
+            }
+        }
         else
         {
             DrawOptions(screen);
@@ -333,7 +406,8 @@ public sealed class MonoGameCamp
         if (session.Mode != CampScreenMode.Commands &&
             session.Mode is not CampScreenMode.SaveSlot and not
                 CampScreenMode.ConfirmQuitAfterSave and not
-                CampScreenMode.View)
+                CampScreenMode.View and not
+                CampScreenMode.Memorize)
         {
             screen.Write(
                 1,
@@ -368,7 +442,9 @@ public sealed class MonoGameCamp
             CampScreenMode.DropConfirm or
             CampScreenMode.QuitConfirm or
             CampScreenMode.ConfirmQuitAfterSave or
-            CampScreenMode.SaveSlot;
+            CampScreenMode.SaveSlot or
+            CampScreenMode.MemorizePendingConfirm or
+            CampScreenMode.MemorizeConfirm;
         if (horizontal)
         {
             return;
@@ -477,6 +553,21 @@ public sealed class MonoGameCamp
 
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
+        if (session!.Mode == CampScreenMode.Memorize)
+        {
+            screen.Write(
+                0,
+                24,
+                13,
+                0,
+                "Choose Spell: ");
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                ["Memorize", "Exit"],
+                session.MemorizeActionSelection,
+                "Choose Spell: ".Length);
+            return;
+        }
         if (session!.Mode == CampScreenMode.SaveSlot)
         {
             const string query = "Save Which Game: ";
@@ -491,6 +582,18 @@ public sealed class MonoGameCamp
         if (session.Mode == CampScreenMode.ConfirmQuitAfterSave)
         {
             const string query = "Quit TO DOS ";
+            screen.Write(0, 24, 14, 0, query);
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                session.Options,
+                session.Selection,
+                query.Length);
+            return;
+        }
+        if (session.Mode is CampScreenMode.MemorizePendingConfirm or
+            CampScreenMode.MemorizeConfirm)
+        {
+            const string query = "Memorize these spells? ";
             screen.Write(0, 24, 14, 0, query);
             MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,

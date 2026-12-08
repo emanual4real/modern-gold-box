@@ -7,6 +7,14 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class SpellMenuListBuilderTests
 {
     [Fact]
+    public void LevelZeroHeaderIsSpecial()
+    {
+        Assert.Equal(
+            "Special",
+            SpellMenuRow.Header(0).LevelName);
+    }
+
+    [Fact]
     public void MemorizedModeFiltersPendingAndUncastableByCastClass()
     {
         var character = CreateCharacter();

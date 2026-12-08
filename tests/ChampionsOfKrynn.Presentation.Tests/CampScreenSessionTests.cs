@@ -161,6 +161,10 @@ public sealed class CampScreenSessionTests
         memorize.Activate();
         Assert.Equal(CampScreenMode.Memorize, memorize.Mode);
         memorize.Activate();
+        Assert.Equal(
+            CampScreenMode.MemorizeConfirm,
+            memorize.Mode);
+        memorize.Activate();
 
         Assert.NotNull(mage.Spells.Memorized
             .Single(slot => slot?.Spell == new SpellId(1)));
@@ -200,6 +204,48 @@ public sealed class CampScreenSessionTests
         var scroll = Assert.IsType<ScrollData>(
             cleric.Inventory[0].Variant);
         Assert.True(scroll.First.Pending);
+    }
+
+    [Fact]
+    public void MemorizeConfirmsExistingAndNewPendingSelections()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 2);
+        cleric.Spells.SetKnown(new(1), true);
+        cleric.Spells.SetKnown(new(2), true);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        cleric.Spells.SetMemorized(0, new(1), pending: true);
+
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(
+            CampScreenMode.MemorizePendingConfirm,
+            screen.Mode);
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Null(cleric.Spells.Memorized[0]);
+
+        screen.Activate();
+        screen.Activate();
+        Assert.Equal(
+            CampScreenMode.MemorizeConfirm,
+            screen.Mode);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.Contains(
+            cleric.Spells.Memorized,
+            slot => slot?.Pending == true);
     }
 
     [Fact]

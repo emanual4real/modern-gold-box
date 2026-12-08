@@ -23,6 +23,7 @@ public sealed record SpellMenuRow
     public string LevelName =>
         Level switch
         {
+            0 => "Special",
             1 => "1st Level",
             2 => "2nd Level",
             3 => "3rd Level",

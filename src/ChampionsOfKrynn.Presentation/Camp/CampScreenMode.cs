@@ -24,5 +24,7 @@ public enum CampScreenMode
     RestInterruption,
     RestElapsed,
     Memorize,
+    MemorizePendingConfirm,
+    MemorizeConfirm,
     Scribe,
 }
