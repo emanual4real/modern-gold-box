@@ -1804,8 +1804,11 @@ public sealed class MonoGameMainMenu
             0,
             $"{sheet.CurrentHitPoints}/{sheet.MaximumHitPoints}");
         screen.Write(1, 17, 15, 0, "ARMOR CLASS");
+        var armorColumn = 18 - sheet.ArmorClass
+            .ToString()
+            .Length;
         screen.Write(
-            15,
+            armorColumn,
             17,
             10,
             0,
