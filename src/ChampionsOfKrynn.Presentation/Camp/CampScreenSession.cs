@@ -29,6 +29,8 @@ public sealed class CampScreenSession
     private readonly List<(RestInputKind Kind, char Character)>
         queuedRestInputs = [];
     private CampRestProcess? restProcess;
+    private CampFixResult? pendingFix;
+    private IReadOnlyList<ushort>? savedFixRestTime;
     private CampScreenMode restReturnMode;
     private bool restMenuCleared;
     private readonly CampFixCommand fix;
@@ -176,7 +178,7 @@ public sealed class CampScreenSession
 
     public void InterruptRest()
     {
-        if (Mode == CampScreenMode.Resting)
+        if (Mode == CampScreenMode.Resting && pendingFix is null)
         {
             queuedRestInputs.Add((RestInputKind.Other, '\0'));
         }
@@ -649,11 +651,14 @@ public sealed class CampScreenSession
     {
         if (Mode == CampScreenMode.Resting)
         {
-            queuedRestInputs.Add((
-                amount < 0
-                    ? RestInputKind.Left
-                    : RestInputKind.Right,
-                '\0'));
+            if (pendingFix is null)
+            {
+                queuedRestInputs.Add((
+                    amount < 0
+                        ? RestInputKind.Left
+                        : RestInputKind.Right,
+                    '\0'));
+            }
             return;
         }
         if (Mode == CampScreenMode.RestMenu)
@@ -766,7 +771,10 @@ public sealed class CampScreenSession
     {
         if (Mode == CampScreenMode.Resting)
         {
-            queuedRestInputs.Add((RestInputKind.Enter, '\0'));
+            if (pendingFix is null)
+            {
+                queuedRestInputs.Add((RestInputKind.Enter, '\0'));
+            }
             return;
         }
         if (Mode == CampScreenMode.RestStopConfirm)
@@ -1065,7 +1073,10 @@ public sealed class CampScreenSession
     {
         if (Mode == CampScreenMode.Resting)
         {
-            queuedRestInputs.Add((RestInputKind.Character, value));
+            if (pendingFix is null)
+            {
+                queuedRestInputs.Add((RestInputKind.Character, value));
+            }
             return;
         }
         if (Mode == CampScreenMode.CopyProtection &&
@@ -1366,10 +1377,7 @@ public sealed class CampScreenSession
                 BeginRest();
                 return;
             case CampCommand.Fix:
-                var fixResult = fix.Execute(Session.Party);
-                Session.AdvanceRestTime(fixResult.ElapsedMinutes);
-                Status =
-                    $"Fix applied {fixResult.HealingApplied} HP.";
+                BeginFix();
                 return;
             case CampCommand.Alter:
                 Mode = CampScreenMode.Alter;
@@ -1587,6 +1595,35 @@ public sealed class CampScreenSession
         Status = status;
     }
 
+    private void BeginFix()
+    {
+        var prepared = fix.Prepare(Session.Party);
+        if (prepared.MissingHitPoints == 0)
+        {
+            Status = "Fix applied 0 HP.";
+            return;
+        }
+
+        pendingFix = prepared;
+        savedFixRestTime = Session.RestTime.Snapshot();
+        Session.RestTime.SetHoursAndMinutes(prepared.RestMinutes);
+        restReturnMode = CampScreenMode.Commands;
+        restActionSelection = Selection;
+        restProcess = new(
+            Session,
+            spellPreparation,
+            random,
+            interactive: false);
+        restMenuCleared = true;
+        restEvents.Clear();
+        queuedRestInputs.Clear();
+        RestMessage = null;
+        RestTimeDisplay = null;
+        CampEntryMessageVisible = false;
+        Mode = CampScreenMode.Resting;
+        Status = string.Empty;
+    }
+
     private void BeginRest()
     {
         restReturnMode = Mode == CampScreenMode.Magic
@@ -1784,14 +1821,35 @@ public sealed class CampScreenSession
         var process = restProcess ??
             throw new InvalidOperationException(
                 "No rest is in progress.");
-        process.CompleteSpellPreparation();
+        if (pendingFix is { } prepared)
+        {
+            var result = fix.Complete(
+                Session.Party,
+                prepared,
+                new(process.ElapsedMinutes, process.Interrupted));
+            if (!process.Interrupted)
+            {
+                Session.RestTime.Restore(
+                    savedFixRestTime ??
+                    throw new InvalidOperationException(
+                        "Fix requires a saved rest time."));
+            }
+            Status = $"Fix applied {result.HealingApplied} HP.";
+            pendingFix = null;
+            savedFixRestTime = null;
+        }
+        else
+        {
+            process.CompleteSpellPreparation();
+            Status = string.Empty;
+        }
+
         restProcess = null;
         restEvents.Clear();
         queuedRestInputs.Clear();
         RestMessage = null;
         RestTimeDisplay = null;
         TextInput = string.Empty;
-        Status = string.Empty;
         Mode = restReturnMode;
         Selection = restActionSelection < Options.Count
             ? restActionSelection

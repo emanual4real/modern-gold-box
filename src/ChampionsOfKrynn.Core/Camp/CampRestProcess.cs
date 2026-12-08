@@ -36,6 +36,8 @@ public sealed class CampRestProcess
 
     public bool Interrupted { get; private set; }
 
+    public int ElapsedMinutes { get; private set; }
+
     public bool Active =>
         !stopped && !session.RestTime.IsZero;
 
@@ -74,6 +76,7 @@ public sealed class CampRestProcess
 
         var events = new List<CampRestEvent>();
         session.RestTime.Decrement(5, RestTime.MinuteComponent);
+        ElapsedMinutes = checked(ElapsedMinutes + 5);
         displayCounter = unchecked((byte)(displayCounter + 1));
         if (Interactive && displayCounter >= 5)
         {

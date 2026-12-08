@@ -39,3 +39,24 @@ For Slot A with two level-1 spells pending you should see: countdown → `00:00:
 - The position/time line is not redrawn after a rest.
 
 The core is in `CampRestProcess.cs` and `RestTime.cs`. Status, preserved defects and follow-ups are in `camp-port-status.md`; the routine mapping and both trackers are regenerated.
+
+## 2026-12-08 user acceptance finding
+
+- Rest did not heal a wounded Slot A character in the modern port.
+- User made `TEST` 10/11 HP specifically for this acceptance case.
+- The wound remained unhealed after Rest.
+- This remains **failed user acceptance**, despite the passing synthetic
+  natural-healing tests.
+- Next step: reproduce the same one-point wound and Rest sequence in the DOS
+  original, recording the selected rest duration, timer count, exact HP
+  transition, and any "The Whole Party Is Healed" message.
+
+### Update
+
+- Resting for a whole day did heal the wounded character.
+- This matches the Pascal source: `CampRest` advances in five-minute steps, and
+  `CheckRestingHeal` increments `healTicks`; when it reaches 288, each party
+  member may restore one hit point and the source displays
+  "The Whole Party Is Healed."
+- `288 * 5 = 1440` minutes, exactly one 24-hour day. A shorter Rest is therefore
+  not expected to provide this healing in the original implementation.

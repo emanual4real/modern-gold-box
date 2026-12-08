@@ -33,7 +33,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | `CampSpeedMenu` rule portion | `CampOptions` | Implemented | Clamp 0–9 |
 | Pictures/animation toggles | `CampOptions` | Implemented | Independent toggles |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
-| `CampFixMenu` rule portion | `CampFixCommand` | Partial | Cure rolls, slot healing, rest time and party order are ported. The silent `CampRest(False)` is an injected batch outcome, so spell timers, the heal message and the interruption roll are not stepped during Fix, and the saved rest time is not restored |
+| `CampFixMenu` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Implemented | Memorized and slot cure rolls, source-derived duration, party-order healing, the silent stepped rest, interruption behavior, and successful saved-rest-time restoration are ported. The console adapter retains its injected batch-rest convention |
 | `NoncombatCastMenu` | `CampCastCommand` / `CampSpellHandlerDispatcher` / `CampScreenSession` | Implemented | Every source definition with camp targeting 1/2/4 and CombatOk 0/2 has a handler: healing/cures, detection/protection, Strength/Mirror/Prayer/Haste, item/potion spells, Dispel Magic, Fire Shield, and exact reconstructed no-ops. MonoGame selects exact memorized/scroll sources, resolves self/party/all-party targets, and presents combat-only and Hot/Cold decisions |
 | Noncombat Cast target messages | `CampSpellHandlerDispatcher` / `CampScreenSession` / `MonoGameCamp` | Implemented | The caster message and each source-derived affected-target message are queued and displayed separately in the lower message window with source colors; healing, protection/detection, cure, dispel, blessing, invisibility, haste, and unaffected outcomes identify the target |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Implemented | Enlarge's 11-level Strength table and effect 12, Reduce's save/remove path, Friends' 2d4 Charisma effect, messages, replacement, item level, and Minor Globe behavior |
@@ -42,13 +42,13 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
 | Party save coordination | `PartySaveWriter` / `PartySaveReader` | Implemented, modern | A-J manifests, ordered CHRDAT character bundles, selected member, round trip, overwrite and malformed-input guards |
 | Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Implemented | Command selection, party order, drop, options, save/load, cast, rest |
-| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix still rests in one batch; icon customization, animation/audio, and DOS acceptance remain |
+| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process; icon customization, animation/audio, and DOS acceptance remain |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
 | Camp acceptance scenario | `CampAcceptanceScenarioTests` | Implemented | Rest timing/messages, spell completion/cast, and distinct A/B save-slot reload |
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
 | Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
 | Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
-| Natural rest healing | `CampSession.CheckRestingHeal` / `CampSession.AdvanceRestTime` | Partial | The Rest loop heals on the 288th step, resets the count and announces it as the source does. The batch `AdvanceRestTime` used by the console and Fix adapters still aggregates healing with modern partial ticks |
+| Natural rest healing | `CampSession.CheckRestingHeal` / `CampSession.AdvanceRestTime` | Partial | The Rest loop heals on the 288th step, resets the count and announces it as the source does. The console adapter's batch `AdvanceRestTime` path still aggregates healing with modern partial ticks |
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
@@ -103,10 +103,11 @@ safely skips it instead of dereferencing the source's potentially freed
 pointer. Combat uses a separate simplified aging path. These are source-derived
 rules, not a Pascal runtime comparison.
 
-The console applies the returned elapsed rest time after spell preparation or
-Fix has already completed; the source advances effects during rest, before
-Fix applies healing. Interactions between effect expiry, spell preparation,
-and Fix healing therefore remain unverified.
+The console still applies returned elapsed rest time through its batch rest
+adapter after spell preparation or Fix has completed; the MonoGame camp flow
+advances the same five-minute loop used by the source. The console's batch
+interactions between effect expiry, spell preparation, and Fix healing remain
+unverified.
 
 Natural rest healing occurs after effect aging at each 288th five-minute tick,
 including the source's noncombat revival and byte-addition wrap at 255 HP.
@@ -194,8 +195,11 @@ recording a new stand-in here.
       per-tick attempt shared one five-minute step between all party members,
       so only the first caster progressed; `CampRestProcess` now steps every
       member as `gametime.pas:431-482` does.
-- [ ] Run Fix's silent rest (`camp.pas:1120`) through `CampRestProcess` and
-      restore the saved rest time afterwards.
+- [x] User confirmed that a whole day of Rest healed the wounded Slot A
+      character (`TEST`, 10/11 HP). This matches the source's 288
+      five-minute steps before one hit point is restored.
+- [x] Run Fix's silent rest (`camp.pas:1120`) through `CampRestProcess` and
+      restore the saved rest time after uninterrupted completion.
 - [ ] Draw the position and time line after a rest (`camp.pas:430`) and the
       top-border ornaments from the zone words.
 - [ ] Load the saved game speed (`saveload.pas:675`) into `CampOptions`; it

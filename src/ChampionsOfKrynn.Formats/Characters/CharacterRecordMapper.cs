@@ -35,6 +35,7 @@ public sealed class CharacterRecordMapper
         {
             Money = ReadMoney(record),
             Status = ReadEnum<CreatureStatus>(record.Status),
+            InPlay = record.InPlay != 0,
             CurrentHitPoints = record.CurrentHitPoints,
             MaximumHitPoints = record.MaximumHitPoints,
             Progression = ReadProgression(record),
@@ -65,8 +66,7 @@ public sealed class CharacterRecordMapper
         record.WriteByte(319, character.Identity.CharacterType);
         record.WriteByte(265, unchecked((byte)character.Identity.Gender));
         record.WriteByte(266, unchecked((byte)character.Identity.Alignment));
-        record.WriteByte(392, (byte)character.Status);
-        record.WriteByte(407, character.CurrentHitPoints);
+        record.WriteByte(392, (byte)character.Status);        record.WriteByte(393, character.InPlay ? (byte)1 : (byte)0);        record.WriteByte(407, character.CurrentHitPoints);
         WriteRuntimeState(record, character.Runtime);
         WriteSpellSlots(record, character.SpellSlots);
         record.WriteByte(98, character.MaximumHitPoints);

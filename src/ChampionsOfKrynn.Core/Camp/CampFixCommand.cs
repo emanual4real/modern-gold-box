@@ -16,6 +16,18 @@ public sealed class CampFixCommand
 
     public CampFixResult Execute(Party party)
     {
+        var prepared = Prepare(party);
+        if (prepared.MissingHitPoints == 0)
+        {
+            return prepared;
+        }
+
+        var restOutcome = rest.Rest(prepared.RestMinutes);
+        return Complete(party, prepared, restOutcome);
+    }
+
+    public CampFixResult Prepare(Party party)
+    {
         ArgumentNullException.ThrowIfNull(party);
         var missing = MissingHitPoints(party);
         if (missing == 0)
@@ -23,17 +35,47 @@ public sealed class CampFixCommand
             return new(0, 0, 0, 0, false);
         }
 
-        var healing = RollMemorizedCures(party);
-        var restTime = ComputeFixRestTime(party, missing);
-        var restOutcome = rest.Rest(restTime);
+        return new(
+            missing,
+            RollMemorizedCures(party),
+            0,
+            ComputeFixRestTime(party, missing),
+            false);
+    }
+
+    public CampFixResult Complete(
+        Party party,
+        CampFixResult prepared,
+        CampRestOutcome restOutcome)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(prepared);
+        ArgumentNullException.ThrowIfNull(restOutcome);
         if (restOutcome.Interrupted)
         {
-            return new(missing, healing, 0, restTime, true, restOutcome.ElapsedMinutes);
+            return new(
+                prepared.MissingHitPoints,
+                prepared.HealingRolled,
+                0,
+                prepared.RestMinutes,
+                true,
+                restOutcome.ElapsedMinutes);
         }
 
-        healing += RollCureSlots(party, out var lightSlots, out var seriousSlots, out var criticalSlots);
+        var healing = prepared.HealingRolled +
+            RollCureSlots(
+                party,
+                out var lightSlots,
+                out var seriousSlots,
+                out var criticalSlots);
         _ = (lightSlots, seriousSlots, criticalSlots);
-        return ApplyHealing(party, missing, healing, restTime, false);
+        return ApplyHealing(
+            party,
+            prepared.MissingHitPoints,
+            healing,
+            prepared.RestMinutes,
+            false,
+            restOutcome.ElapsedMinutes);
     }
 
     private int ComputeFixRestTime(Party party, int missing)
@@ -128,7 +170,8 @@ public sealed class CampFixCommand
         int missing,
         int healing,
         int restMinutes,
-        bool interrupted)
+        bool interrupted,
+        int elapsedMinutes)
     {
         var applied = 0;
         foreach (var member in party.Members)
@@ -140,7 +183,13 @@ public sealed class CampFixCommand
             healing -= amount;
         }
 
-        return new(missing, applied + healing, applied, restMinutes, interrupted, restMinutes);
+        return new(
+            missing,
+            applied + healing,
+            applied,
+            restMinutes,
+            interrupted,
+            elapsedMinutes);
     }
 
     private int Roll(int count, int sides)

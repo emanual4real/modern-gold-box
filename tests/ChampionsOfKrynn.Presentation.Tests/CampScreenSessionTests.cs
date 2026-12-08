@@ -169,6 +169,67 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void FixRunsSilentRestBeforeHealingAndRestoresRestTime()
+    {
+        // camp.pas:1118-1126: save the rest clock, run CampRest(False),
+        // then heal and restore it. gametime.pas:529-537 always steps
+        // five minutes, even when the calculated Fix time is shorter.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.MaximumHitPoints = 10;
+        cleric.CurrentHitPoints = 9;
+        cleric.SpellSlots.Set(0, 1, 1);
+        camp.RestTime.SetHoursAndMinutes(15);
+
+        Assert.True(screen.ActivateHotkey('F'));
+
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.Null(screen.RestTimeDisplay);
+        Assert.Equal(9, cleric.CurrentHitPoints);
+        Assert.False(screen.RestMenuVisible);
+        screen.Type('x');
+        screen.TickRest();
+        Assert.Equal(5, camp.Clock[GameClockUnit.Minute]);
+        Assert.Equal(9, cleric.CurrentHitPoints);
+
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(10, cleric.CurrentHitPoints);
+        Assert.Equal(1, camp.Clock[GameClockUnit.TenMinutes]);
+        Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
+        Assert.Equal(15, camp.RestTime.Minutes);
+        Assert.Equal("Fix applied 1 HP.", screen.Status);
+    }
+
+    [Fact]
+    public void InterruptedFixDoesNotHealOrRestoreRestTime()
+    {
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.MaximumHitPoints = 10;
+        cleric.CurrentHitPoints = 9;
+        cleric.SpellSlots.Set(0, 1, 1);
+        camp.RestTime.SetHoursAndMinutes(15);
+        camp.GetOrCreateWorldState().SetRestInterruption(1, 100);
+        screen.ActivateHotkey('F');
+
+        screen.TickRest();
+
+        Assert.Equal(
+            CampRestMessageKind.Interrupted,
+            screen.RestMessage!.Kind);
+        Assert.Equal(9, cleric.CurrentHitPoints);
+        Assert.Equal(4, camp.RestTime.Minutes);
+
+        screen.AdvanceRestMessage();
+
+        Assert.True(screen.RestInterrupted);
+        Assert.True(screen.ExitRequested);
+        Assert.Equal(9, cleric.CurrentHitPoints);
+        Assert.Equal(4, camp.RestTime.Minutes);
+        Assert.Equal("Fix applied 0 HP.", screen.Status);
+    }
+
+    [Fact]
     public void AlterAndExitUpdatePartyAndSession()
     {
         var camp = new CampSession(

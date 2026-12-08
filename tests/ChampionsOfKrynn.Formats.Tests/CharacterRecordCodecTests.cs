@@ -76,6 +76,7 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(CharacterClass.Fighter, character.Identity.CharacterClass);
         Assert.Equal(23, character.CurrentHitPoints);
         Assert.Equal(40, character.MaximumHitPoints);
+        Assert.True(character.InPlay);
         Assert.Equal(1, character.Identity.KnightOrder);
         Assert.Equal(7, character.Progression.ClassLevels[2]);
         Assert.Equal(3, character.Appearance.IconHead);
@@ -196,6 +197,22 @@ public sealed class CharacterRecordCodecTests
         Assert.Equal(expected, character.Identity.CharacterClass);
     }
 
+    [Fact]
+    public void MapperRoundTripsOutOfPlayState()
+    {
+        var data = CreateSample();
+        data[393] = 0;
+        var codec = new CharacterRecordCodec();
+        var mapper = new CharacterRecordMapper();
+
+        var character = mapper.ToDomain(
+            codec.Read(data),
+            new(1));
+
+        Assert.False(character.InPlay);
+        Assert.Equal(0, mapper.ToRecord(character).InPlay);
+    }
+
     private static byte[] CreateSample()
     {
         var data = new byte[CharacterRecordCodec.SerializedLength];
@@ -233,6 +250,7 @@ public sealed class CharacterRecordCodecTests
         data[312] = 1;
         data[319] = 8;
         data[392] = 0;
+        data[393] = 1;
         data[278] = 0x40;
         data[279] = 0xE2;
         data[280] = 0x01;
@@ -245,7 +263,7 @@ public sealed class CharacterRecordCodecTests
                 and not 216 and not 217 and not 231 and not 249 and not 250 and not 251 and not 265
                 and not 266 and not 275 and not 276 and not 277 and not 278 and not 279 and not 280
                 and not 281 and not 283 and not 304 and not 305 and not 306 and not 309 and not 310
-                and not 311 and not 312 and not 319 and not 392 and not 407
+                and not 311 and not 312 and not 319 and not 392 and not 393 and not 407
                 and not (>= 99 and <= 205))
             {
                 data[offset] = (byte)(offset & 0xFF);
