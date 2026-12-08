@@ -23,7 +23,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | `SortMemorizedSpells` | `SpellbookState.SortMemorized` | Implemented | Preserves pending state and source-style empty-first ordering |
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Implemented | Slots, bonus path, unknown spell, empty slot, sorting |
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Implemented | Known/pending checks, slot access, first matching scroll |
-| `RestForSpellPrep` | `CampRestCommand` / `CampScreenSession` | Partial | Source Days/Hours/Mins menu, Add/Subtract, selected duration, completion messages, and clock advancement; preparation still completes in one deterministic batch instead of source five-minute timers and encounter/healing sequencing |
+| `RestForSpellPrep` | `CampRestCommand` / `CampScreenSession` / `MonoGameCamp` | Partial | Source Days/Hours/Mins menu, Add/Subtract, selected duration, five-minute steps, and per-spell completion state are represented. Completion-message timing remains unaccepted in the DOS-derived user flow after multiple fixes; encounter/healing sequencing and original-device timing remain incomplete |
 | Spell preparation completion | `CampRestCommand` / `CampSpellPreparation` | Implemented | Resumable elapsed minutes, scribe-then-memorize completion |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
 | `CampDropMenu` rule portion | `CampCommandService.DropCurrent` | Implemented | Last-member quit request |
@@ -39,7 +39,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
 | Party save coordination | `PartySaveWriter` / `PartySaveReader` | Implemented, modern | A-J manifests, ordered CHRDAT character bundles, selected member, round trip, overwrite and malformed-input guards |
 | Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Implemented | Command selection, party order, drop, options, save/load, cast, rest |
-| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, and source Rest menu/completion messages. Tick-sequenced rest, encounter/healing timing, paging, icon customization, animation/audio, and DOS acceptance remain |
+| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, and a dedicated 19-row Display window with Next/Prev/Exit paging. Rest completion-message timing remains unaccepted; encounter/healing timing, icon customization, animation/audio, and DOS acceptance remain |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
 | Camp acceptance scenario | `CampAcceptanceScenarioTests` | Implemented | Rest timing/messages, spell completion/cast, and distinct A/B save-slot reload |
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
@@ -180,10 +180,10 @@ recording a new stand-in here.
 
 ## Remaining camp work
 
-- [ ] Replace batch Rest spell preparation with the source five-minute
-      preparation and per-spell timer sequencing; retain the already-portable
-      deterministic completion state, but add source-timed “has memorized” /
-      “has scribed” pauses, daily healing, and encounter interruption.
+- [ ] Resolve the still-unaccepted Rest completion-message timing. Focused
+      tests cover per-tick state and message generation, but the DOS-derived
+      user flow still reports the countdown completing before the messages.
+      Also retain daily healing and encounter interruption as incomplete work.
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,
       duplicate cast counts, robe bonus spell accounting, Scribe failure
       messages, and Display paging/visible-effect selection.

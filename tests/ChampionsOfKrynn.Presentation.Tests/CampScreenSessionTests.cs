@@ -28,6 +28,45 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void DisplayUsesPagedWindowSelection()
+    {
+        var members = Enumerable.Range(1, 6)
+            .Select(index => CreateCharacter(
+                index,
+                $"Effects {index}"))
+            .ToArray();
+        members[0].AddEffect(new(new(1), 1, 0, 0));
+        members[0].AddEffect(new(new(2), 1, 0, 0));
+        var screen = new CampScreenSession(
+            new CampSession(new Party(members)),
+            new FixedRandom());
+
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(3);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Display, screen.Mode);
+        Assert.Equal(19, screen.DisplayPageLines.Count);
+        Assert.Contains("Next", screen.DisplayActions);
+        screen.MoveSelection(1);
+        Assert.Equal(2, screen.DisplaySelectionRow);
+        Assert.False(screen.IsDisplayHeading(
+            screen.DisplaySelectionRow));
+
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Display, screen.Mode);
+        Assert.Contains("Prev", screen.DisplayActions);
+        Assert.DoesNotContain("Next", screen.DisplayActions);
+
+        screen.ActivateHotkey('E');
+
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.Equal(3, screen.Selection);
+    }
+
+    [Fact]
     public void ViewUsesSelectableCharacterViewSession()
     {
         var character = CreateCharacter(1, "Viewer");
@@ -113,7 +152,11 @@ public sealed class CampScreenSessionTests
         screen.MoveSelection(3);
         screen.Activate();
         screen.Type('R');
-        Assert.Contains("Rested", screen.Status);
+        while (screen.Mode == CampScreenMode.Resting)
+        {
+            screen.TickRest();
+        }
+        Assert.Contains("Rest", screen.Status);
 
         screen.MoveSelection(-2);
         screen.Activate();
@@ -527,6 +570,10 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
         Assert.Equal("00:04:15", screen.RestTime);
         screen.Type('R');
+        while (screen.Mode == CampScreenMode.Resting)
+        {
+            screen.TickRest();
+        }
 
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
         Assert.Contains(
@@ -540,6 +587,80 @@ public sealed class CampScreenSessionTests
             cleric.Spells.Memorized
                 .Single(slot => slot?.Spell == new SpellId(3))
                 ?.Pending);
+    }
+
+    [Fact]
+    public void RestSurfacesCompletionAtItsTick()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetPreparationElapsedMinutes(250);
+
+        screen.MoveSelection(3);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
+        Assert.Equal("00:00:15", screen.RestTime);
+        screen.Type('R');
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.Equal(15, screen.RestRemainingMinutes);
+        Assert.Equal(250, cleric.Spells.SpellPreparationElapsedMinutes);
+        screen.TickRest();
+        Assert.Empty(screen.RestCompletions);
+        screen.TickRest();
+        screen.TickRest();
+        Assert.Equal(
+            0,
+            cleric.Spells.Memorized[0]?.Pending == true
+                ? 1
+                : 0);
+
+        Assert.Contains(
+            screen.RestCompletions,
+            completion =>
+                completion.Activity == "has memorized");
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+    }
+
+    [Fact]
+    public void RestSurfacesIntermediateCompletionWhileTimeRemains()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(1, new(3), pending: true);
+
+        screen.MoveSelection(3);
+        screen.Activate();
+        screen.Type('R');
+
+        for (var minute = 0; minute < 255; minute += 5)
+        {
+            screen.TickRest();
+        }
+
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.Equal(15, screen.RestRemainingMinutes);
+        Assert.Contains(
+            screen.RestCompletions,
+            completion =>
+                completion.Activity == "has memorized");
+        Assert.False(
+            cleric.Spells.Memorized[0]!
+                .Pending);
+        Assert.True(
+            cleric.Spells.Memorized[1]!
+                .Pending);
     }
 
     [Fact]
@@ -564,6 +685,10 @@ public sealed class CampScreenSessionTests
         screen.AdjustRestTime(1);
         Assert.Equal("00:04:20", screen.RestTime);
         screen.Type('R');
+        while (screen.Mode == CampScreenMode.Resting)
+        {
+            screen.TickRest();
+        }
 
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
         Assert.False(cleric.Spells.Memorized

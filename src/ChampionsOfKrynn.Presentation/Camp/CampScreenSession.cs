@@ -36,6 +36,8 @@ public sealed class CampScreenSession
     private int memorizeActionSelection;
     private int scribeActionSelection;
     private int castActionSelection;
+    private int displayTop;
+    private int displayActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
 
@@ -118,6 +120,32 @@ public sealed class CampScreenSession
     public bool QuitRequested { get; private set; }
     public IReadOnlyList<(string Character, string Activity, string Spell)> RestCompletions { get; private set; } = [];
     public int RestCompletionIndex { get; private set; }
+    public int RestRemainingMinutes => pendingRestMinutes;
+    public void TickRest()
+    {
+        if (Mode != CampScreenMode.Resting ||
+            pendingRestMinutes == 0)
+        {
+            return;
+        }
+        var step = Math.Min(5, pendingRestMinutes);
+        var completions = rest.AdvanceStep(
+            Session.Party,
+            step);
+        Session.AdvanceRestTime(step);
+        pendingRestMinutes -= step;
+        RestCompletions = FormatCompletions(completions);
+        RestCompletionIndex = 0;
+        if (pendingRestMinutes > 0)
+        {
+            return;
+        }
+        Mode = CampScreenMode.Commands;
+        Selection = 3;
+        Status = completions.Count > 0
+            ? $"Rested; {completions.Count} preparation(s) complete."
+            : "Rest complete.";
+    }
     public void AdvanceRestCompletion()
     {
         RestCompletionIndex++;
@@ -151,6 +179,86 @@ public sealed class CampScreenSession
                 lines.Add(string.Empty);
             }
             return lines;
+        }
+    }
+
+    private IReadOnlyList<(string Text, bool Heading)> DisplayEntries
+    {
+        get
+        {
+            var entries =
+                new List<(string Text, bool Heading)>
+                {
+                    (" ", false),
+                };
+            entries.AddRange(
+                DisplayLines.Select(line => (
+                    Text: line,
+                    Heading: !line.StartsWith(
+                        " ",
+                        StringComparison.Ordinal))));
+            return entries;
+        }
+    }
+
+    private void MoveDisplaySelection(int amount)
+    {
+        var entries = DisplayEntries;
+        if (entries.Count == 0)
+        {
+            return;
+        }
+        var direction = Math.Sign(amount);
+        if (direction == 0)
+        {
+            return;
+        }
+        var pageEnd = Math.Min(
+            displayTop + 19 - 1,
+            entries.Count - 1);
+        for (var attempt = 0;
+             attempt < pageEnd - displayTop + 1;
+             attempt++)
+        {
+            Selection += direction;
+            if (Selection > pageEnd)
+            {
+                Selection = displayTop;
+            }
+            else if (Selection < displayTop)
+            {
+                Selection = pageEnd;
+            }
+            if (!entries[Selection].Heading)
+            {
+                return;
+            }
+        }
+    }
+
+    private void MovePastDisplayHeading(int direction)
+    {
+        var entries = DisplayEntries;
+        var pageEnd = Math.Min(
+            displayTop + 18,
+            entries.Count - 1);
+        for (var attempt = 0;
+             attempt <= pageEnd - displayTop;
+             attempt++)
+        {
+            if (!entries[Selection].Heading)
+            {
+                return;
+            }
+            Selection += direction;
+            if (Selection > pageEnd)
+            {
+                Selection = displayTop;
+            }
+            else if (Selection < displayTop)
+            {
+                Selection = pageEnd;
+            }
         }
     }
 
@@ -339,6 +447,38 @@ public sealed class CampScreenSession
     public int CastActionSelection => castActionSelection;
     public IReadOnlyList<(SpellCastSelection Selection, byte Count)> CastRows => castRows;
     public IReadOnlyList<SpellMenuEntry> SpellEntries => spellEntries;
+    public IReadOnlyList<string> DisplayPageLines =>
+        DisplayEntries
+            .Skip(displayTop)
+            .Take(19)
+            .Select(entry => entry.Text)
+            .ToArray();
+    public int DisplaySelectionRow => Selection - displayTop;
+    public IReadOnlyList<string> DisplayActions
+    {
+        get
+        {
+            var actions = new List<string>();
+            if (displayTop + 19 < DisplayEntries.Count)
+            {
+                actions.Add("Next");
+            }
+            if (displayTop > 0)
+            {
+                actions.Add("Prev");
+            }
+            actions.Add("Exit");
+            return actions;
+        }
+    }
+    public int DisplayActionSelection => displayActionSelection;
+    public bool IsDisplayHeading(int pageRow)
+    {
+        var index = displayTop + pageRow;
+        return index >= 0 &&
+               index < DisplayEntries.Count &&
+               DisplayEntries[index].Heading;
+    }
 
     public CopyProtectionQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
@@ -403,7 +543,7 @@ public sealed class CampScreenSession
                 .Select(value => value!)
                 .ToArray(),
             CampScreenMode.Display =>
-                DisplayLines.ToArray(),
+                [],
             CampScreenMode.DropConfirm or CampScreenMode.QuitConfirm =>
                 ["Yes", "No"],
             CampScreenMode.ConfirmQuitAfterSave =>
@@ -474,14 +614,13 @@ public sealed class CampScreenSession
             view.MoveSelection(amount);
             return;
         }
-        if (Options.Count == 0)
-        {
-            return;
-        }
         if (Mode == CampScreenMode.Display)
         {
-            Mode = CampScreenMode.Magic;
-            Selection = 3;
+            MoveDisplaySelection(amount);
+            return;
+        }
+        if (Options.Count == 0)
+        {
             return;
         }
         if (Mode == CampScreenMode.DropConfirm)
@@ -523,6 +662,27 @@ public sealed class CampScreenSession
 
     public bool ActivateHotkey(char value)
     {
+        if (Mode == CampScreenMode.Display)
+        {
+            if (char.ToUpperInvariant(value) == 'N')
+            {
+                MoveDisplayPage(1);
+                return true;
+            }
+            if (char.ToUpperInvariant(value) == 'P')
+            {
+                MoveDisplayPage(-1);
+                return true;
+            }
+            if (char.ToUpperInvariant(value) == 'E')
+            {
+                displayActionSelection =
+                    DisplayActions.Count - 1;
+                Activate();
+                return true;
+            }
+            return false;
+        }
         if (Mode == CampScreenMode.SaveSlot)
         {
             var slot = char.ToUpperInvariant(value);
@@ -559,6 +719,22 @@ public sealed class CampScreenSession
         if (Mode == CampScreenMode.Magic)
         {
             ActivateMagic();
+            return;
+        }
+        if (Mode == CampScreenMode.Display)
+        {
+            if (DisplayActions[displayActionSelection] == "Next")
+            {
+                MoveDisplayPage(1);
+                return;
+            }
+            if (DisplayActions[displayActionSelection] == "Prev")
+            {
+                MoveDisplayPage(-1);
+                return;
+            }
+            Mode = CampScreenMode.Magic;
+            Selection = 3;
             return;
         }
         if (Mode == CampScreenMode.PartyOrder)
@@ -972,6 +1148,44 @@ public sealed class CampScreenSession
         }
     }
 
+    public void MoveDisplayAction(int amount)
+    {
+        if (Mode != CampScreenMode.Display ||
+            DisplayActions.Count == 0)
+        {
+            return;
+        }
+        displayActionSelection = SelectionCursor.Move(
+            displayActionSelection,
+            amount,
+            DisplayActions.Count);
+    }
+
+    public void MoveDisplayPage(int direction)
+    {
+        if (Mode != CampScreenMode.Display ||
+            Math.Sign(direction) == 0)
+        {
+            return;
+        }
+        var oldTop = displayTop;
+        var relativeSelection = Selection - displayTop;
+        displayTop = Math.Clamp(
+            displayTop + Math.Sign(direction) * 19,
+            0,
+            Math.Max(0, DisplayEntries.Count - 19));
+        if (displayTop == oldTop)
+        {
+            return;
+        }
+        Selection = Math.Min(
+            displayTop + relativeSelection,
+            DisplayEntries.Count - 1);
+        MovePastDisplayHeading(
+            Math.Sign(direction));
+        displayActionSelection = 0;
+    }
+
     private void ActivateMainCommand()
     {
         switch (Selection)
@@ -1018,6 +1232,8 @@ public sealed class CampScreenSession
             case 3:
                 Mode = CampScreenMode.Display;
                 Selection = 0;
+                displayTop = 0;
+                displayActionSelection = 0;
                 return;
             case 4:
                 ActivateCommand(CampCommand.Rest);
@@ -1278,6 +1494,7 @@ public sealed class CampScreenSession
 
     private void BeginRest()
     {
+        rest.Initialize(Session.Party);
         pendingRestMinutes = rest.CalculateMinutes(Session.Party);
         if (pendingRestMinutes == 0)
         {
@@ -1345,8 +1562,17 @@ public sealed class CampScreenSession
                     restDays * 1440 +
                     restHours * 60 +
                     restMinutes;
-                CompleteRest(
-                    new(pendingRestMinutes, Interrupted: false));
+                if (pendingRestMinutes == 0)
+                {
+                    Mode = CampScreenMode.Commands;
+                    Selection = 3;
+                    Status = "Rest complete.";
+                }
+                else
+                {
+                    Mode = CampScreenMode.Resting;
+                    Status = string.Empty;
+                }
                 return;
             case 1:
                 restField = 4;
@@ -1413,22 +1639,7 @@ public sealed class CampScreenSession
             Session.Party,
             outcome,
             pendingRestMinutes);
-        RestCompletions = result.Completions
-            .Select(completion =>
-            {
-                var character = Session.Party.Members.Single(
-                    member =>
-                        member.Identity.Id == completion.Character);
-                return (
-                    Character: character.Identity.Name,
-                    Activity: completion.Scribed
-                        ? "has scribed"
-                        : "has memorized",
-                    Spell: KnownSpellDefinitions.All[
-                            completion.Spell.Value - 1]
-                        .Name);
-            })
-            .ToArray();
+        RestCompletions = FormatCompletions(result.Completions);
         RestCompletionIndex = 0;
         Session.AdvanceRestTime(result.ElapsedMinutes);
         if (result.Interrupted)
@@ -1448,6 +1659,25 @@ public sealed class CampScreenSession
                       $"{result.Completions.Count} preparation(s) complete."
                     : $"Rested {result.ElapsedMinutes} minutes.");
     }
+
+    private IReadOnlyList<(string Character, string Activity, string Spell)> FormatCompletions(
+        IReadOnlyList<CampSpellCompletion> completions) =>
+        completions
+            .Select(completion =>
+            {
+                var character = Session.Party.Members.Single(
+                    member =>
+                        member.Identity.Id == completion.Character);
+                return (
+                    Character: character.Identity.Name,
+                    Activity: completion.Scribed
+                        ? "has scribed"
+                        : "has memorized",
+                    Spell: KnownSpellDefinitions.All[
+                            completion.Spell.Value - 1]
+                        .Name);
+            })
+            .ToArray();
 
     private void ReturnAfterRest(string status)
     {
