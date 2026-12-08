@@ -12,6 +12,22 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class CampScreenSessionTests
 {
     [Fact]
+    public void DisplayUsesSourceVisibilityAndFunkyFallback()
+    {
+        var character = CreateCharacter(1, "Effects");
+        character.AddEffect(new(new(30), 1, 0, 0));
+        character.AddEffect(new(new(32), 1, 0, 0));
+        var screen = new CampScreenSession(
+            new CampSession(new Party([character])),
+            new FixedRandom());
+
+        Assert.DoesNotContain(
+            screen.DisplayLines,
+            line => line.Contains("Stinking Cloud"));
+        Assert.Contains(" Funky--32", screen.DisplayLines);
+    }
+
+    [Fact]
     public void ViewUsesSelectableCharacterViewSession()
     {
         var character = CreateCharacter(1, "Viewer");

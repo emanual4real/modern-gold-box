@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
+using System.Buffers.Binary;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 
@@ -141,7 +142,7 @@ public sealed class CampScreenSession
             {
                 lines.Add(member.Identity.Name);
                 var visible = member.Effects
-                    .Select(effect => KnownEffectNames.Get(effect.Id))
+                    .Select(DisplayEffectName)
                     .OfType<string>()
                     .ToArray();
                 lines.AddRange(visible.Length > 0
@@ -151,6 +152,48 @@ public sealed class CampScreenSession
             }
             return lines;
         }
+    }
+
+    private static readonly HashSet<byte> SpellEffectIds =
+    [
+        1, 2, 5, 8, 9, 10, 11, 12, 14, 16, 17, 19,
+        20, 21, 22, 23, 24, 25, 28, 29, 32, 33, 34,
+        36, 37, 38, 39, 41, 42, 45, 46, 49, 51, 52, 53,
+    ];
+
+    private static string? DisplayEffectName(ActiveEffect effect)
+    {
+        if (SpellEffectIds.Contains(effect.Id.Value))
+        {
+            return KnownSpellDefinitions.All
+                       .FirstOrDefault(definition =>
+                           definition.Id.Value <= 56 &&
+                           definition.Effect == effect.Id.Value)
+                       ?.Name
+                   ?? $"Funky--{effect.Id.Value}";
+        }
+        return effect.Id.Value switch
+        {
+            4 => "Dispel Evil",
+            27 => "Fumbling",
+            31 => "Helpless",
+            35 => "Confused",
+            44 => "Cause Disease",
+            50 => "Hot Fire Shield",
+            54 => "Cold Fire Shield",
+            55 => "Poisoned",
+            59 => "Regenerating",
+            61 => "Fire Resistance",
+            63 => "Minor Globe of Invulnerability",
+            68 => "enfeebled",
+            69 => "invisible to animals",
+            71 => "Invisible",
+            72 => "Camouflaged",
+            73 => "protected from dragon breath",
+            77 => "berserk",
+            89 => "Displaced",
+            _ => null,
+        };
     }
     public IReadOnlyList<string> MemorizeSlotLines
     {
@@ -171,6 +214,7 @@ public sealed class CampScreenSession
                 "Magic-User Spells:",
             };
             var result = new List<string>();
+            var bonus = MageBonusSpells(character);
             for (byte spellClass = 0; spellClass < 4; spellClass++)
             {
                 var values = new List<string>();
@@ -226,8 +270,57 @@ public sealed class CampScreenSession
                         string.Join("  ", values));
                 }
             }
+            if (bonus > 0)
+            {
+                result.Add($"     Bonus Spells {bonus}");
+            }
             return result;
         }
+    }
+
+    private byte MageBonusSpells(Character character)
+    {
+        if (character.Progression.ClassLevels[
+                (int)CharacterClass.Mage] <= 0 ||
+            character.Identity.RobeOrder == 0 ||
+            Session.WorldState is null)
+        {
+            return 0;
+        }
+        var zone0 = Session.WorldState.Zone0;
+        var offset =
+            (0x4CF8 - 0x4B00 + character.Identity.RobeOrder) *
+            sizeof(ushort);
+        if ((uint)offset > zone0.Length - sizeof(ushort))
+        {
+            return 0;
+        }
+        var bonus = BinaryPrimitives.ReadUInt16LittleEndian(
+            zone0[offset..]);
+        if (bonus > 2)
+        {
+            bonus = 0;
+        }
+        foreach (var level in Enumerable.Range(1, 5))
+        {
+            var availability =
+                new SpellSlotCalculator(KnownSpellDefinitions.All)
+                    .Calculate(
+                        character,
+                        (byte)level,
+                        3);
+            var baseSlots = character.SpellSlots.Get(
+                3,
+                (byte)level);
+            if (baseSlots < availability.Used)
+            {
+                bonus = (ushort)Math.Max(
+                    0,
+                    bonus -
+                    (availability.Used - baseSlots));
+            }
+        }
+        return checked((byte)bonus);
     }
 
     public IReadOnlyList<SpellMenuRow> MemorizeSpellRows =>
@@ -694,6 +787,8 @@ public sealed class CampScreenSession
                     (CampScreenMode.Commands, 2),
                 CampScreenMode.Display =>
                     (CampScreenMode.Magic, 3),
+                CampScreenMode.CastTarget =>
+                    (CampScreenMode.CastSpell, 0),
                 CampScreenMode.MemorizePendingConfirm or
                     CampScreenMode.MemorizeConfirm =>
                     (CampScreenMode.Magic, 1),
@@ -1030,7 +1125,7 @@ public sealed class CampScreenSession
         }
     }
 
-    private void BeginCast()
+    private void BeginCast(bool clearLastTarget = true)
     {
         var character = Session.Party.Current;
         if (character is null)
@@ -1077,7 +1172,10 @@ public sealed class CampScreenSession
         castEntries = castRows
             .Select(row => row.Selection)
             .ToArray();
-        castTargets.ClearLastTarget();
+        if (clearLastTarget)
+        {
+            castTargets.ClearLastTarget();
+        }
         selectedCast = null;
         castActionSelection = 0;
         Mode = CampScreenMode.CastSpell;
@@ -1461,11 +1559,14 @@ public sealed class CampScreenSession
             spell,
             selectedCast!.Source,
             decision);
-        var status = result.Succeeded
-            ? FormatCastSuccess(result)
-            : result.CombatOnlyItemAccepted
+        var status = result.PresentationEvents?
+            .FirstOrDefault()
+            ?.Text
+            ?? (result.Succeeded
+                ? FormatCastSuccess(result)
+                : result.CombatOnlyItemAccepted
                 ? "That item can only be used in combat."
-                : result.FailureReason ?? "The spell could not be cast.";
+                : result.FailureReason ?? "The spell could not be cast.");
         ReturnAfterCast(status);
     }
 
@@ -1510,9 +1611,9 @@ public sealed class CampScreenSession
 
     private void ReturnAfterCast(string status)
     {
-        Status = status;
         selectedCast = null;
-        BeginCast();
+        BeginCast(clearLastTarget: false);
+        Status = status;
     }
 
     private void BeginSpell(
@@ -1623,7 +1724,7 @@ public sealed class CampScreenSession
         Status = "Choose a spell to memorize.";
     }
 
-    private static bool HasMemorizeSlots(Character character)
+    private bool HasMemorizeSlots(Character character)
     {
         for (var spellClass = 0; spellClass < 4; spellClass++)
         {
@@ -1637,8 +1738,9 @@ public sealed class CampScreenSession
                 }
             }
         }
-        return character.Progression.ClassLevels[
-            (int)CharacterClass.Cleric] > 0 &&
+        return MageBonusSpells(character) > 0 ||
+            character.Progression.ClassLevels[
+                (int)CharacterClass.Cleric] > 0 &&
             character.Identity.Deity != 6;
     }
 
@@ -1712,7 +1814,10 @@ public sealed class CampScreenSession
         }
         var result = memorize.Execute(
             Session.Party.Current!,
-            spellEntries[Selection].Spell);
+            spellEntries[Selection].Spell,
+            SpellDefinition(spellEntries[Selection].Spell).CastClass ==
+                3 &&
+            MageBonusSpells(Session.Party.Current!) > 0);
         Status = result.Succeeded
             ? "Memorization started."
             : result.FailureReason ?? "Memorization failed.";
