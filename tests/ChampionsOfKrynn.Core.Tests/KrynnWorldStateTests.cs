@@ -63,4 +63,36 @@ public sealed class KrynnWorldStateTests
         Assert.Equal(6, state.PartyMovementModifier);
         Assert.Equal(27, state.PreviousEclId);
     }
+
+    [Fact]
+    public void TopJunctionsStepAtTheirSourceLimits()
+    {
+        // gametime.pas:46-75: each ornament counts up to its limit
+        // (8, 1 and 6), then restarts and steps its phase through
+        // 0..3, so the phases advance every 9, 2 and 7 calls.
+        var state = new KrynnWorldState();
+
+        for (var call = 1; call <= 252; call++)
+        {
+            state.AdvanceTopJunctions();
+
+            Assert.Equal(call / 9 % 4, state.TopJunction(0));
+            Assert.Equal(call / 2 % 4, state.TopJunction(1));
+            Assert.Equal(call / 7 % 4, state.TopJunction(2));
+        }
+    }
+
+    [Fact]
+    public void StoresRestInterruptionWords()
+    {
+        // types.pas:534-537: restPeriod at $5A4, interruptPct at $5A6.
+        var state = new KrynnWorldState();
+
+        state.SetRestInterruption(36, 15);
+
+        Assert.Equal(36, state.RestPeriod);
+        Assert.Equal(15, state.RestInterruptChance);
+        Assert.Equal(36, state.Zone1[0x5A4]);
+        Assert.Equal(15, state.Zone1[0x5A6]);
+    }
 }

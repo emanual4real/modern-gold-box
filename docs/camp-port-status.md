@@ -23,15 +23,17 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | `SortMemorizedSpells` | `SpellbookState.SortMemorized` | Implemented | Preserves pending state and source-style empty-first ordering |
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Implemented | Slots, bonus path, unknown spell, empty slot, sorting |
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Implemented | Known/pending checks, slot access, first matching scroll |
-| `RestForSpellPrep` | `CampRestCommand` / `CampScreenSession` / `MonoGameCamp` | Partial | Source Days/Hours/Mins menu, Add/Subtract, selected duration, five-minute steps, and per-spell completion state are represented. Completion-message timing remains unaccepted in the DOS-derived user flow after multiple fixes; encounter/healing sequencing and original-device timing remain incomplete |
-| Spell preparation completion | `CampRestCommand` / `CampSpellPreparation` | Implemented | Resumable elapsed minutes, scribe-then-memorize completion |
+| `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time redraw is not drawn, the console adapter still uses the batch `CampRestCommand`, and DOS acceptance is pending |
+| `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix does not run it yet; DOS acceptance is pending |
+| `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
+| Console batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | Console-only stand-in: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
 | `CampDropMenu` rule portion | `CampCommandService.DropCurrent` | Implemented | Last-member quit request |
 | `CampDifficultyMenu` rule portion | `CampOptions` | Implemented | Valid difficulty values |
 | `CampSpeedMenu` rule portion | `CampOptions` | Implemented | Clamp 0–9 |
 | Pictures/animation toggles | `CampOptions` | Implemented | Independent toggles |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
-| `CampFixMenu` rule portion | `CampFixCommand` | Implemented | Cure rolls, slot healing, rest, interruption, party order |
+| `CampFixMenu` rule portion | `CampFixCommand` | Partial | Cure rolls, slot healing, rest time and party order are ported. The silent `CampRest(False)` is an injected batch outcome, so spell timers, the heal message and the interruption roll are not stepped during Fix, and the saved rest time is not restored |
 | `NoncombatCastMenu` | `CampCastCommand` / `CampSpellHandlerDispatcher` / `CampScreenSession` | Implemented | Every source definition with camp targeting 1/2/4 and CombatOk 0/2 has a handler: healing/cures, detection/protection, Strength/Mirror/Prayer/Haste, item/potion spells, Dispel Magic, Fire Shield, and exact reconstructed no-ops. MonoGame selects exact memorized/scroll sources, resolves self/party/all-party targets, and presents combat-only and Hot/Cold decisions |
 | Noncombat Cast target messages | `CampSpellHandlerDispatcher` / `CampScreenSession` / `MonoGameCamp` | Implemented | The caster message and each source-derived affected-target message are queued and displayed separately in the lower message window with source colors; healing, protection/detection, cure, dispel, blessing, invisibility, haste, and unaffected outcomes identify the target |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Implemented | Enlarge's 11-level Strength table and effect 12, Reduce's save/remove path, Friends' 2d4 Charisma effect, messages, replacement, item level, and Minor Globe behavior |
@@ -40,13 +42,13 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
 | Party save coordination | `PartySaveWriter` / `PartySaveReader` | Implemented, modern | A-J manifests, ordered CHRDAT character bundles, selected member, round trip, overwrite and malformed-input guards |
 | Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Implemented | Command selection, party order, drop, options, save/load, cast, rest |
-| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, and a dedicated 19-row Display window with Next/Prev/Exit paging. Rest completion-message timing remains unaccepted; encounter/healing timing, icon customization, animation/audio, and DOS acceptance remain |
+| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix still rests in one batch; icon customization, animation/audio, and DOS acceptance remain |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
 | Camp acceptance scenario | `CampAcceptanceScenarioTests` | Implemented | Rest timing/messages, spell completion/cast, and distinct A/B save-slot reload |
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
 | Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
 | Timed-effect duration aging | `Character.AdvanceEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
-| Natural rest healing | `CampSession.AdvanceRestTime` | Partial | Healing follows effect aging each 24-hour rest boundary, including revival and byte overflow; modern partial ticks and event reporting differ from source |
+| Natural rest healing | `CampSession.CheckRestingHeal` / `CampSession.AdvanceRestTime` | Partial | The Rest loop heals on the 288th step, resets the count and announces it as the source does. The batch `AdvanceRestTime` used by the console and Fix adapters still aggregates healing with modern partial ticks |
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
@@ -108,11 +110,13 @@ and Fix healing therefore remain unverified.
 
 Natural rest healing occurs after effect aging at each 288th five-minute tick,
 including the source's noncombat revival and byte-addition wrap at 255 HP.
-The modern result reports positive HP gains only, so revival without gain and
-overflow are not represented as healing events. Source healing messages and
-display timing remain unported. Partial ticks accumulate elapsed minutes as an
-adapter convention; the generic `AdvanceTime` retains its earlier end-of-call
-healing and shares that carry, unlike the source's rest-only healing counter.
+`CampRestProcess` uses `CampSession.CheckRestingHeal`, which resets the count
+to zero and reports the day boundary even when nobody gains a hit point, so
+MonoGame shows "The Whole Party Is Healed" for the game-speed pause. The batch
+`AdvanceRestTime` result still reports positive HP gains only and accumulates
+partial ticks as an adapter convention; the generic `AdvanceTime` retains its
+earlier end-of-call healing and shares that carry, unlike the source's
+rest-only healing counter.
 Entering camp resets the counter (`camp.pas:1141`), including carry restored
 before entry. Modern save data can still restore carry within a camp session.
 
@@ -165,6 +169,11 @@ recording a new stand-in here.
 
 | Pascal observation | Current decision | Status |
 |---|---|---|
+| `ValidateRestTime` normalizes the rest time with the game clock's routine, so a rest-time hour carry steps the top-border ornament counters without time passing. | Reproduced: `RestTime.Validate` reports the carry and `CampSession` steps the zone words. | Preserved |
+| `CheckScribeDone` keeps reading a scroll after `RemoveSpellFromScroll` has freed it. | The port stops scanning that scroll and continues with the next item. | Intentional safety correction |
+| `CampSpellPrepTime` keeps its level totals in bytes, so more than 255 pending levels wrap. | Reproduced; the rest is then shorter than the timers need and the remaining spells stay pending. | Preserved |
+| A rest step always advances five minutes of game time, even when fewer than five minutes of rest time remain. | Reproduced. | Preserved |
+| The rest menu's left/right field cycling cannot be reached, because the horizontal menu keeps those keys to move its own highlight. | Reproduced: left and right move the menu highlight. | Preserved |
 | Rule-book question uses `Random(25) + 1`, leaving journal questions unreachable. | Preserve only when copy-protection compatibility is implemented; keep it behind an optional policy. | Deferred |
 | Special spell allowance can remain unset without cleric levels. | Do not reproduce uninitialized state. Return explicit failure. | Intentional safety correction |
 | Scribing checks readable items for pending detection but later searches all item records when marking the selected spell. | Current command searches only `ScrollData`, avoiding accidental normal-item matches. Record as an intentional correction unless compatibility testing requires the defect. | Intentional correction |
@@ -181,10 +190,16 @@ recording a new stand-in here.
 
 ## Remaining camp work
 
-- [ ] Resolve the still-unaccepted Rest completion-message timing. Focused
-      tests cover per-tick state and message generation, but the DOS-derived
-      user flow still reports the countdown completing before the messages.
-      Also retain daily healing and encounter interruption as incomplete work.
+- [ ] Accept the rewritten Rest against the DOS runtime. The earlier
+      per-tick attempt shared one five-minute step between all party members,
+      so only the first caster progressed; `CampRestProcess` now steps every
+      member as `gametime.pas:431-482` does.
+- [ ] Run Fix's silent rest (`camp.pas:1120`) through `CampRestProcess` and
+      restore the saved rest time afterwards.
+- [ ] Draw the position and time line after a rest (`camp.pas:430`) and the
+      top-border ornaments from the zone words.
+- [ ] Load the saved game speed (`saveload.pas:675`) into `CampOptions`; it
+      currently starts at the new-game value 4 (`gameinit.pas:158`).
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,
       duplicate cast counts, robe bonus spell accounting, Scribe failure
       messages, and Display paging/visible-effect selection.

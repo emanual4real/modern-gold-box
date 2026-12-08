@@ -9,7 +9,9 @@ namespace ChampionsOfKrynn.Core.Camp;
 public sealed class CampSession
 {
     private const int NaturalHealingMinutes = 1_440;
+    private const int RestStepMinutes = 5;
     private int naturalHealingElapsedMinutes;
+    private HashSet<Character>? restEffectFlags;
     private GameClock clock;
     private readonly CombatTerrainState terrain;
 
@@ -18,6 +20,8 @@ public sealed class CampSession
         Party = party ?? throw new ArgumentNullException(nameof(party));
         this.terrain = terrain ?? new();
         clock = new();
+        RestTime = new(
+            () => WorldState?.AdvanceTopJunctions());
     }
 
     public Party Party { get; }
@@ -27,6 +31,8 @@ public sealed class CampSession
     public CombatTerrainState Terrain => terrain;
     public int SaveCountSinceChallenge { get; private set; }
     public int NaturalHealingElapsedMinutes => naturalHealingElapsedMinutes;
+    public RestTime RestTime { get; }
+    public ushort RestTicks { get; private set; }
     public bool IsActive { get; private set; }
 
     public KrynnWorldState GetOrCreateWorldState() =>
@@ -47,6 +53,7 @@ public sealed class CampSession
         }
 
         naturalHealingElapsedMinutes = 0;
+        RestTime.Clear();
         IsActive = true;
         CampSpellActivities.ResetParty(Party.Members);
     }
@@ -78,6 +85,74 @@ public sealed class CampSession
 
     public CampTimeAdvance AdvanceRestTime(int minutes) => AdvanceTime(minutes, rest: true);
 
+    public void BeginRest() =>
+        restEffectFlags = [.. Party.Members];
+
+    public CampTimeAdvance AdvanceRestStep()
+    {
+        var flagged = restEffectFlags ??
+            throw new InvalidOperationException(
+                "A rest must begin before its time advances.");
+        var advance = AdvanceClock(RestStepMinutes);
+        var expiredEffects = new List<AgedEffect>();
+        foreach (var member in Party.Members)
+        {
+            if (!flagged.Contains(member))
+            {
+                continue;
+            }
+            expiredEffects.AddRange(
+                AdvanceMemberEffects(
+                    member,
+                    RestStepMinutes,
+                    out var hasTimedEffects));
+            if (!hasTimedEffects)
+            {
+                flagged.Remove(member);
+            }
+        }
+        return new(advance, expiredEffects, []);
+    }
+
+    public bool? CheckRestingHeal()
+    {
+        naturalHealingElapsedMinutes = checked(
+            naturalHealingElapsedMinutes + RestStepMinutes);
+        if (naturalHealingElapsedMinutes < NaturalHealingMinutes)
+        {
+            return null;
+        }
+
+        var healed = false;
+        foreach (var member in Party.Members)
+        {
+            if (NoncombatHitPointRestoration.Restore(member, 1))
+            {
+                healed = true;
+            }
+        }
+        naturalHealingElapsedMinutes = 0;
+        return healed;
+    }
+
+    public bool CheckRestInterruption(IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        var period = WorldState?.RestPeriod ?? 0;
+        if (period == 0)
+        {
+            return false;
+        }
+        RestTicks = unchecked((ushort)(RestTicks + 1));
+        if (RestTicks < period)
+        {
+            return false;
+        }
+        RestTicks = 0;
+        return random.Next(1, 100) <=
+            WorldState!.RestInterruptChance;
+    }
+
     private CampTimeAdvance AdvanceTime(int minutes, bool rest)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
@@ -101,6 +176,14 @@ public sealed class CampSession
                 AdvanceNaturalHealing(step, naturalHealing, rest: true);
             remainingMinutes -= step;
         }
+        var advance = AdvanceClock(minutes);
+        if (!rest)
+            AdvanceNaturalHealing(minutes, naturalHealing, rest: false);
+        return new(advance, expiredEffects, naturalHealing);
+    }
+
+    private GameClockAdvance AdvanceClock(int minutes)
+    {
         var advance = Clock.Advance(GameClockUnit.Minute, minutes);
         if (advance.YearBoundaryCrossings > 0)
         {
@@ -110,101 +193,102 @@ public sealed class CampSession
                     (ushort)(member.Identity.Age + advance.YearBoundaryCrossings));
             }
         }
-
-        if (!rest)
-            AdvanceNaturalHealing(minutes, naturalHealing, rest: false);
-        return new(advance, expiredEffects, naturalHealing);
-
-        IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step, out bool hasTimedEffects)
+        for (long carry = 0; carry < advance.HourCarries; carry++)
         {
-            return member.AdvanceCampEffects(step, expired =>
-            {
-                if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
-                {
-                    var incomplete = ApplySlowPoisonEnd(member);
-                    return expired with { HandlerApplied = true, HandlerIncomplete = incomplete };
-                }
-                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.PoisonDamage)
-                {
-                    var damage = ApplyPoisonDamageEnd(member, expired);
-                    return expired with
-                    {
-                        HandlerApplied = true,
-                        DamageApplied = damage,
-                    };
-                }
-                else if (expired.OnRemove != 0 &&
-                    (expired.Id == KnownEffectIds.Diseased ||
-                     expired.Id == KnownEffectIds.DiseaseStrength ||
-                     expired.Id == KnownEffectIds.DiseaseHitPoints))
-                {
-                    var damage = DiseaseEffectHandler.Apply(member, expired.Id, expired.Strength, effectLocked: false);
-                    return expired with
-                    {
-                        HandlerApplied = true,
-                        DamageApplied = damage,
-                    };
-                }
-                else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
-                {
-                    ApplyRegeneration(member, expired.Strength);
-                    return expired with { HandlerApplied = true };
-                }
-                else if (expired.OnRemove != 0 &&
-                         expired.Id == KnownEffectIds.RemoveAcidPool)
-                {
-                    terrain.DrainAcidPool(member.Identity.Id, expired.Strength);
-                    return expired with { HandlerApplied = true };
-                }
-                else if (expired.OnRemove != 0 &&
-                         expired.Id == KnownEffectIds.ClearStinkingCloud)
-                {
-                    terrain.ClearStinkingCloud(
-                        member.Identity.Id,
-                        (byte)(expired.Strength / 16));
-                    SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength);
-                    return expired with { HandlerApplied = true };
-                }
-                else if (expired.OnRemove != 0 &&
-                         expired.Id == KnownEffectIds.EndTransformation &&
-                         SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
-                {
-                    return expired with { HandlerApplied = true };
-                }
-                else if (expired.OnRemove != 0 &&
-                         expired.Id == KnownEffectIds.ExplodeOnRemoval &&
-                         SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
-                {
-                    return expired with
-                    {
-                        HandlerApplied = true,
-                        HandlerIncomplete = true,
-                    };
-                }
-                else if (expired.OnRemove != 0)
-                {
-                    var handlerApplied = EffectHandlerDispatcher.Call(
-                        member,
-                        expired.Id,
-                        new(
-                            expired.Id,
-                            0,
-                            expired.Strength,
-                            expired.OnRemove),
-                        removed: true);
-                    return expired with
-                    {
-                        HandlerApplied = handlerApplied,
-                        HandlerIncomplete =
-                            !handlerApplied ||
-                            EffectHandlerDispatcher.RemovalNeedsOuterLayer(
-                                expired.Id),
-                    };
-                }
-
-                return expired;
-            }, out hasTimedEffects);
+            WorldState?.AdvanceTopJunctions();
         }
+        return advance;
+    }
+
+    private IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step, out bool hasTimedEffects)
+    {
+        return member.AdvanceCampEffects(step, expired =>
+        {
+            if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
+            {
+                var incomplete = ApplySlowPoisonEnd(member);
+                return expired with { HandlerApplied = true, HandlerIncomplete = incomplete };
+            }
+            else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.PoisonDamage)
+            {
+                var damage = ApplyPoisonDamageEnd(member, expired);
+                return expired with
+                {
+                    HandlerApplied = true,
+                    DamageApplied = damage,
+                };
+            }
+            else if (expired.OnRemove != 0 &&
+                (expired.Id == KnownEffectIds.Diseased ||
+                 expired.Id == KnownEffectIds.DiseaseStrength ||
+                 expired.Id == KnownEffectIds.DiseaseHitPoints))
+            {
+                var damage = DiseaseEffectHandler.Apply(member, expired.Id, expired.Strength, effectLocked: false);
+                return expired with
+                {
+                    HandlerApplied = true,
+                    DamageApplied = damage,
+                };
+            }
+            else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
+            {
+                ApplyRegeneration(member, expired.Strength);
+                return expired with { HandlerApplied = true };
+            }
+            else if (expired.OnRemove != 0 &&
+                     expired.Id == KnownEffectIds.RemoveAcidPool)
+            {
+                terrain.DrainAcidPool(member.Identity.Id, expired.Strength);
+                return expired with { HandlerApplied = true };
+            }
+            else if (expired.OnRemove != 0 &&
+                     expired.Id == KnownEffectIds.ClearStinkingCloud)
+            {
+                terrain.ClearStinkingCloud(
+                    member.Identity.Id,
+                    (byte)(expired.Strength / 16));
+                SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength);
+                return expired with { HandlerApplied = true };
+            }
+            else if (expired.OnRemove != 0 &&
+                     expired.Id == KnownEffectIds.EndTransformation &&
+                     SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+            {
+                return expired with { HandlerApplied = true };
+            }
+            else if (expired.OnRemove != 0 &&
+                     expired.Id == KnownEffectIds.ExplodeOnRemoval &&
+                     SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+            {
+                return expired with
+                {
+                    HandlerApplied = true,
+                    HandlerIncomplete = true,
+                };
+            }
+            else if (expired.OnRemove != 0)
+            {
+                var handlerApplied = EffectHandlerDispatcher.Call(
+                    member,
+                    expired.Id,
+                    new(
+                        expired.Id,
+                        0,
+                        expired.Strength,
+                        expired.OnRemove),
+                    removed: true);
+                return expired with
+                {
+                    HandlerApplied = handlerApplied,
+                    HandlerIncomplete =
+                        !handlerApplied ||
+                        EffectHandlerDispatcher.RemovalNeedsOuterLayer(
+                            expired.Id),
+                };
+            }
+
+            return expired;
+        }, out hasTimedEffects);
     }
 
     public void RestoreModernState(

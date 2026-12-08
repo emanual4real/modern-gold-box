@@ -5,11 +5,21 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CampOptionsTests
 {
     [Fact]
+    public void NewGameUsesTheSourceGameSpeed()
+    {
+        // gameinit.pas:158 and gameinit.pas:269.
+        Assert.Equal(4, new CampOptions().GameDelay);
+    }
+
+    [Fact]
     public void SpeedIsClampedFromZeroToNine()
     {
         var options = new CampOptions();
 
-        options.SpeedUp();
+        for (var count = 0; count < 6; count++)
+        {
+            options.SpeedUp();
+        }
         Assert.Equal(0, options.GameDelay);
         for (var count = 0; count < 12; count++)
         {

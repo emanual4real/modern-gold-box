@@ -151,6 +151,59 @@ public sealed class KrynnWorldState
     public void SetPartyMovementModifier(byte value) =>
         WriteWord(zone1, 0x6E4, value);
 
+    public ushort RestPeriod =>
+        ReadWord(zone1, 0x5A4);
+
+    public ushort RestInterruptChance =>
+        ReadWord(zone1, 0x5A6);
+
+    public void SetRestInterruption(
+        ushort period,
+        ushort chance)
+    {
+        WriteWord(zone1, 0x5A4, period);
+        WriteWord(zone1, 0x5A6, chance);
+    }
+
+    public ushort TopJunction(int index)
+    {
+        if (index is < 0 or > 2)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+        return ReadWord(zone0, 0x3F2 + index * sizeof(ushort));
+    }
+
+    public void AdvanceTopJunctions()
+    {
+        AdvanceTopJunction(0, 8);
+        AdvanceTopJunction(1, 1);
+        AdvanceTopJunction(2, 6);
+    }
+
+    private void AdvanceTopJunction(int index, ushort limit)
+    {
+        var counter = 0x3F8 + index * sizeof(ushort);
+        var phase = 0x3F2 + index * sizeof(ushort);
+        var count = ReadWord(zone0, counter);
+        if (count < limit)
+        {
+            WriteWord(
+                zone0,
+                counter,
+                unchecked((ushort)(count + 1)));
+            return;
+        }
+        var current = ReadWord(zone0, phase);
+        WriteWord(
+            zone0,
+            phase,
+            current >= 3
+                ? (ushort)0
+                : (ushort)(current + 1));
+        WriteWord(zone0, counter, 0);
+    }
+
     public bool PicturesEnabled =>
         (ReadWord(zone0, 0x1FE) &
          2) != 0;

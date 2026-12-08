@@ -1,0 +1,41 @@
+Claude Findings 12.7.26
+
+
+**Task completed:**
+
+Camp → Rest is rewritten as a direct port of the Pascal rest loop, replacing the earlier approximation. It still needs your DOS acceptance, so it stays **Partial** in the docs. Nothing is committed.
+
+## What was wrong
+The old per-tick code shared one five-minute step across the whole party, so only the first caster made progress. I reproduced this on the last commit: with two casters the first finishes on the last tick and the second never finishes. The source also has no "elapsed progress" between rests, which the old code invented.
+
+## What Rest does now
+- **Rest menu:** opens with the longest member's preparation time and the minutes field highlighted.
+  - Left/Right move the menu highlight; Up/Down are Add/Subtract.
+  - `R D H M A S E` are hotkeys; Escape exits.
+  - From the Magic menu it opens with "Add" highlighted, because the source keeps the previous menu's highlight position.
+- **Countdown:** runs in five-minute steps, and the rest time on screen is redrawn only every fifth step, as in the source.
+- **Spell messages:** after the 4- or 6-hour base wait, each spell finishes on its own timer of 15 minutes per spell level, scribing before memorizing. Each "has memorized" / "has scribed" message appears mid-countdown with the remaining time shown, then the countdown continues.
+- **Message pause:** messages stay up for game speed × 100 ms with no key press. New games now start at speed 4 (0.4 s) as in the source; previously the port defaulted to 0.
+- **Stop Resting?:** any key during the countdown brings up the prompt with No highlighted. The key you pressed is fed to the prompt, so `Y` stops at once and Enter picks No.
+- **Daily heal and interruption:** "The Whole Party Is Healed" appears after each full day of rest. The area's rest-period interruption roll can end the rest and leave camp.
+- **After the rest:** you return to the menu you came from with the source highlight (Save, or Cast in Magic), and the message window is blank.
+
+For Slot A with two level-1 spells pending you should see: countdown → `00:00:15` with the first message → `00:00:00` with the second → back to the menu.
+
+## Verification
+- Core 2,061, Presentation 263 and Engine 34 tests pass; the MonoGame project builds with 0 warnings.
+- New tests derive their expected step numbers and times from cited Pascal lines, in `RestTimeTests.cs`, `CampRestProcessTests.cs` and `CampScreenSessionTests.cs`.
+- I drove the real MonoGame update and text-input path headlessly with two casters and got the sequence above, plus the stop prompt. The drawing itself has not been run on screen.
+- Three console save-menu tests in the Formats suite fail; they fail identically on the last commit and I left them alone per your instruction.
+
+## Things you may notice
+- **Cast messages** now also use the game-speed pause (0.4 s by default) instead of a fixed 1.2 s, since the source uses the same routine.
+- **Pacing:** the source loop has no delay; I run one step per frame, so a 4h15m rest counts down in under a second before the messages. Say if DOS looks noticeably different.
+- **Moon phases:** crossing midnight now steps the three top-border counters that drive mage bonus spells. Adding rest hours past 23 in the menu also steps them — a source defect I kept. The ornaments are still not redrawn.
+- **Speed after loading a save:** game speed is always 4 after a load; the saved value is not read yet.
+
+## Not done
+- **Fix** still rests in one batch and does not run the new loop, so spells, the heal message and interruptions are not stepped during Fix. I downgraded it from Implemented to Partial in the docs.
+- The position/time line is not redrawn after a rest.
+
+The core is in `CampRestProcess.cs` and `RestTime.cs`. Status, preserved defects and follow-ups are in `camp-port-status.md`; the routine mapping and both trackers are regenerated.

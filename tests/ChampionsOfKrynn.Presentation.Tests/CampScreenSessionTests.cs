@@ -156,9 +156,10 @@ public sealed class CampScreenSessionTests
         {
             screen.TickRest();
         }
-        Assert.Contains("Rest", screen.Status);
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(0, screen.Selection);
 
-        screen.MoveSelection(-2);
+        screen.MoveSelection(1);
         screen.Activate();
         Assert.Equal(CampScreenMode.View, screen.Mode);
         Assert.Same(
@@ -568,151 +569,460 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
-    public void RestCanCompletePendingPreparation()
+    public void RestMenuOpensWithThePreparationTime()
     {
-        var cleric = CreateCharacter(
-            1,
-            "Cleric",
-            CharacterClass.Cleric);
-        var camp = new CampSession(new Party([cleric]));
-        var screen = new CampScreenSession(
-            camp,
-            new FixedRandom());
-        cleric.Spells.SetMemorized(
-            0,
-            new(3),
-            pending: true);
+        // camp.pas:418-427 sets the rest time; gametime.pas:288-290
+        // starts with the minutes field highlighted; camp.pas:1180-1183
+        // puts the menu highlight on its first option.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
 
-        screen.MoveSelection(3);
-        screen.Activate();
+        OpenRestMenu(screen);
 
         Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
         Assert.Equal("00:04:15", screen.RestTime);
+        Assert.Equal(
+            RestTimeField.Minutes,
+            screen.RestTimeDisplay!.Highlight);
+        Assert.Equal(0, screen.RestActionSelection);
+        Assert.Equal(
+            ["Rest", "Days", "Hours", "Mins", "Add", "Subtract", "Exit"],
+            screen.Options);
+        Assert.True(screen.RestMenuVisible);
+        Assert.False(screen.CampEntryMessageVisible);
+        Assert.Equal(string.Empty, screen.Status);
+    }
+
+    [Fact]
+    public void RestFromTheMagicMenuKeepsItsHighlight()
+    {
+        // camp.pas:728 does not reset horizontalChoice, so the rest
+        // menu opens on its fifth option, as the Magic menu's Rest
+        // was (menucore.pas:211-212). Exit leaves it at 7, past the
+        // Magic menu's six options, so that menu restarts at 1.
+        var (screen, _, _) = CreateRestScreen();
+        screen.MoveSelection(2);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+
+        screen.ActivateHotkey('R');
+
+        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
+        Assert.Equal(4, screen.RestActionSelection);
+        screen.Activate();
+        Assert.Equal("00:00:05", screen.RestTime);
+
+        screen.Type('e');
+
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+    }
+
+    [Fact]
+    public void RestMenuArrowsMoveTheHighlightAndAdjustTheTime()
+    {
+        // menucore.pas:253-268: left and right move the highlight and
+        // wrap. gametime.pas:291-296: up and down are Add and
+        // Subtract, which leave the highlight alone.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+
+        screen.MoveRestAction(-1);
+        Assert.Equal(6, screen.RestActionSelection);
+        screen.MoveSelection(1);
+        Assert.Equal(0, screen.RestActionSelection);
+
+        screen.AddRestTime();
+        Assert.Equal("00:04:20", screen.RestTime);
+        screen.SubtractRestTime();
+        screen.SubtractRestTime();
+        Assert.Equal("00:04:10", screen.RestTime);
+        Assert.Equal(0, screen.RestActionSelection);
+        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
+    }
+
+    [Fact]
+    public void RestMenuHotkeysPickFieldsAndAdjustThem()
+    {
+        // gametime.pas:308-327; menucore.pas:399-409 moves the
+        // highlight to the hotkey's option; menucore.pas:366-393 and
+        // 411-417 turn 4/6 into highlight moves and 8/2 into the up
+        // and down arrows.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+
+        screen.Type('h');
+        Assert.Equal(
+            RestTimeField.Hours,
+            screen.RestTimeDisplay!.Highlight);
+        Assert.Equal(2, screen.RestActionSelection);
+        screen.Type('a');
+        Assert.Equal("00:05:15", screen.RestTime);
+        Assert.Equal(4, screen.RestActionSelection);
+
+        screen.Type('d');
+        screen.Type('a');
+        Assert.Equal("01:05:15", screen.RestTime);
+        Assert.Equal(
+            RestTimeField.Days,
+            screen.RestTimeDisplay!.Highlight);
+
+        screen.Type('m');
+        screen.Type('s');
+        Assert.Equal("01:05:10", screen.RestTime);
+        Assert.Equal(5, screen.RestActionSelection);
+
+        screen.Type('8');
+        Assert.Equal("01:05:15", screen.RestTime);
+        screen.Type('2');
+        Assert.Equal("01:05:10", screen.RestTime);
+        screen.Type('6');
+        Assert.Equal(6, screen.RestActionSelection);
+        screen.Type('4');
+        Assert.Equal(5, screen.RestActionSelection);
+        screen.Type(' ');
+        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
+    }
+
+    [Fact]
+    public void LeavingTheRestMenuDoesNotRest()
+    {
+        // gametime.pas:328 and 514-520: Exit or Escape skips the rest
+        // loop; camp.pas:429 clears the rest time. The camp menu then
+        // highlights option 7 after the Exit hotkey, and keeps the
+        // highlight after Escape.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+
+        screen.Type('E');
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(6, screen.Selection);
+        Assert.True(camp.RestTime.IsZero);
+        Assert.True(cleric.Spells.Memorized[0]!.Pending);
+        Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
+
+        screen.MoveSelection(-3);
+        screen.Activate();
+        screen.Cancel();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+    }
+
+    [Fact]
+    public void RestAnnouncesEachSpellWhenItsTimerRunsOut()
+    {
+        // gametime.pas:431-477: two level-1 spells need 4 hours and
+        // two 15-minute timers: steps 51 and 54. gametime.pas:529-534
+        // redraws the rest time every fifth step; gametime.pas:377-378
+        // redraws it and pauses on each message.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.Spells.SetMemorized(1, new(3), pending: true);
+        OpenRestMenu(screen);
+        Assert.Equal("00:04:30", screen.RestTime);
+
         screen.Type('R');
+
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        for (var step = 1; step <= 4; step++)
+        {
+            screen.TickRest();
+            Assert.Equal("00:04:30", screen.RestTime);
+            Assert.Equal(
+                RestTimeField.Minutes,
+                screen.RestTimeDisplay!.Highlight);
+        }
+        screen.TickRest();
+        Assert.Equal("00:04:05", screen.RestTime);
+        Assert.Null(screen.RestTimeDisplay!.Highlight);
+
+        for (var step = 6; step <= 50; step++)
+        {
+            screen.TickRest();
+            Assert.Null(screen.RestMessage);
+        }
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.Equal(
+            new CampRestMessage(
+                CampRestMessageKind.SpellCompleted,
+                "has memorized",
+                "Cleric",
+                false,
+                "Cure Light Wounds"),
+            screen.RestMessage);
+        Assert.Equal("00:00:15", screen.RestTime);
+        Assert.False(cleric.Spells.Memorized[0]!.Pending);
+        Assert.True(cleric.Spells.Memorized[1]!.Pending);
+
+        screen.TickRest();
+        Assert.Equal("00:00:15", screen.RestTime);
+        Assert.True(cleric.Spells.Memorized[1]!.Pending);
+
+        screen.AdvanceRestMessage();
+        Assert.Null(screen.RestMessage);
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        screen.TickRest();
+        screen.TickRest();
+        Assert.Null(screen.RestMessage);
+        screen.TickRest();
+
+        Assert.Equal(
+            CampRestMessageKind.SpellCompleted,
+            screen.RestMessage!.Kind);
+        Assert.Equal("00:00:00", screen.RestTime);
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.False(cleric.Spells.Memorized[1]!.Pending);
+
+        screen.AdvanceRestMessage();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+        Assert.Null(screen.RestTimeDisplay);
+        Assert.Equal(string.Empty, screen.Status);
+        Assert.False(screen.CampEntryMessageVisible);
+        Assert.True(camp.IsActive);
+        Assert.Equal(4, camp.Clock[GameClockUnit.Hour]);
+        Assert.Equal(3, camp.Clock[GameClockUnit.TenMinutes]);
+    }
+
+    [Fact]
+    public void RestWithNoTimeEndsAtOnce()
+    {
+        // gametime.pas:520-521: the loop needs rest time left.
+        var (screen, camp, _) = CreateRestScreen();
+        OpenRestMenu(screen);
+        Assert.Equal("00:00:00", screen.RestTime);
+
+        screen.Type('R');
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
+    }
+
+    [Fact]
+    public void KeyDuringRestAsksWhetherToStop()
+    {
+        // gametime.pas:522-527 checks for input before each step and
+        // redraws the rest time; menucore.pas:747 highlights No. After
+        // No the bottom line is cleared, and the rest goes on.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+        screen.Type('R');
+        screen.TickRest();
+        screen.TickRest();
+
+        screen.InterruptRest();
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.RestStopConfirm, screen.Mode);
+        Assert.Equal(["Yes", "No"], screen.Options);
+        Assert.Equal(1, screen.Selection);
+        Assert.Equal("00:04:05", screen.RestTime);
+        // Two steps of five minutes have run; the prompt takes none.
+        Assert.Equal(1, camp.Clock[GameClockUnit.TenMinutes]);
+        Assert.Equal(0, camp.Clock[GameClockUnit.Minute]);
+
+        screen.Type('n');
+
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.False(screen.RestMenuVisible);
         while (screen.Mode == CampScreenMode.Resting)
         {
             screen.TickRest();
+            screen.AdvanceRestMessage();
         }
-
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
-        Assert.Contains(
-            screen.RestCompletions,
-            completion =>
-                completion.Character == "Cleric" &&
-                completion.Activity == "has memorized" &&
-                completion.Spell == "Cure Light Wounds");
-        Assert.True(camp.IsActive);
-        Assert.False(
-            cleric.Spells.Memorized
-                .Single(slot => slot?.Spell == new SpellId(3))
-                ?.Pending);
+        Assert.Equal(1, screen.Selection);
+        Assert.False(cleric.Spells.Memorized[0]!.Pending);
     }
 
     [Fact]
-    public void RestSurfacesCompletionAtItsTick()
+    public void AnsweringYesStopsTheRest()
     {
-        var cleric = CreateCharacter(
-            1,
-            "Cleric",
-            CharacterClass.Cleric);
-        var screen = new CampScreenSession(
-            new CampSession(new Party([cleric])),
-            new FixedRandom());
+        // gametime.pas:524-525; the key that was pending is read by
+        // the Yes/No menu itself (menucore.pas:247-249).
+        var (screen, camp, cleric) = CreateRestScreen();
         cleric.Spells.SetMemorized(0, new(3), pending: true);
-        cleric.Spells.SetPreparationElapsedMinutes(250);
-
-        screen.MoveSelection(3);
-        screen.Activate();
-        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
-        Assert.Equal("00:00:15", screen.RestTime);
+        OpenRestMenu(screen);
         screen.Type('R');
-        Assert.Equal(CampScreenMode.Resting, screen.Mode);
-        Assert.Equal(15, screen.RestRemainingMinutes);
-        Assert.Equal(250, cleric.Spells.SpellPreparationElapsedMinutes);
         screen.TickRest();
-        Assert.Empty(screen.RestCompletions);
-        screen.TickRest();
-        screen.TickRest();
-        Assert.Equal(
-            0,
-            cleric.Spells.Memorized[0]?.Pending == true
-                ? 1
-                : 0);
 
-        Assert.Contains(
-            screen.RestCompletions,
-            completion =>
-                completion.Activity == "has memorized");
+        screen.Type('y');
+        screen.TickRest();
+
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+        Assert.True(cleric.Spells.Memorized[0]!.Pending);
+        Assert.True(camp.RestTime.IsZero);
+        Assert.Equal(5, camp.Clock[GameClockUnit.Minute]);
     }
 
     [Fact]
-    public void RestSurfacesIntermediateCompletionWhileTimeRemains()
+    public void EnterAsThePendingKeyTakesTheHighlightedNo()
     {
-        var cleric = CreateCharacter(
-            1,
-            "Cleric",
-            CharacterClass.Cleric);
-        var screen = new CampScreenSession(
-            new CampSession(new Party([cleric])),
-            new FixedRandom());
+        // menucore.pas:359-363: Enter takes the highlighted option,
+        // and menucore.pas:747 starts on No.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+        screen.Type('R');
+
+        screen.Activate();
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        Assert.False(screen.RestMenuVisible);
+
+        screen.MoveSelection(-1);
+        screen.Activate();
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.True(cleric.Spells.Memorized[0]!.Pending);
+    }
+
+    [Fact]
+    public void EscapeDoesNotAnswerTheStopPrompt()
+    {
+        // menucore.pas:748-750: only Y or N ends the Yes/No menu.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+        screen.Type('R');
+
+        screen.Cancel();
+        screen.TickRest();
+        Assert.Equal(CampScreenMode.RestStopConfirm, screen.Mode);
+        screen.Cancel();
+        screen.Type(' ');
+
+        Assert.Equal(CampScreenMode.RestStopConfirm, screen.Mode);
+        Assert.Equal(1, screen.Selection);
+    }
+
+    [Fact]
+    public void KeyPressedDuringAMessageIsSeenBeforeTheNextStep()
+    {
+        // gametime.pas:522: input is only checked at the top of the
+        // loop, after the message pause has ended.
+        var (screen, _, cleric) = CreateRestScreen();
         cleric.Spells.SetMemorized(0, new(3), pending: true);
         cleric.Spells.SetMemorized(1, new(3), pending: true);
-
-        screen.MoveSelection(3);
-        screen.Activate();
+        OpenRestMenu(screen);
         screen.Type('R');
-
-        for (var minute = 0; minute < 255; minute += 5)
+        for (var step = 1; step <= 51; step++)
         {
             screen.TickRest();
         }
+        Assert.NotNull(screen.RestMessage);
 
+        screen.Type('y');
+        Assert.NotNull(screen.RestMessage);
         Assert.Equal(CampScreenMode.Resting, screen.Mode);
-        Assert.Equal(15, screen.RestRemainingMinutes);
-        Assert.Contains(
-            screen.RestCompletions,
-            completion =>
-                completion.Activity == "has memorized");
-        Assert.False(
-            cleric.Spells.Memorized[0]!
-                .Pending);
-        Assert.True(
-            cleric.Spells.Memorized[1]!
-                .Pending);
+        screen.AdvanceRestMessage();
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.True(cleric.Spells.Memorized[1]!.Pending);
     }
 
     [Fact]
-    public void RestMenuAdjustsFieldsAndStartsRest()
+    public void InterruptedRestShowsItsMessageAndLeavesCamp()
+    {
+        // gametime.pas:539-552 and camp.pas:1150: an interruption ends
+        // the camp menu loop after the message pause.
+        var (screen, camp, cleric) = CreateRestScreen();
+        camp.GetOrCreateWorldState().SetRestInterruption(1, 100);
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+        screen.Type('R');
+
+        screen.TickRest();
+
+        Assert.Equal(
+            new CampRestMessage(
+                CampRestMessageKind.Interrupted,
+                "Your repose is suddenly interrupted!"),
+            screen.RestMessage);
+        Assert.Equal("00:04:10", screen.RestTime);
+        Assert.False(screen.RestInterrupted);
+
+        screen.AdvanceRestMessage();
+
+        Assert.True(screen.RestInterrupted);
+        Assert.True(screen.ExitRequested);
+        Assert.Null(cleric.Spells.Memorized[0]);
+    }
+
+    [Fact]
+    public void WholePartyHealMessageAppearsAfterADayOfRest()
+    {
+        // gametime.pas:337-357.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.MaximumHitPoints = 10;
+        cleric.CurrentHitPoints = 4;
+        OpenRestMenu(screen);
+        screen.Type('d');
+        screen.Type('a');
+        Assert.Equal("01:00:00", screen.RestTime);
+        screen.Type('r');
+
+        for (var step = 1; step <= 287; step++)
+        {
+            screen.TickRest();
+            Assert.Null(screen.RestMessage);
+        }
+        screen.TickRest();
+
+        Assert.Equal(
+            new CampRestMessage(
+                CampRestMessageKind.PartyHealed,
+                "The Whole Party Is Healed"),
+            screen.RestMessage);
+        Assert.Equal(5, cleric.CurrentHitPoints);
+        screen.AdvanceRestMessage();
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+    }
+
+    [Fact]
+    public void MessagePauseFollowsTheGameSpeed()
+    {
+        // textrend.pas:514-517: PauseOnly waits gameDelay * 100 ms;
+        // gameinit.pas:158 starts the game at speed 4.
+        var (screen, camp, _) = CreateRestScreen();
+
+        Assert.Equal(0.4, screen.MessagePauseSeconds, 6);
+        camp.Options.SlowDown();
+        Assert.Equal(0.5, screen.MessagePauseSeconds, 6);
+    }
+
+    private static (
+        CampScreenSession Screen,
+        CampSession Camp,
+        Character Cleric) CreateRestScreen()
     {
         var cleric = CreateCharacter(
             1,
             "Cleric",
             CharacterClass.Cleric);
         var camp = new CampSession(new Party([cleric]));
-        var screen = new CampScreenSession(
-            camp,
-            new FixedRandom());
-        cleric.Spells.SetMemorized(
-            0,
-            new(3),
-            pending: true);
+        return (new(camp, new FixedRandom()), camp, cleric);
+    }
 
+    private static void OpenRestMenu(CampScreenSession screen)
+    {
         screen.MoveSelection(3);
         screen.Activate();
-        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
-        screen.AdjustRestTime(1);
-        Assert.Equal("00:04:20", screen.RestTime);
-        screen.Type('R');
-        while (screen.Mode == CampScreenMode.Resting)
-        {
-            screen.TickRest();
-        }
-
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
-        Assert.False(cleric.Spells.Memorized
-            .Single(slot => slot?.Spell == new SpellId(3))
-            ?.Pending);
     }
 
     private static Character CreateCharacter(

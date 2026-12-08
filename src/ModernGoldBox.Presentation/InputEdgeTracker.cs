@@ -28,6 +28,8 @@ public sealed class InputEdgeTracker<T>
         released = [];
     }
 
+    public bool AnyPressed => pressed.Count > 0;
+
     public bool IsPressed(T input) =>
         pressed.Contains(input);
 

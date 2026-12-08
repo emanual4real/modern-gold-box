@@ -3,7 +3,7 @@ namespace ChampionsOfKrynn.Core.Camp;
 public sealed class CampOptions
 {
     public Difficulty Difficulty { get; private set; } = Difficulty.Novice;
-    public byte GameDelay { get; private set; }
+    public byte GameDelay { get; private set; } = 4;
     public bool PicturesEnabled { get; private set; } = true;
     public bool AnimationsEnabled { get; private set; } = true;
 

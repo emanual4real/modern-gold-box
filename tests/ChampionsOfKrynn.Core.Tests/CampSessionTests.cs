@@ -1327,6 +1327,96 @@ public sealed class CampSessionTests
         Assert.Equal(5, disabled.CurrentHitPoints);
     }
 
+    [Fact]
+    public void RestStepsShareOneSetOfEffectFlags()
+    {
+        // gametime.pas:505 sets the effect flags once per rest, and
+        // gametime.pas:97-106,125,135 only ages flagged members; the
+        // renewal a removal handler appends is therefore left unaged
+        // for the remaining steps of the same rest.
+        var character = CreateCharacter();
+        character.CurrentHitPoints = 10;
+        character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
+        var session = new CampSession(new Party([character]));
+        session.BeginRest();
+
+        session.AdvanceRestStep();
+        session.AdvanceRestStep();
+        var renewed = character.Effects.Single(
+            effect => effect.Id == KnownEffectIds.DiseaseHitPoints)
+            .Duration;
+        for (var step = 0; step < 6; step++)
+        {
+            session.AdvanceRestStep();
+        }
+
+        Assert.Equal(
+            renewed,
+            character.Effects.Single(
+                effect => effect.Id == KnownEffectIds.DiseaseHitPoints)
+                .Duration);
+        Assert.Equal(40, session.Clock[GameClockUnit.Minute] +
+            10 * session.Clock[GameClockUnit.TenMinutes]);
+    }
+
+    [Fact]
+    public void RestStepRequiresAStartedRest()
+    {
+        var session = new CampSession(new Party([CreateCharacter()]));
+
+        Assert.Throws<InvalidOperationException>(
+            () => session.AdvanceRestStep());
+    }
+
+    [Fact]
+    public void EnteringCampClearsTheRestTime()
+    {
+        // camp.pas:1142.
+        var session = new CampSession(new Party([CreateCharacter()]));
+        session.RestTime.SetHoursAndMinutes(255);
+
+        session.Enter();
+
+        Assert.True(session.RestTime.IsZero);
+    }
+
+    [Fact]
+    public void DayRolloverStepsTheTopBorderOrnaments()
+    {
+        // gametime.pas:170-176: the clock's hour carry calls
+        // ClockDisplay; gametime.pas:46-75 steps the second ornament's
+        // phase on every second call.
+        var session = new CampSession(new Party([CreateCharacter()]));
+        var world = session.GetOrCreateWorldState();
+
+        session.AdvanceRestTime(1_440);
+        Assert.Equal(0, world.TopJunction(1));
+        session.AdvanceRestTime(1_440);
+
+        Assert.Equal(1, world.TopJunction(1));
+        Assert.Equal(0, world.TopJunction(0));
+        Assert.Equal(0, world.TopJunction(2));
+    }
+
+    [Fact]
+    public void RestTimeHourCarryAlsoStepsTheOrnaments()
+    {
+        // SOURCE DEFECT: gametime.pas:185-187 validates the rest time
+        // with the game clock's routine, so its hour carry calls
+        // ClockDisplay (gametime.pas:176) although no time has passed.
+        var session = new CampSession(new Party([CreateCharacter()]));
+        var world = session.GetOrCreateWorldState();
+
+        for (var hour = 0; hour < 48; hour++)
+        {
+            session.RestTime.Add(RestTimeField.Hours);
+        }
+
+        Assert.Equal(2, session.RestTime.Days);
+        Assert.Equal(1, world.TopJunction(1));
+        Assert.Equal(0, session.Clock[GameClockUnit.Day]);
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Fighter, 0, 0),

@@ -370,11 +370,13 @@ public sealed class ConsoleCampPresentationTests
         new ConsoleCampPresentation(reader, writer).EditOptions(options);
 
         Assert.Equal(Difficulty.Champion, options.Difficulty);
-        Assert.Equal(1, options.GameDelay);
+        // gameinit.pas:158 starts at 4: faster gives 3, slower 4.
+        Assert.Equal(4, options.GameDelay);
         Assert.False(options.PicturesEnabled);
         Assert.False(options.AnimationsEnabled);
         var output = writer.ToString();
-        Assert.Contains("Game delay is now 1", output);
+        Assert.Contains("Game delay is now 3", output);
+        Assert.Contains("Game delay is now 4", output);
         Assert.Contains("Pictures are now off", output);
         Assert.Contains("Animations are now off", output);
     }
@@ -382,7 +384,7 @@ public sealed class ConsoleCampPresentationTests
     [Fact]
     public void SpeedOptionsRemainClamped()
     {
-        using var reader = new StringReader("f\ne\n");
+        using var reader = new StringReader("f\nf\nf\nf\nf\ne\n");
         using var writer = new StringWriter();
         var options = new CampOptions();
 
