@@ -132,6 +132,7 @@ public sealed class CampSpellHandlerDispatcher
         IReadOnlyList<Character> targets,
         SpellId spell) =>
         CastHealing(
+            caster,
             targets[0],
             spell,
             Roll(caster.Identity.Deity == 4 ? 2 : 1, 8));
@@ -157,12 +158,19 @@ public sealed class CampSpellHandlerDispatcher
             random,
             inCombat: false);
         var applied = 0;
+        var messages = new List<SpellPresentationEvent>();
         foreach (var target in selected.Where(
-                     target =>
-                         target is not null &&
-                         !target.HasEffect(
-                             KnownEffectIds.MinorGlobe)))
+                     target => target is not null))
         {
+            if (target!.HasEffect(KnownEffectIds.MinorGlobe))
+            {
+                messages.Add(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
+                continue;
+            }
             var existing = target!.Effects.FirstOrDefault(effect =>
                 effect.Id == KnownEffectIds.Bless &&
                 effect.Duration > 0);
@@ -177,9 +185,15 @@ public sealed class CampSpellHandlerDispatcher
                 strength,
                 0));
             applied++;
+            messages.Add(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is Blessed"));
         }
 
-        return CampCastResult.Success(spell, applied);
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private CampCastResult CastDetection(
@@ -190,7 +204,12 @@ public sealed class CampSpellHandlerDispatcher
         var target = targets[0];
         if (target.HasEffect(KnownEffectIds.MinorGlobe))
         {
-            return CampCastResult.Success(spell, 0);
+            return CampCastResult.Success(spell, 0)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
         }
 
         var definition = KnownSpellDefinitions.All.Single(
@@ -217,7 +236,12 @@ public sealed class CampSpellHandlerDispatcher
             duration,
             strength,
             0));
-        return CampCastResult.Success(spell, 1);
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is affected"));
     }
 
     private CampCastResult CastProtection(
@@ -243,11 +267,17 @@ public sealed class CampSpellHandlerDispatcher
             random,
             inCombat: false);
         var applied = 0;
+        var messages = new List<SpellPresentationEvent>();
         foreach (var target in selected.Where(
                      target => target is not null))
         {
             if (target!.HasEffect(KnownEffectIds.MinorGlobe))
             {
+                messages.Add(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
                 continue;
             }
             ApplyTimedEffect(
@@ -256,8 +286,14 @@ public sealed class CampSpellHandlerDispatcher
                 duration,
                 strength);
             applied++;
+            messages.Add(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is protected"));
         }
-        return CampCastResult.Success(spell, applied);
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private CampCastResult CastResistCold(
@@ -268,7 +304,12 @@ public sealed class CampSpellHandlerDispatcher
         var target = targets[0];
         if (target.HasEffect(KnownEffectIds.MinorGlobe))
         {
-            return CampCastResult.Success(spell, 0);
+            return CampCastResult.Success(spell, 0)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
         }
 
         var definition = KnownSpellDefinitions.All.Single(
@@ -296,7 +337,12 @@ public sealed class CampSpellHandlerDispatcher
             duration,
             strength,
             0));
-        return CampCastResult.Success(spell, 1);
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is cold-resistant"));
     }
 
     private CampCastResult CastMirrorImage(
@@ -307,7 +353,12 @@ public sealed class CampSpellHandlerDispatcher
         var target = targets[0];
         if (target.HasEffect(KnownEffectIds.MinorGlobe))
         {
-            return CampCastResult.Success(spell, 0);
+            return CampCastResult.Success(spell, 0)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
         }
 
         var definition = KnownSpellDefinitions.All.Single(
@@ -333,7 +384,12 @@ public sealed class CampSpellHandlerDispatcher
             duration,
             strength,
             0));
-        return CampCastResult.Success(spell, 1);
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is duplicated"));
     }
 
     private CampCastResult CastSpiritualHammer(
@@ -379,6 +435,7 @@ public sealed class CampSpellHandlerDispatcher
             random,
             inCombat: false);
         var applied = 0;
+        var messages = new List<SpellPresentationEvent>();
         foreach (var target in selected.Where(
                      target => target is not null))
         {
@@ -388,8 +445,14 @@ public sealed class CampSpellHandlerDispatcher
                 duration,
                 strength);
             applied++;
+            messages.Add(TargetMessage(
+                caster,
+                target!,
+                spell,
+                "is praying"));
         }
-        return CampCastResult.Success(spell, applied);
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private CampCastResult CastInvisibilityRadius(
@@ -413,11 +476,17 @@ public sealed class CampSpellHandlerDispatcher
             random,
             inCombat: false);
         var applied = 0;
+        var messages = new List<SpellPresentationEvent>();
         foreach (var target in selected.Where(
                      target => target is not null))
         {
             if (target!.HasEffect(KnownEffectIds.MinorGlobe))
             {
+                messages.Add(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
                 continue;
             }
             ApplyTimedEffect(
@@ -426,8 +495,14 @@ public sealed class CampSpellHandlerDispatcher
                 duration,
                 strength);
             applied++;
+            messages.Add(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is invisible"));
         }
-        return CampCastResult.Success(spell, applied);
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private CampCastResult CastHaste(
@@ -446,6 +521,7 @@ public sealed class CampSpellHandlerDispatcher
             random,
             inCombat: false);
         var applied = 0;
+        var messages = new List<SpellPresentationEvent>();
         foreach (var target in targets)
         {
             if (target is null ||
@@ -461,6 +537,11 @@ public sealed class CampSpellHandlerDispatcher
             }
             if (target.HasEffect(KnownEffectIds.MinorGlobe))
             {
+                messages.Add(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Unaffected"));
                 continue;
             }
 
@@ -470,8 +551,14 @@ public sealed class CampSpellHandlerDispatcher
                 duration,
                 strength: 0);
             applied++;
+            messages.Add(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is Hasted"));
         }
-        return CampCastResult.Success(spell, applied);
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private static CampCastResult CastRestoration(
@@ -499,6 +586,7 @@ public sealed class CampSpellHandlerDispatcher
         IReadOnlyList<Character> targets,
         SpellId spell) =>
         CastHealing(
+            caster,
             targets[0],
             spell,
             Roll(2, 4) + 2);
@@ -595,7 +683,12 @@ public sealed class CampSpellHandlerDispatcher
             121,
             1));
         new StrengthRecalculationService().Recalculate(target);
-        return CampCastResult.Success(spell, 1);
+        return CampCastResult.Success(spell, 1)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is stronger"));
     }
 
     private CampCastResult CastDispelMagic(
@@ -627,7 +720,14 @@ public sealed class CampSpellHandlerDispatcher
                 removed++;
             }
         }
-        return CampCastResult.Success(spell, removed);
+        return removed > 0
+            ? CampCastResult.Success(spell, removed)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is affected"))
+            : CampCastResult.Success(spell, 0);
     }
 
     private CampCastResult CastFireShield(
@@ -659,7 +759,14 @@ public sealed class CampSpellHandlerDispatcher
             new(112),
             duration,
             strength: 0);
-        return CampCastResult.Success(spell, 2);
+        var result = CampCastResult.Success(spell, 2);
+        return hot.Value
+            ? result.WithPresentationEvents(TargetMessage(
+                caster,
+                targets[0],
+                spell,
+                "is protected"))
+            : result;
     }
 
     private static bool HasActiveLevel(
@@ -774,6 +881,7 @@ public sealed class CampSpellHandlerDispatcher
         IReadOnlyList<Character> targets,
         SpellId spell) =>
         CastHealing(
+            caster,
             targets[0],
             spell,
             Roll(2, 8) + 1 + (caster.Identity.Deity == 4 ? Roll(1, 8) : 0));
@@ -800,6 +908,7 @@ public sealed class CampSpellHandlerDispatcher
             Text: $"{target.Identity.Name} {message}");
 
     private static CampCastResult CastHealing(
+        Character caster,
         Character target,
         SpellId spell,
         int healing)
@@ -828,7 +937,14 @@ public sealed class CampSpellHandlerDispatcher
             target.InPlay = true;
         }
 
-        return CampCastResult.Success(spell, healing, applied);
+        return CampCastResult.Success(spell, healing, applied)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                target.CurrentHitPoints == target.MaximumHitPoints
+                    ? "is fully healed"
+                    : "is partially healed"));
     }
 
     private static CampCastResult CastSlowPoison(
@@ -853,16 +969,35 @@ public sealed class CampSpellHandlerDispatcher
         target.RemoveEffect(KnownEffectIds.SlowPoison);
         target.AddEffect(new(KnownEffectIds.SlowPoison, 3_780, 255, 1));
         target.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 255, 1));
-        return CampCastResult.Success(spell, 0, targetRestored: true);
+        return CampCastResult.Success(
+                spell,
+                0,
+                targetRestored: true)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is affected"));
     }
 
     private static CampCastResult CastCureBlindness(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell) =>
-        CampCastResult.Success(
+        SpellId spell)
+    {
+        var removed =
+            targets[0].RemoveEffect(KnownEffectIds.Blind);
+        var result = CampCastResult.Success(
             spell,
-            targets[0].RemoveEffect(KnownEffectIds.Blind) ? 1 : 0);
+            removed ? 1 : 0);
+        return removed
+            ? result.WithPresentationEvents(TargetMessage(
+                caster,
+                targets[0],
+                spell,
+                "can see"))
+            : result;
+    }
 
     private static CampCastResult CastCureDisease(
         Character caster,
@@ -883,7 +1018,14 @@ public sealed class CampSpellHandlerDispatcher
             }
         }
 
-        return CampCastResult.Success(spell, removed);
+        return removed > 0
+            ? CampCastResult.Success(spell, removed)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Cured"))
+            : CampCastResult.Success(spell, 0);
     }
 
     private static CampCastResult CastNeutralizePoison(
@@ -909,7 +1051,15 @@ public sealed class CampSpellHandlerDispatcher
 
         target.InPlay = true;
         target.Status = CreatureStatus.Okay;
-        return CampCastResult.Success(spell, removed, targetRestored: true);
+        return CampCastResult.Success(
+                spell,
+                removed,
+                targetRestored: true)
+            .WithPresentationEvents(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is unpoisoned"));
     }
 
     private static CampCastResult CastRemoveCurse(
@@ -918,10 +1068,25 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell)
     {
         var result = new RemoveCurseService().Remove(targets[0]);
-        return CampCastResult.Success(
+        var cast = CampCastResult.Success(
             spell,
             result.EffectRemoved ? 1 : 0,
             itemsUnequipped: result.ItemsUnequipped);
+        if (result.ItemsUnequipped > 0)
+        {
+            return cast.WithPresentationEvents(TargetMessage(
+                caster,
+                targets[0],
+                spell,
+                "has an item un-cursed"));
+        }
+        return result.EffectRemoved
+            ? cast.WithPresentationEvents(TargetMessage(
+                caster,
+                targets[0],
+                spell,
+                "is un-cursed"))
+            : cast;
     }
 
     private static void ApplyTimedEffect(

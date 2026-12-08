@@ -454,7 +454,12 @@ public sealed class CampCastCommandTests
         var data = Assert.IsType<ScrollData>(scroll.Variant);
         Assert.Equal(3, data.First.Spell.Value);
         Assert.Equal(0, data.Second.Spell.Value);
-        Assert.Empty(result.PresentationEvents ?? []);
+        var message = Assert.Single(
+            result.PresentationEvents!);
+        Assert.Equal(
+            SpellPresentationEventKind.TargetMessage,
+            message.Kind);
+        Assert.Contains("is fully healed", message.Text);
     }
 
     [Fact]
@@ -530,9 +535,21 @@ public sealed class CampCastCommandTests
         Assert.Equal(5, result.HealingApplied);
         Assert.Equal(10, target.CurrentHitPoints);
         Assert.Single(caster.Spells.Memorized, spell => spell is not null);
-        Assert.Contains(
-            "casts Cure Light Wounds",
-            Assert.Single(result.PresentationEvents!).Text);
+        Assert.Collection(
+            result.PresentationEvents!,
+            message =>
+                Assert.Contains(
+                    "casts Cure Light Wounds",
+                    message.Text),
+            message =>
+            {
+                Assert.Equal(
+                    SpellPresentationEventKind.TargetMessage,
+                    message.Kind);
+                Assert.Contains(
+                    "is fully healed",
+                    message.Text);
+            });
     }
 
     [Fact]

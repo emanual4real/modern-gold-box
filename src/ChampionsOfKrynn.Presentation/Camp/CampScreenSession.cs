@@ -118,6 +118,8 @@ public sealed class CampScreenSession
 
     public bool RestInterrupted { get; private set; }
     public bool QuitRequested { get; private set; }
+    public IReadOnlyList<(bool Cast, string Character, string Detail, string Spell)> CastMessages { get; private set; } = [];
+    public int CastMessageIndex { get; private set; }
     public IReadOnlyList<(string Character, string Activity, string Spell)> RestCompletions { get; private set; } = [];
     public int RestCompletionIndex { get; private set; }
     public int RestRemainingMinutes => pendingRestMinutes;
@@ -153,6 +155,16 @@ public sealed class CampScreenSession
         {
             RestCompletionIndex = 0;
             RestCompletions = [];
+        }
+    }
+
+    public void AdvanceCastMessage()
+    {
+        CastMessageIndex++;
+        if (CastMessageIndex >= CastMessages.Count)
+        {
+            CastMessageIndex = 0;
+            CastMessages = [];
         }
     }
 
@@ -1789,16 +1801,58 @@ public sealed class CampScreenSession
             spell,
             selectedCast!.Source,
             decision);
-        var status = result.PresentationEvents?
-            .FirstOrDefault()
-            ?.Text
-            ?? (result.Succeeded
+        CastMessages = FormatCastMessages(
+            result.PresentationEvents ?? []);
+        CastMessageIndex = 0;
+        var status = result.Succeeded
                 ? FormatCastSuccess(result)
                 : result.CombatOnlyItemAccepted
                 ? "That item can only be used in combat."
-                : result.FailureReason ?? "The spell could not be cast.");
+                : result.FailureReason ?? "The spell could not be cast.";
         ReturnAfterCast(status);
     }
+
+    private IReadOnlyList<(
+        bool Cast,
+        string Character,
+        string Detail,
+        string Spell)> FormatCastMessages(
+            IReadOnlyList<SpellPresentationEvent> events) =>
+        events.Select(@event =>
+            {
+                var character = Session.Party.Members.SingleOrDefault(
+                    member => member.Identity.Id ==
+                        (@event.Target ?? @event.Caster));
+                var name = character?.Identity.Name ?? "Unknown";
+                if (@event.Kind ==
+                    SpellPresentationEventKind.CastMessage)
+                {
+                    return (
+                        Cast: true,
+                        Character: name,
+                        Detail: @event.Text?.Contains(
+                            " miscasts ",
+                            StringComparison.Ordinal) == true
+                            ? "miscasts"
+                            : "casts",
+                        Spell: SpellDefinition(@event.Spell).Name);
+                }
+
+                var detail = @event.Text ?? "is affected";
+                var prefix = $"{name} ";
+                if (detail.StartsWith(
+                        prefix,
+                        StringComparison.Ordinal))
+                {
+                    detail = detail[prefix.Length..];
+                }
+                return (
+                    Cast: false,
+                    Character: name,
+                    Detail: detail,
+                    Spell: string.Empty);
+            })
+            .ToArray();
 
     private string FormatCastSuccess(CampCastResult result)
     {

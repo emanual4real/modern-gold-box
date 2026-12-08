@@ -381,6 +381,25 @@ public sealed class CampScreenSessionTests
             caster.Spells.Memorized,
             slot => Assert.True(
                 slot is null || slot.Spell != new SpellId(3)));
+        Assert.Collection(
+            screen.CastMessages,
+            message =>
+            {
+                Assert.True(message.Cast);
+                Assert.Equal("Cleric", message.Character);
+            },
+            message =>
+            {
+                Assert.False(message.Cast);
+                Assert.Equal("Target", message.Character);
+                Assert.Equal(
+                    "is partially healed",
+                    message.Detail);
+            });
+
+        screen.AdvanceCastMessage();
+        screen.AdvanceCastMessage();
+        Assert.Empty(screen.CastMessages);
     }
 
     [Fact]

@@ -22,6 +22,7 @@ public sealed class MonoGameCamp
         new(60);
     private readonly PresentationPause restCompletionPause = new();
     private readonly PresentationPause restTickPause = new();
+    private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
     private long pictureStartedAt;
@@ -103,6 +104,20 @@ public sealed class MonoGameCamp
         input.Update(keyboard.GetPressedKeys());
         if (session is null)
         {
+            return;
+        }
+        if (session.CastMessages.Count > 0)
+        {
+            if (!castMessagePause.IsWaiting)
+            {
+                castMessagePause.Start(1.2);
+            }
+            if (castMessagePause.Advance(
+                    gameTime.ElapsedGameTime.TotalSeconds))
+            {
+                castMessagePause.Cancel();
+                session.AdvanceCastMessage();
+            }
             return;
         }
         if (session.RestCompletions.Count > 0)
@@ -630,6 +645,41 @@ public sealed class MonoGameCamp
                 10,
                 0,
                 completion.Spell);
+        }
+        if (session.CastMessages.Count > 0)
+        {
+            var message =
+                session.CastMessages[session.CastMessageIndex];
+            screen.Write(
+                1,
+                19,
+                11,
+                0,
+                message.Character);
+            if (message.Cast)
+            {
+                screen.Write(
+                    message.Character.Length + 2,
+                    19,
+                    10,
+                    0,
+                    message.Detail);
+                screen.Write(
+                    1,
+                    20,
+                    10,
+                    0,
+                    message.Spell);
+            }
+            else
+            {
+                screen.Write(
+                    1,
+                    20,
+                    10,
+                    0,
+                    message.Detail);
+            }
         }
         if (session.Mode is not CampScreenMode.View and not
             CampScreenMode.Resting)
