@@ -17,6 +17,17 @@ public sealed class CampOptions
         Difficulty = difficulty;
     }
 
+    public void SetGameDelay(byte value)
+    {
+        if (value > 9)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(value),
+                "Game delay must be between 0 and 9.");
+        }
+        GameDelay = value;
+    }
+
     public void SpeedUp()
     {
         if (GameDelay > 0)

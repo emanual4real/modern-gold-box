@@ -39,11 +39,24 @@ public sealed class CampSession
         WorldState ??= new();
 
     public void RestoreWorldState(
-        KrynnWorldState worldState) =>
-        WorldState =
-            worldState ??
-            throw new ArgumentNullException(
-                nameof(worldState));
+        KrynnWorldState worldState)
+    {
+        WorldState = worldState ??
+            throw new ArgumentNullException(nameof(worldState));
+        Options.SetGameDelay(WorldState.GameDelay);
+    }
+
+    public void SpeedUp()
+    {
+        Options.SpeedUp();
+        WorldState?.SetGameDelay(Options.GameDelay);
+    }
+
+    public void SlowDown()
+    {
+        Options.SlowDown();
+        WorldState?.SetGameDelay(Options.GameDelay);
+    }
 
     public void Enter()
     {

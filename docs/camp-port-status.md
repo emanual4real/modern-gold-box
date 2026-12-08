@@ -28,9 +28,9 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
 | Console batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | Console-only stand-in: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
-| `CampDropMenu` rule portion | `CampCommandService.DropCurrent` | Implemented | Last-member quit request |
+| `CampDropMenu` rule portion | `CampCommandService.DropCurrent` / `CampScreenSession` | Implemented | Default-No confirmation, cancel relief, removal, active/out-of-play farewell text, and last-member quit flow |
 | `CampDifficultyMenu` rule portion | `CampOptions` | Implemented | Valid difficulty values |
-| `CampSpeedMenu` rule portion | `CampOptions` | Implemented | Clamp 0–9 |
+| `CampSpeedMenu` rule portion | `CampOptions` / `CampSession` / `CampScreenSession` | Implemented | Clamp 0–9, source status text, Up slows/Down speeds, current-member stability, Exit clear, and saved-world synchronization |
 | Pictures/animation toggles | `CampOptions` | Implemented | Independent toggles |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
 | `CampFixMenu` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Implemented | Memorized and slot cure rolls, source-derived duration, party-order healing, the silent stepped rest, interruption behavior, and successful saved-rest-time restoration are ported. The console adapter retains its injected batch-rest convention |
@@ -202,8 +202,8 @@ recording a new stand-in here.
       restore the saved rest time after uninterrupted completion.
 - [ ] Draw the position and time line after a rest (`camp.pas:430`) and the
       top-border ornaments from the zone words.
-- [ ] Load the saved game speed (`saveload.pas:675`) into `CampOptions`; it
-      currently starts at the new-game value 4 (`gameinit.pas:158`).
+- [x] Load the saved game speed (`saveload.pas:675`) into `CampOptions` and
+      write camp speed changes back to the restored world state.
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,
       duplicate cast counts, robe bonus spell accounting, Scribe failure
       messages, and Display paging/visible-effect selection.

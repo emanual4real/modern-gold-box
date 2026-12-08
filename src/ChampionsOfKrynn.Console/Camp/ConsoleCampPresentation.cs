@@ -586,11 +586,11 @@ public sealed class ConsoleCampPresentation : ICampPresentation
                     DropCurrentMember(session, commands);
                     break;
                 case "F":
-                    options.SpeedUp();
+                    session.SpeedUp();
                     terminal.WriteLine($"Game delay is now {options.GameDelay}.");
                     break;
                 case "S":
-                    options.SlowDown();
+                    session.SlowDown();
                     terminal.WriteLine($"Game delay is now {options.GameDelay}.");
                     break;
                 case "P":

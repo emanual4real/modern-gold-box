@@ -608,12 +608,21 @@ public sealed class MonoGameCamp
             DrawOptions(screen);
         }
 
-        if (session.Mode != CampScreenMode.Commands &&
-            session.Mode is not CampScreenMode.SaveSlot and not
-                CampScreenMode.ConfirmQuitAfterSave and not
-                CampScreenMode.View and not
-                CampScreenMode.Memorize and not
-                CampScreenMode.Display)
+        if (session.Mode == CampScreenMode.Speed)
+        {
+            screen.Write(
+                1,
+                18,
+                10,
+                0,
+                Truncate(session.Status, 38));
+        }
+        else if (session.Mode != CampScreenMode.Commands &&
+                 session.Mode is not CampScreenMode.SaveSlot and not
+                     CampScreenMode.ConfirmQuitAfterSave and not
+                     CampScreenMode.View and not
+                     CampScreenMode.Memorize and not
+                     CampScreenMode.Display)
         {
             screen.Write(
                 1,
@@ -975,6 +984,17 @@ public sealed class MonoGameCamp
                 screen,
                 ["Scribe", "Exit"],
                 session.ScribeActionSelection,
+                query.Length);
+            return;
+        }
+        if (session.Mode == CampScreenMode.Speed)
+        {
+            const string query = "Game Speed: ";
+            screen.Write(0, 24, 13, 0, query);
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                session.Options,
+                session.Selection,
                 query.Length);
             return;
         }

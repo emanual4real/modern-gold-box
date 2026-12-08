@@ -30,6 +30,18 @@ public sealed class CampOptionsTests
     }
 
     [Fact]
+    public void ExplicitGameDelayAcceptsOnlySourceRange()
+    {
+        var options = new CampOptions();
+
+        options.SetGameDelay(7);
+
+        Assert.Equal(7, options.GameDelay);
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => options.SetGameDelay(10));
+    }
+
+    [Fact]
     public void PresentationOptionsToggleIndependently()
     {
         var options = new CampOptions();

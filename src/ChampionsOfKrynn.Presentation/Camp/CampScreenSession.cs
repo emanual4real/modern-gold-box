@@ -681,37 +681,6 @@ public sealed class CampScreenSession
         {
             return;
         }
-        if (Mode == CampScreenMode.DropConfirm)
-        {
-            if (Selection == 0)
-            {
-                var result = commands.DropCurrent(Session);
-                if (result.RequiresQuitConfirmation)
-                {
-                    Mode = CampScreenMode.QuitConfirm;
-                    Selection = 1;
-                    return;
-                }
-                Status = result.Message ?? "Character dropped.";
-            }
-            Mode = CampScreenMode.Alter;
-            Selection = 1;
-            return;
-        }
-        if (Mode == CampScreenMode.QuitConfirm)
-        {
-            if (Selection == 0)
-            {
-                QuitRequested = true;
-                Session.Exit();
-            }
-            else
-            {
-                Mode = CampScreenMode.Alter;
-                Selection = 1;
-            }
-            return;
-        }
         Selection = SelectionCursor.Move(
             Selection,
             amount,
@@ -808,6 +777,16 @@ public sealed class CampScreenSession
             Selection = 3;
             return;
         }
+        if (Mode == CampScreenMode.DropConfirm)
+        {
+            ActivateDropConfirmation();
+            return;
+        }
+        if (Mode == CampScreenMode.QuitConfirm)
+        {
+            ActivateQuitConfirmation();
+            return;
+        }
         if (Mode == CampScreenMode.PartyOrder)
         {
             if (Selection == 1)
@@ -835,16 +814,19 @@ public sealed class CampScreenSession
             var option = Options[Selection];
             if (option == "Faster")
             {
-                Session.Options.SpeedUp();
+                Session.SpeedUp();
+                DisplayGameSpeed();
             }
             else if (option == "Slower")
             {
-                Session.Options.SlowDown();
+                Session.SlowDown();
+                DisplayGameSpeed();
             }
             else
             {
                 Mode = CampScreenMode.Alter;
                 Selection = 2;
+                Status = string.Empty;
             }
             return;
         }
@@ -1204,8 +1186,13 @@ public sealed class CampScreenSession
 
     public void SelectPrevious()
     {
-        if (Mode == CampScreenMode.PartyOrder &&
-            placingPartyMember)
+        if (Mode == CampScreenMode.Speed)
+        {
+            Session.SlowDown();
+            DisplayGameSpeed();
+        }
+        else if (Mode == CampScreenMode.PartyOrder &&
+                 placingPartyMember)
         {
             commands.MoveUp(Session);
         }
@@ -1218,8 +1205,13 @@ public sealed class CampScreenSession
 
     public void SelectNext()
     {
-        if (Mode == CampScreenMode.PartyOrder &&
-            placingPartyMember)
+        if (Mode == CampScreenMode.Speed)
+        {
+            Session.SpeedUp();
+            DisplayGameSpeed();
+        }
+        else if (Mode == CampScreenMode.PartyOrder &&
+                 placingPartyMember)
         {
             commands.MoveDown(Session);
         }
@@ -1422,12 +1414,23 @@ public sealed class CampScreenSession
                 placingPartyMember = false;
                 return;
             case 1:
-                Mode = CampScreenMode.DropConfirm;
                 Selection = 1;
+                if (Session.Party.Members.Count == 1)
+                {
+                    Mode = CampScreenMode.QuitConfirm;
+                    Status = "Quit to DOS?";
+                    return;
+                }
+                Mode = CampScreenMode.DropConfirm;
+                var current = Session.Party.Current;
+                Status = current is null
+                    ? "Drop from party?"
+                    : $"{current.Identity.Name} will be gone";
                 return;
             case 2:
                 Mode = CampScreenMode.Speed;
                 Selection = 0;
+                DisplayGameSpeed();
                 return;
             case 3:
                 Status =
@@ -1449,6 +1452,49 @@ public sealed class CampScreenSession
                 throw new InvalidOperationException(
                     $"Unknown alter selection {Selection}.");
         }
+    }
+
+    private void ActivateDropConfirmation()
+    {
+        if (Selection == 1)
+        {
+            Mode = CampScreenMode.Alter;
+            Selection = 1;
+            Status = "Breathes a sigh of relief";
+            return;
+        }
+
+        var dropped = Session.Party.Current;
+        var result = commands.DropCurrent(Session);
+        if (!result.Succeeded)
+        {
+            Mode = CampScreenMode.QuitConfirm;
+            Selection = 1;
+            Status = "Quit to DOS?";
+            return;
+        }
+
+        Mode = CampScreenMode.Alter;
+        Selection = 1;
+        Status = dropped is null
+            ? "Character dropped."
+            : dropped.InPlay
+                ? $"{dropped.Identity.Name} bids you farewell"
+                : $"{dropped.Identity.Name} is dumped in a ditch";
+    }
+
+    private void ActivateQuitConfirmation()
+    {
+        if (Selection == 0)
+        {
+            QuitRequested = true;
+            Session.Exit();
+            return;
+        }
+
+        Mode = CampScreenMode.Alter;
+        Selection = 1;
+        Status = "Quit canceled.";
     }
 
     private void BeginCast(bool clearLastTarget = true)
@@ -1714,6 +1760,10 @@ public sealed class CampScreenSession
         }
         DisplayRestTime(restField);
     }
+
+    private void DisplayGameSpeed() =>
+        Status = $"Game Speed = {Session.Options.GameDelay} " +
+            "(0=fastest 9=slowest)";
 
     private void DisplayRestTime(RestTimeField? highlight) =>
         RestTimeDisplay = new(

@@ -140,6 +140,56 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void SpeedMenuUsesSourceArrowsAndPersistsSavedWorldSpeed()
+    {
+        var first = CreateCharacter(1, "First");
+        var second = CreateCharacter(2, "Second");
+        var camp = new CampSession(new Party([first, second]));
+        var world = camp.GetOrCreateWorldState();
+        world.SetGameDelay(2);
+        camp.RestoreWorldState(world);
+        camp.Party.SelectNext();
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+        screen.ActivateHotkey('A');
+        screen.ActivateHotkey('S');
+
+        Assert.Equal(CampScreenMode.Speed, screen.Mode);
+        Assert.Equal(
+            "Game Speed = 2 (0=fastest 9=slowest)",
+            screen.Status);
+        Assert.Same(second, camp.Party.Current);
+
+        screen.SelectPrevious();
+        Assert.Equal(3, camp.Options.GameDelay);
+        Assert.Equal(3, world.GameDelay);
+        Assert.Same(second, camp.Party.Current);
+
+        screen.SelectNext();
+        Assert.Equal(2, camp.Options.GameDelay);
+        Assert.Equal(2, world.GameDelay);
+        Assert.Same(second, camp.Party.Current);
+
+        for (var count = 0; count < 4; count++)
+        {
+            screen.SelectNext();
+        }
+        Assert.Equal(0, camp.Options.GameDelay);
+        Assert.DoesNotContain("Faster", screen.Options);
+        Assert.Contains("Slower", screen.Options);
+
+        for (var count = 0; count < 10; count++)
+        {
+            screen.SelectPrevious();
+        }
+        Assert.Equal(9, camp.Options.GameDelay);
+        Assert.DoesNotContain("Slower", screen.Options);
+        Assert.Contains("Faster", screen.Options);
+        Assert.Equal(9, world.GameDelay);
+    }
+
+    [Fact]
     public void PartyOrderExitReturnsToAlterFromSelectAndPlaceModes()
     {
         var screen = new CampScreenSession(
@@ -167,6 +217,59 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.Alter, screen.Mode);
         Assert.Equal(0, screen.Selection);
         Assert.False(screen.PlacingPartyMember);
+    }
+
+    [Fact]
+    public void DropMenuConfirmsBeforeRemovingCurrentCharacter()
+    {
+        var first = CreateCharacter(1, "First");
+        var second = CreateCharacter(2, "Second");
+        var camp = new CampSession(new Party([first, second]));
+        var screen = new CampScreenSession(camp, new FixedRandom());
+        screen.ActivateHotkey('A');
+        screen.ActivateHotkey('D');
+
+        Assert.Equal(CampScreenMode.DropConfirm, screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        Assert.Equal("First will be gone", screen.Status);
+        screen.MoveSelection(-1);
+        Assert.Equal(2, camp.Party.Members.Count);
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Equal(2, camp.Party.Members.Count);
+        Assert.Equal("Breathes a sigh of relief", screen.Status);
+
+        screen.ActivateHotkey('D');
+        screen.ActivateHotkey('Y');
+
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Single(camp.Party.Members);
+        Assert.Same(second, camp.Party.Current);
+        Assert.Equal("First bids you farewell", screen.Status);
+    }
+
+    [Fact]
+    public void DroppingLastMemberUsesQuitConfirmation()
+    {
+        var character = CreateCharacter(1, "Only");
+        var camp = new CampSession(new Party([character]));
+        var screen = new CampScreenSession(camp, new FixedRandom());
+        screen.ActivateHotkey('A');
+        screen.ActivateHotkey('D');
+
+        Assert.Equal(CampScreenMode.QuitConfirm, screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        Assert.Equal("Quit to DOS?", screen.Status);
+        screen.ActivateHotkey('N');
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.True(camp.IsActive);
+
+        screen.ActivateHotkey('D');
+        screen.ActivateHotkey('Y');
+        Assert.True(screen.QuitRequested);
+        Assert.False(camp.IsActive);
+        Assert.Same(character, camp.Party.Current);
     }
 
     [Fact]
