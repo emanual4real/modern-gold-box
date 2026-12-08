@@ -41,6 +41,7 @@ public sealed class LegacyGameSaveWriterTests
                 wallIds: [-1, 3, 4],
                 wallSlots: [0, 1, 2]);
             session.RestoreWorldState(world);
+            session.SetDifficulty(Difficulty.Champion);
             session.RestoreModernState(
                 [
                     0, 5, 4, 7, 0, 0, 0,
@@ -90,6 +91,10 @@ public sealed class LegacyGameSaveWriterTests
                 7,
                 loaded.Session.Clock[
                     GameClockUnit.Hour]);
+            Assert.Equal(
+                Difficulty.Champion,
+                loaded.Session.Options.Difficulty);
+            Assert.Equal(5, loaded.Session.WorldState!.Difficulty);
             Assert.Equal(
                 4,
                 loaded.Save.MapState.X);

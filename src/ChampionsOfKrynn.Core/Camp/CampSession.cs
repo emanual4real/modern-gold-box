@@ -44,6 +44,17 @@ public sealed class CampSession
         WorldState = worldState ??
             throw new ArgumentNullException(nameof(worldState));
         Options.SetGameDelay(WorldState.GameDelay);
+        if (WorldState.Difficulty is >= 1 and <= 5)
+        {
+            Options.SetDifficulty(
+                (Difficulty)WorldState.Difficulty);
+        }
+    }
+
+    public void SetDifficulty(Difficulty difficulty)
+    {
+        Options.SetDifficulty(difficulty);
+        WorldState?.SetDifficulty((byte)difficulty);
     }
 
     public void SpeedUp()

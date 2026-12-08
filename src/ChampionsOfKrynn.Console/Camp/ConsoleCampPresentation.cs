@@ -574,7 +574,7 @@ public sealed class ConsoleCampPresentation : ICampPresentation
             switch (choice.Trim().ToUpperInvariant())
             {
                 case "L":
-                    ReadDifficulty(options);
+                    ReadDifficulty(session);
                     break;
                 case "C":
                     SelectCurrentMember(session.Party);
@@ -850,7 +850,19 @@ public sealed class ConsoleCampPresentation : ICampPresentation
         }
     }
 
-    private void ReadDifficulty(CampOptions options)
+    private void ReadDifficulty(CampSession session) =>
+        ReadDifficulty(
+            session.Options.Difficulty,
+            difficulty => session.SetDifficulty(difficulty));
+
+    private void ReadDifficulty(CampOptions options) =>
+        ReadDifficulty(
+            options.Difficulty,
+            options.SetDifficulty);
+
+    private void ReadDifficulty(
+        Difficulty currentDifficulty,
+        Action<Difficulty> setDifficulty)
     {
         while (true)
         {
@@ -866,8 +878,9 @@ public sealed class ConsoleCampPresentation : ICampPresentation
             if (byte.TryParse(response.Trim(), out var value) &&
                 value is >= (byte)Difficulty.Novice and <= (byte)Difficulty.Champion)
             {
-                options.SetDifficulty((Difficulty)value);
-                terminal.WriteLine($"Difficulty is now {options.Difficulty}.");
+                var difficulty = (Difficulty)value;
+                setDifficulty(difficulty);
+                terminal.WriteLine($"Difficulty is now {difficulty}.");
                 return;
             }
 

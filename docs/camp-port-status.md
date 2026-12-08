@@ -29,7 +29,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | Console batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | Console-only stand-in: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
 | `CampDropMenu` rule portion | `CampCommandService.DropCurrent` / `CampScreenSession` | Implemented | Default-No confirmation, cancel relief, removal, active/out-of-play farewell text, and last-member quit flow |
-| `CampDifficultyMenu` rule portion | `CampOptions` | Implemented | Valid difficulty values |
+| `CampDifficultyMenu` rule portion | `CampOptions` / `CampSession` / `KrynnWorldState` | Implemented | Valid 1–5 values load from and persist to source zone-0 word `$4CF4`, including legacy save round trips |
 | `CampSpeedMenu` rule portion | `CampOptions` / `CampSession` / `CampScreenSession` | Implemented | Clamp 0–9, source status text, Up slows/Down speeds, current-member stability, Exit clear, and saved-world synchronization |
 | Pictures/animation toggles | `CampOptions` | Intentionally deferred / Not applicable | DOS-era hardware/performance switches are not needed on current hardware. Compatibility flags remain in state, but no Pics/Animation-dependent rendering behavior will be implemented |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |

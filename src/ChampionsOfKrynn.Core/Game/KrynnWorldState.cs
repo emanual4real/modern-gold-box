@@ -82,6 +82,22 @@ public sealed class KrynnWorldState
     public ushort BankFlag =>
         ReadWord(zone0, 0x3F0);
 
+    public byte Difficulty =>
+        unchecked((byte)ReadWord(zone0, 0x3E8));
+
+    public void SetDifficulty(byte value)
+    {
+        if (value is < 1 or > 5)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(value),
+                "Difficulty must be between 1 and 5.");
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x3E8, sizeof(ushort)),
+            value);
+    }
+
     public byte GameDelay =>
         (byte)ReadWord(zone0, 0x1F8);
 

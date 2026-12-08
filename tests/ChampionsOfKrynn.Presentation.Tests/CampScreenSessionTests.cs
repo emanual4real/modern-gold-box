@@ -258,6 +258,28 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void DifficultyLoadsFromAndWritesBackToWorldState()
+    {
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "First")]));
+        var world = camp.GetOrCreateWorldState();
+        world.SetDifficulty(4);
+        camp.RestoreWorldState(world);
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+        Assert.Equal(Difficulty.Adventurer, camp.Options.Difficulty);
+
+        screen.ActivateHotkey('A');
+        screen.ActivateHotkey('L');
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(Difficulty.Champion, camp.Options.Difficulty);
+        Assert.Equal(5, world.Difficulty);
+    }
+
+    [Fact]
     public void SpeedMenuUsesSourceArrowsAndPersistsSavedWorldSpeed()
     {
         var first = CreateCharacter(1, "First");

@@ -852,7 +852,7 @@ public sealed class CampScreenSession
         }
         if (Mode == CampScreenMode.Difficulty)
         {
-            Session.Options.SetDifficulty(
+            Session.SetDifficulty(
                 (Difficulty)(Selection + 1));
             Mode = CampScreenMode.Alter;
             Selection = 5;

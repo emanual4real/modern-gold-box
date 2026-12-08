@@ -17,6 +17,23 @@ public sealed class KrynnWorldStateTests
     }
 
     [Fact]
+    public void StoresSourceDifficultyWord()
+    {
+        // camp.pas:864-879 and vars base $4B00: $4CF4 is byte $3E8.
+        var state = new KrynnWorldState();
+
+        state.SetDifficulty(5);
+
+        Assert.Equal(5, state.Difficulty);
+        Assert.Equal(0x05, state.Zone0[0x3E8]);
+        Assert.Equal(0, state.Zone0[0x3E9]);
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => state.SetDifficulty(0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => state.SetDifficulty(6));
+    }
+
+    [Fact]
     public void RejectsGameDelayAboveSourceRange()
     {
         var state = new KrynnWorldState();
