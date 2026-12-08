@@ -22,7 +22,9 @@ public static class ItemDisplayNameService
         {
             text += "* ";
         }
-        if (item.Quantity > 0)
+        var scrollCountInName = item.Variant is ScrollData &&
+            item.FirstNameId is 100 or 101 or 102;
+        if (item.Quantity > 0 && !scrollCountInName)
         {
             text += item.Quantity + " ";
         }

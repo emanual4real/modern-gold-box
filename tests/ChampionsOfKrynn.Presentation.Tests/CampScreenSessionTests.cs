@@ -200,6 +200,10 @@ public sealed class CampScreenSessionTests
         scribe.Activate();
         Assert.Equal(CampScreenMode.Scribe, scribe.Mode);
         scribe.Activate();
+        Assert.Equal(
+            CampScreenMode.ScribeConfirm,
+            scribe.Mode);
+        scribe.Activate();
 
         var scroll = Assert.IsType<ScrollData>(
             cleric.Inventory[0].Variant);

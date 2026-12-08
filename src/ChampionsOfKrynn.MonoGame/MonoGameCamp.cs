@@ -188,6 +188,10 @@ public sealed class MonoGameCamp
                 {
                     session.MoveMemorizeAction(-1);
                 }
+                else if (session.Mode == CampScreenMode.Scribe)
+                {
+                    session.MoveScribeAction(-1);
+                }
                 else
                 {
                     session.MoveSelection(-1);
@@ -198,6 +202,10 @@ public sealed class MonoGameCamp
                 if (session.Mode == CampScreenMode.Memorize)
                 {
                     session.MoveMemorizeAction(1);
+                }
+                else if (session.Mode == CampScreenMode.Scribe)
+                {
+                    session.MoveScribeAction(1);
                 }
                 else
                 {
@@ -260,6 +268,8 @@ public sealed class MonoGameCamp
             CampScreenMode.Memorize or
             CampScreenMode.MemorizePendingConfirm or
             CampScreenMode.MemorizeConfirm or
+            CampScreenMode.ScribePendingConfirm or
+            CampScreenMode.ScribeConfirm or
             CampScreenMode.Scribe;
         if (session.Mode != CampScreenMode.View &&
             !spellMenu)
@@ -355,15 +365,23 @@ public sealed class MonoGameCamp
         else if (session.Mode is
                  CampScreenMode.Memorize or
                  CampScreenMode.MemorizePendingConfirm or
-                 CampScreenMode.MemorizeConfirm)
+                 CampScreenMode.MemorizeConfirm or
+                 CampScreenMode.Scribe or
+                 CampScreenMode.ScribePendingConfirm or
+                 CampScreenMode.ScribeConfirm)
         {
             var row = 5;
             foreach (var spell in session.MemorizeSpellRows)
             {
                 var active =
-                    session.Mode == CampScreenMode.Memorize &&
+                    (session.Mode is CampScreenMode.Memorize or
+                        CampScreenMode.Scribe) &&
                     !spell.IsHeader &&
-                    spell.Entry == session.SelectedMemorizeEntry;
+                    spell.Entry == (session.Mode ==
+                        CampScreenMode.Scribe
+                        ? session.SpellEntries[
+                            session.Selection]
+                        : session.SelectedMemorizeEntry);
                 screen.Write(
                     spell.IsHeader ? 3 : 4,
                     row++,
@@ -384,7 +402,8 @@ public sealed class MonoGameCamp
                     break;
                 }
             }
-            if (session.Mode == CampScreenMode.Memorize)
+            if (session.Mode is CampScreenMode.Memorize or
+                CampScreenMode.Scribe)
             {
                 row = 18;
                 foreach (var line in session.MemorizeSlotLines)
@@ -591,14 +610,31 @@ public sealed class MonoGameCamp
             return;
         }
         if (session.Mode is CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm)
+            CampScreenMode.MemorizeConfirm or
+            CampScreenMode.ScribePendingConfirm or
+            CampScreenMode.ScribeConfirm)
         {
-            const string query = "Memorize these spells? ";
+            var query = session.Mode is
+                    CampScreenMode.ScribePendingConfirm or
+                    CampScreenMode.ScribeConfirm
+                ? "Scribe these spells? "
+                : "Memorize these spells? ";
             screen.Write(0, 24, 14, 0, query);
             MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,
                 session.Options,
                 session.Selection,
+                query.Length);
+            return;
+        }
+        if (session.Mode == CampScreenMode.Scribe)
+        {
+            const string query = "Choose Spell: ";
+            screen.Write(0, 24, 13, 0, query);
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                ["Scribe", "Exit"],
+                session.ScribeActionSelection,
                 query.Length);
             return;
         }

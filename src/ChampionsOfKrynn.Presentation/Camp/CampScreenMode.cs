@@ -27,4 +27,6 @@ public enum CampScreenMode
     MemorizePendingConfirm,
     MemorizeConfirm,
     Scribe,
+    ScribePendingConfirm,
+    ScribeConfirm,
 }

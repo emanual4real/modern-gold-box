@@ -5,6 +5,29 @@ namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class ItemDisplayNameServiceTests
 {
+    [Fact]
+    public void ScrollSpellCountDoesNotDuplicateItemQuantity()
+    {
+        var item = new Item(
+            new(1),
+            "Stale",
+            new(40),
+            new ScrollData(
+                new(new(9), false),
+                new(new(0), false),
+                new(new(0), false)),
+            100,
+            40,
+            120)
+        {
+            Quantity = 1,
+        };
+
+        Assert.Equal(
+            "Red MU Scroll 1 Spell",
+            ItemDisplayNameService.Format(item));
+    }
+
     [Theory]
     [InlineData(0, "Long Sword")]
     [InlineData(1, "1 Long Sword")]

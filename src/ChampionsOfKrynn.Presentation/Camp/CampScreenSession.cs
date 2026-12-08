@@ -27,6 +27,7 @@ public sealed class CampScreenSession
     private char pendingSaveSlot;
     private int pendingRestMinutes;
     private int memorizeActionSelection;
+    private int scribeActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
 
@@ -72,6 +73,17 @@ public sealed class CampScreenSession
         }
     }
 
+    public void MoveScribeAction(int amount)
+    {
+        if (Mode == CampScreenMode.Scribe)
+        {
+            scribeActionSelection = SelectionCursor.Move(
+                scribeActionSelection,
+                amount,
+                2);
+        }
+    }
+
     public CampSession Session { get; }
 
     public CampScreenMode Mode { get; private set; }
@@ -110,7 +122,6 @@ public sealed class CampScreenSession
             return lines;
         }
     }
-
     public IReadOnlyList<string> MemorizeSlotLines
     {
         get
@@ -197,6 +208,8 @@ public sealed class CampScreenSession
             ? spellEntries[Selection]
             : null;
     public int MemorizeActionSelection => memorizeActionSelection;
+    public int ScribeActionSelection => scribeActionSelection;
+    public IReadOnlyList<SpellMenuEntry> SpellEntries => spellEntries;
 
     public CopyProtectionQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
@@ -312,7 +325,9 @@ public sealed class CampScreenSession
             CampScreenMode.Memorize or
                 CampScreenMode.Scribe =>
                 spellEntries.Select(SpellLabel).ToArray(),
-            CampScreenMode.MemorizePendingConfirm or
+                CampScreenMode.MemorizePendingConfirm or
+                    CampScreenMode.ScribePendingConfirm or
+                    CampScreenMode.ScribeConfirm or
                 CampScreenMode.MemorizeConfirm =>
                 ["Yes", "No"],
             _ => [],
@@ -555,6 +570,12 @@ public sealed class CampScreenSession
             ActivateMemorizeConfirmation();
             return;
         }
+        if (Mode is CampScreenMode.ScribePendingConfirm or
+            CampScreenMode.ScribeConfirm)
+        {
+            ActivateScribeConfirmation();
+            return;
+        }
         if (Mode == CampScreenMode.Scribe)
         {
             ActivateScribe();
@@ -585,6 +606,24 @@ public sealed class CampScreenSession
                 spellEntries = [];
                 spellRows = [];
                 Status = string.Empty;
+            }
+            return;
+        }
+        if (Mode == CampScreenMode.Scribe)
+        {
+            spellEntries = PendingScribeEntries(
+                Session.Party.Current!);
+            if (spellEntries.Count > 0)
+            {
+                Mode = CampScreenMode.ScribeConfirm;
+                Selection = 0;
+                Status = "Scribe these spells?";
+            }
+            else
+            {
+                Mode = CampScreenMode.Magic;
+                Selection = 2;
+                ClearSpellSelection();
             }
             return;
         }
@@ -667,6 +706,20 @@ public sealed class CampScreenSession
             else if (normalized == 'E')
             {
                 memorizeActionSelection = 1;
+                Activate();
+            }
+        }
+        else if (Mode == CampScreenMode.Scribe)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'S')
+            {
+                scribeActionSelection = 0;
+                Activate();
+            }
+            else if (normalized == 'E')
+            {
+                scribeActionSelection = 1;
                 Activate();
             }
         }
@@ -845,10 +898,7 @@ public sealed class CampScreenSession
                 BeginMemorize();
                 return;
             case CampCommand.Scribe:
-                BeginSpell(
-                    SpellMenuMode.AllScrolls,
-                    SpellActivity.Scribe,
-                    CampScreenMode.Scribe);
+                BeginScribe();
                 return;
             case CampCommand.Cast:
                 BeginCast();
@@ -1480,6 +1530,11 @@ public sealed class CampScreenSession
 
     private void ActivateScribe()
     {
+        if (scribeActionSelection == 1)
+        {
+            Cancel();
+            return;
+        }
         var entry = spellEntries[Selection];
         var result = scribe.Execute(
             Session.Party.Current!,
@@ -1489,15 +1544,118 @@ public sealed class CampScreenSession
         Status = result.Succeeded
             ? "Scribing started."
             : result.FailureReason ?? "Scribing failed.";
-        ReturnAfterSpell();
+        if (!result.Succeeded)
+        {
+            return;
+        }
+        Selection = Math.Min(
+            Selection + 1,
+            spellEntries.Count - 1);
+        if (PendingScribeEntries(
+                Session.Party.Current!).Count > 0 &&
+            Selection == spellEntries.Count - 1)
+        {
+            spellEntries = PendingScribeEntries(
+                Session.Party.Current!);
+            spellRows = BuildSpellRows(
+                Session.Party.Current!,
+                spellEntries);
+            Mode = CampScreenMode.ScribeConfirm;
+            Selection = 0;
+            Status = "Scribe these spells?";
+        }
+    }
+
+    private void BeginScribe()
+    {
+        var character = Session.Party.Current!;
+        var policy = SpellActivityPolicy.Check(
+            character,
+            SpellActivity.Scribe);
+        if (!policy.Allowed)
+        {
+            Status = $"Cannot scribe: {policy.FailureReason}";
+            return;
+        }
+        spellEntries = PendingScribeEntries(character);
+        if (spellEntries.Count > 0)
+        {
+            Mode = CampScreenMode.ScribePendingConfirm;
+            Selection = 0;
+            Status = "Scribe these spells?";
+            spellRows = BuildSpellRows(character, spellEntries);
+            return;
+        }
+        BeginScribeSelection();
+    }
+
+    private IReadOnlyList<SpellMenuEntry> PendingScribeEntries(
+        Character character) =>
+        new SpellMenuListBuilder()
+            .Build(
+                character,
+                SpellMenuMode.PendingScribing,
+                false)
+            .Entries ?? [];
+
+    private void BeginScribeSelection()
+    {
+        var character = Session.Party.Current!;
+        var menu = new SpellMenuListBuilder()
+            .Build(
+                character,
+                SpellMenuMode.AllScrolls,
+                false);
+        spellEntries = menu.Entries ?? [];
+        spellRows = menu.Rows ?? [];
+        if (spellEntries.Count == 0)
+        {
+            Status =
+                $"{character.Identity.Name} has no copyable scrolls.";
+            Mode = CampScreenMode.Magic;
+            Selection = 2;
+            return;
+        }
+        Mode = CampScreenMode.Scribe;
+        Selection = 0;
+        scribeActionSelection = 0;
+        Status = "Choose a scroll spell to scribe.";
+    }
+
+    private void ActivateScribeConfirmation()
+    {
+        if (Selection == 1)
+        {
+            CampSpellActivities.ResetScribe(
+                Session.Party.Current!);
+            if (Mode == CampScreenMode.ScribePendingConfirm)
+            {
+                BeginScribeSelection();
+                return;
+            }
+        }
+        else if (Mode == CampScreenMode.ScribePendingConfirm)
+        {
+            ReturnAfterSpell();
+            return;
+        }
+        Mode = CampScreenMode.Magic;
+        Selection = 2;
+        ClearSpellSelection();
+        Status = string.Empty;
+    }
+
+    private void ClearSpellSelection()
+    {
+        spellEntries = [];
+        spellRows = [];
     }
 
     private void ReturnAfterSpell()
     {
         Mode = CampScreenMode.Commands;
         Selection = 0;
-        spellEntries = [];
-        spellRows = [];
+        ClearSpellSelection();
     }
 
     private static string SpellLabel(SpellMenuEntry entry)

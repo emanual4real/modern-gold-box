@@ -971,7 +971,8 @@ public sealed class CharacterViewSession
         {
             label += "* ";
         }
-        if (item.Quantity > 0)
+        if (item.Quantity > 0 &&
+            item.Variant is not ScrollData)
         {
             label += $"{item.Quantity} ";
         }
@@ -989,7 +990,7 @@ public sealed class CharacterViewSession
             return ItemDisplayNameService.Format(item);
         }
         var name = StripStoredItemDisplayPrefix(item.Name);
-        return item.Quantity > 0
+        return item.Quantity > 0 && item.Variant is not ScrollData
             ? $"{item.Quantity} {name}"
             : name;
     }
