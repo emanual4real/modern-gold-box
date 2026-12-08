@@ -254,7 +254,7 @@ public sealed class MonoGameExploration
         cursorSource = start?.CursorPicture;
         cursorTexture = cursorSource is null
             ? null
-            : RenderPicture(
+            : MonoGamePresentationHelpers.RenderPicture(
                 graphics ??
                 throw new InvalidOperationException(
                     "Exploration has not been initialized."),
@@ -1468,7 +1468,7 @@ public sealed class MonoGameExploration
                 session.ScenePicture))
         {
             scenePicture?.Dispose();
-            scenePicture = RenderPicture(
+            scenePicture = MonoGamePresentationHelpers.RenderPicture(
                 graphics ??
                     throw new InvalidOperationException(
                         "Exploration has not been initialized."),
@@ -1498,47 +1498,6 @@ public sealed class MonoGameExploration
                 session.ScenePicture.PixelWidth,
                 session.ScenePicture.Height),
             Color.White);
-    }
-
-    private static Texture2D RenderPicture(
-        GraphicsDevice device,
-        DaxPicture picture)
-    {
-        if (picture.Frames.Count == 0)
-        {
-            throw new InvalidDataException(
-                "An ECL picture must contain a frame.");
-        }
-        var frameWidth = picture.PixelWidth;
-        var pixels = new Color[
-            frameWidth *
-            picture.Frames.Count *
-            picture.Height];
-        for (var frameIndex = 0;
-             frameIndex < picture.Frames.Count;
-             frameIndex++)
-        {
-            var frame = picture.Frames[frameIndex];
-            for (var y = 0; y < picture.Height; y++)
-            {
-                for (var x = 0; x < frameWidth; x++)
-                {
-                    pixels[
-                        y * frameWidth *
-                            picture.Frames.Count +
-                        frameIndex * frameWidth +
-                        x] = EgaPalette.Color(
-                            frame[y * frameWidth + x]);
-                }
-            }
-        }
-
-        var texture = new Texture2D(
-            device,
-            frameWidth * picture.Frames.Count,
-            picture.Height);
-        texture.SetData(pixels);
-        return texture;
     }
 
     private bool Pressed(

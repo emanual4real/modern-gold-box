@@ -6,6 +6,7 @@ using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -292,9 +293,10 @@ public sealed class CombatScreenSession
         {
             return;
         }
-        Selection =
-            (Selection + amount % Options.Count + Options.Count) %
-            Options.Count;
+        Selection = SelectionCursor.Move(
+            Selection,
+            amount,
+            Options.Count);
     }
 
     public bool ActivateOption(string option)
@@ -371,8 +373,10 @@ public sealed class CombatScreenSession
             return;
         }
         ActionSelection =
-            (ActionSelection + amount % actions.Count + actions.Count) %
-            actions.Count;
+            SelectionCursor.Move(
+                ActionSelection,
+                amount,
+                actions.Count);
     }
 
     public void Activate()

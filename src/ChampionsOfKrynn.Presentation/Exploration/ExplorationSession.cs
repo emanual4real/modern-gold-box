@@ -7,6 +7,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
@@ -364,9 +365,10 @@ public sealed class ExplorationSession
         {
             return;
         }
-        InteractionSelection =
-            (InteractionSelection + amount % count + count) %
-            count;
+        InteractionSelection = SelectionCursor.Move(
+            InteractionSelection,
+            amount,
+            count);
     }
 
     public void TypeInteraction(char character)

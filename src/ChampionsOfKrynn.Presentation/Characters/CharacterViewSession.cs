@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
 
@@ -148,8 +149,10 @@ public sealed class CharacterViewSession
         {
             return;
         }
-        Selection = (
-            Selection + amount % count + count) % count;
+        Selection = SelectionCursor.Move(
+            Selection,
+            amount,
+            count);
         Status = string.Empty;
     }
 
@@ -164,8 +167,10 @@ public sealed class CharacterViewSession
         {
             return;
         }
-        ItemActionSelection = (
-            ItemActionSelection + amount % count + count) % count;
+        ItemActionSelection = SelectionCursor.Move(
+            ItemActionSelection,
+            amount,
+            count);
         Status = string.Empty;
     }
 
@@ -177,8 +182,10 @@ public sealed class CharacterViewSession
         {
             return;
         }
-        MoneyActionSelection =
-            (MoneyActionSelection + amount % 2 + 2) % 2;
+        MoneyActionSelection = SelectionCursor.Move(
+            MoneyActionSelection,
+            amount,
+            2);
     }
 
     public void Activate()

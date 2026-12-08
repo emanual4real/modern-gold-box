@@ -7,6 +7,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
 
@@ -77,6 +78,7 @@ public sealed class StartupMenuSession
     private int dropConfirmation;
     private int exitConfirmation;
     private bool recentlySaved;
+    private KnightPromotionEligibility knightPromotionEligibility;
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
     public IReadOnlyList<string> TrainingLines { get; private set; } = [];
@@ -217,9 +219,13 @@ public sealed class StartupMenuSession
             StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmCharacterSaveOverwrite or
                 StartupMenuMode.ConfirmPartySaveOverwrite or
-                StartupMenuMode.ConfirmTraining or
-                StartupMenuMode.ConfirmKnightPromotion or
+                    StartupMenuMode.ConfirmTraining or
                 StartupMenuMode.ConfirmExit => ["Yes", "No"],
+                StartupMenuMode.ConfirmKnightPromotion =>
+                    knightPromotionEligibility ==
+                        KnightPromotionEligibility.Qualified
+                        ? ["Change", "Exit"]
+                        : ["Exit"],
             _ => [],
         };
 
@@ -260,7 +266,10 @@ public sealed class StartupMenuSession
         }
         if (Mode == StartupMenuMode.ModifyCharacter)
         {
-            Selection = (Selection + amount % 8 + 8) % 8;
+            Selection = SelectionCursor.Move(
+                Selection,
+                amount,
+                8);
             Status = string.Empty;
             return;
         }
@@ -276,9 +285,10 @@ public sealed class StartupMenuSession
             {
                 return;
             }
-            Selection = (
-                Selection + amount % Party.Members.Count +
-                Party.Members.Count) % Party.Members.Count;
+            Selection = SelectionCursor.Move(
+                Selection,
+                amount,
+                Party.Members.Count);
             Party.TrySelectIndex(Selection);
             return;
         }
@@ -289,8 +299,10 @@ public sealed class StartupMenuSession
             return;
         }
 
-        Selection = (Selection + amount % options.Count + options.Count) %
-            options.Count;
+        Selection = SelectionCursor.Move(
+            Selection,
+            amount,
+            options.Count);
         Status = string.Empty;
     }
 
@@ -378,7 +390,9 @@ public sealed class StartupMenuSession
                 LearnSpell();
                 return;
             case StartupMenuMode.ConfirmKnightPromotion:
-                if (Selection == 0)
+                if (knightPromotionEligibility ==
+                        KnightPromotionEligibility.Qualified &&
+                    Selection == 0)
                 {
                     var character = selectedCharacter!;
                     promotion.Advance(character);
@@ -530,12 +544,28 @@ public sealed class StartupMenuSession
             }
             return;
         }
+        if (Mode == StartupMenuMode.ConfirmKnightPromotion)
+        {
+            var normalized = char.ToUpperInvariant(character);
+            if (normalized == 'C' &&
+                knightPromotionEligibility ==
+                    KnightPromotionEligibility.Qualified)
+            {
+                Selection = 0;
+                Activate();
+            }
+            else if (normalized == 'E')
+            {
+                Selection = DialogOptions.Count - 1;
+                Activate();
+            }
+            return;
+        }
         if (Mode is StartupMenuMode.ConfirmDrop or
             StartupMenuMode.ConfirmExit or
             StartupMenuMode.ConfirmCharacterSaveOverwrite or
             StartupMenuMode.ConfirmPartySaveOverwrite or
-            StartupMenuMode.ConfirmTraining or
-            StartupMenuMode.ConfirmKnightPromotion)
+            StartupMenuMode.ConfirmTraining)
         {
             var normalized = char.ToUpperInvariant(character);
             if (normalized is 'Y' or 'N')
@@ -963,8 +993,10 @@ public sealed class StartupMenuSession
         {
             return;
         }
-        PartyPickActionSelection =
-            (PartyPickActionSelection + amount % 2 + 2) % 2;
+        PartyPickActionSelection = SelectionCursor.Move(
+            PartyPickActionSelection,
+            amount,
+            2);
     }
 
     private void SelectPartyMember()
@@ -1070,8 +1102,10 @@ public sealed class StartupMenuSession
             return;
         }
 
-        SavedCharacterActionSelection =
-            (SavedCharacterActionSelection + amount % 2 + 2) % 2;
+        SavedCharacterActionSelection = SelectionCursor.Move(
+            SavedCharacterActionSelection,
+            amount,
+            2);
     }
 
     public void MoveModificationAction(int amount)
@@ -1080,8 +1114,10 @@ public sealed class StartupMenuSession
         {
             return;
         }
-        ModificationActionSelection =
-            (ModificationActionSelection + amount % 4 + 4) % 4;
+        ModificationActionSelection = SelectionCursor.Move(
+            ModificationActionSelection,
+            amount,
+            4);
     }
 
     private string AdditionFailureMessage(
@@ -1458,17 +1494,22 @@ public sealed class StartupMenuSession
                 ReturnToMainMenu();
                 return;
             case KnightPromotionEligibility.Inexperienced:
-                ReturnToMainMenu(
-                    $"{character.Identity.Name} is too inexperienced.");
-                return;
-            case KnightPromotionEligibility.Unqualified:
-                ReturnToMainMenu(
-                    $"{character.Identity.Name} does not qualify.");
-                return;
-            case KnightPromotionEligibility.Qualified:
+                knightPromotionEligibility = eligibility;
                 Mode = StartupMenuMode.ConfirmKnightPromotion;
                 Selection = 0;
-                Status = string.Empty;
+                Status = $"{character.Identity.Name} is too inexperienced.";
+                return;
+            case KnightPromotionEligibility.Unqualified:
+                knightPromotionEligibility = eligibility;
+                Mode = StartupMenuMode.ConfirmKnightPromotion;
+                Selection = 0;
+                Status = $"{character.Identity.Name} does not qualify.";
+                return;
+            case KnightPromotionEligibility.Qualified:
+                knightPromotionEligibility = eligibility;
+                Mode = StartupMenuMode.ConfirmKnightPromotion;
+                Selection = 0;
+                Status = $"{character.Identity.Name} may become a";
                 return;
             default:
                 throw new InvalidOperationException(

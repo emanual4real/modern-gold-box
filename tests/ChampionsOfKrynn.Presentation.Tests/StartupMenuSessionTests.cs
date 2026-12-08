@@ -93,6 +93,9 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(
             "Quit to DOS ",
             session.MainMenuConfirmationPrompt);
+        Assert.Equal(
+            ["Yes", "No"],
+            session.DialogOptions);
         session.MoveSelection(-1);
         session.Activate();
         Assert.Equal(
@@ -472,6 +475,9 @@ public sealed class StartupMenuSessionTests
         Assert.Equal(
             StartupMenuMode.ConfirmKnightPromotion,
             session.Mode);
+        Assert.Equal(
+            ["Change", "Exit"],
+            session.DialogOptions);
         session.Activate();
 
         Assert.Equal(2, knight.Identity.KnightOrder);

@@ -1,0 +1,166 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Formats.Presentation;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace ChampionsOfKrynn.MonoGame;
+
+internal static class MonoGamePresentationHelpers
+{
+    public static void DrawHorizontalOptions(
+        MonoGameTextScreen screen,
+        IReadOnlyList<string> options,
+        int selection,
+        int startColumn = 0)
+    {
+        var column = startColumn;
+        for (var index = 0; index < options.Count; index++)
+        {
+            var text = options[index];
+            if (column + text.Length + 1 > 39)
+            {
+                break;
+            }
+            if (index == selection)
+            {
+                screen.Write(column, 24, 0, 15, text);
+            }
+            else
+            {
+                screen.Write(column, 24, 15, 0, text[..1]);
+                if (text.Length > 1)
+                {
+                    screen.Write(
+                        column + 1,
+                        24,
+                        10,
+                        0,
+                        text[1..]);
+                }
+            }
+            column += text.Length + 1;
+        }
+    }
+
+    public static Texture2D RenderPicture(
+        GraphicsDevice device,
+        DaxPicture picture)
+    {
+        if (picture.Frames.Count == 0)
+        {
+            throw new InvalidDataException(
+                "A DAX picture must contain a frame.");
+        }
+        var pixels = new Color[
+            picture.PixelWidth *
+            picture.Frames.Count *
+            picture.Height];
+        for (var frameIndex = 0;
+             frameIndex < picture.Frames.Count;
+             frameIndex++)
+        {
+            var frame = picture.Frames[frameIndex];
+            for (var y = 0; y < picture.Height; y++)
+            {
+                for (var x = 0;
+                     x < picture.PixelWidth;
+                     x++)
+                {
+                    pixels[
+                        y * picture.PixelWidth *
+                            picture.Frames.Count +
+                        frameIndex * picture.PixelWidth +
+                        x] = EgaPalette.Color(
+                            frame[y * picture.PixelWidth + x]);
+                }
+            }
+        }
+        var texture = new Texture2D(
+            device,
+            picture.PixelWidth * picture.Frames.Count,
+            picture.Height);
+        texture.SetData(pixels);
+        return texture;
+    }
+
+    public static string FormatArmorClass(Character character)
+    {
+        var armor = character.Runtime.FrontArmorClass ??
+            character.Progression.BaseArmorClass;
+        return armor < 0
+            ? $"-{Math.Abs(armor)}"
+            : armor.ToString();
+    }
+
+    public static void RecalculatePartyEquipment(
+        Party party,
+        BaseItemCatalog? baseItems)
+    {
+        if (baseItems is null)
+        {
+            return;
+        }
+        var equipment =
+            new EquipmentRecalculationService(baseItems);
+        foreach (var member in party.Members)
+        {
+            equipment.Recalculate(member);
+        }
+    }
+
+    public static void DrawPartyRoster(
+        MonoGameTextScreen screen,
+        Party party,
+        Character? highlighted,
+        BaseItemCatalog? baseItems,
+        int panelColumn)
+    {
+        RecalculatePartyEquipment(party, baseItems);
+        highlighted ??= party.Current;
+        screen.Write(panelColumn, 2, 15, 0, "Name");
+        screen.Write(33, 2, 15, 0, "AC  HP");
+        foreach (var (member, index) in
+                 party.Members.Select(
+                     (member, index) => (member, index)))
+        {
+            var active = ReferenceEquals(member, highlighted);
+            var canTrain =
+                CharacterTrainingService.CanTrain(member, 0xFF);
+            var nameColor = active
+                ? (byte)15
+                : canTrain
+                    ? (byte)13
+                    : (byte)11;
+            screen.Write(
+                panelColumn,
+                4 + index,
+                nameColor,
+                0,
+                member.Identity.Name);
+            var armorText = FormatArmorClass(member);
+            screen.Write(
+                35 - armorText.Length,
+                4 + index,
+                10,
+                0,
+                armorText);
+            var hitPoints = member.CurrentHitPoints.ToString();
+            screen.Write(
+                39 - hitPoints.Length,
+                4 + index,
+                member.CurrentHitPoints <
+                member.MaximumHitPoints
+                    ? (byte)14
+                    : (byte)10,
+                0,
+                hitPoints);
+        }
+    }
+
+    public static string ResolveSaveDirectory(
+        string? configuredDirectory) =>
+        string.IsNullOrWhiteSpace(configuredDirectory)
+            ? Path.Combine(Environment.CurrentDirectory, "saves")
+            : Path.GetFullPath(configuredDirectory);
+}

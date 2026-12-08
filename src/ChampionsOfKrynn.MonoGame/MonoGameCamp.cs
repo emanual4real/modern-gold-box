@@ -50,12 +50,9 @@ public sealed class MonoGameCamp
         CampSession camp,
         string? saveDirectory = null)
     {
-        var directory = string.IsNullOrWhiteSpace(
-            saveDirectory)
-            ? Path.Combine(
-                Environment.CurrentDirectory,
-                "saves")
-            : Path.GetFullPath(saveDirectory);
+        var directory =
+            MonoGamePresentationHelpers.ResolveSaveDirectory(
+                saveDirectory);
         var saves = new PartySaveService(directory);
         session = new(
             camp,
@@ -392,48 +389,12 @@ public sealed class MonoGameCamp
     private void DrawParty(
         MonoGameTextScreen screen)
     {
-        if (baseItems is not null)
-        {
-            var equipment =
-                new EquipmentRecalculationService(baseItems);
-            foreach (var member in session!.Session.Party.Members)
-            {
-                equipment.Recalculate(member);
-            }
-        }
-        screen.Write(17, 2, 15, 0, "Name");
-        screen.Write(33, 2, 15, 0, "AC  HP");
-        var row = 4;
-        foreach (var character in session!.Session.Party.Members)
-        {
-            var active =
-                ReferenceEquals(character, session.Session.Party.Current);
-            screen.Write(
-                17,
-                row,
-                active ? (byte)15 : (byte)11,
-                0,
-                Truncate(character.Identity.Name, 15));
-            var armorText = FormatRosterArmorClass(character);
-            screen.Write(
-                35 - armorText.Length,
-                row,
-                10,
-                0,
-                armorText);
-            var hitPoints =
-                character.CurrentHitPoints.ToString();
-            screen.Write(
-                39 - hitPoints.Length,
-                row,
-                character.CurrentHitPoints <
-                character.MaximumHitPoints
-                    ? (byte)14
-                    : (byte)10,
-                0,
-                hitPoints);
-            row++;
-        }
+        MonoGamePresentationHelpers.DrawPartyRoster(
+            screen,
+            session!.Session.Party,
+            session.Session.Party.Current,
+            baseItems,
+            panelColumn: 17);
 
         if (session.Mode == CampScreenMode.Commands)
         {
@@ -446,17 +407,6 @@ public sealed class MonoGameCamp
         }
     }
 
-    private static string FormatRosterArmorClass(
-        ChampionsOfKrynn.Core.Characters.Character character)
-    {
-        var armor =
-            character.Runtime.FrontArmorClass ??
-            character.Progression.BaseArmorClass;
-        return armor < 0
-            ? $"-{Math.Abs(armor)}"
-            : armor.ToString();
-    }
-
     private void DrawCampPicture(SpriteBatch spriteBatch)
     {
         if (pictureSource is null)
@@ -464,7 +414,9 @@ public sealed class MonoGameCamp
             return;
         }
         pictureTexture ??=
-            RenderPicture(spriteBatch.GraphicsDevice, pictureSource);
+            MonoGamePresentationHelpers.RenderPicture(
+                spriteBatch.GraphicsDevice,
+                pictureSource);
         var frameIndex = CurrentPictureFrame();
         spriteBatch.Draw(
             pictureTexture,
@@ -479,47 +431,6 @@ public sealed class MonoGameCamp
                 pictureSource.PixelWidth,
                 pictureSource.Height),
             Color.White);
-    }
-
-    private static Texture2D RenderPicture(
-        GraphicsDevice device,
-        DaxPicture picture)
-    {
-        if (picture.Frames.Count == 0)
-        {
-            throw new InvalidDataException(
-                "The Camp picture must contain a frame.");
-        }
-        var pixels = new Color[
-            picture.PixelWidth *
-            picture.Frames.Count *
-            picture.Height];
-        for (var frameIndex = 0;
-             frameIndex < picture.Frames.Count;
-             frameIndex++)
-        {
-            var frame = picture.Frames[frameIndex];
-            for (var y = 0; y < picture.Height; y++)
-            {
-                for (var x = 0;
-                     x < picture.PixelWidth;
-                     x++)
-                {
-                    pixels[
-                        y * picture.PixelWidth *
-                            picture.Frames.Count +
-                        frameIndex * picture.PixelWidth +
-                        x] = EgaPalette.Color(
-                            frame[y * picture.PixelWidth + x]);
-                }
-            }
-        }
-        var texture = new Texture2D(
-            device,
-            picture.PixelWidth * picture.Frames.Count,
-            picture.Height);
-        texture.SetData(pixels);
-        return texture;
     }
 
     private int CurrentPictureFrame()
@@ -570,7 +481,7 @@ public sealed class MonoGameCamp
         {
             const string query = "Save Which Game: ";
             screen.Write(0, 24, 13, 0, query);
-            DrawHorizontalOptions(
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,
                 session.Options,
                 session.Selection,
@@ -581,7 +492,7 @@ public sealed class MonoGameCamp
         {
             const string query = "Quit TO DOS ";
             screen.Write(0, 24, 14, 0, query);
-            DrawHorizontalOptions(
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,
                 session.Options,
                 session.Selection,
@@ -663,41 +574,6 @@ public sealed class MonoGameCamp
                     _ => "Select  Enter  Esc Exit",
                 },
                 38));
-    }
-
-    private static void DrawHorizontalOptions(
-        MonoGameTextScreen screen,
-        IReadOnlyList<string> options,
-        int selection,
-        int startColumn)
-    {
-        var column = startColumn;
-        for (var index = 0; index < options.Count; index++)
-        {
-            var option = options[index];
-            if (column + option.Length > 39)
-            {
-                break;
-            }
-            if (index == selection)
-            {
-                screen.Write(column, 24, 0, 15, option);
-            }
-            else
-            {
-                screen.Write(column, 24, 15, 0, option[..1]);
-                if (option.Length > 1)
-                {
-                    screen.Write(
-                        column + 1,
-                        24,
-                        10,
-                        0,
-                        option[1..]);
-                }
-            }
-            column += option.Length + 1;
-        }
     }
 
     private bool Pressed(

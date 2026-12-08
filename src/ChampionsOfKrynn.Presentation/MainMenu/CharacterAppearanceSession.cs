@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
 
@@ -91,9 +92,10 @@ public sealed class CharacterAppearanceSession
 
     public void MoveSelection(int amount)
     {
-        Selection = (
-            Selection + amount % Options.Count +
-            Options.Count) % Options.Count;
+        Selection = SelectionCursor.Move(
+            Selection,
+            amount,
+            Options.Count);
     }
 
     public void Activate()

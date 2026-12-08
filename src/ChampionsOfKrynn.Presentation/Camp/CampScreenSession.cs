@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Camp;
 
@@ -261,9 +262,10 @@ public sealed class CampScreenSession
             }
             return;
         }
-        Selection =
-            (Selection + amount % Options.Count + Options.Count) %
-            Options.Count;
+        Selection = SelectionCursor.Move(
+            Selection,
+            amount,
+            Options.Count);
     }
 
     public bool ActivateHotkey(char value)

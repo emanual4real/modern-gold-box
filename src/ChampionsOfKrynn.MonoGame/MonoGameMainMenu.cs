@@ -637,6 +637,12 @@ public sealed class MonoGameMainMenu
         {
             DrawTrainingConfirmation(screen, trainee);
         }
+        else if (session.Mode ==
+                 StartupMenuMode.ConfirmKnightPromotion &&
+                 session.SelectedCharacter is { } petitioner)
+        {
+            DrawKnightPromotion(screen, petitioner);
+        }
         else if (session.Mode == StartupMenuMode.Adventure)
         {
             screen.Write(2, 3, 11, 0, "EXPLORATION");
@@ -878,7 +884,6 @@ public sealed class MonoGameMainMenu
             screen,
             session.Party,
             highlighted,
-            session.GameLoop.TrainingMask,
             baseItems);
     }
 
@@ -886,71 +891,13 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         Party party,
         Character? highlighted = null,
-        ushort trainingMask = 0,
-        BaseItemCatalog? baseItems = null)
-    {
-        if (baseItems is not null)
-        {
-            var equipment =
-                new EquipmentRecalculationService(baseItems);
-            foreach (var member in party.Members)
-            {
-                equipment.Recalculate(member);
-            }
-        }
-        highlighted ??= party.Current;
-        screen.Write(1, 2, 15, 0, "Name");
-        screen.Write(33, 2, 15, 0, "AC  HP");
-        foreach (var (member, index) in
-                 party.Members.Select(
-                     (member, index) => (member, index)))
-        {
-            var active = ReferenceEquals(member, highlighted);
-            var canTrain = trainingMask > 0 &&
-                CharacterTrainingService.CanTrain(
-                    member,
-                    unchecked((byte)trainingMask));
-            var nameColor = active
-                ? (byte)15
-                : canTrain
-                    ? (byte)13
-                    : (byte)11;
-            screen.Write(
-                1,
-                4 + index,
-                nameColor,
-                0,
-                Truncate(member.Identity.Name, 30));
-            var armorText = FormatRosterArmorClass(member);
-            var hitPoints = member.CurrentHitPoints
-                .ToString();
-            screen.Write(
-                35 - armorText.Length,
-                4 + index,
-                10,
-                0,
-                armorText);
-            screen.Write(
-                39 - hitPoints.Length,
-                4 + index,
-                member.CurrentHitPoints <
-                member.MaximumHitPoints
-                    ? (byte)14
-                    : (byte)10,
-                0,
-                hitPoints);
-        }
-    }
-
-    private static string FormatRosterArmorClass(
-        Character character)
-    {
-        var armor = character.Runtime.FrontArmorClass ??
-            character.Progression.BaseArmorClass;
-        return armor < 0
-            ? $"-{Math.Abs(armor)}"
-            : armor.ToString();
-    }
+        BaseItemCatalog? baseItems = null) =>
+        MonoGamePresentationHelpers.DrawPartyRoster(
+            screen,
+            party,
+            highlighted,
+            baseItems,
+            panelColumn: 1);
 
     private void DrawSaveSlotMenu(MonoGameTextScreen screen)
     {
@@ -1109,6 +1056,60 @@ public sealed class MonoGameMainMenu
             session.DialogOptions,
             session.Selection,
             query.Length);
+    }
+
+    private void DrawKnightPromotion(
+        MonoGameTextScreen screen,
+        Character character)
+    {
+        var nameColumn =
+            19 - character.Identity.Name.Length / 2;
+        screen.Write(
+            Math.Max(1, nameColumn),
+            3,
+            MenuColor,
+            0,
+            Truncate(character.Identity.Name, 38));
+        screen.Write(
+            7,
+            5,
+            MenuColor,
+            0,
+            "is petitioning to become a");
+        var order = character.Identity.KnightOrder == 1
+            ? "Sword"
+            : "Rose";
+        screen.Write(
+            10,
+            7,
+            MenuColor,
+            0,
+            $"Knight Of The {order}");
+        var status = session.Status;
+        if (status.Length > 0)
+        {
+            screen.Write(
+                Math.Max(
+                    1,
+                    (40 - Math.Min(status.Length, 38)) / 2),
+                9,
+                MenuColor,
+                0,
+                Truncate(status, 38));
+        }
+        if (session.DialogOptions[0] == "Change")
+        {
+            screen.Write(
+                10,
+                11,
+                MenuColor,
+                0,
+                $"Knight Of The {order}");
+        }
+        DrawHorizontalOptions(
+            screen,
+            session.DialogOptions,
+            session.Selection);
     }
 
     private void DrawModificationScreen(
@@ -2087,47 +2088,12 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         IReadOnlyList<string> options,
         int selection,
-        int startColumn = 0)
-    {
-        var column = startColumn;
-        for (var index = 0; index < options.Count; index++)
-        {
-            var text = options[index];
-            if (column + text.Length + 1 > 39)
-            {
-                break;
-            }
-            var active = index == selection;
-            if (active)
-            {
-                screen.Write(
-                    column,
-                    24,
-                    0,
-                    HighlightColor,
-                    text);
-            }
-            else
-            {
-                screen.Write(
-                    column,
-                    24,
-                    HighlightColor,
-                    0,
-                    text[..1]);
-                if (text.Length > 1)
-                {
-                    screen.Write(
-                        column + 1,
-                        24,
-                        MenuColor,
-                        0,
-                        text[1..]);
-                }
-            }
-            column += text.Length + 1;
-        }
-    }
+        int startColumn = 0) =>
+        MonoGamePresentationHelpers.DrawHorizontalOptions(
+            screen,
+            options,
+            selection,
+            startColumn);
 
     private bool Pressed(
         KeyboardState _,
@@ -2145,12 +2111,9 @@ public sealed class MonoGameMainMenu
         string? saveDirectory,
         BaseItemCatalog? baseItems)
     {
-        var directory = string.IsNullOrWhiteSpace(
-            saveDirectory)
-            ? Path.Combine(
-                Environment.CurrentDirectory,
-                "saves")
-            : Path.GetFullPath(saveDirectory);
+        var directory =
+            MonoGamePresentationHelpers.ResolveSaveDirectory(
+                saveDirectory);
         var creationSaves = new CreatedCharacterSaveService(directory);
         var partySaves = new PartySaveService(directory);
         var partyReader = new PartySaveReader();

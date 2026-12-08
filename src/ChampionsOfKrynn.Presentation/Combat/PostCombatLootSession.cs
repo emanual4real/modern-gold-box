@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -238,6 +239,6 @@ public sealed class PostCombatLootSession
         {
             return 0;
         }
-        return (current + amount % count + count) % count;
+        return SelectionCursor.Move(current, amount, count);
     }
 }

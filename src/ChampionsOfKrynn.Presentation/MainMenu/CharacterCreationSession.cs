@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 using ModernGoldBox.Engine;
+using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.MainMenu;
 
@@ -158,7 +159,10 @@ public sealed class CharacterCreationSession
         {
             return;
         }
-        Selection = (Selection + amount % count + count) % count;
+        Selection = SelectionCursor.Move(
+            Selection,
+            amount,
+            count);
         Status = string.Empty;
     }
 
@@ -184,8 +188,10 @@ public sealed class CharacterCreationSession
 
     public void MoveActionSelection(int amount)
     {
-        ActionSelection =
-            (ActionSelection + amount % 2 + 2) % 2;
+        ActionSelection = SelectionCursor.Move(
+            ActionSelection,
+            amount,
+            2);
     }
 
     public void Type(char character)
