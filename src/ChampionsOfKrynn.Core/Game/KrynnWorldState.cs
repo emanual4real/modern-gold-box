@@ -70,6 +70,12 @@ public sealed class KrynnWorldState
     public bool View3D =>
         ReadWord(zone0, 0x1CC) != 0;
 
+    public bool AreaLocked =>
+        ReadWord(zone0, 0x1F6) != 0;
+
+    public byte FacingOffset =>
+        unchecked((byte)ReadWord(zone0, 0x3FE));
+
     public byte PreviousEclId =>
         (byte)ReadWord(zone0, 0x1E4);
 

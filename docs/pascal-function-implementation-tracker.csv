@@ -189,7 +189,7 @@ charhlp,Guard,Partial,CombatantState.Guard; CombatantState.TryGuard,CombatantAct
 charhlp,GetCasterLevel,Partial,CasterLevelRules,ClassCastingRulesTests,origin source/champions-of-krynn/src/charhlp.pas:234,Spell-class
 charhlp,SelectChar,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:242,
 charhlp,DisplayNoncombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:247,
-charhlp,PrintPositionAndTime,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:251,
+charhlp,PrintPositionAndTime,Partial,CampScreenSession.PositionAndTime; MonoGameCamp,CampScreenSessionTests,origin source/champions-of-krynn/src/charhlp.pas:251,"MonoGame renders the Camp branch at source column 17, row 15: optional byte-formatted coordinates, source direction-name order, 3D facing-offset doubling, zero-padded HH:MM, and the camping suffix. Overland suppression, debug marker, Search suffix, and all other interface call sites remain outside the Camp slice."
 charhlp,DisplayCombatInterface,Not started,,,origin source/champions-of-krynn/src/charhlp.pas:254,
 charhlp,HasRangedWeapon,Implemented,ReadiedItemQuery.HasRangedWeapon,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:259,
 charhlp,HasThrowableWeapon,Implemented,ReadiedItemQuery.HasThrowableWeapon,ReadiedItemQueryTests,origin source/champions-of-krynn/src/charhlp.pas:264,

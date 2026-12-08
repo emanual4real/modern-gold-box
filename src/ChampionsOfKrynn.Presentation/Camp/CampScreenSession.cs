@@ -143,6 +143,34 @@ public sealed class CampScreenSession
     public double MessagePauseSeconds =>
         Session.Options.GameDelay * 0.1;
 
+    public string PositionAndTime
+    {
+        get
+        {
+            var world = Session.WorldState;
+            var directionNames = new[]
+            {
+                "N", "NE", "E", "SE", "S", "SW", "W", "NW",
+            };
+            var directionIndex = world is null
+                ? 0
+                : world.Facing +
+                    (world.View3D
+                        ? world.FacingOffset * 2
+                        : world.FacingOffset);
+            directionIndex %= directionNames.Length;
+            var coordinates = world is null || world.AreaLocked
+                ? string.Empty
+                : $"{unchecked((byte)world.MapX)},{unchecked((byte)world.MapY)} ";
+            var hour = Session.Clock[GameClockUnit.Hour];
+            var minute =
+                Session.Clock[GameClockUnit.TenMinutes] * 10 +
+                Session.Clock[GameClockUnit.Minute];
+            return $"{coordinates}{directionNames[directionIndex]} " +
+                $"{hour:00}:{minute:00} camping";
+        }
+    }
+
     public void TickRest()
     {
         if (Mode != CampScreenMode.Resting ||

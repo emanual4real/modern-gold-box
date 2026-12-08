@@ -24,7 +24,7 @@ and bounded `.who/.stf/.sfx` persistence now exercise the headless rules.
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Implemented | Slots, bonus path, unknown spell, empty slot, sorting |
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Implemented | Known/pending checks, slot access, first matching scroll |
 | `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time redraw is not drawn, the console adapter still uses the batch `CampRestCommand`, and DOS acceptance is pending |
-| `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix does not run it yet; DOS acceptance is pending |
+| `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix now uses the same silent stepped process; DOS acceptance is pending |
 | `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
 | Console batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | Console-only stand-in: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
@@ -200,8 +200,9 @@ recording a new stand-in here.
       five-minute steps before one hit point is restored.
 - [x] Run Fix's silent rest (`camp.pas:1120`) through `CampRestProcess` and
       restore the saved rest time after uninterrupted completion.
-- [ ] Draw the position and time line after a rest (`camp.pas:430`) and the
-      top-border ornaments from the zone words.
+- [x] Draw the position, direction, time, and `camping` line in the Camp
+      frame. The same live state now refreshes after a stepped rest.
+- [ ] Draw the top-border ornaments from the zone words.
 - [x] Load the saved game speed (`saveload.pas:675`) into `CampOptions` and
       write camp speed changes back to the restored world state.
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,

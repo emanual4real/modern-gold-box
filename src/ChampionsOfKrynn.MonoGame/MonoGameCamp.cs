@@ -974,6 +974,12 @@ public sealed class MonoGameCamp
             session.Session.Party.Current,
             baseItems,
             panelColumn: 17);
+        screen.Write(
+            17,
+            15,
+            10,
+            0,
+            session.PositionAndTime);
 
         if (session.Mode == CampScreenMode.Commands &&
             session.CampEntryMessageVisible)

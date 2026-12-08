@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
@@ -7,6 +8,7 @@ using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Engine;
+using System.Buffers.Binary;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
 
@@ -138,6 +140,82 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             ["Novice", "Squire", "Veteran", "Adept", "Champion"],
             screen.Options);
+    }
+
+    [Fact]
+    public void PositionAndTimeUsesSourceFacingAndCampingSuffix()
+    {
+        // charhlp.pas:1562-1596: 3D areas double the facing offset,
+        // format HH:MM, and append " camping" in the camp interface.
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x1CC),
+            1);
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x3FE),
+            1);
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "First")]));
+        camp.RestoreWorldState(new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            7,
+            13,
+            2,
+            0,
+            0,
+            0,
+            2,
+            [-1, -1, -1],
+            [-1, -1, -1]));
+        camp.RestoreModernState(
+            [0, 4, 3, 5, 0, 0, 0],
+            0,
+            0,
+            new Dictionary<int, int>());
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+
+        Assert.Equal(
+            "7,13 S 05:34 camping",
+            screen.PositionAndTime);
+    }
+
+    [Fact]
+    public void PositionAndTimeOmitsCoordinatesWhenAreaIsLocked()
+    {
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x1F6),
+            1);
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x3FE),
+            2);
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "First")]));
+        camp.RestoreWorldState(new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            7,
+            13,
+            1,
+            0,
+            0,
+            0,
+            2,
+            [-1, -1, -1],
+            [-1, -1, -1]));
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+
+        Assert.Equal("SE 00:00 camping", screen.PositionAndTime);
     }
 
     [Fact]
