@@ -254,6 +254,42 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void MemorizeKeepsNormalSpellAvailableUntilSlotsFill()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 2);
+        cleric.Spells.SetKnown(new(1), true);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Contains(
+            screen.Options,
+            option => option.StartsWith("Bless"));
+        screen.Activate();
+
+        Assert.Equal(
+            CampScreenMode.MemorizeConfirm,
+            screen.Mode);
+        Assert.Equal(
+            2,
+            cleric.Spells.Memorized.Count(
+                slot => slot?.Spell == new SpellId(1)));
+    }
+
+    [Fact]
     public void CastSelectsExactMemorizedSourceAndPartyTarget()
     {
         var caster = CreateCharacter(
@@ -280,7 +316,7 @@ public sealed class CampScreenSessionTests
         screen.MoveSelection(1);
         screen.Activate();
 
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
         Assert.True(target.CurrentHitPoints > 1);
         Assert.All(
             caster.Spells.Memorized,

@@ -243,6 +243,10 @@ public sealed class MonoGameCamp
                 {
                     session.MoveScribeAction(-1);
                 }
+                else if (session.Mode == CampScreenMode.CastSpell)
+                {
+                    session.MoveCastAction(-1);
+                }
                 else
                 {
                     session.MoveSelection(-1);
@@ -257,6 +261,10 @@ public sealed class MonoGameCamp
                 else if (session.Mode == CampScreenMode.Scribe)
                 {
                     session.MoveScribeAction(1);
+                }
+                else if (session.Mode == CampScreenMode.CastSpell)
+                {
+                    session.MoveCastAction(1);
                 }
                 else
                 {
@@ -321,7 +329,11 @@ public sealed class MonoGameCamp
             CampScreenMode.MemorizeConfirm or
             CampScreenMode.ScribePendingConfirm or
             CampScreenMode.ScribeConfirm or
-            CampScreenMode.Scribe;
+            CampScreenMode.Scribe or
+            CampScreenMode.CastSpell or
+            CampScreenMode.CastTarget or
+            CampScreenMode.CastCombatOnly or
+            CampScreenMode.CastFireShield;
         if (session.Mode != CampScreenMode.View &&
             !spellMenu)
         {
@@ -436,6 +448,42 @@ public sealed class MonoGameCamp
                         : (byte)11,
                     0,
                     session.DisplayLines[index]);
+            }
+        }
+        else if (session.Mode == CampScreenMode.CastSpell)
+        {
+            var row = 5;
+            byte? lastLevel = null;
+            foreach (var (cast, count, index) in
+                     session.CastRows.Select(
+                         (row, index) =>
+                             (row.Selection, row.Count, index)))
+            {
+                var definition = KnownSpellDefinitions.All[
+                    cast.Spell.Value - 1];
+                if (lastLevel != definition.Level)
+                {
+                    screen.Write(
+                        3,
+                        row++,
+                        13,
+                        0,
+                        SpellMenuRow.Header(
+                            definition.Level).LevelName);
+                    lastLevel = definition.Level;
+                }
+                screen.Write(
+                    4,
+                    row++,
+                    index == session.Selection ? (byte)0 : (byte)10,
+                    index == session.Selection ? (byte)15 : (byte)0,
+                    count > 1
+                        ? $"{definition.Name} ({count})"
+                        : definition.Name);
+                if (row > 15)
+                {
+                    break;
+                }
             }
         }
         else if (session.Mode is
@@ -694,6 +742,17 @@ public sealed class MonoGameCamp
                 ["Memorize", "Exit"],
                 session.MemorizeActionSelection,
                 "Choose Spell: ".Length);
+            return;
+        }
+        if (session.Mode == CampScreenMode.CastSpell)
+        {
+            const string query = "Choose Spell: ";
+            screen.Write(0, 24, 13, 0, query);
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                ["Cast", "Exit"],
+                session.CastActionSelection,
+                query.Length);
             return;
         }
         if (session!.Mode == CampScreenMode.SaveSlot)

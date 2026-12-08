@@ -23,6 +23,7 @@ public sealed class CampScreenSession
     private IReadOnlyList<SpellMenuEntry> spellEntries = [];
     private IReadOnlyList<SpellMenuRow> spellRows = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
+    private IReadOnlyList<(SpellCastSelection Selection, byte Count)> castRows = [];
     private SpellCastSelection? selectedCast;
     private char pendingSaveSlot;
     private int pendingRestMinutes;
@@ -33,6 +34,7 @@ public sealed class CampScreenSession
     private int restActionSelection;
     private int memorizeActionSelection;
     private int scribeActionSelection;
+    private int castActionSelection;
     private bool placingPartyMember;
     private readonly BaseItemCatalog? baseItems;
 
@@ -75,6 +77,18 @@ public sealed class CampScreenSession
                     memorizeActionSelection,
                     amount,
                     2);
+        }
+
+    }
+
+    public void MoveCastAction(int amount)
+    {
+        if (Mode == CampScreenMode.CastSpell)
+        {
+            castActionSelection = SelectionCursor.Move(
+                castActionSelection,
+                amount,
+                2);
         }
     }
 
@@ -229,6 +243,8 @@ public sealed class CampScreenSession
     public string RestTime =>
         $"{restDays:00}:{restHours:00}:{restMinutes:00}";
     public int ScribeActionSelection => scribeActionSelection;
+    public int CastActionSelection => castActionSelection;
+    public IReadOnlyList<(SpellCastSelection Selection, byte Count)> CastRows => castRows;
     public IReadOnlyList<SpellMenuEntry> SpellEntries => spellEntries;
 
     public CopyProtectionQuestion? CopyProtectionQuestion =>
@@ -315,7 +331,9 @@ public sealed class CampScreenSession
                 .Select(value => value!)
                 .ToArray(),
             CampScreenMode.CastSpell =>
-                castEntries.Select(CastSpellLabel).ToArray(),
+                castRows.Select(row =>
+                    CastSpellLabel(row.Selection, row.Count))
+                    .ToArray(),
             CampScreenMode.CastTarget =>
                 Session.Party.Members
                     .Select(member => member.Identity.Name)
@@ -750,6 +768,20 @@ public sealed class CampScreenSession
                 Activate();
             }
         }
+        else if (Mode == CampScreenMode.CastSpell)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            if (normalized == 'C')
+            {
+                castActionSelection = 0;
+                Activate();
+            }
+            else if (normalized == 'E')
+            {
+                castActionSelection = 1;
+                Activate();
+            }
+        }
         else if (Mode == CampScreenMode.RestMenu)
         {
             var normalized = char.ToUpperInvariant(value);
@@ -1017,17 +1049,37 @@ public sealed class CampScreenSession
 
         castEntries = new SpellCastSelectionBuilder()
             .Build(character, inCombat: false)
-            .Where(entry => KnownSpellDefinitions.All.Any(
-                definition => definition.Id == entry.Spell))
+            .Where(entry =>
+                entry.Source.Kind ==
+                    SpellCastSourceKind.Memorized)
             .ToArray();
         if (castEntries.Count == 0)
         {
             Status = "No spells are available to cast.";
+            if (Mode == CampScreenMode.CastTarget ||
+                Mode == CampScreenMode.CastFireShield ||
+                Mode == CampScreenMode.CastCombatOnly)
+            {
+                Mode = CampScreenMode.Magic;
+                Selection = 0;
+            }
             return;
         }
 
+        castRows = castEntries
+            .GroupBy(entry => entry.Spell)
+            .OrderBy(group =>
+                SpellDefinition(group.Key).Level)
+            .Select(group => (
+                Selection: group.First(),
+                Count: checked((byte)group.Count())))
+            .ToArray();
+        castEntries = castRows
+            .Select(row => row.Selection)
+            .ToArray();
         castTargets.ClearLastTarget();
         selectedCast = null;
+        castActionSelection = 0;
         Mode = CampScreenMode.CastSpell;
         Selection = 0;
         Status = "Choose a spell to cast.";
@@ -1309,6 +1361,14 @@ public sealed class CampScreenSession
 
     private void ActivateCastSpell()
     {
+        if (castActionSelection == 1)
+        {
+            Mode = CampScreenMode.Magic;
+            Selection = 0;
+            castEntries = [];
+            castRows = [];
+            return;
+        }
         selectedCast = castEntries[Selection];
         var definition = SpellDefinition(selectedCast.Spell);
         if (definition.Targeting == 0)
@@ -1450,11 +1510,9 @@ public sealed class CampScreenSession
 
     private void ReturnAfterCast(string status)
     {
-        Mode = CampScreenMode.Commands;
-        Selection = 0;
         Status = status;
-        castEntries = [];
         selectedCast = null;
+        BeginCast();
     }
 
     private void BeginSpell(
@@ -1662,9 +1720,35 @@ public sealed class CampScreenSession
         {
             return;
         }
-        spellEntries = spellEntries
-            .Where(entry => entry.Spell != spellEntries[Selection].Spell)
-            .ToArray();
+        var selectedSpell = spellEntries[Selection].Spell;
+        var selectedDefinition = KnownSpellDefinitions.All.Single(
+            definition => definition.Id == selectedSpell);
+        if (selectedDefinition.CastClass == 2)
+        {
+            spellEntries = spellEntries
+                .Where(entry => entry.Spell != selectedSpell)
+                .ToArray();
+        }
+        if (selectedDefinition.CastClass != 2)
+        {
+            spellEntries = spellEntries
+                .Where(entry =>
+                {
+                    var definition =
+                        KnownSpellDefinitions.All.Single(
+                            candidate =>
+                                candidate.Id == entry.Spell);
+                    return definition.CastClass == 2 ||
+                        new SpellSlotCalculator(
+                                KnownSpellDefinitions.All)
+                            .Calculate(
+                                Session.Party.Current!,
+                                definition.Level,
+                                definition.CastClass)
+                            .Remaining > 0;
+                })
+                .ToArray();
+        }
         if (spellEntries.Count == 0)
         {
             spellEntries = PendingMemorizeEntries(
@@ -1672,6 +1756,9 @@ public sealed class CampScreenSession
             Mode = CampScreenMode.MemorizeConfirm;
             Selection = 0;
             Status = "Memorize these spells?";
+            spellRows = BuildSpellRows(
+                Session.Party.Current!,
+                spellEntries);
             return;
         }
         spellRows = BuildSpellRows(
@@ -1825,14 +1912,14 @@ public sealed class CampScreenSession
         return $"{name}{source}{pending}";
     }
 
-    private static string CastSpellLabel(SpellCastSelection selection)
+    private static string CastSpellLabel(
+        SpellCastSelection selection,
+        byte count)
     {
         var definition = SpellDefinition(selection.Spell);
-        var source = selection.Source.Kind ==
-            SpellCastSourceKind.Memorized
-            ? "memorized"
-            : selection.Source.Item!.Name;
-        return $"{definition.Name} ({source})";
+        return count > 1
+            ? $"{definition.Name} ({count})"
+            : definition.Name;
     }
 
     private static SpellDefinition SpellDefinition(SpellId spell) =>

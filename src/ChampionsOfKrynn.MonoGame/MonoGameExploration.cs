@@ -757,8 +757,8 @@ public sealed class MonoGameExploration
                 screen.Write(
                     0,
                     24,
-                    15,
                     0,
+                    15,
                     session.InteractionOptions[0]);
                 return;
             }
@@ -959,6 +959,8 @@ public sealed class MonoGameExploration
 
         if (session.InteractionOptions.Count > 0)
         {
+            var singleContinue =
+                session.InteractionOptions.Count == 1;
             var column = 0;
             foreach (var (option, index) in
                      session.InteractionOptions.Select(
@@ -969,7 +971,7 @@ public sealed class MonoGameExploration
                 screen.Write(
                     column,
                     24,
-                    active ? (byte)0 : (byte)10,
+                    active ? (byte)0 : (byte)15,
                     active ? (byte)15 : (byte)0,
                     Truncate(
                         option,
