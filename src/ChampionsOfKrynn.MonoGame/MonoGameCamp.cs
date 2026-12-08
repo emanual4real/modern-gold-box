@@ -194,7 +194,7 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Up))
             {
-                if (session.Mode == CampScreenMode.PartyOrder)
+                if (session.SupportsExtendedPartyNavigation)
                 {
                     session.SelectPrevious();
                 }
@@ -205,7 +205,7 @@ public sealed class MonoGameCamp
             }
             if (Pressed(keyboard, Keys.Down))
             {
-                if (session.Mode == CampScreenMode.PartyOrder)
+                if (session.SupportsExtendedPartyNavigation)
                 {
                     session.SelectNext();
                 }
@@ -260,7 +260,8 @@ public sealed class MonoGameCamp
                 characterView,
                 frameRenderer,
                 session.Session.Party,
-                characterViewConfirmation);
+                characterViewConfirmation,
+                baseItems);
         }
 
         else if (session.Mode ==
@@ -391,6 +392,15 @@ public sealed class MonoGameCamp
     private void DrawParty(
         MonoGameTextScreen screen)
     {
+        if (baseItems is not null)
+        {
+            var equipment =
+                new EquipmentRecalculationService(baseItems);
+            foreach (var member in session!.Session.Party.Members)
+            {
+                equipment.Recalculate(member);
+            }
+        }
         screen.Write(17, 2, 15, 0, "Name");
         screen.Write(33, 2, 15, 0, "AC  HP");
         var row = 4;

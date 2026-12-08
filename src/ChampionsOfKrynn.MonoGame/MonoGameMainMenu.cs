@@ -34,6 +34,7 @@ public sealed class MonoGameMainMenu
         new(60);
     private readonly PresentationPause menuToastPause = new();
     private readonly MonoGameCombatSpriteResources? spriteResources;
+    private readonly BaseItemCatalog? baseItems;
     private readonly Dictionary<string, Texture2D> appearanceTextures = [];
     private GraphicsDevice? graphics;
     private string observedMenuToast = string.Empty;
@@ -51,6 +52,7 @@ public sealed class MonoGameMainMenu
         this.demoAvailable = demoAvailable;
         frameRenderer = new(borderSymbols);
         this.spriteResources = spriteResources;
+        this.baseItems = baseItems;
         session = CreateSession(saveDirectory, baseItems);
     }
 
@@ -876,15 +878,26 @@ public sealed class MonoGameMainMenu
             screen,
             session.Party,
             highlighted,
-            session.GameLoop.TrainingMask);
+            session.GameLoop.TrainingMask,
+            baseItems);
     }
 
     private static void DrawPartyRoster(
         MonoGameTextScreen screen,
         Party party,
         Character? highlighted = null,
-        ushort trainingMask = 0)
+        ushort trainingMask = 0,
+        BaseItemCatalog? baseItems = null)
     {
+        if (baseItems is not null)
+        {
+            var equipment =
+                new EquipmentRecalculationService(baseItems);
+            foreach (var member in party.Members)
+            {
+                equipment.Recalculate(member);
+            }
+        }
         highlighted ??= party.Current;
         screen.Write(1, 2, 15, 0, "Name");
         screen.Write(33, 2, 15, 0, "AC  HP");
@@ -1358,7 +1371,8 @@ public sealed class MonoGameMainMenu
             view,
             frameRenderer,
             session.Party,
-            itemConfirmationText);
+            itemConfirmationText,
+            baseItems);
 
     internal static void DrawCharacterView(
         SpriteBatch spriteBatch,
@@ -1366,7 +1380,8 @@ public sealed class MonoGameMainMenu
         CharacterViewSession view,
         MonoGameFrameRenderer frameRenderer,
         Party party,
-        TextRevealState confirmationText)
+        TextRevealState confirmationText,
+        BaseItemCatalog? baseItems = null)
     {
         if (view.Mode == CharacterViewMode.Sheet)
         {
@@ -1391,7 +1406,8 @@ public sealed class MonoGameMainMenu
                 party,
                 view.Mode == CharacterViewMode.ItemTarget
                     ? view.CurrentItemTarget
-                    : view.CurrentMoneyTarget);
+                    : view.CurrentMoneyTarget,
+                baseItems: baseItems);
             var query = view.Mode == CharacterViewMode.ItemTarget
                 ? "Trade with Whom? "
                 : "Trade to? ";

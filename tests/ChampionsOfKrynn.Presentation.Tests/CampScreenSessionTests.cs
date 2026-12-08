@@ -38,6 +38,25 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void ExtendedKeysSelectCampViewCharacter()
+    {
+        var first = CreateCharacter(1, "First");
+        var second = CreateCharacter(2, "Second");
+        var screen = new CampScreenSession(
+            new CampSession(new Party([first, second])),
+            new FixedRandom());
+
+        screen.SelectNext();
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Same(
+            second,
+            Assert.IsType<CharacterViewSession>(
+                screen.CharacterView).Character);
+    }
+
+    [Fact]
     public void SourceMenusUseExpectedOrderAndHotkeys()
     {
         var screen = new CampScreenSession(

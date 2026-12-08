@@ -538,10 +538,10 @@ public sealed class CampScreenSession
         {
             commands.MoveUp(Session);
         }
-        else if (Mode == CampScreenMode.PartyOrder)
+        else if (UsesExtendedPartyNavigation)
         {
             Session.Party.SelectPrevious();
-            Status = $"Viewing {Session.Party.Current?.Identity.Name}.";
+            Status = string.Empty;
         }
     }
 
@@ -552,12 +552,24 @@ public sealed class CampScreenSession
         {
             commands.MoveDown(Session);
         }
-        else if (Mode == CampScreenMode.PartyOrder)
+        else if (UsesExtendedPartyNavigation)
         {
             Session.Party.SelectNext();
-            Status = $"Viewing {Session.Party.Current?.Identity.Name}.";
+            Status = string.Empty;
         }
     }
+
+    public bool SupportsExtendedPartyNavigation =>
+        Mode is CampScreenMode.Commands or
+            CampScreenMode.Magic or
+            CampScreenMode.Alter or
+            CampScreenMode.PartyOrder or
+            CampScreenMode.Difficulty or
+            CampScreenMode.Speed or
+            CampScreenMode.Pictures;
+
+    private bool UsesExtendedPartyNavigation =>
+        SupportsExtendedPartyNavigation;
 
     public void MoveViewActionSelection(int amount)
     {
