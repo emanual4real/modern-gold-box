@@ -531,6 +531,14 @@ public sealed class MonoGameExploration
                   EclEventKind.Delay or
                   EclEventKind.AdvancePictureFrame))
         {
+            if (session.ScenePicture is not null)
+            {
+                DrawPictureInteraction(
+                    spriteBatch,
+                    screen,
+                    session);
+                return;
+            }
             frameRenderer.DrawViewFrame(spriteBatch, screen);
             DrawInteraction(screen, session);
             return;
@@ -903,6 +911,62 @@ public sealed class MonoGameExploration
             8,
             0,
             "TYPE RESPONSE  ENTER CONFIRM");
+    }
+
+    private void DrawPictureInteraction(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        frameRenderer.DrawViewFrame(spriteBatch, screen);
+        DrawScenePicture(spriteBatch, session);
+        var row = 17;
+        foreach (var line in textReveal.VisibleText
+                     .Split('\n')
+                     .SelectMany(
+                         paragraph =>
+                             textLayout.Wrap(paragraph, 38))
+                     .Take(6))
+        {
+            screen.Write(
+                1,
+                row++,
+                10,
+                0,
+                line);
+        }
+
+        if (session.InteractionOptions.Count > 0)
+        {
+            var column = 0;
+            foreach (var (option, index) in
+                     session.InteractionOptions.Select(
+                         (option, index) => (option, index)))
+            {
+                var active =
+                    index == session.InteractionSelection;
+                screen.Write(
+                    column,
+                    24,
+                    active ? (byte)0 : (byte)10,
+                    active ? (byte)15 : (byte)0,
+                    Truncate(
+                        option,
+                        40 - column));
+                column += option.Length + 1;
+                if (column >= 40)
+                {
+                    break;
+                }
+            }
+            return;
+        }
+        screen.Write(
+            0,
+            24,
+            10,
+            0,
+            Truncate(session.InteractionInput + "_", 40));
     }
 
     private static void DrawMap(
@@ -1391,11 +1455,19 @@ public sealed class MonoGameExploration
             scenePictureSource = session.ScenePicture;
         }
 
+        var sourceColumn =
+            session.ScenePicture.PixelWidth == 38 * 8 &&
+            session.ScenePicture.Height == 120
+                ? 1
+                : 3;
+        var sourceRow = sourceColumn;
         spriteBatch.Draw(
             scenePicture,
             new Rectangle(
-                x ?? 3 * MonoGameTextScreen.CharacterWidth,
-                y ?? 3 * MonoGameTextScreen.CharacterHeight,
+                x ?? sourceColumn *
+                    MonoGameTextScreen.CharacterWidth,
+                y ?? sourceRow *
+                    MonoGameTextScreen.CharacterHeight,
                 session.ScenePicture.PixelWidth,
                 session.ScenePicture.Height),
             new Rectangle(

@@ -8,6 +8,11 @@ using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.MonoGame;
 
 const long maximumArchiveBytes = 1024 * 1024;
+const byte newGameMapId = 32;
+const byte newGameEclId = 36;
+const int newGameX = 7;
+const int newGameY = 13;
+const string newGameFacing = "E";
 
 var commandLine = args;
 args = [..commandLine, ..MonoGameAppSettingsLoader.LoadArguments(commandLine)];
@@ -153,10 +158,21 @@ if (geoArchiveIndex >= 0)
     }
 
     var path = Path.GetFullPath(pathValue);
-    var mapValue = OptionValue("--geo-map", "32");
-    var xValue = OptionValue("--geo-x", "4");
-    var yValue = OptionValue("--geo-y", "2");
-    var facingValue = OptionValue("--geo-facing", "N");
+    var mapValue = OptionValue(
+        "--geo-map",
+        newGameMapId.ToString(
+            System.Globalization.CultureInfo.InvariantCulture));
+    var xValue = OptionValue(
+        "--geo-x",
+        newGameX.ToString(
+            System.Globalization.CultureInfo.InvariantCulture));
+    var yValue = OptionValue(
+        "--geo-y",
+        newGameY.ToString(
+            System.Globalization.CultureInfo.InvariantCulture));
+    var facingValue = OptionValue(
+        "--geo-facing",
+        newGameFacing);
     if (!byte.TryParse(
             mapValue,
             System.Globalization.NumberStyles.None,
@@ -262,7 +278,8 @@ if (eclArchiveIndex >= 0)
     var scriptValue = OptionValue(
         "--ecl-script",
         loadedCamp?.WorldState?.PreviousEclId.ToString() ??
-        OptionValue("--geo-map", "32"));
+        newGameEclId.ToString(
+            System.Globalization.CultureInfo.InvariantCulture));
     if (!byte.TryParse(
             scriptValue,
             System.Globalization.NumberStyles.None,

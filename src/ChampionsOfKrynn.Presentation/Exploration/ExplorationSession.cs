@@ -297,7 +297,7 @@ public sealed class ExplorationSession
             Status = exception.Message;
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return false;
         }
 
@@ -416,8 +416,7 @@ public sealed class ExplorationSession
                 return false;
             }
             response = new(
-                Number: checked((ushort)(
-                    InteractionSelection + 1)));
+                Number: checked((ushort)InteractionSelection));
         }
         else if (InteractionKind ==
                  EclEventKind.InputNumber)
@@ -476,7 +475,7 @@ public sealed class ExplorationSession
                 : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return true;
         }
 
@@ -489,7 +488,7 @@ public sealed class ExplorationSession
             Status = exception.Message;
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return false;
         }
 
@@ -565,7 +564,7 @@ public sealed class ExplorationSession
                 InvalidOperationException)
         {
             Status = exception.Message;
-            SceneText = string.Join(" ", messages.Concat(Ecl.Messages));
+            SceneText = string.Join(" ", messages);
             return false;
         }
 
@@ -623,7 +622,7 @@ public sealed class ExplorationSession
                 : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return true;
         }
         catch (Exception exception) when (
@@ -635,7 +634,7 @@ public sealed class ExplorationSession
             Status = exception.Message;
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return false;
         }
 
@@ -762,7 +761,7 @@ public sealed class ExplorationSession
             {
                 SceneText = string.Join(
                     " ",
-                    messages.Concat(Ecl.Messages));
+                    messages);
                 Status = exception.Message;
                 return;
             }
@@ -966,7 +965,7 @@ public sealed class ExplorationSession
                 : $"ECL prompt: {InteractionTitle}";
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return false;
         }
         catch (Exception exception) when (
@@ -979,7 +978,7 @@ public sealed class ExplorationSession
             Status = exception.Message;
             SceneText = string.Join(
                 " ",
-                messages.Concat(Ecl.Messages));
+                messages);
             return false;
         }
 

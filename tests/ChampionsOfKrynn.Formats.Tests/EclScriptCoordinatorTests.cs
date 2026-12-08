@@ -309,11 +309,11 @@ public sealed class EclScriptCoordinatorTests
         var coordinator = new EclScriptCoordinator(
             new(new FixedRandom()),
             new GameClock(),
-            new ResponseHandler(new(Number: 1)));
+            new ResponseHandler(new(Number: 0)));
 
         var result = coordinator.ExecuteNext(session);
 
-        Assert.Equal(1, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(0, session.Memory.ReadWord(0x4B00));
         Assert.Equal(2, result.Event?.Options?.Count);
     }
 
