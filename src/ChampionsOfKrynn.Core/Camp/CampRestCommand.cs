@@ -38,11 +38,13 @@ public sealed class CampRestCommand
 
     public CampRestResult Execute(
         Party party,
-        CampRestOutcome outcome)
+        CampRestOutcome outcome,
+        int? plannedMinutes = null)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(outcome);
-        var minutes = CalculateMinutes(party);
+        var minutes = plannedMinutes ?? CalculateMinutes(party);
+        ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         ArgumentOutOfRangeException.ThrowIfNegative(
             outcome.ElapsedMinutes);
         if (outcome.ElapsedMinutes > minutes)

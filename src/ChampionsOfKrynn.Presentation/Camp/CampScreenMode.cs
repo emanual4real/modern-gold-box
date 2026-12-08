@@ -23,6 +23,7 @@ public enum CampScreenMode
     ConfirmQuitAfterSave,
     RestInterruption,
     RestElapsed,
+    RestMenu,
     Memorize,
     MemorizePendingConfirm,
     MemorizeConfirm,

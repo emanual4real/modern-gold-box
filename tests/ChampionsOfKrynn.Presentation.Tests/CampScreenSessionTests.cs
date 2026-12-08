@@ -96,6 +96,7 @@ public sealed class CampScreenSessionTests
 
         screen.MoveSelection(3);
         screen.Activate();
+        screen.Type('R');
         Assert.Contains("Rested", screen.Status);
 
         screen.MoveSelection(-2);
@@ -471,13 +472,17 @@ public sealed class CampScreenSessionTests
         screen.MoveSelection(3);
         screen.Activate();
 
-        Assert.Equal(
-            CampScreenMode.RestInterruption,
-            screen.Mode);
-        Assert.Equal(1, screen.Selection);
-        screen.Activate();
+        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
+        Assert.Equal("00:04:15", screen.RestTime);
+        screen.Type('R');
 
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Contains(
+            screen.RestCompletions,
+            completion =>
+                completion.Character == "Cleric" &&
+                completion.Activity == "has memorized" &&
+                completion.Spell == "Cure Light Wounds");
         Assert.True(camp.IsActive);
         Assert.False(
             cleric.Spells.Memorized
@@ -486,7 +491,7 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
-    public void InterruptedRestAdvancesPartialTimeAndExitsCamp()
+    public void RestMenuAdjustsFieldsAndStartsRest()
     {
         var cleric = CreateCharacter(
             1,
@@ -503,19 +508,15 @@ public sealed class CampScreenSessionTests
 
         screen.MoveSelection(3);
         screen.Activate();
-        screen.MoveSelection(-1);
-        screen.Activate();
-        Assert.Equal(CampScreenMode.RestElapsed, screen.Mode);
-        foreach (var character in "100")
-        {
-            screen.Type(character);
-        }
-        screen.Activate();
+        Assert.Equal(CampScreenMode.RestMenu, screen.Mode);
+        screen.AdjustRestTime(1);
+        Assert.Equal("00:04:20", screen.RestTime);
+        screen.Type('R');
 
-        Assert.True(screen.ExitRequested);
-        Assert.True(screen.RestInterrupted);
-        Assert.False(camp.IsActive);
-        Assert.Equal(1, camp.Clock[GameClockUnit.Hour]);
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.False(cleric.Spells.Memorized
+            .Single(slot => slot?.Spell == new SpellId(3))
+            ?.Pending);
     }
 
     private static Character CreateCharacter(

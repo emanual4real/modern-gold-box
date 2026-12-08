@@ -20,6 +20,7 @@ public sealed class MonoGameCamp
     private readonly BaseItemCatalog? baseItems;
     private readonly TextRevealState characterViewConfirmation =
         new(60);
+    private readonly PresentationPause restCompletionPause = new();
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
     private long pictureStartedAt;
@@ -103,6 +104,20 @@ public sealed class MonoGameCamp
         {
             return;
         }
+        if (session.RestCompletions.Count > 0)
+        {
+            if (!restCompletionPause.IsWaiting)
+            {
+                restCompletionPause.Start(1.2);
+            }
+            if (restCompletionPause.Advance(
+                    gameTime.ElapsedGameTime.TotalSeconds))
+            {
+                restCompletionPause.Cancel();
+                session.AdvanceRestCompletion();
+            }
+            return;
+        }
         if (session.CharacterView is { } characterView &&
             characterView.Mode ==
                 CharacterViewMode.Confirmation &&
@@ -143,6 +158,42 @@ public sealed class MonoGameCamp
             if (Pressed(keyboard, Keys.Back))
             {
                 session.Backspace();
+            }
+            if (Pressed(keyboard, Keys.Enter) ||
+                Pressed(keyboard, Keys.Space))
+            {
+                session.Activate();
+            }
+            if (Pressed(keyboard, Keys.Escape))
+            {
+                session.Cancel();
+            }
+        }
+        else if (session.Mode == CampScreenMode.RestMenu)
+        {
+            if (Pressed(keyboard, Keys.Left))
+            {
+                session.MoveRestField(1);
+            }
+            if (Pressed(keyboard, Keys.Right))
+            {
+                session.MoveRestField(-1);
+            }
+            if (Pressed(keyboard, Keys.Up))
+            {
+                session.AdjustRestTime(1);
+            }
+            if (Pressed(keyboard, Keys.Down))
+            {
+                session.AdjustRestTime(-1);
+            }
+            if (Pressed(keyboard, Keys.PageUp))
+            {
+                session.MoveRestAction(-1);
+            }
+            if (Pressed(keyboard, Keys.PageDown))
+            {
+                session.MoveRestAction(1);
             }
             if (Pressed(keyboard, Keys.Enter) ||
                 Pressed(keyboard, Keys.Space))
@@ -327,6 +378,31 @@ public sealed class MonoGameCamp
                 0,
                 $"> {session.TextInput}");
         }
+        else if (session.Mode == CampScreenMode.RestMenu)
+        {
+            screen.Write(1, 17, 10, 0, "Rest Time:");
+            var time = session.RestTime;
+            screen.Write(
+                12,
+                17,
+                session.RestField == 4 ? (byte)15 : (byte)10,
+                0,
+                time[..2]);
+            screen.Write(14, 17, 10, 0, ":");
+            screen.Write(
+                15,
+                17,
+                session.RestField == 3 ? (byte)15 : (byte)10,
+                0,
+                time[3..5]);
+            screen.Write(17, 17, 10, 0, ":");
+            screen.Write(
+                18,
+                17,
+                session.RestField == 2 ? (byte)15 : (byte)10,
+                0,
+                time[6..8]);
+        }
         else if (session.Mode ==
             CampScreenMode.RestElapsed)
         {
@@ -434,6 +510,31 @@ public sealed class MonoGameCamp
                 10,
                 0,
                 Truncate(session.Status, 38));
+        }
+        if (session.Mode == CampScreenMode.Commands &&
+            session.RestCompletions.Count > 0)
+        {
+            var completion =
+                session.RestCompletions[
+                    session.RestCompletionIndex];
+            screen.Write(
+                1,
+                19,
+                11,
+                0,
+                completion.Character);
+            screen.Write(
+                completion.Character.Length + 2,
+                19,
+                10,
+                0,
+                completion.Activity);
+            screen.Write(
+                1,
+                20,
+                10,
+                0,
+                completion.Spell);
         }
         if (session.Mode != CampScreenMode.View)
         {
@@ -572,6 +673,14 @@ public sealed class MonoGameCamp
 
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
+        if (session!.Mode == CampScreenMode.RestMenu)
+        {
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                session.Options,
+                session.RestActionSelection);
+            return;
+        }
         if (session!.Mode == CampScreenMode.Memorize)
         {
             screen.Write(

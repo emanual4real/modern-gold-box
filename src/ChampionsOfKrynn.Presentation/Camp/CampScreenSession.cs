@@ -26,6 +26,11 @@ public sealed class CampScreenSession
     private SpellCastSelection? selectedCast;
     private char pendingSaveSlot;
     private int pendingRestMinutes;
+    private int restDays;
+    private int restHours;
+    private int restMinutes;
+    private int restField = 2;
+    private int restActionSelection;
     private int memorizeActionSelection;
     private int scribeActionSelection;
     private bool placingPartyMember;
@@ -96,6 +101,17 @@ public sealed class CampScreenSession
 
     public bool RestInterrupted { get; private set; }
     public bool QuitRequested { get; private set; }
+    public IReadOnlyList<(string Character, string Activity, string Spell)> RestCompletions { get; private set; } = [];
+    public int RestCompletionIndex { get; private set; }
+    public void AdvanceRestCompletion()
+    {
+        RestCompletionIndex++;
+        if (RestCompletionIndex >= RestCompletions.Count)
+        {
+            RestCompletionIndex = 0;
+            RestCompletions = [];
+        }
+    }
 
     public string Status { get; private set; } =
         "The party makes camp.";
@@ -208,6 +224,10 @@ public sealed class CampScreenSession
             ? spellEntries[Selection]
             : null;
     public int MemorizeActionSelection => memorizeActionSelection;
+    public int RestActionSelection => restActionSelection;
+    public int RestField => restField;
+    public string RestTime =>
+        $"{restDays:00}:{restHours:00}:{restMinutes:00}";
     public int ScribeActionSelection => scribeActionSelection;
     public IReadOnlyList<SpellMenuEntry> SpellEntries => spellEntries;
 
@@ -322,6 +342,8 @@ public sealed class CampScreenSession
                 "Yes",
                 "No",
             ],
+            CampScreenMode.RestMenu =>
+            ["Rest", "Days", "Hours", "Mins", "Add", "Subtract", "Exit"],
             CampScreenMode.Memorize or
                 CampScreenMode.Scribe =>
                 spellEntries.Select(SpellLabel).ToArray(),
@@ -570,6 +592,11 @@ public sealed class CampScreenSession
             ActivateMemorizeConfirmation();
             return;
         }
+        if (Mode == CampScreenMode.RestMenu)
+        {
+            ActivateRestMenu();
+            return;
+        }
         if (Mode is CampScreenMode.ScribePendingConfirm or
             CampScreenMode.ScribeConfirm)
         {
@@ -720,6 +747,26 @@ public sealed class CampScreenSession
             else if (normalized == 'E')
             {
                 scribeActionSelection = 1;
+                Activate();
+            }
+        }
+        else if (Mode == CampScreenMode.RestMenu)
+        {
+            var normalized = char.ToUpperInvariant(value);
+            var option = normalized switch
+            {
+                'R' => 0,
+                'D' => 1,
+                'H' => 2,
+                'M' => 3,
+                'A' => 4,
+                'S' => 5,
+                'E' => 6,
+                _ => -1,
+            };
+            if (option >= 0)
+            {
+                restActionSelection = option;
                 Activate();
             }
         }
@@ -1084,16 +1131,101 @@ public sealed class CampScreenSession
         pendingRestMinutes = rest.CalculateMinutes(Session.Party);
         if (pendingRestMinutes == 0)
         {
-            CompleteRest(new(0, false));
-            return;
+            pendingRestMinutes = 0;
         }
-
-        Mode = CampScreenMode.RestInterruption;
-        Selection = 1;
-        TextInput = string.Empty;
-        Status =
-            $"Was the {pendingRestMinutes}-minute rest interrupted?";
+        restDays = pendingRestMinutes / 1440;
+        restHours = pendingRestMinutes % 1440 / 60;
+        restMinutes = pendingRestMinutes % 60;
+        restField = 2;
+        restActionSelection = 0;
+        Mode = CampScreenMode.RestMenu;
+        Selection = 0;
+        Status = string.Empty;
     }
+
+    public void MoveRestField(int amount)
+    {
+        restField += amount;
+        if (restField > 4)
+        {
+            restField = 2;
+        }
+        else if (restField < 2)
+        {
+            restField = 4;
+        }
+    }
+
+    public void AdjustRestTime(int amount)
+    {
+        if (restField == 2)
+        {
+            restMinutes += amount * 5;
+        }
+        else if (restField == 3)
+        {
+            restHours += amount;
+        }
+        else
+        {
+            restDays += amount;
+        }
+        ValidateRestTime();
+    }
+
+    private void ValidateRestTime()
+    {
+        var total = Math.Max(
+            0,
+            restDays * 1440 +
+            restHours * 60 +
+            restMinutes);
+        restDays = total / 1440;
+        restHours = total % 1440 / 60;
+        restMinutes = total % 60 / 5 * 5;
+        pendingRestMinutes = total;
+    }
+
+    private void ActivateRestMenu()
+    {
+        switch (restActionSelection)
+        {
+            case 0:
+                pendingRestMinutes =
+                    restDays * 1440 +
+                    restHours * 60 +
+                    restMinutes;
+                CompleteRest(
+                    new(pendingRestMinutes, Interrupted: false));
+                return;
+            case 1:
+                restField = 4;
+                return;
+            case 2:
+                restField = 3;
+                return;
+            case 3:
+                restField = 2;
+                return;
+            case 4:
+                AdjustRestTime(1);
+                return;
+            case 5:
+                AdjustRestTime(-1);
+                return;
+            case 6:
+                Mode = CampScreenMode.Commands;
+                Selection = 3;
+                Status = string.Empty;
+                return;
+        }
+    }
+
+    public void MoveRestAction(int amount) =>
+        restActionSelection = SelectionCursor.Move(
+            restActionSelection,
+            amount,
+            7);
 
     private void ActivateRestInterruption()
     {
@@ -1127,7 +1259,27 @@ public sealed class CampScreenSession
 
     private void CompleteRest(CampRestOutcome outcome)
     {
-        var result = rest.Execute(Session.Party, outcome);
+        var result = rest.Execute(
+            Session.Party,
+            outcome,
+            pendingRestMinutes);
+        RestCompletions = result.Completions
+            .Select(completion =>
+            {
+                var character = Session.Party.Members.Single(
+                    member =>
+                        member.Identity.Id == completion.Character);
+                return (
+                    Character: character.Identity.Name,
+                    Activity: completion.Scribed
+                        ? "has scribed"
+                        : "has memorized",
+                    Spell: KnownSpellDefinitions.All[
+                            completion.Spell.Value - 1]
+                        .Name);
+            })
+            .ToArray();
+        RestCompletionIndex = 0;
         Session.AdvanceRestTime(result.ElapsedMinutes);
         if (result.Interrupted)
         {
