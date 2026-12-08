@@ -140,6 +140,36 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void PartyOrderExitReturnsToAlterFromSelectAndPlaceModes()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([
+                    CreateCharacter(1, "First"),
+                    CreateCharacter(2, "Second"),
+                ])),
+            new FixedRandom());
+        screen.ActivateHotkey('A');
+        screen.ActivateHotkey('O');
+        Assert.Equal(CampScreenMode.PartyOrder, screen.Mode);
+
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+
+        screen.ActivateHotkey('O');
+        screen.Activate();
+        Assert.True(screen.PlacingPartyMember);
+        screen.ActivateHotkey('E');
+
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Equal(0, screen.Selection);
+        Assert.False(screen.PlacingPartyMember);
+    }
+
+    [Fact]
     public void RestAndViewUseActiveCampState()
     {
         var first = CreateCharacter(1, "First");

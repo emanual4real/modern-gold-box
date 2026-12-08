@@ -810,6 +810,13 @@ public sealed class CampScreenSession
         }
         if (Mode == CampScreenMode.PartyOrder)
         {
+            if (Selection == 1)
+            {
+                Mode = CampScreenMode.Alter;
+                Selection = 0;
+                placingPartyMember = false;
+                return;
+            }
             placingPartyMember =
                 !placingPartyMember;
             Selection = 0;
