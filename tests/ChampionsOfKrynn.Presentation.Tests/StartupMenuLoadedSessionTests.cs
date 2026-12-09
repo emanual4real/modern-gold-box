@@ -9,6 +9,18 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 public sealed class StartupMenuLoadedSessionTests
 {
     [Fact]
+    public void NewGameHallKeepsInitialMoonPhases()
+    {
+        var session = new StartupMenuSession(
+            new FixedRandom());
+
+        Assert.Equal((2, 2, 2), session.TopJunctions);
+        Assert.Equal(
+            session.TopJunctions,
+            session.Camp.GetOrCreateWorldState().TopJunctions);
+    }
+
+    [Fact]
     public void LoadsRestoredCampAndBeginsAdventure()
     {
         var loaded = new CampSession(
@@ -28,6 +40,25 @@ public sealed class StartupMenuLoadedSessionTests
         Assert.Equal(
             GameLoopPhase.Exploration,
             session.GameLoop.Phase);
+    }
+
+    [Fact]
+    public void ExposesLoadedMoonPhases()
+    {
+        var world = new KrynnWorldState();
+        for (var day = 0; day < 2; day++)
+        {
+            world.AdvanceTopJunctions();
+        }
+        var loaded = new CampSession(
+            new Party([Character()]));
+        loaded.RestoreWorldState(world);
+        var session = new StartupMenuSession(
+            new FixedRandom());
+
+        session.LoadSession(loaded);
+
+        Assert.Equal((0, 1, 0), session.TopJunctions);
     }
 
     [Fact]

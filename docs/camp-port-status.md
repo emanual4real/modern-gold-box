@@ -195,6 +195,32 @@ recording a new stand-in here.
       per-tick attempt shared one five-minute step between all party members,
       so only the first caster progressed; `CampRestProcess` now steps every
       member as `gametime.pas:431-482` does.
+- [ ] Capture DOS acceptance for Rest with a single spell, multiple spells,
+      multiple spellcasters, Stop Resting, a full-day heal, an interruption,
+      and moon-phase progression. Compare message timing and exact HP/state.
+- [ ] Replace the console adapter's batch Rest stand-in with the stepped
+      `CampRestProcess`; the current batch adapter still completes pending
+      spells from elapsed minutes rather than source five-minute timers.
+- [x] Persist current zone junction phases through the main menu, exploration
+      and town/ECL frames, combat frames, and character sheets. New games
+      display the source initialization value 2 before and after entering the
+      Hall; loaded saves retain their saved phase and counter words.
+- [x] Keep one copy of the world zones. Exploration used to give the scripts
+      a private copy of zones 0-2 and write it back over `KrynnWorldState`
+      after every script or move, which undid whatever Camp had changed since
+      the session started: the ornament phases and counters, game speed and
+      difficulty. Entering the Hall was only the first script to run after a
+      rest. `GbvmMemory` is now a view over the `KrynnWorldState` storage, as
+      the source's single `zone0`/`zone1`/`zone2` are (`types.pas:441-512`).
+      `M7WorldSaveAcceptanceTests.EnteringTheHallAfterRestingKeepsTheMoonPhases`
+      reproduces the original failure.
+- [ ] Step the ornaments and age the party when time passes outside Camp.
+      Exploration moves, searching, ECL delays and combat rounds advance the
+      clock but discard the carry, so the moons only move while resting. The
+      source runs `AdvanceTime` for all of them (`explore.pas:278-306`,
+      `eclvm.pas:1598`, `combat.pas:373`).
+- [ ] Add a focused MonoGame rest-time drawing test for source columns,
+      colors, and highlighted field.
 - [x] User confirmed that a whole day of Rest healed the wounded Slot A
       character (`TEST`, 10/11 HP). This matches the source's 288
       five-minute steps before one hit point is restored.

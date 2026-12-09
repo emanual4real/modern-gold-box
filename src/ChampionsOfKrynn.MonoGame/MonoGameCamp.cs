@@ -486,7 +486,8 @@ public sealed class MonoGameCamp
                 frameRenderer,
                 session.Session.Party,
                 characterViewConfirmation,
-                baseItems);
+                baseItems,
+                session.TopJunctions);
         }
 
         else if (session.Mode ==

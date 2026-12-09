@@ -9,11 +9,11 @@ public sealed class KrynnWorldState
     public const int Zone2Length = 1_024;
     public const int WallSlotCount = 3;
 
-    private byte[] zone0 =
+    private readonly byte[] zone0 =
         new byte[Zone0Length];
-    private byte[] zone1 =
+    private readonly byte[] zone1 =
         new byte[Zone1Length];
-    private byte[] zone2 =
+    private readonly byte[] zone2 =
         new byte[Zone2Length];
     private short[] wallIds =
         new short[WallSlotCount];
@@ -23,6 +23,15 @@ public sealed class KrynnWorldState
     public KrynnWorldState()
     {
         IsRestored = false;
+    }
+
+    public static KrynnWorldState CreateNewGame()
+    {
+        var state = new KrynnWorldState();
+        state.WriteTopJunction(0, 2);
+        state.WriteTopJunction(1, 2);
+        state.WriteTopJunction(2, 2);
+        return state;
     }
 
     public KrynnWorldState(
@@ -196,6 +205,21 @@ public sealed class KrynnWorldState
         return ReadWord(zone0, 0x3F2 + index * sizeof(ushort));
     }
 
+    public (int First, int Second, int Third) TopJunctions =>
+        (
+            TopJunction(0),
+            TopJunction(1),
+            TopJunction(2));
+
+    public ushort TopJunctionCounter(int index)
+    {
+        if (index is < 0 or > 2)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+        return ReadWord(zone0, 0x3F8 + index * sizeof(ushort));
+    }
+
     public void AdvanceTopJunctions()
     {
         AdvanceTopJunction(0, 8);
@@ -226,6 +250,16 @@ public sealed class KrynnWorldState
         WriteWord(zone0, counter, 0);
     }
 
+    private void WriteTopJunction(
+        int index,
+        ushort phase)
+    {
+        WriteWord(
+            zone0,
+            0x3F2 + index * sizeof(ushort),
+            phase);
+    }
+
     public bool PicturesEnabled =>
         (ReadWord(zone0, 0x1FE) &
          2) != 0;
@@ -254,6 +288,15 @@ public sealed class KrynnWorldState
 
     public ReadOnlySpan<byte> Zone2 => zone2;
 
+    // The original keeps one copy of each zone, read and written by the
+    // scripts, the camp and the frame alike (types.pas:441-512). The
+    // script memory is created over this storage, not from a copy.
+    public Memory<byte> Zone0Storage => zone0;
+
+    public Memory<byte> Zone1Storage => zone1;
+
+    public Memory<byte> Zone2Storage => zone2;
+
     public ReadOnlySpan<short> WallIds => wallIds;
 
     public ReadOnlySpan<short> WallSlots => wallSlots;
@@ -270,9 +313,9 @@ public sealed class KrynnWorldState
             throw new ArgumentException(
                 "Krynn world zones must preserve their source lengths.");
         }
-        zone0 = newZone0.ToArray();
-        zone1 = newZone1.ToArray();
-        zone2 = newZone2.ToArray();
+        newZone0.CopyTo(zone0);
+        newZone1.CopyTo(zone1);
+        newZone2.CopyTo(zone2);
     }
 
     public void ReplaceWallSlots(

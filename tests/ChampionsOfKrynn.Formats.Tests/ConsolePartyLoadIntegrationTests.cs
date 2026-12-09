@@ -45,7 +45,10 @@ public sealed class ConsolePartyLoadIntegrationTests
             var restored = Assert.Single(reader.ReadModern(directory, 'A').Party.Members);
             Assert.True(Assert.Single(restored.Inventory).Equipped);
             Assert.Contains("Sword readied.", output.ToString());
-            Assert.Contains("Saved party", output.ToString());
+            // saveload.pas:824: a completed save clears the bottom line
+            // and reports nothing.
+            Assert.DoesNotContain("Save failed", output.ToString());
+            Assert.DoesNotContain("Saved party", output.ToString());
         }
         finally
         {
@@ -80,7 +83,10 @@ public sealed class ConsolePartyLoadIntegrationTests
             Assert.Equal("New Name", restored.Identity.Name);
             Assert.Equal(11, restored.Abilities[Ability.Strength].Current);
             Assert.Equal(11, restored.Abilities[Ability.Strength].Base);
-            Assert.Contains("Saved party", output.ToString());
+            // saveload.pas:824: a completed save clears the bottom line
+            // and reports nothing.
+            Assert.DoesNotContain("Save failed", output.ToString());
+            Assert.DoesNotContain("Saved party", output.ToString());
         }
         finally
         {

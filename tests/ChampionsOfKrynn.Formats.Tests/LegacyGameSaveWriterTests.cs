@@ -41,6 +41,10 @@ public sealed class LegacyGameSaveWriterTests
                 wallIds: [-1, 3, 4],
                 wallSlots: [0, 1, 2]);
             session.RestoreWorldState(world);
+            for (var day = 0; day < 2; day++)
+            {
+                world.AdvanceTopJunctions();
+            }
             session.SetDifficulty(Difficulty.Champion);
             session.RestoreModernState(
                 [
@@ -101,6 +105,9 @@ public sealed class LegacyGameSaveWriterTests
             Assert.Equal(
                 9,
                 loaded.Save.MapState.Y);
+            Assert.Equal(
+                (0, 1, 0),
+                loaded.Session.WorldState!.TopJunctions);
             Assert.Equal(
                 world.Zone2.ToArray(),
                 loaded.Save.Zone2);

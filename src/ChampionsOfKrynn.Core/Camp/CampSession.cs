@@ -36,7 +36,7 @@ public sealed class CampSession
     public bool IsActive { get; private set; }
 
     public KrynnWorldState GetOrCreateWorldState() =>
-        WorldState ??= new();
+        WorldState ??= KrynnWorldState.CreateNewGame();
 
     public void RestoreWorldState(
         KrynnWorldState worldState)

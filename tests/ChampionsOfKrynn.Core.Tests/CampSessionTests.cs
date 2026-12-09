@@ -1390,12 +1390,12 @@ public sealed class CampSessionTests
         var world = session.GetOrCreateWorldState();
 
         session.AdvanceRestTime(1_440);
-        Assert.Equal(0, world.TopJunction(1));
+        Assert.Equal(2, world.TopJunction(1));
         session.AdvanceRestTime(1_440);
 
-        Assert.Equal(1, world.TopJunction(1));
-        Assert.Equal(0, world.TopJunction(0));
-        Assert.Equal(0, world.TopJunction(2));
+        Assert.Equal(3, world.TopJunction(1));
+        Assert.Equal(2, world.TopJunction(0));
+        Assert.Equal(2, world.TopJunction(2));
     }
 
     [Fact]
@@ -1413,7 +1413,7 @@ public sealed class CampSessionTests
         }
 
         Assert.Equal(2, session.RestTime.Days);
-        Assert.Equal(1, world.TopJunction(1));
+        Assert.Equal(3, world.TopJunction(1));
         Assert.Equal(0, session.Clock[GameClockUnit.Day]);
     }
 

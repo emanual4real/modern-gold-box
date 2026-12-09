@@ -89,6 +89,8 @@ public sealed class MonoGameExploration
     public BaseItemCatalog? ItemCatalog => itemCatalog;
     public byte CombatGameDelay =>
         session?.CombatGameDelay ?? 0;
+    public (int First, int Second, int Third) TopJunctions =>
+        session?.TopJunctions ?? (0, 0, 0);
     public byte CombatMorale =>
         (byte)Math.Min(
             session?.CombatMorale ?? 0,
@@ -560,7 +562,7 @@ public sealed class MonoGameExploration
                     session);
                 return;
             }
-            frameRenderer.DrawViewFrame(spriteBatch, screen);
+            DrawViewFrame(spriteBatch, screen);
             DrawInteraction(screen, session);
             return;
         }
@@ -655,7 +657,7 @@ public sealed class MonoGameExploration
             8,
             0,
             "B BASH P PICK K KNOCK  Q EXIT");
-        frameRenderer.DrawViewFrame(spriteBatch, screen);
+        DrawViewFrame(spriteBatch, screen);
     }
 
     private void DrawOverlandScreen(
@@ -663,7 +665,7 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        frameRenderer.DrawRowDivider(
+        DrawRowDivider(
             spriteBatch,
             screen);
         DrawScenePicture(
@@ -939,7 +941,7 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        frameRenderer.DrawViewFrame(spriteBatch, screen);
+        DrawViewFrame(spriteBatch, screen);
         DrawScenePicture(spriteBatch, session);
         var row = 17;
         foreach (var line in textReveal.VisibleText
@@ -1633,4 +1635,24 @@ public sealed class MonoGameExploration
         value.Length <= length
             ? value
             : value[..length];
+
+    private void DrawViewFrame(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen) =>
+        frameRenderer.DrawViewFrame(
+            spriteBatch,
+            screen,
+            session!.TopJunctions.First,
+            session.TopJunctions.Second,
+            session.TopJunctions.Third);
+
+    private void DrawRowDivider(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen) =>
+        frameRenderer.DrawRowDivider(
+            spriteBatch,
+            screen,
+            session!.TopJunctions.First,
+            session.TopJunctions.Second,
+            session.TopJunctions.Third);
 }

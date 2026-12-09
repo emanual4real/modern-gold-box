@@ -10,8 +10,12 @@ Three moon symbols appear along the top edge of the Camp screen:
 | Red moon | Red, near the center | 2 days | 8 days | Day 4 |
 | Dark moon | Blue, on the right | 7 days | 28 days | Day 14 |
 
-These times begin from a new game or a save whose moon counters are all at
-their starting position, such as Slot A.
+The timing table begins from a save whose moon phases and counters are all at
+zero, such as the Slot A acceptance save.
+
+A completely new game begins with all three phase values set to 2, matching the
+original game. Those phases remain unchanged while moving through the main
+menu, the Hall, exploration, towns, combat, and Camp.
 
 ### How the Phases Work
 
@@ -30,5 +34,6 @@ becomes full once:
 2. The red moon is full again on Day 12.
 3. The white moon does not become full until Day 18.
 
-The moons continue from their saved phase and counter when a game is loaded.
+The moons continue from the same saved phase and counter when a game is loaded
+and while moving between Camp, exploration, towns, combat, and the main menu.
 

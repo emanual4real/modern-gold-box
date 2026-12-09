@@ -47,6 +47,9 @@ public sealed class ExplorationSession
     public byte CombatGameDelay =>
         worldState?.GameDelay ?? 0;
 
+    public (int First, int Second, int Third) TopJunctions =>
+        worldState?.TopJunctions ?? (0, 0, 0);
+
     public ushort CombatMorale =>
         worldState?.EncounterMorale ?? 0;
 
@@ -114,13 +117,18 @@ public sealed class ExplorationSession
                 worldState.OverlandY,
                 (OverlandFacing)worldState.Facing);
         }
-        worldMemory = new();
+        // The scripts read and write the world's own zones, as the
+        // original does; a private copy would overwrite what the camp
+        // changes (clock ornaments, game speed, difficulty) on the next
+        // write-back.
+        worldMemory = worldState is null
+            ? new()
+            : new(
+                worldState.Zone0Storage,
+                worldState.Zone1Storage,
+                worldState.Zone2Storage);
         if (worldState is not null)
         {
-            worldMemory.LoadWorldZones(
-                worldState.Zone0,
-                worldState.Zone1,
-                worldState.Zone2);
             encounter.Restore(
                 checked((byte)Math.Min(
                     worldState.EncounterDistance,
@@ -1154,10 +1162,6 @@ public sealed class ExplorationSession
                 GbvmMemory.Zone0Base + 0x188 / 2,
                 checked((ushort)overland.Y));
         }
-        worldState.ReplaceZones(
-            worldMemory.ReadZone0Bytes(),
-            worldMemory.ReadZone1Bytes(),
-            worldMemory.ReadZone2Bytes());
         worldState.MapX = checked((sbyte)Map.X);
         worldState.MapY = checked((sbyte)Map.Y);
         worldState.Facing = overland is not null

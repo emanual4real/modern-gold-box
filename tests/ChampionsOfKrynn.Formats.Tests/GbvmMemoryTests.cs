@@ -38,6 +38,45 @@ public sealed class GbvmMemoryTests
     }
 
     [Fact]
+    public void WorldZonesAreViewsOverCallerStorage()
+    {
+        // types.pas:441-512 declares one copy of each zone, shared by the
+        // scripts and the rest of the game; zone words are little-endian.
+        var zone0 = new byte[2_048];
+        var zone1 = new byte[2_048];
+        var zone2 = new byte[1_024];
+        var memory = new GbvmMemory(zone0, zone1, zone2);
+
+        zone0[0x3F4] = 3;
+        memory.WriteWord(GbvmMemory.Zone1Base + 1, 0x1234);
+        memory.WriteWord(GbvmMemory.Zone2Top, 0xABCD);
+
+        Assert.Equal(
+            3,
+            memory.ReadWord(GbvmMemory.Zone0Base + 0x3F4 / 2));
+        Assert.Equal(0x34, zone1[2]);
+        Assert.Equal(0x12, zone1[3]);
+        Assert.Equal(0xCD, zone2[1_022]);
+        Assert.Equal(0xAB, zone2[1_023]);
+    }
+
+    [Theory]
+    [InlineData(2_047, 2_048, 1_024)]
+    [InlineData(2_048, 2_049, 1_024)]
+    [InlineData(2_048, 2_048, 1_022)]
+    public void WorldZoneStorageMustMatchTheBankLength(
+        int zone0Length,
+        int zone1Length,
+        int zone2Length)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new GbvmMemory(
+                new byte[zone0Length],
+                new byte[zone1Length],
+                new byte[zone2Length]));
+    }
+
+    [Fact]
     public void SharedMemorySurvivesNewEclSession()
     {
         var script = new EclScript(

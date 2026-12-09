@@ -109,12 +109,18 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
         public void DrawRowDivider(
             SpriteBatch spriteBatch,
-            MonoGameTextScreen screen)
+            MonoGameTextScreen screen,
+            int junction0 = 0,
+            int junction1 = 0,
+            int junction2 = 0)
         {
             DrawWindowFrame(
                 spriteBatch,
                 screen,
-                plainMiddle: false);
+                plainMiddle: false,
+                junction0: junction0,
+                junction1: junction1,
+                junction2: junction2);
             if (TryAtlas(spriteBatch, screen, out var border))
             {
                 DrawRow(spriteBatch, border, 16, 0);
@@ -144,14 +150,22 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
         public void DrawCombatFrame(
             SpriteBatch spriteBatch,
-            MonoGameTextScreen screen)
+            MonoGameTextScreen screen,
+            int junction0 = 0,
+            int junction1 = 0,
+            int junction2 = 0)
         {
             ClearBox(screen, 0, 0, 39, 23);
             if (!TryAtlas(spriteBatch, screen, out var border))
             {
                 return;
             }
-            DrawTop(spriteBatch, border);
+            DrawTop(
+                spriteBatch,
+                border,
+                junction0,
+                junction1,
+                junction2);
             for (var row = 0; row <= 22; row++)
             {
                 var tile =
@@ -165,7 +179,10 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
         public void DrawCharacterSheetFrame(
             SpriteBatch spriteBatch,
-            MonoGameTextScreen screen)
+            MonoGameTextScreen screen,
+            int junction0 = 0,
+            int junction1 = 0,
+            int junction2 = 0)
         {
             ClearBox(screen, 0, 0, 39, 23);
             if (!TryAtlas(spriteBatch, screen, out var border))
@@ -183,7 +200,10 @@ public sealed class MonoGameFrameRenderer : IDisposable
                         row,
                         row == 0
                             ? OriginalFrameLayout.WindowTopTile(
-                                column)
+                                column,
+                                junction0,
+                                junction1,
+                                junction2)
                             : 0);
                 }
             }
@@ -207,9 +227,17 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
         public void DrawTitleInset(
             SpriteBatch spriteBatch,
-            MonoGameTextScreen screen)
+            MonoGameTextScreen screen,
+            int junction0 = 0,
+            int junction1 = 0,
+            int junction2 = 0)
         {
-            DrawWindowFrame(spriteBatch, screen);
+            DrawWindowFrame(
+                spriteBatch,
+                screen,
+                junction0: junction0,
+                junction1: junction1,
+                junction2: junction2);
             if (!TryAtlas(spriteBatch, screen, out var border))
             {
                 return;
@@ -348,7 +376,10 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
     private static void DrawTop(
         SpriteBatch spriteBatch,
-        Texture2D border)
+        Texture2D border,
+        int junction0,
+        int junction1,
+        int junction2)
     {
         for (var column = 0; column < 40; column++)
         {
@@ -357,7 +388,11 @@ public sealed class MonoGameFrameRenderer : IDisposable
                 border,
                 column,
                 0,
-                OriginalFrameLayout.WindowTopTile(column));
+                OriginalFrameLayout.WindowTopTile(
+                    column,
+                    junction0,
+                    junction1,
+                    junction2));
         }
     }
 

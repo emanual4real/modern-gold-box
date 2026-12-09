@@ -14,11 +14,45 @@ public sealed class GbvmMemory
     public const ushort Zone3Base = 0x8000;
     public const ushort Zone3Top = 0x9DFF;
 
-    private readonly ushort[] zone0 = new ushort[Zone0Top - Zone0Base + 1];
-    private readonly ushort[] zone1 = new ushort[Zone1Top - Zone1Base + 1];
-    private readonly ushort[] zone2 = new ushort[Zone2Top - Zone2Base + 1];
+    private const int Zone0ByteLength =
+        (Zone0Top - Zone0Base + 1) * sizeof(ushort);
+    private const int Zone1ByteLength =
+        (Zone1Top - Zone1Base + 1) * sizeof(ushort);
+    private const int Zone2ByteLength =
+        (Zone2Top - Zone2Base + 1) * sizeof(ushort);
+
+    private readonly Memory<byte> zone0;
+    private readonly Memory<byte> zone1;
+    private readonly Memory<byte> zone2;
     private readonly byte[] zone3 = new byte[Zone3Top - Zone3Base + 1];
     private readonly Dictionary<ushort, ushort> specialRegisters = [];
+
+    public GbvmMemory()
+        : this(
+            new byte[Zone0ByteLength],
+            new byte[Zone1ByteLength],
+            new byte[Zone2ByteLength])
+    {
+    }
+
+    // The banks are little-endian views over storage owned by the
+    // caller, so a world state and its scripts share one copy.
+    public GbvmMemory(
+        Memory<byte> zone0,
+        Memory<byte> zone1,
+        Memory<byte> zone2)
+    {
+        if (zone0.Length != Zone0ByteLength ||
+            zone1.Length != Zone1ByteLength ||
+            zone2.Length != Zone2ByteLength)
+        {
+            throw new ArgumentException(
+                "ECL world zone byte length does not match its word bank.");
+        }
+        this.zone0 = zone0;
+        this.zone1 = zone1;
+        this.zone2 = zone2;
+    }
 
     public ushort ReadWord(ushort address)
     {
@@ -29,9 +63,9 @@ public sealed class GbvmMemory
 
         return GetBank(address) switch
         {
-            GbvmBank.Zone0 => zone0[address - Zone0Base],
-            GbvmBank.Zone1 => zone1[address - Zone1Base],
-            GbvmBank.Zone2 => zone2[address - Zone2Base],
+            GbvmBank.Zone0 => ReadZone(zone0, address - Zone0Base),
+            GbvmBank.Zone1 => ReadZone(zone1, address - Zone1Base),
+            GbvmBank.Zone2 => ReadZone(zone2, address - Zone2Base),
             GbvmBank.Script => zone3[address - Zone3Base],
             _ => throw AddressError(address),
         };
@@ -47,13 +81,13 @@ public sealed class GbvmMemory
         switch (GetBank(address))
         {
             case GbvmBank.Zone0:
-                zone0[address - Zone0Base] = value;
+                WriteZone(zone0, address - Zone0Base, value);
                 break;
             case GbvmBank.Zone1:
-                zone1[address - Zone1Base] = value;
+                WriteZone(zone1, address - Zone1Base, value);
                 break;
             case GbvmBank.Zone2:
-                zone2[address - Zone2Base] = value;
+                WriteZone(zone2, address - Zone2Base, value);
                 break;
             case GbvmBank.Script:
                 zone3[address - Zone3Base] = checked((byte)value);
@@ -177,53 +211,43 @@ public sealed class GbvmMemory
     }
 
     public byte[] ReadZone0Bytes() =>
-        ExportZone(zone0);
+        zone0.ToArray();
 
     public byte[] ReadZone1Bytes() =>
-        ExportZone(zone1);
+        zone1.ToArray();
 
     public byte[] ReadZone2Bytes() =>
-        ExportZone(zone2);
+        zone2.ToArray();
 
     private static void LoadZone(
-        ushort[] destination,
+        Memory<byte> destination,
         ReadOnlySpan<byte> source)
     {
-        if (source.Length !=
-            destination.Length * sizeof(ushort))
+        if (source.Length != destination.Length)
         {
             throw new ArgumentException(
                 "ECL world zone byte length does not match its word bank.");
         }
-        for (var index = 0;
-             index < destination.Length;
-             index++)
-        {
-            destination[index] =
-                BinaryPrimitives.ReadUInt16LittleEndian(
-                    source.Slice(
-                        index * sizeof(ushort),
-                        sizeof(ushort)));
-        }
+        source.CopyTo(destination.Span);
     }
 
-    private static byte[] ExportZone(
-        ReadOnlySpan<ushort> source)
-    {
-        var bytes =
-            new byte[source.Length * sizeof(ushort)];
-        for (var index = 0;
-             index < source.Length;
-             index++)
-        {
-            BinaryPrimitives.WriteUInt16LittleEndian(
-                bytes.AsSpan(
-                    index * sizeof(ushort),
-                    sizeof(ushort)),
-                source[index]);
-        }
-        return bytes;
-    }
+    private static ushort ReadZone(
+        Memory<byte> zone,
+        int index) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(
+            zone.Span.Slice(
+                index * sizeof(ushort),
+                sizeof(ushort)));
+
+    private static void WriteZone(
+        Memory<byte> zone,
+        int index,
+        ushort value) =>
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone.Span.Slice(
+                index * sizeof(ushort),
+                sizeof(ushort)),
+            value);
 
     public static GbvmBank GetBank(ushort address)
     {

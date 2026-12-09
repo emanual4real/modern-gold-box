@@ -581,7 +581,7 @@ public sealed class MonoGameMainMenu
         if (!playDemoVisible &&
             session.Mode != StartupMenuMode.ViewCharacter)
         {
-            frameRenderer.DrawWindowFrame(
+            DrawWindowFrame(
                 spriteBatch,
                 screen);
         }
@@ -933,7 +933,7 @@ public sealed class MonoGameMainMenu
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen)
     {
-        frameRenderer.DrawWindowFrame(
+        DrawWindowFrame(
             spriteBatch,
             screen);
         for (var index = 0;
@@ -1117,7 +1117,7 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         Character character)
     {
-        frameRenderer.DrawCharacterSheetFrame(
+        DrawCharacterSheetFrame(
             spriteBatch,
             screen);
         var sheet = new CharacterSheetBuilder()
@@ -1273,7 +1273,7 @@ public sealed class MonoGameMainMenu
         if (creation.Step == CharacterCreationStep.Appearance &&
             creation.Appearance is { } appearance)
         {
-            frameRenderer.DrawWindowFrame(
+            DrawWindowFrame(
                 spriteBatch,
                 screen);
             DrawCharacterAppearance(
@@ -1282,7 +1282,7 @@ public sealed class MonoGameMainMenu
                 appearance);
             return;
         }
-        frameRenderer.DrawCharacterSheetFrame(
+        DrawCharacterSheetFrame(
             spriteBatch,
             screen);
         var sheet = new CharacterSheetBuilder()
@@ -1373,7 +1373,8 @@ public sealed class MonoGameMainMenu
             frameRenderer,
             session.Party,
             itemConfirmationText,
-            baseItems);
+            baseItems,
+            session.TopJunctions);
 
     internal static void DrawCharacterView(
         SpriteBatch spriteBatch,
@@ -1382,13 +1383,18 @@ public sealed class MonoGameMainMenu
         MonoGameFrameRenderer frameRenderer,
         Party party,
         TextRevealState confirmationText,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        (int First, int Second, int Third) topJunctions =
+            default)
     {
         if (view.Mode == CharacterViewMode.Sheet)
         {
             frameRenderer.DrawCharacterSheetFrame(
                 spriteBatch,
-                screen);
+                screen,
+                topJunctions.First,
+                topJunctions.Second,
+                topJunctions.Third);
             DrawCharacterSheet(screen, view);
             DrawHorizontalOptions(
                 screen,
@@ -1401,7 +1407,10 @@ public sealed class MonoGameMainMenu
         {
             frameRenderer.DrawWindowFrame(
                 spriteBatch,
-                screen);
+                screen,
+                junction0: topJunctions.First,
+                junction1: topJunctions.Second,
+                junction2: topJunctions.Third);
             DrawPartyRoster(
                 screen,
                 party,
@@ -1430,13 +1439,21 @@ public sealed class MonoGameMainMenu
         {
             frameRenderer.DrawCharacterSheetFrame(
                 spriteBatch,
-                screen);
+                screen,
+                topJunctions.First,
+                topJunctions.Second,
+                topJunctions.Third);
             DrawCharacterSheet(screen, view);
             DrawMoneySelection(screen, view);
             return;
         }
 
-        frameRenderer.DrawTitleInset(spriteBatch, screen);
+        frameRenderer.DrawTitleInset(
+            spriteBatch,
+            screen,
+            topJunctions.First,
+            topJunctions.Second,
+            topJunctions.Third);
         if (view.Mode != CharacterViewMode.Items &&
             (view.Mode != CharacterViewMode.Confirmation ||
              view.SelectedItem is null))
@@ -2109,6 +2126,26 @@ public sealed class MonoGameMainMenu
         value.Length <= length
             ? value
             : value[..length];
+
+    private void DrawWindowFrame(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen) =>
+        frameRenderer.DrawWindowFrame(
+            spriteBatch,
+            screen,
+            junction0: session.TopJunctions.First,
+            junction1: session.TopJunctions.Second,
+            junction2: session.TopJunctions.Third);
+
+    private void DrawCharacterSheetFrame(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen) =>
+        frameRenderer.DrawCharacterSheetFrame(
+            spriteBatch,
+            screen,
+            session.TopJunctions.First,
+            session.TopJunctions.Second,
+            session.TopJunctions.Third);
 
     private static StartupMenuSession CreateSession(
         string? saveDirectory,

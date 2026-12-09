@@ -9,9 +9,11 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class PartySaveServiceTests
 {
     [Fact]
-    public void MenuSavesAndReplacesPartyOnlyAfterConfirmation()
+    public void MenuSavesAndReplacesOccupiedSlotWithoutConfirmation()
     {
-        // saveload.pas:759-762,805-825: choose A-J and save ordered party members.
+        // saveload.pas:761-764,805-822: choose A-J and save ordered party members.
+        // saveload.pas:767-778,824: an occupied slot is rewritten with no
+        // overwrite prompt, and the bottom line is cleared with no message.
         var directory = CreateDirectory();
         try
         {
@@ -20,13 +22,13 @@ public sealed class PartySaveServiceTests
             var party = new Party([first, second]);
             party.Select(second.Identity.Id);
             var saves = new PartySaveService(directory);
-            using var input = new StringReader("7\na\n7\na\nn\n7\na\ny\n9\ny\n");
+            using var input = new StringReader("7\na\n7\na\n9\ny\n");
             using var output = new StringWriter();
-            var calls = 0;
+            var attempts = new List<bool>();
             new ConsoleMainMenu((selected, slot, overwrite) =>
             {
-                calls++;
-                if (calls == 2) first.CurrentHitPoints = 3;
+                attempts.Add(overwrite);
+                if (attempts.Count == 2) first.CurrentHitPoints = 3;
                 return saves.Save(selected, slot, overwrite);
             }, () => [], _ => throw new InvalidOperationException()).Run(
                 new(GameLoopPhase.MainMenu), party, new SystemRandom(new Random(1)), input, output,
@@ -38,8 +40,11 @@ public sealed class PartySaveServiceTests
             Assert.Equal((byte)3, restored.Party.Members[0].CurrentHitPoints);
             Assert.Equal("Tanis", restored.Party.Current!.Identity.Name);
             Assert.Same(second, party.Current);
-            Assert.Contains("Save canceled.", output.ToString());
-            Assert.Contains("Saved party to", output.ToString());
+            Assert.Equal([false, false, true], attempts);
+            Assert.DoesNotContain("Overwrite", output.ToString());
+            Assert.DoesNotContain("Save canceled.", output.ToString());
+            Assert.DoesNotContain("Saved party to", output.ToString());
+            Assert.DoesNotContain("Save failed", output.ToString());
         }
         finally
         {

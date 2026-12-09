@@ -289,7 +289,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatMorale,
                     exploration.CombatMovementModifier,
                     exploration.CombatOverland,
-                    exploration.CombatOverlandFacing);
+                    exploration.CombatOverlandFacing,
+                    exploration.TopJunctions);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.WildernessCombatTiles,

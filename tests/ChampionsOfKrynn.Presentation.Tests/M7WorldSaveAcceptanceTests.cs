@@ -15,6 +15,96 @@ namespace ChampionsOfKrynn.Presentation.Tests;
 
 public sealed class M7WorldSaveAcceptanceTests
 {
+    [Fact]
+    public void ExplorationExposesTheSharedMoonPhases()
+    {
+        var party = new Party([CreateCharacter()]);
+        var world = new KrynnWorldState();
+        for (var day = 0; day < 2; day++)
+        {
+            world.AdvanceTopJunctions();
+        }
+        var map = new GeoMap(
+            new byte[256],
+            new byte[256],
+            new byte[256],
+            new byte[256]);
+
+        var exploration = new ExplorationSession(
+            party,
+            new GameClock(),
+            map,
+            5,
+            5,
+            MapFacing.North,
+            new FixedRandom(),
+            worldState: world);
+
+        Assert.Equal((0, 1, 0), exploration.TopJunctions);
+    }
+
+    [Fact]
+    public void EnteringTheHallAfterRestingKeepsTheMoonPhases()
+    {
+        // gametime.pas:46-75 keeps the moon phases in zone 0, the same
+        // memory the scripts use (types.pas:506-509), so a rest in camp
+        // and the next script share one copy. eclvm.pas:1809-1815 runs
+        // the party menu from PROGRAM 0 without touching them.
+        var startup = new StartupMenuSession(new FixedRandom());
+        startup.Party.Add(CreateCharacter());
+        var world = new KrynnWorldState();
+        startup.Camp.RestoreWorldState(world);
+        var begin = startup.Options
+            .Select((option, index) => (option, index))
+            .Single(pair =>
+                pair.option.Action ==
+                    StartupMenuAction.BeginAdventuring)
+            .index;
+        startup.MoveSelection(begin);
+        startup.Activate();
+
+        var code = new byte[0x40];
+        byte[] program = [0x38, 0, 0];
+        Array.Copy(program, 0, code, 0x20, program.Length);
+        ushort[] entries = [0x8000, 0x8020, 0x8000, 0x8000, 0x8000];
+        var events = new byte[256];
+        events[4 * 16 + 5] = 1;
+        var exploration = new ExplorationSession(
+            startup.Party,
+            startup.Camp.Clock,
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                events,
+                new byte[256]),
+            5,
+            5,
+            MapFacing.North,
+            new FixedRandom(),
+            new EclScript(entries, code, 0),
+            worldState: world);
+        Assert.True(exploration.InitializeScene(), exploration.Status);
+        exploration.Execute(ExplorationAction.TurnLeft);
+        exploration.Execute(ExplorationAction.TurnRight);
+
+        // Two days of rest: the red moon's counter limit is 1, so its
+        // phase steps on the second day (gametime.pas:73).
+        startup.Camp.AdvanceRestTime(2 * 1_440);
+        startup.Camp.SetDifficulty(Difficulty.Champion);
+        Assert.Equal((0, 1, 0), exploration.TopJunctions);
+
+        exploration.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal((0, 1, 0), exploration.TopJunctions);
+        Assert.True(exploration.ConsumeMainMenuEntry());
+        startup.ReturnFromActiveAdventure(exploration.TrainingMask);
+        Assert.Equal((0, 1, 0), startup.TopJunctions);
+        Assert.Equal(2, world.TopJunctionCounter(0));
+        Assert.Equal(0, world.TopJunctionCounter(1));
+        Assert.Equal(2, world.TopJunctionCounter(2));
+        Assert.Equal(5, world.Difficulty);
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(0, true)]

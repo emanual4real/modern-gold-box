@@ -48,6 +48,7 @@ public sealed class MonoGameCombat
     private byte projectileFrameCount;
     private double projectilePaceSeconds;
     private bool projectileMirrorHorizontally;
+    private (int First, int Second, int Third) topJunctions;
 
     public MonoGameCombat(DaxPicture? borderSymbols = null)
     {
@@ -147,7 +148,9 @@ public sealed class MonoGameCombat
         byte hostileMoraleBase = 0,
         byte partyMovementModifier = 0,
         bool overland = false,
-        OverlandFacing overlandFacing = OverlandFacing.North)
+        OverlandFacing overlandFacing = OverlandFacing.North,
+        (int First, int Second, int Third) topJunctions =
+            default)
     {
         session = new(
             party,
@@ -163,6 +166,7 @@ public sealed class MonoGameCombat
             overland,
             overlandFacing);
         activeWilderness = overland;
+        this.topJunctions = topJunctions;
         session.Activate();
         this.automatic = automatic;
         automaticFrames = 0;
@@ -441,7 +445,12 @@ public sealed class MonoGameCombat
         }
 
         screen.Clear();
-        frameRenderer.DrawCombatFrame(spriteBatch, screen);
+        frameRenderer.DrawCombatFrame(
+            spriteBatch,
+            screen,
+            topJunctions.First,
+            topJunctions.Second,
+            topJunctions.Third);
         if (session.Result is { } result)
         {
             screen.Write(

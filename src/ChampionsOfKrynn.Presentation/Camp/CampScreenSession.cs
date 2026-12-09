@@ -136,12 +136,7 @@ public sealed class CampScreenSession
     public int CastMessageIndex { get; private set; }
     public RestTimeDisplay? RestTimeDisplay { get; private set; }
     public (int First, int Second, int Third) TopJunctions =>
-        Session.WorldState is { } world
-            ? (
-                world.TopJunction(0),
-                world.TopJunction(1),
-                world.TopJunction(2))
-            : (0, 0, 0);
+        Session.WorldState?.TopJunctions ?? (2, 2, 2);
     public CampRestMessage? RestMessage { get; private set; }
     public bool CampEntryMessageVisible { get; private set; } = true;
     public bool RestMenuVisible =>

@@ -120,6 +120,9 @@ public sealed class StartupMenuSession
 
     public CampSession Camp { get; private set; }
 
+    public (int First, int Second, int Third) TopJunctions =>
+        Camp.WorldState?.TopJunctions ?? (2, 2, 2);
+
     public StartupMenuMode Mode { get; private set; }
 
     public int Selection { get; private set; }
