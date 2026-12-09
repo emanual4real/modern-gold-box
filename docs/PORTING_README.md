@@ -166,11 +166,10 @@ The dependency direction is therefore sound, but these boundary drifts remain:
 - Removed synthetic gameplay scaffolding from `MonoGameCombat`. Combat now
   requires an injected creature catalog, and the application composition
   reports a missing catalog explicitly instead of fabricating creatures.
-- Stop interpreting raw world-zone bytes in presentation code.
-  `CampScreenSession` currently reads the robe-bonus word from Zone 0 with an
-  absolute address and `BinaryPrimitives`. Expose that semantic value through
-  `KrynnWorldState` (or a format-boundary service) so presentation code never
-  knows the register address or byte layout.
+- Raw world-zone interpretation no longer leaks into camp presentation.
+  `KrynnWorldState` exposes the semantic robe-bonus value, including the
+  source's treatment of values above 2 as zero; `CampScreenSession` no longer
+  knows the register address, endian layout, or zone bytes.
 - Make MonoGame's direct Formats dependency explicit if it continues to
   consume decoded asset types. Its project currently obtains
   `ChampionsOfKrynn.Formats` only transitively through Presentation. Prefer

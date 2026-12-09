@@ -5,7 +5,6 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
-using System.Buffers.Binary;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 
@@ -465,20 +464,8 @@ public sealed class CampScreenSession
         {
             return 0;
         }
-        var zone0 = Session.WorldState.Zone0;
-        var offset =
-            (0x4CF8 - 0x4B00 + character.Identity.RobeOrder) *
-            sizeof(ushort);
-        if ((uint)offset > zone0.Length - sizeof(ushort))
-        {
-            return 0;
-        }
-        var bonus = BinaryPrimitives.ReadUInt16LittleEndian(
-            zone0[offset..]);
-        if (bonus > 2)
-        {
-            bonus = 0;
-        }
+        var bonus = Session.WorldState.MageRobeBonusSpells(
+            character.Identity.RobeOrder);
         foreach (var level in Enumerable.Range(1, 5))
         {
             var availability =
@@ -492,7 +479,7 @@ public sealed class CampScreenSession
                 (byte)level);
             if (baseSlots < availability.Used)
             {
-                bonus = (ushort)Math.Max(
+                bonus = (byte)Math.Max(
                     0,
                     bonus -
                     (availability.Used - baseSlots));

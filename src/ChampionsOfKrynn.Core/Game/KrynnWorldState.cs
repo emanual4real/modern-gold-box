@@ -94,6 +94,21 @@ public sealed class KrynnWorldState
     public byte Difficulty =>
         unchecked((byte)ReadWord(zone0, 0x3E8));
 
+    public byte MageRobeBonusSpells(byte robeOrder)
+    {
+        if (robeOrder is 0 or > 2)
+        {
+            return 0;
+        }
+
+        var bonus = ReadWord(
+            zone0,
+            0x3F0 + robeOrder * sizeof(ushort));
+        return bonus is <= 2
+            ? (byte)bonus
+            : (byte)0;
+    }
+
     public void SetDifficulty(byte value)
     {
         if (value is < 1 or > 5)

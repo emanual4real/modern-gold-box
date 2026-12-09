@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Game;
+using System.Buffers.Binary;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -31,6 +32,43 @@ public sealed class KrynnWorldStateTests
             () => state.SetDifficulty(0));
         Assert.Throws<ArgumentOutOfRangeException>(
             () => state.SetDifficulty(6));
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 2, 2)]
+    [InlineData(1, 3, 0)]
+    [InlineData(2, 65_535, 0)]
+    public void ReadsMageRobeBonusFromTheSourceWords(
+        byte robeOrder,
+        int sourceValue,
+        byte expected)
+    {
+        // camp.pas:359-365 reads zone words $4CF9/$4CFA (byte offsets
+        // $3F2/$3F4) and treats every value other than 1 or 2 as zero.
+        var state = new KrynnWorldState();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            state.Zone0Storage.Span.Slice(
+                0x3F0 + robeOrder * sizeof(ushort),
+                sizeof(ushort)),
+            checked((ushort)sourceValue));
+
+        Assert.Equal(
+            expected,
+            state.MageRobeBonusSpells(robeOrder));
+    }
+
+    [Fact]
+    public void InvalidMageRobeOrdersHaveNoBonus()
+    {
+        var state = KrynnWorldState.CreateNewGame();
+
+        Assert.Equal(
+            0,
+            state.MageRobeBonusSpells(0));
+        Assert.Equal(
+            0,
+            state.MageRobeBonusSpells(3));
     }
 
     [Fact]
