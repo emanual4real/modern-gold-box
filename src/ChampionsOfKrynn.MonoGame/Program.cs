@@ -635,7 +635,7 @@ if (monsterCharacterArchiveIndex >= 0)
         Console.Error.WriteLine(
             $"Could not load the ECL monster catalog from " +
             $"{characterPath}: {exception.Message} " +
-            "Combat will use synthetic creatures.");
+            "Combat will remain unavailable until a valid catalog is configured.");
     }
 }
 

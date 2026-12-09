@@ -163,10 +163,9 @@ The dependency direction is therefore sound, but these boundary drifts remain:
   screen-mode-specific UI branching. The interaction state belongs in
   `ChampionsOfKrynn.Presentation`; MonoGame should retain platform input/event
   translation, asset/texture use, framebuffer drawing, and MonoGame timing.
-- Remove synthetic gameplay scaffolding from `MonoGameCombat`. Its private
-  fallback creature catalog belongs in application composition or tests, per
-  the scaffolding rule above; a presentation handler should receive its
-  catalog explicitly or report a missing dependency.
+- Removed synthetic gameplay scaffolding from `MonoGameCombat`. Combat now
+  requires an injected creature catalog, and the application composition
+  reports a missing catalog explicitly instead of fabricating creatures.
 - Stop interpreting raw world-zone bytes in presentation code.
   `CampScreenSession` currently reads the robe-bonus word from Zone 0 with an
   absolute address and `BinaryPrimitives`. Expose that semantic value through

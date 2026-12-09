@@ -139,7 +139,7 @@ public sealed class MonoGameCombat
     public void Start(
         Party party,
         EclEncounterState encounter,
-        IEclCreatureCatalog? catalog,
+        IEclCreatureCatalog catalog,
         ExplorationMapState mapState,
         BaseItemCatalog? itemCatalog,
         KeyboardState keyboard,
@@ -152,10 +152,11 @@ public sealed class MonoGameCombat
         (int First, int Second, int Third) topJunctions =
             default)
     {
+        ArgumentNullException.ThrowIfNull(catalog);
         session = new(
             party,
             encounter,
-            catalog ?? new SyntheticCreatureCatalog(),
+            catalog,
             new SystemRandom(),
             mapState,
             itemCatalog,
@@ -1472,37 +1473,4 @@ public sealed class MonoGameCombat
         return size == 0 ? (byte)1 : size;
     }
 
-    private sealed class SyntheticCreatureCatalog :
-        IEclCreatureCatalog
-    {
-        public Character Create(
-            byte creatureId,
-            int encounterIndex) =>
-            new(
-                new(
-                    new(1_000 + encounterIndex),
-                    $"Creature {creatureId}",
-                    Race.Monster,
-                    CharacterClass.Fighter,
-                    0,
-                    0)
-                {
-                    CreatureId = creatureId,
-                },
-                new(),
-                new())
-            {
-                Status = CreatureStatus.Okay,
-                CurrentHitPoints = 8,
-                MaximumHitPoints = 8,
-                Progression = new()
-                {
-                    BaseThac0 = 20,
-                    BaseArmorClass = 10,
-                    MovementBase = 6,
-                    ExperienceAward = 100,
-                    RolledHitPoints = 8,
-                },
-            };
-    }
 }

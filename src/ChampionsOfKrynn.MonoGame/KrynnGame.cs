@@ -280,7 +280,9 @@ public sealed class KrynnGame : Game
                 combat.Start(
                     exploration.CombatParty,
                     exploration.CombatEncounter,
-                    exploration.CreatureCatalog,
+                    exploration.CreatureCatalog ??
+                        throw new InvalidOperationException(
+                            "Combat requires an injected creature catalog."),
                     exploration.CombatMapState,
                     exploration.ItemCatalog,
                     keyboard,
