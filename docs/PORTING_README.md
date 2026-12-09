@@ -170,11 +170,12 @@ The dependency direction is therefore sound, but these boundary drifts remain:
   `KrynnWorldState` exposes the semantic robe-bonus value, including the
   source's treatment of values above 2 as zero; `CampScreenSession` no longer
   knows the register address, endian layout, or zone bytes.
-- Make MonoGame's direct Formats dependency explicit if it continues to
-  consume decoded asset types. Its project currently obtains
-  `ChampionsOfKrynn.Formats` only transitively through Presentation. Prefer
-  moving decoding and composition into the application boundary; otherwise
-  add a direct project reference rather than relying on transitivity.
+- MonoGame's direct Formats dependency is now explicit. The desktop shell
+  still consumes decoded game-specific asset types at its composition and
+  rendering boundary, so its project references
+  `ChampionsOfKrynn.Formats` directly rather than relying on Presentation's
+  transitive reference. Moving decoding further into a separate application
+  composition host remains a future cleanup rather than an undeclared edge.
 - Restored the one-public-type-per-file rule for
   `RemoveCurseResult` and `RemoveCurseService`; the result now lives in
   `RemoveCurseResult.cs`.

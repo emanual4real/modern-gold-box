@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ChampionsOfKrynn.Core\ChampionsOfKrynn.Core.csproj" />
+    <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Presentation\ChampionsOfKrynn.Presentation.csproj" />
   </ItemGroup>
 
