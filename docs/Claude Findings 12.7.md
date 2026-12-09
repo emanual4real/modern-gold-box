@@ -31,7 +31,15 @@ For Slot A with two level-1 spells pending you should see: countdown → `00:00:
 ## Things you may notice
 - **Cast messages** now also use the game-speed pause (0.4 s by default) instead of a fixed 1.2 s, since the source uses the same routine.
 - **Pacing:** the source loop has no delay; I run one step per frame, so a 4h15m rest counts down in under a second before the messages. Say if DOS looks noticeably different.
-- **Moon phases:** crossing midnight now steps the three top-border counters that drive mage bonus spells. Adding rest hours past 23 in the menu also steps them — a source defect I kept. The ornaments are still not redrawn.
+- **Moon phases:** the three top-border counters advance only when the
+  24-hour component carries into the day component, not on every hour.
+  Their phase limits are 9, 2, and 7 day carries, so after one whole day
+  the counters change but no ornament necessarily changes. The middle
+  ornament first changes after two days. MonoGame now redraws Camp frames
+  with the current zone phases instead of the old constant zero.
+- The right-hand dark moon/blue ornament additionally uses border tiles 14-17.
+  The MonoGame atlas previously stopped at tile 14, so only its first phase
+  could render. The atlas now contains all 18 border tiles (0-17).
 - **Speed after loading a save:** game speed is always 4 after a load; the saved value is not read yet.
 
 ## Not done

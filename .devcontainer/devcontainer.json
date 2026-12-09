@@ -22,9 +22,10 @@
 				"ms-vscode.hexeditor"
 			],
 			"settings": {
+				"explorer.excludeGitIgnore": false,
 				"files.exclude": {
-					"**/bin": true,
-					"**/obj": true
+					"**/bin": false,
+					"**/obj": false
 				}
 			}
 		}

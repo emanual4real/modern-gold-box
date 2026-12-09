@@ -1329,6 +1329,41 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void TwoDayRestExposesUpdatedMoonPhase()
+    {
+        var (screen, camp, _) = CreateRestScreen();
+        var world = camp.GetOrCreateWorldState();
+        OpenRestMenu(screen);
+        screen.Type('d');
+        screen.Type('a');
+        screen.Type('a');
+        screen.Type('r');
+
+        for (var step = 0;
+             step < 576;
+             step++)
+        {
+            screen.TickRest();
+            screen.AdvanceRestMessage();
+        }
+
+        Assert.Equal(2, camp.Clock[GameClockUnit.Day]);
+        Assert.Equal(
+            (0, 1, 0, 2, 0, 2),
+            (
+                screen.TopJunctions.First,
+                screen.TopJunctions.Second,
+                screen.TopJunctions.Third,
+                (int)world.Zone0[0x3F8],
+                (int)world.Zone0[0x3FA],
+                (int)world.Zone0[0x3FC]));
+        Assert.Equal((0, 1, 0), (
+            world.TopJunction(0),
+            world.TopJunction(1),
+            world.TopJunction(2)));
+    }
+
+    [Fact]
     public void MessagePauseFollowsTheGameSpeed()
     {
         // textrend.pas:514-517: PauseOnly waits gameDelay * 100 ms;

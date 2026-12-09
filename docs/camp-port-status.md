@@ -170,7 +170,7 @@ recording a new stand-in here.
 
 | Pascal observation | Current decision | Status |
 |---|---|---|
-| `ValidateRestTime` normalizes the rest time with the game clock's routine, so a rest-time hour carry steps the top-border ornament counters without time passing. | Reproduced: `RestTime.Validate` reports the carry and `CampSession` steps the zone words. | Preserved |
+| `ValidateRestTime` normalizes the rest time with the game clock's routine, so a 24-hour rest-time component carry steps the top-border ornament counters without game time passing. | Reproduced: `RestTime.Validate` reports the carry and `CampSession` steps the zone words. | Preserved |
 | `CheckScribeDone` keeps reading a scroll after `RemoveSpellFromScroll` has freed it. | The port stops scanning that scroll and continues with the next item. | Intentional safety correction |
 | `CampSpellPrepTime` keeps its level totals in bytes, so more than 255 pending levels wrap. | Reproduced; the rest is then shorter than the timers need and the remaining spells stay pending. | Preserved |
 | A rest step always advances five minutes of game time, even when fewer than five minutes of rest time remain. | Reproduced. | Preserved |
@@ -202,7 +202,9 @@ recording a new stand-in here.
       restore the saved rest time after uninterrupted completion.
 - [x] Draw the position, direction, time, and `camping` line in the Camp
       frame. The same live state now refreshes after a stepped rest.
-- [ ] Draw the top-border ornaments from the zone words.
+- [x] Draw the Camp top-border ornaments from the zone words. One day only
+      advances their counters; the phases first change after 9, 2, and 7
+      day carries respectively. Other screen adapters still need wiring.
 - [x] Load the saved game speed (`saveload.pas:675`) into `CampOptions` and
       write camp speed changes back to the restored world state.
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,

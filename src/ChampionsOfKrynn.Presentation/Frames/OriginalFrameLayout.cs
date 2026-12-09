@@ -2,6 +2,8 @@ namespace ChampionsOfKrynn.Presentation.Frames;
 
 public static class OriginalFrameLayout
 {
+    public const int WindowFrameTileCount = 18;
+
     private static readonly byte[] TopTiles =
     [
         0, 0, 0, 0, 0, 0, 0, 1, 0, 2,

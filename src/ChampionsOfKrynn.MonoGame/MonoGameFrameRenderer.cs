@@ -8,7 +8,8 @@ namespace ChampionsOfKrynn.MonoGame;
 public sealed class MonoGameFrameRenderer : IDisposable
 {
     private const int BorderSymbolFrame = 20;
-    private const int FrameCount = 15;
+    private const int FrameCount =
+        OriginalFrameLayout.WindowFrameTileCount;
     private readonly DaxPicture? symbols;
     private readonly PictureRasterService raster = new();
     private Texture2D? atlas;
@@ -21,7 +22,10 @@ public sealed class MonoGameFrameRenderer : IDisposable
     public void DrawWindowFrame(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
-        bool plainMiddle = true)
+        bool plainMiddle = true,
+        int junction0 = 0,
+        int junction1 = 0,
+        int junction2 = 0)
     {
         if (!TryAtlas(spriteBatch, screen, out var border))
         {
@@ -35,7 +39,11 @@ public sealed class MonoGameFrameRenderer : IDisposable
                 border,
                 column,
                 0,
-                OriginalFrameLayout.WindowTopTile(column));
+                OriginalFrameLayout.WindowTopTile(
+                    column,
+                    junction0,
+                    junction1,
+                    junction2));
             DrawTile(spriteBatch, border, column, 23, 0);
         }
         for (var row = 0; row < 24; row++)
@@ -51,12 +59,18 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
     public void DrawViewFrame(
             SpriteBatch spriteBatch,
-            MonoGameTextScreen screen)
+            MonoGameTextScreen screen,
+            int junction0 = 0,
+            int junction1 = 0,
+            int junction2 = 0)
         {
             DrawWindowFrame(
                 spriteBatch,
                 screen,
-                plainMiddle: false);
+                plainMiddle: false,
+                junction0: junction0,
+                junction1: junction1,
+                junction2: junction2);
             if (!TryAtlas(spriteBatch, screen, out var border))
             {
                 return;
@@ -109,13 +123,19 @@ public sealed class MonoGameFrameRenderer : IDisposable
 
         public void DrawMemorizeFrame(
             SpriteBatch spriteBatch,
-            MonoGameTextScreen screen)
+            MonoGameTextScreen screen,
+            int junction0 = 0,
+            int junction1 = 0,
+            int junction2 = 0)
         {
             ClearBox(screen, 1, 1, 38, 16);
             DrawWindowFrame(
                 spriteBatch,
                 screen,
-                plainMiddle: false);
+                plainMiddle: false,
+                junction0: junction0,
+                junction1: junction1,
+                junction2: junction2);
             if (TryAtlas(spriteBatch, screen, out var border))
             {
                 DrawRow(spriteBatch, border, 16, 0);

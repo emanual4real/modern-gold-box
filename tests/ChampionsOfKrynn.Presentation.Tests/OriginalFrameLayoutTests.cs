@@ -21,6 +21,55 @@ public sealed class OriginalFrameLayoutTests
     }
 
     [Theory]
+    [InlineData(8, 12, 2, 1, 3)]
+    [InlineData(19, 8, 2, 2, 3)]
+    [InlineData(30, 17, 2, 2, 3)]
+    public void WindowJunctionTilesUseCurrentWorldPhases(
+        int column,
+        int expected,
+        int first,
+        int second,
+        int third)
+    {
+        Assert.Equal(
+            expected,
+            OriginalFrameLayout.WindowTopTile(
+                column,
+                first,
+                second,
+                third));
+    }
+
+    [Fact]
+    public void WindowFrameContainsEveryJunctionPhase()
+    {
+        var highestTile = Enumerable.Range(0, 4)
+            .SelectMany(phase => new[]
+            {
+                OriginalFrameLayout.WindowTopTile(
+                    8,
+                    phase,
+                    0,
+                    0),
+                OriginalFrameLayout.WindowTopTile(
+                    19,
+                    0,
+                    phase,
+                    0),
+                OriginalFrameLayout.WindowTopTile(
+                    30,
+                    0,
+                    0,
+                    phase),
+            })
+            .Max();
+
+        Assert.Equal(
+            OriginalFrameLayout.WindowFrameTileCount - 1,
+            highestTile);
+    }
+
+    [Theory]
     [InlineData(0, 0)]
     [InlineData(1, 3)]
     [InlineData(14, 4)]

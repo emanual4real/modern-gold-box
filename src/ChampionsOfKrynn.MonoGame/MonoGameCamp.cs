@@ -439,7 +439,12 @@ public sealed class MonoGameCamp
             !displayMenu &&
             !iconMenu)
         {
-            frameRenderer.DrawViewFrame(spriteBatch, screen);
+            frameRenderer.DrawViewFrame(
+                spriteBatch,
+                screen,
+                session.TopJunctions.First,
+                session.TopJunctions.Second,
+                session.TopJunctions.Third);
             DrawCampPicture(spriteBatch);
             DrawParty(screen);
         }
@@ -447,13 +452,20 @@ public sealed class MonoGameCamp
         {
             frameRenderer.DrawMemorizeFrame(
                 spriteBatch,
-                screen);
+                screen,
+                session.TopJunctions.First,
+                session.TopJunctions.Second,
+                session.TopJunctions.Third);
         }
         else if (displayMenu || iconMenu)
         {
             frameRenderer.DrawWindowFrame(
                 spriteBatch,
-                screen);
+                screen,
+                plainMiddle: true,
+                junction0: session.TopJunctions.First,
+                junction1: session.TopJunctions.Second,
+                junction2: session.TopJunctions.Third);
         }
 
         if (session.Mode == CampScreenMode.Icon &&
