@@ -41,6 +41,7 @@ permission to commit.
   in C#. When building the historical project, the documented DOS compiler
   tools may be placed only in its expected `drive_c/` layout and must remain
   uncommitted.
+- `User Acceptance.md` contains the criteria and notes for user acceptance testing. Do not modify.
 
 When an investigation requires original files:
 
