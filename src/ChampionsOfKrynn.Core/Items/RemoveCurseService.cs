@@ -3,6 +3,10 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Items;
 
+public sealed record RemoveCurseResult(
+    bool EffectRemoved,
+    int ItemsUnequipped);
+
 public sealed class RemoveCurseService
 {
     public RemoveCurseResult Remove(Character target)

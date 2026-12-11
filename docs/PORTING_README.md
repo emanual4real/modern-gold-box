@@ -146,45 +146,6 @@ Recommended services include:
 **Done when:** a dependency review shows that core state transitions can run
 headlessly and deterministically.
 
-### Architecture-boundary audit (2026-12-09)
-
-The current project-reference graph is acyclic, and no lower-level project
-references `App`, `Console`, or `MonoGame`. `ModernGoldBox.Engine` and
-`ChampionsOfKrynn.Core` remain free of graphics, audio-framework, file-system,
-and UI dependencies. `ModernGoldBox.Presentation` is reusable and contains no
-game-specific menus or terminology, and `ChampionsOfKrynn.Presentation` has no
-MonoGame/XNA, texture, or sprite dependency.
-
-The dependency direction is therefore sound, but these boundary drifts remain:
-
-- Move source-specific screen layout and copy out of the MonoGame adapters.
-  `MonoGameMainMenu` currently constructs character-sheet columns and labels,
-  while `MonoGameCamp` constructs source spell rows and contains extensive
-  screen-mode-specific UI branching. The interaction state belongs in
-  `ChampionsOfKrynn.Presentation`; MonoGame should retain platform input/event
-  translation, asset/texture use, framebuffer drawing, and MonoGame timing.
-- Removed synthetic gameplay scaffolding from `MonoGameCombat`. Combat now
-  requires an injected creature catalog, and the application composition
-  reports a missing catalog explicitly instead of fabricating creatures.
-- Raw world-zone interpretation no longer leaks into camp presentation.
-  `KrynnWorldState` exposes the semantic robe-bonus value, including the
-  source's treatment of values above 2 as zero; `CampScreenSession` no longer
-  knows the register address, endian layout, or zone bytes.
-- MonoGame's direct Formats dependency is now explicit. The desktop shell
-  still consumes decoded game-specific asset types at its composition and
-  rendering boundary, so its project references
-  `ChampionsOfKrynn.Formats` directly rather than relying on Presentation's
-  transitive reference. Moving decoding further into a separate application
-  composition host remains a future cleanup rather than an undeclared edge.
-- Restored the one-public-type-per-file rule for
-  `RemoveCurseResult` and `RemoveCurseService`; the result now lives in
-  `RemoveCurseResult.cs`.
-
-This audit did not find a rendering/framework dependency leaking into Core
-or a project-reference cycle. It does show that the MonoGame boundary is not
-yet purely a renderer; cleaning the items above is required before treating
-the separation as complete.
-
 ## Step 4: Port shared constants and domain types
 
 1. Replace Pascal integer aliases and magic values with named C# types,
