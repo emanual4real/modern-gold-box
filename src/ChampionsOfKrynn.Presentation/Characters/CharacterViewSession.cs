@@ -23,6 +23,7 @@ public sealed class CharacterViewSession
     private ConfirmationOperation confirmationOperation;
     private readonly bool inCombat;
     private readonly bool itemUseAllowed;
+    private readonly bool itemMenuOnly;
     private LabeledVerticalMenu? spellMenu;
     private HorizontalMenuSession? spellCommands;
 
@@ -38,7 +39,8 @@ public sealed class CharacterViewSession
         BaseItemCatalog? baseItems = null,
         ShopSession? shop = null,
         bool inCombat = false,
-        bool itemUseAllowed = false)
+        bool itemUseAllowed = false,
+        bool itemMenuOnly = false)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -62,6 +64,19 @@ public sealed class CharacterViewSession
         // itemUseAllowed set (and no anti-magic); the host decides that.
         this.itemUseAllowed = itemUseAllowed;
         RefreshSheet();
+        // combat.pas:257-262: the combat Use command runs UseItemMenu by
+        // itself; leaving it returns to the caller, not to a sheet.
+        this.itemMenuOnly = itemMenuOnly;
+        if (itemMenuOnly)
+        {
+            if (character.Inventory.Count == 0)
+            {
+                throw new ArgumentException(
+                    "The item menu needs at least one item.",
+                    nameof(character));
+            }
+            Mode = CharacterViewMode.Items;
+        }
     }
 
     public Character Character { get; }
@@ -350,7 +365,8 @@ public sealed class CharacterViewSession
 
     public bool Cancel()
     {
-        if (Mode == CharacterViewMode.Sheet)
+        if (Mode == CharacterViewMode.Sheet ||
+            (itemMenuOnly && Mode == CharacterViewMode.Items))
         {
             ExitRequested = true;
             return true;
@@ -1216,6 +1232,13 @@ public sealed class CharacterViewSession
 
     private void ReturnToSheet()
     {
+        if (itemMenuOnly)
+        {
+            // UseItemMenu returns to its caller on Exit or when no items
+            // are left (viewchar.pas:478).
+            ExitRequested = true;
+            return;
+        }
         Mode = CharacterViewMode.Sheet;
         Selection = 0;
         RefreshSheet();

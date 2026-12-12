@@ -806,6 +806,7 @@ public sealed class CombatScreenSessionTests
                 new(new(0), false)))
         {
             UnidentifiedMask = 0x20,
+            Equipped = true,
         });
         var screen = new CombatScreenSession(
             new Party([mage]),
@@ -813,8 +814,11 @@ public sealed class CombatScreenSessionTests
             new CreatureCatalog(),
             new FixedRandom(20));
 
+        // combat.pas:257-262: Use runs UseItemMenu; Use on the readied
+        // scroll lists its spells (viewchar.pas:UseItem, line 768).
         screen.Activate();
         SelectOption(screen, "Use");
+        ChooseItemAction(screen, 0, "Use");
         Assert.Equal(
             CombatScreenMode.UseItem,
             screen.Mode);
@@ -869,10 +873,10 @@ public sealed class CombatScreenSessionTests
             screen.Current!.PrimaryWeapon!.DamageSides);
 
         SelectOption(screen, "Use");
+        ChooseItemAction(screen, 1, "Use");
         Assert.Equal(
-            CombatScreenMode.UseItem,
+            CombatScreenMode.UseTarget,
             screen.Mode);
-        screen.Activate();
         SelectOption(screen, "Target");
 
         Assert.Contains(
@@ -913,6 +917,54 @@ public sealed class CombatScreenSessionTests
         screen.Type('E');
         Assert.Equal(CharacterViewMode.Sheet, view.Mode);
         screen.Type('E');
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.CharacterView);
+    }
+
+    [Fact]
+    public void UseOpensTheItemMenuAndExitReturnsToTheCombatMenu()
+    {
+        // combat.pas:257-262 runs UseItemMenu alone; its Exit (or Escape)
+        // returns to the combat menu. SOURCE DEFECT (menucore.pas:649):
+        // the menu opens on Ready although line 258 asks for Use.
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        hero.AddItem(new(
+            new(20),
+            "Wand",
+            new(2),
+            new StandardItemData(1, new(11), 0)));
+        var screen = new CombatScreenSession(
+            new Party([hero]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+
+        SelectOption(screen, "Use");
+
+        var view = Assert.IsType<CharacterViewSession>(
+            screen.CharacterView);
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Equal(
+            ["Ready", "Use", "Drop", "Halve", "Join", "Exit"],
+            view.ItemActionOptions);
+        Assert.Equal(0, view.ItemActionSelection);
+
+        screen.Type('U');
+        Assert.Equal("Must be Readied", view.Status);
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+
+        screen.Type('E');
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.CharacterView);
+
+        SelectOption(screen, "Use");
+        screen.Cancel();
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         Assert.Null(screen.CharacterView);
     }
@@ -1105,6 +1157,20 @@ public sealed class CombatScreenSessionTests
             new CombatPosition(25, 11),
         ],
             positions);
+    }
+
+    private static void ChooseItemAction(
+        CombatScreenSession screen,
+        int item,
+        string action)
+    {
+        var view = screen.CharacterView!;
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        screen.MoveViewVertical(item - view.Selection);
+        screen.MoveViewHorizontal(
+            view.ItemActionOptions.ToList().IndexOf(action) -
+            view.ItemActionSelection);
+        screen.Activate();
     }
 
     private static void SelectOption(

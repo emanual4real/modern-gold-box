@@ -1631,22 +1631,27 @@ public sealed class CombatScreenSession
         Status = "Choose a spell target.";
     }
 
+    /// <summary>
+    /// combat.pas:257-262: Use runs viewchar.pas:UseItemMenu for the
+    /// current character, offering Use while the round's itemUseAllowed is
+    /// set (lines 485-489); leaving it recalculates the attacks left.
+    /// SOURCE DEFECT: line 258 sets horizontalChoice to 2 (Use), but
+    /// MenuVertical resets it to 1 (menucore.pas:649), so the item menu
+    /// opens with Ready highlighted, not Use.
+    /// </summary>
     private void BeginUse()
     {
-        if (!CombatActionPolicy.CanUseItem(Current!))
-        {
-            Status = "This character cannot use an item now.";
-            return;
-        }
-        castEntries = ItemUseEntries(Current!.Character);
-        if (castEntries.Count == 0)
-        {
-            Status = "No usable scrolls are available.";
-            return;
-        }
-        Mode = CombatScreenMode.UseItem;
+        var current = Current!;
+        CharacterView = new(
+            party,
+            current.Character,
+            baseItems,
+            inCombat: true,
+            itemUseAllowed: current.ItemUseAllowed,
+            itemMenuOnly: true);
+        Mode = CombatScreenMode.View;
         Selection = 0;
-        Status = "Choose a scroll spell.";
+        Status = $"{current.Character.Identity.Name}'s items.";
     }
 
     /// <summary>

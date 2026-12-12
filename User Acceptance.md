@@ -79,13 +79,17 @@
     - [ ] position icon is still showing up over the encounter image
 
 ## Overland Map
+- [ ] Move/Encamp no hotkey
 
 ## Camp
+- View
+    - [ ] Exit only selects it, doesn't go to previous page
+    - [ ] Use toast messages do not match original
 - Magic
     - [ ] Cast - missing header at top with border
 
 ## Combat
-- [ ] Missing hotkeys on menu items
+- [x] Missing hotkeys on menu items
 - Move
     - [ ] Show movement left message in purple
     - [ ] Movement is infinite
@@ -93,15 +97,15 @@
 - View
     - [x] Doesn't show
     - [x] Hotkeys don't work
-    - [ ] Spells - doesn't show correctly
+    - [x] Spells - doesn't show correctly
     - Items
         - [x] Use missing
+        - [x] Use doesn't do anything when you click it
         - [ ] Use for wand menu isn't right in Encamp
         - [ ] Use cleric scroll selection isn't right in Encamp
         - [ ] Use cleric scroll selected bless in combat, no options
         - [ ] Can't use position or wand in Combat
-        - [ ] Use doesn't do anything when you click it
-        - [ ] Hotkeys not working
+        - [x] Hotkeys not working
 - Aim
     - [ ] Doesn't show range
     - [ ] Doesn't show purple Aim:
