@@ -21,13 +21,15 @@ public sealed class CharacterViewSession
     private ItemOperation itemOperation;
     private ConfirmationOperation confirmationOperation;
     private readonly bool inCombat;
+    private readonly bool itemUseAllowed;
 
     public CharacterViewSession(
         Party party,
         Character character,
         BaseItemCatalog? baseItems = null,
         ShopSession? shop = null,
-        bool inCombat = false)
+        bool inCombat = false,
+        bool itemUseAllowed = false)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -46,6 +48,10 @@ public sealed class CharacterViewSession
         // viewchar.pas:ViewCharMenu line 357 and UseItemMenu line 491:
         // Trade is not offered while the interface is IN_COMBAT.
         this.inCombat = inCombat;
+        // viewchar.pas:UseItemMenu lines 485-489: Use needs an interface
+        // of CAMPING, OVERLAND or VIEW_3D, or IN_COMBAT with the round's
+        // itemUseAllowed set (and no anti-magic); the host decides that.
+        this.itemUseAllowed = itemUseAllowed;
         RefreshSheet();
     }
 
@@ -62,6 +68,14 @@ public sealed class CharacterViewSession
     public bool AcceptsTextInput =>
         Mode == CharacterViewMode.MoneyAmount;
     public Item? SelectedItem => selectedItem;
+
+    /// <summary>
+    /// The readied, usable item the player chose Use for
+    /// (viewchar.pas:520-528). The host screen runs
+    /// viewchar.pas:UseItem for it, then calls
+    /// <see cref="CompleteItemUse"/>.
+    /// </summary>
+    public Item? ItemUseRequest { get; private set; }
     public CoinType? SelectedCoin => selectedCoin;
     public Character? SelectedTarget => selectedTarget;
     public Character? CurrentMoneyTarget =>
@@ -500,6 +514,10 @@ public sealed class CharacterViewSession
         get
         {
             var options = new List<string> { "Ready" };
+            if (itemUseAllowed && Character.InPlay)
+            {
+                options.Add("Use");
+            }
             if (CanTrade)
             {
                 options.Add("Trade");
@@ -524,6 +542,46 @@ public sealed class CharacterViewSession
         }
     }
 
+    /// <summary>
+    /// The host finished (or abandoned) the requested use: the item menu
+    /// is shown again with the list refreshed, as when UseItem leaves
+    /// done False (viewchar.pas:525-526).
+    /// </summary>
+    public void CompleteItemUse(string? status = null)
+    {
+        ItemUseRequest = null;
+        Status = status ?? string.Empty;
+        selectedItem = null;
+        Mode = CharacterViewMode.Items;
+        Selection = Character.Inventory.Count == 0
+            ? 0
+            : Math.Min(Selection, Character.Inventory.Count - 1);
+        RefreshSheet();
+    }
+
+    /// <summary>
+    /// viewchar.pas:UseItemMenu 'U', lines 520-528: an unreadied item
+    /// prints "Must be Readied"; a readable scroll or an item with an
+    /// effect and no special bit ($80) is used; anything else is ignored.
+    /// </summary>
+    private void RequestItemUse(Item item)
+    {
+        if (!item.Equipped)
+        {
+            Status = "Must be Readied";
+            return;
+        }
+        if (ScrollCastingRules.IsReadable(item) ||
+            item.Variant is StandardItemData
+            {
+                Effect.Value: > 0,
+                Special: < 0x80,
+            })
+        {
+            ItemUseRequest = item;
+        }
+    }
+
     private void ActivateItemAction()
     {
         var item = selectedItem ??
@@ -535,6 +593,9 @@ public sealed class CharacterViewSession
         {
             case "Ready":
                 ToggleReady(item);
+                return;
+            case "Use":
+                RequestItemUse(item);
                 return;
             case "Trade":
                 BeginItemTrade(item);

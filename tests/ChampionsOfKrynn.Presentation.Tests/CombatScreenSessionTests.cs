@@ -855,45 +855,7 @@ public sealed class CombatScreenSessionTests
         {
             Equipped = true,
         });
-        var catalog = new BaseItemCatalog(
-        [
-            new(
-                new(1),
-                new(
-                    Slot: 0,
-                    Hands: 0,
-                    LargeDamageRolls: 1,
-                    LargeDamageDice: 8,
-                    LargeDamageModifier: 0,
-                    RateOfFire: 2,
-                    ArmorDescription: 0,
-                    DefenseFlags: 0,
-                    WeaponFlag: 0,
-                    SmallDamageRolls: 1,
-                    SmallDamageDice: 8,
-                    SmallDamageModifier: 0,
-                    Range: 0,
-                    ClassMask: 0,
-                    Properties: 0)),
-            new(
-                new(2),
-                new(
-                    Slot: 1,
-                    Hands: 0,
-                    LargeDamageRolls: 0,
-                    LargeDamageDice: 0,
-                    LargeDamageModifier: 0,
-                    RateOfFire: 0,
-                    ArmorDescription: 0,
-                    DefenseFlags: 0,
-                    WeaponFlag: 0,
-                    SmallDamageRolls: 0,
-                    SmallDamageDice: 0,
-                    SmallDamageModifier: 0,
-                    Range: 0,
-                    ClassMask: 0,
-                    Properties: 0)),
-        ]);
+        var catalog = CreateWandCatalog();
         var screen = new CombatScreenSession(
             new Party([fighter]),
             CreateEncounter(),
@@ -913,6 +875,65 @@ public sealed class CombatScreenSessionTests
         screen.Activate();
         SelectOption(screen, "Target");
 
+        Assert.Contains(
+            screen.Actions,
+            action => action.Decision.Intent ==
+                CombatAiIntent.UseItem);
+        Assert.DoesNotContain(
+            fighter.Inventory,
+            item => item.Type.Value == 2);
+    }
+
+    [Fact]
+    public void ViewItemsUseCastsTheChosenItemThroughCombatTargeting()
+    {
+        // combat.pas:251-255 runs ViewCharMenu; its item menu offers Use
+        // while itemUseAllowed (viewchar.pas:485-489), and UseItem casts
+        // a non-scroll item's spell at once (lines 770-772).
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.AddItem(new(
+            new(20),
+            "Sword",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        fighter.AddItem(new(
+            new(21),
+            "Detect Wand",
+            new(2),
+            new StandardItemData(1, new(11), 0))
+        {
+            Equipped = true,
+        });
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+        screen.Activate();
+        SelectOption(screen, "View");
+        var view = screen.CharacterView!;
+        screen.MoveViewHorizontal(
+            view.Options.ToList().IndexOf("Items") - view.Selection);
+        screen.Activate();
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        screen.MoveViewVertical(1);
+        screen.MoveViewHorizontal(
+            view.ItemActionOptions.ToList().IndexOf("Use") -
+            view.ItemActionSelection);
+
+        screen.Activate();
+
+        Assert.Null(screen.CharacterView);
+        Assert.Equal(CombatScreenMode.UseTarget, screen.Mode);
+        SelectOption(screen, "Target");
         Assert.Contains(
             screen.Actions,
             action => action.Decision.Intent ==
@@ -1064,6 +1085,47 @@ public sealed class CombatScreenSessionTests
         screen.MoveSelection(index - screen.Selection);
         screen.Activate();
     }
+
+    private static BaseItemCatalog CreateWandCatalog() =>
+        new(
+        [
+            new(
+                new(1),
+                new(
+                    Slot: 0,
+                    Hands: 0,
+                    LargeDamageRolls: 1,
+                    LargeDamageDice: 8,
+                    LargeDamageModifier: 0,
+                    RateOfFire: 2,
+                    ArmorDescription: 0,
+                    DefenseFlags: 0,
+                    WeaponFlag: 0,
+                    SmallDamageRolls: 1,
+                    SmallDamageDice: 8,
+                    SmallDamageModifier: 0,
+                    Range: 0,
+                    ClassMask: 0,
+                    Properties: 0)),
+            new(
+                new(2),
+                new(
+                    Slot: 1,
+                    Hands: 0,
+                    LargeDamageRolls: 0,
+                    LargeDamageDice: 0,
+                    LargeDamageModifier: 0,
+                    RateOfFire: 0,
+                    ArmorDescription: 0,
+                    DefenseFlags: 0,
+                    WeaponFlag: 0,
+                    SmallDamageRolls: 0,
+                    SmallDamageDice: 0,
+                    SmallDamageModifier: 0,
+                    Range: 0,
+                    ClassMask: 0,
+                    Properties: 0)),
+        ]);
 
     private static EclEncounterState CreateEncounter()
     {

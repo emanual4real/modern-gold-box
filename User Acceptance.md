@@ -90,7 +90,16 @@
     - [ ] Movement keys are ASWD, should we get rid of that?  
 - View
     - [x] Doesn't show
+    - [ ] Hotkeys don't work
     - [ ] Spells - doesn't show correctly
+    - Items
+        - [x] Use missing
+        - [ ] Use for wand menu isn't right in Encamp
+        - [ ] Use cleric scroll selection isn't right in Encamp
+        - [ ] Use cleric scroll selected bless in combat, no options
+        - [ ] Can't use position or wand in Combat
+        - [ ] Use doesn't do anything when you click it
+        - [ ] Hotkeys not working
 - Aim
     - [ ] Doesn't show range
     - [ ] Doesn't show purple Aim:
@@ -108,6 +117,7 @@
     - Exit
 - Use
 - Yell
+    - [ ] Didn't do anything
 - Cast
 - Done
 - Guard

@@ -123,6 +123,91 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void UseIsOfferedOnlyWhereTheHostAllowsItForAnInPlayCharacter()
+    {
+        // viewchar.pas:UseItemMenu lines 485-489: ' Use' follows Ready
+        // when the character is in play and the interface allows it.
+        var character = CreateCharacter(1, "Tika");
+        character.AddItem(CreateItem(1, "Knife", 1));
+        var party = new Party([character]);
+
+        Assert.DoesNotContain(
+            "Use",
+            new CharacterViewSession(party, character)
+                .ItemActionOptions);
+        Assert.Equal(
+            ["Ready", "Use", "Trade", "Drop", "Halve", "Join", "Exit"],
+            new CharacterViewSession(
+                party,
+                character,
+                itemUseAllowed: true).ItemActionOptions);
+        Assert.Equal(
+            ["Ready", "Use", "Drop", "Halve", "Join", "Exit"],
+            new CharacterViewSession(
+                party,
+                character,
+                inCombat: true,
+                itemUseAllowed: true).ItemActionOptions);
+
+        character.InPlay = false;
+        Assert.DoesNotContain(
+            "Use",
+            new CharacterViewSession(
+                party,
+                character,
+                itemUseAllowed: true).ItemActionOptions);
+    }
+
+    [Fact]
+    public void UseNeedsAReadiedItemWithAnEffectOrAReadableScroll()
+    {
+        // viewchar.pas:UseItemMenu lines 520-528.
+        var character = CreateCharacter(1, "Tika");
+        var wand = new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(11), 0));
+        var plain = CreateItem(2, "Knife", 1);
+        plain.Equipped = true;
+        var special = new Item(
+            new(3),
+            "Ring",
+            new(51),
+            new StandardItemData(0, new(11), 0x80))
+        {
+            Equipped = true,
+        };
+        character.AddItem(wand);
+        character.AddItem(plain);
+        character.AddItem(special);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            itemUseAllowed: true);
+        session.Type('I');
+
+        session.Type('U');
+        Assert.Equal("Must be Readied", session.Status);
+        Assert.Null(session.ItemUseRequest);
+
+        wand.Equipped = true;
+        session.Type('U');
+        Assert.Same(wand, session.ItemUseRequest);
+        session.CompleteItemUse("Done.");
+        Assert.Null(session.ItemUseRequest);
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
+        Assert.Equal("Done.", session.Status);
+
+        session.MoveSelection(1);
+        session.Type('U');
+        Assert.Null(session.ItemUseRequest);
+        session.MoveSelection(1);
+        session.Type('U');
+        Assert.Null(session.ItemUseRequest);
+    }
+
+    [Fact]
     public void ItemActionsReadyHalveJoinTradeAndDropUseSourceServices()
     {
         // viewchar.pas:460-574,615-694,696-757,392-412.

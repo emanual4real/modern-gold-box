@@ -324,8 +324,14 @@ public sealed class CombatScreenSession
     public void MoveViewVertical(int amount) =>
         CharacterView?.MoveSelection(amount);
 
-    public void Type(char value) =>
-        CharacterView?.Type(value);
+    public void Type(char value)
+    {
+        if (CharacterView is { } view)
+        {
+            view.Type(value);
+            AfterViewInput(view);
+        }
+    }
 
     public void Backspace() =>
         CharacterView?.Backspace();
@@ -450,10 +456,7 @@ public sealed class CombatScreenSession
                 if (CharacterView is { } view)
                 {
                     view.Activate();
-                    if (view.ExitRequested)
-                    {
-                        EndView();
-                    }
+                    AfterViewInput(view);
                 }
                 else
                 {
@@ -1224,7 +1227,8 @@ public sealed class CombatScreenSession
             party,
             character,
             baseItems,
-            inCombat: true);
+            inCombat: true,
+            itemUseAllowed: Current.ItemUseAllowed);
         Mode = CombatScreenMode.View;
         Selection = 0;
         Status = $"Viewing {character.Identity.Name}.";
@@ -1651,15 +1655,33 @@ public sealed class CombatScreenSession
             Status = "This character cannot use an item now.";
             return;
         }
+        castEntries = ItemUseEntries(Current!.Character);
+        if (castEntries.Count == 0)
+        {
+            Status = "No usable scrolls are available.";
+            return;
+        }
+        Mode = CombatScreenMode.UseItem;
+        Selection = 0;
+        Status = "Choose a scroll spell.";
+    }
+
+    /// <summary>
+    /// The combat-allowed spells the character's scrolls and readied
+    /// effect items can cast.
+    /// </summary>
+    private IReadOnlyList<SpellCastSelection> ItemUseEntries(
+        Character character)
+    {
         var selections = new SpellCastSelectionBuilder()
-            .Build(Current!.Character, inCombat: true)
+            .Build(character, inCombat: true)
             .Where(entry =>
                 entry.Source.Kind ==
                     SpellCastSourceKind.Item);
         if (baseItems is not null)
         {
             selections = selections.Concat(
-                Current!.Character.Inventory
+                character.Inventory
                     .Where(item =>
                         item.Equipped &&
                         item.Variant is StandardItemData)
@@ -1679,21 +1701,56 @@ public sealed class CombatScreenSession
                             SpellCastSource.FromItem(entry.Item));
                     }));
         }
-        castEntries = selections
+        return selections
             .Where(entry =>
                 spellCatalog.TryGet(
                     entry.Spell,
                     out var profile) &&
                 profile.CombatAllowed)
             .ToArray();
-        if (castEntries.Count == 0)
+    }
+
+    /// <summary>
+    /// View, Items, Use (viewchar.pas:UseItem, lines 760-817): a scroll
+    /// lists its spells (SpellMenu 2); another item casts its own spell
+    /// at once. The sheet closes for the combat targeting.
+    /// </summary>
+    private void BeginViewItemUse(
+        CharacterViewSession view,
+        Item item)
+    {
+        var entries = ItemUseEntries(Current!.Character)
+            .Where(entry =>
+                ReferenceEquals(entry.Source.Item, item))
+            .ToArray();
+        if (entries.Length == 0)
         {
-            Status = "No usable scrolls are available.";
+            view.CompleteItemUse(
+                "That item cannot be used now.");
             return;
         }
-        Mode = CombatScreenMode.UseItem;
+        CharacterView = null;
+        castEntries = entries;
         Selection = 0;
-        Status = "Choose a scroll spell.";
+        if (ScrollCastingRules.IsReadable(item))
+        {
+            Mode = CombatScreenMode.UseItem;
+            Status = "Choose a scroll spell.";
+            return;
+        }
+        SelectUseItem();
+    }
+
+    private void AfterViewInput(CharacterViewSession view)
+    {
+        if (view.ItemUseRequest is { } item)
+        {
+            BeginViewItemUse(view, item);
+        }
+        else if (view.ExitRequested)
+        {
+            EndView();
+        }
     }
 
     private void SelectUseItem()

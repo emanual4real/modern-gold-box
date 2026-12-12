@@ -442,6 +442,85 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void ViewItemsUseCastsThroughCampAndReturnsToTheItemMenu()
+    {
+        // CAMPING offers Use (viewchar.pas:485-489). UseItem casts a
+        // non-scroll item's spell (effect and $7F, lines 770-772) and,
+        // outside combat, leaves done False, so the item menu returns
+        // (lines 523-526). Without an item catalog the camp cast refuses
+        // the item, and that message is shown on the item menu.
+        var fighter = CreateCharacter(1, "Fighter");
+        var wand = new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(11), 0))
+        {
+            Equipped = true,
+        };
+        fighter.AddItem(wand);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([fighter])),
+            new FixedRandom());
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = Assert.IsType<CharacterViewSession>(
+            screen.CharacterView);
+        Assert.Contains("Use", view.ItemActionOptions);
+
+        screen.Type('I');
+        screen.Type('U');
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Null(view.ItemUseRequest);
+        Assert.Contains("item catalog", view.Status);
+        Assert.Contains(wand, fighter.Inventory);
+    }
+
+    [Fact]
+    public void ViewItemsUseOfAScrollListsItsSpellsAndCancelReturnsToItems()
+    {
+        // UseItem shows the scroll's spells (SpellMenu 2, line 768); an
+        // abandoned cast leaves done False and the item menu returns.
+        var mage = CreateCharacter(1, "Mage", CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(11), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        });
+        var screen = new CampScreenSession(
+            new CampSession(new Party([mage])),
+            new FixedRandom());
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        Assert.Null(screen.CharacterView);
+        Assert.Single(screen.Options);
+
+        screen.Cancel();
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Equal("Cast canceled.", view.Status);
+    }
+
+    [Fact]
     public void FixRunsSilentRestBeforeHealingAndRestoresRestTime()
     {
         // camp.pas:1118-1126: save the rest clock, run CampRest(False),

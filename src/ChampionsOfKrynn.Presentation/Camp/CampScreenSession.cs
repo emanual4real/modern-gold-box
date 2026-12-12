@@ -71,7 +71,15 @@ public sealed class CampScreenSession
         commands = new(
             challenge ?? new RejectingCampChallenge());
         fix = new(random, new ImmediateCampRestService());
-        cast = new(random);
+        // viewchar.pas:UseItem casts an effect item's spell, spending a
+        // charge, so the cast needs the item-use service.
+        cast = new(
+            random,
+            baseItems is null
+                ? null
+                : new ItemUseService(
+                    new ItemInventoryService(
+                        new CharacterInventoryCalculator(baseItems))));
         copyProtection = new(random);
         memorize = new(KnownSpellDefinitions.All);
         scribe = new(KnownSpellDefinitions.All);
@@ -125,6 +133,9 @@ public sealed class CampScreenSession
 
     public int Selection { get; private set; }
     public CharacterViewSession? CharacterView { get; private set; }
+
+    // The sheet a View, Items, Use cast returns to (viewchar.pas:525-526).
+    private CharacterViewSession? itemUseView;
     public CharacterAppearanceSession? Appearance { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
 
@@ -885,7 +896,11 @@ public sealed class CampScreenSession
             if (CharacterView is { } view)
             {
                 view.Activate();
-                if (view.ExitRequested)
+                if (view.ItemUseRequest is { } item)
+                {
+                    BeginViewItemUse(view, item);
+                }
+                else if (view.ExitRequested)
                 {
                     CharacterView = null;
                     Mode = CampScreenMode.Commands;
@@ -1041,6 +1056,17 @@ public sealed class CampScreenSession
             }
             return;
         }
+        if (itemUseView is not null &&
+            Mode is CampScreenMode.CastSpell or
+                CampScreenMode.CastTarget or
+                CampScreenMode.CastCombatOnly or
+                CampScreenMode.CastFireShield)
+        {
+            // UseItem leaves done False when the cast is abandoned, and
+            // the item menu is shown again.
+            ReturnToItemUseView("Cast canceled.");
+            return;
+        }
         if (Mode != CampScreenMode.Commands)
         {
             if (Mode == CampScreenMode.View &&
@@ -1117,7 +1143,14 @@ public sealed class CampScreenSession
         }
         else if (Mode == CampScreenMode.View)
         {
-            CharacterView?.Type(value);
+            if (CharacterView is { } view)
+            {
+                view.Type(value);
+                if (view.ItemUseRequest is { } item)
+                {
+                    BeginViewItemUse(view, item);
+                }
+            }
         }
         else if (Mode == CampScreenMode.Memorize)
         {
@@ -1406,10 +1439,13 @@ public sealed class CampScreenSession
                 Mode = CampScreenMode.View;
                 if (Session.Party.Current is { } current)
                 {
+                    // CAMPING is one of the interfaces that offer Use
+                    // (viewchar.pas:485-489).
                     CharacterView = new(
                         Session.Party,
                         current,
-                        baseItems);
+                        baseItems,
+                        itemUseAllowed: true);
                 }
                 Status = string.Empty;
                 return;
@@ -1979,6 +2015,11 @@ public sealed class CampScreenSession
 
     private void ActivateCastSpell()
     {
+        if (castActionSelection == 1 && itemUseView is not null)
+        {
+            ReturnToItemUseView(null);
+            return;
+        }
         if (castActionSelection == 1)
         {
             Mode = CampScreenMode.Magic;
@@ -2171,8 +2212,76 @@ public sealed class CampScreenSession
         return 0;
     }
 
+    /// <summary>
+    /// View, Items, Use in camp (viewchar.pas:UseItem, lines 760-817): a
+    /// readable scroll lists its spells (SpellMenu 2), another item casts
+    /// its spell (effect and $7F) at once, through the camp cast flow.
+    /// </summary>
+    private void BeginViewItemUse(
+        CharacterViewSession view,
+        Item item)
+    {
+        var character = view.Character;
+        IReadOnlyList<SpellCastSelection> entries =
+            ScrollCastingRules.IsReadable(item)
+                ? new SpellCastSelectionBuilder(baseItems)
+                    .Build(character, inCombat: false)
+                    .Where(entry =>
+                        ReferenceEquals(entry.Source.Item, item))
+                    .ToArray()
+                : item.Variant is StandardItemData standard
+                    ? [new SpellCastSelection(
+                        new SpellId(
+                            (byte)(standard.Effect.Value & 0x7F)),
+                        SpellCastSource.FromItem(item))]
+                    : [];
+        entries = entries
+            .Where(entry => KnownSpellDefinitions.All.Any(
+                definition => definition.Id == entry.Spell))
+            .ToArray();
+        if (entries.Count == 0)
+        {
+            view.CompleteItemUse("That item cannot be used now.");
+            return;
+        }
+        itemUseView = view;
+        CharacterView = null;
+        castEntries = entries;
+        castRows = entries
+            .Select(entry => (Selection: entry, Count: (byte)1))
+            .ToArray();
+        selectedCast = null;
+        castActionSelection = 0;
+        Mode = CampScreenMode.CastSpell;
+        Selection = 0;
+        Status = "Choose a spell to cast.";
+        if (!ScrollCastingRules.IsReadable(item))
+        {
+            ActivateCastSpell();
+        }
+    }
+
+    private void ReturnToItemUseView(string? status)
+    {
+        var view = itemUseView!;
+        itemUseView = null;
+        selectedCast = null;
+        castEntries = [];
+        castRows = [];
+        CharacterView = view;
+        Mode = CampScreenMode.View;
+        Selection = 0;
+        Status = string.Empty;
+        view.CompleteItemUse(status);
+    }
+
     private void ReturnAfterCast(string status)
     {
+        if (itemUseView is not null)
+        {
+            ReturnToItemUseView(status);
+            return;
+        }
         selectedCast = null;
         BeginCast(clearLastTarget: false);
         Status = status;
