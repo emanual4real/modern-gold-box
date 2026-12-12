@@ -23,9 +23,9 @@
 ## Game Start
 - [x] Game Intro
 - Outpost
-    - **(defect)** menu color/highlighting is wrong
+    - **(fixed)** menu color/highlighting is wrong (fixed by reverting b6f95794ecf457ac76cc88144897d1c1ade0e1fc)
     - **(defect)** missing party list (name, ac, hp)
-    - **(defect)** missing time, position, direction
+    - **(defect)** missing time, position, direction (see 604bb0571bdd503eec79cd8d5e28ec5f7ccc32c1)
     - [x] Inn
     - Hall
         - [ ] Train Character
