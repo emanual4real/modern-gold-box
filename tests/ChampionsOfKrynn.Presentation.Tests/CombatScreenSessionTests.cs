@@ -678,7 +678,9 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(11));
+        // Magic Missile has area 4, so SelectCombatTargets asks for a pick
+        // (cbtacts.pas:1128-1132 is only for area 0).
+        mage.Spells.SetMemorized(0, new(15));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -702,6 +704,40 @@ public sealed class CombatScreenSessionTests
             screen.Status);
         Assert.DoesNotContain(
             mage.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(15));
+    }
+
+    [Fact]
+    public void AreaZeroSpellIsCastOnTheCasterWithoutATargetPick()
+    {
+        // cbtacts.pas:1128-1132: SelectCombatTargets puts the caster in
+        // the target list for an area of 0 (Detect Magic).
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(11));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        SelectOption(screen, "Cast");
+        screen.Activate();
+
+        Assert.NotEqual(CombatScreenMode.CastTarget, screen.Mode);
+        var action = Assert.Single(
+            screen.Actions,
+            action => action.Spell is not null);
+        Assert.Equal(mage.Identity.Id, action.Decision.Target);
+        Assert.DoesNotContain(
+            mage.Spells.Memorized,
             slot => slot?.Spell == new SpellId(11));
     }
 
@@ -718,7 +754,7 @@ public sealed class CombatScreenSessionTests
             CharacterClass.Mage);
         mage.Abilities[Ability.Intelligence] = new(10, 10);
         mage.Progression.SetClassLevel(5, 1);
-        mage.Spells.SetMemorized(0, new(11));
+        mage.Spells.SetMemorized(0, new(15));
         var screen = new CombatScreenSession(
             new Party([mage]),
             CreateEncounter(),
@@ -798,10 +834,10 @@ public sealed class CombatScreenSessionTests
         mage.Progression.SetClassLevel(5, 1);
         mage.AddItem(new(
             new(10),
-            "Detect Scroll",
-            new(40),
+            "Magic Missile Scroll",
+            new(39),
             new ScrollData(
-                new(new(11), false),
+                new(new(15), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -853,9 +889,9 @@ public sealed class CombatScreenSessionTests
         });
         fighter.AddItem(new(
             new(21),
-            "Detect Wand",
+            "Wand",
             new(2),
-            new StandardItemData(1, new(11), 0))
+            new StandardItemData(1, new(65), 0))
         {
             Equipped = true,
         });
@@ -969,12 +1005,10 @@ public sealed class CombatScreenSessionTests
         Assert.Null(screen.CharacterView);
     }
 
-    [Theory]
-    [InlineData(11)]
-    [InlineData(65)]
-    public void ViewItemsUseCastsTheChosenItemThroughCombatTargeting(
-        byte effect)
+    [Fact]
+    public void ViewItemsUseCastsTheChosenItemThroughCombatTargeting()
     {
+        const byte effect = 65;
         // combat.pas:251-255 runs ViewCharMenu; its item menu offers Use
         // while itemUseAllowed (viewchar.pas:485-489), and UseItem casts
         // a non-scroll item's spell at once as effect and $7F (lines
@@ -1030,6 +1064,135 @@ public sealed class CombatScreenSessionTests
         Assert.DoesNotContain(
             fighter.Inventory,
             item => item.Type.Value == 2);
+    }
+
+    [Theory]
+    [InlineData(62)]
+    [InlineData(99)]
+    public void HealingPotionHealsItsUserWithoutATargetPick(byte effect)
+    {
+        // Spells 62 and 99 have area 0, so the user is the target
+        // (cbtacts.pas:1128-1132); SpellPotionOfHealing and SpellHealSelf
+        // restore 2d4 + 2 (magic.pas:1978-1982, 2306-2310). FixedRandom(20)
+        // rolls 4 on each d4: 4 + 4 + 2 = 10.
+        var fighter = CreatePotionUser(effect);
+        fighter.CurrentHitPoints = 5;
+        var screen = UsePotion(fighter);
+
+        var action = Assert.Single(
+            screen.Actions,
+            action => action.Decision.Intent ==
+                CombatAiIntent.UseItem);
+        Assert.Equal(fighter.Identity.Id, action.Decision.Target);
+        var result = action.Spell!;
+        Assert.Equal(10, result.AmountRolled);
+        Assert.Equal(10, result.AmountApplied);
+        Assert.Contains(
+            result.PresentationEvents!,
+            presentation => presentation.Text == "Fighter is Healed");
+        Assert.DoesNotContain(
+            fighter.Inventory,
+            item => item.Type.Value == 2);
+    }
+
+    [Fact]
+    public void HealingPotionStopsAtMaximumHitPoints()
+    {
+        // fxengine.pas:1067-1069 caps the restored hit points.
+        var fighter = CreatePotionUser(62);
+        fighter.CurrentHitPoints = 18;
+
+        var result = PotionResult(UsePotion(fighter));
+
+        Assert.Equal(10, result.AmountRolled);
+        Assert.Equal(2, result.AmountApplied);
+    }
+
+    [Fact]
+    public void SpeedPotionHastesItsUserForFiveD4()
+    {
+        // magic.pas:1933-1937 resolves spell 57's effect 39 (Hasted) when
+        // there is no Slow to cure; CalcSpellDuration gives 5d4 (lines
+        // 816-818), 20 with FixedRandom(20).
+        var fighter = CreatePotionUser(57);
+
+        var result = PotionResult(UsePotion(fighter));
+
+        var haste = Assert.Single(result.SideApplications!);
+        Assert.Equal(KnownEffectIds.Hasted, haste.Effect);
+        Assert.True(haste.EffectApplied);
+        Assert.Equal(20, haste.Duration);
+        Assert.Contains(
+            haste.PresentationEvents,
+            presentation => presentation.Text == "Fighter is Speedy");
+    }
+
+    [Fact]
+    public void SpeedPotionCuresSlowInsteadOfHasting()
+    {
+        // magic.pas:1935: RemoveEffectWithMessage(SLOWED) succeeds, so
+        // ResolveSpell is skipped.
+        var fighter = CreatePotionUser(57);
+        fighter.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
+
+        var result = PotionResult(UsePotion(fighter));
+
+        Assert.Null(result.SideApplications);
+        Assert.Contains(
+            result.PresentationEvents!,
+            presentation => presentation.Text == "Fighter is Cured");
+        Assert.DoesNotContain(
+            fighter.Effects,
+            candidate => candidate.Id == KnownEffectIds.Slowed ||
+                candidate.Id == KnownEffectIds.Hasted);
+    }
+
+    private static Character CreatePotionUser(byte effect)
+    {
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.AddItem(new(
+            new(20),
+            "Sword",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        });
+        fighter.AddItem(new(
+            new(21),
+            "Potion",
+            new(2),
+            new StandardItemData(1, new(effect), 0))
+        {
+            Equipped = true,
+        });
+        return fighter;
+    }
+
+    private static CombatSpellEffectResult PotionResult(
+        CombatScreenSession screen) =>
+        screen.Actions.Single(
+                action => action.Decision.Intent ==
+                    CombatAiIntent.UseItem)
+            .Spell!;
+
+    private static CombatScreenSession UsePotion(Character fighter)
+    {
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+        screen.Activate();
+        SelectOption(screen, "Use");
+        ChooseItemAction(screen, 1, "Use");
+        Assert.Null(screen.CharacterView);
+        return screen;
     }
 
     [Fact]

@@ -1622,6 +1622,11 @@ public sealed class CombatScreenSession
                 CombatScreenMode.CastSpell);
             return;
         }
+        if (TargetsCaster(selectedCast.Spell))
+        {
+            CastTarget(Current!);
+            return;
+        }
         targets = combat!.Combatants
             .Where(target => target.IsInPlay)
             .ToArray();
@@ -1746,6 +1751,11 @@ public sealed class CombatScreenSession
         {
             BeginManualGroundTarget(
                 CombatScreenMode.UseItem);
+            return;
+        }
+        if (TargetsCaster(selectedCast.Spell))
+        {
+            CastTarget(Current!);
             return;
         }
         targets = combat!.Combatants
@@ -2004,6 +2014,17 @@ public sealed class CombatScreenSession
                     range)
                 .Reached;
     }
+
+    /// <summary>
+    /// cbtacts.pas:1128-1132 SelectCombatTargets: an area of 0 (low
+    /// nibble) targets the caster without a pick.
+    /// </summary>
+    private static bool TargetsCaster(
+        SpellId spell) =>
+        KnownSpellDefinitions.All.Any(
+                definition =>
+                    definition.Id == spell &&
+                    definition.Area % 16 == 0);
 
     private static bool UsesGroundTarget(
         SpellId spell) =>

@@ -262,6 +262,29 @@ public sealed class CombatSpellEffectDispatcher
                                 Text: $"{target.Character.Identity.Name} {targetMessage}"),
                         ]));
         }
+        if (cast.Spell.Value == 57 &&
+            target.Character.RemoveEffect(KnownEffectIds.Slowed))
+        {
+            // magic.pas:1935 and fxengine.pas:706-716: the Potion of Speed
+            // first cures Slow ("is Cured") and then stops.
+            return WithPresentationEvents(
+                cast,
+                new(
+                    cast,
+                    null,
+                    0,
+                    1,
+                    null,
+                    PresentationEvents:
+                    [
+                        new(
+                            SpellPresentationEventKind.TargetMessage,
+                            cast.Caster,
+                            cast.Spell,
+                            cast.Target,
+                            Text: $"{target.Character.Identity.Name} is Cured"),
+                    ]));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.ResolvedSingle)
         {
             var usedItem =
@@ -389,7 +412,7 @@ public sealed class CombatSpellEffectDispatcher
         var result = profile.EffectKind switch
         {
             CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
-            CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled),
+            CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled, profile),
             CombatSpellEffectKind.Damage => DispatchDamage(
                 session,
                 cast,
@@ -580,18 +603,59 @@ public sealed class CombatSpellEffectDispatcher
                 : cast.PresentationEvents,
         };
 
+    /// <summary>
+    /// fxengine.pas:1058-1082 RestoreHitPoints with flag False, as the
+    /// healing potions call it: an okay, animated, unconscious or dying
+    /// target gains the hit points up to its maximum, even when already at
+    /// it; a dying target out of play becomes unconscious, and in combat
+    /// an unconscious one stays out of play.
+    /// </summary>
     private static CombatSpellEffectResult DispatchHealing(
         CombatSpellCastOutcome cast,
         CombatantState target,
         SavingThrowResult? save,
-        int rolled)
+        int rolled,
+        CombatSpellProfile profile)
     {
-        var missing = target.Character.MaximumHitPoints -
-            target.Character.CurrentHitPoints;
-        var applied = Math.Max(0, Math.Min(rolled, missing));
-        target.Character.CurrentHitPoints = checked(
-            (byte)(target.Character.CurrentHitPoints + applied));
-        return new(cast, save, rolled, applied, null);
+        var character = target.Character;
+        if (character.Status is not (
+                CreatureStatus.Okay or
+                CreatureStatus.Animated or
+                CreatureStatus.Unconscious or
+                CreatureStatus.Dying))
+        {
+            return new(cast, save, rolled, 0, null);
+        }
+
+        var before = character.CurrentHitPoints;
+        // SOURCE DEFECT: fxengine.pas:1067 keeps hpCur + hp in a Byte, so
+        // a sum above 255 wraps before the maximum caps it.
+        var restored = unchecked((byte)(before + rolled));
+        character.CurrentHitPoints = restored > character.MaximumHitPoints
+            ? character.MaximumHitPoints
+            : restored;
+        if (!character.InPlay &&
+            character.Status == CreatureStatus.Dying)
+        {
+            character.Status = CreatureStatus.Unconscious;
+        }
+
+        return new(
+            cast,
+            save,
+            rolled,
+            Math.Max(0, character.CurrentHitPoints - before),
+            null,
+            PresentationEvents: profile.EffectMessage is { } message
+                ? [
+                    new(
+                        SpellPresentationEventKind.TargetMessage,
+                        cast.Caster,
+                        cast.Spell,
+                        cast.Target,
+                        Text: $"{character.Identity.Name} {message}"),
+                ]
+                : null);
     }
 
     private CombatSpellEffectResult DispatchDamage(

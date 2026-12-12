@@ -130,6 +130,35 @@ public static class SourceCombatSpellCatalog
                 Modifier: 2,
                 ElementMask: 8,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1933-1937 SpellPotionOfSpeed: cure Slow, else
+            // ResolveSpell with effect 39 for 5d4 (CalcSpellDuration,
+            // lines 816-818) and "is Speedy".
+            new(
+                new(57),
+                0,
+                0,
+                EffectMessage: "is Speedy",
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1978-1982 SpellPotionOfHealing and 2306-2310
+            // SpellHealSelf: RestoreHitPoints(2d4 + 2), "is Healed".
+            new(
+                new(62),
+                0,
+                0,
+                EffectKind: CombatSpellEffectKind.Heal,
+                DiceCount: 2,
+                DiceSides: 4,
+                Modifier: 2,
+                EffectMessage: "is Healed"),
+            new(
+                new(99),
+                0,
+                0,
+                EffectKind: CombatSpellEffectKind.Heal,
+                DiceCount: 2,
+                DiceSides: 4,
+                Modifier: 2,
+                EffectMessage: "is Healed"),
             new(
                 new(87),
                 4,
