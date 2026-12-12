@@ -1508,6 +1508,16 @@ public sealed class MonoGameCombat
             characterViewConfirmation.SetText(string.Empty);
         }
 
+        // The sheet's menus take their hotkeys (viewchar.pas:ViewCharMenu
+        // and UseItemMenu through MenuHorizontal). Amount entry gets its
+        // digits from OnTextInput instead, so they are not typed twice.
+        if (activeSession.CharacterView?.AcceptsTextInput != true &&
+            PressedHotkey() is { } hotkey)
+        {
+            activeSession.Type(hotkey);
+            return;
+        }
+
         if (input.IsPressed(Keys.Left))
         {
             activeSession.MoveViewHorizontal(-1);

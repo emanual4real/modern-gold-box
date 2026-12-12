@@ -90,7 +90,7 @@
     - [ ] Movement keys are ASWD, should we get rid of that?  
 - View
     - [x] Doesn't show
-    - [ ] Hotkeys don't work
+    - [x] Hotkeys don't work
     - [ ] Spells - doesn't show correctly
     - Items
         - [x] Use missing

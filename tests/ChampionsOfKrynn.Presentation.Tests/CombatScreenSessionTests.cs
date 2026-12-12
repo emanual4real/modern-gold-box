@@ -885,6 +885,39 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void ViewSheetAndItemMenusAnswerTheirHotkeys()
+    {
+        // viewchar.pas:ViewCharMenu (lines 366-374) and UseItemMenu
+        // (lines 515-546) dispatch on MenuHorizontal's returned hotkey.
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        hero.AddItem(new(
+            new(20),
+            "Sword",
+            new(1),
+            new StandardItemData(0, new(0), 0)));
+        var screen = new CombatScreenSession(
+            new Party([hero]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        SelectOption(screen, "View");
+        var view = screen.CharacterView!;
+
+        screen.Type('i');
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        screen.Type('E');
+        Assert.Equal(CharacterViewMode.Sheet, view.Mode);
+        screen.Type('E');
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.CharacterView);
+    }
+
+    [Fact]
     public void ViewItemsUseCastsTheChosenItemThroughCombatTargeting()
     {
         // combat.pas:251-255 runs ViewCharMenu; its item menu offers Use
