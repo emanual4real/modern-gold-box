@@ -300,7 +300,8 @@ public sealed class KrynnGame : Game
                     priceLevel,
                     catalog,
                     keyboard,
-                    exploration.TopJunctions);
+                    exploration.TopJunctions,
+                    exploration.CombatGameDelay);
                 return;
             }
             if (exploration.CombatRequested)

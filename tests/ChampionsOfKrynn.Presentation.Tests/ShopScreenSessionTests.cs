@@ -95,6 +95,40 @@ public sealed class ShopScreenSessionTests
         Assert.Equal(ShopScreenMode.Buy, shop.Mode);
     }
 
+    [Theory]
+    [InlineData(0, 0.5)]
+    [InlineData(3, 0.5)]
+    [InlineData(5, 0.5)]
+    [InlineData(6, 0.6)]
+    [InlineData(10, 1.0)]
+    public void BottomLineMessageClearsAfterTheGameSpeedPause(
+        byte gameDelay,
+        double seconds)
+    {
+        // charhlp.pas:PrintBottomLine, lines 965-971, with
+        // textrend.pas:PauseOnly, line 516: Delay(gameDelay * 100),
+        // floored at the port's half-second minimum display time.
+        var buyer = CreateCharacter(1, steel: 5);
+        var shop = new ShopScreenSession(
+            new Party([buyer]),
+            [Stock(1, value: 100)],
+            16,
+            Catalog(),
+            new FixedRandom(1),
+            gameDelay);
+        shop.ActivateHotkey('B');
+        shop.Activate();
+        Assert.Equal("Not enough Money.", shop.Message);
+
+        shop.AdvanceMessage(seconds - 0.05);
+        Assert.True(shop.ShowingMessage);
+        shop.AdvanceMessage(0.051);
+
+        Assert.False(shop.ShowingMessage);
+        Assert.Null(shop.Message);
+        Assert.Equal(ShopScreenMode.Buy, shop.Mode);
+    }
+
     [Fact]
     public void BuyingAStackDropsTheArticle()
     {

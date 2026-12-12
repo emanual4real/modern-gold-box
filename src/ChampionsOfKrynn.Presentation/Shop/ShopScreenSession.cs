@@ -17,6 +17,13 @@ public sealed class ShopScreenSession
 {
     public const int BuyRowWidth = 30;
 
+    /// <summary>
+    /// The shortest time a bottom-line message shows. The source pause is
+    /// gameDelay * 100 ms, which is 0 at the fastest speed; this floor is
+    /// an intentional, documented deviation so messages stay readable.
+    /// </summary>
+    public const double MinimumMessageSeconds = 0.5;
+
     // gdconsts.pas:moneyNames, indexed by CoinType.
     private static readonly string[] MoneyNames =
     [
@@ -32,6 +39,9 @@ public sealed class ShopScreenSession
     private readonly ShopSession shop;
     private readonly BaseItemCatalog catalog;
     private readonly byte priceLevel;
+    private readonly double messageSeconds;
+    private readonly PresentationPause messagePause = new();
+    private string? message;
     private readonly List<CoinType> coinChoices = [];
     private BoundedNumberInput? amount;
     private CoinType takeCoin;
@@ -41,7 +51,8 @@ public sealed class ShopScreenSession
         IReadOnlyList<Item> stock,
         ushort priceLevel,
         BaseItemCatalog catalog,
-        IRandom? random = null)
+        IRandom? random = null,
+        byte gameDelay = 0)
     {
         Party = party ?? throw new ArgumentNullException(nameof(party));
         Stock = stock ?? throw new ArgumentNullException(nameof(stock));
@@ -54,6 +65,12 @@ public sealed class ShopScreenSession
             : (byte)priceLevel;
         // shop.pas:ShopMainMenu, line 214: the pool starts empty.
         shop = new(party, catalog, Money.Empty, random);
+        // textrend.pas:PauseOnly, line 516: Delay(gameDelay * 100).
+        // Intentional deviation: a message stays at least
+        // MinimumMessageSeconds so it can be read at fast game speeds.
+        messageSeconds = Math.Max(
+            MinimumMessageSeconds,
+            gameDelay / 10.0);
     }
 
     public Party Party { get; }
@@ -64,8 +81,42 @@ public sealed class ShopScreenSession
     public Character? CurrentCharacter => Party.Current;
     public bool ExitRequested { get; private set; }
 
-    /// <summary>The bottom-line message (charhlp.pas:PrintBottomLine).</summary>
-    public string? Message { get; private set; }
+    /// <summary>
+    /// The bottom-line message (charhlp.pas:PrintBottomLine, lines
+    /// 965-971): shown for the game-speed pause, then cleared. The source
+    /// takes no input until the pause ends.
+    /// </summary>
+    public string? Message
+    {
+        get => message;
+        private set
+        {
+            message = value;
+            if (value is null)
+            {
+                messagePause.Cancel();
+            }
+            else
+            {
+                messagePause.Start(messageSeconds);
+            }
+        }
+    }
+
+    /// <summary>True while a bottom-line message is showing.</summary>
+    public bool ShowingMessage => message is not null;
+
+    /// <summary>
+    /// Advances the bottom-line pause; the message clears when it ends.
+    /// </summary>
+    public void AdvanceMessage(double elapsedSeconds)
+    {
+        if (message is not null &&
+            messagePause.Advance(elapsedSeconds))
+        {
+            message = null;
+        }
+    }
 
     public int MenuSelection { get; private set; }
     public int BuySelection { get; private set; }

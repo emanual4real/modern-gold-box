@@ -47,7 +47,8 @@ public sealed class MonoGameShop : IDisposable
         ushort priceLevel,
         BaseItemCatalog catalog,
         KeyboardState keyboard,
-        (int First, int Second, int Third) topJunctions = default)
+        (int First, int Second, int Third) topJunctions = default,
+        byte gameDelay = 0)
     {
         baseItems = catalog;
         this.topJunctions = topJunctions;
@@ -56,7 +57,8 @@ public sealed class MonoGameShop : IDisposable
             stock,
             priceLevel,
             catalog,
-            new SystemRandom());
+            new SystemRandom(),
+            gameDelay);
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -85,6 +87,15 @@ public sealed class MonoGameShop : IDisposable
         input.Update(keyboard.GetPressedKeys());
         if (session is null)
         {
+            return;
+        }
+
+        // charhlp.pas:PrintBottomLine: no input until the message's
+        // game-speed pause ends and the bottom line clears.
+        if (session.ShowingMessage)
+        {
+            session.AdvanceMessage(
+                gameTime.ElapsedGameTime.TotalSeconds);
             return;
         }
 
