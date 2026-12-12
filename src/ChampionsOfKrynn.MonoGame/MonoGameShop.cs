@@ -345,14 +345,10 @@ public sealed class MonoGameShop : IDisposable
         {
             screen.Write(0, 24, QueryColor, 0, query);
         }
-        var selection = shop.Mode is
-            ShopScreenMode.Buy or ShopScreenMode.TakeCoin
-            ? -1
-            : shop.CurrentOptionSelection;
         MonoGamePresentationHelpers.DrawHorizontalOptions(
             screen,
             shop.CurrentOptions,
-            selection,
+            shop.CurrentOptionSelection,
             query.Length);
     }
 

@@ -70,6 +70,16 @@ public sealed class ShopScreenSession
     public int MenuSelection { get; private set; }
     public int BuySelection { get; private set; }
     public int CoinSelection { get; private set; }
+
+    /// <summary>
+    /// The highlighted command under the Buy list (Buy, Exit). The list's
+    /// command row is a MenuHorizontal (menucore.pas:MenuVertical, line
+    /// 695), so Left/Right move it and Enter chooses it.
+    /// </summary>
+    public int BuyActionSelection { get; private set; }
+
+    /// <summary>The highlighted command under the coin list (Select, Exit).</summary>
+    public int CoinActionSelection { get; private set; }
     public int AppraiseSelection { get; private set; }
     public int AppraiseActionSelection { get; private set; }
     public int LeaveSelection { get; private set; }
@@ -181,6 +191,8 @@ public sealed class ShopScreenSession
     public int CurrentOptionSelection => Mode switch
     {
         ShopScreenMode.Menu => MenuSelection,
+        ShopScreenMode.Buy => BuyActionSelection,
+        ShopScreenMode.TakeCoin => CoinActionSelection,
         ShopScreenMode.Appraise => AppraiseSelection,
         ShopScreenMode.AppraiseAction => AppraiseActionSelection,
         ShopScreenMode.ConfirmLeave => LeaveSelection,
@@ -217,6 +229,18 @@ public sealed class ShopScreenSession
                     MenuSelection,
                     amount,
                     MenuOptions.Count);
+                break;
+            case ShopScreenMode.Buy:
+                BuyActionSelection = SelectionCursor.Move(
+                    BuyActionSelection,
+                    amount,
+                    BuyOptions.Count);
+                break;
+            case ShopScreenMode.TakeCoin:
+                CoinActionSelection = SelectionCursor.Move(
+                    CoinActionSelection,
+                    amount,
+                    CoinOptions.Count);
                 break;
             case ShopScreenMode.Appraise:
                 AppraiseSelection = SelectionCursor.Move(
@@ -305,10 +329,24 @@ public sealed class ShopScreenSession
                 Choose(MenuOptions[MenuSelection][0]);
                 break;
             case ShopScreenMode.Buy:
-                BuySelected();
+                if (BuyActionSelection == 0)
+                {
+                    BuySelected();
+                }
+                else
+                {
+                    Mode = ShopScreenMode.Menu;
+                }
                 break;
             case ShopScreenMode.TakeCoin:
-                ChooseCoin();
+                if (CoinActionSelection == 0)
+                {
+                    ChooseCoin();
+                }
+                else
+                {
+                    Mode = ShopScreenMode.Menu;
+                }
                 break;
             case ShopScreenMode.TakeAmount:
                 SubmitAmount(canceled: false);
@@ -370,6 +408,7 @@ public sealed class ShopScreenSession
                 Choose(upper);
                 break;
             case ShopScreenMode.Buy:
+                BuyActionSelection = index;
                 if (upper == 'B')
                 {
                     BuySelected();
@@ -380,6 +419,7 @@ public sealed class ShopScreenSession
                 }
                 break;
             case ShopScreenMode.TakeCoin:
+                CoinActionSelection = index;
                 if (upper == 'S')
                 {
                     ChooseCoin();
@@ -472,6 +512,7 @@ public sealed class ShopScreenSession
                 // shop.pas:ShopBuyMenu, lines 144-145: the cursor starts at
                 // the first item on each visit; an empty list returns.
                 BuySelection = 0;
+                BuyActionSelection = 0;
                 if (Stock.Count > 0)
                 {
                     Mode = ShopScreenMode.Buy;
@@ -488,6 +529,7 @@ public sealed class ShopScreenSession
                 if (HasMoney)
                 {
                     CoinSelection = 0;
+                    CoinActionSelection = 0;
                     BeginTake();
                 }
                 break;

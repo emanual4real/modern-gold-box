@@ -172,6 +172,41 @@ public sealed class ShopScreenSessionTests
     }
 
     [Fact]
+    public void BuyAndTakeCommandRowsAreSelectableWithLeftRightAndEnter()
+    {
+        // menucore.pas:MenuVertical, lines 682-695: the command row under
+        // the list is a MenuHorizontal, so Left/Right move its highlight
+        // and Enter chooses the highlighted command.
+        var buyer = CreateCharacter(1, steel: 500);
+        var shop = CreateShop([buyer], [Stock(1, value: 100)]);
+
+        shop.ActivateHotkey('B');
+        Assert.Equal(0, shop.CurrentOptionSelection);
+        shop.MoveSelection(1);
+        Assert.Equal(1, shop.BuyActionSelection);
+        shop.Activate();
+        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        Assert.Empty(buyer.Inventory);
+
+        shop.ActivateHotkey('B');
+        Assert.Equal(0, shop.BuyActionSelection);
+        shop.MoveSelection(-1);
+        shop.MoveSelection(-1);
+        shop.Activate();
+        Assert.Single(buyer.Inventory);
+        Assert.Equal(ShopScreenMode.Buy, shop.Mode);
+
+        shop.Cancel();
+        shop.ActivateHotkey('P');
+        shop.ActivateHotkey('T');
+        Assert.Equal(ShopScreenMode.TakeCoin, shop.Mode);
+        shop.MoveSelection(1);
+        Assert.Equal(1, shop.CurrentOptionSelection);
+        shop.Activate();
+        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+    }
+
+    [Fact]
     public void UpAndDownSelectThePreviousAndNextCharacterWrapping()
     {
         // viewchar.pas:SelectPrevNextChar, lines 1093-1106: Up from the

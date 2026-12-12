@@ -33,11 +33,14 @@
     - [x] - Commandant
     - Armoury
         - Buy
-            - [ ] **(defect)** No menu selection highlight
+            - [x] **(defect)** No menu selection highlight
             - [ ] **(defect)** Toast message does not go away
-        - [x] View **(defect)** Crashed, not sure if I can recreate
+        - [ ] View 
+            - [ ] **(defect)** Crashed, not sure if I can recreate
+            - [ ] **(defect)** No toast messages like equipping when you can't
         - [ ] Pool
-            - [ ] Take **(defect)** No menu selection highlight, extra character when typing amount
+            - [x] Take **(defect)** No menu selection highlight
+            - [ ] Extra character when typing amount
             - [ ] Pool
             - [ ] Share
         - [ ] Appraise
