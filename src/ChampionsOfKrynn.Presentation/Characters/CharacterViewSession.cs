@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
@@ -22,6 +23,14 @@ public sealed class CharacterViewSession
     private ConfirmationOperation confirmationOperation;
     private readonly bool inCombat;
     private readonly bool itemUseAllowed;
+    private LabeledVerticalMenu? spellMenu;
+    private HorizontalMenuSession? spellCommands;
+
+    /// <summary>
+    /// viewchar.pas:SpellMenu(0, ...) rows 5-22 of the title-inset window
+    /// (magic.pas:SpellSelection, MenuVertical 1, 5, 38, 22).
+    /// </summary>
+    public const int SpellMenuRows = 18;
 
     public CharacterViewSession(
         Party party,
@@ -140,7 +149,9 @@ public sealed class CharacterViewSession
     {
         CharacterViewMode.Sheet => SheetOptions(),
         CharacterViewMode.Items => ItemRows,
-        CharacterViewMode.Spells => SpellNames(),
+        CharacterViewMode.Spells =>
+            spellCommands?.Options.Select(option => option.Text).ToArray() ??
+            [],
         CharacterViewMode.ItemTarget =>
             party.Members
                 .Select(member => member.Identity.Name)
@@ -159,7 +170,9 @@ public sealed class CharacterViewSession
     {
         CharacterViewMode.Sheet => "VIEW CHARACTER",
         CharacterViewMode.Items => "ITEMS",
-        CharacterViewMode.Spells => "SPELLS IN MEMORY",
+        // viewchar.pas:SpellMenu, lines 1127 and 1146: drawn after the
+        // character's possessive name.
+        CharacterViewMode.Spells => "Spells in Memory",
         CharacterViewMode.ItemTarget => "TRADE WITH WHOM?",
         CharacterViewMode.MoneyTarget => "TRADE TO?",
         CharacterViewMode.MoneyTypes => "SELECT TYPE OF COIN",
@@ -181,8 +194,50 @@ public sealed class CharacterViewSession
         _ => "VIEW CHARACTER",
     };
 
+    /// <summary>The Spells in Memory list (null outside Spells).</summary>
+    public LabeledVerticalMenu? SpellMenu =>
+        Mode == CharacterViewMode.Spells ? spellMenu : null;
+
+    /// <summary>The Spells list's bottom-row command menu.</summary>
+    public HorizontalMenuSession? SpellCommands =>
+        Mode == CharacterViewMode.Spells ? spellCommands : null;
+
+    /// <summary>
+    /// Left and Right: the bottom-row menu of the current mode (the sheet's
+    /// options, the item or money actions, or the spell list's commands).
+    /// </summary>
+    public void MoveHorizontal(int amount)
+    {
+        switch (Mode)
+        {
+            case CharacterViewMode.Items:
+                MoveItemActionSelection(amount);
+                return;
+            case CharacterViewMode.ItemTarget or
+                CharacterViewMode.MoneyTarget or
+                CharacterViewMode.MoneyTypes:
+                MoveMoneyActionSelection(amount);
+                return;
+            case CharacterViewMode.Spells:
+                spellCommands?.Move(amount);
+                return;
+            default:
+                MoveSelection(amount);
+                return;
+        }
+    }
+
     public void MoveSelection(int amount)
     {
+        if (Mode == CharacterViewMode.Spells)
+        {
+            // MenuVertical: Up and Down move one line at a time.
+            for (var step = 0; step < Math.Abs(amount); step++)
+            {
+                spellMenu?.MoveLine(down: amount > 0);
+            }
+            return;
+        }
         var count = Options.Count;
         if (count == 0)
         {
@@ -242,7 +297,11 @@ public sealed class CharacterViewSession
                 }
                 return;
             case CharacterViewMode.Spells:
-                ReturnToSheet();
+                // MenuHorizontal returns the highlighted option's hotkey.
+                if (spellCommands is { } commands)
+                {
+                    RunSpellCommand(commands.SelectedHotkey);
+                }
                 return;
             case CharacterViewMode.ItemTarget:
                 if (MoneyActionSelection == 0)
@@ -352,10 +411,15 @@ public sealed class CharacterViewSession
             }
             return;
         }
-        if (Mode == CharacterViewMode.Spells &&
-            char.ToUpperInvariant(value) == 'E')
+        if (Mode == CharacterViewMode.Spells)
         {
-            ReturnToSheet();
+            // MenuHorizontal returns only a hotkey on the menu (lines
+            // 395-410), so N and P work only while Next and Prev show.
+            if (spellCommands is { } commands &&
+                commands.TrySelect(value))
+            {
+                RunSpellCommand(commands.SelectedHotkey);
+            }
             return;
         }
         if (Mode == CharacterViewMode.MoneyTarget)
@@ -459,8 +523,14 @@ public sealed class CharacterViewSession
                 }
                 break;
             case "Spells":
-                Mode = CharacterViewMode.Spells;
-                break;
+                // viewchar.pas:SpellMenu: an empty list shows nothing and the
+                // sheet stays.
+                if (!BeginSpellMenu())
+                {
+                    return;
+                }
+                Status = string.Empty;
+                return;
             case "Trade":
                 BeginMoneyTrade();
                 return;
@@ -1071,26 +1141,77 @@ public sealed class CharacterViewSession
         }
     }
 
-    private IReadOnlyList<string> SpellNames()
+    /// <summary>
+    /// viewchar.pas:SpellMenu(0, 0, ...) through magic.pas:GenerateSpellList
+    /// (lines 717-786): the castable memorized spells by level, each level
+    /// under its heading, a repeated spell once with its count.
+    /// </summary>
+    private bool BeginSpellMenu()
     {
-        var menu = new SpellMenuListBuilder()
+        var rows = new SpellMenuListBuilder()
             .Build(
                 Character,
                 SpellMenuMode.Memorized,
-                inCombat: inCombat);
-        return menu.Spells
-            .Select((spell, index) =>
-            {
-                var name = KnownSpellDefinitions.All
-                    .FirstOrDefault(definition =>
-                        definition.Id == spell)?.Name ??
-                    $"Spell {spell.Value}";
-                var count = menu.GetCount(index);
-                return count > 1
-                    ? $"{name} x{count}"
-                    : name;
-            })
-            .ToArray();
+                inCombat: inCombat)
+            .Rows ?? [];
+        if (rows.Count == 0)
+        {
+            return false;
+        }
+        spellMenu = new LabeledVerticalMenu(
+            rows.Select(SpellMenuMember).ToArray(),
+            SpellMenuRows);
+        spellCommands = new HorizontalMenuSession(spellMenu.CommandText);
+        Mode = CharacterViewMode.Spells;
+        Selection = 0;
+        return true;
+    }
+
+    /// <summary>
+    /// magic.pas:AddSpellToList, lines 655-660: two spaces (" *" for a
+    /// spell being memorized), the name, and " (n)" for a repeat.
+    /// </summary>
+    private static LabeledVerticalMenuMember SpellMenuMember(SpellMenuRow row)
+    {
+        if (row.IsHeader)
+        {
+            return new(row.LevelName, IsLabel: true);
+        }
+        var entry = row.Entry!;
+        var text = (entry.Pending ? " *" : "  ") +
+            (KnownSpellNames.Get(entry.Spell) ?? string.Empty);
+        if (row.Count > 1)
+        {
+            text += $" ({row.Count})";
+        }
+        return new(text, IsLabel: false);
+    }
+
+    private void RunSpellCommand(char hotkey)
+    {
+        var menu = spellMenu!;
+        switch (hotkey)
+        {
+            case 'N':
+                menu.MovePage(down: true);
+                break;
+            case 'P':
+                menu.MovePage(down: false);
+                break;
+            case 'E':
+                spellMenu = null;
+                spellCommands = null;
+                ReturnToSheet();
+                return;
+        }
+        // The command row is rebuilt each pass, keeping the highlighted
+        // option unless it no longer exists (lines 205-206).
+        var choice = spellCommands!.Selection;
+        spellCommands = new HorizontalMenuSession(menu.CommandText);
+        if (choice < spellCommands.Options.Count)
+        {
+            spellCommands.Select(choice);
+        }
     }
 
     private void ReturnToSheet()

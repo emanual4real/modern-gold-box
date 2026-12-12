@@ -98,9 +98,56 @@ public sealed class CharacterViewSessionTests
         Assert.Equal(
             CharacterViewMode.Spells,
             session.Mode);
+        // magic.pas:GenerateSpellList(0) heads each level
+        // (levelNameTable) and AddSpellToList indents a spell two spaces.
+        // MenuVertical's command row offers only Exit (addExit).
         Assert.Equal(
-            ["Magic Missile"],
-            session.Options);
+            ["1st Level", "  Magic Missile"],
+            session.SpellMenu!.Members.Select(member => member.Text));
+        Assert.True(session.SpellMenu.Members[0].IsLabel);
+        Assert.Equal(" Exit", session.SpellCommands!.Text);
+        Assert.Equal(["Exit"], session.Options);
+        Assert.Equal("Spells in Memory", session.Title);
+
+        session.Type('E');
+        Assert.Equal(CharacterViewMode.Sheet, session.Mode);
+        Assert.Equal(0, session.Selection);
+    }
+
+    [Fact]
+    public void SpellListCountsRepeatsAndListsLevelsInOrder()
+    {
+        // magic.pas:AddSpellToList (lines 594-670): a repeated spell is
+        // listed once with " (n)", spells are kept in level order with a
+        // heading per level, and only castable, finished memorizations
+        // are shown (GenerateSpellList menu type 0, lines 732-736).
+        var character = CreateCharacter(1, "Raistlin");
+        character.Abilities[Ability.Intelligence] = new(18, 18);
+        character.Spells.SetMemorized(0, new(32));
+        character.Spells.SetMemorized(1, new(15));
+        character.Spells.SetMemorized(2, new(15));
+        character.Spells.SetMemorized(3, new(15), pending: true);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character);
+
+        Select(session, "Spells");
+        session.Activate();
+
+        Assert.Equal(
+            [
+                "1st Level",
+                "  Magic Missile (2)",
+                "2nd Level",
+                "  " + KnownSpellNames.Get(new(32)),
+            ],
+            session.SpellMenu!.Members.Select(member => member.Text));
+        // SOURCE DEFECT (menucore.pas:668-669): opens on the last line.
+        Assert.Equal(3, session.SpellMenu.Selection);
+        session.MoveSelection(1);
+        Assert.Equal(1, session.SpellMenu.Selection);
+        session.Activate();
+        Assert.Equal(CharacterViewMode.Sheet, session.Mode);
     }
 
     [Fact]

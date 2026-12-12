@@ -300,25 +300,8 @@ public sealed class CombatScreenSession
     /// Left and Right in View: the sheet's horizontal menu, or the item
     /// and money action menus.
     /// </summary>
-    public void MoveViewHorizontal(int amount)
-    {
-        switch (CharacterView?.Mode)
-        {
-            case null:
-                return;
-            case CharacterViewMode.Items:
-                CharacterView.MoveItemActionSelection(amount);
-                return;
-            case CharacterViewMode.ItemTarget or
-                CharacterViewMode.MoneyTarget or
-                CharacterViewMode.MoneyTypes:
-                CharacterView.MoveMoneyActionSelection(amount);
-                return;
-            default:
-                CharacterView.MoveSelection(amount);
-                return;
-        }
-    }
+    public void MoveViewHorizontal(int amount) =>
+        CharacterView?.MoveHorizontal(amount);
 
     /// <summary>Up and Down in View: the sheet's list highlight.</summary>
     public void MoveViewVertical(int amount) =>

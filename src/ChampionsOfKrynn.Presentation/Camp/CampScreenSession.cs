@@ -1308,24 +1308,8 @@ public sealed class CampScreenSession
     private bool UsesExtendedPartyNavigation =>
         SupportsExtendedPartyNavigation;
 
-    public void MoveViewActionSelection(int amount)
-    {
-        if (CharacterView?.Mode == CharacterViewMode.Items)
-        {
-            CharacterView.MoveItemActionSelection(amount);
-        }
-        else if (CharacterView?.Mode is
-                 CharacterViewMode.ItemTarget or
-                 CharacterViewMode.MoneyTarget or
-                 CharacterViewMode.MoneyTypes)
-        {
-            CharacterView.MoveMoneyActionSelection(amount);
-        }
-        else
-        {
-            CharacterView?.MoveSelection(amount);
-        }
-    }
+    public void MoveViewActionSelection(int amount) =>
+        CharacterView?.MoveHorizontal(amount);
 
     public void MoveDisplayAction(int amount)
     {

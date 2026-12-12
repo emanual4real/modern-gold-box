@@ -375,21 +375,7 @@ public sealed class PostCombatScreenSession
                     LeaveSelection, step, LeaveOptions.Count);
                 break;
             case PostCombatScreenMode.View:
-                if (CharacterView?.Mode == CharacterViewMode.Items)
-                {
-                    CharacterView.MoveItemActionSelection(step);
-                }
-                else if (CharacterView?.Mode is
-                         CharacterViewMode.ItemTarget or
-                         CharacterViewMode.MoneyTarget or
-                         CharacterViewMode.MoneyTypes)
-                {
-                    CharacterView.MoveMoneyActionSelection(step);
-                }
-                else
-                {
-                    CharacterView?.MoveSelection(step);
-                }
+                CharacterView?.MoveHorizontal(step);
                 break;
         }
     }

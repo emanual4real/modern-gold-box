@@ -392,45 +392,11 @@ public sealed class MonoGameMainMenu
                 {
                     if (Pressed(keyboard, Keys.Left))
                     {
-                        if (session.CharacterView?.Mode ==
-                            CharacterViewMode.Items)
-                        {
-                            session.CharacterView
-                                .MoveItemActionSelection(-1);
-                        }
-                        else if (session.CharacterView?.Mode is
-                            CharacterViewMode.ItemTarget or
-                            CharacterViewMode.MoneyTarget or
-                            CharacterViewMode.MoneyTypes)
-                        {
-                            session.CharacterView
-                                .MoveMoneyActionSelection(-1);
-                        }
-                        else
-                        {
-                            session.MoveSelection(-1);
-                        }
+                        session.CharacterView?.MoveHorizontal(-1);
                     }
                     if (Pressed(keyboard, Keys.Right))
                     {
-                        if (session.CharacterView?.Mode ==
-                            CharacterViewMode.Items)
-                        {
-                            session.CharacterView
-                                .MoveItemActionSelection(1);
-                        }
-                        else if (session.CharacterView?.Mode is
-                            CharacterViewMode.ItemTarget or
-                            CharacterViewMode.MoneyTarget or
-                            CharacterViewMode.MoneyTypes)
-                        {
-                            session.CharacterView
-                                .MoveMoneyActionSelection(1);
-                        }
-                        else
-                        {
-                            session.MoveSelection(1);
-                        }
+                        session.CharacterView?.MoveHorizontal(1);
                     }
                 }
                 if (session.Mode is
@@ -1452,6 +1418,12 @@ public sealed class MonoGameMainMenu
             topJunctions.First,
             topJunctions.Second,
             topJunctions.Third);
+        if (view.SpellMenu is { } spellMenu &&
+            view.SpellCommands is { } spellCommands)
+        {
+            DrawSpellMenu(screen, view, spellMenu, spellCommands);
+            return;
+        }
         if (view.Mode != CharacterViewMode.Items &&
             (view.Mode != CharacterViewMode.Confirmation ||
              view.SelectedItem is null))
@@ -1906,6 +1878,79 @@ public sealed class MonoGameMainMenu
 
     private void DrawMenuToast(MonoGameTextScreen screen) =>
         menuToast.Draw(screen, MenuColor);
+
+    /// <summary>
+    /// viewchar.pas:SpellMenu (lines 1145-1147): the possessive name
+    /// (charhlp.pas:DisplayCreatureName) and "Spells in Memory" on row 1,
+    /// the list in MenuVertical's window (columns 1-38, rows 5-22) with
+    /// labels in the query color, and its command row on row 24.
+    /// </summary>
+    private static void DrawSpellMenu(
+        MonoGameTextScreen screen,
+        CharacterViewSession view,
+        LabeledVerticalMenu menu,
+        HorizontalMenuSession commands)
+    {
+        const int left = 1;
+        const int top = 5;
+        const int width = 38;
+        var name = view.Character.Identity.Name;
+        // DisplayCreatureName: light red out of play, else light cyan
+        // (yellow is for enemies in combat, never a party sheet).
+        var nameColor = view.Character.InPlay ? (byte)11 : (byte)12;
+        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
+        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
+        if (name.Length + 4 < 40)
+        {
+            screen.Write(
+                name.Length + 4,
+                1,
+                MenuColor,
+                0,
+                Truncate(view.Title, 40 - name.Length - 4));
+        }
+
+        var visible = menu.VisibleMembers;
+        for (var row = 0; row < visible.Count; row++)
+        {
+            var member = visible[row];
+            var text = Truncate(member.Text, width);
+            if (menu.FirstVisible + row == menu.Selection)
+            {
+                // HighlightLine: the text without its leading and
+                // trailing spaces, inverse in the highlight color.
+                var start = text.Length - text.TrimStart().Length;
+                var trimmed = text.Trim();
+                if (start > 0)
+                {
+                    screen.Write(left, top + row, MenuColor, 0, text[..start]);
+                }
+                screen.Write(left + start, top + row, 0, HighlightColor, trimmed);
+                continue;
+            }
+            screen.Write(
+                left,
+                top + row,
+                member.IsLabel ? QueryColor : MenuColor,
+                0,
+                text);
+        }
+
+        var commandText = commands.Text;
+        for (var column = 0;
+             column < Math.Min(commandText.Length, 40);
+             column++)
+        {
+            var (foreground, background) =
+                commands.ColorAt(column, MenuColor, HighlightColor);
+            screen.Write(
+                column,
+                24,
+                foreground,
+                background,
+                commandText[column].ToString());
+        }
+    }
 
     internal static void DrawVerticalOptions(
         MonoGameTextScreen screen,

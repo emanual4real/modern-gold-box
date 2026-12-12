@@ -81,6 +81,8 @@
 ## Overland Map
 
 ## Camp
+- Magic
+    - [ ] Cast - missing header at top with border
 
 ## Combat
 - [ ] Missing hotkeys on menu items
@@ -119,6 +121,7 @@
 - Yell
     - [ ] Didn't do anything
 - Cast
+    - [ ] Thief shouldn't have cast
 - Done
 - Guard
 - Delay

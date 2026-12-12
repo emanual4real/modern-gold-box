@@ -380,22 +380,7 @@ public sealed class ShopScreenSession
                 Heal?.MoveSelection(amount);
                 break;
             case ShopScreenMode.View:
-                // As CampScreenSession.MoveViewActionSelection.
-                if (CharacterView?.Mode == CharacterViewMode.Items)
-                {
-                    CharacterView.MoveItemActionSelection(amount);
-                }
-                else if (CharacterView?.Mode is
-                         CharacterViewMode.ItemTarget or
-                         CharacterViewMode.MoneyTarget or
-                         CharacterViewMode.MoneyTypes)
-                {
-                    CharacterView.MoveMoneyActionSelection(amount);
-                }
-                else
-                {
-                    CharacterView?.MoveSelection(amount);
-                }
+                CharacterView?.MoveHorizontal(amount);
                 break;
         }
     }
