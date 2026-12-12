@@ -365,11 +365,16 @@ public sealed class ShopScreenSessionTests
         shop.ActivateHotkey('G');
         Assert.Equal(ShopScreenMode.AppraiseAction, shop.Mode);
         Assert.Equal("The Gem is Valued at 5 steel.", shop.OfferText);
+        // The gem is taken before the choice (line 800), but the
+        // collection on screen is not redrawn until after it.
+        Assert.Equal(1, buyer.Money.Gems);
+        Assert.Equal(["2 Gems", ""], shop.CollectionLines);
 
         shop.ActivateHotkey('S');
         Assert.Equal(5, buyer.Money.Steel);
         Assert.Equal(1, buyer.Money.Gems);
         Assert.Equal(ShopScreenMode.Appraise, shop.Mode);
+        Assert.Equal(["1 Gem", ""], shop.CollectionLines);
 
         // Escape at "You can :" is not Keep, so the gem is sold.
         shop.ActivateHotkey('G');

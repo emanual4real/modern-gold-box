@@ -37,13 +37,15 @@
             - [x] **(defect)** Toast message does not go away
         - [ ] View 
             - [ ] **(defect)** Crashed, not sure if I can recreate
-            - [ ] **(defect)** No toast messages like equipping when you can't
+            - [x] **(defect)** No toast messages like equipping when you can't
+            - [ ] **(defect)** Missing Sell
+            - [ ] **(defect)** Missing Id
         - [ ] Pool
             - [x] Take **(defect)** No menu selection highlight
             - [ ] Extra character when typing amount
-            - [ ] Pool
-            - [ ] Share
-        - [ ] Appraise
+            - [x] Pool
+            - [x] Share
+        - [x] Appraise
         - [x] Exit
     - [x] Next
     - Vault

@@ -42,6 +42,7 @@ public sealed class ShopScreenSession
     private readonly double messageSeconds;
     private readonly PresentationPause messagePause = new();
     private string? message;
+    private IReadOnlyList<string>? shownCollection;
     private readonly List<CoinType> coinChoices = [];
     private BoundedNumberInput? amount;
     private CoinType takeCoin;
@@ -171,23 +172,24 @@ public sealed class ShopScreenSession
 
     public string AmountText => amount?.Text ?? string.Empty;
 
-    /// <summary>money.pas:AppraiseMenu, lines 777-788.</summary>
+    /// <summary>
+    /// money.pas:AppraiseMenu, lines 777-788. The source draws these
+    /// before taking the gem or jewel (line 800) and does not redraw them
+    /// until Sell or Keep is chosen, so while a value is shown they keep
+    /// the counts from before it was taken.
+    /// </summary>
     public IReadOnlyList<string> CollectionLines
     {
         get
         {
-            if (CurrentCharacter is not { } current)
+            if (Mode == ShopScreenMode.AppraiseAction &&
+                shownCollection is { } shown)
             {
-                return [];
+                return shown;
             }
-            return
-            [
-                CollectionLine(current.Money.Gems, "Gem", "Gems"),
-                CollectionLine(
-                    current.Money.Jewelry,
-                    "piece of Jewelry",
-                    "pieces of Jewelry"),
-            ];
+            return CurrentCharacter is { } current
+                ? BuildCollectionLines(current)
+                : [];
         }
     }
 
@@ -731,6 +733,7 @@ public sealed class ShopScreenSession
             ClampMenuSelection();
             return;
         }
+        shownCollection = BuildCollectionLines(current);
         Offer = shop.BeginAppraisal(current, kind.Value);
         AppraiseActionSelection = 0;
         Mode = ShopScreenMode.AppraiseAction;
@@ -783,6 +786,16 @@ public sealed class ShopScreenSession
 
     private static string ItemName(Item item) =>
         ItemDisplayNameService.Format(item);
+
+    private static IReadOnlyList<string> BuildCollectionLines(
+        Character current) =>
+    [
+        CollectionLine(current.Money.Gems, "Gem", "Gems"),
+        CollectionLine(
+            current.Money.Jewelry,
+            "piece of Jewelry",
+            "pieces of Jewelry"),
+    ];
 
     private static string CollectionLine(
         long count,
