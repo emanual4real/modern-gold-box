@@ -38,8 +38,8 @@
         - [ ] View 
             - [ ] **(defect)** Crashed, not sure if I can recreate
             - [x] **(defect)** No toast messages like equipping when you can't
-            - [ ] **(defect)** Missing Sell
-            - [ ] **(defect)** Missing Id
+            - [x] **(defect)** Missing Sell
+            - [x] **(defect)** Missing Id
         - [x] Pool
             - [x] Take **(defect)** No menu selection highlight
             - [x] Extra character when typing amount
@@ -49,9 +49,10 @@
         - [x] Exit
     - [x] Next
     - Vault
-        - [ ] Deposit
+        - [x] Deposit
         - [ ] Withdraw
-        - [ ] View Balance
+            - [ ] Treasure Screen
+        - [x] View Balance
         - [x] Exit
     - Temple
         - **(defect)** not implemented

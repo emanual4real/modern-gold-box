@@ -76,6 +76,50 @@ public sealed class EclVirtualMachineTests
     }
 
     [Fact]
+    public void DivisionWritesTheRemainderToZoneOneDivRem()
+    {
+        // eclvm.pas:EclArithmetic, line 132, and types.pas:550: divRem is
+        // the zone-1 word at $7F3F, which the vault's View Balance prints.
+        var session = CreateSession(
+        [
+            0x06, 0, 23, 0, 10, 2, 0x00, 0x4B,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        machine.Execute(session);
+
+        Assert.Equal(2, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(3, session.Memory.ReadWord(0x7F3F));
+        Assert.Equal(3, session.Memory.ReadWord(
+            KrynnZone1Registers.DivisionRemainder));
+    }
+
+    [Fact]
+    public void ByteAddressOperandsServeAsDestinations()
+    {
+        // eclmenu.pas:LoadEclVars, lines 219-222, gives type 3 a high
+        // byte, and SAVE, the arithmetic commands and INPUT NUMBER join the
+        // two bytes into the address whatever the type (eclvm.pas:162, 126
+        // and 390). The vault writes $7BAE and $7F79 this way.
+        var session = CreateSession(
+        [
+            0x09, 0, 9, 3, 0xAE, 0x7B,
+            0x04, 3, 0xAE, 0x7B, 0, 5, 3, 0x79, 0x7F,
+            0x0F, 0, 4, 3, 0x79, 0x7F,
+        ]);
+        var machine = new EclVirtualMachine(new FixedRandom(1));
+
+        machine.Execute(session);
+        machine.Execute(session);
+        var input = machine.Execute(session);
+
+        Assert.Equal(9, session.Memory.ReadWord(0x7BAE));
+        Assert.Equal(14, session.Memory.ReadWord(0x7F79));
+        Assert.Equal(EclEventKind.InputNumber, input.Event?.Kind);
+        Assert.Equal((ushort)0x7F79, input.Event?.DestinationAddress);
+    }
+
+    [Fact]
     public void GosubAndReturnRestoreInstructionPointer()
     {
         var code = new byte[16];

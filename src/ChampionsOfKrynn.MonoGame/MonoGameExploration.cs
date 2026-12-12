@@ -68,7 +68,10 @@ public sealed class MonoGameExploration
     public ushort TrainingMask => session?.TrainingMask ?? 0;
     public bool CombatRequested =>
         session?.InteractionKind == EclEventKind.Combat &&
-        !session.ShopRequested;
+        !session.ShopRequested &&
+        !session.PostCombatOnlyRequested;
+    public bool PostCombatOnlyRequested =>
+        session?.PostCombatOnlyRequested == true;
     public bool ShopRequested =>
         session?.ShopRequested == true;
     public bool SceneCompleted =>
@@ -781,6 +784,23 @@ public sealed class MonoGameExploration
         if (session.InteractionKind == EclEventKind.Print)
         {
             screen.Write(0, 24, 8, 0, "Press any key");
+            return;
+        }
+        if (session.InteractionKind is
+            EclEventKind.InputNumber or EclEventKind.InputString)
+        {
+            // textrend.pas:ReadString, lines 421-434: the prompt row is
+            // cleared and each typed character is drawn white on black
+            // from column 1 (the ECL query is empty), with no cursor.
+            if (session.InteractionInput.Length > 0)
+            {
+                screen.Write(
+                    1,
+                    24,
+                    15,
+                    0,
+                    Truncate(session.InteractionInput, 39));
+            }
             return;
         }
         if (session.InteractionOptions.Count == 0)

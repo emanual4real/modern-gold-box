@@ -54,11 +54,27 @@ public sealed class GbvmMemory
         this.zone2 = zone2;
     }
 
+    /// <summary>
+    /// The current-character fields that zone-1 words read and change
+    /// (eclmenu.pas:ReadGbvm, lines 745-749, and WriteGbvm, lines 666-669).
+    /// Without one, zone 1 is plain storage.
+    /// </summary>
+    public IGbvmCharacterWindow? CharacterWindow { get; set; }
+
     public ushort ReadWord(ushort address)
     {
         if (IsSpecialReadAddress(address))
         {
             return specialRegisters.GetValueOrDefault(address);
+        }
+
+        if (CharacterWindow is not null &&
+            GetBank(address) == GbvmBank.Zone1 &&
+            CharacterWindow.TryRead(
+                (ushort)(address - Zone1Base),
+                out var characterValue))
+        {
+            return characterValue;
         }
 
         return GetBank(address) switch
@@ -85,6 +101,9 @@ public sealed class GbvmMemory
                 break;
             case GbvmBank.Zone1:
                 WriteZone(zone1, address - Zone1Base, value);
+                CharacterWindow?.Write(
+                    (ushort)(address - Zone1Base),
+                    value);
                 break;
             case GbvmBank.Zone2:
                 WriteZone(zone2, address - Zone2Base, value);

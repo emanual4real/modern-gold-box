@@ -39,7 +39,15 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         treasure = new(
             sourceRandom,
             fixedTreasureLoader);
+        CharacterWindow = new(party);
     }
+
+    /// <summary>
+    /// The zone-1 view of the current character. Attach it to the
+    /// script memory so LOAD CHARACTER's not-found flag and the selected
+    /// member's fields reach the script.
+    /// </summary>
+    public EclCurrentCharacterWindow CharacterWindow { get; }
 
     public EclEventResponse? Handle(
         EclEvent eclEvent,
@@ -49,8 +57,12 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         switch (eclEvent.Kind)
         {
             case EclEventKind.LoadCharacter:
+                // eclvm.pas:EclLoadCharacter, lines 186-198: a position
+                // past the party keeps the current character and raises
+                // charNotFound. Removal through bit 7 is not ported.
                 var selection = RequireValues(eclEvent, 1)[0] & 0x7F;
-                party.TrySelectIndex(selection);
+                CharacterWindow.CharacterNotFound =
+                    !party.TrySelectIndex(selection);
                 return null;
             case EclEventKind.PartyStrength:
                 session.Memory.WriteWord(

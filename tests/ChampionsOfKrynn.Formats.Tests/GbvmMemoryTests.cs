@@ -198,4 +198,57 @@ public sealed class GbvmMemoryTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => memory.ReadWord(0xC050));
     }
+
+    [Fact]
+    public void ZoneOneWordsReachTheAttachedCharacterWindow()
+    {
+        // eclmenu.pas:ReadGbvm, lines 745-749: a window word answers the
+        // read; WriteGbvm, lines 666-669: the zone keeps the word and the
+        // window applies it.
+        var window = new RecordingWindow();
+        var memory = new GbvmMemory
+        {
+            CharacterWindow = window,
+        };
+
+        memory.WriteWord(0x7CC3, 0x1234);
+        memory.WriteWord(0x7C01, 0x0055);
+
+        Assert.Equal(0x0BCD, memory.ReadWord(0x7CC3));
+        Assert.Equal(0x0055, memory.ReadWord(0x7C01));
+        Assert.Equal([(0xC3, 0x1234), (0x01, 0x0055)], window.Writes);
+        memory.CharacterWindow = null;
+        Assert.Equal(0x1234, memory.ReadWord(0x7CC3));
+    }
+
+    [Fact]
+    public void OtherZonesNeverReachTheCharacterWindow()
+    {
+        var window = new RecordingWindow();
+        var memory = new GbvmMemory
+        {
+            CharacterWindow = window,
+        };
+
+        memory.WriteWord(GbvmMemory.Zone0Base + 0xC3, 7);
+        memory.WriteWord(GbvmMemory.Zone2Base + 0xC3, 8);
+
+        Assert.Equal(7, memory.ReadWord(GbvmMemory.Zone0Base + 0xC3));
+        Assert.Equal(8, memory.ReadWord(GbvmMemory.Zone2Base + 0xC3));
+        Assert.Empty(window.Writes);
+    }
+
+    private sealed class RecordingWindow : IGbvmCharacterWindow
+    {
+        public List<(ushort Offset, ushort Value)> Writes { get; } = [];
+
+        public bool TryRead(ushort offset, out ushort value)
+        {
+            value = 0x0BCD;
+            return offset == 0xC3;
+        }
+
+        public void Write(ushort offset, ushort value) =>
+            Writes.Add((offset, value));
+    }
 }

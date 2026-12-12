@@ -304,6 +304,22 @@ public sealed class KrynnGame : Game
                     exploration.CombatGameDelay);
                 return;
             }
+            if (exploration.PostCombatOnlyRequested)
+            {
+                // eclvm.pas:EclCombat, lines 954-966: no monsters, so only
+                // the post-combat treasure and summary run.
+                menu.EnterCombat();
+                menu.EnterPostCombat();
+                postCombat.StartWithoutFight(
+                    exploration.CombatParty,
+                    keyboard,
+                    exploration.CombatReviveZone,
+                    exploration.CombatSuppressesLootItems,
+                    exploration.ItemCatalog,
+                    exploration.CombatWithholdsExperience,
+                    exploration.ConsumeCombatTreasure());
+                return;
+            }
             if (exploration.CombatRequested)
             {
                 exploration.SetCombatAttackedAlly(false);

@@ -14,6 +14,7 @@ public static class KrynnZone1Registers
     public static readonly ushort NoCombatItems = Address(0x5C6);
     public static readonly ushort ReviveFlag = Address(0x5CC);
     public static readonly ushort PartySize = Address(0x67C);
+    public static readonly ushort DivisionRemainder = Address(0x67E);
     public static readonly ushort EnterShop = Address(0x6D8);
     public static readonly ushort PriceLevel = Address(0x6DA);
     public static readonly ushort MonsterThac0Modifier = Address(0x6E0);

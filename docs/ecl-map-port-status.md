@@ -114,6 +114,33 @@ Status values are defined in Step 13 of
 **Verified**. Rows marked **Implemented** predate the requirement that test
 expectations cite Pascal source lines and have not been re-audited against it.
 
+## Known script defects
+
+These defects are in the original game's ECL script data, not in the Pascal
+engine. The port runs the scripts unchanged and keeps the behavior.
+
+### Vault deposit loses the remainder of a non-multiple of 100
+
+- **Observed:** at the outpost vault (`ECL1.DAX` script 17), depositing 250
+  steel takes 270 from the party and raises the balance by 200. The 50 left
+  over from the last partial lot is lost. An amount below 100 is first raised
+  to 100 (`$896E`-`$8975`).
+- **Cause:** the accounting at `$897B`-`$89C1` adds the 20-steel fee to the
+  typed amount, subtracts it again, credits `amount div 100` lots to the
+  zone-0 balance word `$4C33`, then adds the fee back and charges the
+  whole `amount + 20` to the pooled steel at `$7BAE`. The vault's
+  greeting does say it accepts money only "in lots of 100 steel pieces", but
+  the script does not reject or round other amounts.
+- **Evidence:** static disassembly of the owned `ECL1.DAX` block 17 with the
+  port's `EclScriptCodec`, and a run of the real script through
+  `ExplorationSession` in a scratch harness (2026-12-12): a 250-steel
+  deposit from 750 pooled steel left 480 and a balance of 2 lots ("YOU HAVE
+  200 STEEL PIECES."). The synthetic test
+  `ExplorationVaultTests.DepositChargesTheTypedAmountButCreditsWholeHundreds`
+  reproduces the arithmetic and carries the `SOURCE DEFECT:` label.
+- **Unverified:** not yet compared against the original game running in
+  DOSBox. The analysis covers only this release's `ECL1.DAX`.
+
 ## Evidence
 
 - `eclmenu.pas`: Zone-3 loading, two-byte payload skip, five entry points, and

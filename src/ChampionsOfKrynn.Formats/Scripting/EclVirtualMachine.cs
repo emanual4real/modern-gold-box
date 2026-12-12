@@ -311,6 +311,12 @@ public sealed class EclVirtualMachine
 
             result = checked((ushort)(left / right));
             DivisionRemainder = checked((ushort)(left % right));
+            // eclvm.pas:EclArithmetic, line 132: the remainder goes to the
+            // zone-1 divRem word (types.pas:550, $7F3F), where scripts such
+            // as the vault's View Balance read it.
+            session.Memory.WriteWord(
+                KrynnZone1Registers.DivisionRemainder,
+                DivisionRemainder);
         }
         else
         {
@@ -350,6 +356,7 @@ public sealed class EclVirtualMachine
         {
             EclOperandKind.WordLiteral or
             EclOperandKind.WordAddress or
+            EclOperandKind.ByteAddress or
             EclOperandKind.StringAddress =>
                 instruction.Operands[1].Value,
             _ => throw new InvalidDataException(
@@ -760,9 +767,16 @@ public sealed class EclVirtualMachine
                 $"ECL opcode 0x{instruction.Opcode:X2} lacks operand {index + 1}.");
         }
 
+        // eclmenu.pas:LoadEclVars, lines 219-222, gives types 1, 2 and 3
+        // a high byte, and every address-taking command joins the two bytes
+        // with CombineBytesToWord whatever the type (for example
+        // eclvm.pas:EclSave, line 162). The vault (ECL1 #17) writes to
+        // type-3 addresses such as $7BAE.
         return instruction.Operands[index].Kind switch
         {
-            EclOperandKind.WordLiteral or EclOperandKind.WordAddress =>
+            EclOperandKind.WordLiteral or
+            EclOperandKind.WordAddress or
+            EclOperandKind.ByteAddress =>
                 instruction.Operands[index].Value,
             _ => throw new InvalidDataException(
                 $"ECL operand {index + 1} is not a word address/value."),

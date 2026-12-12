@@ -44,6 +44,40 @@ public sealed class EclPartyEventHandlerTests
     }
 
     [Fact]
+    public void LoadCharacterPastThePartyRaisesCharacterNotFound()
+    {
+        // eclvm.pas:EclLoadCharacter, lines 186-198: the low seven bits
+        // name the position; past the party the current character stays and
+        // charNotFound is set, and a later find clears it.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0x81]),
+            session);
+        Assert.Same(second, party.Current);
+        Assert.False(handler.CharacterWindow.CharacterNotFound);
+        Assert.Equal(1, session.Memory.ReadWord(0x7D00));
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [2]),
+            session);
+        Assert.Same(second, party.Current);
+        Assert.True(handler.CharacterWindow.CharacterNotFound);
+        Assert.Equal(0, session.Memory.ReadWord(0x7D00));
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0]),
+            session);
+        Assert.Same(first, party.Current);
+        Assert.False(handler.CharacterWindow.CharacterNotFound);
+    }
+
+    [Fact]
     public void WritesStrengthAndRangerSurpriseToGbvm()
     {
         var ranger = CreateCharacter(

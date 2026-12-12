@@ -79,6 +79,17 @@ public sealed class ExplorationSession
             EclCombatRoute.Shop;
 
     /// <summary>
+    /// True when the pending COMBAT has no monsters, duel, shop or temple,
+    /// so it runs only the post-combat treasure and summary
+    /// (eclvm.pas:EclCombat, lines 920 and 954-966). The vault's withdrawal
+    /// pays out this way.
+    /// </summary>
+    public bool PostCombatOnlyRequested =>
+        pendingInteraction is { EclEvent.Kind: EclEventKind.Combat } &&
+        EclCombatRouter.Route(encounter, worldMemory) ==
+            EclCombatRoute.PostCombat;
+
+    /// <summary>
     /// Starts the shop the pending COMBAT asks for: clears the zone's shop
     /// request and returns the goods, the pending treasure items, with the
     /// zone's price level. The goods stay in the treasure, as the source
@@ -277,6 +288,7 @@ public sealed class ExplorationSession
                 ? null
                 : new EquipmentCommand(itemCatalog),
             fixedTreasureLoader: fixedTreasureLoader);
+        worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,

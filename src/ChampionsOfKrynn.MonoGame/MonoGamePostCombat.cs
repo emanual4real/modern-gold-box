@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Combat;
 using Microsoft.Xna.Framework.Input;
@@ -11,6 +12,7 @@ namespace ChampionsOfKrynn.MonoGame;
 public sealed class MonoGamePostCombat
 {
     private PostCombatScreenSession? session;
+    private bool withoutFight;
     private readonly InputEdgeTracker<Keys> input = new();
 
     public bool Started => session is not null;
@@ -50,6 +52,7 @@ public sealed class MonoGamePostCombat
         bool withholdExperience = false,
         PostCombatLoot? pendingTreasure = null)
     {
+        withoutFight = false;
         session = new(
             party,
             combat,
@@ -63,9 +66,55 @@ public sealed class MonoGamePostCombat
         input.Reset(keyboard.GetPressedKeys());
     }
 
+    /// <summary>
+    /// Runs the post-combat treasure and summary for a COMBAT with no
+    /// monsters, as eclvm.pas:EclCombat does at lines 954-966: no fight is
+    /// shown and the party alone is settled.
+    /// </summary>
+    public void StartWithoutFight(
+        Party party,
+        KeyboardState keyboard,
+        bool reviveZone,
+        bool suppressLootItems = false,
+        BaseItemCatalog? itemCatalog = null,
+        bool withholdExperience = false,
+        PostCombatLoot? pendingTreasure = null)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        var combatants = party.Members
+            .Select((member, index) => new CombatantState(
+                member,
+                CombatSide.Player,
+                new(1, 1 + index),
+                isPartyMember: true))
+            .ToArray();
+        var result = new CombatEncounterResult(
+            new CombatEndResult(
+                CombatOutcome.PlayerVictory,
+                0,
+                combatants.Length,
+                0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+            [],
+            []);
+        Start(
+            party,
+            result,
+            combatants,
+            keyboard,
+            reviveZone,
+            duel: false,
+            suppressLootItems,
+            itemCatalog,
+            withholdExperience,
+            pendingTreasure);
+        withoutFight = true;
+    }
+
     public void Reset()
     {
         session = null;
+        withoutFight = false;
         input.Reset([]);
     }
 
@@ -233,6 +282,23 @@ public sealed class MonoGamePostCombat
             14,
             0,
             "POST COMBAT");
+        if (withoutFight)
+        {
+            // postcbt.pas:PostCombatSummary, lines 311-315: with no
+            // monsters fought, a bank withdrawal names the fee, otherwise
+            // the party has found treasure.
+            if (session.WithheldExperience)
+            {
+                screen.Write(2, 3, 10, 0, "THE PARTY MAKES A WITHDRAWL.  A SMALL");
+                screen.Write(2, 4, 10, 0, "FEE HAS BEEN ASSESSED BY THE BANK.");
+            }
+            else
+            {
+                screen.Write(2, 3, 10, 0, "THE PARTY HAS FOUND TREASURE!");
+            }
+        }
+        else
+        {
         screen.Write(
             2,
             3,
@@ -246,6 +312,7 @@ public sealed class MonoGamePostCombat
             0,
             $"ROUNDS {session.Combat.Rounds.Count}  " +
             $"REMOVED {session.Resolution.RemovedMembers.Count}");
+        }
         var row = 6;
         foreach (var line in session.MemberLines)
         {
