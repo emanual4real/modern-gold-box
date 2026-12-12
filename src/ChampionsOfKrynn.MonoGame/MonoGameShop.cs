@@ -343,6 +343,9 @@ public sealed class MonoGameShop : IDisposable
         }
         if (shop.Mode == ShopScreenMode.TakeAmount)
         {
+            // money.pas:InputNumberMax, lines 229-257: the query in the
+            // prompt color, then the digits typed so far in white, with no
+            // cursor.
             var prompt = Truncate(shop.AmountPrompt, 34);
             screen.Write(0, 24, MessageColor, 0, prompt);
             screen.Write(
@@ -350,7 +353,7 @@ public sealed class MonoGameShop : IDisposable
                 24,
                 15,
                 0,
-                Truncate(shop.AmountText + "_", 40 - prompt.Length));
+                Truncate(shop.AmountText, 40 - prompt.Length));
             return;
         }
         var query = shop.Mode switch

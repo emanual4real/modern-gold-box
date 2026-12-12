@@ -40,9 +40,9 @@
             - [x] **(defect)** No toast messages like equipping when you can't
             - [ ] **(defect)** Missing Sell
             - [ ] **(defect)** Missing Id
-        - [ ] Pool
+        - [x] Pool
             - [x] Take **(defect)** No menu selection highlight
-            - [ ] Extra character when typing amount
+            - [x] Extra character when typing amount
             - [x] Pool
             - [x] Share
         - [x] Appraise
