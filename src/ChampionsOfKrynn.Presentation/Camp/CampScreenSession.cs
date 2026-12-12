@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Presentation.Status;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 
@@ -149,26 +150,17 @@ public sealed class CampScreenSession
         get
         {
             var world = Session.WorldState;
-            var directionNames = new[]
-            {
-                "N", "NE", "E", "SE", "S", "SW", "W", "NW",
-            };
-            var directionIndex = world is null
-                ? 0
-                : world.Facing +
-                    (world.View3D
-                        ? world.FacingOffset * 2
-                        : world.FacingOffset);
-            directionIndex %= directionNames.Length;
-            var coordinates = world is null || world.AreaLocked
-                ? string.Empty
-                : $"{unchecked((byte)world.MapX)},{unchecked((byte)world.MapY)} ";
-            var hour = Session.Clock[GameClockUnit.Hour];
-            var minute =
+            return PositionAndTimeLine.Format(
+                world?.MapX ?? 0,
+                world?.MapY ?? 0,
+                world?.Facing ?? 0,
+                world?.FacingOffset ?? 0,
+                world?.View3D ?? false,
+                world?.AreaLocked ?? true,
+                Session.Clock[GameClockUnit.Hour],
                 Session.Clock[GameClockUnit.TenMinutes] * 10 +
-                Session.Clock[GameClockUnit.Minute];
-            return $"{coordinates}{directionNames[directionIndex]} " +
-                $"{hour:00}:{minute:00} camping";
+                    Session.Clock[GameClockUnit.Minute],
+                PositionAndTimeSuffix.Camping);
         }
     }
 

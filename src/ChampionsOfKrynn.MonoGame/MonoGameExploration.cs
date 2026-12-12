@@ -8,6 +8,7 @@ using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Presentation.Status;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -724,6 +725,15 @@ public sealed class MonoGameExploration
                 session.Party.Current,
                 itemCatalog,
                 panelColumn: 17);
+            if (session.PositionAndTime is { } positionAndTime)
+            {
+                screen.Write(
+                    PositionAndTimeLine.Column,
+                    PositionAndTimeLine.Row,
+                    10,
+                    0,
+                    positionAndTime);
+            }
             DrawOverlandInteraction(screen, session);
             return;
         }

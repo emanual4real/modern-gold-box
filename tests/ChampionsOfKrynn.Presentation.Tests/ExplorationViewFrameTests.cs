@@ -66,6 +66,80 @@ public sealed class ExplorationViewFrameTests
         Assert.False(session.ViewFrameVisible);
     }
 
+    [Fact]
+    public void ClearBoxUnderView3DPrintsPositionAndTimeThatOutlastsTheSwitchBack()
+    {
+        // The outpost's shape (ECL1 #17, $8021-$8035): SAVE 1 -> VIEW_3D
+        // ($4BE6), CLEAR BOX, SAVE 0 -> VIEW_3D, PICTURE 58. Here the
+        // facing offset ($4CFF, zone-0 byte $3FE) is 1. EclClearBox
+        // (eclvm.pas, lines 1617-1630) prints the line while the interface
+        // is VIEW_3D, so charhlp.pas:PrintPositionAndTime, lines 1581-1590,
+        // gives "5,5 " and dirNames[1 * 2 + 0] = "E".
+        var session = CreateSession(
+            0x09, 0, 1, 2, 0xFF, 0x4C,
+            0x09, 0, 1, 2, 0xE6, 0x4B,
+            ClearBox,
+            0x09, 0, 0, 2, 0xE6, 0x4B,
+            Picture, 0, 58,
+            Exit);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.True(session.ViewFrameVisible);
+        Assert.Equal("5,5 E 00:00", session.PositionAndTime);
+    }
+
+    [Fact]
+    public void ClearBoxUnderTheOverlandInterfacePrintsNoPositionAndTime()
+    {
+        // charhlp.pas:PrintPositionAndTime, line 1571: nothing is printed
+        // in the overland interface (VIEW_3D 0).
+        var session = CreateSession(
+            ClearBox,
+            Picture, 0, 58,
+            Exit);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.True(session.ViewFrameVisible);
+        Assert.Null(session.PositionAndTime);
+    }
+
+    [Fact]
+    public void ClearBoxWithTheAreaLockedAndSearchingOmitsCoordinates()
+    {
+        // Lines 1581-1582 and 1595-1596: areaLock ($4BFB, zone-0 byte
+        // $1F6) hides the coordinates; search flag bit 0 ($7ECA, zone-1
+        // byte $594) adds " search".
+        var session = CreateSession(
+            0x09, 0, 1, 2, 0xFB, 0x4B,
+            0x09, 0, 1, 2, 0xCA, 0x7E,
+            0x09, 0, 1, 2, 0xE6, 0x4B,
+            ClearBox,
+            Exit);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.Equal("N 00:00 search", session.PositionAndTime);
+    }
+
+    [Fact]
+    public void ABigPictureAfterClearBoxRemovesPositionAndTime()
+    {
+        // portrait.pas:DisplayBigPic, lines 255-261, redraws over the
+        // frame, line included.
+        var session = CreateSession(
+            0x09, 0, 1, 2, 0xE6, 0x4B,
+            ClearBox,
+            Picture, 0, 121,
+            Exit);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.False(session.ViewFrameVisible);
+        Assert.Null(session.PositionAndTime);
+    }
+
     private static ExplorationSession CreateSession(
         params byte[] instructions)
     {

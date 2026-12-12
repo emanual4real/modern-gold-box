@@ -9,6 +9,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Presentation.Status;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
@@ -341,6 +342,13 @@ public sealed class ExplorationSession
     /// script leaves behind, not a function of the interface.
     /// </summary>
     public bool ViewFrameVisible { get; private set; }
+
+    /// <summary>
+    /// The position-and-time line CLEAR BOX printed in the view frame, or
+    /// null when none is on screen (charhlp.pas:PrintPositionAndTime,
+    /// lines 1562-1598, which prints nothing in the overland interface).
+    /// </summary>
+    public string? PositionAndTime { get; private set; }
     public int ScenePictureFrame { get; private set; }
     private int nextScenePictureFrame;
 
@@ -868,6 +876,7 @@ public sealed class ExplorationSession
         // An overland step starts from the redrawn map and its row
         // divider (mapview.pas:DisplayMapView, lines 93-95).
         ViewFrameVisible = false;
+        PositionAndTime = null;
         if (sceneScript is not null)
         {
             Ecl.Reset();
@@ -1221,6 +1230,29 @@ public sealed class ExplorationSession
         if (Ecl.PendingViewFrame is { } viewFrame)
         {
             ViewFrameVisible = viewFrame;
+            if (!viewFrame)
+            {
+                PositionAndTime = null;
+            }
+        }
+        if (Ecl.PendingClearBox is { } clearBox &&
+            ViewFrameVisible)
+        {
+            PositionAndTime = clearBox.View3D
+                ? PositionAndTimeLine.Format(
+                    Map.X,
+                    Map.Y,
+                    (byte)Map.Facing,
+                    clearBox.FacingOffset,
+                    view3d: true,
+                    clearBox.AreaLocked,
+                    clock[GameClockUnit.Hour],
+                    clock[GameClockUnit.TenMinutes] * 10 +
+                        clock[GameClockUnit.Minute],
+                    clearBox.Searching
+                        ? PositionAndTimeSuffix.Search
+                        : PositionAndTimeSuffix.None)
+                : null;
         }
         if (Ecl.PendingPicture is { } picture)
         {

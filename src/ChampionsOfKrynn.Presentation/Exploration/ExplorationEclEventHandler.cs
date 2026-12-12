@@ -12,6 +12,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         new(38, 6);
     private const int BigPictureFirstId = 112;
 
+    // Zone-0 byte offsets of view3dFlag ($1CC), areaLock ($1F6) and
+    // facingOffset ($3FE), as KrynnWorldState reads them.
+    private static ushort Zone0Word(int byteOffset) =>
+        checked((ushort)(GbvmMemory.Zone0Base + byteOffset / 2));
+
     private readonly Func<byte, GeoMap>? mapLoader;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly Func<byte, EclScript>? scriptLoader;
@@ -62,6 +67,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     /// overland map redraw (portrait.pas:DisplayBigPic, lines 255-261).
     /// </summary>
     public bool? PendingViewFrame { get; private set; }
+
+    /// <summary>The state of the last CLEAR BOX this run, if any.</summary>
+    public EclClearBoxState? PendingClearBox { get; private set; }
     public bool CampProgramRequested { get; private set; }
     public bool MainMenuProgramRequested { get; private set; }
 
@@ -76,6 +84,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         wallSetChanges.Clear();
         ClearPicture = false;
         PendingViewFrame = null;
+        PendingClearBox = null;
         CampProgramRequested = false;
         MainMenuProgramRequested = false;
     }
@@ -126,6 +135,13 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             case EclEventKind.ClearBox:
                 ClearPicture = true;
                 PendingViewFrame = true;
+                PendingClearBox = new(
+                    session.Memory.ReadWord(Zone0Word(0x1CC)) != 0,
+                    unchecked((byte)session.Memory.ReadWord(
+                        Zone0Word(0x3FE))),
+                    session.Memory.ReadWord(Zone0Word(0x1F6)) != 0,
+                    (session.Memory.ReadWord(
+                        KrynnZone1Registers.SearchFlags) & 1) != 0);
                 return null;
             case EclEventKind.RefreshMap:
             case EclEventKind.RefreshWall:
