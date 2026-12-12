@@ -64,10 +64,12 @@ public sealed class MonoGameCombat
     private readonly InputBindings<CombatPresentationAction, Keys>
         controls = new(
         [
+            // menucore.pas:253-263: horizontal menus cycle the
+            // highlighted option with LEFT/RIGHT, wrapping at both ends.
             (CombatPresentationAction.Previous,
-                new[] { Keys.Up }),
+                new[] { Keys.Up, Keys.Left }),
             (CombatPresentationAction.Next,
-                new[] { Keys.Down }),
+                new[] { Keys.Down, Keys.Right }),
             (CombatPresentationAction.Activate,
                 new[] { Keys.Enter }),
             (CombatPresentationAction.Cancel,
@@ -1010,14 +1012,18 @@ public sealed class MonoGameCombat
 
     private void DrawOptions(MonoGameTextScreen screen)
     {
-        var column = 2;
+        // menucore.pas:184-201 (MenuHorizontal.DisplayOption): the menu
+        // is drawn on C_Screen.PROMPT_ROW (24) starting at the query's
+        // length; combat.pas:354/545 pass an empty query, so column 0.
+        const int promptRow = 24;
+        var column = 0;
         for (var index = 0;
              index < session!.Options.Count;
              index++)
         {
             var selected = index == session.Selection;
             var option = session.Options[index];
-            var available = Math.Max(0, 39 - column);
+            var available = Math.Max(0, 40 - column);
             if (available == 0)
             {
                 break;
@@ -1025,7 +1031,7 @@ public sealed class MonoGameCombat
             option = Truncate(option, available);
             screen.Write(
                 column,
-                23,
+                promptRow,
                 selected ? (byte)0 : (byte)10,
                 selected ? (byte)15 : (byte)0,
                 option);

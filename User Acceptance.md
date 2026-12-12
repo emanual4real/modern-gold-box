@@ -75,10 +75,38 @@
 
 ## Other scripted events
 - [] Caravan draconian attack
-    - **(defect)** can't get to it anymore, map is messed up
+    - [x] can't get to it anymore, map is messed up
+    - [ ] position icon is still showing up over the encounter image
 
 ## Overland Map
 
 ## Camp
 
 ## Combat
+- [ ] Missing hotkeys on menu items
+- Move
+    - [ ] Show movement left message in purple
+- View
+    - [ ] Doesn't show
+- Aim
+    - [ ] Doesn't show range
+    - [ ] Doesn't show purple Aim:
+    - [ ] Doesn't start on character
+    - [ ] Selected character is not highlighted
+    - [ ] Does not update tab information on all selected characters
+    - Next does not go through all characters
+    - Prev does not go through all characters
+    - Manual
+    - Target
+    - Center
+    - Exit
+- Use
+- Yell
+- Cast
+- Done
+- Guard
+- Delay
+- Quit
+- Auto
+- Speed
+- Exit
