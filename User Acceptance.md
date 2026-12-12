@@ -51,8 +51,8 @@
     - [x] Next
     - Vault
         - [x] Deposit
-        - [ ] Withdraw
-            - [ ] Treasure Screen
+        - [x] Withdraw
+            - [x] Treasure Screen
         - [x] View Balance
         - [x] Exit
     - Temple

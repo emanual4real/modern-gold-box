@@ -21,6 +21,7 @@ public sealed class TextWindowLayout
         var lines = new List<string>();
         var sourceIndex = 0;
         var line = string.Empty;
+        var previousTokenEnd = 0;
         while (sourceIndex < source.Length)
         {
             while (sourceIndex < source.Length &&
@@ -72,18 +73,24 @@ public sealed class TextWindowLayout
                 }
             }
 
+            // DisplayMessageWindow prints the source characters
+            // verbatim (textrend.pas:380-410), so a break character
+            // ends a token without adding a space: "2," + "100"
+            // stays "2,100".
+            var separator = line.Length > 0
+                ? source[previousTokenEnd..tokenStart]
+                : string.Empty;
             if (line.Length > 0 &&
-                line.Length + 1 + token.Length > width)
+                line.Length + separator.Length + token.Length > width)
             {
                 lines.Add(line);
                 line = token;
             }
             else
             {
-                line +=
-                    (line.Length > 0 ? " " : string.Empty) +
-                    token;
+                line += separator + token;
             }
+            previousTokenEnd = sourceIndex;
         }
         if (line.Length > 0)
         {
