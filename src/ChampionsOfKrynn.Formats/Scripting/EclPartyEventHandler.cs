@@ -129,6 +129,12 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                         .ToArray());
                 session.SetTreasure(Treasure);
                 return null;
+            case EclEventKind.ClearMonsters:
+                // eclvm.pas:EclClearMonsters, lines 703-708: CLEAR MONSTERS
+                // also empties the pooled treasure money and items.
+                Treasure = null;
+                session.ConsumeTreasure();
+                return next?.Handle(eclEvent, session);
             case EclEventKind.Combat:
                 var response = next?.Handle(
                     eclEvent,
@@ -192,6 +198,21 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     {
         get;
         private set;
+    }
+
+    /// <summary>
+    /// Replaces the pending treasure's money, keeping its items. A shop
+    /// leaves its money pool in the treasure money (shop.pas:ShopMainMenu,
+    /// line 214, and money.pas:TakeMoney).
+    /// </summary>
+    public void SetTreasureMoney(
+        Money money,
+        EclSession session)
+    {
+        ArgumentNullException.ThrowIfNull(money);
+        ArgumentNullException.ThrowIfNull(session);
+        Treasure = new(money, Treasure?.Items ?? []);
+        session.SetTreasure(Treasure);
     }
 
     public EclTreasureResult? ConsumeTreasure()

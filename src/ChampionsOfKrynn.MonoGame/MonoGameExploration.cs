@@ -67,7 +67,10 @@ public sealed class MonoGameExploration
     public bool MainMenuRequested { get; private set; }
     public ushort TrainingMask => session?.TrainingMask ?? 0;
     public bool CombatRequested =>
-        session?.InteractionKind == EclEventKind.Combat;
+        session?.InteractionKind == EclEventKind.Combat &&
+        !session.ShopRequested;
+    public bool ShopRequested =>
+        session?.ShopRequested == true;
     public bool SceneCompleted =>
         session?.SceneCompleted == true;
     public bool PartyDefeated =>
@@ -526,6 +529,40 @@ public sealed class MonoGameExploration
             MainMenuRequested = true;
         }
         return resumed;
+    }
+
+    public (IReadOnlyList<Item> Stock, ushort PriceLevel) BeginShop() =>
+        session?.BeginShop() ??
+        throw new InvalidOperationException("Exploration has not started.");
+
+    public bool CompleteShop(Money pool)
+    {
+        var resumed = session?.CompleteShop(pool) == true;
+        if (resumed && session!.ConsumeCampEntry())
+        {
+            CampRequested = true;
+        }
+        if (resumed && session!.ConsumeMainMenuEntry())
+        {
+            MainMenuRequested = true;
+        }
+        return resumed;
+    }
+
+    /// <summary>
+    /// The shop's view frame with the scene picture
+    /// (charhlp.pas:DisplayNoncombatInterface, SHOP_TEMPLE).
+    /// </summary>
+    public void DrawShopBackdrop(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
+    {
+        if (session is null)
+        {
+            return;
+        }
+        DrawViewFrame(spriteBatch, screen);
+        DrawScenePicture(spriteBatch, session);
     }
 
     public void OnTextInput(

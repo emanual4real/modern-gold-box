@@ -177,6 +177,63 @@ public sealed class EclPartyEventHandlerTests
         Assert.Equal(1, session.Memory.ReadWord(0x4B01));
     }
 
+    [Fact]
+    public void ClearMonstersEmptiesThePendingTreasure()
+    {
+        // eclvm.pas:EclClearMonsters, lines 703-708, frees the treasure
+        // money and items, so a shop stocked again after it does not
+        // carry the earlier goods.
+        var stock = new Item(
+            new(1),
+            "Long Sword",
+            new(5),
+            new StandardItemData(0, new(0), 0));
+        var handler = new EclPartyEventHandler(
+            new([CreateCharacter(1)]),
+            fixedTreasureLoader: _ => [stock]);
+        var session = CreateSession();
+        var treasure = new EclEvent(
+            EclEventKind.Treasure,
+            Values: [0, 0, 0, 0, 3, 0, 0, 16]);
+
+        handler.Handle(treasure, session);
+        handler.Handle(treasure, session);
+        Assert.Equal(2, handler.Treasure?.Items.Count);
+
+        handler.Handle(new(EclEventKind.ClearMonsters), session);
+
+        Assert.Null(handler.Treasure);
+        Assert.Null(session.ConsumeTreasure());
+
+        handler.Handle(treasure, session);
+        Assert.Single(handler.Treasure!.Items);
+    }
+
+    [Fact]
+    public void ReplacingTreasureMoneyKeepsTheItems()
+    {
+        var stock = new Item(
+            new(1),
+            "Long Sword",
+            new(5),
+            new StandardItemData(0, new(0), 0));
+        var handler = new EclPartyEventHandler(
+            new([CreateCharacter(1)]),
+            fixedTreasureLoader: _ => [stock]);
+        var session = CreateSession();
+        handler.Handle(
+            new(EclEventKind.Treasure, Values: [0, 0, 0, 0, 3, 0, 0, 16]),
+            session);
+
+        handler.SetTreasureMoney(
+            Money.Empty with { Steel = 9 },
+            session);
+
+        Assert.Equal(9, handler.Treasure!.Money.Steel);
+        Assert.Same(stock, Assert.Single(handler.Treasure.Items));
+        Assert.Equal(9, session.ConsumeTreasure()!.Money.Steel);
+    }
+
     private static EclSession CreateSession() =>
         new(new EclScript(
             [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],

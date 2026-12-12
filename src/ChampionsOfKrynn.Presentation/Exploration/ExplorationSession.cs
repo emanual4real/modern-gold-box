@@ -69,6 +69,93 @@ public sealed class ExplorationSession
             ? new(treasure.Money, treasure.Items)
             : null;
 
+    /// <summary>
+    /// True when the pending COMBAT runs a shop rather than a fight
+    /// (eclvm.pas:EclCombat, lines 920-921).
+    /// </summary>
+    public bool ShopRequested =>
+        pendingInteraction is { EclEvent.Kind: EclEventKind.Combat } &&
+        EclCombatRouter.Route(encounter, worldMemory) ==
+            EclCombatRoute.Shop;
+
+    /// <summary>
+    /// Starts the shop the pending COMBAT asks for: clears the zone's shop
+    /// request and returns the goods, the pending treasure items, with the
+    /// zone's price level. The goods stay in the treasure, as the source
+    /// shop does not free them (shop.pas:ShopMainMenu).
+    /// </summary>
+    public (IReadOnlyList<Item> Stock, ushort PriceLevel) BeginShop()
+    {
+        if (!ShopRequested || pendingInteraction is null)
+        {
+            throw new InvalidOperationException(
+                "No ECL shop is pending.");
+        }
+
+        var priceLevel = encounterHandler.BeginShop(
+            pendingInteraction.Session);
+        return (partyHandler.Treasure?.Items ?? [], priceLevel);
+    }
+
+    /// <summary>
+    /// Leaves the shop and resumes the script after COMBAT. The shop's
+    /// money pool stays in the treasure money; no post-combat settlement
+    /// runs (eclvm.pas:EclCombat, lines 921-936 and 995-1000).
+    /// </summary>
+    public bool CompleteShop(Money pool)
+    {
+        ArgumentNullException.ThrowIfNull(pool);
+        if (pendingInteraction is null ||
+            pendingInteraction.EclEvent.Kind != EclEventKind.Combat)
+        {
+            return false;
+        }
+
+        var interaction = pendingInteraction;
+        pendingInteraction = null;
+        Ecl.Reset();
+        var messages = new List<string>();
+        try
+        {
+            partyHandler.SetTreasureMoney(pool, interaction.Session);
+            encounterHandler.CompleteService(interaction.Session);
+            scripts.Resume(
+                interaction.Session,
+                interaction.EclEvent,
+                new EclEventResponse(ServiceCompleted: true));
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
+            SceneCompleted = true;
+        }
+        catch (EclInteractionRequiredException next)
+        {
+            ApplyEclResults(messages);
+            pendingInteraction = next;
+            SceneCompleted = false;
+            ResetInteractionInput();
+            Status = InteractionKind == EclEventKind.Print
+                ? "Press any key to continue."
+                : $"ECL prompt: {InteractionTitle}";
+            SceneText = string.Join(" ", messages);
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is NotSupportedException or
+                InvalidDataException or
+                KeyNotFoundException or
+                InvalidOperationException)
+        {
+            Status = exception.Message;
+            SceneText = string.Join(" ", messages);
+            return false;
+        }
+
+        SceneText = string.Join(" ", messages);
+        Status = "Shop closed.";
+        ResetInteractionInput();
+        return true;
+    }
+
     public void SetCombatGameDelay(byte value)
     {
         worldState?.SetGameDelay(value);

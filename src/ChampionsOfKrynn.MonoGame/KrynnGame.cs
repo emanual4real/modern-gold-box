@@ -18,6 +18,7 @@ public sealed class KrynnGame : Game
     private readonly MonoGameCamp camp;
     private readonly MonoGameCombat combat;
     private readonly MonoGamePostCombat postCombat = new();
+    private readonly MonoGameShop shop;
     private readonly PixelDisplayLayout displayLayout = new();
     private readonly DisplayOptions displayOptions = new();
     private readonly InputEdgeTracker<Keys> displayInput =
@@ -66,6 +67,7 @@ public sealed class KrynnGame : Game
             explorationStart?.CombatSprites ??
             demoExplorationStart?.CombatSprites);
         combat = new(borderSymbols);
+        shop = new(borderSymbols);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -84,6 +86,7 @@ public sealed class KrynnGame : Game
         Window.TextInput += menu.OnTextInput;
         Window.TextInput += exploration.OnTextInput;
         Window.TextInput += camp.OnTextInput;
+        Window.TextInput += shop.OnTextInput;
         base.Initialize();
     }
 
@@ -210,6 +213,18 @@ public sealed class KrynnGame : Game
             }
             return;
         }
+        else if (shop.Started)
+        {
+            shop.Update(gameTime, keyboard);
+            if (shop.ExitRequested)
+            {
+                var pool = shop.Pool;
+                shop.Reset();
+                exploration.CompleteShop(pool);
+                exploration.SuppressHeldInput(keyboard);
+            }
+            return;
+        }
         else if (postCombat.Started)
         {
             postCombat.Update(keyboard);
@@ -271,6 +286,21 @@ public sealed class KrynnGame : Game
                 var trainingMask = exploration.TrainingMask;
                 exploration.Reset();
                 menu.ReturnFromActiveAdventure(trainingMask);
+                return;
+            }
+            if (exploration.ShopRequested)
+            {
+                var catalog = exploration.ItemCatalog ??
+                    throw new InvalidOperationException(
+                        "The shop requires an injected item catalog.");
+                var (stock, priceLevel) = exploration.BeginShop();
+                shop.Start(
+                    exploration.CombatParty,
+                    stock,
+                    priceLevel,
+                    catalog,
+                    keyboard,
+                    exploration.TopJunctions);
                 return;
             }
             if (exploration.CombatRequested)
@@ -410,6 +440,13 @@ public sealed class KrynnGame : Game
             {
                 combat.Draw(spriteBatch, screen);
             }
+            else if (titleSequence.Complete && shop.Started)
+            {
+                shop.Draw(
+                    spriteBatch,
+                    screen,
+                    batch => exploration.DrawShopBackdrop(batch, screen));
+            }
             else if (titleSequence.Complete && postCombat.Started)
             {
                 postCombat.Draw(screen);
@@ -538,12 +575,14 @@ public sealed class KrynnGame : Game
         Window.TextInput -= menu.OnTextInput;
         Window.TextInput -= exploration.OnTextInput;
         Window.TextInput -= camp.OnTextInput;
+        Window.TextInput -= shop.OnTextInput;
         titleSequence.Dispose();
         exploration.Dispose();
         screen.Dispose();
         combat.Dispose();
         menu.Dispose();
         camp.Dispose();
+        shop.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();

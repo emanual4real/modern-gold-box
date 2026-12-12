@@ -1,9 +1,11 @@
 using ChampionsOfKrynn.Core.Characters;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Items.Shop;
 
 public sealed class ShopSession
 {
+    private readonly ItemAppraisalService appraisal;
     private readonly ItemIdentificationService identification;
     private readonly PartyMoneyService money = new();
     private readonly ShopPurchaseService purchase;
@@ -12,7 +14,8 @@ public sealed class ShopSession
     public ShopSession(
         Party party,
         BaseItemCatalog catalog,
-        Money? pool = null)
+        Money? pool = null,
+        IRandom? random = null)
     {
         Party = party ?? throw new ArgumentNullException(nameof(party));
         ArgumentNullException.ThrowIfNull(catalog);
@@ -25,6 +28,7 @@ public sealed class ShopSession
             new EquipmentRecalculationService(catalog));
         sale = new(inventory, money);
         identification = new(calculator);
+        appraisal = new(random ?? new SystemRandom(), money);
     }
 
     public Party Party { get; }
@@ -67,6 +71,38 @@ public sealed class ShopSession
     }
 
     public ushort Appraise(Item item) => sale.Quote(item);
+
+    /// <summary>
+    /// Takes one gem or jewel from the character and values it
+    /// (money.pas:AppraiseMenu).
+    /// </summary>
+    public AppraisalOffer BeginAppraisal(
+        Character owner,
+        AppraisalKind kind) =>
+        appraisal.BeginAppraisal(owner, kind);
+
+    /// <summary>
+    /// Sells or keeps a valued gem or jewel; steel the character cannot
+    /// carry goes to the pool (money.pas:GiveSteel).
+    /// </summary>
+    public AppraisalResult CompleteAppraisal(
+        Character owner,
+        AppraisalOffer offer,
+        AppraisalAction action)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        var nextId = owner.Inventory.Count == 0
+            ? 0
+            : checked(owner.Inventory.Max(item => item.Id.Value) + 1);
+        var result = appraisal.CompleteAppraisal(
+            owner,
+            offer,
+            action,
+            new(nextId),
+            Pool);
+        Pool = result.Pool;
+        return result;
+    }
 
     public void PoolMoney()
     {

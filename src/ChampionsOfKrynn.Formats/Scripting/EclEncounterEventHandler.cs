@@ -94,6 +94,33 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             state.SurpriseMask);
     }
 
+    /// <summary>
+    /// Starts a shop that COMBAT runs: clears the zone's shop request
+    /// (eclvm.pas:EclCombat, line 922) and returns its price level
+    /// (shop.pas, zone1^.priceLevel).
+    /// </summary>
+    public ushort BeginShop(EclSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        session.Memory.WriteWord(KrynnZone1Registers.EnterShop, 0);
+        return session.Memory.ReadWord(KrynnZone1Registers.PriceLevel);
+    }
+
+    /// <summary>
+    /// Finishes a shop or temple that COMBAT ran (eclvm.pas:EclCombat,
+    /// lines 997-1000): only the search bit of the search flags is kept.
+    /// No post-combat settlement runs, so the combat result, defeated count
+    /// and post-combat flags are left alone, and the encounter is not
+    /// cleared.
+    /// </summary>
+    public void CompleteService(EclSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        session.Memory.WriteWord(
+            KrynnZone1Registers.SearchFlags,
+            (ushort)(session.Memory.ReadWord(KrynnZone1Registers.SearchFlags) & 1));
+    }
+
     public void CompleteCombat(
         EclSession session,
         EclEventResponse response)

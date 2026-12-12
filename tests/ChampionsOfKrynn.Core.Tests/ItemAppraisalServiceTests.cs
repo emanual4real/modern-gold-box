@@ -122,6 +122,58 @@ public sealed class ItemAppraisalServiceTests
         Assert.Equal(16, character.Inventory.Count);
     }
 
+    [Fact]
+    public void BeginAppraisalValuesBeforeTheChoiceAndCompleteApplesIt()
+    {
+        // money.pas:AppraiseMenu, lines 798-829: the gem leaves the
+        // coins and is valued and shown before Sell or Keep is asked.
+        var service = new ItemAppraisalService(new FixedRandom(91));
+        var character = CreateCharacter(gems: 2);
+        character.AddItem(DummyItem(4));
+
+        var offer = service.BeginAppraisal(character, AppraisalKind.Gem);
+
+        Assert.Equal(new AppraisalOffer(AppraisalKind.Gem, 500, false), offer);
+        Assert.Equal(1, character.Money.Gems);
+        Assert.Single(character.Inventory);
+
+        var result = service.CompleteAppraisal(
+            character,
+            offer,
+            AppraisalAction.Keep,
+            new(5),
+            Money.Empty);
+
+        Assert.True(result.Kept);
+        Assert.Equal(500, character.Inventory[^1].Value);
+        Assert.Equal(0, character.Money.Steel);
+    }
+
+    [Fact]
+    public void FullInventoryOffersOnlySell()
+    {
+        // money.pas:AppraiseMenu, lines 812-818: 16 items force Sell.
+        var service = new ItemAppraisalService(new FixedRandom(1));
+        var character = CreateCharacter(gems: 1);
+        for (var id = 0; id < 16; id++)
+        {
+            character.AddItem(DummyItem(id));
+        }
+
+        var offer = service.BeginAppraisal(character, AppraisalKind.Gem);
+        var result = service.CompleteAppraisal(
+            character,
+            offer,
+            AppraisalAction.Keep,
+            new(99),
+            Money.Empty);
+
+        Assert.True(offer.MustSell);
+        Assert.False(result.Kept);
+        Assert.Equal(16, character.Inventory.Count);
+        Assert.Equal(5, character.Money.Steel);
+    }
+
     private static Character CreateCharacter(
         long gems = 0,
         long jewelry = 0)

@@ -22,10 +22,24 @@ public sealed class ItemAppraisalService
         AppraisalKind kind,
         AppraisalAction action,
         ItemId newItemId,
-        Money pool)
+        Money pool) =>
+        CompleteAppraisal(
+            character,
+            BeginAppraisal(character, kind),
+            action,
+            newItemId,
+            pool);
+
+    /// <summary>
+    /// Removes one gem or jewel from the character and values it, as the
+    /// first half of a money.pas:AppraiseMenu choice (lines 798-812 and
+    /// 855-866). The player then sees the value and picks an action.
+    /// </summary>
+    public AppraisalOffer BeginAppraisal(
+        Character character,
+        AppraisalKind kind)
     {
         ArgumentNullException.ThrowIfNull(character);
-        ArgumentNullException.ThrowIfNull(pool);
         var coinType = kind switch
         {
             AppraisalKind.Gem => CoinType.Gems,
@@ -54,8 +68,27 @@ public sealed class ItemAppraisalService
         var mustSell =
             character.Runtime.Encumbrance + 1 > capacity ||
             character.Inventory.Count >= 16;
+        return new(kind, value, mustSell);
+    }
+
+    /// <summary>
+    /// Applies the player's Sell or Keep choice to a valued gem or jewel
+    /// (money.pas:AppraiseMenu, lines 813-829 and 867-883).
+    /// </summary>
+    public AppraisalResult CompleteAppraisal(
+        Character character,
+        AppraisalOffer offer,
+        AppraisalAction action,
+        ItemId newItemId,
+        Money pool)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(offer);
+        ArgumentNullException.ThrowIfNull(pool);
+        var kind = offer.Kind;
+        var value = offer.Value;
         var keep = action == AppraisalAction.Keep &&
-            !mustSell;
+            !offer.MustSell;
         var lost = false;
         if (keep)
         {

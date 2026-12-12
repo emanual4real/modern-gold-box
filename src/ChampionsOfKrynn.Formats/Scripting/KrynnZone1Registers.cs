@@ -10,9 +10,12 @@ public static class KrynnZone1Registers
     public static readonly ushort MoveLocked = Address(0x592);
     public static readonly ushort SearchFlags = Address(0x594);
     public static readonly ushort SurpriseMask = Address(0x596);
+    public static readonly ushort EnterTemple = Address(0x5C4);
     public static readonly ushort NoCombatItems = Address(0x5C6);
     public static readonly ushort ReviveFlag = Address(0x5CC);
     public static readonly ushort PartySize = Address(0x67C);
+    public static readonly ushort EnterShop = Address(0x6D8);
+    public static readonly ushort PriceLevel = Address(0x6DA);
     public static readonly ushort MonsterThac0Modifier = Address(0x6E0);
     public static readonly ushort PartyThac0Modifier = Address(0x6E2);
     public static readonly ushort PartyMovementModifier = Address(0x6E4);

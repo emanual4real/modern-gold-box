@@ -32,7 +32,16 @@
         - [ ] Knight Change Classes
     - [x] - Commandant
     - Armoury
-        - **(defect)** not implemented
+        - Buy
+            - [ ] **(defect)** No menu selection highlight
+            - [ ] **(defect)** Toast message does not go away
+        - [x] View **(defect)** Crashed, not sure if I can recreate
+        - [ ] Pool
+            - [ ] Take **(defect)** No menu selection highlight, extra character when typing amount
+            - [ ] Pool
+            - [ ] Share
+        - [ ] Appraise
+        - [x] Exit
     - [x] Next
     - Vault
         - [ ] Deposit

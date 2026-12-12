@@ -166,6 +166,13 @@ public sealed class EclScriptCoordinator
 
         if (eclEvent.Kind == EclEventKind.Combat)
         {
+            // eclvm.pas:EclCombat, lines 920-952: a shop or temple run by
+            // COMBAT settles no fight and has no outcome to apply.
+            if (response?.ServiceCompleted == true)
+            {
+                return;
+            }
+
             if (response is null ||
                 response.CombatOutcome is null)
             {
