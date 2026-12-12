@@ -186,7 +186,8 @@ public sealed class PostCombatLootSession
                 items[index],
                 out _))
         {
-            Status = "Overloaded.";
+            // shop.pas:GiveItemCopyToCreature, line 106.
+            Status = "OverLoaded";
             return false;
         }
 

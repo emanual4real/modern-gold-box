@@ -14,13 +14,42 @@ public static class PostCombatExperienceCalculator
         IEnumerable<Item>? treasureItems = null,
         bool withholdExperience = false)
     {
+        var share = CalculateCombatShare(
+            party,
+            resolution,
+            combatants,
+            duel,
+            lootMoney,
+            treasureItems);
+        return share is { } value
+            ? Award(
+                party,
+                value,
+                withholdExperience)
+            : new Dictionary<CharacterId, int>();
+    }
+
+    /// <summary>
+    /// The experience each character is awarded before class adjustment
+    /// (GDVars.expShare, which postcbt.pas:PostCombatSummary prints), or
+    /// null when the battle awards none: it was not won, or no member is
+    /// in play.
+    /// </summary>
+    public static int? CalculateCombatShare(
+        Party party,
+        PostCombatResolution resolution,
+        IReadOnlyList<CombatantState> combatants,
+        bool duel,
+        Money? lootMoney = null,
+        IEnumerable<Item>? treasureItems = null)
+    {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(resolution);
         ArgumentNullException.ThrowIfNull(combatants);
         if (resolution.Outcome != CombatOutcome.PlayerVictory ||
             party.Members.Count == 0)
         {
-            return new Dictionary<CharacterId, int>();
+            return null;
         }
 
         var recipients = party.Members.Count(member =>
@@ -28,10 +57,10 @@ public static class PostCombatExperienceCalculator
             member.Status != CreatureStatus.Animated);
         if (recipients == 0)
         {
-            return new Dictionary<CharacterId, int>();
+            return null;
         }
 
-        var share = duel
+        return duel
             ? CalculateDuelShare(
                 party.Current ??
                 throw new InvalidOperationException(
@@ -42,10 +71,6 @@ public static class PostCombatExperienceCalculator
                 lootMoney ?? Money.Empty,
                 treasureItems ?? [],
                 recipients);
-        return Award(
-            party,
-            share,
-            withholdExperience);
     }
 
     public static int CalculateDuelShare(Character current) =>

@@ -17,7 +17,7 @@ public sealed class KrynnGame : Game
     private readonly MonoGameExploration exploration;
     private readonly MonoGameCamp camp;
     private readonly MonoGameCombat combat;
-    private readonly MonoGamePostCombat postCombat = new();
+    private readonly MonoGamePostCombat postCombat;
     private readonly MonoGameShop shop;
     private readonly PixelDisplayLayout displayLayout = new();
     private readonly DisplayOptions displayOptions = new();
@@ -68,6 +68,10 @@ public sealed class KrynnGame : Game
             demoExplorationStart?.CombatSprites);
         combat = new(borderSymbols);
         shop = new(borderSymbols);
+        postCombat = new(
+            borderSymbols,
+            explorationStart?.PictureLoader ??
+            demoExplorationStart?.PictureLoader);
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -87,6 +91,7 @@ public sealed class KrynnGame : Game
         Window.TextInput += exploration.OnTextInput;
         Window.TextInput += camp.OnTextInput;
         Window.TextInput += shop.OnTextInput;
+        Window.TextInput += postCombat.OnTextInput;
         base.Initialize();
     }
 
@@ -208,7 +213,9 @@ public sealed class KrynnGame : Game
                     exploration.CombatSuppressesLootItems,
                     exploration.ItemCatalog,
                     exploration.CombatWithholdsExperience,
-                    exploration.ConsumeCombatTreasure());
+                    exploration.ConsumeCombatTreasure(),
+                    exploration.TopJunctions,
+                    exploration.CombatGameDelay);
                 combat.Reset();
             }
             return;
@@ -227,7 +234,7 @@ public sealed class KrynnGame : Game
         }
         else if (postCombat.Started)
         {
-            postCombat.Update(keyboard);
+            postCombat.Update(gameTime, keyboard);
             if (postCombat.ReturnRequested)
             {
                 var outcome = postCombat.Outcome;
@@ -317,7 +324,9 @@ public sealed class KrynnGame : Game
                     exploration.CombatSuppressesLootItems,
                     exploration.ItemCatalog,
                     exploration.CombatWithholdsExperience,
-                    exploration.ConsumeCombatTreasure());
+                    exploration.ConsumeCombatTreasure(),
+                    exploration.TopJunctions,
+                    exploration.CombatGameDelay);
                 return;
             }
             if (exploration.CombatRequested)
@@ -466,7 +475,7 @@ public sealed class KrynnGame : Game
             }
             else if (titleSequence.Complete && postCombat.Started)
             {
-                postCombat.Draw(screen);
+                postCombat.Draw(spriteBatch, screen);
             }
             else if (titleSequence.Complete && menu.CampActive)
             {
@@ -593,6 +602,7 @@ public sealed class KrynnGame : Game
         Window.TextInput -= exploration.OnTextInput;
         Window.TextInput -= camp.OnTextInput;
         Window.TextInput -= shop.OnTextInput;
+        Window.TextInput -= postCombat.OnTextInput;
         titleSequence.Dispose();
         exploration.Dispose();
         screen.Dispose();
@@ -600,6 +610,7 @@ public sealed class KrynnGame : Game
         menu.Dispose();
         camp.Dispose();
         shop.Dispose();
+        postCombat.Dispose();
         framebuffer?.Dispose();
         spriteBatch?.Dispose();
         base.UnloadContent();

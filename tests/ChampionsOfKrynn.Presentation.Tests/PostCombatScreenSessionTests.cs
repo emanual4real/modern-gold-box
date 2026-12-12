@@ -103,8 +103,17 @@ public sealed class PostCombatScreenSessionTests
         Assert.Equal(100, screen.ExperienceAwards[hero.Identity.Id]);
         Assert.Equal(100, hero.Progression.Experience);
         Assert.False(screen.ReturnRequested);
+        Assert.Equal(PostCombatScreenMode.Summary, screen.Mode);
 
+        // postcbt.pas:PostCombat, line 684: the loot menu follows the
+        // summary even with no treasure; LootMenu, lines 467 and 495-509:
+        // it offers View Pool Exit, and Exit with nothing left leaves.
         screen.Activate();
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        Assert.Equal(["View", "Pool", "Exit"], screen.MenuOptions);
+        Assert.False(screen.ReturnRequested);
+
+        Assert.True(screen.ActivateHotkey('E'));
 
         Assert.True(screen.ReturnRequested);
     }
@@ -158,34 +167,54 @@ public sealed class PostCombatScreenSessionTests
             "Magic treasure",
             Assert.Single(screen.Loot.Items).Name);
 
+        // postcbt.pas:LootMenu, lines 484 and 489-494.
         screen.Activate();
-        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
-        Assert.False(screen.ReturnRequested);
-        screen.BeginCharacterView();
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
         Assert.Equal(
-            PostCombatScreenMode.ViewCharacter,
-            screen.Mode);
-        screen.EndCharacterView();
-        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
-        screen.BeginMoneyTake();
+            ["View", "Take", "Pool", "Share", "Exit"],
+            screen.MenuOptions);
+        Assert.True(screen.ActivateHotkey('V'));
+        Assert.Equal(PostCombatScreenMode.View, screen.Mode);
+        screen.Cancel();
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+
+        // postcbt.pas:LootTakeMenu, lines 415-431: with money and items
+        // both left, Take asks which.
+        Assert.True(screen.ActivateHotkey('T'));
+        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
+        Assert.Equal("Take: ", screen.CurrentQuery);
+        Assert.True(screen.ActivateHotkey('M'));
+        Assert.Equal(PostCombatScreenMode.TakeCoin, screen.Mode);
+        Assert.Equal(["Silver 100"], screen.CoinRows);
+        Assert.True(screen.ActivateHotkey('S'));
+        Assert.Equal(PostCombatScreenMode.TakeAmount, screen.Mode);
         Assert.Equal(
-            PostCombatScreenMode.TakeMoney,
-            screen.Mode);
-        screen.TypeMoneyDigit('2');
-        screen.TypeMoneyDigit('5');
-        screen.SubmitMoneyTake();
-        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
+            "How much silver will you take? ",
+            screen.AmountPrompt);
+        screen.Type('2');
+        screen.Type('5');
+        screen.Activate();
         Assert.Equal(25, hero.Money.Silver);
         Assert.Equal(75, screen.Loot.Money.Silver);
-        screen.RequestExit();
+        // money.pas:TakeMoneyMenu, lines 512-517: the list stays while
+        // money is left; leaving it returns to Money/Items while both are.
+        Assert.Equal(PostCombatScreenMode.TakeCoin, screen.Mode);
+        screen.Cancel();
+        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+
+        // postcbt.pas:LootMenu, lines 495-509: Yes goes back, No leaves.
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(PostCombatScreenMode.ConfirmLeave, screen.Mode);
         Assert.Equal(
-            PostCombatScreenMode.ConfirmAbandon,
-            screen.Mode);
+            "Do you want to go back and claim your treasure?",
+            screen.LeaveQuestion);
         screen.Activate();
-        Assert.Equal(PostCombatScreenMode.LootMenu, screen.Mode);
-        screen.RequestExit();
-        screen.SelectAbandon(true);
-        screen.Activate();
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        Assert.False(screen.ReturnRequested);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.True(screen.ActivateHotkey('N'));
         Assert.True(screen.ReturnRequested);
     }
 
@@ -274,7 +303,93 @@ public sealed class PostCombatScreenSessionTests
         Assert.True(screen.WithheldExperience);
         Assert.Empty(screen.ExperienceAwards);
         Assert.Equal(0, hero.Progression.Experience);
+        // Monsters were fought, so the win line shows; mirrorDuel drops
+        // the experience lines (postcbt.pas:309 and 322).
+        Assert.Equal(
+            [(3, "The party has won.")],
+            screen.SummaryLines);
     }
+
+    [Fact]
+    public void BankWithdrawalWithoutMonstersShowsTheFeeSummary()
+    {
+        // postcbt.pas:PostCombatSummary, lines 311-313 and 322: no
+        // monsters and mirrorDuel set name the bank fee and no experience.
+        var hero = CreateCharacter(
+            1, "Hero", CreatureStatus.Okay, 20);
+        var screen = CreateWithoutFight(
+            hero,
+            withholdExperience: true,
+            new(Money.Empty with { Steel = 80 }, []));
+
+        Assert.False(screen.MonstersFought);
+        Assert.Equal(PostCombatScreenMode.Summary, screen.Mode);
+        Assert.Equal(
+            [
+                (5, "The party makes a withdrawl.  A small"),
+                (7, "fee has been assessed by the bank."),
+            ],
+            screen.SummaryLines);
+        Assert.Equal(
+            [PostCombatScreenSession.ContinuePrompt],
+            screen.CurrentOptions);
+
+        // postcbt.pas:LootTakeMenu, lines 432-435: money alone goes
+        // straight to the coin list.
+        screen.Activate();
+        Assert.True(screen.ActivateHotkey('T'));
+        Assert.Equal(PostCombatScreenMode.TakeCoin, screen.Mode);
+        Assert.Equal(["Steel 80"], screen.CoinRows);
+        Assert.True(screen.ActivateHotkey('S'));
+        screen.Type('8');
+        screen.Type('0');
+        screen.Activate();
+
+        Assert.Equal(80, hero.Money.Steel);
+        Assert.False(screen.HasMoney);
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.True(screen.ReturnRequested);
+    }
+
+    [Fact]
+    public void TreasureWithoutMonstersShowsFoundTreasureAndItsExperience()
+    {
+        // postcbt.pas:PostCombatSummary, lines 315 and 321-324.
+        var hero = CreateCharacter(
+            1, "Hero", CreatureStatus.Okay, 20);
+        var screen = CreateWithoutFight(
+            hero,
+            withholdExperience: false,
+            new(Money.Empty with { Steel = 80 }, []));
+
+        Assert.Equal(
+            [
+                (3, "The party has found Treasure!"),
+                (5, $"Each character receives {screen.ExperienceShare}"),
+                (7, "experience points."),
+            ],
+            screen.SummaryLines);
+    }
+
+    private static PostCombatScreenSession CreateWithoutFight(
+        Character hero,
+        bool withholdExperience,
+        PostCombatLoot treasure) =>
+        new(
+            new Party([hero]),
+            new CombatEncounterResult(
+                new(
+                    CombatOutcome.PlayerVictory,
+                    0,
+                    1,
+                    0,
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+                [],
+                []),
+            [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
+            withholdExperience: withholdExperience,
+            pendingTreasure: treasure);
 
     [Fact]
     public void PendingEclTreasureFeedsPostCombatXpAndLoot()

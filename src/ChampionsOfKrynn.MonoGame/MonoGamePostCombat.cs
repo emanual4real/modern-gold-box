@@ -2,18 +2,50 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
-using ChampionsOfKrynn.Formats.Items;
+using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.Combat;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.MonoGame;
 
-public sealed class MonoGamePostCombat
+/// <summary>
+/// Draws and drives the screens after a battle (postcbt.pas:PostCombat):
+/// the NPCs' share notices, the summary, and the loot menu over the
+/// treasure picture.
+/// </summary>
+public sealed class MonoGamePostCombat : IDisposable
 {
-    private PostCombatScreenSession? session;
-    private bool withoutFight;
+    // charhlp.pas:DisplayNoncombatInterface, line 1556: the loot screen
+    // shows PIC 60.
+    private const byte LootPictureId = 60;
+    private const byte QueryColor = 13;
+    private const byte MenuColor = 10;
+    private const byte MessageColor = 10;
+
+    private readonly MonoGameFrameRenderer frameRenderer;
+    private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly InputEdgeTracker<Keys> input = new();
+    private readonly TextRevealState characterViewConfirmation =
+        new(60);
+    private readonly MonoGameStatusToast viewToast = new();
+    private PostCombatScreenSession? session;
+    private BaseItemCatalog? baseItems;
+    private (int First, int Second, int Third) topJunctions;
+    private DaxPicture? pictureSource;
+    private Texture2D? pictureTexture;
+    private long pictureStartedAt;
+
+    public MonoGamePostCombat(
+        DaxPicture? borderSymbols = null,
+        Func<byte, DaxPicture>? pictureLoader = null)
+    {
+        frameRenderer = new(borderSymbols);
+        this.pictureLoader = pictureLoader;
+    }
 
     public bool Started => session is not null;
 
@@ -50,9 +82,12 @@ public sealed class MonoGamePostCombat
         bool suppressLootItems = false,
         BaseItemCatalog? itemCatalog = null,
         bool withholdExperience = false,
-        PostCombatLoot? pendingTreasure = null)
+        PostCombatLoot? pendingTreasure = null,
+        (int First, int Second, int Third) topJunctions = default,
+        byte gameDelay = 0)
     {
-        withoutFight = false;
+        baseItems = itemCatalog;
+        this.topJunctions = topJunctions;
         session = new(
             party,
             combat,
@@ -62,7 +97,10 @@ public sealed class MonoGamePostCombat
             suppressLootItems: suppressLootItems,
             itemCatalog: itemCatalog,
             withholdExperience: withholdExperience,
-            pendingTreasure: pendingTreasure);
+            pendingTreasure: pendingTreasure,
+            gameDelay: gameDelay);
+        LoadPicture();
+        viewToast.Reset();
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -78,7 +116,9 @@ public sealed class MonoGamePostCombat
         bool suppressLootItems = false,
         BaseItemCatalog? itemCatalog = null,
         bool withholdExperience = false,
-        PostCombatLoot? pendingTreasure = null)
+        PostCombatLoot? pendingTreasure = null,
+        (int First, int Second, int Third) topJunctions = default,
+        byte gameDelay = 0)
     {
         ArgumentNullException.ThrowIfNull(party);
         var combatants = party.Members
@@ -107,144 +147,117 @@ public sealed class MonoGamePostCombat
             suppressLootItems,
             itemCatalog,
             withholdExperience,
-            pendingTreasure);
-        withoutFight = true;
+            pendingTreasure,
+            topJunctions,
+            gameDelay);
     }
 
     public void Reset()
     {
         session = null;
-        withoutFight = false;
+        pictureSource = null;
+        pictureTexture?.Dispose();
+        pictureTexture = null;
         input.Reset([]);
     }
 
-    public void Update(KeyboardState keyboard)
+    public void OnTextInput(
+        object? sender,
+        TextInputEventArgs args)
+    {
+        if (session?.Mode is
+            PostCombatScreenMode.TakeAmount or
+            PostCombatScreenMode.View)
+        {
+            session.Type(args.Character);
+        }
+    }
+
+    public void Update(GameTime gameTime, KeyboardState keyboard)
     {
         input.Update(keyboard.GetPressedKeys());
         if (session is null)
         {
             return;
         }
-        if (session.Mode == PostCombatScreenMode.LootMenu)
+
+        viewToast.Update(
+            session.CharacterView?.Status ?? string.Empty,
+            gameTime.ElapsedGameTime.TotalSeconds);
+
+        // charhlp.pas:PrintBottomLine: no input until the message's
+        // game-speed pause ends.
+        if (session.ShowingMessage)
         {
-            if (input.IsPressed(Keys.Left))
-            {
-                session.LootSession.MoveCoinSelection(-1);
-            }
-            if (input.IsPressed(Keys.Right))
-            {
-                session.LootSession.MoveCoinSelection(1);
-            }
-            if (input.IsPressed(Keys.Up))
-            {
-                session.LootSession.SelectPreviousPartyMember();
-            }
-            if (input.IsPressed(Keys.Down))
-            {
-                session.LootSession.SelectNextPartyMember();
-            }
-            if (input.IsPressed(Keys.PageUp))
-            {
-                session.LootSession.MoveItemSelection(-1);
-            }
-            if (input.IsPressed(Keys.PageDown))
-            {
-                session.LootSession.MoveItemSelection(1);
-            }
-            if (input.IsPressed(Keys.M))
-            {
-                session.BeginMoneyTake();
-            }
-            if (input.IsPressed(Keys.I))
-            {
-                session.LootSession.TakeSelectedItem();
-            }
-            if (input.IsPressed(Keys.P))
-            {
-                session.LootSession.PoolPartyMoney();
-            }
-            if (input.IsPressed(Keys.S))
-            {
-                session.LootSession.SharePartyMoney();
-            }
-            if (input.IsPressed(Keys.V))
-            {
-                session.BeginCharacterView();
-            }
-            if (input.IsPressed(Keys.D) &&
-                session.LootSession.CanDetectMagic)
-            {
-                session.LootSession.DetectMagic();
-            }
-            if (input.IsPressed(Keys.Escape))
-            {
-                session.RequestExit();
-            }
-            if (input.IsPressed(Keys.Enter))
-            {
-                session.RequestExit();
-            }
+            session.AdvanceMessage(
+                gameTime.ElapsedGameTime.TotalSeconds);
             return;
         }
-        if (session.Mode ==
-            PostCombatScreenMode.ViewCharacter)
+
+        if (session.CharacterView is { } characterView &&
+            characterView.Mode == CharacterViewMode.Confirmation &&
+            characterView.SelectedItem is not null)
         {
-            if (input.IsPressed(Keys.Enter) ||
-                input.IsPressed(Keys.Escape))
+            characterViewConfirmation.SetText(
+                characterView.ConfirmationMessage);
+            characterViewConfirmation.Advance(
+                gameTime.ElapsedGameTime.TotalSeconds);
+            if (!characterViewConfirmation.Complete)
             {
-                session.EndCharacterView();
+                return;
             }
-            return;
         }
-        if (session.Mode == PostCombatScreenMode.TakeMoney)
+        else
         {
-            if (TryPressedDigit(out var digit))
-            {
-                session.TypeMoneyDigit(digit);
-            }
-            if (input.IsPressed(Keys.Back))
-            {
-                session.BackspaceMoneyAmount();
-            }
-            if (input.IsPressed(Keys.Enter))
-            {
-                session.SubmitMoneyTake();
-            }
-            if (input.IsPressed(Keys.Escape))
-            {
-                session.CancelMoneyTake();
-            }
-            return;
+            characterViewConfirmation.SetText(string.Empty);
         }
-        if (session.Mode == PostCombatScreenMode.ConfirmAbandon)
+
+        if (session.Mode is not
+            (PostCombatScreenMode.View or PostCombatScreenMode.TakeAmount))
         {
-            if (input.IsPressed(Keys.Left) ||
-                input.IsPressed(Keys.Up))
+            for (var key = Keys.A; key <= Keys.Z; key++)
             {
-                session.SelectAbandon(true);
+                if (input.IsPressed(key) &&
+                    session.ActivateHotkey(
+                        (char)('A' + (int)key - (int)Keys.A)))
+                {
+                    return;
+                }
             }
-            if (input.IsPressed(Keys.Right) ||
-                input.IsPressed(Keys.Down))
-            {
-                session.SelectAbandon(false);
-            }
-            if (input.IsPressed(Keys.Escape))
-            {
-                session.CancelAbandon();
-            }
-            if (input.IsPressed(Keys.Enter))
-            {
-                session.Activate();
-            }
-            return;
         }
-        if (input.IsPressed(Keys.Enter))
+        if (input.IsPressed(Keys.Left))
+        {
+            session.MoveSelection(-1);
+        }
+        if (input.IsPressed(Keys.Right))
+        {
+            session.MoveSelection(1);
+        }
+        if (input.IsPressed(Keys.Up))
+        {
+            session.MoveVertical(-1);
+        }
+        if (input.IsPressed(Keys.Down))
+        {
+            session.MoveVertical(1);
+        }
+        if (input.IsPressed(Keys.Back))
+        {
+            session.Backspace();
+        }
+        if (input.IsPressed(Keys.Enter) ||
+            (session.Mode == PostCombatScreenMode.View &&
+             input.IsPressed(Keys.Space)))
         {
             session.Activate();
         }
+        else if (input.IsPressed(Keys.Escape))
+        {
+            session.Cancel();
+        }
     }
 
-    public void Draw(MonoGameTextScreen screen)
+    public void Draw(SpriteBatch spriteBatch, MonoGameTextScreen screen)
     {
         if (session is null)
         {
@@ -252,367 +265,325 @@ public sealed class MonoGamePostCombat
         }
 
         screen.Clear();
-        if (session.Mode ==
-            PostCombatScreenMode.LootMenu)
+        switch (session.Mode)
         {
-            DrawLootMenu(screen, session);
-            return;
-        }
-        if (session.Mode ==
-            PostCombatScreenMode.TakeMoney)
-        {
-            DrawMoneyInput(screen, session);
-            return;
-        }
-        if (session.Mode ==
-            PostCombatScreenMode.ViewCharacter)
-        {
-            DrawCharacterView(screen, session);
-            return;
-        }
-        if (session.Mode ==
-            PostCombatScreenMode.ConfirmAbandon)
-        {
-            DrawAbandonConfirmation(screen, session);
-            return;
-        }
-        screen.Write(
-            2,
-            1,
-            14,
-            0,
-            "POST COMBAT");
-        if (withoutFight)
-        {
-            // postcbt.pas:PostCombatSummary, lines 311-315: with no
-            // monsters fought, a bank withdrawal names the fee, otherwise
-            // the party has found treasure.
-            if (session.WithheldExperience)
-            {
-                screen.Write(2, 3, 10, 0, "THE PARTY MAKES A WITHDRAWL.  A SMALL");
-                screen.Write(2, 4, 10, 0, "FEE HAS BEEN ASSESSED BY THE BANK.");
-            }
-            else
-            {
-                screen.Write(2, 3, 10, 0, "THE PARTY HAS FOUND TREASURE!");
-            }
-        }
-        else
-        {
-        screen.Write(
-            2,
-            3,
-            10,
-            0,
-            $"OUTCOME {session.Resolution.Outcome}");
-        screen.Write(
-            2,
-            4,
-            7,
-            0,
-            $"ROUNDS {session.Combat.Rounds.Count}  " +
-            $"REMOVED {session.Resolution.RemovedMembers.Count}");
-        }
-        var row = 6;
-        foreach (var line in session.MemberLines)
-        {
-            screen.Write(
-                2,
-                row++,
-                7,
-                0,
-                Truncate(line, 36));
-        }
-        row++;
-        foreach (var award in session.ExperienceAwards)
-        {
-            screen.Write(
-                2,
-                row++,
-                10,
-                0,
-                $"ID {award.Key.Value} XP +{award.Value}");
-        }
-        foreach (var message in session.NpcShareMessages)
-        {
-            if (row >= 20)
-            {
+            case PostCombatScreenMode.View when
+                session.CharacterView is { } view:
+                MonoGameMainMenu.DrawCharacterView(
+                    spriteBatch,
+                    screen,
+                    view,
+                    frameRenderer,
+                    session.Party,
+                    characterViewConfirmation,
+                    baseItems,
+                    topJunctions);
+                viewToast.Draw(screen, MenuColor);
+                return;
+            case PostCombatScreenMode.NpcShare:
+                DrawNpcShare(spriteBatch, screen, session);
                 break;
-            }
-            screen.Write(
-                2,
-                row++,
-                14,
-                0,
-                Truncate(message, 36));
+            case PostCombatScreenMode.Summary:
+                DrawSummary(spriteBatch, screen, session);
+                break;
+            case PostCombatScreenMode.TakeCoin:
+            case PostCombatScreenMode.TakeAmount:
+                DrawTakeMoney(spriteBatch, screen, session);
+                break;
+            case PostCombatScreenMode.TakeItem:
+                DrawItemList(spriteBatch, screen, session);
+                break;
+            default:
+                DrawLootInterface(spriteBatch, screen, session);
+                if (session.Mode == PostCombatScreenMode.ConfirmLeave)
+                {
+                    DrawLeaveConfirmation(screen, session);
+                }
+                break;
         }
-        if (session.WithheldExperience)
-        {
-            screen.Write(
-                2,
-                21,
-                10,
-                0,
-                "BANK WITHDRAWAL: XP WITHHELD");
-        }
-        screen.Write(
-            2,
-            22,
-            10,
-            0,
-            session.Resolution.PartyDestroyed
-                ? "THE PARTY HAS FALLEN."
-                : session.Resolution.PartyFled
-                    ? "THE PARTY ESCAPED."
-                    : "THE PARTY SURVIVED.");
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "ENTER CONTINUE");
+
+        DrawBottomLine(screen, session);
     }
 
-    private static void DrawLootMenu(
-        MonoGameTextScreen screen,
-        PostCombatScreenSession session)
+    public void Dispose()
     {
-        screen.Write(2, 1, 14, 0, "LOOT");
-        screen.Write(
-            2,
-            3,
-            10,
-            0,
-            Truncate(
-                $"CURRENT {session.LootSession.CurrentCharacter?.Identity.Name ?? "-"}",
-                36));
+        pictureTexture?.Dispose();
+        pictureTexture = null;
+        frameRenderer.Dispose();
+    }
+
+    /// <summary>postcbt.pas:NpcTreasureShare, lines 597-612.</summary>
+    private void DrawNpcShare(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        DrawWindowFrame(spriteBatch, screen);
         var row = 5;
-        var coins = Enum.GetValues<CoinType>();
-        for (var index = 0; index < coins.Length; index++)
+        foreach (var notice in post.NpcShareMessages)
         {
-            var coin = coins[index];
-            var selected =
-                index == session.LootSession.CoinSelection;
-            screen.Write(
-                2,
-                row++,
-                selected ? (byte)0 : (byte)7,
-                selected ? (byte)15 : (byte)0,
-                $"{coin,-8} {session.LootSession.Money[coin]}");
-        }
-        row++;
-        if (session.LootSession.Items.Count == 0)
-        {
-            screen.Write(2, row, 7, 0, "NO ITEMS");
-        }
-        else
-        {
-            for (var index = 0;
-                 index < session.LootSession.Items.Count &&
-                 row < 18;
-                 index++)
+            var lineRow = row;
+            foreach (var line in Wrap(notice, 30))
             {
-                var selected =
-                    index == session.LootSession.ItemSelection;
-                screen.Write(
-                    2,
-                    row++,
-                    selected ? (byte)0 : (byte)10,
-                    selected ? (byte)15 : (byte)0,
-                    Truncate(
-                        ItemDisplayNameService.Format(
-                            session.LootSession.Items[index],
-                            session.LootSession.DetectsMagic),
-                        36));
+                if (lineRow > 22)
+                {
+                    break;
+                }
+                screen.Write(5, lineRow++, MessageColor, 0, line);
             }
+            row += 2;
         }
-        screen.Write(
-            2,
-            20,
-            8,
-            0,
-            Truncate(session.LootSession.Status, 36));
-        screen.Write(
-            2,
-            22,
-            10,
-            0,
-            Truncate(
-                "LEFT/RIGHT COIN  PAGE ITEM  M/I TAKE  V VIEW",
-                36));
-        screen.Write(
-            2,
-            23,
-            10,
-            0,
-            session.LootSession.CanDetectMagic
-                ? "UP/DOWN PARTY  P POOL  S SHARE  D DETECT"
-                : "UP/DOWN PARTY  P POOL  S SHARE");
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "ENTER EXIT");
     }
 
-    private static void DrawCharacterView(
+    /// <summary>postcbt.pas:PostCombatSummary, lines 288-326.</summary>
+    private void DrawSummary(
+        SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
-        PostCombatScreenSession session)
+        PostCombatScreenSession post)
     {
-        var character =
-            session.LootSession.CurrentCharacter;
-        if (character is null)
+        DrawWindowFrame(spriteBatch, screen);
+        foreach (var (row, text) in post.SummaryLines)
         {
-            screen.Write(2, 5, 12, 0, "NO CHARACTER");
+            screen.Write(1, row, MessageColor, 0, Truncate(text, 38));
+        }
+    }
+
+    /// <summary>
+    /// charhlp.pas:DisplayNoncombatInterface, lines 1554-1558: the view
+    /// frame, PIC 60 and the party.
+    /// </summary>
+    private void DrawLootInterface(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        frameRenderer.DrawViewFrame(
+            spriteBatch,
+            screen,
+            topJunctions.First,
+            topJunctions.Second,
+            topJunctions.Third);
+        DrawLootPicture(spriteBatch);
+        MonoGamePresentationHelpers.DrawPartyRoster(
+            screen,
+            post.Party,
+            post.CurrentCharacter,
+            baseItems,
+            panelColumn: 17);
+    }
+
+    /// <summary>money.pas:TakeMoneyMenu, lines 475-497.</summary>
+    private void DrawTakeMoney(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        DrawWindowFrame(spriteBatch, screen);
+        var rows = post.CoinRows;
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var active = post.Mode == PostCombatScreenMode.TakeCoin &&
+                index == post.CoinSelection;
+            screen.Write(
+                2,
+                2 + index,
+                active ? (byte)0 : MenuColor,
+                active ? (byte)15 : (byte)0,
+                Truncate(rows[index], 14));
+        }
+    }
+
+    /// <summary>postcbt.pas:LootTakeItemSelection, lines 347-356.</summary>
+    private void DrawItemList(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        DrawWindowFrame(spriteBatch, screen);
+        var rows = post.ItemRows;
+        const int firstRow = 1;
+        const int visibleRows = 22;
+        var top = Math.Max(
+            0,
+            Math.Min(
+                post.ItemSelection - visibleRows + 1,
+                rows.Count - visibleRows));
+        for (var index = top;
+             index < rows.Count && index - top < visibleRows;
+             index++)
+        {
+            var active = index == post.ItemSelection;
+            screen.Write(
+                1,
+                firstRow + index - top,
+                active ? (byte)0 : MenuColor,
+                active ? (byte)15 : (byte)0,
+                Truncate(rows[index], 38));
+        }
+    }
+
+    /// <summary>postcbt.pas:LootMenu, lines 499-502.</summary>
+    private static void DrawLeaveConfirmation(
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        var row = 17;
+        foreach (var line in Wrap(post.LeaveNotice, 38).Take(3))
+        {
+            screen.Write(1, row++, MessageColor, 0, line);
+        }
+        foreach (var line in Wrap(post.LeaveQuestion, 38).Take(2))
+        {
+            screen.Write(1, row++, 15, 0, line);
+        }
+    }
+
+    private static void DrawBottomLine(
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        if (post.Message is { } message)
+        {
+            // charhlp.pas:PrintBottomLine: light green on row 24.
+            screen.Write(0, 24, MessageColor, 0, Truncate(message, 40));
             return;
         }
-        screen.Write(2, 1, 14, 0, "VIEW CHARACTER");
-        screen.Write(
-            2,
-            3,
-            14,
-            0,
-            Truncate(character.Identity.Name, 36));
-        screen.Write(
-            2,
-            5,
-            10,
-            0,
-            Truncate(
-                $"{character.Identity.Race} " +
-                character.Identity.CharacterClass,
-                36));
-        var row = 7;
-        foreach (var ability in Enum.GetValues<Ability>())
+        if (post.Mode == PostCombatScreenMode.TakeAmount)
         {
+            // money.pas:InputNumberMax: the query, then the digits typed
+            // so far in white, with no cursor.
+            var prompt = Truncate(post.AmountPrompt, 34);
+            screen.Write(0, 24, MessageColor, 0, prompt);
             screen.Write(
-                2,
-                row++,
-                7,
+                prompt.Length,
+                24,
+                15,
                 0,
-                $"{ability,-12} " +
-                character.Abilities[ability].Current);
+                Truncate(post.AmountText, 40 - prompt.Length));
+            return;
         }
-        screen.Write(
-            2,
-            row++,
-            7,
-            0,
-            $"HP {character.CurrentHitPoints}/" +
-            character.MaximumHitPoints);
-        screen.Write(
-            2,
-            row++,
-            7,
-            0,
-            $"ITEMS {character.Inventory.Count}");
-        screen.Write(2, 24, 8, 0, "ENTER/ESC RETURN");
-    }
-
-    private static void DrawMoneyInput(
-        MonoGameTextScreen screen,
-        PostCombatScreenSession session)
-    {
-        screen.Write(2, 1, 14, 0, "TAKE MONEY");
-        screen.Write(
-            2,
-            5,
-            10,
-            0,
-            $"COIN {session.LootSession.SelectedCoin}");
-        screen.Write(
-            2,
-            7,
-            10,
-            0,
-            $"AVAILABLE " +
-            session.LootSession.Money[
-                session.LootSession.SelectedCoin]);
-        screen.Write(
-            2,
-            9,
-            15,
-            0,
-            $"AMOUNT {session.MoneyAmount}_");
-        screen.Write(
-            2,
-            20,
-            8,
-            0,
-            Truncate(session.LootSession.Status, 36));
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "TYPE AMOUNT  ENTER TAKE  ESC CANCEL");
-    }
-
-    private static void DrawAbandonConfirmation(
-        MonoGameTextScreen screen,
-        PostCombatScreenSession session)
-    {
-        screen.Write(2, 1, 14, 0, "LOOT");
-        screen.Write(
-            2,
-            5,
-            10,
-            0,
-            "There is still treasure left.");
-        screen.Write(
-            2,
-            7,
-            15,
-            0,
-            "Do you want to leave it?");
-        screen.Write(
-            2,
-            11,
-            session.AbandonSelected ? (byte)0 : (byte)10,
-            session.AbandonSelected ? (byte)15 : (byte)0,
-            "YES");
-        screen.Write(
-            2,
-            13,
-            session.AbandonSelected ? (byte)10 : (byte)0,
-            session.AbandonSelected ? (byte)0 : (byte)15,
-            "NO");
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            Truncate(
-                "LEFT/RIGHT SELECT  ENTER  ESC CANCEL",
-                36));
-    }
-
-    private bool TryPressedDigit(out char digit)
-    {
-        for (var index = 0; index < 10; index++)
+        var query = post.CurrentQuery;
+        if (query.Length > 0)
         {
-            if (input.IsPressed(
-                    (Keys)((int)Keys.D0 + index)))
-            {
-                digit = (char)('0' + index);
-                return true;
-            }
-            if (input.IsPressed(
-                    (Keys)((int)Keys.NumPad0 + index)))
-            {
-                digit = (char)('0' + index);
-                return true;
-            }
+            screen.Write(0, 24, QueryColor, 0, query);
         }
-        digit = default;
-        return false;
+        MonoGamePresentationHelpers.DrawHorizontalOptions(
+            screen,
+            post.CurrentOptions,
+            post.CurrentOptionSelection,
+            query.Length);
     }
 
-    private static string Truncate(
-        string value,
-        int maximum) =>
-        value.Length <= maximum
-            ? value
-            : value[..maximum];
+    private void DrawWindowFrame(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen) =>
+        frameRenderer.DrawWindowFrame(
+            spriteBatch,
+            screen,
+            junction0: topJunctions.First,
+            junction1: topJunctions.Second,
+            junction2: topJunctions.Third);
+
+    private void LoadPicture()
+    {
+        pictureTexture?.Dispose();
+        pictureTexture = null;
+        pictureStartedAt = Environment.TickCount64;
+        try
+        {
+            pictureSource = pictureLoader?.Invoke(LootPictureId);
+        }
+        catch (Exception exception) when (
+            exception is IOException or InvalidDataException or
+                FormatException or KeyNotFoundException or
+                OverflowException or ArgumentException)
+        {
+            pictureSource = null;
+            Console.Error.WriteLine(
+                $"Could not load loot picture {LootPictureId}: " +
+                exception.Message);
+        }
+    }
+
+    private void DrawLootPicture(SpriteBatch spriteBatch)
+    {
+        if (pictureSource is null)
+        {
+            return;
+        }
+        pictureTexture ??=
+            MonoGamePresentationHelpers.RenderPicture(
+                spriteBatch.GraphicsDevice,
+                pictureSource);
+        var frameIndex = CurrentPictureFrame();
+        spriteBatch.Draw(
+            pictureTexture,
+            new Rectangle(
+                3 * MonoGameTextScreen.CharacterWidth,
+                3 * MonoGameTextScreen.CharacterHeight,
+                pictureSource.PixelWidth,
+                pictureSource.Height),
+            new Rectangle(
+                frameIndex * pictureSource.PixelWidth,
+                0,
+                pictureSource.PixelWidth,
+                pictureSource.Height),
+            Color.White);
+    }
+
+    // As MonoGameCamp: each frame shows for its duration in 10 ms units.
+    private int CurrentPictureFrame()
+    {
+        if (pictureSource is null ||
+            pictureSource.Frames.Count < 2)
+        {
+            return 0;
+        }
+
+        var durations = pictureSource.FrameDurations;
+        var count = pictureSource.Frames.Count;
+        long Duration(int index) =>
+            (durations is not null
+                ? Math.Max(1, durations[index])
+                : 10) * 10;
+        long cycle = 0;
+        for (var index = 0; index < count; index++)
+        {
+            cycle += Duration(index);
+        }
+        var elapsed =
+            (Environment.TickCount64 - pictureStartedAt) % cycle;
+        for (var index = 0; index < count; index++)
+        {
+            elapsed -= Duration(index);
+            if (elapsed < 0)
+            {
+                return index;
+            }
+        }
+        return 0;
+    }
+
+    private static IEnumerable<string> Wrap(string text, int width)
+    {
+        var line = string.Empty;
+        foreach (var word in text.Split(
+                     ' ',
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > width)
+            {
+                yield return line;
+                line = string.Empty;
+            }
+            line = line.Length == 0 ? word : line + " " + word;
+        }
+        if (line.Length > 0)
+        {
+            yield return line;
+        }
+    }
+
+    private static string Truncate(string value, int maximum) =>
+        value.Length <= maximum ? value : value[..maximum];
 }
