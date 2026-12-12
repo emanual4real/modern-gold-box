@@ -9,7 +9,7 @@ namespace ChampionsOfKrynn.Core.Tests;
 public sealed class CombatAiItemSelectionServiceTests
 {
     [Fact]
-    public void SelectsFirstQualifiedEquippedItemAndMapsEffectAbove56()
+    public void SelectsFirstQualifiedEquippedItemByShiftedPriorityAndCastsTheRawEffect()
     {
         var combatant = Combatant();
         combatant.ItemUseAllowed = true;
@@ -43,7 +43,9 @@ public sealed class CombatAiItemSelectionServiceTests
 
         Assert.NotNull(selected);
         Assert.Same(item, selected.Item);
-        Assert.Equal(new SpellId(41), selected.Spell);
+        // combatai.pas:236-240 checks priority with effect - 23 (41); the cast
+        // goes through ViewChar.UseItem as effect and $7F (viewchar.pas:772).
+        Assert.Equal(new SpellId(64), selected.Spell);
     }
 
     [Fact]

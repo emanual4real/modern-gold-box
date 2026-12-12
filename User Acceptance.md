@@ -101,6 +101,8 @@
     - Items
         - [x] Use missing
         - [x] Use doesn't do anything when you click it
+        - [ ] Use wand of magic missles did not show combat effect
+        - [ ] Use wand of missles did not show combat effect
         - [ ] Use for wand menu isn't right in Encamp
         - [ ] Use cleric scroll selection isn't right in Encamp
         - [ ] Use cleric scroll selected bless in combat, no options

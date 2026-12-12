@@ -969,12 +969,16 @@ public sealed class CombatScreenSessionTests
         Assert.Null(screen.CharacterView);
     }
 
-    [Fact]
-    public void ViewItemsUseCastsTheChosenItemThroughCombatTargeting()
+    [Theory]
+    [InlineData(11)]
+    [InlineData(65)]
+    public void ViewItemsUseCastsTheChosenItemThroughCombatTargeting(
+        byte effect)
     {
         // combat.pas:251-255 runs ViewCharMenu; its item menu offers Use
         // while itemUseAllowed (viewchar.pas:485-489), and UseItem casts
-        // a non-scroll item's spell at once (lines 770-772).
+        // a non-scroll item's spell at once as effect and $7F (lines
+        // 770-772), so an effect above 56 casts its own spell.
         var fighter = CreateCharacter(
             1,
             "Fighter",
@@ -990,9 +994,9 @@ public sealed class CombatScreenSessionTests
         });
         fighter.AddItem(new(
             new(21),
-            "Detect Wand",
+            "Wand",
             new(2),
-            new StandardItemData(1, new(11), 0))
+            new StandardItemData(1, new(effect), 0))
         {
             Equipped = true,
         });

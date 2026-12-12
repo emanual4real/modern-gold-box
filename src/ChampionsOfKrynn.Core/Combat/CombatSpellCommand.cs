@@ -480,11 +480,9 @@ public sealed class CombatSpellCommand
 
         var itemSpell = item.Variant is StandardItemData standard &&
             standard.Effect.Value > 0
+                // viewchar.pas:772 UseItem casts effect and $7F.
                 ? (SpellId?)new SpellId(
-                    checked((byte)(
-                        standard.Effect.Value > 56
-                            ? standard.Effect.Value - 23
-                            : standard.Effect.Value)))
+                    checked((byte)(standard.Effect.Value & 0x7F)))
                 : null;
         if (itemSpell != spell || !item.Equipped)
         {

@@ -46,13 +46,21 @@ public sealed class CombatAiItemSelectionService
                     continue;
                 }
 
-                var spellValue = standard.Effect.Value > 56
+                // combatai.pas:236-240 subtracts 23 from effects above 56 only
+                // for DecideCastSpell's priority check; the chosen item is then
+                // used through ViewChar.UseItem, which casts effect and $7F
+                // (viewchar.pas:772).
+                // SOURCE DEFECT: the priority check and the cast use different
+                // spell ids for effects above 56.
+                var priorityValue = standard.Effect.Value > 56
                     ? standard.Effect.Value - 23
                     : standard.Effect.Value;
-                var spell = new SpellId(checked((byte)spellValue));
-                if (canUse(spell, minimumPriority))
+                var prioritySpell = new SpellId(checked((byte)priorityValue));
+                if (canUse(prioritySpell, minimumPriority))
                 {
-                    return new(item, spell);
+                    return new(
+                        item,
+                        new SpellId(checked((byte)(standard.Effect.Value & 0x7F))));
                 }
             }
 

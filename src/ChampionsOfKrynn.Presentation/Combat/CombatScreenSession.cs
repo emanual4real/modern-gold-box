@@ -1681,11 +1681,9 @@ public sealed class CombatScreenSession
                         entry.Data.Effect.Value > 0)
                     .Select(entry =>
                     {
-                        var spellValue = entry.Data.Effect.Value > 56
-                            ? entry.Data.Effect.Value - 23
-                            : entry.Data.Effect.Value;
+                        // viewchar.pas:772 UseItem casts effect and $7F.
                         return new SpellCastSelection(
-                            new(checked((byte)spellValue)),
+                            new(checked((byte)(entry.Data.Effect.Value & 0x7F))),
                             SpellCastSource.FromItem(entry.Item));
                     }));
         }
