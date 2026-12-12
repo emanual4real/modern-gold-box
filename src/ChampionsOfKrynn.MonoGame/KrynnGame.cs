@@ -92,6 +92,7 @@ public sealed class KrynnGame : Game
         Window.TextInput += camp.OnTextInput;
         Window.TextInput += shop.OnTextInput;
         Window.TextInput += postCombat.OnTextInput;
+        Window.TextInput += combat.OnTextInput;
         base.Initialize();
     }
 
@@ -626,6 +627,7 @@ public sealed class KrynnGame : Game
         Window.TextInput -= camp.OnTextInput;
         Window.TextInput -= shop.OnTextInput;
         Window.TextInput -= postCombat.OnTextInput;
+        Window.TextInput -= combat.OnTextInput;
         titleSequence.Dispose();
         exploration.Dispose();
         screen.Dispose();

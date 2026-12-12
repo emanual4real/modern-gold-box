@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.Combat;
 using ModernGoldBox.Engine;
 
@@ -98,7 +99,8 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         Assert.True(screen.ActivateHotkey('V'));
         Assert.Equal(CombatScreenMode.View, screen.Mode);
-        Assert.True(screen.ActivateHotkey('E'));
+        Assert.False(screen.ActivateHotkey('E'));
+        screen.Cancel();
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         Assert.True(screen.ActivateHotkey('M'));
         Assert.Equal(CombatScreenMode.Move, screen.Mode);
@@ -139,27 +141,44 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void ViewOpensACharacterCombatSheetAndExits()
+    public void ViewOpensTheCharacterSheetWithoutTradeAndExits()
     {
+        // combat.pas:251-255 runs viewchar.pas:ViewCharMenu for the
+        // current character; with the interface IN_COMBAT, Trade is not
+        // offered (line 357) even with money. Exit or Escape returns to
+        // the combat menu.
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        hero.Money = new(0, 0, 0, 5, 0, 0, 0);
         var screen = new CombatScreenSession(
-            new Party([CreateCharacter(
-                1,
-                "Hero",
-                Race.Human,
-                20)]),
+            new Party([hero]),
             CreateEncounter(),
             new CreatureCatalog(),
             new FixedRandom(20));
         screen.Activate();
+        Assert.Null(screen.CharacterView);
 
         SelectOption(screen, "View");
 
         Assert.Equal(CombatScreenMode.View, screen.Mode);
-        Assert.Equal(["Exit"], screen.Options);
-        SelectOption(screen, "Exit");
-        Assert.Equal(
-            CombatScreenMode.Commands,
-            screen.Mode);
+        var view = Assert.IsType<CharacterViewSession>(
+            screen.CharacterView);
+        Assert.Same(hero, view.Character);
+        Assert.Equal(["Drop", "Exit"], view.Options);
+        Assert.False(screen.HotkeyMenu);
+        screen.MoveSelection(1);
+        Assert.Equal(1, view.Selection);
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.CharacterView);
+
+        SelectOption(screen, "View");
+        screen.Cancel();
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.CharacterView);
     }
 
     [Fact]

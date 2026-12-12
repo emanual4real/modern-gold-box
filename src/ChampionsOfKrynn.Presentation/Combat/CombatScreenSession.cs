@@ -7,6 +7,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
+using ChampionsOfKrynn.Presentation.Characters;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -260,7 +261,7 @@ public sealed class CombatScreenSession
         Mode switch
         {
             CombatScreenMode.Commands => CommandOptions(),
-            CombatScreenMode.View => ["Exit"],
+            CombatScreenMode.View => [],
             CombatScreenMode.Done => DoneOptions(),
             CombatScreenMode.Speed => SpeedOptions(),
             CombatScreenMode.FleeConfirmation or
@@ -287,8 +288,55 @@ public sealed class CombatScreenSession
     public IReadOnlyList<string> ActionLog =>
         actions.Select(FormatAction).ToArray();
 
+    /// <summary>
+    /// The character sheet shown by View (viewchar.pas:ViewCharMenu,
+    /// reached from combat.pas:251-255); null outside View.
+    /// </summary>
+    public CharacterViewSession? CharacterView { get; private set; }
+
+    public Party Party => party;
+
+    /// <summary>
+    /// Left and Right in View: the sheet's horizontal menu, or the item
+    /// and money action menus.
+    /// </summary>
+    public void MoveViewHorizontal(int amount)
+    {
+        switch (CharacterView?.Mode)
+        {
+            case null:
+                return;
+            case CharacterViewMode.Items:
+                CharacterView.MoveItemActionSelection(amount);
+                return;
+            case CharacterViewMode.ItemTarget or
+                CharacterViewMode.MoneyTarget or
+                CharacterViewMode.MoneyTypes:
+                CharacterView.MoveMoneyActionSelection(amount);
+                return;
+            default:
+                CharacterView.MoveSelection(amount);
+                return;
+        }
+    }
+
+    /// <summary>Up and Down in View: the sheet's list highlight.</summary>
+    public void MoveViewVertical(int amount) =>
+        CharacterView?.MoveSelection(amount);
+
+    public void Type(char value) =>
+        CharacterView?.Type(value);
+
+    public void Backspace() =>
+        CharacterView?.Backspace();
+
     public void MoveSelection(int amount)
     {
+        if (Mode == CombatScreenMode.View)
+        {
+            MoveViewHorizontal(amount);
+            return;
+        }
         if (Options.Count == 0)
         {
             return;
@@ -305,7 +353,6 @@ public sealed class CombatScreenSession
     /// </summary>
     public bool HotkeyMenu =>
         Mode is CombatScreenMode.Commands or
-            CombatScreenMode.View or
             CombatScreenMode.Done or
             CombatScreenMode.Speed or
             CombatScreenMode.FleeConfirmation or
@@ -400,10 +447,18 @@ public sealed class CombatScreenSession
                 ActivateCommand(Selection);
                 return;
             case CombatScreenMode.View:
-                Mode = CombatScreenMode.Commands;
-                Selection = 0;
-                RefreshPrimaryAttackBudget();
-                Status = "Choose a combat action.";
+                if (CharacterView is { } view)
+                {
+                    view.Activate();
+                    if (view.ExitRequested)
+                    {
+                        EndView();
+                    }
+                }
+                else
+                {
+                    EndView();
+                }
                 return;
             case CombatScreenMode.Done:
                 ActivateDoneCommand(Selection);
@@ -451,10 +506,10 @@ public sealed class CombatScreenSession
     {
         if (Mode == CombatScreenMode.View)
         {
-            Mode = CombatScreenMode.Commands;
-            Selection = 0;
-            RefreshPrimaryAttackBudget();
-            Status = "Choose a combat action.";
+            if (CharacterView is not { } view || view.Cancel())
+            {
+                EndView();
+            }
             return;
         }
         if (Mode == CombatScreenMode.Move)
@@ -1165,10 +1220,28 @@ public sealed class CombatScreenSession
     private void ViewCurrent()
     {
         var character = Current!.Character;
-        RefreshPrimaryAttackBudget();
+        CharacterView = new(
+            party,
+            character,
+            baseItems,
+            inCombat: true);
         Mode = CombatScreenMode.View;
         Selection = 0;
         Status = $"Viewing {character.Identity.Name}.";
+    }
+
+    /// <summary>
+    /// combat.pas:251-255: after ViewCharMenu the attacks left are
+    /// recalculated (CbtActs.RecalcAttacksLeft), since readying a weapon
+    /// can change them, and the combat interface is redrawn.
+    /// </summary>
+    private void EndView()
+    {
+        CharacterView = null;
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        RefreshPrimaryAttackBudget();
+        Status = "Choose a combat action.";
     }
 
     private void TurnUndead()

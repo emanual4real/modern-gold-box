@@ -20,12 +20,14 @@ public sealed class CharacterViewSession
     private MoneyOperation moneyOperation;
     private ItemOperation itemOperation;
     private ConfirmationOperation confirmationOperation;
+    private readonly bool inCombat;
 
     public CharacterViewSession(
         Party party,
         Character character,
         BaseItemCatalog? baseItems = null,
-        ShopSession? shop = null)
+        ShopSession? shop = null,
+        bool inCombat = false)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -41,6 +43,9 @@ public sealed class CharacterViewSession
         // viewchar.pas:ItemMenu, lines 498-501: Sell and Id are offered
         // only in a shop or temple (interface state SHOP_TEMPLE).
         this.shop = shop;
+        // viewchar.pas:ViewCharMenu line 357 and UseItemMenu line 491:
+        // Trade is not offered while the interface is IN_COMBAT.
+        this.inCombat = inCombat;
         RefreshSheet();
     }
 
@@ -485,9 +490,10 @@ public sealed class CharacterViewSession
     }
 
     private bool CanTrade =>
-        Character.Identity.Npc < 0x80 ||
-        !Character.InPlay ||
-        Character.Status == CreatureStatus.Animated;
+        !inCombat &&
+        (Character.Identity.Npc < 0x80 ||
+         !Character.InPlay ||
+         Character.Status == CreatureStatus.Animated);
 
     public IReadOnlyList<string> ItemActionOptions
     {
@@ -1010,7 +1016,7 @@ public sealed class CharacterViewSession
             .Build(
                 Character,
                 SpellMenuMode.Memorized,
-                inCombat: false);
+                inCombat: inCombat);
         return menu.Spells
             .Select((spell, index) =>
             {

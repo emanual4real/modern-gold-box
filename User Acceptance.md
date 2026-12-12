@@ -89,7 +89,8 @@
     - [ ] Movement is infinite
     - [ ] Movement keys are ASWD, should we get rid of that?  
 - View
-    - [ ] Doesn't show
+    - [x] Doesn't show
+    - [ ] Spells - doesn't show correctly
 - Aim
     - [ ] Doesn't show range
     - [ ] Doesn't show purple Aim:

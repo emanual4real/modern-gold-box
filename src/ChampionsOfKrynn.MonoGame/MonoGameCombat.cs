@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Combat;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Presentation.Characters;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Core.Items;
@@ -62,6 +63,10 @@ public sealed class MonoGameCombat
     private readonly TextRevealState statusText =
         new(33);
     private readonly TextWindowLayout textLayout = new();
+    private readonly TextRevealState characterViewConfirmation =
+        new(60);
+    private readonly MonoGameStatusToast viewToast = new();
+    private BaseItemCatalog? baseItems;
     private readonly InputBindings<CombatPresentationAction, Keys>
         controls = new(
         [
@@ -170,6 +175,9 @@ public sealed class MonoGameCombat
             overland,
             overlandFacing);
         activeWilderness = overland;
+        baseItems = itemCatalog;
+        viewToast.Reset();
+        characterViewConfirmation.SetText(string.Empty);
         this.topJunctions = topJunctions;
         session.Activate();
         this.automatic = automatic;
@@ -223,6 +231,9 @@ public sealed class MonoGameCombat
     public void Reset()
     {
         session = null;
+        baseItems = null;
+        viewToast.Reset();
+        characterViewConfirmation.SetText(string.Empty);
         statusText.SetText(string.Empty);
         statusText.CompleteImmediately();
         automatic = false;
@@ -298,6 +309,11 @@ public sealed class MonoGameCombat
                 session.AdvanceAutomatic();
                 ObserveActions();
             }
+            return;
+        }
+        if (session.Mode == CombatScreenMode.View)
+        {
+            UpdateView(gameTime);
             return;
         }
         var alternate =
@@ -436,6 +452,21 @@ public sealed class MonoGameCombat
         }
 
         screen.Clear();
+        if (session.Mode == CombatScreenMode.View &&
+            session.CharacterView is { } view)
+        {
+            MonoGameMainMenu.DrawCharacterView(
+                spriteBatch,
+                screen,
+                view,
+                frameRenderer,
+                session.Party,
+                characterViewConfirmation,
+                baseItems,
+                topJunctions);
+            viewToast.Draw(screen, 10);
+            return;
+        }
         frameRenderer.DrawCombatFrame(
             spriteBatch,
             screen,
@@ -1448,6 +1479,76 @@ public sealed class MonoGameCombat
         controls.IsPressed(
             action,
             input.IsPressed);
+
+    /// <summary>
+    /// View (combat.pas:251-255): the character sheet's own menus, as in
+    /// camp and after combat.
+    /// </summary>
+    private void UpdateView(GameTime gameTime)
+    {
+        var activeSession = session!;
+        viewToast.Update(
+            activeSession.CharacterView?.Status ?? string.Empty,
+            gameTime.ElapsedGameTime.TotalSeconds);
+        if (activeSession.CharacterView is { } characterView &&
+            characterView.Mode == CharacterViewMode.Confirmation &&
+            characterView.SelectedItem is not null)
+        {
+            characterViewConfirmation.SetText(
+                characterView.ConfirmationMessage);
+            characterViewConfirmation.Advance(
+                gameTime.ElapsedGameTime.TotalSeconds);
+            if (!characterViewConfirmation.Complete)
+            {
+                return;
+            }
+        }
+        else
+        {
+            characterViewConfirmation.SetText(string.Empty);
+        }
+
+        if (input.IsPressed(Keys.Left))
+        {
+            activeSession.MoveViewHorizontal(-1);
+        }
+        if (input.IsPressed(Keys.Right))
+        {
+            activeSession.MoveViewHorizontal(1);
+        }
+        if (input.IsPressed(Keys.Up))
+        {
+            activeSession.MoveViewVertical(-1);
+        }
+        if (input.IsPressed(Keys.Down))
+        {
+            activeSession.MoveViewVertical(1);
+        }
+        if (input.IsPressed(Keys.Back))
+        {
+            activeSession.Backspace();
+        }
+        if (input.IsPressed(Keys.Enter) ||
+            input.IsPressed(Keys.Space))
+        {
+            activeSession.Activate();
+        }
+        else if (input.IsPressed(Keys.Escape))
+        {
+            activeSession.Cancel();
+        }
+    }
+
+    public void OnTextInput(
+        object? sender,
+        TextInputEventArgs args)
+    {
+        if (session?.Mode == CombatScreenMode.View &&
+            session.CharacterView?.AcceptsTextInput == true)
+        {
+            session.Type(args.Character);
+        }
+    }
 
     /// <summary>A newly pressed letter or digit, as its character.</summary>
     private char? PressedHotkey()

@@ -104,6 +104,25 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void CombatViewOmitsTradeFromSheetAndItemMenus()
+    {
+        // viewchar.pas:ViewCharMenu lines 355-358 and UseItemMenu lines
+        // 490-492: Trade needs an interface other than IN_COMBAT.
+        var character = CreateCharacter(1, "Tika");
+        character.AddItem(CreateItem(1, "Knife", 1));
+        character.Money = character.Money with { Copper = 25 };
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            inCombat: true);
+
+        Assert.Equal(["Items", "Drop", "Exit"], session.Options);
+        Assert.Equal(
+            ["Ready", "Drop", "Halve", "Join", "Exit"],
+            session.ItemActionOptions);
+    }
+
+    [Fact]
     public void ItemActionsReadyHalveJoinTradeAndDropUseSourceServices()
     {
         // viewchar.pas:460-574,615-694,696-757,392-412.
