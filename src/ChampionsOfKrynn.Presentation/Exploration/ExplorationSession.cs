@@ -80,6 +80,15 @@ public sealed class ExplorationSession
             EclCombatRoute.Shop;
 
     /// <summary>
+    /// True when the pending COMBAT runs a temple rather than a fight
+    /// (eclvm.pas:EclCombat, lines 920 and 937).
+    /// </summary>
+    public bool TempleRequested =>
+        pendingInteraction is { EclEvent.Kind: EclEventKind.Combat } &&
+        EclCombatRouter.Route(encounter, worldMemory) ==
+            EclCombatRoute.Temple;
+
+    /// <summary>
     /// True when the pending COMBAT has no monsters, duel, shop or temple,
     /// so it runs only the post-combat treasure and summary
     /// (eclvm.pas:EclCombat, lines 920 and 954-966). The vault's withdrawal
@@ -110,11 +119,39 @@ public sealed class ExplorationSession
     }
 
     /// <summary>
+    /// Starts the temple the pending COMBAT asks for: clears the zone's
+    /// temple request (eclvm.pas:EclCombat, line 939).
+    /// </summary>
+    public void BeginTemple()
+    {
+        if (!TempleRequested || pendingInteraction is null)
+        {
+            throw new InvalidOperationException(
+                "No ECL temple is pending.");
+        }
+
+        encounterHandler.BeginTemple(pendingInteraction.Session);
+    }
+
+    /// <summary>
     /// Leaves the shop and resumes the script after COMBAT. The shop's
     /// money pool stays in the treasure money; no post-combat settlement
     /// runs (eclvm.pas:EclCombat, lines 921-936 and 995-1000).
     /// </summary>
-    public bool CompleteShop(Money pool)
+    public bool CompleteShop(Money pool) =>
+        CompleteService(pool, "Shop closed.");
+
+    /// <summary>
+    /// Leaves the temple and resumes the script after COMBAT, as
+    /// <see cref="CompleteShop"/>: the pool left in the temple stays in the
+    /// treasure money (temple.pas:TempleMainMenu, line 427, clears it on
+    /// entry and nothing clears it on exit; eclvm.pas:EclCombat, lines
+    /// 937-952 and 995-1000).
+    /// </summary>
+    public bool CompleteTemple(Money pool) =>
+        CompleteService(pool, "Temple closed.");
+
+    private bool CompleteService(Money pool, string closedStatus)
     {
         ArgumentNullException.ThrowIfNull(pool);
         if (pendingInteraction is null ||
@@ -163,7 +200,7 @@ public sealed class ExplorationSession
         }
 
         SceneText = string.Join(" ", messages);
-        Status = "Shop closed.";
+        Status = closedStatus;
         ResetInteractionInput();
         return true;
     }

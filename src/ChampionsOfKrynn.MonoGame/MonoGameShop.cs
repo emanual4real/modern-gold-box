@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.Shop;
+using ChampionsOfKrynn.Presentation.Temple;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -12,8 +13,8 @@ using ModernGoldBox.Presentation;
 namespace ChampionsOfKrynn.MonoGame;
 
 /// <summary>
-/// Draws and drives a shop (shop.pas:ShopMainMenu) over the scripted
-/// scene's view frame.
+/// Draws and drives a shop (shop.pas:ShopMainMenu) or a temple
+/// (temple.pas:TempleMainMenu) over the scripted scene's view frame.
 /// </summary>
 public sealed class MonoGameShop : IDisposable
 {
@@ -21,12 +22,15 @@ public sealed class MonoGameShop : IDisposable
     private const byte MenuColor = 10;
     private const byte HighlightColor = 15;
     private const byte MessageColor = 10;
+    private const byte NameColor = 11;
+    private const byte OutOfPlayNameColor = 12;
 
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly MonoGameStatusToast viewToast = new();
+    private readonly TextWindowLayout textLayout = new();
     private ShopScreenSession? session;
     private BaseItemCatalog? baseItems;
     private (int First, int Second, int Third) topJunctions;
@@ -39,6 +43,8 @@ public sealed class MonoGameShop : IDisposable
     public bool Started => session is not null;
 
     public bool ExitRequested => session?.ExitRequested == true;
+
+    public bool IsTemple => session?.IsTemple == true;
 
     public Money Pool => session?.Pool ?? Money.Empty;
 
@@ -57,6 +63,25 @@ public sealed class MonoGameShop : IDisposable
             party,
             stock,
             priceLevel,
+            catalog,
+            new SystemRandom(),
+            gameDelay);
+        viewToast.Reset();
+        input.Reset(keyboard.GetPressedKeys());
+    }
+
+    /// <summary>Starts a temple (temple.pas:TempleMainMenu).</summary>
+    public void StartTemple(
+        Party party,
+        BaseItemCatalog catalog,
+        KeyboardState keyboard,
+        (int First, int Second, int Third) topJunctions = default,
+        byte gameDelay = 0)
+    {
+        baseItems = catalog;
+        this.topJunctions = topJunctions;
+        session = ShopScreenSession.ForTemple(
+            party,
             catalog,
             new SystemRandom(),
             gameDelay);
@@ -212,6 +237,9 @@ public sealed class MonoGameShop : IDisposable
             case ShopScreenMode.AppraiseAction:
                 DrawAppraisal(spriteBatch, screen, session);
                 break;
+            case ShopScreenMode.Heal when session.Heal is { } heal:
+                DrawHeal(spriteBatch, screen, heal);
+                break;
             default:
                 drawSceneBackdrop(spriteBatch);
                 MonoGamePresentationHelpers.DrawPartyRoster(
@@ -315,19 +343,99 @@ public sealed class MonoGameShop : IDisposable
         }
     }
 
-    /// <summary>shop.pas:ShopMainMenu, lines 245-249.</summary>
+    /// <summary>
+    /// shop.pas:ShopMainMenu, lines 245-249; temple.pas:TempleMainMenu,
+    /// lines 450-453, whose question replaces the notice, in light green.
+    /// </summary>
     private static void DrawLeaveConfirmation(
         MonoGameTextScreen screen,
         ShopScreenSession shop)
     {
         var row = 17;
-        foreach (var line in Wrap(shop.LeaveNotice, 38).Take(3))
+        if (shop.LeaveNotice is { } notice)
         {
-            screen.Write(1, row++, MessageColor, 0, line);
+            foreach (var line in Wrap(notice, 38).Take(3))
+            {
+                screen.Write(1, row++, MessageColor, 0, line);
+            }
         }
         foreach (var line in Wrap(shop.LeaveQuestion, 38).Take(2))
         {
-            screen.Write(1, row++, 15, 0, line);
+            screen.Write(
+                1,
+                row++,
+                shop.IsTemple ? MessageColor : (byte)15,
+                0,
+                line);
+        }
+    }
+
+    /// <summary>
+    /// temple.pas:HealMenu, lines 380-387: the window frame with a rule
+    /// across row 16 (border.pas:DrawRowDivider), the greeting on row 1 in
+    /// white, the services in columns 2-38 from row 4, and the message
+    /// window below the rule.
+    /// </summary>
+    private void DrawHeal(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        TempleHealSession heal)
+    {
+        frameRenderer.DrawRowDivider(
+            spriteBatch,
+            screen,
+            topJunctions.First,
+            topJunctions.Second,
+            topJunctions.Third);
+        screen.Write(1, 1, 15, 0, heal.Title);
+        var rows = heal.Rows;
+        for (var index = 0; index < rows.Count; index++)
+        {
+            // menucore.pas:MenuVertical, HighlightLine: the trimmed name
+            // inverse in the highlight color.
+            var active = heal.Mode == TempleHealMode.List &&
+                index == heal.ListSelection;
+            screen.Write(
+                2,
+                4 + index,
+                active ? (byte)0 : MenuColor,
+                active ? HighlightColor : (byte)0,
+                Truncate(rows[index], 37));
+        }
+        if (heal.Window is { } window)
+        {
+            DrawMessageWindow(screen, window);
+        }
+    }
+
+    /// <summary>
+    /// charhlp.pas:PrintCreatureMessage and
+    /// textrend.pas:DisplayMessageWindow over columns 1-38, rows 17-22.
+    /// </summary>
+    private void DrawMessageWindow(
+        MonoGameTextScreen screen,
+        TempleMessageWindow window)
+    {
+        if (window.CreatureName is { } name)
+        {
+            screen.Write(
+                TempleMessageWindow.Left,
+                18,
+                window.CreatureInPlay ? NameColor : OutOfPlayNameColor,
+                0,
+                Truncate(name, 38));
+        }
+        var row = window.FirstTextRow;
+        foreach (var line in textLayout.Wrap(
+                     window.Text,
+                     TempleMessageWindow.Right -
+                         TempleMessageWindow.Left + 1))
+        {
+            if (row > TempleMessageWindow.Bottom)
+            {
+                break;
+            }
+            screen.Write(TempleMessageWindow.Left, row++, MessageColor, 0, line);
         }
     }
 
@@ -358,6 +466,7 @@ public sealed class MonoGameShop : IDisposable
         }
         var query = shop.Mode switch
         {
+            ShopScreenMode.Heal => shop.Heal?.Query ?? string.Empty,
             ShopScreenMode.Buy => "Items: ",
             ShopScreenMode.TakeCoin => "Select type of coin ",
             ShopScreenMode.Appraise => "Appraise : ",

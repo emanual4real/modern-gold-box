@@ -25,4 +25,7 @@ public enum ShopScreenMode
 
     /// <summary>The shopkeeper's question when money is left behind.</summary>
     ConfirmLeave,
+
+    /// <summary>The temple's Heal menu (temple.pas:HealMenu).</summary>
+    Heal,
 }

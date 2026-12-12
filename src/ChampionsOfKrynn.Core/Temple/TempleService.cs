@@ -290,10 +290,18 @@ public sealed class TempleService
         return TempleServiceOutcome.Applied;
     }
 
-    private bool HasTreatableCondition(
+    /// <summary>
+    /// True when the character has what the cure treats, so the temple does
+    /// not first ask whether to cast it anyway (temple.pas:CureBlindness,
+    /// CureDisease, RaiseDead, NeutralizePoison, RemoveCurse and
+    /// StoneToFlesh). The wound cures never ask.
+    /// </summary>
+    public static bool HasTreatableCondition(
         Character character,
-        TempleServiceKind service) =>
-        service switch
+        TempleServiceKind service)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return service switch
         {
             TempleServiceKind.CureBlindness =>
                 character.HasEffect(KnownEffectIds.Blind),
@@ -319,8 +327,10 @@ public sealed class TempleService
                 service,
                 "Unknown temple service."),
         };
+    }
 
-    private static long CostInSteel(TempleServiceKind service) =>
+    /// <summary>The price in steel (temple.pas, the ConfirmCureCost calls).</summary>
+    public static long CostInSteel(TempleServiceKind service) =>
         service switch
         {
             TempleServiceKind.CureBlindness => 500,

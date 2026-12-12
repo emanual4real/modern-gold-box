@@ -1,8 +1,10 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
+using ChampionsOfKrynn.Core.Temple;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.Temple;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 
@@ -12,6 +14,9 @@ namespace ChampionsOfKrynn.Presentation.Shop;
 /// Runs a shop's menus, as shop.pas:ShopMainMenu and ShopBuyMenu with the
 /// money.pas Take, Pool, Share and Appraise menus they call. The goods are
 /// the pending treasure items and the money pool starts empty.
+/// <see cref="ForTemple"/> runs a temple instead (temple.pas:TempleMainMenu),
+/// which shares the SHOP_TEMPLE interface state, the View, Take, Pool,
+/// Share and Appraise commands and the pool, with Heal in place of Buy.
 /// </summary>
 public sealed class ShopScreenSession
 {
@@ -40,6 +45,7 @@ public sealed class ShopScreenSession
     private readonly BaseItemCatalog catalog;
     private readonly byte priceLevel;
     private readonly double messageSeconds;
+    private readonly TempleService? temple;
     private readonly PresentationPause messagePause = new();
     private string? message;
     private IReadOnlyList<string>? shownCollection;
@@ -74,6 +80,32 @@ public sealed class ShopScreenSession
             gameDelay / 10.0);
     }
 
+    private ShopScreenSession(
+        Party party,
+        BaseItemCatalog catalog,
+        IRandom random,
+        byte gameDelay)
+        : this(party, [], 0, catalog, random, gameDelay)
+    {
+        temple = new(random);
+    }
+
+    /// <summary>
+    /// A temple (temple.pas:TempleMainMenu, lines 411-470): the pool starts
+    /// empty (line 427) and there are no goods.
+    /// </summary>
+    public static ShopScreenSession ForTemple(
+        Party party,
+        BaseItemCatalog catalog,
+        IRandom? random = null,
+        byte gameDelay = 0) =>
+        new(party, catalog, random ?? new SystemRandom(), gameDelay);
+
+    public bool IsTemple => temple is not null;
+
+    /// <summary>The temple's Heal menu while it is open.</summary>
+    public TempleHealSession? Heal { get; private set; }
+
     public Party Party { get; }
     public IReadOnlyList<Item> Stock { get; }
     public ShopScreenMode Mode { get; private set; } =
@@ -104,19 +136,27 @@ public sealed class ShopScreenSession
         }
     }
 
-    /// <summary>True while a bottom-line message is showing.</summary>
-    public bool ShowingMessage => message is not null;
+    /// <summary>
+    /// True while a bottom-line message, or the temple's "is cured.",
+    /// is showing; neither takes input until its pause ends.
+    /// </summary>
+    public bool ShowingMessage =>
+        message is not null || Heal?.ShowingCured == true;
 
     /// <summary>
     /// Advances the bottom-line pause; the message clears when it ends.
     /// </summary>
     public void AdvanceMessage(double elapsedSeconds)
     {
-        if (message is not null &&
-            messagePause.Advance(elapsedSeconds))
+        if (message is not null)
         {
-            message = null;
+            if (messagePause.Advance(elapsedSeconds))
+            {
+                message = null;
+            }
+            return;
         }
+        Heal?.Advance(elapsedSeconds);
     }
 
     public int MenuSelection { get; private set; }
@@ -140,10 +180,19 @@ public sealed class ShopScreenSession
 
     public bool HasMoney => Pool != Money.Empty;
 
-    /// <summary>shop.pas:ShopMainMenu, lines 224-227.</summary>
-    public IReadOnlyList<string> MenuOptions => HasMoney
-        ? ["Buy", "View", "Take", "Pool", "Share", "Appraise", "Exit"]
-        : ["Buy", "View", "Pool", "Appraise", "Exit"];
+    /// <summary>
+    /// shop.pas:ShopMainMenu, lines 224-227; temple.pas:TempleMainMenu,
+    /// lines 432-435.
+    /// </summary>
+    public IReadOnlyList<string> MenuOptions => (IsTemple, HasMoney) switch
+    {
+        (false, true) =>
+            ["Buy", "View", "Take", "Pool", "Share", "Appraise", "Exit"],
+        (false, false) => ["Buy", "View", "Pool", "Appraise", "Exit"],
+        (true, true) =>
+            ["Heal", "View", "Take", "Pool", "Share", "Appraise", "Exit"],
+        (true, false) => ["Heal", "View", "Pool", "Appraise", "Exit"],
+    };
 
     /// <summary>
     /// The Buy list rows (shop.pas:ShopBuyItemSelection, lines 64-86): 30
@@ -223,12 +272,24 @@ public sealed class ShopScreenSession
 
     public IReadOnlyList<string> LeaveOptions { get; } = ["Yes", "No"];
 
-    public string LeaveNotice =>
-        "As you Leave the Shopkeeper says, \"Excuse me but you have " +
-        "Left Some Money here.\"";
+    /// <summary>
+    /// shop.pas:ShopMainMenu, lines 245-247. SOURCE DEFECT: the temple
+    /// prints its priest's notice (temple.pas, lines 450-451) and then
+    /// clears the window to print the question (lines 452-453, clearFirst
+    /// True), so the notice is never left on screen; it is null here.
+    /// </summary>
+    public string? LeaveNotice => IsTemple
+        ? null
+        : "As you Leave the Shopkeeper says, \"Excuse me but you have " +
+          "Left Some Money here.\"";
 
-    public string LeaveQuestion =>
-        "Do you want to go back and get your Money?";
+    /// <summary>
+    /// White in a shop (shop.pas, line 247), light green in a temple
+    /// (temple.pas, line 452).
+    /// </summary>
+    public string LeaveQuestion => IsTemple
+        ? "Do you want to go back and retrieve your money?"
+        : "Do you want to go back and get your Money?";
 
     public IReadOnlyList<string> CurrentOptions => Mode switch
     {
@@ -238,6 +299,7 @@ public sealed class ShopScreenSession
         ShopScreenMode.Appraise => AppraiseOptions,
         ShopScreenMode.AppraiseAction => AppraiseActionOptions,
         ShopScreenMode.ConfirmLeave => LeaveOptions,
+        ShopScreenMode.Heal => Heal?.CurrentOptions ?? [],
         _ => [],
     };
 
@@ -249,6 +311,7 @@ public sealed class ShopScreenSession
         ShopScreenMode.Appraise => AppraiseSelection,
         ShopScreenMode.AppraiseAction => AppraiseActionSelection,
         ShopScreenMode.ConfirmLeave => LeaveSelection,
+        ShopScreenMode.Heal => Heal?.CurrentOptionSelection ?? 0,
         _ => 0,
     };
 
@@ -313,6 +376,9 @@ public sealed class ShopScreenSession
                     amount,
                     LeaveOptions.Count);
                 break;
+            case ShopScreenMode.Heal:
+                Heal?.MoveSelection(amount);
+                break;
             case ShopScreenMode.View:
                 // As CampScreenSession.MoveViewActionSelection.
                 if (CharacterView?.Mode == CharacterViewMode.Items)
@@ -369,6 +435,9 @@ public sealed class ShopScreenSession
             case ShopScreenMode.View:
                 CharacterView?.MoveSelection(amount);
                 break;
+            case ShopScreenMode.Heal:
+                Heal?.MoveVertical(amount);
+                break;
         }
     }
 
@@ -424,6 +493,10 @@ public sealed class ShopScreenSession
                     }
                 }
                 break;
+            case ShopScreenMode.Heal:
+                Heal?.Activate();
+                EndHealIfDone();
+                break;
         }
     }
 
@@ -438,6 +511,13 @@ public sealed class ShopScreenSession
         if (Mode == ShopScreenMode.View)
         {
             return false;
+        }
+        if (Mode == ShopScreenMode.Heal)
+        {
+            Message = null;
+            var handled = Heal?.ActivateHotkey(upper) == true;
+            EndHealIfDone();
+            return handled;
         }
         var options = CurrentOptions;
         var index = -1;
@@ -529,6 +609,10 @@ public sealed class ShopScreenSession
                     EndView();
                 }
                 break;
+            case ShopScreenMode.Heal:
+                Heal?.Cancel();
+                EndHealIfDone();
+                break;
         }
     }
 
@@ -556,12 +640,27 @@ public sealed class ShopScreenSession
         }
     }
 
-    /// <summary>shop.pas:ShopMainMenu, lines 230-262.</summary>
+    /// <summary>
+    /// shop.pas:ShopMainMenu, lines 230-262; temple.pas:TempleMainMenu,
+    /// lines 437-463.
+    /// </summary>
     private void Choose(char key)
     {
         switch (key)
         {
-            case 'B':
+            case 'H' when temple is not null:
+                if (CurrentCharacter is { } patient)
+                {
+                    Heal = new(
+                        shop,
+                        patient,
+                        temple,
+                        text => Message = text,
+                        messageSeconds);
+                    Mode = ShopScreenMode.Heal;
+                }
+                break;
+            case 'B' when temple is null:
                 // shop.pas:ShopBuyMenu, lines 144-145: the cursor starts at
                 // the first item on each visit; an empty list returns.
                 BuySelection = 0;
@@ -773,6 +872,21 @@ public sealed class ShopScreenSession
             return;
         }
         Mode = ShopScreenMode.Menu;
+    }
+
+    /// <summary>
+    /// temple.pas:HealMenu, lines 406-408: back to the temple menu, whose
+    /// options follow the pool a cure may have spent.
+    /// </summary>
+    private void EndHealIfDone()
+    {
+        if (Heal?.ExitRequested != true)
+        {
+            return;
+        }
+        Heal = null;
+        Mode = ShopScreenMode.Menu;
+        ClampMenuSelection();
     }
 
     private void EndView()

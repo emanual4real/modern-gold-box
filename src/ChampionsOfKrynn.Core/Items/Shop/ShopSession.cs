@@ -104,6 +104,16 @@ public sealed class ShopSession
         return result;
     }
 
+    /// <summary>
+    /// Replaces the pool after another service paid from it, as a temple
+    /// cure does (temple.pas:ConfirmCureCost, lines 64-67), so shop and
+    /// temple share the one treasure-money pool of SHOP_TEMPLE.
+    /// </summary>
+    public void ReplacePool(Money pool)
+    {
+        Pool = pool ?? throw new ArgumentNullException(nameof(pool));
+    }
+
     public void PoolMoney()
     {
         Pool = money.Pool(Party, Pool);

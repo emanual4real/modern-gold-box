@@ -107,6 +107,16 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     }
 
     /// <summary>
+    /// Starts a temple that COMBAT runs: clears the zone's temple request
+    /// (eclvm.pas:EclCombat, line 939).
+    /// </summary>
+    public void BeginTemple(EclSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        session.Memory.WriteWord(KrynnZone1Registers.EnterTemple, 0);
+    }
+
+    /// <summary>
     /// Finishes a shop or temple that COMBAT ran (eclvm.pas:EclCombat,
     /// lines 997-1000): only the search bit of the search flags is kept.
     /// No post-combat settlement runs, so the combat result, defeated count

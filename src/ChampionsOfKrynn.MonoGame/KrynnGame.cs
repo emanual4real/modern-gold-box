@@ -226,8 +226,16 @@ public sealed class KrynnGame : Game
             if (shop.ExitRequested)
             {
                 var pool = shop.Pool;
+                var temple = shop.IsTemple;
                 shop.Reset();
-                exploration.CompleteShop(pool);
+                if (temple)
+                {
+                    exploration.CompleteTemple(pool);
+                }
+                else
+                {
+                    exploration.CompleteShop(pool);
+                }
                 exploration.SuppressHeldInput(keyboard);
             }
             return;
@@ -305,6 +313,21 @@ public sealed class KrynnGame : Game
                     exploration.CombatParty,
                     stock,
                     priceLevel,
+                    catalog,
+                    keyboard,
+                    exploration.TopJunctions,
+                    exploration.CombatGameDelay);
+                return;
+            }
+            if (exploration.TempleRequested)
+            {
+                // eclvm.pas:EclCombat, lines 937-942.
+                var catalog = exploration.ItemCatalog ??
+                    throw new InvalidOperationException(
+                        "The temple requires an injected item catalog.");
+                exploration.BeginTemple();
+                shop.StartTemple(
+                    exploration.CombatParty,
                     catalog,
                     keyboard,
                     exploration.TopJunctions,

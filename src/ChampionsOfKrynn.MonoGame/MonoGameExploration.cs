@@ -70,11 +70,14 @@ public sealed class MonoGameExploration
     public bool CombatRequested =>
         session?.InteractionKind == EclEventKind.Combat &&
         !session.ShopRequested &&
+        !session.TempleRequested &&
         !session.PostCombatOnlyRequested;
     public bool PostCombatOnlyRequested =>
         session?.PostCombatOnlyRequested == true;
     public bool ShopRequested =>
         session?.ShopRequested == true;
+    public bool TempleRequested =>
+        session?.TempleRequested == true;
     public bool SceneCompleted =>
         session?.SceneCompleted == true;
     public bool PartyDefeated =>
@@ -539,9 +542,24 @@ public sealed class MonoGameExploration
         session?.BeginShop() ??
         throw new InvalidOperationException("Exploration has not started.");
 
-    public bool CompleteShop(Money pool)
+    public void BeginTemple()
     {
-        var resumed = session?.CompleteShop(pool) == true;
+        if (session is null)
+        {
+            throw new InvalidOperationException(
+                "Exploration has not started.");
+        }
+        session.BeginTemple();
+    }
+
+    public bool CompleteTemple(Money pool) =>
+        CompleteService(session?.CompleteTemple(pool) == true);
+
+    public bool CompleteShop(Money pool) =>
+        CompleteService(session?.CompleteShop(pool) == true);
+
+    private bool CompleteService(bool resumed)
+    {
         if (resumed && session!.ConsumeCampEntry())
         {
             CampRequested = true;

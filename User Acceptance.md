@@ -29,7 +29,7 @@
     - [] menu hotkey coloring missing
     - [x] **(defect)** missing borders
     - [x] **(defect)** missing party list (name, ac, hp)
-    - [ ] **(defect)** missing time, position, direction (see 604bb0571bdd503eec79cd8d5e28ec5f7ccc32c1)
+    - [x] **(defect)** missing time, position, direction (see 604bb0571bdd503eec79cd8d5e28ec5f7ccc32c1)
     - [x] Inn
     - Hall
         - [ ] Train Character
@@ -59,7 +59,7 @@
         - [x] View Balance
         - [x] Exit
     - Temple
-        - [ ] not implemented
+        - [x] not implemented
     - Bar
         - Have a drink
             - [x] Beer
