@@ -705,6 +705,18 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
+        if (session.AwaitingEclInput &&
+            session.ViewFrameVisible)
+        {
+            // eclvm.pas:EclClearBox, lines 1617-1630, then EclPicture,
+            // lines 360-362: a town scene on the overland (the outpost)
+            // keeps CLEAR BOX's view frame and shows a small picture in
+            // its inset at 3,3.
+            DrawViewFrame(spriteBatch, screen);
+            DrawScenePicture(spriteBatch, session);
+            DrawOverlandInteraction(screen, session);
+            return;
+        }
         DrawRowDivider(
             spriteBatch,
             screen);

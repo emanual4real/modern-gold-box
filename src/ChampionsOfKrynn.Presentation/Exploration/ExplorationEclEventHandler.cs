@@ -10,6 +10,8 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 {
     private readonly TextWindowPager messages =
         new(38, 6);
+    private const int BigPictureFirstId = 112;
+
     private readonly Func<byte, GeoMap>? mapLoader;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly Func<byte, EclScript>? scriptLoader;
@@ -52,6 +54,14 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         wallSetChanges;
 
     public bool ClearPicture { get; private set; }
+
+    /// <summary>
+    /// The last frame layout this run drew, or null when it drew none:
+    /// true for the view frame of CLEAR BOX (eclvm.pas:EclClearBox,
+    /// lines 1617-1630), false for the row divider of a big picture or the
+    /// overland map redraw (portrait.pas:DisplayBigPic, lines 255-261).
+    /// </summary>
+    public bool? PendingViewFrame { get; private set; }
     public bool CampProgramRequested { get; private set; }
     public bool MainMenuProgramRequested { get; private set; }
 
@@ -65,6 +75,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         PendingScript = null;
         wallSetChanges.Clear();
         ClearPicture = false;
+        PendingViewFrame = null;
         CampProgramRequested = false;
         MainMenuProgramRequested = false;
     }
@@ -114,6 +125,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 return null;
             case EclEventKind.ClearBox:
                 ClearPicture = true;
+                PendingViewFrame = true;
                 return null;
             case EclEventKind.RefreshMap:
             case EclEventKind.RefreshWall:
@@ -129,9 +141,20 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 // the ECL picture/monster graphics; it is not a DAX ID.
                 if (pictureId == 255)
                 {
+                    // eclvm.pas:EclPicture, lines 366-374, and
+                    // mapview.pas:DisplayMapView, lines 93-95: on the
+                    // overland the redraw is the big picture, which
+                    // replaces the view frame with the row divider.
                     PendingPicture = null;
                     ClearPicture = true;
+                    PendingViewFrame = false;
                     return null;
+                }
+                // eclvm.pas:EclPicture, lines 354-356: a big picture
+                // draws the row divider (portrait.pas:DisplayBigPic).
+                if (pictureId >= BigPictureFirstId)
+                {
+                    PendingViewFrame = false;
                 }
                 if (pictureLoader is null)
                 {

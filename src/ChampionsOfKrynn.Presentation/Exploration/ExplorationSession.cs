@@ -331,6 +331,16 @@ public sealed class ExplorationSession
     public string SceneText { get; private set; } = string.Empty;
 
     public DaxPicture? ScenePicture { get; private set; }
+
+    /// <summary>
+    /// Whether the screen shows the view frame (inset, divider and party
+    /// panel) that ECL CLEAR BOX drew, rather than the overland's row
+    /// divider. The original keeps the frame on screen after the script
+    /// switches back to the overland interface (ECL1 #17 writes VIEW_3D 1,
+    /// CLEAR BOX, VIEW_3D 0, then a small picture), so it is state the
+    /// script leaves behind, not a function of the interface.
+    /// </summary>
+    public bool ViewFrameVisible { get; private set; }
     public int ScenePictureFrame { get; private set; }
     private int nextScenePictureFrame;
 
@@ -855,6 +865,9 @@ public sealed class ExplorationSession
         {
             return;
         }
+        // An overland step starts from the redrawn map and its row
+        // divider (mapview.pas:DisplayMapView, lines 93-95).
+        ViewFrameVisible = false;
         if (sceneScript is not null)
         {
             Ecl.Reset();
@@ -1204,6 +1217,10 @@ public sealed class ExplorationSession
         if (Ecl.MainMenuProgramRequested)
         {
             mainMenuEntryReady = true;
+        }
+        if (Ecl.PendingViewFrame is { } viewFrame)
+        {
+            ViewFrameVisible = viewFrame;
         }
         if (Ecl.PendingPicture is { } picture)
         {

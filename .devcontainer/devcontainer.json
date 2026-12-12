@@ -27,7 +27,8 @@
 				"files.exclude": {
 					"**/bin": false,
 					"**/obj": false
-				}
+				},
+				"files.autoSave": "onFocusChange"
 			}
 		}
 	}
