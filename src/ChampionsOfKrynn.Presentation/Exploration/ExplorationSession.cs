@@ -30,6 +30,8 @@ public sealed class ExplorationSession
     private MovementDisposition lastDisposition =
         MovementDisposition.Move;
     private EclInteractionRequiredException? pendingInteraction;
+    private EclInteractionRequiredException? horizontalMenuSource;
+    private EclHorizontalMenu? horizontalMenu;
     private bool campEntryPending;
     private bool campEntryReady;
     private bool mainMenuEntryReady;
@@ -415,6 +417,31 @@ public sealed class ExplorationSession
     public IReadOnlyList<string> InteractionOptions =>
         pendingInteraction?.EclEvent.Options ?? [];
 
+    /// <summary>
+    /// The pending HORIZONTAL MENU as the source shows and answers it, or
+    /// null when no horizontal menu is pending.
+    /// </summary>
+    public EclHorizontalMenu? HorizontalMenu
+    {
+        get
+        {
+            if (pendingInteraction is not
+                {
+                    EclEvent.Kind: EclEventKind.HorizontalMenu,
+                } interaction ||
+                InteractionOptions.Count == 0)
+            {
+                return null;
+            }
+            if (!ReferenceEquals(horizontalMenuSource, interaction))
+            {
+                horizontalMenu = EclHorizontalMenu.Create(InteractionOptions);
+                horizontalMenuSource = interaction;
+            }
+            return horizontalMenu;
+        }
+    }
+
     public int InteractionSelection { get; private set; }
 
     public string InteractionInput { get; private set; } =
@@ -522,6 +549,26 @@ public sealed class ExplorationSession
 
     public void MoveInteractionSelection(int amount)
     {
+        if (HorizontalMenu is { } menu)
+        {
+            // menucore.pas:MenuHorizontal, lines 245-260: Left and Right
+            // move the highlight only with several options; with one they
+            // are other extended keys, which pick the party's first member
+            // (eclmenu.pas, lines 950-953; viewchar.pas:SelectPrevNextChar,
+            // lines 1104-1105).
+            if (menu.Options.Count > 1)
+            {
+                InteractionSelection = SelectionCursor.Move(
+                    InteractionSelection,
+                    amount,
+                    menu.Options.Count);
+            }
+            else if (amount != 0)
+            {
+                party.TrySelectIndex(0);
+            }
+            return;
+        }
         var count = InteractionOptions.Count;
         if (count == 0)
         {
@@ -531,6 +578,74 @@ public sealed class ExplorationSession
             InteractionSelection,
             amount,
             count);
+    }
+
+    /// <summary>
+    /// Up and Down during a horizontal menu: the previous or next party
+    /// member, wrapping (eclmenu.pas:MenuHorizontalCharacterSelect, lines
+    /// 950-953; viewchar.pas:SelectPrevNextChar, lines 1094-1103).
+    /// </summary>
+    public void SelectInteractionCharacter(int amount)
+    {
+        if (HorizontalMenu is null || amount == 0)
+        {
+            return;
+        }
+        if (amount < 0)
+        {
+            party.SelectPrevious();
+        }
+        else
+        {
+            party.SelectNext();
+        }
+    }
+
+    /// <summary>
+    /// A letter or digit key during a horizontal menu
+    /// (menucore.pas:MenuHorizontal, lines 368-420). A hotkey on the menu
+    /// highlights its option and answers at once; other letters are
+    /// ignored. The keypad digits 4 and 6 move the highlight when there
+    /// are several options; 8 and 2 pick the previous and next member, and
+    /// the other digits 1-9 the first member (reinterpreted as keypad scan
+    /// codes, gdconsts.pas:digitScanCodes).
+    /// </summary>
+    /// <returns>True when the key was used.</returns>
+    public bool ActivateInteractionHotkey(char key)
+    {
+        if (HorizontalMenu is not { } menu)
+        {
+            return false;
+        }
+        var upper = char.ToUpperInvariant(key);
+        if (upper is >= '1' and <= '9')
+        {
+            switch (upper)
+            {
+                case '4' when menu.Options.Count > 1:
+                    MoveInteractionSelection(-1);
+                    break;
+                case '6' when menu.Options.Count > 1:
+                    MoveInteractionSelection(1);
+                    break;
+                case '8':
+                    party.SelectPrevious();
+                    break;
+                case '2':
+                    party.SelectNext();
+                    break;
+                default:
+                    party.TrySelectIndex(0);
+                    break;
+            }
+            return true;
+        }
+        if (menu.FindOption(upper) is not { } option)
+        {
+            return false;
+        }
+        InteractionSelection = option;
+        return SubmitInteraction(menu.AnswerFor(upper));
     }
 
     public void TypeInteraction(char character)
@@ -564,7 +679,9 @@ public sealed class ExplorationSession
         }
     }
 
-    public bool SubmitInteraction()
+    public bool SubmitInteraction() => SubmitInteraction(null);
+
+    private bool SubmitInteraction(byte? menuAnswer)
     {
         if (pendingInteraction is null)
         {
@@ -590,8 +707,13 @@ public sealed class ExplorationSession
                 Status = "The ECL menu has no choices.";
                 return false;
             }
+            // eclmenu.pas:MenuHorizontalCharacterSelect, lines 956-966:
+            // a horizontal menu stores the hotkey's place, not the
+            // highlight's.
             response = new(
-                Number: checked((ushort)InteractionSelection));
+                Number: menuAnswer ??
+                    HorizontalMenu?.AnswerForSelection(InteractionSelection) ??
+                    checked((ushort)InteractionSelection));
         }
         else if (InteractionKind ==
                  EclEventKind.InputNumber)

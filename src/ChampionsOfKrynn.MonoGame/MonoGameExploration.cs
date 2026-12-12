@@ -339,20 +339,42 @@ public sealed class MonoGameExploration
             {
                 return;
             }
-            if (session.InteractionOptions.Count > 0)
+            if (session.HorizontalMenu is not null)
             {
-                var horizontal =
-                    session.InteractionKind ==
-                        EclEventKind.HorizontalMenu;
-                if (Pressed(
-                        keyboard,
-                        horizontal ? Keys.Left : Keys.Up))
+                // eclmenu.pas:MenuHorizontalCharacterSelect: a hotkey
+                // answers at once; Up and Down change the character.
+                if (PressedHotkey(keyboard) is { } hotkey)
+                {
+                    if (session.ActivateInteractionHotkey(hotkey))
+                    {
+                        ConsumeServiceEntries();
+                        return;
+                    }
+                }
+                if (Pressed(keyboard, Keys.Left))
                 {
                     session.MoveInteractionSelection(-1);
                 }
-                if (Pressed(
-                        keyboard,
-                        horizontal ? Keys.Right : Keys.Down))
+                if (Pressed(keyboard, Keys.Right))
+                {
+                    session.MoveInteractionSelection(1);
+                }
+                if (Pressed(keyboard, Keys.Up))
+                {
+                    session.SelectInteractionCharacter(-1);
+                }
+                if (Pressed(keyboard, Keys.Down))
+                {
+                    session.SelectInteractionCharacter(1);
+                }
+            }
+            else if (session.InteractionOptions.Count > 0)
+            {
+                if (Pressed(keyboard, Keys.Up))
+                {
+                    session.MoveInteractionSelection(-1);
+                }
+                if (Pressed(keyboard, Keys.Down))
                 {
                     session.MoveInteractionSelection(1);
                 }
@@ -364,14 +386,7 @@ public sealed class MonoGameExploration
             if (Pressed(keyboard, Keys.Enter))
             {
                 session.SubmitInteraction();
-                if (session.ConsumeCampEntry())
-                {
-                    CampRequested = true;
-                }
-                if (session.ConsumeMainMenuEntry())
-                {
-                    MainMenuRequested = true;
-                }
+                ConsumeServiceEntries();
             }
             return;
         }
@@ -858,35 +873,12 @@ public sealed class MonoGameExploration
             return;
         }
 
-        if (session.InteractionKind ==
-            EclEventKind.HorizontalMenu)
+        if (session.HorizontalMenu is { } horizontal)
         {
-            if (session.InteractionOptions.Count == 1)
-            {
-                screen.Write(
-                    0,
-                    24,
-                    0,
-                    15,
-                    session.InteractionOptions[0]);
-                return;
-            }
-            var column = 0;
-            for (var index = 0;
-                 index < session.InteractionOptions.Count;
-                 index++)
-            {
-                var selected =
-                    index == session.InteractionSelection;
-                var option = session.InteractionOptions[index];
-                screen.Write(
-                    column,
-                    24,
-                    selected ? (byte)0 : (byte)10,
-                    selected ? (byte)15 : (byte)0,
-                    option);
-                column += option.Length + 1;
-            }
+            DrawEclHorizontalMenu(
+                screen,
+                horizontal,
+                session.InteractionSelection);
             return;
         }
 
@@ -1066,30 +1058,31 @@ public sealed class MonoGameExploration
                 line);
         }
 
+        if (session.HorizontalMenu is { } horizontal)
+        {
+            DrawEclHorizontalMenu(
+                screen,
+                horizontal,
+                session.InteractionSelection);
+            return;
+        }
         if (session.InteractionOptions.Count > 0)
         {
-            var singleContinue =
-                session.InteractionOptions.Count == 1;
+            // A vertical menu over the picture: unchanged list on row 24.
             var column = 0;
-            foreach (var (option, index) in
-                     session.InteractionOptions.Select(
-                         (option, index) => (option, index)))
+            for (var index = 0;
+                 index < session.InteractionOptions.Count && column < 40;
+                 index++)
             {
-                var active =
-                    index == session.InteractionSelection;
+                var option = session.InteractionOptions[index];
+                var active = index == session.InteractionSelection;
                 screen.Write(
                     column,
                     24,
                     active ? (byte)0 : (byte)15,
                     active ? (byte)15 : (byte)0,
-                    Truncate(
-                        option,
-                        40 - column));
+                    Truncate(option, 40 - column));
                 column += option.Length + 1;
-                if (column >= 40)
-                {
-                    break;
-                }
             }
             return;
         }
@@ -1615,6 +1608,62 @@ public sealed class MonoGameExploration
         KeyboardState _,
         Keys key) =>
         input.IsPressed(key);
+
+    /// <summary>
+    /// The ECL horizontal menu on row 24 (menucore.pas:DisplayOption,
+    /// lines 182-197): the highlighted option inverse, hotkeys in white,
+    /// the rest in the menu color.
+    /// </summary>
+    private static void DrawEclHorizontalMenu(
+        MonoGameTextScreen screen,
+        EclHorizontalMenu menu,
+        int selection)
+    {
+        for (var column = 0; column < menu.Text.Length; column++)
+        {
+            var (foreground, background) =
+                menu.ColorAt(column, selection);
+            screen.Write(
+                column,
+                24,
+                foreground,
+                background,
+                menu.Text[column].ToString());
+        }
+    }
+
+    /// <summary>A newly pressed letter or digit, as its character.</summary>
+    private char? PressedHotkey(KeyboardState keyboard)
+    {
+        for (var key = Keys.A; key <= Keys.Z; key++)
+        {
+            if (Pressed(keyboard, key))
+            {
+                return (char)('A' + (key - Keys.A));
+            }
+        }
+        for (var digit = 0; digit <= 9; digit++)
+        {
+            if (Pressed(keyboard, Keys.D0 + digit) ||
+                Pressed(keyboard, Keys.NumPad0 + digit))
+            {
+                return (char)('0' + digit);
+            }
+        }
+        return null;
+    }
+
+    private void ConsumeServiceEntries()
+    {
+        if (session!.ConsumeCampEntry())
+        {
+            CampRequested = true;
+        }
+        if (session.ConsumeMainMenuEntry())
+        {
+            MainMenuRequested = true;
+        }
+    }
 
     private bool Pressed(
         ExplorationAction action) =>

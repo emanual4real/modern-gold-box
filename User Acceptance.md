@@ -3,6 +3,9 @@
 ## Startup
 - [ ] change window icon
 - [ ] implement demo
+- [ ] sound testing
+- [ ] prevent accidentally closing window
+- [ ] Implement Mouse functionality
 
 ## Main Menu
 - [x] Create New Character
@@ -22,8 +25,6 @@
 
 ## Game Start
 - [x] Game Intro
-- General
-    - [ ] Implement Mouse functionality
 - Outpost
     - [x] **(fixed)** menu color/highlighting is wrong (fixed by reverting b6f95794ecf457ac76cc88144897d1c1ade0e1fc)
     - [] menu hotkey coloring missing
