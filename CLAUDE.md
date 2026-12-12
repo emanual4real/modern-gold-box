@@ -199,3 +199,4 @@ research or compatibility support.
   pixels, decoded assets, or file payloads.
 - Before editing source, inspect existing patterns and related code. Keep
   changes surgical and preserve established interfaces.
+- Any defects found in the source code, if not explicitly fixed, should be marked as a defect.

@@ -714,6 +714,16 @@ public sealed class MonoGameExploration
             // its inset at 3,3.
             DrawViewFrame(spriteBatch, screen);
             DrawScenePicture(spriteBatch, session);
+            // charhlp.pas:DisplayParty, lines 529-571: CLEAR BOX runs
+            // while the script has VIEW_3D set, so the roster is drawn at
+            // column 17 with the current character highlighted, and it
+            // stays on screen after the script returns to the overland.
+            MonoGamePresentationHelpers.DrawPartyRoster(
+                screen,
+                session.Party,
+                session.Party.Current,
+                itemCatalog,
+                panelColumn: 17);
             DrawOverlandInteraction(screen, session);
             return;
         }
