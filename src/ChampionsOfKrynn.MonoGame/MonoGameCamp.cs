@@ -30,6 +30,7 @@ public sealed class MonoGameCamp
     private long pictureStartedAt;
     private CampScreenSession? session;
     private readonly InputEdgeTracker<Keys> input = new();
+    private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
 
     public bool Started => session is not null;
@@ -87,6 +88,7 @@ public sealed class MonoGameCamp
         pictureStartedAt = Environment.TickCount64;
         input.Reset([]);
         lastUpdateMode = null;
+        viewToast.Reset();
         restMessagePause.Cancel();
         castMessagePause.Cancel();
     }
@@ -121,6 +123,13 @@ public sealed class MonoGameCamp
         }
         UpdateMode(gameTime, keyboard, lastUpdateMode);
         lastUpdateMode = session?.Mode;
+        // The character view's messages (e.g. from Items) show as a
+        // bottom-line toast, as on the main menu's View.
+        viewToast.Update(
+            session?.Mode == CampScreenMode.View
+                ? session.CharacterView?.Status ?? string.Empty
+                : string.Empty,
+            gameTime.ElapsedGameTime.TotalSeconds);
     }
 
     private void UpdateMode(
@@ -488,6 +497,7 @@ public sealed class MonoGameCamp
                 characterViewConfirmation,
                 baseItems,
                 session.TopJunctions);
+            viewToast.Draw(screen, 10);
         }
 
         else if (session.Mode ==

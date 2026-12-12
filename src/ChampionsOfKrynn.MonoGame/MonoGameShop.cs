@@ -26,6 +26,7 @@ public sealed class MonoGameShop : IDisposable
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly TextRevealState characterViewConfirmation =
         new(60);
+    private readonly MonoGameStatusToast viewToast = new();
     private ShopScreenSession? session;
     private BaseItemCatalog? baseItems;
     private (int First, int Second, int Third) topJunctions;
@@ -59,6 +60,7 @@ public sealed class MonoGameShop : IDisposable
             catalog,
             new SystemRandom(),
             gameDelay);
+        viewToast.Reset();
         input.Reset(keyboard.GetPressedKeys());
     }
 
@@ -89,6 +91,12 @@ public sealed class MonoGameShop : IDisposable
         {
             return;
         }
+
+        // The character view's messages (e.g. from Items) show as a
+        // bottom-line toast, as on the main menu's View.
+        viewToast.Update(
+            session.CharacterView?.Status ?? string.Empty,
+            gameTime.ElapsedGameTime.TotalSeconds);
 
         // charhlp.pas:PrintBottomLine: no input until the message's
         // game-speed pause ends and the bottom line clears.
@@ -191,6 +199,7 @@ public sealed class MonoGameShop : IDisposable
                     characterViewConfirmation,
                     baseItems,
                     topJunctions);
+                viewToast.Draw(screen, MenuColor);
                 return;
             case ShopScreenMode.Buy:
                 DrawBuyList(spriteBatch, screen, session);

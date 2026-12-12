@@ -32,13 +32,11 @@ public sealed class MonoGameMainMenu
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly TextRevealState itemConfirmationText =
         new(60);
-    private readonly PresentationPause menuToastPause = new();
+    private readonly MonoGameStatusToast menuToast = new();
     private readonly MonoGameCombatSpriteResources? spriteResources;
     private readonly BaseItemCatalog? baseItems;
     private readonly Dictionary<string, Texture2D> appearanceTextures = [];
     private GraphicsDevice? graphics;
-    private string observedMenuToast = string.Empty;
-    private string menuToast = string.Empty;
     private bool playDemoVisible;
     private bool preservePromptTimeout;
 
@@ -1886,30 +1884,8 @@ public sealed class MonoGameMainMenu
         }
     }
 
-    private void UpdateMenuToast(double elapsedSeconds)
-    {
-        var text = ActiveMenuToast();
-        if (!string.Equals(
-                text,
-                observedMenuToast,
-                StringComparison.Ordinal))
-        {
-            observedMenuToast = text;
-            menuToast = text;
-            if (text.Length == 0)
-            {
-                menuToastPause.Cancel();
-            }
-            else
-            {
-                menuToastPause.Start(1.2);
-            }
-        }
-        if (menuToastPause.Advance(elapsedSeconds))
-        {
-            menuToast = string.Empty;
-        }
-    }
+    private void UpdateMenuToast(double elapsedSeconds) =>
+        menuToast.Update(ActiveMenuToast(), elapsedSeconds);
 
     private string ActiveMenuToast()
     {
@@ -1928,21 +1904,8 @@ public sealed class MonoGameMainMenu
         return status;
     }
 
-    private void DrawMenuToast(MonoGameTextScreen screen)
-    {
-        if (!menuToastPause.IsWaiting ||
-            menuToast.Length == 0)
-        {
-            return;
-        }
-        screen.ClearArea(0, 24, 40, 1);
-        screen.Write(
-            0,
-            24,
-            MenuColor,
-            0,
-            Truncate(menuToast, 40));
-    }
+    private void DrawMenuToast(MonoGameTextScreen screen) =>
+        menuToast.Draw(screen, MenuColor);
 
     internal static void DrawVerticalOptions(
         MonoGameTextScreen screen,

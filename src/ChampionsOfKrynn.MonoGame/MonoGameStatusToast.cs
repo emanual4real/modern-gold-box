@@ -1,0 +1,60 @@
+using ModernGoldBox.Presentation;
+
+namespace ChampionsOfKrynn.MonoGame;
+
+/// <summary>
+/// Shows a session's status text on the bottom line for a short time
+/// whenever the text changes.
+/// </summary>
+internal sealed class MonoGameStatusToast
+{
+    public const double DisplaySeconds = 1.2;
+
+    private readonly PresentationPause pause = new();
+    private string observed = string.Empty;
+    private string text = string.Empty;
+
+    public void Update(string status, double elapsedSeconds)
+    {
+        status ??= string.Empty;
+        if (!string.Equals(status, observed, StringComparison.Ordinal))
+        {
+            observed = status;
+            text = status;
+            if (status.Length == 0)
+            {
+                pause.Cancel();
+            }
+            else
+            {
+                pause.Start(DisplaySeconds);
+            }
+        }
+        if (pause.Advance(elapsedSeconds))
+        {
+            text = string.Empty;
+        }
+    }
+
+    public void Reset()
+    {
+        pause.Cancel();
+        observed = string.Empty;
+        text = string.Empty;
+    }
+
+    public void Draw(MonoGameTextScreen screen, byte color)
+    {
+        if (!pause.IsWaiting || text.Length == 0)
+        {
+            return;
+        }
+        screen.ClearArea(0, 24, 40, 1);
+        screen.Write(
+            0,
+            24,
+            color,
+            0,
+            text.Length <= 40 ? text : text[..40]);
+    }
+}
