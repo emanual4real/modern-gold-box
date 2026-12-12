@@ -18,7 +18,10 @@ internal static class MonoGamePresentationHelpers
         for (var index = 0; index < options.Count; index++)
         {
             var text = options[index];
-            if (column + text.Length + 1 > 39)
+            // The source prompt row is 40 columns wide; an option may end
+            // in the last column (e.g. the shop item menu, whose
+            // "Ready Trade Drop Halve Join Sell Id Exit" is exactly 40).
+            if (column + text.Length > 40)
             {
                 break;
             }

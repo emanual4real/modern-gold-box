@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Presentation.Characters;
 
@@ -357,6 +358,145 @@ public sealed class CharacterViewSessionTests
 
         Assert.Equal(10, first.Money.Copper);
         Assert.Equal(100, first.Money.Silver);
+    }
+
+    [Fact]
+    public void ShopViewAddsSellAndIdBeforeExit()
+    {
+        // viewchar.pas:ItemMenu, lines 498-501: in SHOP_TEMPLE, Sell for
+        // a tradeable character and Id always.
+        var hero = CreateCharacter(1, "Tanis");
+        hero.AddItem(CreateItem(1, "Hoopak", 4));
+        var catalog = CreateCatalog((4, Definition(slot: 0, hands: 1)));
+        var party = new Party([hero]);
+        var session = new CharacterViewSession(
+            party,
+            hero,
+            catalog,
+            new ShopSession(party, catalog));
+
+        session.Type('I');
+
+        Assert.Equal(
+            ["Ready", "Trade", "Drop", "Halve", "Join", "Sell", "Id", "Exit"],
+            session.ItemActionOptions);
+    }
+
+    [Fact]
+    public void ShopSellQuotesHalfTheValueAndPaysSteelOnADeal()
+    {
+        // viewchar.pas:SellItem, lines 830-866.
+        var hero = CreateCharacter(1, "Tanis");
+        var hoopak = new Item(
+            new(1),
+            "Hoopak",
+            new(4),
+            new StandardItemData(0, new(0), 0))
+        {
+            Value = 100,
+            Weight = 1,
+        };
+        hero.AddItem(hoopak);
+        hero.Runtime.Encumbrance = 1;
+        var catalog = CreateCatalog((4, Definition(slot: 0, hands: 1)));
+        var party = new Party([hero]);
+        var session = new CharacterViewSession(
+            party,
+            hero,
+            catalog,
+            new ShopSession(party, catalog));
+        session.Type('I');
+
+        session.Type('S');
+
+        Assert.Equal(CharacterViewMode.Confirmation, session.Mode);
+        Assert.Equal("Is It a Deal? ", session.ConfirmationPrompt);
+        Assert.StartsWith(
+            "I'll give you 50 steel pieces for your ",
+            session.ConfirmationMessage);
+
+        session.MoveSelection(-1);
+        session.Activate();
+
+        Assert.Empty(hero.Inventory);
+        Assert.Equal(50, hero.Money.Steel);
+        Assert.Equal("Sold!", session.Status);
+    }
+
+    [Fact]
+    public void ShopSellRefusesAReadiedItemAndDeclineKeepsIt()
+    {
+        // viewchar.pas:CheckItemAvail, lines 395-396.
+        var hero = CreateCharacter(1, "Tanis");
+        var readied = CreateItem(1, "Hoopak", 4);
+        readied.Equipped = true;
+        hero.AddItem(readied);
+        hero.AddItem(CreateItem(2, "Sling", 4));
+        var catalog = CreateCatalog((4, Definition(slot: 0, hands: 1)));
+        var party = new Party([hero]);
+        var session = new CharacterViewSession(
+            party,
+            hero,
+            catalog,
+            new ShopSession(party, catalog));
+        session.Type('I');
+
+        session.Type('S');
+        Assert.Equal("Must be unreadied", session.Status);
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
+
+        session.MoveSelection(1);
+        session.Type('S');
+        session.Activate();
+
+        Assert.Equal(2, hero.Inventory.Count);
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
+    }
+
+    [Fact]
+    public void ShopIdChargesOneHundredSteelAndRevealsTheItem()
+    {
+        // viewchar.pas:IdentifyItem, lines 870-911.
+        var hero = CreateCharacter(1, "Tanis");
+        var unknown = new Item(
+            new(1),
+            "Long Sword",
+            new(4),
+            new StandardItemData(0, new(0), 0))
+        {
+            Weight = 1,
+            UnidentifiedMask = 0x01,
+        };
+        hero.AddItem(unknown);
+        var catalog = CreateCatalog((4, Definition(slot: 0, hands: 1)));
+        var party = new Party([hero]);
+        var session = new CharacterViewSession(
+            party,
+            hero,
+            catalog,
+            new ShopSession(party, catalog));
+        session.Type('I');
+
+        session.Type('I');
+        Assert.StartsWith(
+            "For 100 steel pieces I'll identify your ",
+            session.ConfirmationMessage);
+        session.MoveSelection(-1);
+        session.Activate();
+        Assert.Equal("Not Enough Money", session.Status);
+        Assert.Equal(0x01, unknown.UnidentifiedMask);
+
+        MoneyRules.SetCharacterMoney(
+            hero,
+            Money.Empty with { Steel = 150 });
+        session.Type('I');
+        session.MoveSelection(-1);
+        session.Activate();
+
+        Assert.Equal(0, unknown.UnidentifiedMask);
+        Assert.Equal(50, MoneyRules.CoinValueInSteel(hero.Money));
+        Assert.StartsWith("It looks like some sort of ", session.Status);
+        Assert.Equal(CharacterViewMode.Items, session.Mode);
     }
 
     private static void Select(

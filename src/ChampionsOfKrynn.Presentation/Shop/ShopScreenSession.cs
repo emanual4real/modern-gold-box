@@ -574,7 +574,7 @@ public sealed class ShopScreenSession
             case 'V':
                 if (CurrentCharacter is { } current)
                 {
-                    CharacterView = new(Party, current, catalog);
+                    CharacterView = new(Party, current, catalog, shop);
                     Mode = ShopScreenMode.View;
                 }
                 break;

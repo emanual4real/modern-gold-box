@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
 using ModernGoldBox.Presentation;
@@ -10,6 +11,7 @@ public sealed class CharacterViewSession
 {
     private readonly Party party;
     private readonly BaseItemCatalog? baseItems;
+    private readonly ShopSession? shop;
     private readonly CharacterSheetBuilder sheetBuilder = new();
     private readonly PartyMoneyService money = new();
     private Item? selectedItem;
@@ -22,7 +24,8 @@ public sealed class CharacterViewSession
     public CharacterViewSession(
         Party party,
         Character character,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        ShopSession? shop = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -35,6 +38,9 @@ public sealed class CharacterViewSession
                 nameof(character));
         }
         this.baseItems = baseItems;
+        // viewchar.pas:ItemMenu, lines 498-501: Sell and Id are offered
+        // only in a shop or temple (interface state SHOP_TEMPLE).
+        this.shop = shop;
         RefreshSheet();
     }
 
@@ -78,6 +84,8 @@ public sealed class CharacterViewSession
             ConfirmationOperation.LosePendingScribing =>
                 "is it Okay to lose it? ",
             ConfirmationOperation.DropItem => "Drop It? ",
+            ConfirmationOperation.SellItem or
+                ConfirmationOperation.IdentifyItem => "Is It a Deal? ",
             _ => string.Empty,
         };
     public string ConfirmationMessage =>
@@ -89,6 +97,16 @@ public sealed class CharacterViewSession
             ConfirmationOperation.DropItem when selectedItem is not null =>
                 $"Your {FormatItemName(selectedItem)} " +
                 "will be gone forever",
+            // viewchar.pas:SellItem, lines 845-846.
+            ConfirmationOperation.SellItem when
+                selectedItem is not null && shop is not null =>
+                $"I'll give you {shop.Appraise(selectedItem)} steel " +
+                $"pieces for your {FormatItemName(selectedItem)}",
+            // viewchar.pas:IdentifyItem, lines 879-880.
+            ConfirmationOperation.IdentifyItem when
+                selectedItem is not null =>
+                "For 100 steel pieces I'll identify your " +
+                FormatItemName(selectedItem),
             _ => string.Empty,
         };
     public string MoneyAmountPrompt =>
@@ -137,6 +155,8 @@ public sealed class CharacterViewSession
             ConfirmationOperation.LosePendingScribing =>
                 "LOSE PENDING SCRIBE?",
             ConfirmationOperation.DropItem => "DROP ITEM FOREVER?",
+            ConfirmationOperation.SellItem => "SELL ITEM?",
+            ConfirmationOperation.IdentifyItem => "IDENTIFY ITEM?",
             _ => "CONFIRM?",
         },
         _ => "VIEW CHARACTER",
@@ -484,6 +504,15 @@ public sealed class CharacterViewSession
                 options.Add("Halve");
             }
             options.Add("Join");
+            if (shop is not null)
+            {
+                // viewchar.pas:ItemMenu, lines 498-501.
+                if (CanTrade)
+                {
+                    options.Add("Sell");
+                }
+                options.Add("Id");
+            }
             options.Add("Exit");
             return options;
         }
@@ -512,6 +541,12 @@ public sealed class CharacterViewSession
                 return;
             case "Join":
                 Join(item);
+                return;
+            case "Sell":
+                BeginItemSale(item);
+                return;
+            case "Id":
+                BeginConfirmation(ConfirmationOperation.IdentifyItem);
                 return;
             case "Exit":
                 ReturnToSheet();
@@ -668,6 +703,95 @@ public sealed class CharacterViewSession
         Status = string.Empty;
     }
 
+    /// <summary>
+    /// viewchar.pas:ItemMenu, line 561: Sell first checks the item can be
+    /// given up (CheckItemAvail, lines 392-410).
+    /// </summary>
+    private void BeginItemSale(Item item)
+    {
+        var availability = CheckRemoval(item);
+        if (availability == ItemRemovalAvailability.MustUnready)
+        {
+            Status = "Must be unreadied";
+            return;
+        }
+        itemOperation = ItemOperation.Sell;
+        BeginConfirmation(
+            availability == ItemRemovalAvailability.PendingScribing
+                ? ConfirmationOperation.LosePendingScribing
+                : ConfirmationOperation.SellItem);
+    }
+
+    private void BeginConfirmation(ConfirmationOperation operation)
+    {
+        confirmationOperation = operation;
+        Mode = CharacterViewMode.Confirmation;
+        Selection = 1;
+        Status = string.Empty;
+    }
+
+    /// <summary>viewchar.pas:SellItem, lines 847-864.</summary>
+    private void CompleteSale()
+    {
+        if (selectedItem is not { } item || shop is null)
+        {
+            ReturnToItems();
+            return;
+        }
+        var price = shop.Appraise(item);
+        var soldIndex = SelectedItemIndex();
+        var result = shop.Sell(Character, item);
+        if (!result.Succeeded)
+        {
+            Status = "No item is selected.";
+            ReturnToItems();
+            return;
+        }
+        Status = result.Amount < price
+            ? "Overloaded.  Money will be put in pool."
+            : "Sold!";
+        if (baseItems is not null)
+        {
+            new EquipmentRecalculationService(baseItems)
+                .Recalculate(Character);
+        }
+        selectedItem = null;
+        if (Character.Inventory.Count == 0)
+        {
+            ReturnToSheet();
+            return;
+        }
+        Mode = CharacterViewMode.Items;
+        Selection = Math.Min(soldIndex, Character.Inventory.Count - 1);
+        ItemActionSelection = 0;
+        RefreshSheet();
+    }
+
+    /// <summary>viewchar.pas:IdentifyItem, lines 881-910.</summary>
+    private void CompleteIdentification()
+    {
+        if (selectedItem is not { } item || shop is null)
+        {
+            ReturnToItems();
+            return;
+        }
+        var result = shop.Identify(Character, item);
+        Status = !result.Paid
+            ? "Not Enough Money"
+            : result.Revealed
+                ? $"It looks like some sort of {FormatItemName(item)}"
+                : $"I can't tell anything new about your {FormatItemName(item)}";
+        RefreshSheet();
+        ReturnToItems();
+    }
+
+    private void ReturnToItems()
+    {
+        Mode = CharacterViewMode.Items;
+        Selection = SelectedItemIndex();
+        ItemActionSelection = 0;
+    }
+
     private void Confirm(bool yes)
     {
         if (!yes)
@@ -690,9 +814,24 @@ public sealed class CharacterViewSession
                 BeginItemTargetSelection();
                 return;
             }
+            if (itemOperation == ItemOperation.Sell)
+            {
+                BeginConfirmation(ConfirmationOperation.SellItem);
+                return;
+            }
             confirmationOperation = ConfirmationOperation.DropItem;
             Mode = CharacterViewMode.Confirmation;
             Selection = 1;
+            return;
+        }
+        if (confirmationOperation == ConfirmationOperation.SellItem)
+        {
+            CompleteSale();
+            return;
+        }
+        if (confirmationOperation == ConfirmationOperation.IdentifyItem)
+        {
+            CompleteIdentification();
             return;
         }
         if (selectedItem is null || baseItems is null)
@@ -1055,11 +1194,14 @@ public sealed class CharacterViewSession
     {
         Trade,
         Drop,
+        Sell,
     }
 
     private enum ConfirmationOperation
     {
         LosePendingScribing,
         DropItem,
+        SellItem,
+        IdentifyItem,
     }
 }
