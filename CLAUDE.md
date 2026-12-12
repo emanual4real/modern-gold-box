@@ -200,3 +200,6 @@ research or compatibility support.
 - Before editing source, inspect existing patterns and related code. Keep
   changes surgical and preserve established interfaces.
 - Any defects found in the source code, if not explicitly fixed, should be marked as a defect.
+
+## Misc
+- Don't tell the user that you can't run the application.  Assume user will perform User Acceptance where Unit Testing cannot.

@@ -1084,12 +1084,16 @@ public sealed class CombatScreenSessionTests
             action => action.Decision.Intent ==
                 CombatAiIntent.UseItem);
         Assert.Equal(fighter.Identity.Id, action.Decision.Target);
+        // The action names its item for the "Item:" line
+        // (viewchar.pas:784-786).
+        Assert.Equal("Potion", action.Decision.Item?.Name);
         var result = action.Spell!;
         Assert.Equal(10, result.AmountRolled);
         Assert.Equal(10, result.AmountApplied);
         Assert.Contains(
             result.PresentationEvents!,
-            presentation => presentation.Text == "Fighter is Healed");
+            presentation => presentation.Text == "Fighter is Healed" &&
+                presentation.EffectAnimation);
         Assert.DoesNotContain(
             fighter.Inventory,
             item => item.Type.Value == 2);

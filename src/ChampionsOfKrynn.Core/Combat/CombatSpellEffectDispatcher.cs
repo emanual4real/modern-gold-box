@@ -653,7 +653,10 @@ public sealed class CombatSpellEffectDispatcher
                         cast.Caster,
                         cast.Spell,
                         cast.Target,
-                        Text: $"{character.Identity.Name} {message}"),
+                        Text: $"{character.Identity.Name} {message}",
+                        // magic.pas:1980-1981: PrintNameStringAnim with the
+                        // effect flash.
+                        EffectAnimation: true),
                 ]
                 : null);
     }

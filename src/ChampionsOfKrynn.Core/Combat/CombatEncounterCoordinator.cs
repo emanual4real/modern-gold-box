@@ -196,7 +196,8 @@ public sealed class CombatEncounterCoordinator
                     ? CombatAiIntent.UseItem
                     : CombatAiIntent.CastSpell,
                 target.Character.Identity.Id,
-                spell),
+                spell,
+                source?.Item),
             source);
     }
 
@@ -232,7 +233,8 @@ public sealed class CombatEncounterCoordinator
                     ? CombatAiIntent.UseItem
                     : CombatAiIntent.CastSpell,
                 cast.Target,
-                spellId),
+                spellId,
+                source?.Item),
             Spell: effect);
     }
 

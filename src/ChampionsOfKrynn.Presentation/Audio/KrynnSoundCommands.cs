@@ -3,6 +3,9 @@ namespace ChampionsOfKrynn.Presentation.Audio;
 public static class KrynnSoundCommands
 {
     public const ushort DefaultSpell = 2;
+    // gdconsts.pas soundIds[0], played by PrintNameStringAnim for an
+    // effect (charhlp.pas:1262-1263).
+    public const ushort EffectMessage = 4;
     public const ushort CreatureDowned = 5;
     public const ushort ThrownMissile = 6;
     public const ushort Hit = 7;

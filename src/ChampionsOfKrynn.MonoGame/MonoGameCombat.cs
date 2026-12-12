@@ -66,6 +66,11 @@ public sealed class MonoGameCombat
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly MonoGameStatusToast viewToast = new();
+    private readonly Queue<CombatEncounterAction> pendingActions = new();
+    private readonly Queue<CombatMessageStep> pendingMessages = new();
+    private CombatMessageStep? currentMessage;
+    private double messageRemaining;
+    private double messageElapsed;
     private BaseItemCatalog? baseItems;
     private readonly InputBindings<CombatPresentationAction, Keys>
         controls = new(
@@ -183,6 +188,11 @@ public sealed class MonoGameCombat
         this.automatic = automatic;
         automaticFrames = 0;
         presentedActionCount = 0;
+        pendingActions.Clear();
+        pendingMessages.Clear();
+        currentMessage = null;
+        messageRemaining = 0;
+        messageElapsed = 0;
         animationRemaining = 0;
         animationActor = null;
         animationTarget = null;
@@ -239,6 +249,11 @@ public sealed class MonoGameCombat
         automatic = false;
         automaticFrames = 0;
         presentedActionCount = 0;
+        pendingActions.Clear();
+        pendingMessages.Clear();
+        currentMessage = null;
+        messageRemaining = 0;
+        messageElapsed = 0;
         animationRemaining = 0;
         animationActor = null;
         animationTarget = null;
@@ -281,26 +296,16 @@ public sealed class MonoGameCombat
         statusText.SetText(session.Status);
         statusText.Advance(
             gameTime.ElapsedGameTime.TotalSeconds);
-        if (animationRemaining > 0)
-        {
-            animationRemaining = Math.Max(
-                0,
-                animationRemaining -
-                gameTime.ElapsedGameTime.TotalSeconds);
-            if (animationRemaining == 0)
-            {
-                animationActor = null;
-                animationTarget = null;
-                targetDowned = false;
-                projectile = false;
-                projectileActor = null;
-                projectilePictureId = 0;
-                projectileFrameCount = 0;
-                projectilePaceSeconds = 0;
-                projectileMirrorHorizontally = false;
-            }
-        }
         input.Update(keyboard.GetPressedKeys());
+        // The original prints and animates each action before reading the
+        // next key, so input waits while actions are being presented.
+        // Every input path (the command menu, the character sheet's Use,
+        // automatic play) can add actions, so look for them each frame.
+        QueueNewActions();
+        if (AdvancePresentation(gameTime.ElapsedGameTime.TotalSeconds))
+        {
+            return;
+        }
         if (automatic)
         {
             if (++automaticFrames >= 18)
@@ -506,6 +511,7 @@ public sealed class MonoGameCombat
         {
             DrawBattlefield(spriteBatch, screen);
         }
+        DrawMessage(screen);
         if (!session.Completed && session.Options.Count > 0)
         {
             DrawOptions(screen);
@@ -632,6 +638,7 @@ public sealed class MonoGameCombat
             spriteBatch,
             size,
             size);
+        DrawEffectFlash(spriteBatch);
         var hasTileArt =
             dungeonTiles is not null ||
             wildernessTiles is not null ||
@@ -1274,6 +1281,94 @@ public sealed class MonoGameCombat
             Color.White);
     }
 
+    /// <summary>
+    /// charhlp.pas:973-994 PrintCreatureMessage in combat: the name at
+    /// (23, row 10) in its side colour (DisplayCreatureName, lines
+    /// 1004-1018) and the message in light green from row 11 to 21. While a
+    /// non-scroll item is used, row 23 shows "Item:" and its name
+    /// (viewchar.pas:784-786).
+    /// </summary>
+    private void DrawMessage(MonoGameTextScreen screen)
+    {
+        if (currentMessage is not { } message ||
+            session is not { } activeSession)
+        {
+            return;
+        }
+        var creature = activeSession.Combatants.FirstOrDefault(
+            combatant =>
+                combatant.Character.Identity.Id ==
+                message.Creature);
+        if (creature is not null)
+        {
+            screen.Write(
+                23,
+                10,
+                !creature.Character.InPlay
+                    ? (byte)12
+                    : creature.IsPartyMember
+                        ? (byte)11
+                        : (byte)14,
+                0,
+                Truncate(creature.Character.Identity.Name, 16));
+        }
+        var row = 11;
+        foreach (var line in textLayout
+                     .Wrap(message.Message, 16)
+                     .Take(11))
+        {
+            screen.Write(23, row++, 10, 0, line);
+        }
+        if (message.ItemLine is { } item)
+        {
+            screen.Write(0, 23, 10, 0, "Item:");
+            screen.Write(5, 23, 10, 0, Truncate(item, 35));
+        }
+    }
+
+    /// <summary>
+    /// charhlp.pas:1257-1287 PrintNameStringAnim: icon slot 22 built into
+    /// four frames (BuildIconFacings, lines 1036-1042: half 0 straight and
+    /// mirrored, then half 1 mirrored and straight), each shown 70 ms over
+    /// the creature.
+    /// </summary>
+    private void DrawEffectFlash(SpriteBatch spriteBatch)
+    {
+        if (currentMessage is not { EffectAnimation: true } message ||
+            session?.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    message.Creature) is not { } creature ||
+            DisplayCellCenter(creature.Position, 0, 0)
+                is not { } center)
+        {
+            return;
+        }
+        var frame = (int)(messageElapsed /
+            CombatActionMessageBuilder.EffectFrameSeconds) % 4;
+        if (ProjectileTexture(CombatIconSlot.EffectFlash, frame < 2 ? (byte)0 : (byte)1)
+            is not { } texture)
+        {
+            return;
+        }
+        var size = MonoGameTextScreen.CharacterWidth * 3;
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(
+                (int)center.X - size / 2,
+                (int)center.Y - size / 2,
+                size,
+                size),
+            null,
+            Color.White,
+            0,
+            Vector2.Zero,
+            frame is 1 or 2
+                ? SpriteEffects.FlipHorizontally
+                : SpriteEffects.None,
+            0);
+    }
+
     private Vector2? DisplayCellCenter(
         CombatPosition position,
         int displayWidth,
@@ -1294,13 +1389,15 @@ public sealed class MonoGameCombat
     }
 
     private Texture2D? ProjectileTexture(
-        byte pictureId,
+        byte slot,
         byte frame)
     {
         if (sprites?.GenericLoader is not { } loader)
         {
             return null;
         }
+        // The cues name icon slots; COMSPR numbers its pictures from 0.
+        var pictureId = CombatIconSlot.ComsprPicture(slot);
         var id = frame == 0
             ? pictureId
             : checked((byte)(pictureId + 128));
@@ -1394,18 +1491,103 @@ public sealed class MonoGameCombat
 
     private void ObserveActions()
     {
-        if (session is null ||
-            presentedActionCount >= session.Actions.Count)
+        QueueNewActions();
+        AdvancePresentation(0);
+    }
+
+    private void QueueNewActions()
+    {
+        if (session is null)
         {
             return;
         }
-        var action =
-            session.Actions[presentedActionCount];
-        while (++presentedActionCount <
-               session.Actions.Count)
+        while (presentedActionCount < session.Actions.Count)
         {
-            action = session.Actions[
-                presentedActionCount];
+            pendingActions.Enqueue(
+                session.Actions[presentedActionCount++]);
+        }
+    }
+
+    /// <summary>
+    /// Plays the queued actions one at a time: each action's cue, then its
+    /// side-panel messages (charhlp.pas:PrintCreatureMessage and
+    /// PrintNameStringAnim). Returns true while anything is still shown.
+    /// </summary>
+    private bool AdvancePresentation(double seconds)
+    {
+        if (animationRemaining > 0)
+        {
+            animationRemaining = Math.Max(
+                0,
+                animationRemaining - seconds);
+            if (animationRemaining > 0)
+            {
+                return true;
+            }
+            ClearActionCue();
+        }
+        if (currentMessage is not null)
+        {
+            messageElapsed += seconds;
+            messageRemaining -= seconds;
+            if (messageRemaining > 0)
+            {
+                return true;
+            }
+            currentMessage = null;
+        }
+        while (true)
+        {
+            if (pendingMessages.TryDequeue(out var message))
+            {
+                currentMessage = message;
+                // Keep a zero-delay message up for one frame.
+                messageRemaining = Math.Max(message.Seconds, 1e-6);
+                messageElapsed = 0;
+                if (message.EffectAnimation)
+                {
+                    soundCommand?.Invoke(
+                        KrynnSoundCommands.EffectMessage);
+                }
+                return true;
+            }
+            if (!pendingActions.TryDequeue(out var action))
+            {
+                return false;
+            }
+            PresentAction(action);
+            if (animationRemaining > 0)
+            {
+                return true;
+            }
+        }
+    }
+
+    private void ClearActionCue()
+    {
+        animationActor = null;
+        animationTarget = null;
+        targetDowned = false;
+        projectile = false;
+        projectileActor = null;
+        projectilePictureId = 0;
+        projectileFrameCount = 0;
+        projectilePaceSeconds = 0;
+        projectileMirrorHorizontally = false;
+    }
+
+    private void PresentAction(CombatEncounterAction action)
+    {
+        var session = this.session!;
+        foreach (var step in CombatActionMessageBuilder.Build(
+                     action,
+                     id => session.Combatants
+                         .FirstOrDefault(combatant =>
+                             combatant.Character.Identity.Id == id)
+                         ?.Character.Identity.Name,
+                     session.GameDelay))
+        {
+            pendingMessages.Enqueue(step);
         }
         var actorCombatant = session.Combatants.First(
             combatant =>

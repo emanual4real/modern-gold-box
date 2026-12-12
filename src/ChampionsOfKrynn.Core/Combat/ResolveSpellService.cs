@@ -179,7 +179,12 @@ public sealed class ResolveSpellService
                     resolvedTarget.Character.Identity.Id,
                     Text: effectApplied
                         ? $"{resolvedTarget.Character.Identity.Name} {targetMessage}"
-                        : $"{resolvedTarget.Character.Identity.Name} is Unaffected"));
+                        : $"{resolvedTarget.Character.Identity.Name} is Unaffected",
+                    // fxengine.pas:1045-1052 AddEffectWithMessage: a taken
+                    // effect's message goes through PrintNameStringAnim
+                    // (the effect flash); "is Unaffected" through
+                    // PrintCreatureMessage.
+                    EffectAnimation: effectApplied));
             }
 
             applications.Add(new(
