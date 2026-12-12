@@ -69,6 +69,45 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void HotkeysChooseOptionsOnTheHorizontalMenus()
+    {
+        // menucore.pas:MenuHorizontal lines 395-410: a key matching an
+        // option's capital returns that option; others are ignored.
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        Assert.False(screen.ActivateHotkey('M'));
+        screen.Activate();
+
+        Assert.False(screen.ActivateHotkey('Z'));
+        Assert.False(screen.ActivateHotkey('!'));
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.True(screen.ActivateHotkey('d'));
+        Assert.Equal(CombatScreenMode.Done, screen.Mode);
+        Assert.True(screen.ActivateHotkey('S'));
+        Assert.Equal(CombatScreenMode.Speed, screen.Mode);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(CombatScreenMode.Done, screen.Mode);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.True(screen.ActivateHotkey('V'));
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.True(screen.ActivateHotkey('M'));
+        Assert.Equal(CombatScreenMode.Move, screen.Mode);
+        Assert.False(screen.HotkeyMenu);
+        Assert.False(screen.ActivateHotkey('D'));
+        Assert.Equal(CombatScreenMode.Move, screen.Mode);
+    }
+
+    [Fact]
     public void SpeedMenuAdjustsCombatPacingWithinSourceBounds()
     {
         var screen = new CombatScreenSession(

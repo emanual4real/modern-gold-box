@@ -41,4 +41,37 @@ public sealed class HorizontalMenuSessionTests
         Assert.Equal('N', menu.SelectedHotkey);
         Assert.False(menu.TrySelect('x'));
     }
+
+    [Fact]
+    public void DisplayColorsFollowDisplayOptionForEveryColumn()
+    {
+        // menucore.pas:DisplayOption, lines 190-195, with the combat
+        // colors mCol LightGreen (10) and hlCol White (15)
+        // (combat.pas:354).
+        var menu = new HorizontalMenuSession("Move View Aim Done");
+        menu.Select(1);
+
+        for (var column = 0; column < menu.Text.Length; column++)
+        {
+            var expected = column is >= 5 and <= 8
+                ? ((byte)0, (byte)15)
+                : column is 0 or 10 or 14
+                    ? ((byte)15, (byte)0)
+                    : ((byte)10, (byte)0);
+            Assert.Equal(expected, menu.ColorAt(column, 10, 15));
+        }
+    }
+
+    [Fact]
+    public void DisplayColorsDrawNoHighlightWithoutAHighlightColor()
+    {
+        // DisplayOption highlights only when hlCol <> 0 (line 190); the
+        // hotkeys are then drawn in hlCol (line 192).
+        var menu = new HorizontalMenuSession("Yes No");
+
+        Assert.Equal(((byte)0, (byte)0), menu.ColorAt(0, 10, 0));
+        Assert.Equal(((byte)10, (byte)0), menu.ColorAt(1, 10, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => menu.ColorAt(menu.Text.Length, 10, 15));
+    }
 }

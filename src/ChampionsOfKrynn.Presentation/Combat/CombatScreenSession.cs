@@ -299,39 +299,49 @@ public sealed class CombatScreenSession
             Options.Count);
     }
 
-    public bool ActivateOption(string option)
-    {
-        if (Mode != CombatScreenMode.Commands)
-        {
-            return false;
-        }
-        var index = Options.ToList().IndexOf(option);
-        if (index < 0)
-        {
-            return false;
-        }
-        Selection = index;
-        Activate();
-        return true;
-    }
+    /// <summary>
+    /// True when the options are a menucore.pas:MenuHorizontal bottom-row
+    /// menu, whose capital letters are hotkeys.
+    /// </summary>
+    public bool HotkeyMenu =>
+        Mode is CombatScreenMode.Commands or
+            CombatScreenMode.View or
+            CombatScreenMode.Done or
+            CombatScreenMode.Speed or
+            CombatScreenMode.FleeConfirmation or
+            CombatScreenMode.AllyAttackConfirmation or
+            CombatScreenMode.Target or
+            CombatScreenMode.CastTarget or
+            CombatScreenMode.UseTarget;
 
-    public bool ActivateAimOption(string option)
+    /// <summary>
+    /// menucore.pas:MenuHorizontal char-select (lines 395-410): a letter
+    /// or digit on the menu highlights its option and returns it, and the
+    /// caller acts on it as on Enter. Returns false for other keys.
+    /// </summary>
+    public bool ActivateHotkey(char key)
     {
-        if (Mode is not
-            (CombatScreenMode.Target or
-             CombatScreenMode.CastTarget or
-             CombatScreenMode.UseTarget))
+        if (!HotkeyMenu)
         {
             return false;
         }
-        var index = Options.ToList().IndexOf(option);
-        if (index < 0)
+        var hotkey = char.ToUpperInvariant(key);
+        if (hotkey is not (>= '0' and <= '9' or >= 'A' and <= 'Z'))
         {
             return false;
         }
-        Selection = index;
-        Activate();
-        return true;
+        var options = Options;
+        for (var index = 0; index < options.Count; index++)
+        {
+            if (options[index].Length > 0 &&
+                options[index][0] == hotkey)
+            {
+                Selection = index;
+                Activate();
+                return true;
+            }
+        }
+        return false;
     }
 
     public void ReleasePartyQuickFight()

@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Core.Items;
@@ -299,11 +300,11 @@ public sealed class MonoGameCombat
             }
             return;
         }
+        var alternate =
+            keyboard.IsKeyDown(Keys.LeftAlt) ||
+            keyboard.IsKeyDown(Keys.RightAlt);
         if (session.Mode == CombatScreenMode.Commands)
         {
-            var alternate =
-                keyboard.IsKeyDown(Keys.LeftAlt) ||
-                keyboard.IsKeyDown(Keys.RightAlt);
             if (alternate &&
                 (input.IsPressed(Keys.Q) ||
                  input.IsPressed(Keys.A)))
@@ -316,32 +317,19 @@ public sealed class MonoGameCombat
             {
                 session.ToggleMagic();
             }
-            else
+            else if (input.IsPressed(Keys.Space))
             {
-                ActivateShortcut(session, Keys.M, "Move");
-                ActivateShortcut(session, Keys.V, "View");
-                ActivateShortcut(session, Keys.A, "Aim");
-                ActivateShortcut(session, Keys.U, "Use");
-                ActivateShortcut(session, Keys.C, "Cast");
-                ActivateShortcut(session, Keys.T, "Turn");
-                ActivateShortcut(session, Keys.Y, "Yell");
-                ActivateShortcut(session, Keys.D, "Done");
-                if (input.IsPressed(Keys.Space))
-                {
-                    session.ReleasePartyQuickFight();
-                }
+                session.ReleasePartyQuickFight();
             }
         }
-        if (session.Mode is
-            CombatScreenMode.Target or
-            CombatScreenMode.CastTarget or
-            CombatScreenMode.UseTarget)
+        if (!alternate &&
+            PressedHotkey() is { } hotkey &&
+            session.ActivateHotkey(hotkey))
         {
-            ActivateAimShortcut(session, Keys.N, "Next");
-            ActivateAimShortcut(session, Keys.P, "Prev");
-            ActivateAimShortcut(session, Keys.T, "Target");
-            ActivateAimShortcut(session, Keys.C, "Center");
-            ActivateAimShortcut(session, Keys.E, "Exit");
+            // MenuHorizontal returns on the hotkey; the next menu waits
+            // for a fresh key, so nothing else reads this frame's keys.
+            ObserveActions();
+            return;
         }
         if (session.Mode == CombatScreenMode.ManualTarget)
         {
@@ -1016,6 +1004,30 @@ public sealed class MonoGameCombat
         // is drawn on C_Screen.PROMPT_ROW (24) starting at the query's
         // length; combat.pas:354/545 pass an empty query, so column 0.
         const int promptRow = 24;
+        if (session!.HotkeyMenu)
+        {
+            // combat.pas:354/545, cbtacts.pas:1535: mCol LightGreen,
+            // hlCol White; capital hotkeys white, selection inverse.
+            var menu = new HorizontalMenuSession(
+                string.Join(' ', session.Options));
+            menu.Select(Math.Clamp(
+                session.Selection,
+                0,
+                menu.Options.Count - 1));
+            var length = Math.Min(menu.Text.Length, 40);
+            for (var at = 0; at < length; at++)
+            {
+                var (foreground, background) =
+                    menu.ColorAt(at, 10, 15);
+                screen.Write(
+                    at,
+                    promptRow,
+                    foreground,
+                    background,
+                    menu.Text[at].ToString());
+            }
+            return;
+        }
         var column = 0;
         for (var index = 0;
              index < session!.Options.Count;
@@ -1437,30 +1449,24 @@ public sealed class MonoGameCombat
             action,
             input.IsPressed);
 
-    private void ActivateShortcut(
-        CombatScreenSession activeSession,
-        Keys key,
-        string option)
+    /// <summary>A newly pressed letter or digit, as its character.</summary>
+    private char? PressedHotkey()
     {
-        if (input.IsPressed(key))
+        for (var key = Keys.A; key <= Keys.Z; key++)
         {
-            if (activeSession.ActivateOption(option))
+            if (input.IsPressed(key))
             {
-                ObserveActions();
+                return (char)('A' + (key - Keys.A));
             }
         }
-    }
-
-    private void ActivateAimShortcut(
-        CombatScreenSession activeSession,
-        Keys key,
-        string option)
-    {
-        if (input.IsPressed(key) &&
-            activeSession.ActivateAimOption(option))
+        for (var key = Keys.D0; key <= Keys.D9; key++)
         {
-            ObserveActions();
+            if (input.IsPressed(key))
+            {
+                return (char)('0' + (key - Keys.D0));
+            }
         }
+        return null;
     }
 
     private static string Truncate(

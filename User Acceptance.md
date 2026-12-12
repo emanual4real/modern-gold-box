@@ -86,6 +86,8 @@
 - [ ] Missing hotkeys on menu items
 - Move
     - [ ] Show movement left message in purple
+    - [ ] Movement is infinite
+    - [ ] Movement keys are ASWD, should we get rid of that?  
 - View
     - [ ] Doesn't show
 - Aim
@@ -94,9 +96,12 @@
     - [ ] Doesn't start on character
     - [ ] Selected character is not highlighted
     - [ ] Does not update tab information on all selected characters
+    - [ ] Can't aim while next to an enemy
     - Next does not go through all characters
     - Prev does not go through all characters
     - Manual
+        - [ ] Aim in purple text
+        - [ ] Use cursor keys message
     - Target
     - Center
     - Exit

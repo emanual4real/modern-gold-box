@@ -721,7 +721,7 @@ menucore,FreeStringList,Not started,,,origin source/champions-of-krynn/src/menuc
 menucore,PrimeMenuCore,Not started,,,origin source/champions-of-krynn/src/menucore.pas:87,
 menucore,ListCount,Not started,,,origin source/champions-of-krynn/src/menucore.pas:120,
 menucore,ParseMenu,Partial,HorizontalMenuSession,HorizontalMenuSessionTests,origin source/champions-of-krynn/src/menucore.pas:159,The reusable horizontal model parses capital-letter/digit hotkey ranges and option text. Mouse ranges and the original global-option lifecycle remain.
-menucore,DisplayOption,Not started,,,origin source/champions-of-krynn/src/menucore.pas:184,
+menucore,DisplayOption,Partial,HorizontalMenuSession.ColorAt; EclHorizontalMenu.ColorAt; MonoGameCombat; MonoGameExploration,HorizontalMenuSessionTests; EclHorizontalMenuTests,origin source/champions-of-krynn/src/menucore.pas:184-201,"Per-column colors are ported: the highlighted option black on hlCol (none when hlCol is 0), digits and capitals in hlCol, the rest in mCol. Combat menus draw them on row 24 from column 0. The query prefix offset (Aim:, GameSpeed, Move/Attack) and blanking the rest of the row are not drawn by combat yet; mouse hiding is not applicable."
 menucore,LastLabelBefore,Not started,,,origin source/champions-of-krynn/src/menucore.pas:463,
 menucore,DrawPage,Not started,,,origin source/champions-of-krynn/src/menucore.pas:485,
 menucore,FirstNonBlank,Not started,,,origin source/champions-of-krynn/src/menucore.pas:515,
