@@ -108,6 +108,7 @@
 - [ ] Attack a large creature from all cells
 - [ ] Walk into cell of large creature
 - [ ] Test Flee
+- [ ] Kill helpless enemy
 - Move
     - [x] Show movement left message in purple
     - [x] Movement is infinite
@@ -152,7 +153,7 @@
 - Yell
     - [x] Didn't do anything
 - Cast
-    - [x] Thief shouldn't have cast
+    - [ ] Thief shouldn't have cast
     - [x] Targeting unconscious or dying characters unverified
     - [ ] Incorrect spell selection presentation
     - [ ] Sleep - can't cast at all

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -124,6 +125,13 @@ public sealed class CombatAttackCommand
 
         var attacks = new List<(CombatantState Target, CombatAttackResult Result)>(
             targets.Count);
+        // cbtacts.pas:636: "sweeps" before the per-target attacks.
+        var events = new List<CombatEvent>
+        {
+            new CombatCreatureMessageEvent(
+                attacker.Character.Identity.Id,
+                "sweeps"),
+        };
         foreach (var target in targets)
         {
             attacker.AttackPhase = 1;
@@ -138,10 +146,14 @@ public sealed class CombatAttackCommand
                     fromBehind: false,
                     armorClassPenalty: 0,
                     endActionsWhenSpent: false)));
+            events.AddRange(attacks[^1].Result.Events);
         }
 
         attacker.EndActions();
-        return new(attacks);
+        return new(attacks)
+        {
+            Events = events,
+        };
     }
 
     public CombatAttackResult Execute(
@@ -236,7 +248,20 @@ public sealed class CombatAttackCommand
 
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
+        var events = new List<CombatEvent>();
+        if (CombatActionPolicy.IsHelpless(defender))
+        {
+            return SlayHelpless(
+                session,
+                attacker,
+                defender,
+                endActionsWhenSpent,
+                events);
+        }
         var backstab = IsBackstab(attacker, defender);
+        // cbtacts.pas RollAttacks: atkType 1 from behind, 2 backstab.
+        var manner = Manner(attacker, defender, fromBehind, backstab);
+        var anyHit = false;
         for (var attack = 0; attack < profileForPhase.Attacks && defender.IsInPlay; attack++)
         {
             if (!attacker.ConsumeAttack(attacker.AttackPhase))
@@ -271,6 +296,8 @@ public sealed class CombatAttackCommand
                 continue;
             }
 
+            anyHit = true;
+            events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
             var damageProfile = ResolveDamageProfile(
                 attacker.PrimaryWeapon,
                 profile,
@@ -304,14 +331,16 @@ public sealed class CombatAttackCommand
                 (defender.Character.Identity.CharacterType & 0x02) != 0 &&
                 defender.Character.Runtime.LevelUndead > 0)
             {
-                defender.Character.Status = CreatureStatus.Gone;
-                defender.Character.InPlay = false;
-                defender.Character.CurrentHitPoints = 0;
-                defender.Character.RemoveHitPointZeroEffects(effect =>
-                    CombatEffectLifecycleService.ApplyRemoval(
-                        defender,
-                        effect));
-                defender.EndActions();
+                // effhndlr.pas:2086-2093 EffDisruption: KillCreature with
+                // Gone and "is disrupted"; RollAttacks then skips
+                // ProcessAttackResult for the out-of-play defender.
+                KillCreature(
+                    session,
+                    defender,
+                    CreatureStatus.Gone,
+                    "is disrupted",
+                    events,
+                    attacker);
                 continue;
             }
 
@@ -321,7 +350,9 @@ public sealed class CombatAttackCommand
                 session,
                 attacker,
                 defender,
-                damage);
+                damage,
+                manner,
+                events);
             if (damageResult.DisarmedItemId is { } itemId)
             {
                 disarmedItemId = itemId;
@@ -334,15 +365,12 @@ public sealed class CombatAttackCommand
             overkill = defender.Overkill;
         }
 
-        if (endActionsWhenSpent &&
-            attacker.GetAttacksRemaining(1) == 0 &&
-            attacker.GetAttacksRemaining(2) == 0)
+        if (!anyHit)
         {
-            attacker.Initiative = 0;
-            attacker.Movement = 0;
-            attacker.QueuedSpell = null;
-            attacker.QueuedSpellSource = null;
+            // cbtacts.pas RollAttacks: no swing hit, so one miss line.
+            AddMiss(attacker, defender, manner, events);
         }
+        EndActionsWhenSpent(attacker, endActionsWhenSpent);
         return new(
             hits > 0,
             lastAttackRoll,
@@ -356,8 +384,145 @@ public sealed class CombatAttackCommand
             SpellInterrupted: spellInterrupted,
             WeaponDisarmed: weaponDisarmed,
             DisarmedItemId: disarmedItemId,
-            TargetParalyzed: targetParalyzed);
+            TargetParalyzed: targetParalyzed)
+        {
+            Events = events,
+        };
     }
+
+    private static void EndActionsWhenSpent(
+        CombatantState attacker,
+        bool endActionsWhenSpent)
+    {
+        if (endActionsWhenSpent &&
+            attacker.GetAttacksRemaining(1) == 0 &&
+            attacker.GetAttacksRemaining(2) == 0)
+        {
+            attacker.Initiative = 0;
+            attacker.Movement = 0;
+            attacker.QueuedSpell = null;
+            attacker.QueuedSpellSource = null;
+        }
+    }
+
+    /// <summary>
+    /// cbtacts.pas:795-805 RollAttacks, helpless branch: the hit sound, one attack
+    /// counted, ProcessAttackResult with manner 3, damage hpCur + 5 and
+    /// shown damage 1, invisibility removed, and both attack phases
+    /// emptied, which ends the attacker's actions.
+    /// </summary>
+    private CombatAttackResult SlayHelpless(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        bool endActionsWhenSpent,
+        List<CombatEvent> events)
+    {
+        events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
+        // SOURCE DEFECT: hpCur + 5 is passed as a Byte, so a defender with
+        // 251 or more hit points takes the wrapped 0-4 damage.
+        var damage = unchecked((byte)(
+            defender.Character.CurrentHitPoints + 5));
+        _ = attacker.ConsumeAttack(attacker.AttackPhase);
+        var outcome = ProcessAttackResult(
+            session,
+            attacker,
+            defender,
+            CombatAttackManner.SlayHelpless,
+            damage,
+            shownDamage: 1,
+            weaponModifiers: false,
+            events);
+        RemoveInvisibility(attacker.Character);
+        attacker.SetAttacksRemaining(1, 0);
+        attacker.SetAttacksRemaining(2, 0);
+        EndActionsWhenSpent(attacker, endActionsWhenSpent);
+        return new(
+            true,
+            0,
+            damage,
+            outcome.Damage.Applied,
+            defender.Character.Status,
+            defender.Overkill,
+            AttacksAttempted: 1,
+            Hits: 1,
+            EffectsRemoved: outcome.Damage.EffectsRemoved,
+            SpellInterrupted: outcome.Damage.SpellInterrupted,
+            WeaponDisarmed: outcome.Condition?.DisarmedItemId is not null,
+            DisarmedItemId: outcome.Condition?.DisarmedItemId)
+        {
+            Events = events,
+        };
+    }
+
+    /// <summary>
+    /// fxengine.pas:245-262 KillCreature: the message, then, unless the
+    /// creature is already Stoned, Dead or Gone, the status, out of play,
+    /// zero hit points, hit-point-zero removals and condition 13, and
+    /// CreatureDowned while still out of play and not Exploded.
+    /// </summary>
+    private static void KillCreature(
+        CombatSession session,
+        CombatantState creature,
+        CreatureStatus status,
+        string message,
+        List<CombatEvent> events,
+        CombatantState? attacker)
+    {
+        events.Add(new CombatCreatureMessageEvent(
+            creature.Character.Identity.Id,
+            message));
+        if (creature.Character.Status is
+            CreatureStatus.Stoned or
+            CreatureStatus.Dead or
+            CreatureStatus.Gone)
+        {
+            return;
+        }
+        creature.Character.Status = status;
+        creature.Character.InPlay = false;
+        creature.Character.CurrentHitPoints = 0;
+        session.ResolveHitPointZeroEffects(creature, attacker);
+        AddDowned(creature, events);
+    }
+
+    private static void AddDowned(
+        CombatantState creature,
+        List<CombatEvent> events)
+    {
+        if (!creature.IsInPlay &&
+            creature.Character.Status != CreatureStatus.Exploded)
+        {
+            events.Add(new CombatCreatureDownedEvent(
+                creature.Character.Identity.Id));
+        }
+    }
+
+    private static void AddMiss(
+        CombatantState attacker,
+        CombatantState defender,
+        CombatAttackManner manner,
+        List<CombatEvent> events)
+    {
+        events.Add(new CombatSoundEvent(CombatSoundCue.Miss));
+        events.Add(new CombatAttackEvent(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id,
+            manner,
+            Hit: false,
+            ShownDamage: 0));
+    }
+
+    private static CombatAttackManner Manner(
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind,
+        bool backstab) =>
+        backstab
+            ? CombatAttackManner.Backstab
+            : IsFromBehind(attacker, defender, fromBehind)
+                ? CombatAttackManner.FromBehind
+                : CombatAttackManner.Normal;
 
     private CombatAttackResult ExecuteSingle(
         CombatSession session,
@@ -397,8 +562,15 @@ public sealed class CombatAttackCommand
             attacker.QueuedSpellSource = null;
         }
 
+        var events = new List<CombatEvent>();
+        var manner = Manner(
+            attacker,
+            defender,
+            fromBehind: false,
+            IsBackstab(attacker, defender));
         if (!hit)
         {
+            AddMiss(attacker, defender, manner, events);
             return new(
                 false,
                 roll,
@@ -406,14 +578,20 @@ public sealed class CombatAttackCommand
                 0,
                 defender.Character.Status,
                 defender.Overkill,
-                Hits: 0);
+                Hits: 0)
+            {
+                Events = events,
+            };
         }
 
+        events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
         var damageResult = ApplyDamage(
             session,
             attacker,
             defender,
-            damage);
+            damage,
+            manner,
+            events);
         attacker.Target = defender.Character.Identity.Id;
         attacker.MadeAttack = true;
         session.RecordAttackDirection(
@@ -431,7 +609,10 @@ public sealed class CombatAttackCommand
             EffectsRemoved: damageResult.EffectsRemoved,
             WeaponDisarmed: damageResult.DisarmedItemId is not null,
             DisarmedItemId: damageResult.DisarmedItemId,
-            TargetParalyzed: damageResult.TargetParalyzed);
+            TargetParalyzed: damageResult.TargetParalyzed)
+        {
+            Events = events,
+        };
     }
 
     public CombatAttackResult ExecuteOpportunity(
@@ -478,6 +659,8 @@ public sealed class CombatAttackCommand
         attacker.AttackPhase = (byte)phase;
         var previousTarget = attacker.Target;
         var backstab = IsBackstab(attacker, defender);
+        var events = new List<CombatEvent>();
+        var manner = Manner(attacker, defender, fromBehind, backstab);
         var attacksAttempted = 0;
         var hits = 0;
         var damageRolled = 0;
@@ -534,6 +717,7 @@ public sealed class CombatAttackCommand
                     continue;
                 }
 
+                events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
                 var damageProfile = ResolveDamageProfile(
                     weapon,
                     weapon.ToAttackProfile(1),
@@ -558,7 +742,9 @@ public sealed class CombatAttackCommand
                     session,
                     attacker,
                     defender,
-                    damage);
+                    damage,
+                    manner,
+                    events);
                 damageApplied += damageResult.Applied;
                 effectsRemoved.AddRange(damageResult.EffectsRemoved);
                 spellInterrupted ??= damageResult.SpellInterrupted;
@@ -568,6 +754,10 @@ public sealed class CombatAttackCommand
         }
 
         attacker.MadeAttack = true;
+        if (hits == 0)
+        {
+            AddMiss(attacker, defender, manner, events);
+        }
         if (hits > 0)
         {
             session.RecordAttackDirection(
@@ -597,7 +787,10 @@ public sealed class CombatAttackCommand
             SpellInterrupted: spellInterrupted,
             WeaponDisarmed: disarmedItemId is not null,
             DisarmedItemId: disarmedItemId,
-            TargetParalyzed: targetParalyzed);
+            TargetParalyzed: targetParalyzed)
+        {
+            Events = events,
+        };
     }
 
     private static void ValidateAttack(
@@ -644,14 +837,21 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         bool fromBehind)
     {
-        var isFromBehind = fromBehind ||
-            defender.FlankCount > 1 &&
-            defender.FlankSpread > 4 &&
-            CombatGeometry.DirectionToward(
-                attacker.Position,
-                defender.Position) == defender.Facing;
-        return isFromBehind ? defender.GetRearArmorClass() : defender.FrontArmorClass;
+        return IsFromBehind(attacker, defender, fromBehind)
+            ? defender.GetRearArmorClass()
+            : defender.FrontArmorClass;
     }
+
+    private static bool IsFromBehind(
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind) =>
+        fromBehind ||
+        defender.FlankCount > 1 &&
+        defender.FlankSpread > 4 &&
+        CombatGeometry.DirectionToward(
+            attacker.Position,
+            defender.Position) == defender.Facing;
 
     private static void RemoveInvisibility(Character character)
     {
@@ -844,7 +1044,9 @@ public sealed class CombatAttackCommand
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,
-        int damage)
+        int damage,
+        CombatAttackManner manner,
+        List<CombatEvent> events)
     {
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
@@ -858,17 +1060,17 @@ public sealed class CombatAttackCommand
                     attacker,
                     defender,
                     damage);
-        var result = CombatDamageService.Apply(
+        var outcome = ProcessAttackResult(
+            session,
+            attacker,
             defender,
+            manner,
             damage,
-            attacker.Character,
-            null,
-            attacker.PrimaryWeapon);
-        var condition = session.ResolveHitPointZeroEffects(
-            defender,
-            attacker);
+            shownDamage: null,
+            weaponModifiers: true,
+            events);
         var targetParalyzed = false;
-        if (result.Applied > 0 && defender.IsInPlay)
+        if (outcome.Damage.Applied > 0 && defender.IsInPlay)
         {
             targetParalyzed =
                 new CombatPostHitEffectService(random).Apply(
@@ -880,11 +1082,63 @@ public sealed class CombatAttackCommand
                         : (byte)2);
         }
         return (
-            result.Applied,
-            result.EffectsRemoved,
-            result.SpellInterrupted,
+            outcome.Damage.Applied,
+            outcome.Damage.EffectsRemoved,
+            outcome.Damage.SpellInterrupted,
             targetParalyzed,
-            condition?.DisarmedItemId);
+            outcome.Condition?.DisarmedItemId);
+    }
+
+    /// <summary>
+    /// cbtacts.pas:299-362 ProcessAttackResult for a hit: InflictDamage,
+    /// the attack line with the shown damage, "lost a spell" for a
+    /// casting defender, then for a defender out of play "goes down" and
+    /// its status line, the hit-point-zero removals and condition 13, and
+    /// CreatureDowned while still out of play and not Exploded.
+    /// </summary>
+    private static (
+        CombatDamageResult Damage,
+        CombatEffectConditionResult? Condition) ProcessAttackResult(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        CombatAttackManner manner,
+        int damage,
+        byte? shownDamage,
+        bool weaponModifiers,
+        List<CombatEvent> events)
+    {
+        var result = CombatDamageService.Apply(
+            defender,
+            damage,
+            weaponModifiers ? attacker.Character : null,
+            null,
+            weaponModifiers ? attacker.PrimaryWeapon : null);
+        // SOURCE DEFECT: shownDamage is a Byte parameter; larger damage
+        // prints wrapped.
+        events.Add(new CombatAttackEvent(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id,
+            manner,
+            Hit: true,
+            shownDamage ?? unchecked((byte)result.ModifiedDamage)));
+        if (result.SpellInterrupted is not null)
+        {
+            events.Add(new CombatSpellLostEvent(
+                defender.Character.Identity.Id));
+        }
+        if (defender.IsInPlay)
+        {
+            return (result, null);
+        }
+        events.Add(new CombatGoesDownEvent(
+            defender.Character.Identity.Id,
+            defender.Character.Status));
+        var condition = session.ResolveHitPointZeroEffects(
+            defender,
+            attacker);
+        AddDowned(defender, events);
+        return (result, condition);
     }
 
     private static bool IsAdjacent(CombatPosition first, CombatPosition second) =>

@@ -151,7 +151,10 @@ public static class CombatDamageService
                 removed,
                 spellInterrupted,
                 breathDamageCancelled,
-                ringFireDamageCancelled);
+                ringFireDamageCancelled)
+            {
+                ModifiedDamage = damage,
+            };
         }
 
         defender.Character.CurrentHitPoints =
@@ -161,6 +164,9 @@ public static class CombatDamageService
             [],
             spellInterrupted,
             breathDamageCancelled,
-            ringFireDamageCancelled);
+            ringFireDamageCancelled)
+        {
+            ModifiedDamage = damage,
+        };
     }
 }

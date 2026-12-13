@@ -164,3 +164,18 @@ Phases 5-7 can then proceed independently.
   play. Remaining: raw terrain IDs with overlays (the probe reports cost,
   not terrain index), the IsValidCreatureLoc moving branch (revived party
   member body cleanup), and condition 15's terrain-23 requirement.
+- 2026-12-13, Phase 2 (Partial, weapon attacks): `ChampionsOfKrynn.Core.Combat.Events`
+  defines ordered events (sound cue, attack line with manner and shown
+  damage, lost spell, goes down with status, CreatureDowned, creature
+  message). Melee, ranged, no-weapon, sweep ("sweeps" first), opportunity
+  (from behind, cbtacts.pas:520) and guard attacks record them on
+  `CombatAttackResult.Events` / `CombatSweepAttackResult.Events`, and
+  `CombatEncounterAction.Events` concatenates an action's attack events.
+  The RollAttacks helpless branch ("slays helpless", hpCur + 5 as a
+  wrapped Byte) and disruption through KillCreature (condition 13 and
+  CreatureDowned) are now ported. Remaining for Phase 2: events for spells,
+  turn undead, flee, morale, effect kills, missile flight and movement
+  steps; the ranged Protection from Normal Missiles avoidance path records
+  no events; the per-call single-phase attack loop still differs from the
+  source's loop over every phase. Presentation does not read the events
+  yet (Phase 3).

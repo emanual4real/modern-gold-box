@@ -480,8 +480,9 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.Identity.SetCharacterType(0x02);
         defender.Character.Runtime.LevelUndead = 2;
+        // A helpless defender would be slain instead (cbtacts.pas
+        // RollAttacks), so Silence stands for the HP-zero effects.
         defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
-        defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
         attacker.Character.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 1))
@@ -494,7 +495,6 @@ public sealed class CombatAttackCommandTests
         Assert.False(result.Hit);
         Assert.Equal(CreatureStatus.Gone, defender.Character.Status);
         Assert.False(defender.Character.InPlay);
-        Assert.False(defender.Character.HasEffect(KnownEffectIds.Helpless));
         Assert.False(defender.Character.HasEffect(KnownEffectIds.Silence));
     }
 
@@ -505,7 +505,9 @@ public sealed class CombatAttackCommandTests
         // type-0 save; fxengine.pas:245-261 runs HP-zero effect cleanup.
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
-        defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+        // A helpless defender would be slain instead (cbtacts.pas
+        // RollAttacks), so Silence stands for the HP-zero effects.
+        defender.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
         attacker.Character.AddEffect(new(KnownEffectIds.PoisonAttack, 0, 1, 0));
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 1, 1))
@@ -519,7 +521,7 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(CreatureStatus.Dead, defender.Character.Status);
         Assert.False(defender.Character.InPlay);
         Assert.Equal(0, defender.Character.CurrentHitPoints);
-        Assert.False(defender.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.False(defender.Character.HasEffect(KnownEffectIds.Silence));
     }
 
     [Fact]

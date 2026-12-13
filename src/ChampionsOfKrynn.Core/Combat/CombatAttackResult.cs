@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 
@@ -18,4 +19,11 @@ public sealed record CombatAttackResult(
     SpellId? SpellInterrupted = null,
     bool WeaponDisarmed = false,
     ItemId? DisarmedItemId = null,
-    bool TargetParalyzed = false);
+    bool TargetParalyzed = false)
+{
+    /// <summary>
+    /// The attack's observable steps in source order (sounds, attack and
+    /// miss lines, lost spells, going down, CreatureDowned).
+    /// </summary>
+    public IReadOnlyList<CombatEvent> Events { get; init; } = [];
+}

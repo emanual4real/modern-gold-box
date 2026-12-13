@@ -1,0 +1,325 @@
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
+
+namespace ChampionsOfKrynn.Core.Tests;
+
+/// <summary>
+/// Event order from cbtacts.pas RollAttacks and ProcessAttackResult
+/// (lines 299-362): the hit sound then one attack line per hit, a single
+/// miss sound and "and Misses" line only when no swing hit, then "lost a
+/// spell", "goes down" and CreatureDowned.
+/// </summary>
+public sealed class CombatAttackEventTests
+{
+    private static readonly CharacterId AttackerId = new(1);
+    private static readonly CharacterId DefenderId = new(2);
+
+    [Fact]
+    public void EachHitPlaysTheHitSoundThenItsAttackLine()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 3, 20, 5))
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.Normal, true, 3),
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.Normal, true, 5),
+            ],
+            result.Events);
+    }
+
+    [Fact]
+    public void AllMissesGiveOneMissLine()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+
+        var result = new CombatAttackCommand(new SequenceRandom(1, 1))
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(2, result.AttacksAttempted);
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Miss),
+                Attack(CombatAttackManner.Normal, false, 0),
+            ],
+            result.Events);
+    }
+
+    [Fact]
+    public void AMissAfterAHitPrintsNothing()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 4, 1))
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.Normal, true, 4),
+            ],
+            result.Events);
+    }
+
+    // Lines 316-317 and 333: "(from behind) " precedes both the hit text
+    // and "and Misses", so the miss line keeps the manner.
+    [Fact]
+    public void FromBehindMannerIsKeptOnTheMissLine()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+
+        var result = new CombatAttackCommand(new SequenceRandom(1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8),
+                fromBehind: true);
+
+        Assert.Equal(
+            Attack(CombatAttackManner.FromBehind, false, 0),
+            result.Events[^1]);
+    }
+
+    // Lines 347-361 with charhlp.pas InflictDamage: 8 damage on 3 hit
+    // points leaves 5 excess (Dying); 13 or more excess is Dead. The loop
+    // stops once the defender is down.
+    [Theory]
+    [InlineData(3, 8, CreatureStatus.Dying)]
+    [InlineData(3, 3, CreatureStatus.Unconscious)]
+    [InlineData(1, 8, CreatureStatus.Dying)]
+    public void KillingHitGoesDownThenCreatureDowned(
+        byte hitPoints,
+        int damage,
+        CreatureStatus status)
+    {
+        var (session, attacker, defender) = CreateEncounter(hitPoints);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, damage))
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.Normal, true, (byte)damage),
+                new CombatGoesDownEvent(DefenderId, status),
+                new CombatCreatureDownedEvent(DefenderId),
+            ],
+            result.Events);
+    }
+
+    [Fact]
+    public void OverTenExcessDamageIsKilled()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 1);
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 12))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 12));
+
+        Assert.Equal(
+            new CombatGoesDownEvent(DefenderId, CreatureStatus.Dead),
+            result.Events[2]);
+    }
+
+    // Lines 337-344: damage to a casting defender loses its spell after
+    // the attack line.
+    [Fact]
+    public void CastingDefenderLosesItsSpellAfterTheAttackLine()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        defender.QueuedSpell = new SpellId(1);
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 2))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.Normal, true, 2),
+                new CombatSpellLostEvent(DefenderId),
+            ],
+            result.Events);
+    }
+
+    // RollAttacks helpless branch: no roll, one ProcessAttackResult with
+    // manner 3, damage hpCur + 5 and shown damage 1, and both attack
+    // phases emptied. 10 + 5 on 10 hit points is 5 excess: Dying.
+    [Fact]
+    public void HelplessDefenderIsSlainWithOneCruelBlow()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 10);
+        defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+
+        var result = new CombatAttackCommand(new SequenceRandom())
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.SlayHelpless, true, 1),
+                new CombatGoesDownEvent(DefenderId, CreatureStatus.Dying),
+                new CombatCreatureDownedEvent(DefenderId),
+            ],
+            result.Events);
+        Assert.Equal(0, attacker.GetAttacksRemaining(1));
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
+        Assert.Equal(15, result.DamageRolled);
+    }
+
+    // SOURCE DEFECT: hpCur + 5 is passed as a Byte, so 251 hit points take
+    // (251 + 5) mod 256 = 0 damage and the defender stays up.
+    [Fact]
+    public void HelplessSlayDamageWrapsAsAByte()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 251);
+        defender.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 255, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom())
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(0, result.DamageRolled);
+        Assert.True(defender.IsInPlay);
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.SlayHelpless, true, 1),
+            ],
+            result.Events);
+    }
+
+    // effhndlr.pas:2086-2093 EffDisruption: KillCreature "is disrupted"
+    // after the hit sound; RollAttacks skips ProcessAttackResult for the
+    // out-of-play defender, and the hit counts, so no miss line follows.
+    [Fact]
+    public void DisruptionKillsWithoutAnAttackLine()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        defender.Character.Identity.SetCharacterType(0x02);
+        defender.Character.Runtime.LevelUndead = 2;
+        attacker.Character.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                new CombatCreatureMessageEvent(DefenderId, "is disrupted"),
+                new CombatCreatureDownedEvent(DefenderId),
+            ],
+            result.Events);
+    }
+
+    // Opportunity attacks run through MakeAttack and RollAttacks too, with
+    // fromBehind 1 (cbtacts.pas:520), so the line reads "(from behind)".
+    [Fact]
+    public void OpportunityAttackIsFromBehind()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+
+        var hit = new CombatAttackCommand(new SequenceRandom(20, 3))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(CombatAttackManner.FromBehind, true, 3),
+            ],
+            hit.Events);
+    }
+
+    [Fact]
+    public void EncounterActionCollectsAttackEvents()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        var result = new CombatAttackCommand(new SequenceRandom(1))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
+
+        var action = new CombatEncounterAction(
+            1,
+            AttackerId,
+            new(CombatAiIntent.MeleeAttack, DefenderId),
+            Attack: result);
+
+        Assert.Equal(result.Events, action.Events);
+    }
+
+    private static CombatAttackEvent Attack(
+        CombatAttackManner manner,
+        bool hit,
+        byte shownDamage) =>
+        new(AttackerId, DefenderId, manner, hit, shownDamage);
+
+    private static (CombatSession Session, CombatantState Attacker, CombatantState Defender)
+        CreateEncounter(byte defenderHitPoints)
+    {
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
+        attacker.InitiativeModifier = 5;
+        var defender = CreateCombatant(
+            2,
+            new(2, 1),
+            CombatSide.Enemy,
+            defenderHitPoints);
+        var session = new CombatSession(
+            [attacker, defender],
+            new SequenceRandom(1, 1, 1, 1));
+        session.Start();
+        session.BeginRound();
+        return (session, attacker, defender);
+    }
+
+    private static CombatantState CreateCombatant(
+        int id,
+        CombatPosition position,
+        CombatSide side,
+        byte hitPoints) =>
+        new(
+            new Character(
+                new CharacterIdentity(
+                    new(id),
+                    $"Combatant {id}",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = hitPoints,
+                MaximumHitPoints = hitPoints,
+                Progression = new()
+                {
+                    BaseThac0 = 40,
+                    BaseArmorClass = 10,
+                    MovementBase = 12,
+                },
+            },
+            side,
+            position,
+            side == CombatSide.Player);
+
+    private sealed class SequenceRandom(params int[] values) : IRandom
+    {
+        private int index;
+
+        public int Next(int minimumInclusive, int maximumInclusive) =>
+            Math.Clamp(
+                index < values.Length ? values[index++] : minimumInclusive,
+                minimumInclusive,
+                maximumInclusive);
+    }
+}
