@@ -130,16 +130,24 @@ public sealed class CombatScreenSessionTests
         SelectOption(screen, "Speed");
 
         Assert.Equal(CombatScreenMode.Speed, screen.Mode);
+        // combat.pas:SpeedMenu line 589 rebuilds the query with the
+        // current gameDelay on every pass; the menu text's leading space
+        // (line 590) separates it from the options.
+        Assert.True(screen.HotkeyMenu);
+        Assert.Equal("GameSpeed (8) : ", screen.MenuQuery);
         Assert.Equal(
             ["Slower", "Faster", "Exit"],
             screen.Options);
         SelectOption(screen, "Slower");
         Assert.Equal(9, screen.GameDelay);
+        Assert.Equal("GameSpeed (9) : ", screen.MenuQuery);
         Assert.DoesNotContain("Slower", screen.Options);
         SelectOption(screen, "Faster");
         Assert.Equal(8, screen.GameDelay);
+        Assert.Equal("GameSpeed (8) : ", screen.MenuQuery);
         SelectOption(screen, "Exit");
         Assert.Equal(CombatScreenMode.Done, screen.Mode);
+        Assert.Null(screen.MenuQuery);
     }
 
     [Fact]

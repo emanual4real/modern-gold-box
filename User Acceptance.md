@@ -151,5 +151,5 @@
 - Quit
 - Auto
 - Speed
-    - [ ] Doesn't show current speed setting
+    - [x] Doesn't show current speed setting
 - Exit

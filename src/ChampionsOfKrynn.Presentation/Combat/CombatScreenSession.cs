@@ -409,6 +409,11 @@ public sealed class CombatScreenSession
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget => "Aim:",
             CombatScreenMode.ManualTarget => "(Use Cursor keys) ",
+            // combat.pas:SpeedMenu lines 588-595: the query is
+            // 'GameSpeed (' + gameDelay + ') :' and the menu text starts
+            // with a space (' Slower Faster Exit'), so the options begin
+            // one column after the query.
+            CombatScreenMode.Speed => $"GameSpeed ({GameDelay}) : ",
             _ => null,
         };
 
