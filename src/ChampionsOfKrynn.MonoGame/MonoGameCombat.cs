@@ -466,6 +466,27 @@ public sealed class MonoGameCombat
                 session.MoveAction(1);
             }
         }
+        else if (session.CastSpellMenu is not null)
+        {
+            // magic.pas:SpellSelection runs MenuVertical: Up/Down move
+            // through the spells, Left/Right through the command row.
+            if (input.IsPressed(Keys.Up))
+            {
+                session.MoveSelection(-1);
+            }
+            if (input.IsPressed(Keys.Down))
+            {
+                session.MoveSelection(1);
+            }
+            if (input.IsPressed(Keys.Left))
+            {
+                session.MoveCastAction(-1);
+            }
+            if (input.IsPressed(Keys.Right))
+            {
+                session.MoveCastAction(1);
+            }
+        }
         else if (session.Options.Count > 0)
         {
             if (Pressed(CombatPresentationAction.Previous))
@@ -519,6 +540,12 @@ public sealed class MonoGameCombat
                 baseItems,
                 topJunctions);
             viewToast.Draw(screen, 10);
+            return;
+        }
+        if (session.CastSpellMenu is not null)
+        {
+            // Cast's SpellMenu(0, 1) and a scroll Use's SpellMenu(2, 1).
+            DrawCastSpellMenu(spriteBatch, screen);
             return;
         }
         frameRenderer.DrawCombatFrame(
@@ -1092,6 +1119,108 @@ public sealed class MonoGameCombat
             pictures.Height);
         texture.SetData(pixels);
         return texture;
+    }
+
+    /// <summary>
+    /// cbtacts.pas:CastSpellCombat line 1270, viewchar.pas:SpellMenu(0, 1)
+    /// (lines 1137-1147): the title inset frame, the caster's possessive
+    /// name (charhlp.pas:DisplayCreatureName 1004-1018: light red out of
+    /// play, else light cyan) at (1,1) and 'Spells in Memory' in light
+    /// green at column Length(name) + 4. magic.pas:SpellSelection
+    /// (lines 489-546) runs MenuVertical over (1,5)-(38,22): level labels
+    /// in light magenta at column 1, spells as '  ' + name in light green,
+    /// the highlighted name trimmed and inverse white
+    /// (menucore.pas:DrawPage/HighlightLine), and 'Choose Spell: ' with
+    /// 'Cast [Next] [Prev] Exit' on the bottom row.
+    /// </summary>
+    private void DrawCastSpellMenu(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
+    {
+        frameRenderer.DrawTitleInset(
+            spriteBatch,
+            screen,
+            topJunctions.First,
+            topJunctions.Second,
+            topJunctions.Third);
+        if (session!.Current?.Character is { } caster &&
+            session.SpellMenuTitle is { } title)
+        {
+            var name = caster.Identity.Name;
+            var nameColor = caster.InPlay ? (byte)11 : (byte)12;
+            screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
+            screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
+            if (name.Length + 4 < 40)
+            {
+                screen.Write(
+                    name.Length + 4,
+                    1,
+                    10,
+                    0,
+                    Truncate(title, 40 - name.Length - 4));
+            }
+        }
+
+        if (session.CastSpellMenu is { } menu)
+        {
+            const int left = 1;
+            const int top = 5;
+            const int width = 38;
+            var visible = menu.VisibleMembers;
+            for (var row = 0; row < visible.Count; row++)
+            {
+                var member = visible[row];
+                var text = Truncate(member.Text, width);
+                if (menu.FirstVisible + row == menu.Selection)
+                {
+                    // HighlightLine: the text without its leading and
+                    // trailing spaces, inverse in the highlight color.
+                    var start = text.Length - text.TrimStart().Length;
+                    screen.Write(
+                        left + start,
+                        top + row,
+                        0,
+                        15,
+                        text.Trim());
+                    continue;
+                }
+                screen.Write(
+                    left,
+                    top + row,
+                    member.IsLabel ? (byte)13 : (byte)10,
+                    0,
+                    text);
+            }
+        }
+
+        if (bottomLine is { } line)
+        {
+            // CharHlp.PrintBottomLine: row 24 in light green while it
+            // pauses, then the menu again.
+            screen.Write(0, 24, 10, 0, Truncate(line, 40));
+            return;
+        }
+        const string query = CombatScreenSession.CastSpellQuery;
+        screen.Write(0, 24, 13, 0, query);
+        if (session.CastSpellCommands is { } commands)
+        {
+            var commandText = commands.Text;
+            for (var column = 0;
+                 column < Math.Min(
+                     commandText.Length,
+                     40 - query.Length);
+                 column++)
+            {
+                var (foreground, background) =
+                    commands.ColorAt(column, 10, 15);
+                screen.Write(
+                    query.Length + column,
+                    24,
+                    foreground,
+                    background,
+                    commandText[column].ToString());
+            }
+        }
     }
 
     private void DrawOptions(MonoGameTextScreen screen)

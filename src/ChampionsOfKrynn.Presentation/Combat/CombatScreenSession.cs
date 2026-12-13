@@ -8,6 +8,7 @@ using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.MainMenu;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -41,6 +42,11 @@ public sealed class CombatScreenSession
     private IReadOnlyList<CombatantState> combatants = [];
     private IReadOnlyList<CombatantState> targets = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
+    private LabeledVerticalMenu? castMenu;
+    private HorizontalMenuSession? castCommands;
+    private IReadOnlyList<SpellMenuEntry> castMenuEntries = [];
+    private Item? castMenuScroll;
+    private CharacterViewSession? itemUseView;
     private SpellCastSelection? selectedCast;
     private CombatScreenMode manualReturnMode;
     private CombatPosition manualAimPosition;
@@ -318,9 +324,13 @@ public sealed class CombatScreenSession
             CombatScreenMode.ManualTarget =>
                 ManualAimValid ? ["Target"] : ["Exit"],
             CombatScreenMode.CastSpell =>
-                castEntries.Select(CastSpellLabel).ToArray(),
+                castCommands?.Options
+                    .Select(option => option.Text)
+                    .ToArray() ?? [],
             CombatScreenMode.UseItem =>
-                castEntries.Select(CastSpellLabel).ToArray(),
+                castCommands?.Options
+                    .Select(option => option.Text)
+                    .ToArray() ?? [],
             _ => [],
         };
 
@@ -364,6 +374,15 @@ public sealed class CombatScreenSession
 
     public void MoveSelection(int amount)
     {
+        if (Mode is CombatScreenMode.CastSpell or CombatScreenMode.UseItem)
+        {
+            // menucore.pas:MenuVertical Up/Down (MoveLine).
+            if (amount != 0)
+            {
+                castMenu?.MoveLine(down: amount > 0);
+            }
+            return;
+        }
         if (Mode == CombatScreenMode.View)
         {
             MoveViewHorizontal(amount);
@@ -448,6 +467,18 @@ public sealed class CombatScreenSession
     /// </summary>
     public bool ActivateHotkey(char key)
     {
+        if (Mode is CombatScreenMode.CastSpell or CombatScreenMode.UseItem)
+        {
+            // menucore.pas:MenuHorizontal returns only a hotkey on the
+            // menu (lines 395-410): C, E, and N or P while shown.
+            if (castCommands is not { } commands ||
+                !commands.TrySelect(char.ToUpperInvariant(key)))
+            {
+                return false;
+            }
+            RunCastCommand(commands.SelectedHotkey);
+            return true;
+        }
         if (!HotkeyMenu)
         {
             return false;
@@ -555,13 +586,20 @@ public sealed class CombatScreenSession
                 FinishMove();
                 return;
             case CombatScreenMode.CastSpell:
-                SelectCastSpell();
+                // MenuHorizontal returns the highlighted option's hotkey.
+                if (castCommands is { } commands)
+                {
+                    RunCastCommand(commands.SelectedHotkey);
+                }
                 return;
             case CombatScreenMode.CastTarget:
                 ActivateAimCommand();
                 return;
             case CombatScreenMode.UseItem:
-                SelectUseItem();
+                if (castCommands is { } scrollCommands)
+                {
+                    RunCastCommand(scrollCommands.SelectedHotkey);
+                }
                 return;
             case CombatScreenMode.UseTarget:
                 ActivateAimCommand();
@@ -616,6 +654,12 @@ public sealed class CombatScreenSession
             Mode = pendingAllyReturnMode;
             Selection = 0;
             Status = "Movement continues.";
+            return;
+        }
+        if (Mode == CombatScreenMode.UseItem)
+        {
+            // menucore.pas:269-273: Escape returns 0, as Exit does.
+            ReturnToItemUseView();
             return;
         }
         if (Mode is
@@ -1864,31 +1908,186 @@ public sealed class CombatScreenSession
         FinishPlayerActions();
     }
 
+    /// <summary>
+    /// cbtacts.pas:CastSpellCombat line 1270 calls
+    /// viewchar.pas:SpellMenu(0, 1): magic.pas:GenerateSpellList(0)
+    /// (lines 731-735) lists every memorized, not pending spell the class
+    /// can cast, combat-only or not, merging repeats into "(n)" and
+    /// keeping levels in order (AddSpellToList, lines 594-671). Scrolls
+    /// are not listed; they are read through View, Items, Use.
+    /// SpellSelection(1) (magic.pas:489-546) runs MenuVertical over rows
+    /// 5-22 with 'Choose Spell: ' and 'Cast' plus Next, Prev and Exit.
+    /// </summary>
     private void BeginCast()
     {
         var current = Current!;
-        var spellEntries = new SpellCastSelectionBuilder()
-            .Build(current.Character, inCombat: true);
-        castEntries = spellEntries
-            .Where(entry =>
-                spellCatalog.TryGet(
-                    entry.Spell,
-                    out var profile) &&
-                profile.CombatAllowed)
-            .ToArray();
-        if (castEntries.Count == 0)
+        var rows = new SpellMenuListBuilder()
+            .Build(
+                current.Character,
+                SpellMenuMode.Memorized,
+                inCombat: true)
+            .Rows ?? [];
+        if (!rows.Any(row => !row.IsHeader))
         {
             Status = "No spells are available to cast.";
             return;
         }
+        castMenuScroll = null;
+        itemUseView = null;
+        OpenCastMenu(rows);
         Mode = CombatScreenMode.CastSpell;
         Selection = 0;
-        Status = "Choose a combat spell.";
+        Status = string.Empty;
+    }
+
+    /// <summary>
+    /// SpellSelection lines 525-528: idx -1 becomes 0 with a redraw;
+    /// MenuVertical's start (LabeledVerticalMenu) keeps the source's
+    /// highlight placement.
+    /// </summary>
+    private void OpenCastMenu(IReadOnlyList<SpellMenuRow> rows)
+    {
+        castMenuEntries = rows
+            .Where(row => !row.IsHeader)
+            .Select(row => row.Entry!)
+            .ToArray();
+        castMenu = new LabeledVerticalMenu(
+            rows.Select(CastMenuMember).ToArray(),
+            CastMenuRows,
+            commands: "Cast");
+        castCommands = new HorizontalMenuSession(castMenu.CommandText);
+    }
+
+    private void CloseCastMenu()
+    {
+        castMenu = null;
+        castCommands = null;
+        castMenuEntries = [];
+        castMenuScroll = null;
+        itemUseView = null;
+    }
+
+    /// <summary>magic.pas:SpellSelection line 523: rows 5 to 22.</summary>
+    public const int CastMenuRows = 18;
+
+    /// <summary>
+    /// magic.pas:AddSpellToList lines 654-661: two spaces, the name, and
+    /// " (n)" for a repeat; level labels from GenerateSpellList.
+    /// </summary>
+    private static LabeledVerticalMenuMember CastMenuMember(
+        SpellMenuRow row)
+    {
+        if (row.IsHeader)
+        {
+            return new(row.LevelName, IsLabel: true);
+        }
+        // AddScrollSpellLine lines 582-585: ' *' marks a scroll spell
+        // being scribed (bit 7).
+        var text = (row.Entry!.Pending ? " *" : "  ") +
+            (KnownSpellNames.Get(row.Entry.Spell) ?? string.Empty);
+        if (row.Count > 1)
+        {
+            text += $" ({row.Count})";
+        }
+        return new(text, IsLabel: false);
+    }
+
+    /// <summary>
+    /// magic.pas:SpellSelection lines 530-543: N and P turn the page and
+    /// the menu runs again; E (or Escape) returns 0; C or Enter on Cast
+    /// returns the spell under the highlight, counting only non-label
+    /// members before it (lines 534-539).
+    /// </summary>
+    private void RunCastCommand(char hotkey)
+    {
+        var menu = castMenu!;
+        switch (hotkey)
+        {
+            case 'N':
+                menu.MovePage(down: true);
+                break;
+            case 'P':
+                menu.MovePage(down: false);
+                break;
+            case 'E':
+                if (Mode == CombatScreenMode.UseItem)
+                {
+                    ReturnToItemUseView();
+                    return;
+                }
+                // CastSpellCombat with spell 0 redraws the combat screen
+                // (lines 1276-1282) and casts nothing.
+                EndCastSpellMenu();
+                return;
+            case 'C':
+                if (Mode == CombatScreenMode.UseItem)
+                {
+                    SelectScrollSpell();
+                    return;
+                }
+                SelectCastSpell();
+                return;
+        }
+        // MenuVertical rebuilds the command row each pass, keeping the
+        // highlighted option unless it no longer exists.
+        var choice = castCommands!.Selection;
+        castCommands = new HorizontalMenuSession(menu.CommandText);
+        if (choice < castCommands.Options.Count)
+        {
+            castCommands.Select(choice);
+        }
+    }
+
+    /// <summary>
+    /// The scroll spell under the highlight goes to CastSpell with the
+    /// scroll as its source (viewchar.pas:796-813). The list is kept: a
+    /// ground aim's Exit returns to it.
+    /// </summary>
+    private void SelectScrollSpell()
+    {
+        var menu = castMenu!;
+        var spellIndex = menu.Members
+            .Take(menu.Selection)
+            .Count(member => !member.IsLabel);
+        var entry = castMenuEntries[spellIndex];
+        selectedCast = new SpellCastSelection(
+            entry.Spell,
+            SpellCastSource.FromItem(castMenuScroll!));
+        if (!spellCatalog.TryGet(entry.Spell, out var profile) ||
+            !profile.CombatAllowed)
+        {
+            // PORT DEVIATION: UseItem never checks combatOk, so the
+            // source would dispatch a camp-only scroll spell in combat;
+            // CombatSpellCommand has no combat handler for one and
+            // refuses it. Say so on the bottom line and keep the list.
+            bottomLine = "That is a camp-only spell.";
+            return;
+        }
+        BeginItemSpellTargeting();
     }
 
     private void SelectCastSpell()
     {
-        selectedCast = castEntries[Selection];
+        var menu = castMenu!;
+        var spellIndex = menu.Members
+            .Take(menu.Selection)
+            .Count(member => !member.IsLabel);
+        // The menu is kept: a ground aim's Exit returns to this list
+        // (ExitManualTarget).
+        var entry = castMenuEntries[spellIndex];
+        selectedCast = new SpellCastSelection(
+            entry.Spell,
+            SpellCastSource.Memorized);
+        if (KnownSpellDefinitions.All.FirstOrDefault(
+                definition => definition.Id == selectedCast.Spell)
+            is { CombatOk: 0 })
+        {
+            // cbtacts.pas:1271-1275: a spell with combatOk 0 prints
+            // 'Camp Only Spell' on the bottom line and casts nothing.
+            bottomLine = "Camp Only Spell";
+            EndCastSpellMenu();
+            return;
+        }
         if (UsesGroundTarget(selectedCast.Spell))
         {
             BeginManualGroundTarget(
@@ -1983,6 +2182,11 @@ public sealed class CombatScreenSession
         CharacterViewSession view,
         Item item)
     {
+        if (ScrollCastingRules.IsReadable(item))
+        {
+            BeginScrollSpellMenu(view, item);
+            return;
+        }
         var entries = ItemUseEntries(Current!.Character)
             .Where(entry =>
                 ReferenceEquals(entry.Source.Item, item))
@@ -1996,13 +2200,64 @@ public sealed class CombatScreenSession
         CharacterView = null;
         castEntries = entries;
         Selection = 0;
-        if (ScrollCastingRules.IsReadable(item))
+        SelectUseItem();
+    }
+
+    /// <summary>
+    /// viewchar.pas:UseItem lines 766-768 for a readable scroll:
+    /// SpellMenu(2, 1) "Spells on Scroll" over
+    /// magic.pas:AddScrollSpells (lines 677-698): identified scrolls only
+    /// (Read Magic or a cleric reading a slot-12 scroll identifies it),
+    /// each non-empty slot in order through AddScrollSpellLine (lines
+    /// 552-592): a level label whenever the level changes, ' *' for a
+    /// spell marked for scribing, no merged counts. SpellSelection(1)
+    /// runs it with 'Choose Spell: ' and 'Cast'. No spell leaves done
+    /// False (lines 773-775), so the item menu shows again.
+    /// </summary>
+    private void BeginScrollSpellMenu(
+        CharacterViewSession view,
+        Item item)
+    {
+        var rows = new SpellMenuListBuilder(baseItems: baseItems)
+            .Build(
+                Current!.Character,
+                SpellMenuMode.CurrentScroll,
+                inCombat: true,
+                currentScroll: item)
+            .Rows ?? [];
+        if (!rows.Any(row => !row.IsHeader))
         {
-            Mode = CombatScreenMode.UseItem;
-            Status = "Choose a scroll spell.";
+            view.CompleteItemUse(null);
             return;
         }
-        SelectUseItem();
+        itemUseView = view;
+        castMenuScroll = item;
+        OpenCastMenu(rows);
+        CharacterView = null;
+        Mode = CombatScreenMode.UseItem;
+        Selection = 0;
+        Status = string.Empty;
+    }
+
+    /// <summary>
+    /// SpellSelection's Exit or Escape on the scroll list returns spell
+    /// 0: UseItem leaves done False and UseItemMenu shows the item menu
+    /// again with no message (viewchar.pas:773-775).
+    /// </summary>
+    private void ReturnToItemUseView()
+    {
+        var view = itemUseView;
+        CloseCastMenu();
+        if (view is null)
+        {
+            EndView();
+            return;
+        }
+        CharacterView = view;
+        Mode = CombatScreenMode.View;
+        Selection = 0;
+        Status = string.Empty;
+        view.CompleteItemUse(null);
     }
 
     /// <summary>
@@ -2034,6 +2289,11 @@ public sealed class CombatScreenSession
     private void SelectUseItem()
     {
         selectedCast = castEntries[Selection];
+        BeginItemSpellTargeting();
+    }
+
+    private void BeginItemSpellTargeting()
+    {
         if (UsesGroundTarget(selectedCast.Spell))
         {
             BeginManualGroundTarget(
@@ -2207,6 +2467,59 @@ public sealed class CombatScreenSession
                         .ToUpperInvariant();
         return $"R{action.Round} {actorName}{actorHealth} " +
             $"{detail}{targetText}";
+    }
+
+    /// <summary>
+    /// The combat Cast spell list (MenuVertical's members and page) while
+    /// SpellSelection runs; null otherwise.
+    /// </summary>
+    public LabeledVerticalMenu? CastSpellMenu =>
+        Mode is CombatScreenMode.CastSpell or CombatScreenMode.UseItem
+            ? castMenu
+            : null;
+
+    /// <summary>
+    /// The 'Cast [Next] [Prev] Exit' command row after the
+    /// <see cref="CastSpellQuery"/> prompt.
+    /// </summary>
+    public HorizontalMenuSession? CastSpellCommands =>
+        Mode is CombatScreenMode.CastSpell or CombatScreenMode.UseItem
+            ? castCommands
+            : null;
+
+    /// <summary>magic.pas:SpellSelection line 515.</summary>
+    public const string CastSpellQuery = "Choose Spell: ";
+
+    /// <summary>
+    /// viewchar.pas:SpellMenu lines 1126-1146: the title after the
+    /// caster's possessive name, menu type 0 for Cast and 2 for a
+    /// scroll's Use. Null when no spell list is on screen.
+    /// </summary>
+    public string? SpellMenuTitle => Mode switch
+    {
+        CombatScreenMode.CastSpell => "Spells in Memory",
+        CombatScreenMode.UseItem when castMenu is not null =>
+            "Spells on Scroll",
+        _ => null,
+    };
+
+    /// <summary>Left/Right on the command row (menucore.pas:253-263).</summary>
+    public void MoveCastAction(int amount)
+    {
+        if (Mode is CombatScreenMode.CastSpell or CombatScreenMode.UseItem)
+        {
+            castCommands?.Move(amount);
+        }
+    }
+
+    private void EndCastSpellMenu()
+    {
+        CloseCastMenu();
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        castEntries = [];
+        selectedCast = null;
+        Status = string.Empty;
     }
 
     private static string CastSpellLabel(

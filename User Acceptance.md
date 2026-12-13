@@ -140,11 +140,13 @@
     - [x] Center
     - [x] Exit
 - Use
+    - [ ] Check wizard scrolls work
 - Yell
     - [x] Didn't do anything
 - Cast
     - [x] Thief shouldn't have cast
     - [x] Targeting unconscious or dying characters unverified
+    - [ ] Incorrect spell selection presentation
 - Done
 - Guard
 - Delay

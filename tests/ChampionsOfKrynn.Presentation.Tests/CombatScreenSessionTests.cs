@@ -7,6 +7,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
@@ -407,6 +408,103 @@ public sealed class CombatScreenSessionTests
         Assert.True(screen.ActivateHotkey('E'));
         Assert.Equal(CombatScreenMode.Target, screen.Mode);
         Assert.Equal("Manual", screen.Options[screen.Selection]);
+    }
+
+    [Fact]
+    public void CastShowsTheMemorizedSpellMenuWithCastAndExit()
+    {
+        // cbtacts.pas:1270 SpellMenu(0, 1): GenerateSpellList(0)
+        // (magic.pas:731-735) lists memorized spells only, combat-only
+        // or not; AddSpellToList (lines 594-671) merges a repeat into
+        // "(n)" and keeps each level's first-memorized order. Scrolls are
+        // not listed.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(3));
+        cleric.Spells.SetMemorized(1, new(22));
+        cleric.Spells.SetMemorized(2, new(1));
+        cleric.Spells.SetMemorized(3, new(3));
+        cleric.AddItem(new(
+            new(1),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(5), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            Equipped = true,
+        });
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        Assert.Same(cleric, screen.Current!.Character);
+
+        SelectOption(screen, "Cast");
+
+        Assert.Equal(CombatScreenMode.CastSpell, screen.Mode);
+        var menu = Assert.IsType<LabeledVerticalMenu>(
+            screen.CastSpellMenu);
+        Assert.Equal(
+            [
+                ("1st Level", true),
+                ("  Cure Light Wounds (2)", false),
+                ("  Bless", false),
+                ("2nd Level", true),
+                ("  Find Traps", false),
+            ],
+            menu.Members.Select(member => (member.Text, member.IsLabel)));
+        // magic.pas:523 rows 5-22; viewchar.pas:1127 menu type 0.
+        Assert.Equal(18, menu.Rows);
+        Assert.Equal("Spells in Memory", screen.SpellMenuTitle);
+        // magic.pas:503-515: 'Choose Spell: ' and 'Cast', plus Exit
+        // (addExit) and no Next/Prev for a list that fits.
+        Assert.Equal("Choose Spell: ", CombatScreenSession.CastSpellQuery);
+        Assert.Equal("Cast Exit", screen.CastSpellCommands!.Text);
+        Assert.Equal(["Cast", "Exit"], screen.Options);
+        Assert.Equal(string.Empty, screen.Status);
+        Assert.False(screen.HotkeyMenu);
+        // SOURCE DEFECT (LabeledVerticalMenu): idx 0 is a level label,
+        // so MenuVertical's start wraps the highlight to the last spell.
+        Assert.Equal(4, menu.Selection);
+        screen.MoveCastAction(1);
+        Assert.Equal(1, screen.CastSpellCommands!.Selection);
+        screen.MoveCastAction(1);
+        Assert.Equal(0, screen.CastSpellCommands!.Selection);
+        Assert.False(screen.ActivateHotkey('N'));
+
+        // cbtacts.pas:1271-1275: Find Traps has combatOk 0, so 'C'
+        // prints 'Camp Only Spell' and casts nothing.
+        Assert.True(screen.ActivateHotkey('C'));
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.CastSpellMenu);
+        Assert.Null(screen.SpellMenuTitle);
+        Assert.Equal("Camp Only Spell", screen.TakeBottomLine());
+        Assert.Contains(
+            cleric.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(22));
+
+        // Down from the last line wraps to the page top and off the
+        // label (menucore.pas MoveLine/SkipLabels). 'E' returns spell 0
+        // (magic.pas:542-543); nothing is cast.
+        SelectOption(screen, "Cast");
+        screen.MoveSelection(1);
+        Assert.Equal(1, screen.CastSpellMenu!.Selection);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Equal(
+            2,
+            cleric.Spells.Memorized.Count(
+                slot => slot?.Spell == new SpellId(3)));
     }
 
     [Fact]
@@ -1461,6 +1559,143 @@ public sealed class CombatScreenSessionTests
             action => action.Decision.Intent ==
                 CombatAiIntent.UseItem);
         Assert.Empty(mage.Inventory);
+    }
+
+    [Fact]
+    public void ScrollUseShowsTheScrollSpellMenuAndExitReturnsToItems()
+    {
+        // viewchar.pas:UseItem line 768 SpellMenu(2, 1): "Spells on
+        // Scroll" over magic.pas:AddScrollSpells (677-698), each slot in
+        // order through AddScrollSpellLine (552-592): a label when the
+        // level changes, ' *' for a spell marked for scribing, and no
+        // merged counts.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(3), false),
+                new(new(3), true),
+                new(new(22), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        cleric.AddItem(scroll);
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        SelectOption(screen, "Use");
+        var view = screen.CharacterView!;
+        ChooseItemAction(screen, 0, "Use");
+
+        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
+        Assert.Null(screen.CharacterView);
+        var menu = Assert.IsType<LabeledVerticalMenu>(
+            screen.CastSpellMenu);
+        Assert.Equal(
+            [
+                ("1st Level", true),
+                ("  Cure Light Wounds", false),
+                (" *Cure Light Wounds", false),
+                ("2nd Level", true),
+                ("  Find Traps", false),
+            ],
+            menu.Members.Select(member => (member.Text, member.IsLabel)));
+        Assert.Equal("Spells on Scroll", screen.SpellMenuTitle);
+        // magic.pas:503-515 SpellSelection(1): 'Choose Spell: ' and
+        // 'Cast' plus Exit.
+        Assert.Equal("Cast Exit", screen.CastSpellCommands!.Text);
+        Assert.Equal(["Cast", "Exit"], screen.Options);
+        Assert.Equal(string.Empty, screen.Status);
+        // SOURCE DEFECT (LabeledVerticalMenu): the highlight starts on
+        // the last spell because member 0 is a label.
+        Assert.Equal(4, menu.Selection);
+
+        // PORT DEVIATION: Find Traps (combatOk 0) has no combat handler;
+        // the list stays up with a bottom-line note and nothing is used.
+        Assert.True(screen.ActivateHotkey('C'));
+        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
+        Assert.Equal(
+            "That is a camp-only spell.",
+            screen.TakeBottomLine());
+
+        // Exit returns spell 0: UseItem leaves done False and the item
+        // menu shows again with no message (viewchar.pas:773-775).
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Equal(string.Empty, view.Status);
+        Assert.Null(screen.CastSpellMenu);
+        Assert.Contains(scroll, cleric.Inventory);
+
+        // Escape does the same (menucore.pas:269-273).
+        ChooseItemAction(screen, 0, "Use");
+        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
+        screen.Cancel();
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+
+        // Cure Light Wounds from the first slot targets a creature.
+        ChooseItemAction(screen, 0, "Use");
+        screen.MoveSelection(1);
+        Assert.Equal(1, screen.CastSpellMenu!.Selection);
+        Assert.True(screen.ActivateHotkey('C'));
+        Assert.NotEqual(CombatScreenMode.UseItem, screen.Mode);
+    }
+
+    [Fact]
+    public void UnidentifiedScrollUseListsNothingAndStaysOnItems()
+    {
+        // magic.pas:AddScrollSpells lines 686-688: a scroll still
+        // unidentified (mask and 7) adds nothing; SpellMenu returns 0 and
+        // UseItem leaves done False (viewchar.pas:773-775).
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(15), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x21,
+            Equipped = true,
+        };
+        mage.AddItem(scroll);
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        SelectOption(screen, "Use");
+        var view = screen.CharacterView!;
+        ChooseItemAction(screen, 0, "Use");
+
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Equal(string.Empty, view.Status);
+        Assert.Contains(scroll, mage.Inventory);
     }
 
     [Fact]
