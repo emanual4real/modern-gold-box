@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Presentation.Audio;
 using ChampionsOfKrynn.Presentation.Combat;
 
@@ -97,6 +98,49 @@ public sealed class CombatAttackTimingTests
         var plan = CombatMovingIconAnimation.Plan(
             flight.From, flight.To, flight.FrameCount, flight.PaceMilliseconds, 7, 7);
         Assert.Equal(0.24, plan.Seconds, 9);
+    }
+
+    // cbtacts.pas:915-919: a ranged attack flies its weapon's missile, then
+    // a second one for a primary weapon of item type 28 or 29 (lines
+    // 1393-1400: picture 21, 2 frames, pace 10, soundIds[2]).
+    [Fact]
+    public void PrimaryTypeTwentyEightFliesASecondMissileAfterTheWeapons()
+    {
+        var bow = new CombatMissilePresentation(20, KrynnSoundCommands.Miss, 2, 20);
+
+        var steps = Build(
+            3,
+            bow,
+            new CombatAttackFrameEvent(Archer, Goblin, Missile: true, new ItemTypeId(28)),
+            new CombatSoundEvent(CombatSoundCue.Miss),
+            new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, false, 0),
+            new CombatAttackFrameEndedEvent(Archer));
+
+        Assert.Equal(4, steps.Count);
+        Assert.Equal(new CombatMissileFlight(ArcherCell, GoblinCell, 20, 2, 20), steps[1].Missile);
+        Assert.Equal(new CombatMissileFlight(ArcherCell, GoblinCell, 21, 2, 10), steps[2].Missile);
+        Assert.Equal(KrynnSoundCommands.ThrownMissile, steps[2].SoundCommand);
+        Assert.Null(steps[3].Missile);
+    }
+
+    // The type 28/29 check does not depend on a weapon missile: a melee
+    // attack flies one too, and its flight ends the attack frame.
+    [Fact]
+    public void MeleeAttackWithTypeTwentyNinePrimaryFliesOneMissile()
+    {
+        var steps = Build(
+            3,
+            missile: null,
+            new CombatAttackFrameEvent(Archer, Goblin, Missile: false, new ItemTypeId(29)),
+            new CombatSoundEvent(CombatSoundCue.Hit),
+            new CombatAttackEvent(Archer, Goblin, CombatAttackManner.Normal, true, 2),
+            new CombatAttackFrameEndedEvent(Archer));
+
+        Assert.Equal(3, steps.Count);
+        Assert.Equal(Archer, steps[0].AttackFrameActor);
+        Assert.Equal(new CombatMissileFlight(ArcherCell, GoblinCell, 21, 2, 10), steps[1].Missile);
+        Assert.Null(steps[1].AttackFrameActor);
+        Assert.Null(steps[2].AttackFrameActor);
     }
 
     private static IReadOnlyList<CombatMessageStep> Build(

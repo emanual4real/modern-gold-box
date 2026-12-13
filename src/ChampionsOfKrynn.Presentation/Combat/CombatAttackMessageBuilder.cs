@@ -12,6 +12,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// </summary>
 public static class CombatAttackMessageBuilder
 {
+    private static readonly CombatMissilePresentationResolver PrimaryMissiles =
+        new();
+
     /// <param name="events">The action's events in source order.</param>
     /// <param name="nameOf">A creature's name.</param>
     /// <param name="isEnemy">Whether a creature is on the enemy side,
@@ -56,6 +59,36 @@ public static class CombatAttackMessageBuilder
                 AttackFrameActor: attackFrame));
             sound = null;
         }
+        byte FlightDirection(CombatAttackFrameEvent frame) =>
+            positionOf?.Invoke(frame.Attacker) is { } from &&
+            positionOf(frame.Defender) is { } to
+                ? (byte)CombatGeometry.DirectionToward(from, to)
+                : (byte)0;
+        void Fly(CombatAttackFrameEvent frame, CombatMissilePresentation flight)
+        {
+            if (positionOf?.Invoke(frame.Attacker) is not { } from ||
+                positionOf(frame.Defender) is not { } to)
+            {
+                return;
+            }
+            // The flight starts with a forced ScrollView (charhlp.pas:1131),
+            // which redraws every icon in frame 0 (cbtmap.pas:395-401), so
+            // the attack frame ends.
+            attackFrame = null;
+            steps.Add(new(
+                frame.Attacker,
+                string.Empty,
+                0,
+                Lines: panel.Snapshot(),
+                SoundCommand: flight.SoundCommand,
+                Missile: new(
+                    from,
+                    to,
+                    flight.PictureId,
+                    flight.FrameCount,
+                    flight.PaceMilliseconds,
+                    flight.MirrorHorizontally)));
+        }
         bool DownedNext(int index, CharacterId creature) =>
             index + 1 < events.Count &&
             events[index + 1] is CombatCreatureDownedEvent next &&
@@ -83,29 +116,20 @@ public static class CombatAttackMessageBuilder
                     // cbtacts.pas:910-914: the attack frame, Delay(100).
                     attackFrame = frame.Attacker;
                     Step(frame.Attacker, CombatTiming.AttackFrameSeconds);
-                    if (frame.Missile &&
-                        missile is { } flight &&
-                        positionOf?.Invoke(frame.Attacker) is { } from &&
-                        positionOf(frame.Defender) is { } to)
+                    if (frame.Missile && missile is { } weaponFlight)
                     {
-                        // Lines 915-916 AnimateMissile. Its flight starts
-                        // with a forced ScrollView (charhlp.pas:1131),
-                        // which redraws every icon in frame 0
-                        // (cbtmap.pas:395-401), so the attack frame ends.
-                        attackFrame = null;
-                        steps.Add(new(
-                            frame.Attacker,
-                            string.Empty,
-                            0,
-                            Lines: panel.Snapshot(),
-                            SoundCommand: flight.SoundCommand,
-                            Missile: new(
-                                from,
-                                to,
-                                flight.PictureId,
-                                flight.FrameCount,
-                                flight.PaceMilliseconds,
-                                flight.MirrorHorizontally)));
+                        // Lines 915-916: AnimateMissile for the weapon.
+                        Fly(frame, weaponFlight);
+                    }
+                    if (frame.PrimaryMissileType is { } primaryType)
+                    {
+                        // Lines 917-919: AnimateMissile again for a
+                        // primary weapon of item type 28 or 29.
+                        Fly(
+                            frame,
+                            PrimaryMissiles.Resolve(
+                                primaryType,
+                                FlightDirection(frame)));
                     }
                     break;
 

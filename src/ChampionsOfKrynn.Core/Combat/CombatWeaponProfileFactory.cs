@@ -17,8 +17,12 @@ public static class CombatWeaponProfileFactory
         }
 
         var ranged = (definition.Properties & 0x18) != 0;
+        // charhlp.pas:1649-1657 FindDamagingRangedWeapon: an ammunition
+        // weapon draws from slot 11 or 12, except properties exactly $0A
+        // (the sling, types 28 and 29), which fires with no item.
         var usesAmmunition =
-            (definition.Properties & 0x08) != 0;
+            (definition.Properties & 0x08) != 0 &&
+            definition.Properties != 0x0A;
         return new(
             Math.Max(definition.RateOfFire, (byte)2),
             RequirePositive(definition.SmallDamageRolls),

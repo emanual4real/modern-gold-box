@@ -64,6 +64,24 @@ public sealed class CombatWeaponProfileFactoryTests
                 definition).BackstabCapable);
     }
 
+    // charhlp.pas:1649-1657 FindDamagingRangedWeapon: properties exactly
+    // $0A (the sling) fire with no ammunition item; any other $08 weapon
+    // draws ammunition.
+    [Theory]
+    [InlineData(0x0A, false)]
+    [InlineData(0x0B, true)]
+    [InlineData(0x08, true)]
+    [InlineData(0x18, true)]
+    public void SlingPropertiesNeedNoAmmunition(byte properties, bool consumes)
+    {
+        var profile = CombatWeaponProfileFactory.Create(
+            new(28),
+            WeaponDefinition() with { Properties = properties, Range = 21 });
+
+        Assert.True(profile.Ranged);
+        Assert.Equal(consumes, profile.ConsumesAmmunition);
+    }
+
     [Fact]
     public void DetectsThrowableWeaponsFromSourcePropertiesAndHoopakId()
     {

@@ -181,7 +181,8 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         CombatAttackProfile profile,
         int armorClassPenalty,
-        bool allowSameSide = false) =>
+        bool allowSameSide = false,
+        bool missile = true) =>
         ExecuteInternal(
             session,
             attacker,
@@ -190,7 +191,7 @@ public sealed class CombatAttackCommand
             fromBehind: false,
             armorClassPenalty,
             allowSameSide: allowSameSide,
-            missile: true);
+            missile: missile);
 
     /// <summary>
     /// One MakeAttack call (cbtacts.pas:890-959): its swings' events
@@ -232,12 +233,29 @@ public sealed class CombatAttackCommand
                 new CombatAttackFrameEvent(
                     attacker.Character.Identity.Id,
                     defender.Character.Identity.Id,
-                    missile),
+                    missile,
+                    PrimaryMissileType(attacker)),
                 .. result.Events,
                 new CombatAttackFrameEndedEvent(
                     attacker.Character.Identity.Id),
             ],
         };
+
+    /// <summary>
+    /// cbtacts.pas:917-919: a readied primary weapon (equipped[0]) of item
+    /// type 28 or 29 flies its own missile after any weapon missile. The
+    /// combatant's primary weapon profile stands for equipped[0]: it is
+    /// resolved from the readied weapon (CombatWeaponCatalog.Resolve), while
+    /// the runtime equipped slots are rebuilt only by inventory changes.
+    /// SOURCE DEFECT: the source reads equipped[0]^.itemType without a nil
+    /// check, so an attacker with no primary weapon reads through a nil
+    /// pointer; the port treats that (an unarmed profile, no item type) as
+    /// no second missile.
+    /// </summary>
+    private static ItemTypeId? PrimaryMissileType(CombatantState attacker) =>
+        attacker.PrimaryWeapon?.ItemType is { Value: 28 or 29 } type
+            ? type
+            : null;
 
     private CombatAttackResult RollInternal(
         CombatSession session,

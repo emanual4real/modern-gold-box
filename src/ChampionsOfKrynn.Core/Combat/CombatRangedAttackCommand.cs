@@ -103,7 +103,14 @@ public sealed class CombatRangedAttackCommand
             defender,
             profile,
             penalty,
-            allowSameSide);
+            allowSameSide,
+            // cbtacts.pas:915-916: MakeAttack flies the weapon's missile
+            // only when FindDamagingRangedWeapon found an item; a sling
+            // (properties $0A) fires with none, so only its type 28/29
+            // missile flies (lines 917-919).
+            missile: ammunition is not null ||
+                weapon.ConsumesAmmunition ||
+                weapon.Throwable);
 
         var consumed = weapon.ConsumesAmmunition ? result.AttacksAttempted : 0;
         if (consumed > 0 &&

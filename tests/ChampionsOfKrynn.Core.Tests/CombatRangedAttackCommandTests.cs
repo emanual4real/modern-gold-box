@@ -42,6 +42,34 @@ public sealed class CombatRangedAttackCommandTests
             result.Attack.Events[^1]);
     }
 
+    // charhlp.pas:1656 and cbtacts.pas:915-919: a sling fires with no
+    // ammunition item, so MakeAttack flies no weapon missile, only the
+    // type 28 missile of the readied sling.
+    [Fact]
+    public void SlingFiresWithoutAmmunitionAndFliesOnlyItsOwnMissile()
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(
+            2, 1, 4, Range: 21, Ranged: true, ItemType: new ItemTypeId(28)));
+        session.End();
+        session.Start();
+        session.BeginRound();
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 3, 1)))
+            .Execute(session, attacker, defender);
+
+        Assert.Equal(0, result.AmmunitionConsumed);
+        Assert.Equal(
+            new CombatAttackFrameEvent(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id,
+                Missile: false,
+                new ItemTypeId(28)),
+            result.Attack.Events[0]);
+    }
+
     [Fact]
     public void PlusZeroDistantMissileIsAvoidedBeforeDamage()
     {

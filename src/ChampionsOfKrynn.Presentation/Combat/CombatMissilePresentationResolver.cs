@@ -12,9 +12,14 @@ public sealed class CombatMissilePresentationResolver
 {
     public CombatMissilePresentation Resolve(
         CombatWeaponProfile? weapon,
+        byte direction) =>
+        Resolve(weapon?.ItemType, direction);
+
+    public CombatMissilePresentation Resolve(
+        ItemTypeId? itemType,
         byte direction)
     {
-        var type = weapon?.ItemType?.Value;
+        var type = itemType?.Value;
         if (type is 5 or 7 or 12 or 30)
         {
             return new(
@@ -36,7 +41,7 @@ public sealed class CombatMissilePresentationResolver
                 4,
                 50);
         }
-        if (weapon?.ItemType ==
+        if (itemType ==
                 KnownItemTypes.HolyWaterVial ||
             type == 55)
         {
@@ -47,7 +52,7 @@ public sealed class CombatMissilePresentationResolver
                 50);
         }
         if (type is 28 or 29 ||
-            weapon?.ItemType == KnownItemTypes.Hoopak)
+            itemType == KnownItemTypes.Hoopak)
         {
             return new(
                 21,

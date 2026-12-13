@@ -1990,11 +1990,11 @@ public sealed class MonoGameCombat
                      session.GameDelay,
                      id => Find(id)?.Side == CombatSide.Enemy,
                      id => Find(id)?.Position,
-                     action.Ranged is not null
-                         ? missiles.Resolve(
-                             actorCombatant.PrimaryWeapon,
-                             direction)
-                         : null))
+                     // Used only by an attack frame that flies a weapon
+                     // missile; the player's shots record no Ranged result.
+                     missiles.Resolve(
+                         actorCombatant.PrimaryWeapon,
+                         direction)))
         {
             pendingMessages.Enqueue(step);
         }

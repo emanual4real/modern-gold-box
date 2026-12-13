@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -231,6 +232,27 @@ public sealed class CombatAttackEventTests
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.FromBehind, true, 3)),
             hit.Events);
+    }
+
+    // cbtacts.pas:917-919: MakeAttack flies a second missile whenever the
+    // readied primary weapon (equipped[0]) is of item type 28 or 29, even
+    // for a melee attack; other types fly none.
+    [Theory]
+    [InlineData(27, false)]
+    [InlineData(28, true)]
+    [InlineData(29, true)]
+    [InlineData(30, false)]
+    public void PrimaryWeaponOfType28Or29FliesASecondMissile(byte type, bool flies)
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.SetPrimaryWeapon(new(2, 1, 4, ItemType: new ItemTypeId(type)));
+
+        var result = new CombatAttackCommand(new SequenceRandom(1))
+            .ExecuteEquipped(session, attacker, defender);
+
+        var frame = Assert.IsType<CombatAttackFrameEvent>(result.Events[0]);
+        Assert.False(frame.Missile);
+        Assert.Equal(flies ? new ItemTypeId(type) : null, frame.PrimaryMissileType);
     }
 
     [Fact]

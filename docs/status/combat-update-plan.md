@@ -220,8 +220,10 @@ Phases 5-7 can then proceed independently.
   `CombatMovingIconAnimationTests`, `CombatMovingIconFacingTests`,
   viewport and session holds. SOURCE DEFECT found: the flight's walk back
   reapplies the step it stopped on, which can repeat forever; the port
-  ends such a flight on the target. Remaining: the second missile for a
-  primary weapon of item type 28/29 (cbtacts.pas:917-919); opportunity
+  ends such a flight on the target. A readied primary weapon of item type
+  28 or 29 flies a second missile on every attack (cbtacts.pas:917-919;
+  SOURCE DEFECT: no nil check on equipped[0]). Phase 4 scope is complete.
+  Left to later phases: opportunity
   attacks are still shown before the move step instead of between the turn
   and CombatMoveCreature; spell flights start from the caster's cell at
   presentation time; the soundIds[8] command before the branch sound;
