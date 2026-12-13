@@ -62,6 +62,34 @@ public sealed class HorizontalMenuSessionTests
         }
     }
 
+    [Theory]
+    [InlineData('M', 0, 3)]
+    [InlineData('E', 5, 10)]
+    public void OverlandMenuDrawsWhiteHotkeysAndHighlight(
+        char hotkey,
+        int firstSelected,
+        int lastSelected)
+    {
+        // explore.pas:MapMainMenu, line 424: 'Move Encamp' with mCol
+        // LightGreen (10) and hlCol White (15); menucore.pas:
+        // DisplayOption, lines 190-195. A menu letter selects its option
+        // (lines 397-411).
+        var menu = new HorizontalMenuSession("Move Encamp");
+
+        Assert.True(menu.TrySelect(hotkey));
+        Assert.Equal(hotkey, menu.SelectedHotkey);
+        for (var column = 0; column < menu.Text.Length; column++)
+        {
+            var expected =
+                column >= firstSelected && column <= lastSelected
+                    ? ((byte)0, (byte)15)
+                    : column is 0 or 5
+                        ? ((byte)15, (byte)0)
+                        : ((byte)10, (byte)0);
+            Assert.Equal(expected, menu.ColorAt(column, 10, 15));
+        }
+    }
+
     [Fact]
     public void DisplayColorsDrawNoHighlightWithoutAHighlightColor()
     {

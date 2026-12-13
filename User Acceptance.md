@@ -76,7 +76,7 @@
 ## Other scripted events
 - [] Caravan draconian attack
     - [x] can't get to it anymore, map is messed up
-    - [ ] position icon is still showing up over the encounter image
+    - [x] position icon is still showing up over the encounter image
 
 ## Overland Map
 - [ ] Move/Encamp no hotkey

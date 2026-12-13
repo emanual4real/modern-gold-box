@@ -58,6 +58,8 @@ public sealed class MonoGameExploration
     private bool overlandMovementMode;
     private readonly HorizontalMenuSession overlandMenu =
         new("Move Encamp");
+    private readonly HorizontalMenuSession overlandExitMenu =
+        new("Exit");
     private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
 
@@ -403,30 +405,38 @@ public sealed class MonoGameExploration
                 {
                     overlandMenu.Move(1);
                 }
-                if (Pressed(keyboard, Keys.M))
+                // menucore.pas:MenuHorizontal, lines 397-411: a menu
+                // letter selects its option and ends the menu at once;
+                // Enter ends it on the highlighted option (lines 359-363).
+                // explore.pas:MapMainMenu, lines 424-435, then acts on it.
+                var overlandChoice =
+                    PressedHotkey(keyboard) is { } overlandHotkey &&
+                    overlandMenu.TrySelect(overlandHotkey)
+                        ? overlandMenu.SelectedHotkey
+                        : Pressed(keyboard, Keys.Enter)
+                            ? overlandMenu.SelectedHotkey
+                            : (char?)null;
+                if (overlandChoice == 'M')
                 {
-                    overlandMenu.TrySelect('M');
+                    overlandMovementMode = true;
                 }
-                if (Pressed(keyboard, Keys.E) ||
-                    Pressed(keyboard, Keys.C))
+                else if (overlandChoice == 'E')
                 {
-                    overlandMenu.TrySelect('E');
-                }
-                if (Pressed(keyboard, Keys.Enter))
-                {
-                    if (overlandMenu.SelectedHotkey == 'M')
-                    {
-                        overlandMovementMode = true;
-                    }
-                    else if (session.BeginCamp())
+                    // explore.pas:MapMainMenu, line 434: Encamp resets
+                    // the horizontal choice to the first option.
+                    overlandMenu.Select(0);
+                    if (session.BeginCamp())
                     {
                         CampRequested = true;
                     }
                 }
                 return;
             }
+            // explore.pas:MapMainMenu, lines 440-445: the movement menu
+            // is Exit alone, chosen by E or Enter.
             if (Pressed(keyboard, Keys.Escape) ||
-                Pressed(keyboard, Keys.E))
+                Pressed(keyboard, Keys.E) ||
+                Pressed(keyboard, Keys.Enter))
             {
                 overlandMovementMode = false;
                 return;
@@ -797,32 +807,13 @@ public sealed class MonoGameExploration
             DrawOverlandInteraction(screen, session);
             return;
         }
-        if (overlandMovementMode)
-        {
-            screen.Write(
-                0,
-                24,
-                10,
-                0,
-                "Exit");
-        }
-        else
-        {
-            var column = 0;
-            foreach (var option in overlandMenu.Options)
-            {
-                var selected =
-                    option == overlandMenu.Options[
-                        overlandMenu.Selection];
-                screen.Write(
-                    column,
-                    24,
-                    selected ? (byte)0 : (byte)10,
-                    selected ? (byte)15 : (byte)0,
-                    option.Text);
-                column += option.Text.Length + 1;
-            }
-        }
+        // explore.pas:MapMainMenu, lines 424 and 440: MenuHorizontal
+        // with LightGreen menu text and White hotkeys/highlight.
+        DrawHorizontalMenu(
+            screen,
+            overlandMovementMode
+                ? overlandExitMenu
+                : overlandMenu);
     }
 
     private void DrawOverlandInteraction(
@@ -1624,6 +1615,27 @@ public sealed class MonoGameExploration
         {
             var (foreground, background) =
                 menu.ColorAt(column, selection);
+            screen.Write(
+                column,
+                24,
+                foreground,
+                background,
+                menu.Text[column].ToString());
+        }
+    }
+
+    /// <summary>
+    /// A MenuHorizontal row (menucore.pas:DisplayOption, lines 184-201)
+    /// in LightGreen with White hotkeys and a White highlight.
+    /// </summary>
+    private static void DrawHorizontalMenu(
+        MonoGameTextScreen screen,
+        HorizontalMenuSession menu)
+    {
+        for (var column = 0; column < menu.Text.Length; column++)
+        {
+            var (foreground, background) =
+                menu.ColorAt(column, 10, 15);
             screen.Write(
                 column,
                 24,
