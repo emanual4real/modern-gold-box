@@ -542,6 +542,49 @@ public sealed class CampScreenSession
                 : castEntries.ToList().IndexOf(selectedCast);
 
     /// <summary>
+    /// The row-1 title viewchar.pas:SpellMenu (lines 1126-1147) writes
+    /// after the possessive name, by the menu type each camp caller
+    /// passes: NoncombatCastMenu SpellMenu(0) "Spells in Memory"
+    /// (camp.pas:295), UseItem's scroll SpellMenu(2) "Spells on Scroll"
+    /// (viewchar.pas:771), CampMemorizeMenu SpellMenu(1) "Spells in
+    /// Grimoire" and SpellMenu(5) "Spells to Memorize" (camp.pas:468,
+    /// 483, 505), CampScribeMenu SpellMenu(3) "Spells on Scrolls" and
+    /// SpellMenu(6) "Spells to Scribe" (camp.pas:536, 547, 594). Null when
+    /// no spell menu is on screen (an effect item never calls SpellMenu).
+    /// </summary>
+    public string? SpellMenuTitle => Mode switch
+    {
+        CampScreenMode.CastSpell or
+            CampScreenMode.CastTarget or
+            CampScreenMode.CastCombatOnly or
+            CampScreenMode.CastFireShield =>
+            itemUseView is null
+                ? "Spells in Memory"
+                : castEntries.Count > 0 &&
+                  castEntries[0].Source.Item is { } item &&
+                  ScrollCastingRules.IsReadable(item)
+                    ? "Spells on Scroll"
+                    : null,
+        CampScreenMode.Memorize => "Spells in Grimoire",
+        CampScreenMode.MemorizePendingConfirm or
+            CampScreenMode.MemorizeConfirm => "Spells to Memorize",
+        CampScreenMode.Scribe => "Spells on Scrolls",
+        CampScreenMode.ScribePendingConfirm or
+            CampScreenMode.ScribeConfirm => "Spells to Scribe",
+        _ => null,
+    };
+
+    /// <summary>
+    /// viewchar.pas:SpellMenu lines 1139-1144: only selection type 2
+    /// (CampMemorizeMenu's grimoire, camp.pas:483) draws
+    /// Border.DrawMemorizeFrame; every other camp spell menu draws
+    /// Border.DrawTitleInset, the window frame with a rule across row 2.
+    /// </summary>
+    public bool SpellMenuUsesTitleInset =>
+        SpellMenuTitle is not null &&
+        Mode != CampScreenMode.Memorize;
+
+    /// <summary>
     /// The item sheet behind a camp prompt for an effect item's use:
     /// after "uses an item" UseItem's screen stays up while CastSpell
     /// prints its prompt (viewchar.pas:782-813). Null otherwise.

@@ -537,6 +537,9 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
         Assert.Null(screen.CharacterView);
         Assert.Single(screen.Options);
+        // viewchar.pas:771 UseItem's SpellMenu(2, 1): "on Scroll".
+        Assert.Equal("Spells on Scroll", screen.SpellMenuTitle);
+        Assert.True(screen.SpellMenuUsesTitleInset);
 
         screen.Cancel();
 
@@ -1004,6 +1007,116 @@ public sealed class CampScreenSessionTests
             2,
             cleric.Spells.Memorized.Count(
                 slot => slot?.Spell == new SpellId(1)));
+    }
+
+    [Fact]
+    public void CastSpellMenuUsesTitleInsetAndSpellsInMemoryTitle()
+    {
+        // camp.pas:295 NoncombatCastMenu calls SpellMenu(0, 1): menu
+        // type 0 is "in Memory" (viewchar.pas:1127) and selection type 1
+        // draws DrawTitleInset, not DrawMemorizeFrame (lines 1139-1144).
+        var caster = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        caster.Progression.SetClassLevel(0, 1);
+        caster.Abilities[Ability.Wisdom] = new(10, 10);
+        caster.Spells.SetMemorized(0, new(3));
+        var target = CreateCharacter(2, "Target");
+        target.MaximumHitPoints = 10;
+        target.CurrentHitPoints = 1;
+        var screen = new CampScreenSession(
+            new CampSession(new Party([caster, target])),
+            new FixedRandom());
+
+        Assert.Null(screen.SpellMenuTitle);
+        screen.MoveSelection(2);
+        screen.Activate();
+        Assert.Null(screen.SpellMenuTitle);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        Assert.Equal("Spells in Memory", screen.SpellMenuTitle);
+        Assert.True(screen.SpellMenuUsesTitleInset);
+
+        // camp.pas:297-298: the list stays up while CastSpell picks a
+        // target.
+        screen.Activate();
+        Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+        Assert.Equal("Spells in Memory", screen.SpellMenuTitle);
+        Assert.True(screen.SpellMenuUsesTitleInset);
+    }
+
+    [Fact]
+    public void MemorizeAndScribeSpellMenusUseSourceTitlesAndFrames()
+    {
+        // camp.pas:483 SpellMenu(1, 2): "in Grimoire" on the memorize
+        // frame; camp.pas:505 SpellMenu(5, 0): "to Memorize" on the
+        // title inset (viewchar.pas:1126-1144).
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 1);
+        cleric.Spells.SetKnown(new(1), true);
+        var memorize = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+
+        memorize.MoveSelection(2);
+        memorize.Activate();
+        memorize.MoveSelection(1);
+        memorize.Activate();
+        Assert.Equal(CampScreenMode.Memorize, memorize.Mode);
+        Assert.Equal("Spells in Grimoire", memorize.SpellMenuTitle);
+        Assert.False(memorize.SpellMenuUsesTitleInset);
+        memorize.Activate();
+        Assert.Equal(
+            CampScreenMode.MemorizeConfirm,
+            memorize.Mode);
+        Assert.Equal("Spells to Memorize", memorize.SpellMenuTitle);
+        Assert.True(memorize.SpellMenuUsesTitleInset);
+
+        // camp.pas:547 SpellMenu(3, 3): "on Scrolls"; camp.pas:594
+        // SpellMenu(6, 0): "to Scribe"; both on the title inset.
+        var mage = CreateCharacter(
+            2,
+            "Mage",
+            CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        CharacterCreationInitializationService.ApplyAlignment(
+            mage,
+            0);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.SpellSlots.Set(3, 1, 1);
+        mage.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(9), false),
+                new(new(0), false),
+                new(new(0), false)))
+            {
+                UnidentifiedMask = 0x20,
+            });
+        var scribe = new CampScreenSession(
+            new CampSession(new Party([mage])),
+            new FixedRandom());
+
+        scribe.MoveSelection(2);
+        scribe.Activate();
+        scribe.MoveSelection(2);
+        scribe.Activate();
+        Assert.Equal(CampScreenMode.Scribe, scribe.Mode);
+        Assert.Equal("Spells on Scrolls", scribe.SpellMenuTitle);
+        Assert.True(scribe.SpellMenuUsesTitleInset);
+        scribe.Activate();
+        Assert.Equal(CampScreenMode.ScribeConfirm, scribe.Mode);
+        Assert.Equal("Spells to Scribe", scribe.SpellMenuTitle);
+        Assert.True(scribe.SpellMenuUsesTitleInset);
     }
 
     [Fact]

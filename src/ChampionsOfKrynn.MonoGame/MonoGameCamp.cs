@@ -482,6 +482,16 @@ public sealed class MonoGameCamp
             DrawCampPicture(spriteBatch);
             DrawParty(screen);
         }
+        else if (spellMenu && session.SpellMenuUsesTitleInset)
+        {
+            frameRenderer.DrawTitleInset(
+                spriteBatch,
+                screen,
+                session.TopJunctions.First,
+                session.TopJunctions.Second,
+                session.TopJunctions.Third);
+            DrawSpellMenuTitle(screen);
+        }
         else if (spellMenu)
         {
             frameRenderer.DrawMemorizeFrame(
@@ -490,6 +500,7 @@ public sealed class MonoGameCamp
                 session.TopJunctions.First,
                 session.TopJunctions.Second,
                 session.TopJunctions.Third);
+            DrawSpellMenuTitle(screen);
         }
         else if (displayMenu || iconMenu)
         {
@@ -1045,6 +1056,34 @@ public sealed class MonoGameCamp
                 active ? (byte)0 : (byte)10,
                 active ? (byte)15 : (byte)0,
                 $"{index + 1,2} {session.Options[index]}");
+        }
+    }
+
+    /// <summary>
+    /// viewchar.pas:SpellMenu lines 1145-1146: the possessive name
+    /// (charhlp.pas:DisplayCreatureName, lines 1004-1018: light red out
+    /// of play, else light cyan outside combat) at (1,1), then the menu
+    /// title in light green at column Length(name) + 4.
+    /// </summary>
+    private void DrawSpellMenuTitle(MonoGameTextScreen screen)
+    {
+        if (session!.SpellMenuTitle is not { } title ||
+            session.Session.Party.Current is not { } character)
+        {
+            return;
+        }
+        var name = character.Identity.Name;
+        var nameColor = character.InPlay ? (byte)11 : (byte)12;
+        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
+        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
+        if (name.Length + 4 < 40)
+        {
+            screen.Write(
+                name.Length + 4,
+                1,
+                10,
+                0,
+                Truncate(title, 40 - name.Length - 4));
         }
     }
 
