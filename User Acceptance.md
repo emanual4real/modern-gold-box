@@ -111,14 +111,15 @@
         - [x] Can't use position or wand in Combat
         - [x] Hotkeys not working
 - Aim
-    - [ ] Doesn't show range
-    - [ ] Doesn't show purple Aim:
-    - [ ] Doesn't start on character
-    - [ ] Selected character is not highlighted
-    - [ ] Does not update tab information on all selected characters
-    - [ ] Can't aim while next to an enemy
-    - Next does not go through all characters
-    - Prev does not go through all characters
+    - [x] Doesn't show range
+    - [x] Doesn't show purple Aim:
+    - [x] Doesn't start on character
+    - [x] Selected character is not highlighted
+    - [x] Does not update tab information on all selected characters
+    - [x] Baaz has 60 AC which is wrong
+    - [x] Can't aim while next to an enemy
+    - [x] Next does not go through all characters
+    - [x] Prev does not go through all characters
     - Manual
         - [ ] Aim in purple text
         - [ ] Use cursor keys message

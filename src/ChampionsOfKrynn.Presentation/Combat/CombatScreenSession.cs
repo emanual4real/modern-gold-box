@@ -361,6 +361,10 @@ public sealed class CombatScreenSession
                 $"Move/Attack, Move Left = {current.Movement / 2} ",
             CombatScreenMode.FleeConfirmation => "Flee:",
             CombatScreenMode.AllyAttackConfirmation => "Attack Ally: ",
+            // cbtacts.pas:1535 AimTargetMenu.
+            CombatScreenMode.Target or
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget => "Aim:",
             _ => null,
         };
 
@@ -943,15 +947,13 @@ public sealed class CombatScreenSession
                 ViewCurrent();
                 return;
             case "Aim":
+                // combat.pas:256 runs CombatAimMenu with range -1 (255,
+                // the weapon's reach) and weaponMode 1. The menu always
+                // opens (cbtacts.pas:1807-1809 start at curIdx 1, the
+                // nearest target: the aimer itself at distance 0), for which Target is not
+                // offered.
                 targets = combat!.GetAimTargets(
-                        Current!.Character.Identity.Id)
-                    .Where(IsWeaponAimAllowed)
-                    .ToArray();
-                if (targets.Count == 0)
-                {
-                    Status = "No adjacent enemy to attack.";
-                    return;
-                }
+                    Current!.Character.Identity.Id);
                 Mode = CombatScreenMode.Target;
                 Selection = 0;
                 targetSelection = 0;
@@ -1027,7 +1029,7 @@ public sealed class CombatScreenSession
             "Prev",
             "Manual",
         };
-        if (targets.Count > 0)
+        if (TargetOffered())
         {
             options.Add("Target");
         }
@@ -1064,6 +1066,10 @@ public sealed class CombatScreenSession
                 BeginManualTarget();
                 return;
             case "Target":
+                if (!TargetOffered())
+                {
+                    return;
+                }
                 var target = targets[targetSelection];
                 if (Mode == CombatScreenMode.Target &&
                     target.Side == Current!.Side)
@@ -1101,25 +1107,123 @@ public sealed class CombatScreenSession
         }
     }
 
-    private string AimStatus(string prefix = "Aim")
+    private string AimStatus(string prefix = "Aim") =>
+        FocusedCombatant is { } focused
+            ? $"{prefix} {focused.Character.Identity.Name}."
+            : "No target.";
+
+    /// <summary>
+    /// cbtacts.pas:1508-1527 AimTargetMenu: Target is offered when the
+    /// distance, walked with terrain ignored from the aimer's upper-left
+    /// cell to the target's, halved, is within the aim range. A spell
+    /// target (weaponMode 0) needs nothing more; a weapon target must
+    /// not be the aimer, and with a ranged weapon (range above 1) the
+    /// aimer needs something to shoot (FindDamagingRangedWeapon) and,
+    /// unless the weapon is thrown, no enemy adjacent (CountTargets).
+    /// Spell and item targets keep the port's earlier list, which has no
+    /// range check here yet.
+    /// </summary>
+    private bool TargetOffered()
     {
-        if (FocusedCombatant is not { } focused ||
-            Current is not { } current ||
-            combat is null)
+        if (targets.ElementAtOrDefault(targetSelection) is not
+            { } target)
         {
-            return "No target.";
+            return false;
         }
-        var range = current.PrimaryWeapon is { Ranged: true }
-            ? current.PrimaryWeapon.Range
-            : 1;
-        var line = combat.WalkLine(
-            current.Character.Identity.Id,
-            focused.Position,
-            range);
-        return
-            $"{prefix} {focused.Character.Identity.Name}; " +
-            $"Range = {line.DoubledDistance / 2}";
+        if (Mode != CombatScreenMode.Target)
+        {
+            return true;
+        }
+        return AimDistance(target.Position) <=
+                AimRange(Current!) &&
+            WeaponAimAllows(target);
     }
+
+    /// <summary>
+    /// The weapon conditions shared by AimTargetMenu
+    /// (cbtacts.pas:1519-1526) and ManualAimCursor (lines 1665-1670).
+    /// </summary>
+    private bool WeaponAimAllows(CombatantState target)
+    {
+        var current = Current!;
+        if (ReferenceEquals(target, current))
+        {
+            return false;
+        }
+        if (!HasRangedWeapon(current))
+        {
+            return true;
+        }
+        return CanDamageAtRange(current) &&
+            (combat!.GetAdjacentEnemyTargets(
+                    current.Character.Identity.Id)
+                .Count == 0 ||
+             HasThrowableWeapon(current));
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1508-1514: WalkLine from the aimer's upper-left cell
+    /// with the arena's distance mode forced to ignore terrain, starting
+    /// from dist 255, then dist shr 1.
+    /// SOURCE DEFECT: the walk ends at the target's upper-left cell, so
+    /// an aimer beside the far side of a large icon is two or more cells
+    /// away and is not offered Target with a melee weapon.
+    /// </summary>
+    private int AimDistance(CombatPosition destination) =>
+        combat!.WalkLine(
+                Current!.Character.Identity.Id,
+                destination,
+                255,
+                ignoreTerrain: true)
+            .DoubledDistance >> 1;
+
+    /// <summary>
+    /// cbtacts.pas:1799-1806: range 255 becomes the readied weapon's
+    /// range minus 1 (1 with no weapon), and 0 or 255 becomes 1.
+    /// </summary>
+    private static int AimRange(CombatantState aimer)
+    {
+        var range = unchecked(
+            (byte)((aimer.PrimaryWeapon?.Range ?? 0) - 1));
+        return range is 0 or 255 ? 1 : range;
+    }
+
+    /// <summary>
+    /// The "Range = n" line AimTargetMenu (cbtacts.pas:1515-1516) and
+    /// ManualAimCursor (lines 1638-1643) draw on row 23 in light green
+    /// for a weapon aim; ManualAimCursor clears it when the line to the
+    /// cursor is blocked.
+    /// </summary>
+    public string? AimRangeLine
+    {
+        get
+        {
+            if (combat is null || Current is null)
+            {
+                return null;
+            }
+            if (Mode == CombatScreenMode.Target &&
+                FocusedCombatant is { } focused)
+            {
+                return $"Range = {AimDistance(focused.Position)}";
+            }
+            if (Mode == CombatScreenMode.ManualTarget &&
+                manualReturnMode == CombatScreenMode.Target)
+            {
+                var line = ManualWeaponLine();
+                return line.Reached
+                    ? $"Range = {line.DoubledDistance / 2}"
+                    : null;
+            }
+            return null;
+        }
+    }
+
+    private GridLineResult ManualWeaponLine() =>
+        combat!.WalkLine(
+            Current!.Character.Identity.Id,
+            manualAimPosition,
+            255);
 
     private IReadOnlyList<string> SpeedOptions()
     {
@@ -1404,34 +1508,17 @@ public sealed class CombatScreenSession
         }
     }
 
-    private bool IsWeaponAimAllowed(CombatantState target)
-    {
-        var current = Current!;
-        if (current.PrimaryWeapon is not
-            { Ranged: true } weapon)
-        {
-            return true;
-        }
-        if (weapon.ConsumesAmmunition)
-        {
-            var ammunition =
-                readiedItems?.FindDamagingRangedWeapon(
-                    current.Character);
-            if (ammunition is null ||
-                ammunition.Quantity <= 0)
-            {
-                return false;
-            }
-        }
-        if (!weapon.Throwable &&
-            combat!.GetAdjacentEnemyTargets(
-                    current.Character.Identity.Id)
-                .Count > 0)
-        {
-            return false;
-        }
-        return true;
-    }
+    private bool HasRangedWeapon(CombatantState combatant) =>
+        readiedItems?.HasRangedWeapon(combatant.Character) ??
+            combatant.PrimaryWeapon is { Range: > 1 };
+
+    private bool HasThrowableWeapon(CombatantState combatant) =>
+        readiedItems?.HasThrowableWeapon(combatant.Character) ??
+            combatant.PrimaryWeapon is { Range: > 1, Throwable: true };
+
+    private bool CanDamageAtRange(CombatantState combatant) =>
+        readiedItems?.CanDamageAtRange(combatant.Character) ??
+            combatant.PrimaryWeapon is { ConsumesAmmunition: false };
 
     private void ConfirmManualTarget()
     {
@@ -2036,7 +2123,20 @@ public sealed class CombatScreenSession
     {
         if (manualReturnMode is CombatScreenMode.Target)
         {
-            return true;
+            // cbtacts.pas:1635-1670 ManualAimCursor in weapon mode: the
+            // line from the aimer reaches the cursor through terrain,
+            // within the aim range, onto passable terrain, and the
+            // creature may be targeted (CanTarget, then the weapon
+            // conditions).
+            var line = ManualWeaponLine();
+            return line.Reached &&
+                line.DoubledDistance / 2 <= AimRange(Current!) &&
+                combat!.GetMovementCost(manualAimPosition) is not null &&
+                combat.CanTarget(
+                    Current!.Character.Identity.Id,
+                    target.Character.Identity.Id,
+                    allowSameSide: true) &&
+                WeaponAimAllows(target);
         }
         if (selectedCast is not { } selection ||
             Current is not { } current ||

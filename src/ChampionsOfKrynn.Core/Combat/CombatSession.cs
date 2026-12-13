@@ -111,31 +111,28 @@ public sealed class CombatSession
         return CombatTargetListRules.CountTargets(attacker, targets);
     }
 
+    /// <summary>
+    /// cbtacts.pas:1752-1765 BuildAimTargets: BuildTargetList from the
+    /// aimer's icon at radius 127 in any direction (terrain line of sight
+    /// from any of its tiles to any of the target's), sorted nearest first
+    /// (pathing.pas SortTargets), keeping those CanTarget allows. The
+    /// aimer itself, at distance 0, is first. Range and weapon limits are
+    /// applied by the Aim menu, not here.
+    /// </summary>
     public IReadOnlyList<CombatantState> GetAimTargets(
         CharacterId attackerId)
     {
         var attacker = Find(attackerId);
-        var weapon = attacker.PrimaryWeapon;
-        var range = weapon?.Ranged == true
-            ? weapon.Range
-            : 1;
-        return combatants
+        return CollectSpellTargets(
+                attacker.Position,
+                GetIconSize(attacker),
+                range: 127)
+            .Select(entry => entry.Target)
             .Where(candidate =>
-                candidate != attacker &&
-                candidate.IsInPlay &&
-                WalkLine(
-                        attackerId,
-                        candidate.Position,
-                        range)
-                    .Reached &&
                 CanTarget(
                     attackerId,
                     candidate.Character.Identity.Id,
                     allowSameSide: true))
-            .OrderBy(candidate =>
-                candidate.Side == attacker.Side
-                    ? 1
-                    : 0)
             .ToArray();
     }
 

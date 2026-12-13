@@ -1058,6 +1058,12 @@ public sealed class MonoGameCombat
         // is drawn on C_Screen.PROMPT_ROW (24) starting at the query's
         // length; combat.pas:354/545 pass an empty query, so column 0.
         const int promptRow = 24;
+        if (session!.AimRangeLine is { } range)
+        {
+            // cbtacts.pas:1515-1516, 1638-1643: "Range = n" on row 23
+            // in LightGreen during a weapon aim.
+            screen.Write(0, promptRow - 1, 10, 0, range);
+        }
         if (bottomLine is { } line)
         {
             screen.Write(0, promptRow, 10, 0, Truncate(line, 40));

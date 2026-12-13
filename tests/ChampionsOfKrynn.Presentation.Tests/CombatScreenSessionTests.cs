@@ -211,6 +211,9 @@ public sealed class CombatScreenSessionTests
             archer.Position.Y));
 
         SelectOption(screen, "Aim");
+        // cbtacts.pas:1807-1809: the aim starts on the nearest target, the
+        // aimer itself at distance 0; Next reaches the enemy.
+        SelectOption(screen, "Next");
 
         Assert.Equal(
             CombatScreenMode.Target,
@@ -228,6 +231,155 @@ public sealed class CombatScreenSessionTests
                 action.Attack is not null &&
                 action.Decision.Target ==
                     enemy.Character.Identity.Id);
+    }
+
+    [Fact]
+    public void AimOpensWithNoEnemyInReachAndStartsOnTheAimer()
+    {
+        var (screen, aimer, enemy) = CreateAimer(
+            new(2, 1, 8),
+            3,
+            0);
+
+        SelectOption(screen, "Aim");
+
+        // cbtacts.pas:1752-1765, 1807-1809: the menu always opens, on the
+        // nearest target (the aimer, at distance 0); cbtacts.pas:1535
+        // queries "Aim:"; line 1521 offers no Target for the aimer.
+        Assert.Equal(CombatScreenMode.Target, screen.Mode);
+        Assert.Equal("Aim:", screen.MenuQuery);
+        Assert.Same(aimer, screen.FocusedCombatant);
+        Assert.Equal("Range = 0", screen.AimRangeLine);
+        Assert.Equal(
+            ["Next", "Prev", "Manual", "Center", "Exit"],
+            screen.Options);
+
+        SelectOption(screen, "Next");
+
+        // cbtacts.pas:1514-1517: 3 cells is beyond the melee reach of 1.
+        Assert.Same(enemy, screen.FocusedCombatant);
+        Assert.Equal("Range = 3", screen.AimRangeLine);
+        Assert.DoesNotContain("Target", screen.Options);
+        SelectOption(screen, "Exit");
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.AimRangeLine);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 0, true)]
+    [InlineData(0, 1, 1, true)]
+    [InlineData(0, 2, 0, false)]
+    [InlineData(1, 1, 1, true)]
+    [InlineData(1, 2, 2, false)]
+    [InlineData(2, 1, 0, true)]
+    [InlineData(2, 2, 0, false)]
+    [InlineData(8, 7, 0, true)]
+    [InlineData(8, 5, 5, true)]
+    [InlineData(8, 6, 6, false)]
+    [InlineData(8, 8, 0, false)]
+    public void AimOffersTargetWithinTheWeaponRangeLessOne(
+        byte weaponRange,
+        int deltaX,
+        int deltaY,
+        bool offered)
+    {
+        // cbtacts.pas:1799-1806: range 255 (combat.pas:256) becomes the
+        // weapon's range minus 1, and 0 or 255 becomes 1. Lines
+        // 1508-1517 compare that with the terrain-free WalkLine distance
+        // (2 per straight step, 3 per diagonal) shifted right by 1. A
+        // thrown weapon is used so no adjacency rule applies.
+        var (screen, _, enemy) = CreateAimer(
+            new(
+                2,
+                1,
+                6,
+                Range: weaponRange,
+                Ranged: weaponRange > 1,
+                Throwable: true),
+            deltaX,
+            deltaY);
+
+        SelectOption(screen, "Aim");
+        SelectOption(screen, "Next");
+
+        Assert.Same(enemy, screen.FocusedCombatant);
+        Assert.Equal(
+            offered,
+            screen.Options.Contains("Target"));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void MissileWeaponNeedsNoAdjacentEnemyUnlessThrown(
+        bool throwable,
+        bool offered)
+    {
+        // cbtacts.pas:1522-1526: with a ranged weapon, an adjacent enemy
+        // (CountTargets) withholds Target unless the weapon is thrown.
+        var (screen, _, enemy) = CreateAimer(
+            new(
+                2,
+                1,
+                6,
+                Range: 8,
+                Ranged: true,
+                Throwable: throwable),
+            1,
+            0);
+
+        SelectOption(screen, "Aim");
+        SelectOption(screen, "Next");
+
+        Assert.Same(enemy, screen.FocusedCombatant);
+        Assert.Equal(
+            offered,
+            screen.Options.Contains("Target"));
+    }
+
+    [Fact]
+    public void ManualWeaponAimRejectsTheAimer()
+    {
+        var (screen, aimer, enemy) = CreateAimer(
+            new(2, 1, 8),
+            1,
+            0);
+        SelectOption(screen, "Aim");
+
+        // cbtacts.pas:1665-1667: in weapon mode the aimer under the
+        // cursor is not a valid target.
+        screen.BeginManualTarget();
+        Assert.Equal(aimer.Position, screen.FocusedPosition);
+        Assert.False(screen.ManualAimValid);
+        Assert.Equal("Range = 0", screen.AimRangeLine);
+
+        screen.MoveManualTarget(1, 0);
+        Assert.True(screen.ManualAimValid);
+        Assert.Same(enemy, screen.ManualAimTarget);
+        Assert.Equal("Range = 1", screen.AimRangeLine);
+    }
+
+    private static (
+        CombatScreenSession Screen,
+        CombatantState Aimer,
+        CombatantState Enemy) CreateAimer(
+        CombatWeaponProfile weapon,
+        int deltaX,
+        int deltaY)
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(1, "Aimer", Race.Human, 20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var aimer = screen.Current!;
+        var enemy = screen.Combatants.Single(
+            candidate => !candidate.IsPartyMember);
+        aimer.SetPrimaryWeapon(weapon);
+        aimer.MoveTo(new(10, 10));
+        enemy.MoveTo(new(10 + deltaX, 10 + deltaY));
+        return (screen, aimer, enemy);
     }
 
     [Fact]
@@ -261,6 +413,9 @@ public sealed class CombatScreenSessionTests
             actor.Position.X + 1,
             actor.Position.Y + 1));
         SelectOption(screen, "Aim");
+        // cbtacts.pas:1807-1809: the aim starts on the nearest target, the
+        // aimer itself at distance 0; Next reaches the enemy.
+        SelectOption(screen, "Next");
 
         SelectOption(screen, "Target");
 
@@ -466,6 +621,11 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         SelectOption(screen, "Aim");
         Assert.Equal(CombatScreenMode.Target, screen.Mode);
+        // cbtacts.pas:1807-1809: the aim starts on the nearest target, the
+        // aimer itself at distance 0; Next reaches the enemy.
+        Assert.Same(screen.Current, screen.FocusedCombatant);
+        Assert.DoesNotContain("Target", screen.Options);
+        SelectOption(screen, "Next");
         // cbtacts.pas:1496-1544 centers and highlights the aimed target.
         Assert.Same(
             screen.Combatants.Single(
@@ -719,6 +879,9 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             CombatScreenMode.Target,
             screen.Mode);
+        // cbtacts.pas:1807-1809: the aim starts on the nearest target, the
+        // aimer itself at distance 0; Next reaches the enemy.
+        SelectOption(screen, "Next");
         var target = screen.FocusedCombatant!;
         screen.BeginManualTarget();
 

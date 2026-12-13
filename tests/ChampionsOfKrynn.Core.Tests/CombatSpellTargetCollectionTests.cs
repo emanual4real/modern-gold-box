@@ -53,6 +53,31 @@ public sealed class CombatSpellTargetCollectionTests
         Assert.DoesNotContain(target, targets.Select(entry => entry.Target));
     }
 
+    [Fact]
+    public void AimTargetsListEveryoneInSightNearestFirstWithTheAimer()
+    {
+        // cbtacts.pas:1752-1765 BuildAimTargets: BuildTargetList at radius
+        // 127 in any direction, sorted (pathing.pas SortTargets), kept by
+        // CanTarget, which allows the aimer itself (lines 661-664). Reach
+        // is left to the Aim menu, so a distant enemy and an ally stay.
+        var aimer = Combatant(1, new(10, 10));
+        var ally = Combatant(2, new(10, 12));
+        var far = Combatant(3, new(30, 10), CombatSide.Enemy);
+        var adjacent = Combatant(4, new(11, 10), CombatSide.Enemy);
+        var hidden = Combatant(5, new(13, 11), CombatSide.Enemy);
+        var session = new CombatSession(
+            [aimer, ally, far, adjacent, hidden],
+            new FixedRandom(1),
+            arenaMap: new OpenArena
+            {
+                BlockingCell = new(12, 11),
+            });
+
+        Assert.Equal(
+            [aimer, adjacent, ally, far],
+            session.GetAimTargets(aimer.Character.Identity.Id));
+    }
+
     private static CombatantState Combatant(
         int id,
         CombatPosition position,
