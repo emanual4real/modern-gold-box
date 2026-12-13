@@ -35,12 +35,11 @@ public sealed class CombatPresentationCueService
         var missile = action.Ranged is not null
             ? missiles.Resolve(weapon, direction)
             : null;
-        ushort? sound = action.Attack is { } attack
-            ? downed
-                ? KrynnSoundCommands.CreatureDowned
-                : attack.Hit
-                    ? KrynnSoundCommands.Hit
-                    : KrynnSoundCommands.Miss
+        // A weapon attack's hit, miss and CreatureDowned sounds play with
+        // its message steps (CombatAttackMessageBuilder), one per swing
+        // as cbtacts.pas RollAttacks starts them.
+        ushort? sound = action.Attack is not null
+            ? null
             : action.Movement is not null
                 ? KrynnSoundCommands.Step
                 : action.Ranged is not null

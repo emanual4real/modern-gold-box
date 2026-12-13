@@ -130,7 +130,8 @@ public sealed class CombatAttackCommand
         {
             new CombatCreatureMessageEvent(
                 attacker.Character.Identity.Id,
-                "sweeps"),
+                "sweeps",
+                Pause: true),
         };
         foreach (var target in targets)
         {

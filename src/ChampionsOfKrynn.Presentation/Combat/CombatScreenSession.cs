@@ -399,7 +399,7 @@ public sealed class CombatScreenSession
     /// </summary>
     private const int YesNoDefault = 1;
 
-    private string? bottomLine;
+    private readonly Queue<string> bottomLines = new();
 
     /// <summary>
     /// The query MenuHorizontal draws before the menu on row 24 in
@@ -428,16 +428,12 @@ public sealed class CombatScreenSession
         };
 
     /// <summary>
-    /// Returns, once, a message for CharHlp.PrintBottomLine
-    /// (charhlp.pas:965-971): row 24 in light green for PauseOnly, then
-    /// cleared.
+    /// Returns, once and in order, each message for
+    /// CharHlp.PrintBottomLine (charhlp.pas:965-971): row 24 in light
+    /// green for PauseOnly, then cleared.
     /// </summary>
-    public string? TakeBottomLine()
-    {
-        var line = bottomLine;
-        bottomLine = null;
-        return line;
-    }
+    public string? TakeBottomLine() =>
+        bottomLines.TryDequeue(out var line) ? line : null;
 
     public bool HotkeyMenu =>
         Mode is CombatScreenMode.Move or
@@ -520,9 +516,11 @@ public sealed class CombatScreenSession
     public void ToggleMagic()
     {
         MagicEnabled = !MagicEnabled;
+        // combat.pas:284-286.
         Status = MagicEnabled
-            ? "Magic on."
-            : "Magic off.";
+            ? "Magic On"
+            : "Magic Off";
+        bottomLines.Enqueue(Status);
     }
 
     public void MoveAction(int amount)
@@ -1023,6 +1021,12 @@ public sealed class CombatScreenSession
     {
         var round = combat!.EndRound();
         rounds.Add(round);
+        if (round.DyingPartyMember is { Found: true })
+        {
+            // combat.pas:388-389: BandageDying(False) finds a dying party
+            // member.
+            bottomLines.Enqueue("Your Teammate is Dying");
+        }
         if (round.Complete)
         {
             var outcome = combat.EndAndCleanup(round.Outcome);
@@ -1742,7 +1746,14 @@ public sealed class CombatScreenSession
         if (probe.Occupant is { } adjacent)
         {
             // Lines 469-470: a creature in the way is attacked.
-            if (adjacent.Side != current.Side)
+            if (HasRangedWeapon(current) && !HasThrowableWeapon(current))
+            {
+                // Lines 510-511 MeleeAttack: refused before the ally
+                // check, and the move goes on.
+                bottomLines.Enqueue("Not with that weapon");
+                Status = "Not with that weapon";
+            }
+            else if (adjacent.Side != current.Side)
             {
                 AttackTarget(adjacent);
             }
@@ -1778,7 +1789,7 @@ public sealed class CombatScreenSession
             : (int?)null;
         if (cost is null || cost > current.Movement)
         {
-            bottomLine = "can't go there";
+            bottomLines.Enqueue("can't go there");
             Status = "can't go there";
             return;
         }
@@ -2049,7 +2060,7 @@ public sealed class CombatScreenSession
             // source would dispatch a camp-only scroll spell in combat;
             // CombatSpellCommand has no combat handler for one and
             // refuses it. Say so on the bottom line and keep the list.
-            bottomLine = "That is a camp-only spell.";
+            bottomLines.Enqueue("That is a camp-only spell.");
             return;
         }
         BeginItemSpellTargeting();
@@ -2073,7 +2084,7 @@ public sealed class CombatScreenSession
         {
             // cbtacts.pas:1271-1275: a spell with combatOk 0 prints
             // 'Camp Only Spell' on the bottom line and casts nothing.
-            bottomLine = "Camp Only Spell";
+            bottomLines.Enqueue("Camp Only Spell");
             EndCastSpellMenu();
             return;
         }

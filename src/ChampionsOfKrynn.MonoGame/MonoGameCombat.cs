@@ -45,10 +45,6 @@ public sealed class MonoGameCombat
     private bool animationAttackFrame;
     private CharacterId? animationTarget;
     private bool targetDowned;
-    private CharacterId? pendingDownedCreature;
-    private CharacterId? downedCreature;
-    private double downedElapsed;
-    private double downedDuration;
     private bool projectile;
     private CharacterId? projectileActor;
     private byte projectilePictureId;
@@ -206,10 +202,6 @@ public sealed class MonoGameCombat
         animationActor = null;
         animationTarget = null;
         targetDowned = false;
-        pendingDownedCreature = null;
-        downedCreature = null;
-        downedElapsed = 0;
-        downedDuration = 0;
         projectile = false;
         projectileActor = null;
         projectilePictureId = 0;
@@ -273,10 +265,6 @@ public sealed class MonoGameCombat
         animationActor = null;
         animationTarget = null;
         targetDowned = false;
-        pendingDownedCreature = null;
-        downedCreature = null;
-        downedElapsed = 0;
-        downedDuration = 0;
         projectile = false;
         projectileActor = null;
         projectilePictureId = 0;
@@ -1247,7 +1235,7 @@ public sealed class MonoGameCombat
             // in LightGreen during a weapon aim.
             screen.Write(0, promptRow - 1, 10, 0, range);
         }
-        if (bottomLine is { } line)
+        if ((bottomLine ?? currentMessage?.BottomLine) is { } line)
         {
             screen.Write(0, promptRow, 10, 0, Truncate(line, 40));
             return;
@@ -1316,8 +1304,6 @@ public sealed class MonoGameCombat
     /// </summary>
     private bool Presenting =>
         animationRemaining > 0 ||
-        downedCreature is not null ||
-        pendingDownedCreature is not null ||
         currentMessage is not null ||
         pendingMessages.Count > 0 ||
         pendingActions.Count > 0;
@@ -1488,7 +1474,7 @@ public sealed class MonoGameCombat
         int displayWidth,
         int displayHeight)
     {
-        if (downedCreature is not { } targetId ||
+        if (currentMessage?.DownedCreature is not { } targetId ||
             session?.Combatants.FirstOrDefault(
                 combatant =>
                     combatant.Character.Identity.Id ==
@@ -1496,7 +1482,7 @@ public sealed class MonoGameCombat
                 is not { } target ||
             ProjectileTexture(
                 25,
-                CombatDownedAnimation.Frame(downedElapsed))
+                CombatDownedAnimation.Frame(messageElapsed))
                 is not { } texture)
         {
             return;
@@ -1535,6 +1521,19 @@ public sealed class MonoGameCombat
         if (currentMessage is not { } message ||
             session is not { } activeSession)
         {
+            return;
+        }
+        if (message.Lines is { } lines)
+        {
+            foreach (var line in lines)
+            {
+                screen.Write(
+                    line.Column,
+                    line.Row,
+                    line.Color,
+                    0,
+                    line.Text);
+            }
             return;
         }
         var creature = activeSession.Combatants.FirstOrDefault(
@@ -1768,15 +1767,6 @@ public sealed class MonoGameCombat
             }
             ClearActionCue();
         }
-        if (downedCreature is not null)
-        {
-            downedElapsed += seconds;
-            if (downedElapsed < downedDuration)
-            {
-                return true;
-            }
-            downedCreature = null;
-        }
         if (currentMessage is not null)
         {
             messageElapsed += seconds;
@@ -1795,6 +1785,25 @@ public sealed class MonoGameCombat
                 // Keep a zero-delay message up for one frame.
                 messageRemaining = Math.Max(message.Seconds, 1e-6);
                 messageElapsed = 0;
+                if (message.SoundCommand is { } stepSound)
+                {
+                    soundCommand?.Invoke(stepSound);
+                }
+                if (message.DownedCreature is { } downedId &&
+                    session?.Combatants.FirstOrDefault(
+                        combatant =>
+                            combatant.Character.Identity.Id ==
+                            downedId) is { } downed &&
+                    viewport.Initialized &&
+                    !viewport.CombatIconVisible(
+                        downed.Position,
+                        NormalizeIconSize(downed),
+                        requireWholeIcon: true))
+                {
+                    // cbtmap.pas:540-541 CreatureDowned: scroll to a
+                    // creature whose icon is not wholly in view.
+                    viewport.ScrollTo(downed.Position, 3);
+                }
                 if (message.EffectAnimation)
                 {
                     // charhlp.pas:1266-1267 PrintNameStringAnim: scroll
@@ -1814,19 +1823,6 @@ public sealed class MonoGameCombat
                     soundCommand?.Invoke(
                         KrynnSoundCommands.EffectMessage);
                 }
-                return true;
-            }
-            if (pendingDownedCreature is { } downed)
-            {
-                // cbtacts.pas:347-361: the skull flash follows the
-                // attack's messages (CreatureDowned, cbtmap.pas:516-574).
-                pendingDownedCreature = null;
-                downedCreature = downed;
-                downedElapsed = 0;
-                downedDuration = Math.Max(
-                    CombatDownedAnimation.Seconds(
-                        session?.GameDelay ?? 0),
-                    1e-6);
                 return true;
             }
             if (!pendingActions.TryDequeue(out var action))
@@ -1890,7 +1886,11 @@ public sealed class MonoGameCombat
                          .FirstOrDefault(combatant =>
                              combatant.Character.Identity.Id == id)
                          ?.Character.Identity.Name,
-                     session.GameDelay))
+                     session.GameDelay,
+                     id => session.Combatants
+                         .FirstOrDefault(combatant =>
+                             combatant.Character.Identity.Id == id)
+                         ?.Side == CombatSide.Enemy))
         {
             pendingMessages.Enqueue(step);
         }
@@ -1994,7 +1994,6 @@ public sealed class MonoGameCombat
                 cue.TargetDowned ? (byte)3 : (byte)2);
         }
         targetDowned = cue.TargetDowned;
-        pendingDownedCreature = cue.TargetDowned ? cue.Target : null;
         projectile = cue.Projectile;
         projectileActor =
             cue.Projectile ? action.Actor : null;

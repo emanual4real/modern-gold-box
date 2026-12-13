@@ -882,6 +882,66 @@ public sealed class CombatScreenSessionTests
         Assert.True(screen.MagicEnabled);
         screen.ToggleMagic();
         Assert.False(screen.MagicEnabled);
+        // combat.pas:284-286: each toggle prints on the bottom line, in
+        // order.
+        Assert.Equal("Magic On", screen.TakeBottomLine());
+        Assert.Equal("Magic Off", screen.TakeBottomLine());
+        Assert.Null(screen.TakeBottomLine());
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void BumpingWithAnUnthrowableRangedWeaponIsRefused(
+        bool throwable,
+        bool refused)
+    {
+        // combat.pas:510-511 MeleeAttack: HasRangedWeapon and not
+        // HasThrowableWeapon prints "Not with that weapon" and makes no
+        // attack; the move menu stays up.
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Archer",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var archer = screen.Current!;
+        var enemy = screen.Combatants.Single(
+            candidate => !candidate.IsPartyMember);
+        archer.SetPrimaryWeapon(new(
+            2,
+            1,
+            6,
+            Range: 8,
+            Ranged: true,
+            ConsumesAmmunition: false,
+            Throwable: throwable));
+        enemy.MoveTo(new(
+            archer.Position.X + 1,
+            archer.Position.Y));
+        SelectOption(screen, "Move");
+
+        screen.MoveCurrent(1, 0);
+
+        if (refused)
+        {
+            Assert.Equal("Not with that weapon", screen.TakeBottomLine());
+            Assert.DoesNotContain(
+                screen.Actions,
+                action => action.Attack is not null);
+            Assert.Equal(CombatScreenMode.Move, screen.Mode);
+        }
+        else
+        {
+            Assert.Null(screen.TakeBottomLine());
+            Assert.Contains(
+                screen.Actions,
+                action => action.Attack is not null);
+        }
     }
 
     [Fact]

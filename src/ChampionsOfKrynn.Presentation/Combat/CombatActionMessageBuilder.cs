@@ -20,20 +20,28 @@ public static class CombatActionMessageBuilder
     public static IReadOnlyList<CombatMessageStep> Build(
         CombatEncounterAction action,
         Func<CharacterId, string?> nameOf,
-        byte gameDelay)
+        byte gameDelay,
+        Func<CharacterId, bool>? isEnemy = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(nameOf);
-        var steps = new List<CombatMessageStep>();
-        foreach (var defender in InterruptedCasters(action))
+        // The weapon attacks' lines, "lost a spell", "goes down" and
+        // CreatureDowned come from the recorded events.
+        var steps = new List<CombatMessageStep>(
+            CombatAttackMessageBuilder.Build(
+                action.Events,
+                nameOf,
+                isEnemy ?? (_ => false),
+                gameDelay));
+        if (action.Flee is { Escaped: false })
         {
-            // cbtacts.pas:337-344 (and fxengine.pas:1006-1011 for spell
-            // damage): damage to a creature that is casting prints
-            // "lost a spell" from panel row 12 and pauses.
-            steps.Add(new(
-                defender,
-                "lost a spell",
-                PauseSeconds(gameDelay)));
+            // cbtacts.pas:552: a failed escape prints on the bottom line.
+            steps.Add(BottomLine(action.Actor, "Escape is blocked", gameDelay));
+        }
+        if (action.TurnUndead is { AnyTurned: false })
+        {
+            // cbtacts.pas:729-730.
+            steps.Add(BottomLine(action.Actor, "Nothing Happens...", gameDelay));
         }
         if (action.Decision.Intent == CombatAiIntent.Yell)
         {
@@ -130,31 +138,20 @@ public static class CombatActionMessageBuilder
     public static double EffectSeconds(byte gameDelay) =>
         (gameDelay + 1) * 4 * EffectFrameSeconds;
 
-    private static IEnumerable<CharacterId> InterruptedCasters(
-        CombatEncounterAction action)
-    {
-        var attacks = new List<(CharacterId? Defender, CombatAttackResult Result)>();
-        if (action.Attack is { } attack)
-        {
-            attacks.Add((action.Decision.Target, attack));
-        }
-        if (action.Ranged is { } ranged)
-        {
-            attacks.Add((action.Decision.Target, ranged.Attack));
-        }
-        if (action.Sweep is { } sweep)
-        {
-            attacks.AddRange(sweep.Attacks.Select(entry =>
-                ((CharacterId?)entry.Target.Character.Identity.Id,
-                 entry.Result)));
-        }
-        return attacks
-            .Where(entry =>
-                entry.Defender is not null &&
-                entry.Result.SpellInterrupted is not null)
-            .Select(entry => entry.Defender!.Value)
-            .Distinct();
-    }
+    /// <summary>
+    /// charhlp.pas:965-971 PrintBottomLine: row 24 in LightGreen for
+    /// PauseOnly, the side panel left as it is.
+    /// </summary>
+    public static CombatMessageStep BottomLine(
+        CharacterId creature,
+        string text,
+        byte gameDelay) =>
+        new(
+            creature,
+            string.Empty,
+            PauseSeconds(gameDelay),
+            Lines: [],
+            BottomLine: text);
 
     private static IEnumerable<SpellPresentationEvent> TargetMessages(
         CombatSpellEffectResult spell) =>

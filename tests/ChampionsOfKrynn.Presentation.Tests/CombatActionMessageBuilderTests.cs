@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
@@ -178,37 +179,64 @@ public sealed class CombatActionMessageBuilderTests
     [InlineData(false)]
     public void DamagingACasterPrintsLostASpell(bool interrupted)
     {
-        // cbtacts.pas:337-344: damage to a creature with a spell being
-        // cast prints 'lost a spell' and pauses.
+        // cbtacts.pas:337-344: a damaged creature with a spell being cast
+        // gets PauseOnly after the attack text, then
+        // PrintCreatureMessage(defender, 'lost a spell', 12, True), which
+        // clears rows 12-21, pauses and clears (charhlp.pas:973-994).
+        var attacker = new CharacterId(1002);
         var caster = new CharacterId(2);
+        List<CombatEvent> events =
+        [
+            new CombatSoundEvent(CombatSoundCue.Hit),
+            new CombatAttackEvent(
+                attacker,
+                caster,
+                CombatAttackManner.Normal,
+                Hit: true,
+                ShownDamage: 4),
+        ];
+        if (interrupted)
+        {
+            events.Add(new CombatSpellLostEvent(caster));
+        }
         var action = new CombatEncounterAction(
             1,
-            new(1002),
+            attacker,
             new(CombatAiIntent.MeleeAttack, caster),
-            Attack: new(
+            Attack: new CombatAttackResult(
                 true,
                 20,
                 4,
                 4,
                 CreatureStatus.Okay,
                 0,
-                SpellInterrupted: interrupted ? new SpellId(3) : null));
+                SpellInterrupted: interrupted ? new SpellId(3) : null)
+            {
+                Events = events,
+            });
 
         var steps = CombatActionMessageBuilder.Build(
             action,
-            _ => "Goldmoon",
-            gameDelay: 1);
+            id => id == caster ? "Goldmoon" : "Draconian",
+            gameDelay: 1,
+            isEnemy: id => id == attacker);
 
+        Assert.Equal(interrupted ? 2 : 1, steps.Count);
+        Assert.Equal(0.1, steps[0].Seconds, 6);
         if (interrupted)
         {
-            var step = Assert.Single(steps);
-            Assert.Equal(caster, step.Creature);
-            Assert.Equal("lost a spell", step.Message);
-            Assert.Equal(0.1, step.Seconds, 6);
-        }
-        else
-        {
-            Assert.Empty(steps);
+            var lost = steps[1];
+            Assert.Equal(caster, lost.Creature);
+            Assert.Equal(0.1, lost.Seconds, 6);
+            Assert.Null(lost.SoundCommand);
+            Assert.Equal(
+                [
+                    new CombatPanelLine(23, 10, CombatMessagePanel.Yellow, "Draconian"),
+                    new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Attacks"),
+                    new CombatPanelLine(23, 12, CombatMessagePanel.LightCyan, "Goldmoon"),
+                    new CombatPanelLine(23, 13, CombatMessagePanel.LightGreen, "lost a spell"),
+                ],
+                lost.Lines);
         }
     }
 

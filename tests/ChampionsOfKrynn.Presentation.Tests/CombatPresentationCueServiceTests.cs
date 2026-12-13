@@ -11,9 +11,11 @@ public sealed class CombatPresentationCueServiceTests
     private readonly CombatPresentationCueService service = new();
 
     [Fact]
-    public void HitUsesActionFrameAndSourceHitSound()
+    public void HitUsesActionFrameAndLeavesSoundToMessageSteps()
     {
-        // cbtacts.pas:844-861 plays soundIds[3] (command 7) on a hit.
+        // cbtacts.pas:844-861 plays soundIds[3] (command 7) once per
+        // hitting swing, so the sound comes from the attack's message
+        // steps (CombatAttackMessageBuilder), not the action cue.
         var action = new CombatEncounterAction(
             1,
             new CharacterId(7),
@@ -32,13 +34,14 @@ public sealed class CombatPresentationCueServiceTests
 
         Assert.Equal(new CharacterId(7), cue.AnimationActor);
         Assert.Equal(new CharacterId(9), cue.Target);
-        Assert.Equal(KrynnSoundCommands.Hit, cue.SoundCommand);
+        Assert.Null(cue.SoundCommand);
     }
 
     [Fact]
     public void MissAndMovementUseTheirSourceCommands()
     {
-        // cbtacts.pas:844-864 plays command 7 on hit and 9 on miss;
+        // cbtacts.pas:862-864 plays the miss command with the miss
+        // message step, so the cue carries none;
         // explore.pas:264-266 uses command 10 for a movement step.
         var miss = service.Create(
             new(
@@ -61,9 +64,7 @@ public sealed class CombatPresentationCueServiceTests
                     true,
                     [])));
 
-        Assert.Equal(
-            KrynnSoundCommands.Miss,
-            miss.SoundCommand);
+        Assert.Null(miss.SoundCommand);
         Assert.Equal(
             KrynnSoundCommands.Step,
             move.SoundCommand);
@@ -157,8 +158,10 @@ public sealed class CombatPresentationCueServiceTests
     }
 
     [Fact]
-    public void DownedTargetUsesCreatureDownedSoundAndFlag()
+    public void DownedTargetSetsFlagAndLeavesSoundToMessageSteps()
     {
+        // cbtacts.pas ProcessAttackResult calls CreatureDowned, whose
+        // sound (command 5) plays with the downed message step.
         var cue = service.Create(
             new(
                 1,
@@ -176,9 +179,7 @@ public sealed class CombatPresentationCueServiceTests
 
         Assert.Equal(new CharacterId(9), cue.Target);
         Assert.True(cue.TargetDowned);
-        Assert.Equal(
-            KrynnSoundCommands.CreatureDowned,
-            cue.SoundCommand);
+        Assert.Null(cue.SoundCommand);
     }
 
     [Theory]

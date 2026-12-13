@@ -179,3 +179,25 @@ Phases 5-7 can then proceed independently.
   no events; the per-call single-phase attack loop still differs from the
   source's loop over every phase. Presentation does not read the events
   yet (Phase 3).
+- 2026-12-13, Phase 3 (Partial, weapon attacks and bottom line):
+  `CombatMessagePanel` models the combat message area (columns 23-38,
+  rows 10-21: PrintCreatureMessage, DisplayCreatureName colours,
+  DisplayMessageWindow wrap and curRow, ClearMessageWindow), and
+  `CombatAttackMessageBuilder` lays out the Phase 2 events as
+  ProcessAttackResult and KillCreature print them. Each step carries its
+  panel lines, the sound it starts (hit/miss per swing, CreatureDowned)
+  and the downed creature whose skull flashes during it; MonoGame draws
+  the lines, plays the step sounds, and no longer plays attack sounds from
+  the action cue or runs a separate skull phase. Bottom-line messages are
+  queued in order: "can't go there", "Not with that weapon"
+  (combat.pas:510-511), "Magic On"/"Magic Off" (284-286), "Your Teammate is
+  Dying" (388-389), "Escape is blocked", "Nothing Happens..." and the
+  camp-only spell refusals. The plan's `CombatPresentationTimeline` name
+  was not used; the step list from `CombatActionMessageBuilder` serves as
+  the timeline. Remaining: the GONE-status skip of the attack line
+  (cbtacts.pas:334); spells, turn undead (per-target lines), flee, morale
+  and effect messages still use the older one-message steps until their
+  Phase 2 events exist; "That doesn't work" waits on the victory cheat;
+  `Uint8Str` formatting matches plain conversion for the attack line and
+  is not mapped separately; step durations are PauseOnly-based but the
+  attack frame, missile and move timings are Phase 4.
