@@ -109,7 +109,7 @@ is not by itself proof that a feature is missing.
 ## Plan for adding Death Knights
 
 The present codebase is a CoK port, not a completed common engine. Existing
-[combat status](./combat-port-status.md) and [M7 world/save status](./m7-save-world-status.md)
+[combat status](../status/combat-port-status.md) and [M7 world/save status](../status/m7-save-world-status.md)
 record substantial partial work and no reference-runtime verification. Build
 on the stable pieces without treating those statuses as DKK support.
 

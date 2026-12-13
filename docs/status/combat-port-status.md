@@ -57,7 +57,7 @@ and broad effect dispatch remain adapter or future-core concerns.
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
 
 Status values are defined in Step 13 of
-[PORTING_README.md](./PORTING_README.md). No row is **Verified**. Rows marked
+[PORTING_README.md](../PORTING_README.md). No row is **Verified**. Rows marked
 **Implemented** predate the requirement that test expectations cite Pascal
 source lines and have not been re-audited against it.
 
@@ -199,7 +199,7 @@ The encounter acceptance test is synthetic and contains no original game data.
 
 ## Milestone assessment
 
-The minimum **M4: Combat** statement in [PORTING_README.md](./PORTING_README.md)
+The minimum **M4: Combat** statement in [PORTING_README.md](../PORTING_README.md)
 is met: `UnifiedGameLoopAcceptanceTests` constructs a synthetic ECL encounter,
 runs a combat encounter, resolves post-combat state, and returns to exploration
 through a repeatable automated scenario. The broader combat port remains

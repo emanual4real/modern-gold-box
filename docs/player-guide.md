@@ -1,4 +1,4 @@
-# Supplemental Game Docs
+# Player Guide
 
 ## The Moons Above Camp
 

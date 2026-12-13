@@ -8,7 +8,8 @@ while replacing obsolete Pascal/DOS architecture with modern, testable
 components. Favor idiomatic C# over a literal line-by-line translation when
 behavior remains equivalent.
 
-Use the README as the authoritative source for current project direction.
+Use `docs/PORTING_README.md` as the authoritative source for current project
+direction; `docs/README.md` indexes the other documentation.
 Use `archive/` as read-only historical reverse-engineering material and
 evidence, not as a finished implementation or proof that a hypothesis is
 complete.
@@ -114,8 +115,9 @@ code.
 
 ## Modernization workflow
 
-1. Check the README, relevant archived checklists and evidence, and any
-   active root-level `evidence/` or `tools/` before implementing a system.
+1. Check `docs/PORTING_README.md`, relevant archived checklists and evidence,
+   and any active root-level `evidence/` or `tools/` before implementing a
+   system.
 2. Separate an observation from an interpretation. Static matches, successful
    parsing, hashes, request traces, and debugger captures support a hypothesis
    but do not by themselves prove original semantics or exhaustive behavior.

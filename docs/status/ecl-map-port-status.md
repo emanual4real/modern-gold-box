@@ -110,7 +110,7 @@ callbacks, camp, and saves share the session's `GameClock`. No open defect is
 recorded for this previously separate-clock path.
 
 Status values are defined in Step 13 of
-[PORTING_README.md](./PORTING_README.md). No row in this document is
+[PORTING_README.md](../PORTING_README.md). No row in this document is
 **Verified**. Rows marked **Implemented** predate the requirement that test
 expectations cite Pascal source lines and have not been re-audited against it.
 

@@ -1,14 +1,17 @@
-# Step 2: Pascal Module Inventory
+# Pascal Module Inventory
 
 ## Scope and method
 
-This inventory covers the 51 Pascal program/unit files under
+This is the Step 2 inventory from [PORTING_README.md](../PORTING_README.md).
+It covers the 51 Pascal program/unit files under
 `origin source/champions-of-krynn/src/` and the 20 constant units under
 `src/includes/`. It is based on each unit's source comment, interface,
 `uses` clauses, and identifiable side effects at source revision
 `bc5b8679b5ba2b5effa686de2ae07143c7019812`.
 
-The "C# destination" is a proposed owner, not proof of a final API. A module can
+The "C# destination" was the planned owner when the inventory was written,
+not proof of a final API; the routine-level owners are in
+[pascal-routine-mapping.csv](../pascal-routine-mapping.csv). A module can
 be split when its Pascal responsibilities cross architectural boundaries.
 `Types`, `GDConsts`, and `GDVars` must be decomposed rather than copied as three
 large global C# declarations.
@@ -259,93 +262,3 @@ For each required runtime pattern:
 8. test with a disposable user-owned copy only when explicitly approved;
 9. record whether the file is read-only content, generated configuration, or
    writable save state.
-
-## First porting slices
-
-### Slice A: types and constants
-
-Source:
-
-- `types.pas`
-- `gdconsts.pas`
-- `gdvars.pas`
-- `includes/c_class.pas`, `c_item.pas`, `c_stat.pas`, `c_race.pas`,
-  `c_status.pas`, `c_effect.pas`, `c_npc.pas`
-- focused portions of `classcal.pas`
-
-Outcome:
-
-- named character, inventory item, effect, money, and class types;
-- immutable rule tables where values are established;
-- explicit party/session ownership;
-- no static mutable state.
-
-### Slice B: character/item formats
-
-Source:
-
-- record layouts in `types.pas`;
-- save serialization in `saveload.pas`;
-- file naming and DAX helpers in `daxio.pas`;
-- character recalculation calls into `classcal.pas`, `charhlp.pas`, and
-  `chargen.pas`.
-
-Outcome:
-
-- synthetic read/write DTOs;
-- bounded malformed-input errors;
-- established fields modeled semantically;
-- unknown bytes preserved;
-- normalized domain conversion;
-- safe output path checks.
-
-### Slice C: camp headless behavior
-
-Source:
-
-- `camp.pas` as the flow owner;
-- `gametime.pas` for rest/time;
-- `magic.pas` for memorize, scribe, and cast;
-- `viewchar.pas` and `charhlp.pas` for item/character queries;
-- `saveload.pas` for save requests;
-- `copyprot.pas` for optional challenge policy.
-
-Outcome:
-
-- explicit Camp command types;
-- Camp state/result objects;
-- no drawing, console, file, timer, or sound calls in rules;
-- deterministic command tests;
-- documented adapter requests for save, UI, audio, and time.
-
-## Concrete first acceptance cases
-
-These cases should be expanded with exact field values when their layouts are
-implemented.
-
-| Case | Starting input | Action | Expected evidence | Validation |
-|---|---|---|---|---|
-| Character boundary values | Synthetic character with every established field at each valid boundary | Parse, convert to domain state, write, and parse again | Same normalized state; established fields round-trip | Automated format test |
-| Truncated character | Synthetic character ending before its minimum record length | Parse | Explicit truncated-input error; no allocation/read beyond bounds | Automated malformed-input test |
-| Unknown character bytes | Synthetic record with an established unknown/reserved byte pattern | Read and write without editing unknown fields | Pattern preserved in opaque data | Automated round-trip test |
-| Item union variants | One synthetic normal item and one scroll item with complete variant data | Parse each and inspect its typed representation | Correct variant selected and unrelated bytes handled explicitly | Automated format test |
-| Pending camp spell preparation | Synthetic character with pending memorized and scribed spells at selected levels | Calculate camp preparation time | Result agrees with `camp.pas` source algorithm, including level-0 handling and 4/6-hour base | Automated deterministic test |
-| Camp rest progression | Party with controlled HP, time, and no interruption, then with interruption | Request rest | Time, healing, and interruption results match source order | Automated command test; user acceptance if behavior remains ambiguous |
-| Camp option/party ordering | Explicit party with multiple order slots | Reorder, drop, and alter supported options | Stable party order and exact affected state only | Automated transition test |
-| Camp save | Party in a valid state with a test persistence adapter | Request Save | Save request emitted with exact session snapshot; engine does not write directly | Automated integration test |
-| Camp copy-protection cadence | Controlled save count and copy-protection policy | Request repeated saves | Challenge requested at source-defined cadence; failed/accepted policy result handled explicitly | Automated policy test; optional user acceptance |
-
-## Review status
-
-- [x] Every Pascal file is listed once by module group.
-- [x] Every constant file is listed.
-- [x] Program entry and major call flow are identified.
-- [x] Exported responsibilities and direct side effects are categorized.
-- [x] `GDVars` ownership is assigned to modern boundaries.
-- [x] Original runtime game-file dependencies are identified.
-- [x] Initial porting slices and concrete acceptance cases are defined.
-- [ ] Reviewer confirms module responsibilities and proposed C# owners.
-- [ ] Reviewer confirms the order of the first three slices.
-- [ ] Implementation-specific field semantics and exact binary layouts remain
-      to be established in later steps.
-

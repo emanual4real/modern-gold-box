@@ -1,7 +1,8 @@
 # Pascal-to-C# Porting Guide
 
-This guide turns the project roadmap in [README.md](../README.md) into a
-step-by-step workflow for porting the Pascal implementation to C#.
+This guide is the step-by-step workflow for porting the Pascal implementation
+of *Champions of Krynn* to C#, and the current record of project direction,
+milestones, and the recommended next slice.
 
 The goal is behavioral compatibility with an idiomatic, testable .NET 10
 design. Do not mechanically translate every Pascal global, procedure, union,
@@ -71,6 +72,21 @@ with exact steps that do not require modifying reference or original content.
 first acceptance scenarios are written, and every scenario is assigned either
 an automated/reproducible test path or a user-acceptance path.
 
+### Recorded baseline
+
+| Item | Value |
+|---|---|
+| Product and release | *Champions of Krynn*, DOS v1.2 |
+| Pascal reference | `origin source/champions-of-krynn/`, branch `main` |
+| Pascal source revision | `bc5b8679b5ba2b5effa686de2ae07143c7019812` |
+| C# solution | `ModernGoldBox.slnx`, .NET 10 |
+| First build | `dotnet build ModernGoldBox.slnx --nologo` succeeded with 0 warnings and 0 errors on 2026-11-30 (SDK `10.0.100-rc.2.25502.107`) |
+| Reference toolchain | Exact TP 6.0/TASM/EXEPACK rebuild confirmed on 2026-12-06; see M0 under [Completion milestones](#completion-milestones) |
+
+Step 1 is complete. Concrete acceptance cases now live in the camp, combat, and
+ECL encounter acceptance scenarios, the parser round-trip tests, the unified
+game-loop acceptance test, and the root `User Acceptance.md`.
+
 ## Step 2: Inventory the Pascal program
 
 1. Create a table for every `.pas` unit and included constant file.
@@ -119,6 +135,24 @@ App -> ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core
                                          -> Emulation (when explicitly required)
 ```
 
+Projects:
+
+| Project | Owns |
+|---|---|
+| `ModernGoldBox.Engine` | Reusable deterministic game rules |
+| `ModernGoldBox.Formats` | Reusable archive and format primitives |
+| `ModernGoldBox.Emulation` | Optional DOS/device compatibility |
+| `ModernGoldBox.Presentation` | Reusable rendering and input abstractions |
+| `ChampionsOfKrynn.Core` | Game-specific state and rules |
+| `ChampionsOfKrynn.Formats` | Game-specific records and formats |
+| `ChampionsOfKrynn.Presentation` | Game-specific screens and interaction flow |
+| `ChampionsOfKrynn.Console` | Temporary console-only presentation and demo adapters |
+| `ChampionsOfKrynn.MonoGame` | DesktopGL 2D presentation shell |
+| `ModernGoldBox.App` | Application composition and lifecycle |
+
+Tests live in matching projects under `tests/`, synthetic vectors in
+`fixtures/`, active evidence in `evidence/`, and research tools in `tools/`.
+
 1. Keep reusable engine rules free of UI, file-system, DOS, and rendering
    dependencies.
 2. Keep *Champions of Krynn*-specific records and rules separate from reusable
@@ -132,6 +166,10 @@ App -> ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core
 5. Place optional DOS-compatible behavior in the emulation project.
 6. Put each project’s focused tests in the corresponding test project.
 7. Replace Pascal global state with owned session state and injected services.
+8. Keep temporary console and demo adapters in `ChampionsOfKrynn.Console` so
+   they never become the dependency boundary for graphical presentation.
+   Presentation code targets the contracts in `ModernGoldBox.Presentation` and
+   `ChampionsOfKrynn.Presentation`.
 
 Recommended services include:
 
@@ -142,6 +180,23 @@ Recommended services include:
 - audio;
 - platform capabilities;
 - optional compatibility or copy-protection behavior.
+
+### Language choice
+
+C# on .NET 10 was chosen because it maps naturally to the game's records,
+flags, lists, dispatch tables, menus, and state machines; has explicit-width
+binary primitives for exact DOS layouts; and supports a platform-independent
+core with separate front ends. Alternatives considered:
+
+- **C++**: closer memory behavior, but more pointer, lifetime, and portability
+  risk for a long-term preservation project.
+- **Rust**: safe, reproducible parsing, but its ownership model makes porting
+  globally mutable, pointer-heavy state expensive. Reasonable for isolated
+  parsers or tooling.
+- **TypeScript**: suited to a browser viewer, save editor, or companion tool,
+  not the complete engine.
+- **Free Pascal**: the easiest mechanical translation, but it would keep the
+  original architecture the port is meant to replace.
 
 **Done when:** a dependency review shows that core state transitions can run
 headlessly and deterministically.
@@ -274,26 +329,25 @@ For each system:
 
 ### Current dependency and coverage state
 
-The port has not followed the dependency order. As of 2026-12-07, the routine
-inventory contains 908 Pascal routines: 241 are Implemented, 405 are Partial,
-242 are Not started, 20 are intentionally deferred or not applicable, and none
-are Verified. This is the expected shape of the current port: character rules,
-formats, camp, exploration, ECL, combat, and save/load all have owners and
-focused tests, but their cross-system integration and presentation adapters
-are not complete.
+The port has not followed the dependency order. Character rules, formats,
+camp, exploration, ECL, combat, and save/load all have owners and focused
+tests, but their cross-system integration and presentation adapters are not
+complete. Current routine counts, overall and per unit, are in the generated
+[routine tracker](./pascal-function-implementation-tracker.md); do not copy
+them into other documents, where they go stale.
 
 The largest incomplete unit-level groups are presentation and dispatch paths
-that depend on them: `effhndlr.pas` (94 Partial), `magic.pas` (60 Partial),
-`eclvm.pas` (35 Partial and 11 Not started), `eclmenu.pas` (29 Not started),
-`cbtacts.pas` (27 Partial), `blit.pas` (22 Not started), and `charhlp.pas`
-(21 Not started). Routine totals are useful for avoiding false completion
-claims, but do not by themselves establish priority; many declarations are
-helper or DOS-adapter routines with different user impact.
+that depend on them, such as `effhndlr.pas`, `magic.pas`, `eclvm.pas`,
+`eclmenu.pas`, `cbtacts.pas`, `blit.pas`, and `charhlp.pas`. Routine totals are
+useful for avoiding false completion claims, but do not by themselves establish
+priority; many declarations are helper or DOS-adapter routines with different
+user impact.
 
 Combat, camp, and exploration therefore still run against named partial
 handlers or injected stand-ins. The gaps are listed under "Deferred" in
-`combat-port-status.md` and `ecl-map-port-status.md`, and under "Remaining
-camp work" in `camp-port-status.md`.
+[combat-port-status.md](./status/combat-port-status.md) and
+[ecl-map-port-status.md](./status/ecl-map-port-status.md), and under
+"Remaining camp work" in [camp-port-status.md](./status/camp-port-status.md).
 
 ### Recommended next slice
 
@@ -331,8 +385,8 @@ Before extending exploration, ECL, or combat further, either:
 2. record in the affected status document which prerequisite is stubbed, what
    the stub does, and which behaviors are therefore unverified.
 This deviation is recorded in the "Stubbed prerequisites and
-unverified behavior\" sections of `camp-port-status.md`,
-`combat-port-status.md`, and `ecl-map-port-status.md`. Those sections are the
+unverified behavior" sections of the camp, combat, and ECL/map documents in
+[status/](./status/). Those sections are the
 completion criterion for option 2; a synthetic end-to-end slice may proceed
 only within their stated boundaries.
 
@@ -391,10 +445,9 @@ Before completing a slice:
 3. Reproduce the same seed, command sequence, and normalized result in the
    Pascal reference and C# port. Use `TurboPascalRandom` behind `IRandom` and
    the paired harnesses in
-   `tools/ModernGoldBox.RandomHarness` and `tools/TPRAND.PAS`. The exact Turbo
-   Pascal 6.0 toolchain is not present in this environment, so the Pascal
-   harness has not yet been executed here. Before marking randomized behavior
-   **Verified**:
+   `tools/ModernGoldBox.RandomHarness` and `tools/TPRAND.PAS`. The generator
+   itself was verified against the exact Turbo Pascal 6.0 toolchain on
+   2026-12-06. Before marking a randomized behavior **Verified**:
    - compile `TPRAND.PAS` with that exact toolchain;
    - run the C# and Pascal harnesses with the same seed, count, and range;
    - compare stdout line-for-line and record the tool version and command;
@@ -405,6 +458,7 @@ Before completing a slice:
 6. Record source locations, commands, expected results, tool versions,
    assumptions, and unresolved differences.
 7. Broaden to the full solution only after focused validation passes.
+8. Before a release, run the test suite on Windows, Linux, and macOS.
 
 ## Step 13: Track evidence and close a porting slice
 
@@ -497,7 +551,7 @@ Pascal carries forward. The implementation and test were corrected together.
       evidence process established. The exact TP 6.0/TASM/EXEPACK toolchain
       rebuilt `START.EXE` and `GAME.OVR` byte-identically to SSI's hashes on
       2026-12-06, and the paired random harness matches line-for-line after
-      CRLF normalization. See `evidence/m0-toolchain-probe.md`.
+      CRLF normalization. See [evidence/m0-toolchain-probe.md](../evidence/m0-toolchain-probe.md).
 - [x] **M1: Types and formats** — character/item records and bounded parsers
       round-trip synthetic fixtures. Character, item, effect, DAX, GEO, and
       ECL format slices have focused synthetic round-trip or malformed-input
@@ -508,7 +562,7 @@ Pascal carries forward. The implementation and test were corrected together.
       spell has a handler or preserves an exact source no-op. Combat/map-only
       removal callbacks, production item-catalog composition, original runtime
       acceptance, and graphics/audio remain outer adapters. See
-      `camp-port-status.md`.
+      [camp-port-status.md](./status/camp-port-status.md).
 - [x] **M3: Exploration, minimum synthetic scenario** — one map and supported
       ECL scenario run end to end. `UnifiedGameLoopAcceptanceTests` moves onto
       a GEO event cell, resolves its mapped ECL script, runs combat and
@@ -545,7 +599,7 @@ Pascal carries forward. The implementation and test were corrected together.
 - [ ] **M7: World/save compatibility** — original world zones, map/ECL
       variables, party state, and saved-game files round-trip through one
       session owner, then pass normalized original-runtime acceptance. See
-      `m7-save-world-status.md`.
+      [m7-save-world-status.md](./status/m7-save-world-status.md).
 
 ## Open process items
 
@@ -557,8 +611,7 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       harnesses (Step 12). The Pascal side still requires an operator-run
       comparison with Turbo Pascal 6.0 before a behavior can be **Verified**.
 - [x] Record the Step 9 ordering deviation and its stubbed prerequisites in
-      `camp-port-status.md`, `combat-port-status.md`, and
-      `ecl-map-port-status.md`. The recommended next step is now the shared
+      the camp, combat, and ECL/map status documents. The recommended next step is now the shared
       View Character slice recorded above.
 - [ ] Create and integrate a shared View Character session covering the main
       menu, camp, combat, and post-combat, including its incomplete item,
@@ -582,7 +635,6 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
       them after each test.
 - [x] Align the project names in the root `README.md` with the solution's
       `ModernGoldBox` and `ChampionsOfKrynn` projects.
-- [x] Fix the reviewed defects in `combat-port-status.md` and
-      `ecl-map-port-status.md`. Resolved items are covered by focused tests
+- [x] Fix the reviewed defects in the combat and ECL/map status documents. Resolved items are covered by focused tests
       or, for the demo's shared session clock, by construction/build review.
 

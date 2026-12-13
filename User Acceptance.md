@@ -105,6 +105,7 @@
 - Move
     - [x] Show movement left message in purple
     - [x] Movement is infinite
+    - [ ] Can't move through dead enemies
     - [ ] Movement keys are ASWD, should we get rid of that?  
 - View
     - [x] Doesn't show

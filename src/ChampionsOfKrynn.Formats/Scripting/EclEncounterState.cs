@@ -17,6 +17,12 @@ public sealed class EclEncounterState
     public byte PartySurpriseModifier { get; private set; }
     public byte EnemySurpriseModifier { get; private set; }
     public byte SurpriseMask { get; private set; }
+    // SOURCE DEFECT: Champions of Krynn never sets GDVars.duelFlag nonzero.
+    // gameinit.pas:166,276 and eclvm.pas:994 only clear it; combatst.pas:777,
+    // postcbt.pas:57,177,181,290-319 and eclvm.pas:920 only read it. Every
+    // duel branch is unreachable in the original, so duels are not a game
+    // feature. The flag and its branches are kept, injectable only by tests,
+    // for compatibility with the source.
     public bool Duel { get; private set; }
 
     public void LoadMonster(

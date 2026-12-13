@@ -1,14 +1,17 @@
-# Step 4: `types.pas` Mapping
+# `types.pas` Mapping
 
-## Status
+## Scope
 
-This is a declaration map for
-`origin source/champions-of-krynn/src/types.pas` at source revision
-`bc5b8679b5ba2b5effa686de2ae07143c7019812`.
+Declaration map for `origin source/champions-of-krynn/src/types.pas` at
+source revision `bc5b8679b5ba2b5effa686de2ae07143c7019812` (Step 4 of
+[PORTING_README.md](../PORTING_README.md)). It maps Pascal records to C#
+ownership and intended representation; all 86 declarations are mapped.
 
-It maps Pascal records to C# ownership and intended representation. It does
-not yet assert every binary field width or semantic meaning. Those details are
-verified and implemented in Step 5 when individual formats are established.
+Byte widths and per-field classifications for the character and item records
+are in [character-item-records.md](./character-item-records.md). Other
+records' binary layouts are established by the format slice that supports
+them. Combat, ECL, graphics, and DOS rows record the intended owner, not
+necessarily a finished C# type.
 
 ## Mapping rules
 
@@ -31,36 +34,6 @@ verified and implemented in Step 5 when individual formats are established.
    serialization, combat, effects, commands, and ECL. Direct references are
    therefore preferred within the initial camp slice, without preventing
    later ID-based cross-reference resolution.
-
-## First implementation target
-
-The first implementation uses only these dependencies:
-
-```text
-Character/item constants
-    -> ChampionsOfKrynn.Core domain types
-    -> ChampionsOfKrynn.Formats DTOs
-    -> ModernGoldBox.Formats primitive readers
-```
-
-The first concrete types are:
-
-- `TItemRec`
-- `TCharacterListNode`
-- `TEffectRec`
-- `TMoney`
-- `TClassProgression`
-- `TSpellRec`
-- `TIconColors`
-- `TStatPair`
-- `TCharRecord`
-- `TBaseItem`
-- `TRaceLimits`
-- `TStartAge`
-- `TAgeLimits`
-
-Combat, ECL, graphics, and DOS records remain mapped in this document but
-deferred from code until their systems are ported.
 
 ## Character, inventory, and rule types
 
@@ -106,37 +79,8 @@ domain model should split it conceptually:
 | Modified/unknown tail bytes and target-tail fields | Opaque `CharacterRecordDto` data where format support is required |
 
 Persistent fields and runtime-computed fields should not be saved as if they had
-the same semantics.
-
-### Character-field persistence taxonomy
-
-Every `TCharRecord` field should eventually receive one primary classification.
-The whole record is written and read by the legacy save routines, but that does
-not mean every stored value carries persistent meaning.
-
-| Classification | Description | Initial examples from `TCharRecord` | C# treatment |
-|---|---|---|---|
-| **Persistent** | A meaningful player/creature value that must survive save and load and is not reconstructed from another source. | `name`, `stats`, `race`, `charClass`, `knightOrder`, `deity`, `age`, `hpMax`, `experience`, `classLevels`, `coinsA`, `alignment`, `gender`, `orderNumber`, `status` | Model it in the domain `Character` and map it explicitly through the format DTO. |
-| **Runtime-only** | A value exists while the process is active to coordinate UI, combat, effects, or temporary activity, but has no established long-term semantic meaning. | `inPlay`, `quickfight`, `targetFlags`, `targetFlagsTail`, likely portions of current combat state | Store it in the relevant session/combat/UI object rather than ordinary persistent character state. Preserve raw compatibility bytes only when format requirements call for them. |
-| **Derived/recalculated** | A meaningful runtime value that can be computed again from persistent inputs and rule tables. The original may store it, but the loader or rules recalculate it. | `thac0Adj`, `acCur`, `curAtt`, `curRolls`, `curDice`, `curMod`, `movementCur`, and class-derived fields recalculated by `CharHlp.RecalcStats` and `ClassCal.RecalcClassStats` | Do not trust it as the only source during load. Recompute it and validate or diagnose unexpected source values where compatibility matters. |
-| **Pointer/reconstructed** | A Pascal address or linked-list relationship. The bytes are process-local; the logical content is restored from another file or rebuilt as object references. | `itemsAddr`, `equipped`, `effects`, `next`, `combatAddr` | Never serialize the C# reference/pointer. Rebuild items from `.STF`, effects from `.SFX`, equipment relationships from established item state, party links from session order, and combat state from the combat session. |
-| **Unknown/preserved bytes** | Bytes whose semantic meaning is not established enough to edit, but which must remain available for lossless or investigative round trips. | `modifiedTail`, `xpBonusPerHpTail`, `targetFlagsTail`; any currently unclassified field or padding bytes | Retain as bounded opaque data in `CharacterRecordDto`. Do not expose it as guessed domain behavior, and do not modify it unless the meaning and valid range are established. |
-
-### Classification cautions
-
-- **Serialized is not the same as persistent.** `SaveChar` writes the complete
-  `TCharRecord`, including pointer and runtime fields.
-- `LoadChar` explicitly clears `itemsAddr`, `effects`, `combatAddr`, and `next`,
-  then reconstructs inventory and effects from `.STF` and `.SFX`.
-- A field called "current" may still be persistent gameplay state. For example,
-  `hpCur` is a meaningful saved hit-point value even though combatants also have
-  transient combat state.
-- A field that is recalculated after load can still matter for normalized
-  compatibility checks and evidence gathering.
-- The example classifications above are the starting classification, not a
-  claim that every field in a broad runtime group has been fully traced.
-- Before Step 5 marks a field final, trace its writes, reads, save/load use, and
-  recalculation.
+the same semantics. See the field classifications in
+[character-item-records.md](./character-item-records.md#field-classifications).
 
 ## Combat and pathing types
 
@@ -229,34 +173,3 @@ not mean every stored value carries persistent meaning.
 | `THeadRec` | Copy-protection heading letter metadata | `ProtectionHeading` | ChampionsOfKrynn.Core compatibility policy | Source-derived, optional, and externalized from general game rules. |
 | `TWordRec` | Copy-protection question/answer metadata | `ProtectionWord` | ChampionsOfKrynn.Core compatibility policy | Immutable game-specific data. |
 | `TCodeRec` | Displayed lookup coordinates and letter regeneration | `ProtectionChallenge` | ChampionsOfKrynn.Core compatibility policy | Presentation prompts should receive a challenge, not raw tables. |
-
-## Implementation order
-
-1. Add enums for established IDs: race, class, ability, item type, status,
-   effect, NPC flags, direction, and money denomination.
-2. Add `AbilityScore`, `Money`, `ActiveEffect`, `ClassProgression`,
-   `SpellDefinition`, and small rule-data records to
-   `ChampionsOfKrynn.Core`.
-3. Split `Item` into normal/scroll item domain data, without file pointers.
-4. Create a character aggregate with explicit inventory, stats, spells,
-   identity, appearance, and transient combat state.
-5. Create format DTOs only for records whose layout is being supported now.
-6. Add synthetic tests before reading original data.
-7. Map combat and ECL types when their first end-to-end slices begin.
-8. Keep graphics and DOS records deferred until their adapters are required.
-
-## Open questions for review
-
-- Which `TCharRecord` fields are definitely serialized versus runtime-only?
-- Review and decide every `TCharRecord` field in
-  [tcharrecord-field-review.md](./tcharrecord-field-review.md).
-- Should `Character` be mutable inside command reducers, or should commands
-  return replacement state?
-- Which spell/item constants should be enums versus opaque IDs during initial
-  format work?
-- What compatibility defects in pointer, overflow, or unknown-field handling
-  must be reproduced explicitly?
-
-These questions do not block mapping and test creation, but they must be
-resolved before a parser or camp reducer is considered final.
-

@@ -900,8 +900,8 @@ public sealed class CombatScreenSession
             arenaMap: activeArena,
             partyMovementModifier:
                 partyMovementModifier);
-        // The duel flag (eclvm.pas) is not ported; combat here is never a
-        // duel.
+        // SOURCE DEFECT: duelFlag is never set nonzero in the source (see
+        // EclEncounterState.Duel), so combat here is never a duel.
         combat.RecordStartingBodies();
         combat.Start();
         if (automatic)

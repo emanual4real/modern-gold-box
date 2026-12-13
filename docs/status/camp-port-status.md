@@ -243,7 +243,7 @@ recording a new stand-in here.
       item, map, animation, or broader character-state adapters before
       claiming full effect aging. Portable and combat action-state callbacks
       are now routed through the shared registries and the exact remaining ID
-      set is recorded in `effect-on-remove-status.md`.
+      set is recorded in [effect-on-remove-status.md](./effect-on-remove-status.md).
 - [x] Port every camp-capable `magic.pas` spell definition into the headless
       dispatcher. Combat-map-only semantics stay in combat; item casting is
       injected when inventory recalculation requires a production catalog.
