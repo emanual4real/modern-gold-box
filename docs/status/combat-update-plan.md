@@ -201,3 +201,29 @@ Phases 5-7 can then proceed independently.
   `Uint8Str` formatting matches plain conversion for the attack line and
   is not mapped separately; step durations are PauseOnly-based but the
   attack frame, missile and move timings are Phase 4.
+- 2026-12-13, Phase 4 (Partial, source timing): `MonoGameCombat` no
+  longer uses the 0.35 s action frame or the `1 + gameDelay × 0.12`
+  scaling. Every MakeAttack (main, sweep target, opportunity, guard,
+  ranged) records `CombatAttackFrameEvent` / `CombatAttackFrameEndedEvent`
+  (cbtacts.pas:910-914, 955-958); `CombatAttackMessageBuilder` turns them
+  into a 100 ms attack-frame step, keeps the attack frame through the
+  swing lines, and for a ranged attack adds a missile flight step that
+  starts the missile's sound. `CombatMovingIconAnimation` ports
+  CombatAnimateMovingIcon (charhlp.pas:1048-1243) as timed blits with their
+  view scrolls; weapon missiles use AnimateMissile's pace in ms and spells
+  fly picture 18 in 4 frames at pace 30 (magic.pas:964, and each further
+  target, 1147-1153). Player moves are instant; a drawn AI move shows for
+  one display frame (no source Delay); Auto and party quick fight hold
+  Delay(200) (combat.pas:297, 571). `CombatViewportState.ScrollTo` now
+  moves only the axis outside the delta box (cbtmap.pas:357-366).
+  Tests: `CombatAttackTimingTests` (gameDelay 0-9),
+  `CombatMovingIconAnimationTests`, `CombatMovingIconFacingTests`,
+  viewport and session holds. SOURCE DEFECT found: the flight's walk back
+  reapplies the step it stopped on, which can repeat forever; the port
+  ends such a flight on the target. Remaining: the second missile for a
+  primary weapon of item type 28/29 (cbtacts.pas:917-919); opportunity
+  attacks are still shown before the move step instead of between the turn
+  and CombatMoveCreature; spell flights start from the caster's cell at
+  presentation time; the soundIds[8] command before the branch sound;
+  the attack frame is drawn whatever the icon's visibility. No reference
+  timing capture, so nothing is Verified.

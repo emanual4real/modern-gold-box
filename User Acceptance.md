@@ -114,6 +114,11 @@
 - [ ] Knock a party member to dying. Check "and is Dying" appears, then "Your Teammate is Dying" at the end of the round.
 - [ ] Hit an enemy that is casting. Check "lost a spell" appears on row 12 under the attack lines.
 - [ ] With a bow readied, use Move to bump into an enemy. Check you get "Not with that weapon" and no attack. A throwable weapon should still attack.
+- [] A melee attack holds the attack pose briefly, then the hit or miss line appears with the pose still showing.
+- [] A bow shot pauses briefly, then the arrow flies in small steps to the target, and the view follows when the target is off-screen.
+- [] A spell bolt flies before the spell's messages.
+- [] The combat speed setting changes only the message pauses, not the attack pose or the flight speed.
+- [] Choosing Auto, or the party quick-fight key (Alt-Q or Alt-A), gives a short pause before the computer starts acting.
 - [x] Press Alt-M twice. Check "Magic On" and then "Magic Off" show in turn.
 - Move
     - [x] Show movement left message in purple

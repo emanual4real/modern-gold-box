@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -28,6 +29,17 @@ public sealed class CombatRangedAttackCommandTests
         Assert.Equal(4, result.Attack.DamageApplied);
         Assert.Equal(2, result.AmmunitionConsumed);
         Assert.Equal(1, ammunition.Quantity);
+        // cbtacts.pas:910-916 and 955-958: MakeAttack's attack frame flies
+        // the missile before the swings, and the normal frame returns after.
+        Assert.Equal(
+            new CombatAttackFrameEvent(
+                attacker.Character.Identity.Id,
+                defender.Character.Identity.Id,
+                Missile: true),
+            result.Attack.Events[0]);
+        Assert.Equal(
+            new CombatAttackFrameEndedEvent(attacker.Character.Identity.Id),
+            result.Attack.Events[^1]);
     }
 
     [Fact]

@@ -110,6 +110,23 @@ public sealed class CombatMovingIconAnimationTests
         Assert.Equal((17, 0), (plan.FinalOriginX, plan.FinalOriginY));
     }
 
+    // SOURCE DEFECT: the walk back stops on step 29 without counting it,
+    // but the next pass applies step 29 again, so the icon starts one
+    // y-step high and leaves the top of the view (pixel y -1). The walk
+    // back rebuilds the same state each time, so the original never ends.
+    // The port detects the repeated pass and ends with the final blit on
+    // the target.
+    [Fact]
+    public void RepeatingPassEndsOnTheTargetInsteadOfLoopingForever()
+    {
+        var plan = CombatMovingIconAnimation.Plan(
+            new(16, 4), new(0, 0), 2, 20, 0, 0);
+
+        var last = plan.Frames[^1];
+        Assert.Equal((0, 0, 0, 0), (last.ViewOriginX, last.ViewOriginY, last.PixelX, last.PixelY));
+        Assert.Equal((0, 0), (plan.FinalOriginX, plan.FinalOriginY));
+    }
+
     // Any flight ends with its last blit on the target, inside the view it
     // leaves, and every blit waits `pace`.
     [Theory]
