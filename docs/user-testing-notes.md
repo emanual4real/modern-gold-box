@@ -205,3 +205,41 @@ recalculation, and the original derived-equipment statistics.
   12 diagonal cells northwest of the party.
 - Next check: Capture synchronized original and modern screenshots at the
   first battle frame and compare exact arena coordinates.
+
+### Potion use shows the attack sprite for too long
+
+- Status: Open / review pending; no code change made
+- Question raised: Should a character switch to the attack sprite when
+  drinking a potion in combat?
+- Source finding: Only for an instant. Using an item goes through
+  `ViewChar.UseItem` into `Magic.CastSpell`. In combat, `CastSpell`
+  (`magic.pas:946-962`):
+  1. draws the user's attack frame facing the target:
+     `SetCreatureFacing(p, k, 1, 0)`;
+  2. plays the spell sound;
+  3. runs `CombatAnimateMovingIcon` from the user's cell to the target's cell;
+  4. erases the sprite and redraws the normal frame:
+     `SetCreatureFacing(p, facing, 1, 1)` then `(..., 0, 0)`.
+  A potion targets its drinker (area 0, `cbtacts.pas:1128-1132`), so the
+  start and end cells are the same. `CombatAnimateMovingIcon` finds fewer than
+  two path steps and exits at once (`charhlp.pas`,
+  `if (count < 2) or (stepIndex < 2) then Exit`). Steps 1 and 4 run
+  back-to-back, so the attack frame is on screen only while it is drawn. The
+  heal or Speed message and the effect flash follow on the normal sprite.
+- Port behavior: `CombatPresentationCueService` gives every UseItem action an
+  animation actor. `MonoGameCombat` holds the attack sprite for
+  0.35 s x (1 + gameDelay x 0.12), about half a second at delay 4.
+- Proposed fix: In `CombatPresentationCueService`, give no animation actor
+  when a spell or item action targets its own user. The sequence becomes
+  "uses an item", then "is Healed" or "is Speedy" with the slot-22 flash.
+  Actions aimed at another creature keep the attack frame during the
+  projectile.
+- Related source detail (not planned to change): `CastSpell` keeps the facing
+  `k` it found with `Pathing.IsDirToward` toward the target. For the drinker's
+  own cell that direction is incidental, so the drinker may face a new
+  direction afterwards.
+- Evidence level: Static source reading only; not compared against the
+  original runtime.
+- Next check: In the original game, drink a potion in combat at a high game
+  delay and confirm whether any attack frame is visible, and whether the
+  drinker's facing changes.

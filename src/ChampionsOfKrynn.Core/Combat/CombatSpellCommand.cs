@@ -131,9 +131,9 @@ public sealed class CombatSpellCommand
                 target.Character.Identity.Id,
                 false,
                 true,
-                source.Kind == SpellCastSourceKind.Memorized
-                    ? CreatePresentationEvents(caster, target, spell)
-                    : null,
+                ForSource(
+                    CreatePresentationEvents(caster, target, spell),
+                    source),
                 source);
         }
 
@@ -338,8 +338,8 @@ public sealed class CombatSpellCommand
             target,
             true,
             true,
-            source.Kind == SpellCastSourceKind.Memorized
-                ? targetPosition is { } position
+            ForSource(
+                targetPosition is { } position
                     ? CreateGroundPresentationEvents(
                         caster,
                         position,
@@ -347,8 +347,8 @@ public sealed class CombatSpellCommand
                     : CreatePresentationEvents(
                         caster,
                         session.GetCombatant(target),
-                        spell)
-                : null,
+                        spell),
+                source),
             source,
             TargetPosition: targetPosition,
             AreaTargets: areaTargets);
@@ -490,6 +490,27 @@ public sealed class CombatSpellCommand
                 "That item cannot cast the selected spell.");
         }
     }
+
+    /// <summary>
+    /// magic.pas:943-944 prints "casts" only while usingItemFlag is 0, so
+    /// an item (wand, potion or scroll; viewchar.pas:791 sets the flag)
+    /// casts silently; the facing and moving icon (lines 946-962) run for
+    /// both. CombatAnimateMovingIcon exits before drawing when its path has
+    /// fewer than two steps (charhlp.pas, CombatAnimateMovingIcon), so a
+    /// spell on the caster's own cell shows no projectile.
+    /// </summary>
+    private static IReadOnlyList<SpellPresentationEvent> ForSource(
+        IReadOnlyList<SpellPresentationEvent> events,
+        SpellCastSource source) =>
+        events
+            .Where(presentation =>
+                !(presentation.Kind ==
+                      SpellPresentationEventKind.CastMessage &&
+                  source.Kind == SpellCastSourceKind.Item) &&
+                !(presentation.Kind ==
+                      SpellPresentationEventKind.ProjectileAnimation &&
+                  presentation.Origin == presentation.Destination))
+            .ToArray();
 
     private static IReadOnlyList<SpellPresentationEvent> CreatePresentationEvents(
         CombatantState caster,

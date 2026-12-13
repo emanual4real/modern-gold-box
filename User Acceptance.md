@@ -102,7 +102,8 @@
         - [x] Use missing
         - [x] Use doesn't do anything when you click it
         - [x] Can't use potion in combat
-        - [ ] No potion effects listed
+        - [x] No potion effects listed
+        - [ ] Potion causes user to make "attack" animation  (fix? don't care atm)
         - [ ] Use wand of magic missles did not show combat effect
         - [ ] Use for wand menu isn't right in Encamp
         - [ ] Use cleric scroll selection isn't right in Encamp

@@ -1056,11 +1056,18 @@ public sealed class CombatScreenSessionTests
 
         Assert.Null(screen.CharacterView);
         Assert.Equal(CombatScreenMode.UseTarget, screen.Mode);
+        SelectOption(screen, "Next");
+        Assert.False(screen.FocusedCombatant!.IsPartyMember);
         SelectOption(screen, "Target");
-        Assert.Contains(
+        // magic.pas:946-962: the wand's spell flies to its target.
+        var use = Assert.Single(
             screen.Actions,
             action => action.Decision.Intent ==
                 CombatAiIntent.UseItem);
+        Assert.Contains(
+            use.Spell!.PresentationEvents!,
+            presentation => presentation.Kind ==
+                SpellPresentationEventKind.ProjectileAnimation);
         Assert.DoesNotContain(
             fighter.Inventory,
             item => item.Type.Value == 2);

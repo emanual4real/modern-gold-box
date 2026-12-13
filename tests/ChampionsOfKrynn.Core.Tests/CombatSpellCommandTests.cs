@@ -318,7 +318,42 @@ public sealed class CombatSpellCommandTests
         Assert.Equal(
             SpellCastSourceKind.Item,
             result.Source!.Kind);
-        Assert.Null(result.PresentationEvents);
+        // magic.pas:943-944 prints "casts" only while usingItemFlag is 0;
+        // UseItem sets it before CastSpell (viewchar.pas:791), and the
+        // facing and moving icon still run (magic.pas:946-962).
+        Assert.Collection(
+            Assert.IsAssignableFrom<IReadOnlyList<SpellPresentationEvent>>(
+                result.PresentationEvents),
+            facing => Assert.Equal(
+                SpellPresentationEventKind.CasterFacesTarget,
+                facing.Kind),
+            projectile => Assert.Equal(
+                SpellPresentationEventKind.ProjectileAnimation,
+                projectile.Kind));
+    }
+
+    [Fact]
+    public void SpellOnTheCastersOwnCellHasNoProjectile()
+    {
+        // charhlp.pas CombatAnimateMovingIcon exits before drawing when the
+        // path has fewer than two steps, as from a cell to itself.
+        var (session, caster, _) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(3));
+
+        var result = CreateCommand(new(new(3), 0, 4)).Begin(
+            session,
+            caster,
+            caster,
+            new(3));
+
+        Assert.DoesNotContain(
+            result.PresentationEvents!,
+            presentation => presentation.Kind ==
+                SpellPresentationEventKind.ProjectileAnimation);
+        Assert.Contains(
+            result.PresentationEvents!,
+            presentation => presentation.Kind ==
+                SpellPresentationEventKind.CastMessage);
     }
 
     [Fact]
