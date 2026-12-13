@@ -10,7 +10,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 {
     private readonly TextWindowPager messages =
         new(38, 6);
-    private const int BigPictureFirstId = 112;
+    /// <summary>The first PICTURE id shown as a big picture (eclvm.pas:EclPicture, line 354).</summary>
+    public const byte BigPictureFirstId = 112;
+
+    /// <summary>The overland map's big picture (eclvm.pas:EclPicture, line 357; EclCombat, line 987).</summary>
+    public const byte OverlandMapPictureId = 121;
 
     // Zone-0 byte offsets of view3dFlag ($1CC), areaLock ($1F6) and
     // facingOffset ($3FE), as KrynnWorldState reads them.
@@ -51,6 +55,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     public GeoMap? PendingMap { get; private set; }
 
     public DaxPicture? PendingPicture { get; private set; }
+
+    /// <summary>The PICTURE id that loaded <see cref="PendingPicture"/>.</summary>
+    public byte? PendingPictureId { get; private set; }
     public int PendingPictureFrameAdvances { get; private set; }
 
     public EclScript? PendingScript { get; private set; }
@@ -79,6 +86,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         UnsupportedEvent = null;
         PendingMap = null;
         PendingPicture = null;
+        PendingPictureId = null;
         PendingPictureFrameAdvances = 0;
         PendingScript = null;
         wallSetChanges.Clear();
@@ -162,6 +170,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     // overland the redraw is the big picture, which
                     // replaces the view frame with the row divider.
                     PendingPicture = null;
+                    PendingPictureId = null;
                     ClearPicture = true;
                     PendingViewFrame = false;
                     return null;
@@ -179,11 +188,13 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 try
                 {
                     PendingPicture = pictureLoader((byte)pictureId);
+                    PendingPictureId = (byte)pictureId;
                     ClearPicture = false;
                 }
                 catch (KeyNotFoundException)
                 {
                     PendingPicture = null;
+                    PendingPictureId = null;
                     ClearPicture = true;
                 }
                 return null;

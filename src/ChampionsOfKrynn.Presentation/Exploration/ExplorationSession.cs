@@ -43,6 +43,7 @@ public sealed class ExplorationSession
     private readonly DaxPicture?[] wallSymbols =
         new DaxPicture?[3];
     private readonly Func<byte, DaxPicture>? symbolLoader;
+    private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly Action<ushort>? soundCommand;
     private readonly GbvmMemory worldMemory;
     private readonly KrynnWorldState? worldState;
@@ -246,6 +247,7 @@ public sealed class ExplorationSession
         this.clock = clock ??
             throw new ArgumentNullException(nameof(clock));
         this.symbolLoader = symbolLoader;
+        this.pictureLoader = pictureLoader;
         this.soundCommand = soundCommand;
         this.worldState = worldState;
         if (worldState is { IsRestored: true, View3D: false })
@@ -371,6 +373,22 @@ public sealed class ExplorationSession
     public string SceneText { get; private set; } = string.Empty;
 
     public DaxPicture? ScenePicture { get; private set; }
+
+    /// <summary>The PICTURE id of <see cref="ScenePicture"/>, or null.</summary>
+    public byte? ScenePictureId { get; private set; }
+
+    /// <summary>
+    /// Whether the overland party cursor is on screen. eclvm.pas:EclPicture,
+    /// lines 353-358: a big picture (112 and above) replaces the whole map
+    /// area, and only the overland map (121) redraws the cursor; any other
+    /// big picture sets the special view and leaves the cursor off until
+    /// the map is shown again. Smaller pictures leave the map, and the
+    /// cursor, under them.
+    /// </summary>
+    public bool OverlandCursorVisible =>
+        IsOverland &&
+        !(ScenePictureId >= ExplorationEclEventHandler.BigPictureFirstId &&
+          ScenePictureId != ExplorationEclEventHandler.OverlandMapPictureId);
 
     /// <summary>
     /// Whether the screen shows the view frame (inset, divider and party
@@ -884,6 +902,9 @@ public sealed class ExplorationSession
         }
 
         var interaction = pendingInteraction;
+        var fought =
+            EclCombatRouter.Route(encounter, worldMemory) ==
+                EclCombatRoute.Fight;
         pendingInteraction = null;
         Ecl.Reset();
         var messages = new List<string>();
@@ -897,6 +918,10 @@ public sealed class ExplorationSession
                 ResetPostCombatFlags: !demo,
                 BankFlagRaised: bankFlagRaised);
             encounterHandler.CompleteCombat(interaction.Session, response);
+            if (fought && overland is not null)
+            {
+                ShowOverlandMapPicture();
+            }
             scripts.Resume(
                 interaction.Session,
                 interaction.EclEvent,
@@ -1022,6 +1047,33 @@ public sealed class ExplorationSession
                     action,
                     "Unknown exploration action.");
         }
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclCombat, lines 982-987 and 1000-1005: after a fight on
+    /// the overland the map picture (121) is loaded and the noncombat
+    /// interface redraws it under the row divider with the party cursor.
+    /// </summary>
+    private void ShowOverlandMapPicture()
+    {
+        if (pictureLoader is null)
+        {
+            return;
+        }
+        try
+        {
+            ScenePicture = pictureLoader(
+                ExplorationEclEventHandler.OverlandMapPictureId);
+        }
+        catch (KeyNotFoundException)
+        {
+            return;
+        }
+        ScenePictureId = ExplorationEclEventHandler.OverlandMapPictureId;
+        ScenePictureFrame = 0;
+        nextScenePictureFrame = 0;
+        ViewFrameVisible = false;
+        PositionAndTime = null;
     }
 
     public void ExecuteOverland(ExplorationInput input)
@@ -1416,12 +1468,14 @@ public sealed class ExplorationSession
         if (Ecl.PendingPicture is { } picture)
         {
             ScenePicture = picture;
+            ScenePictureId = Ecl.PendingPictureId;
             ScenePictureFrame = 0;
             nextScenePictureFrame = 0;
         }
         else if (Ecl.ClearPicture)
         {
             ScenePicture = null;
+            ScenePictureId = null;
             ScenePictureFrame = 0;
             nextScenePictureFrame = 0;
         }

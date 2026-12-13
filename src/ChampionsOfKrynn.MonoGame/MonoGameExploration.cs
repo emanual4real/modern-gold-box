@@ -778,7 +778,8 @@ public sealed class MonoGameExploration
             session,
             x: MonoGameTextScreen.CharacterWidth,
             y: MonoGameTextScreen.CharacterHeight);
-        if (cursorTexture is not null)
+        if (cursorTexture is not null &&
+            session.OverlandCursorVisible)
         {
             spriteBatch.Draw(
                 cursorTexture,

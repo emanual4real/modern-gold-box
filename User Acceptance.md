@@ -14,7 +14,7 @@
 - View Character
     - [ ] Items
     - [ ] Trade (money)
-        - **(defect)** duplicate money value listed
+        - [ ] **(defect)** duplicate money value listed
     - [x] Drop (money)
 - [x] Add Character to Party
 - [x] Remove Character from Party

@@ -1084,6 +1084,114 @@ public sealed class ExplorationSessionTests
             world.Facing);
     }
 
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(111, true)]
+    [InlineData(112, false)]
+    [InlineData(120, false)]
+    [InlineData(121, true)]
+    [InlineData(122, false)]
+    [InlineData(255, true)]
+    public void OverlandCursorShowsOnlyOverTheMapOrSmallPictures(
+        byte pictureId,
+        bool cursorVisible)
+    {
+        // eclvm.pas:EclPicture, lines 353-358: a big picture (112 and
+        // above) covers the map; only 121, the overland map, redraws the
+        // party cursor. 255 is the map redraw, not a picture.
+        var code = new byte[0x40];
+        byte[] instructions = [0x0E, 0, pictureId, 0x00];
+        Array.Copy(instructions, 0, code, 0x20, instructions.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            pictureLoader: CreatePicture,
+            worldState: CreateOverlandWorld());
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.True(session.IsOverland);
+        Assert.Equal(cursorVisible, session.OverlandCursorVisible);
+    }
+
+    [Fact]
+    public void OverlandFightRestoresTheMapPictureAndCursor()
+    {
+        // eclvm.pas:EclCombat, lines 982-987 and 1000-1005: after a fight
+        // on the overland, picture 121 is loaded and redrawn with the
+        // party cursor.
+        var code = new byte[0x40];
+        byte[] encounter =
+        [
+            0x0E, 0, 130,
+            0x0B, 0, 7, 0, 1, 0, 3,
+            0x24,
+            0x00,
+        ];
+        Array.Copy(encounter, 0, code, 0x20, encounter.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            pictureLoader: CreatePicture,
+            worldState: CreateOverlandWorld());
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.Equal(EclEventKind.Combat, session.InteractionKind);
+        Assert.Equal((byte)130, session.ScenePictureId);
+        Assert.False(session.OverlandCursorVisible);
+
+        Assert.True(session.SubmitCombat(
+            CombatOutcome.PlayerVictory,
+            sourceCombatResult: 0,
+            monstersDefeated: 1,
+            bankFlagRaised: false), session.Status);
+
+        Assert.Equal((byte)121, session.ScenePictureId);
+        Assert.NotNull(session.ScenePicture);
+        Assert.False(session.ViewFrameVisible);
+        Assert.True(session.OverlandCursorVisible);
+    }
+
+    private static DaxPicture CreatePicture(byte _) =>
+        new(1, 1, 0, 0, [[0, 0, 0, 0, 0, 0, 0, 0]]);
+
+    private static KrynnWorldState CreateOverlandWorld()
+    {
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x186, 2),
+            1);
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x188, 2),
+            3);
+        return new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            7,
+            13,
+            0,
+            0,
+            0,
+            3,
+            2,
+            [-1, -1, -1],
+            [0, 0, 0]);
+    }
+
     private static ExplorationSession CreateSession(
         GeoMap map,
         int x,
