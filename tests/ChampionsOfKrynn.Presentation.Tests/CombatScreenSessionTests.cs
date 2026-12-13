@@ -1551,6 +1551,29 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void CombatStartRecalculatesAMonsterWhoseStoredArmorClassIsBlank()
+    {
+        // combatst.pas:524-528 InitCreatureCombatData calls RecalcStats for
+        // every creature, and charhlp.pas:723-749 rebuilds acCur[0] from
+        // acBase. A monster record whose current armor class bytes are 0
+        // decodes to 60 until then; it must fight at its base armor class.
+        var hero = CreateCharacter(1, "Hero", Race.Human, 20);
+        var screen = new CombatScreenSession(
+            new Party([hero]),
+            CreateEncounter(),
+            new BlankArmorCreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+
+        screen.Activate();
+
+        var monster = screen.Combatants.Single(
+            candidate => !candidate.IsPartyMember);
+        Assert.Equal(4, monster.Character.Runtime.FrontArmorClass);
+        Assert.Equal(4, monster.FrontArmorClass);
+    }
+
+    [Fact]
     public void ViewSheetAndItemMenusAnswerTheirHotkeys()
     {
         // viewchar.pas:ViewCharMenu (lines 366-374) and UseItemMenu
@@ -2077,6 +2100,30 @@ public sealed class CombatScreenSessionTests
                 "Goblin",
                 Race.Monster,
                 1);
+    }
+
+    private sealed class BlankArmorCreatureCatalog : IEclCreatureCatalog
+    {
+        public Character Create(
+            byte creatureId,
+            int encounterIndex)
+        {
+            var monster = CreateCharacter(
+                1_000 + encounterIndex,
+                "Baaz",
+                Race.Monster,
+                10);
+            monster.Progression = new()
+            {
+                BaseThac0 = 10,
+                BaseArmorClass = 4,
+                MovementBase = 12,
+                RolledHitPoints = 10,
+            };
+            monster.Runtime.FrontArmorClass = 60;
+            monster.Runtime.RearArmorClass = 60;
+            return monster;
+        }
     }
 
     private sealed class FixedRandom(int value) : IRandom
