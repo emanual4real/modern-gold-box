@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Magic;
@@ -1462,6 +1463,40 @@ public sealed class CombatScreenSessionTests
         Assert.DoesNotContain(
             mage.Spells.Memorized,
             slot => slot?.Spell == new SpellId(15));
+    }
+
+    [Fact]
+    public void PlayerCastPrintsTheCasterBeforeTheSpell()
+    {
+        // cbtacts.pas:1276-1281 CastSpellCombat: panelDirty := 1 and
+        // CombatPrintCreatureInfo(caster) before the spell resolves.
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(15));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        SelectOption(screen, "Target");
+
+        var cast = screen.Actions.Single(action => action.Spell is not null);
+        var print = Assert.IsType<CombatCreatureInfoEvent>(cast.Events[0]);
+        Assert.True(print.MarkDirty);
+        Assert.Equal(mage.Identity.Id, print.Info.Creature);
+        var lines = screen.CreatureInfoLines(print.Info);
+        Assert.Equal("Mage", lines[0].Text);
+        Assert.Equal("Hitpoints", lines[1].Text);
     }
 
     [Fact]

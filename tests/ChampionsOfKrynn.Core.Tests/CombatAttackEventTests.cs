@@ -33,7 +33,7 @@ public sealed class CombatAttackEventTests
                 Attack(CombatAttackManner.Normal, true, 3),
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.Normal, true, 5)),
-            result.Events);
+            Shown(result));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class CombatAttackEventTests
             MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Miss),
                 Attack(CombatAttackManner.Normal, false, 0)),
-            result.Events);
+            Shown(result));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class CombatAttackEventTests
             MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.Normal, true, 4)),
-            result.Events);
+            Shown(result));
     }
 
     // Lines 316-317 and 333: "(from behind) " precedes both the hit text
@@ -86,7 +86,7 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(
             Attack(CombatAttackManner.FromBehind, false, 0),
-            result.Events[^2]);
+            Shown(result)[^2]);
     }
 
     // Lines 347-361 with charhlp.pas InflictDamage: 8 damage on 3 hit
@@ -114,7 +114,7 @@ public sealed class CombatAttackEventTests
                 Attack(CombatAttackManner.Normal, true, (byte)damage),
                 new CombatGoesDownEvent(DefenderId, status),
                 new CombatCreatureDownedEvent(DefenderId)),
-            result.Events);
+            Shown(result));
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(
             new CombatGoesDownEvent(DefenderId, CreatureStatus.Dead),
-            result.Events[3]);
+            Shown(result)[3]);
     }
 
     // Lines 337-344: damage to a casting defender loses its spell after
@@ -146,7 +146,7 @@ public sealed class CombatAttackEventTests
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.Normal, true, 2),
                 new CombatSpellLostEvent(DefenderId)),
-            result.Events);
+            Shown(result));
     }
 
     // RollAttacks helpless branch: no roll, one ProcessAttackResult with
@@ -168,7 +168,7 @@ public sealed class CombatAttackEventTests
                 Attack(CombatAttackManner.SlayHelpless, true, 1),
                 new CombatGoesDownEvent(DefenderId, CreatureStatus.Dying),
                 new CombatCreatureDownedEvent(DefenderId)),
-            result.Events);
+            Shown(result));
         Assert.Equal(0, attacker.GetAttacksRemaining(1));
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
         Assert.Equal(15, result.DamageRolled);
@@ -191,7 +191,7 @@ public sealed class CombatAttackEventTests
             MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.SlayHelpless, true, 1)),
-            result.Events);
+            Shown(result));
     }
 
     // effhndlr.pas:2086-2093 EffDisruption: KillCreature "is disrupted"
@@ -213,7 +213,7 @@ public sealed class CombatAttackEventTests
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 new CombatCreatureMessageEvent(DefenderId, "is disrupted"),
                 new CombatCreatureDownedEvent(DefenderId)),
-            result.Events);
+            Shown(result));
     }
 
     // Opportunity attacks run through MakeAttack and RollAttacks too, with
@@ -231,7 +231,7 @@ public sealed class CombatAttackEventTests
             MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.FromBehind, true, 3)),
-            hit.Events);
+            Shown(hit));
     }
 
     // cbtacts.pas:917-919: MakeAttack flies a second missile whenever the
@@ -250,7 +250,7 @@ public sealed class CombatAttackEventTests
         var result = new CombatAttackCommand(new SequenceRandom(1))
             .ExecuteEquipped(session, attacker, defender);
 
-        var frame = Assert.IsType<CombatAttackFrameEvent>(result.Events[0]);
+        var frame = Assert.IsType<CombatAttackFrameEvent>(Shown(result)[0]);
         Assert.False(frame.Missile);
         Assert.Equal(flies ? new ItemTypeId(type) : null, frame.PrimaryMissileType);
     }
@@ -269,6 +269,28 @@ public sealed class CombatAttackEventTests
             Attack: result);
 
         Assert.Equal(result.Events, action.Events);
+    }
+
+    // The swing events without the side-panel prints, which have their
+    // own tests.
+    private static IReadOnlyList<CombatEvent> Shown(CombatAttackResult result) =>
+        result.Events.Where(item => item is not CombatCreatureInfoEvent).ToArray();
+
+    // cbtacts.pas:898 and 911: MakeAttack marks the panel dirty and prints
+    // the attacker before its attack frame, as the attacker stands before
+    // the swings.
+    [Fact]
+    public void MakeAttackPrintsTheAttackerFirst()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 3);
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 8))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
+
+        var print = Assert.IsType<CombatCreatureInfoEvent>(result.Events[0]);
+        Assert.True(print.MarkDirty);
+        Assert.Equal(CombatCreatureInfoSnapshot.Capture(attacker), print.Info);
+        Assert.IsType<CombatAttackFrameEvent>(result.Events[1]);
     }
 
     // cbtacts.pas:910-914 and 955-958: MakeAttack shows the attack frame

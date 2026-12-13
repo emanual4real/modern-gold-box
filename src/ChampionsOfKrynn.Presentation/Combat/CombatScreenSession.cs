@@ -1,9 +1,11 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Formats.Maps;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
@@ -199,6 +201,46 @@ public sealed class CombatScreenSession
     /// <paramref name="actionIndex"/> in <see cref="Actions"/>: the
     /// Delay(200) of combat.pas:297 and 571 when the computer takes over.
     /// </summary>
+    /// <summary>
+    /// The side panel for a creature as printed (charhlp.pas:606-641
+    /// CombatPrintCreatureInfo): its name, the snapshot's numbers and
+    /// status, and the readied weapon named by PrintItemString, with the
+    /// Detect Magic mark when a party member has Detect Magic (lines
+    /// 476-485).
+    /// </summary>
+    public IReadOnlyList<CombatPanelLine> CreatureInfoLines(
+        CombatCreatureInfoSnapshot info)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        var creature = combatants.FirstOrDefault(candidate =>
+            candidate.Character.Identity.Id == info.Creature);
+        if (creature is null)
+        {
+            return [];
+        }
+        var character = creature.Character;
+        var weapon = readiedItems?.GetReadiedWeapon(character) ??
+            character.Runtime.Equipped[0];
+        var detectMagic = combatants.Any(candidate =>
+            candidate.IsPartyMember &&
+            candidate.Character.HasEffect(KnownEffectIds.DetectMagic));
+        return CombatCreatureInfoLayout.Build(
+            info,
+            character.Identity.Name,
+            weapon is null
+                ? null
+                : ItemDisplayNameService.Format(weapon, detectMagic));
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1276-1281 CastSpellCombat: a player's cast marks the
+    /// panel dirty and prints the caster before the spell.
+    /// </summary>
+    private static CombatEncounterAction WithCasterPrint(
+        CombatEncounterAction action,
+        CombatCreatureInfoEvent print) =>
+        action with { LeadingEvents = [print, .. action.LeadingEvents] };
+
     public double PresentationHoldBefore(int actionIndex) =>
         presentationHolds.GetValueOrDefault(actionIndex);
 
@@ -2339,13 +2381,15 @@ public sealed class CombatScreenSession
         var selection = selectedCast!;
         try
         {
+            var casterPrint = new CombatCreatureInfoEvent(
+                CombatCreatureInfoSnapshot.Capture(current));
             var outcome = coordinator!.ExecutePlayerSpell(
                 combat!,
                 current,
                 target,
                 selection.Spell,
                 selection.Source);
-            actions.Add(outcome);
+            actions.Add(WithCasterPrint(outcome, casterPrint));
             if (selection.Source.Kind ==
                 SpellCastSourceKind.Item)
             {
@@ -2381,6 +2425,8 @@ public sealed class CombatScreenSession
         var selection = selectedCast!;
         try
         {
+            var casterPrint = new CombatCreatureInfoEvent(
+                CombatCreatureInfoSnapshot.Capture(current));
             var outcome =
                 coordinator!.ExecutePlayerSpellAt(
                     combat!,
@@ -2388,7 +2434,7 @@ public sealed class CombatScreenSession
                     manualAimPosition,
                     selection.Spell,
                     selection.Source);
-            actions.Add(outcome);
+            actions.Add(WithCasterPrint(outcome, casterPrint));
             Status =
                 $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"} at {manualAimPosition.X},{manualAimPosition.Y}.";
             Mode = CombatScreenMode.Commands;

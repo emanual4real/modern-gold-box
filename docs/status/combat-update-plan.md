@@ -229,3 +229,54 @@ Phases 5-7 can then proceed independently.
   presentation time; the soundIds[8] command before the branch sound;
   the attack frame is drawn whatever the icon's visibility. No reference
   timing capture, so nothing is Verified.
+- Phase 5, creature info panel (2026-12-13). `CombatCreatureInfoLayout`
+  ports CombatPrintCreatureInfo (charhlp.pas:606-641) together with
+  PrintHitPoints (585-604, combat-panel call only) and PrintArmorClass
+  (573-583):
+  - The name in DisplayCreatureName colours.
+  - "Hitpoints" with the value at column 33: 14 below the maximum, else 10.
+  - "AC" with |acCur[0] - 60| at column 26, with "-" above 60.
+  - The readied weapon through PrintItemString in the message window from
+    row 7, including the Detect Magic mark.
+  - statusNames / "(Helpless)" / "(Casting)" in White at curRow + 2.
+
+  `CombatCreatureInfoPanel` keeps the panelDirty rule: it prints only
+  while dirty, then clears the flag.
+
+  Core records a `CombatCreatureInfoEvent` snapshot at the redraw points
+  the rules own, because the AI runs ahead of presentation:
+  - turn start (combat.pas:209);
+  - MakeAttack's attacker (cbtacts.pas:898/911);
+  - the mover again after an attack of opportunity (cbtacts.pas:494/524);
+  - the player's cast (cbtacts.pas:1279).
+
+  MonoGame redraws live for:
+  - the command menu (combat.pas:311);
+  - the aim target (cbtacts.pas:1532);
+  - the manual cursor, with ClearBox when the cell is empty
+    (cbtacts.pas:1656).
+
+  Calls with no panelDirty := 1 before them (combatai.pas:895,
+  effhndlr.pas:1034/1499, magic.pas:2426/2459/2497/2564) are no-ops in the
+  source and are not recorded. The invented "Unarmed" line is gone.
+
+  SOURCE DEFECT: statusNames holds only 0-8 (gdconsts.pas:400-401). Removed
+  (9) and Exploded (10) read past the table. The port shows "Battle Axe" and
+  "" for them, an inference from declaration order only.
+
+  Tests: `CombatCreatureInfoLayoutTests` (every byte of HP pairs and AC,
+  every status, the status-row placement),
+  `CombatCreatureInfoPanelTests`, the print-attachment test in
+  `CombatAttackTimingTests`, the cast print in `CombatScreenSessionTests`,
+  and the Core redraw-point tests.
+
+  Remaining:
+  - The turn undead target print (cbtacts.pas:708), because
+    CombatTurnResult carries no events.
+  - The weapon name is resolved when presented, not at rule time.
+  - PrintHitPoints' forceMagenta/showMaximum branches, which are used
+    outside combat.
+  - DisplayCombatInterface (palette, frame, forced ScrollView) stays
+    renderer-owned and unmapped to Phase 5.
+
+  Status: Partial.

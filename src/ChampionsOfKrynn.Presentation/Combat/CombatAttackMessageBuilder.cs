@@ -108,10 +108,17 @@ public static class CombatAttackMessageBuilder
             return false;
         }
 
+        // Side-panel prints, each attached to the step that follows it.
+        var prints = new List<(int Step, CombatCreatureInfoEvent Print)>();
+
         for (var index = 0; index < events.Count; index++)
         {
             switch (events[index])
             {
+                case CombatCreatureInfoEvent print:
+                    prints.Add((steps.Count, print));
+                    break;
+
                 case CombatAttackFrameEvent frame:
                     // cbtacts.pas:910-914: the attack frame, Delay(100).
                     attackFrame = frame.Attacker;
@@ -279,6 +286,22 @@ public static class CombatAttackMessageBuilder
                         downed.Creature);
                     break;
             }
+        }
+        if (prints.Count > 0 && prints[^1].Step >= steps.Count)
+        {
+            // A print with nothing after it still shows, for one frame.
+            steps.Add(new(
+                prints[^1].Print.Info.Creature,
+                string.Empty,
+                0,
+                Lines: panel.Snapshot()));
+        }
+        foreach (var group in prints.GroupBy(print => print.Step))
+        {
+            steps[group.Key] = steps[group.Key] with
+            {
+                CreatureInfo = group.Select(print => print.Print).ToArray(),
+            };
         }
         return steps;
     }

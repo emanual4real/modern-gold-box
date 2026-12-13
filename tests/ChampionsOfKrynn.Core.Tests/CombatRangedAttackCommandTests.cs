@@ -36,7 +36,7 @@ public sealed class CombatRangedAttackCommandTests
                 attacker.Character.Identity.Id,
                 defender.Character.Identity.Id,
                 Missile: true),
-            result.Attack.Events[0]);
+            result.Attack.Events[1]);
         Assert.Equal(
             new CombatAttackFrameEndedEvent(attacker.Character.Identity.Id),
             result.Attack.Events[^1]);
@@ -67,7 +67,7 @@ public sealed class CombatRangedAttackCommandTests
                 defender.Character.Identity.Id,
                 Missile: false,
                 new ItemTypeId(28)),
-            result.Attack.Events[0]);
+            result.Attack.Events[1]);
     }
 
     [Fact]

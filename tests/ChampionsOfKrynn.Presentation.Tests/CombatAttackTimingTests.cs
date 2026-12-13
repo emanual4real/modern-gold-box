@@ -143,6 +143,35 @@ public sealed class CombatAttackTimingTests
         Assert.Null(steps[2].AttackFrameActor);
     }
 
+    // cbtacts.pas:898 and 911: MakeAttack's print of the attacker shows as
+    // its attack-frame step starts; cbtacts.pas:523-526's reprint of the
+    // mover after the attack, with nothing after it, still gets a step.
+    [Fact]
+    public void PanelPrintsAttachToTheStepThatFollows()
+    {
+        var attacker = new CombatCreatureInfoEvent(Info(Archer));
+        var mover = new CombatCreatureInfoEvent(Info(Goblin));
+
+        var steps = Build(
+            3,
+            missile: null,
+            attacker,
+            new CombatAttackFrameEvent(Archer, Goblin, Missile: false),
+            new CombatSoundEvent(CombatSoundCue.Miss),
+            new CombatAttackEvent(Archer, Goblin, CombatAttackManner.FromBehind, false, 0),
+            new CombatAttackFrameEndedEvent(Archer),
+            mover);
+
+        Assert.Equal(3, steps.Count);
+        Assert.Equal([attacker], steps[0].CreatureInfo);
+        Assert.Null(steps[1].CreatureInfo);
+        Assert.Equal([mover], steps[2].CreatureInfo);
+        Assert.Equal(0, steps[2].Seconds);
+    }
+
+    private static CombatCreatureInfoSnapshot Info(CharacterId creature) =>
+        new(creature, CombatSide.Player, 5, 9, 54, true, CreatureStatus.Okay, false, false);
+
     private static IReadOnlyList<CombatMessageStep> Build(
         byte gameDelay,
         CombatMissilePresentation? missile,

@@ -16,6 +16,10 @@ public sealed class ReadiedItemQuery
         FindDefinition(GetReadied(character, 0), out var definition) &&
         definition.Range > 1;
 
+    /// <summary>The readied primary weapon, equipped[0].</summary>
+    public Item? GetReadiedWeapon(Character character) =>
+        GetReadied(character, 0);
+
     public bool HasReadiedHoopak(Character character) =>
         GetReadied(character, 0)?.Type.Value == 67;
 

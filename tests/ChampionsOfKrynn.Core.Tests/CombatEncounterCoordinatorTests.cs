@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -32,6 +33,35 @@ public sealed class CombatEncounterCoordinatorTests
             action => action.Decision.Intent == CombatAiIntent.MeleeAttack);
         Assert.False(session.IsActive);
         Assert.Equal(10, player.Character.CurrentHitPoints);
+    }
+
+    // combat.pas:208-210: each creature's turn starts by marking the panel
+    // dirty and printing that creature, before its first action.
+    [Fact]
+    public void EachTurnStartsByPrintingTheCreature()
+    {
+        var player = CreateCombatant(1, new(1, 1), CombatSide.Player, 100);
+        var enemy = CreateCombatant(2, new(20, 20), CombatSide.Enemy, 100);
+        player.SetPrimaryWeapon(new(2, 1, 2));
+        enemy.SetPrimaryWeapon(new(2, 1, 2));
+        var session = new CombatSession([player, enemy], new FixedRandom(1));
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        var result = coordinator.Run(session, new(MaximumRounds: 1));
+
+        var turnStarts = result.Actions
+            .Where(action => action.LeadingEvents.Count > 0)
+            .ToArray();
+        Assert.Equal(2, turnStarts.Length);
+        foreach (var action in turnStarts)
+        {
+            var print = Assert.IsType<CombatCreatureInfoEvent>(
+                Assert.Single(action.LeadingEvents));
+            Assert.True(print.MarkDirty);
+            Assert.Equal(action.Actor, print.Info.Creature);
+            Assert.Equal(print, action.Events[0]);
+        }
     }
 
     [Fact]

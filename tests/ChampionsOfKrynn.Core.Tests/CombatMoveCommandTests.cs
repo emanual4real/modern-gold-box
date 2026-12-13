@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -26,6 +27,33 @@ public sealed class CombatMoveCommandTests
         Assert.Equal(CombatMoveKind.Opportunity, attack.Kind);
         Assert.True(attack.Result.Hit);
         Assert.Equal(8, mover.Character.CurrentHitPoints);
+    }
+
+    // cbtacts.pas:523-526: after an attack of opportunity that leaves the
+    // mover in play, the panel shows the mover again, as the attack left
+    // it (10 - 2 = 8 hit points).
+    [Fact]
+    public void OpportunityAttackReprintsTheMoverAfterwards()
+    {
+        var mover = CreateCombatant(1, new(2, 2), CombatSide.Player);
+        var enemy = CreateCombatant(2, new(1, 2), CombatSide.Enemy);
+        ConfigureWeapon(enemy);
+        var session = CreateSession(mover, enemy);
+        var command = new CombatMoveCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 2)));
+
+        var result = command.Execute(
+            session,
+            mover.Character.Identity.Id,
+            new(3, 2));
+
+        var events = Assert.Single(result.Attacks).Result.Events;
+        var attackerPrint = Assert.IsType<CombatCreatureInfoEvent>(events[0]);
+        Assert.Equal(enemy.Character.Identity.Id, attackerPrint.Info.Creature);
+        var moverPrint = Assert.IsType<CombatCreatureInfoEvent>(events[^1]);
+        Assert.True(moverPrint.MarkDirty);
+        Assert.Equal(mover.Character.Identity.Id, moverPrint.Info.Creature);
+        Assert.Equal(8, moverPrint.Info.HitPoints);
     }
 
     [Fact]

@@ -43,6 +43,8 @@ public sealed class MonoGameCombat
     private CharacterId? animationTarget;
     private bool targetDowned;
     private CombatMovingIconPlan? currentFlight;
+    private readonly CombatCreatureInfoPanel infoPanel = new();
+    private object? livePanelKey;
     private (int First, int Second, int Third) topJunctions;
 
     public MonoGameCombat(DaxPicture? borderSymbols = null)
@@ -200,6 +202,8 @@ public sealed class MonoGameCombat
         animationTarget = null;
         targetDowned = false;
         currentFlight = null;
+        infoPanel.Reset();
+        livePanelKey = null;
         viewport.Reset();
         input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
@@ -259,6 +263,8 @@ public sealed class MonoGameCombat
         animationTarget = null;
         targetDowned = false;
         currentFlight = null;
+        infoPanel.Reset();
+        livePanelKey = null;
         viewport.Reset();
         input.Reset([]);
         spriteLoadError = null;
@@ -299,12 +305,17 @@ public sealed class MonoGameCombat
         QueueNewActions();
         if (AdvancePresentation(gameTime.ElapsedGameTime.TotalSeconds))
         {
+            // combat.pas:309-312: once a command that did not end the turn
+            // is done, the panel shows the creature again.
+            livePanelKey = null;
             return;
         }
         if (AdvanceBottomLine(gameTime.ElapsedGameTime.TotalSeconds))
         {
+            livePanelKey = null;
             return;
         }
+        UpdateLivePanel();
         if (automatic)
         {
             if (++automaticFrames >= 18)
@@ -742,64 +753,16 @@ public sealed class MonoGameCombat
                 }
             }
         }
-        if ((session.FocusedCombatant ?? session.Current)
-            is { } focused)
+        // charhlp.pas:606-641 CombatPrintCreatureInfo: the last creature
+        // printed, as it was printed.
+        foreach (var line in infoPanel.Lines)
         {
-            var character = focused.Character;
             screen.Write(
-                23,
-                1,
-                !character.InPlay
-                    ? (byte)12
-                    : focused.IsPartyMember
-                        ? (byte)11
-                        : (byte)14,
+                line.Column,
+                line.Row,
+                line.Color,
                 0,
-                Truncate(
-                    character.Identity.Name,
-                    16));
-            screen.Write(
-                23,
-                3,
-                10,
-                0,
-                "Hitpoints");
-            screen.Write(
-                33,
-                3,
-                character.CurrentHitPoints <
-                    character.MaximumHitPoints
-                    ? (byte)14
-                    : (byte)10,
-                0,
-                character.CurrentHitPoints.ToString());
-            screen.Write(
-                23,
-                5,
-                10,
-                0,
-                "AC");
-            screen.Write(
-                26,
-                5,
-                10,
-                0,
-                focused.FrontArmorClass.ToString());
-            var row = 7;
-            foreach (var line in textLayout
-                         .Wrap(
-                             character.Runtime.Equipped[0]?.Name ??
-                             "Unarmed",
-                             16)
-                         .Take(3))
-            {
-                screen.Write(
-                    23,
-                    row++,
-                    10,
-                    0,
-                    line);
-            }
+                line.Text);
         }
     }
 
@@ -1734,6 +1697,65 @@ public sealed class MonoGameCombat
             color);
     }
 
+    /// <summary>
+    /// The side-panel prints made while the player chooses: combat.pas:
+    /// 208-210 at the start of the turn and 309-312 back at the command
+    /// menu (the current creature); cbtacts.pas:1530-1534 AimTargetMenu
+    /// (the target, each time the menu shows); and lines 1644-1659
+    /// ManualAimCursor (the creature or body under the cursor, else
+    /// ClearBox). Each marks the panel dirty first.
+    /// </summary>
+    private void UpdateLivePanel()
+    {
+        if (session is not { } activeSession)
+        {
+            return;
+        }
+        var mode = activeSession.Mode;
+        CombatantState? creature;
+        switch (mode)
+        {
+            case CombatScreenMode.Commands:
+                creature = activeSession.Current;
+                break;
+            case CombatScreenMode.Target or
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget:
+                creature = activeSession.FocusedCombatant;
+                break;
+            case CombatScreenMode.ManualTarget:
+                creature = activeSession.ManualCursorCreature;
+                break;
+            default:
+                livePanelKey = (mode, (CharacterId?)null);
+                return;
+        }
+        var key = (
+            mode,
+            creature?.Character.Identity.Id,
+            activeSession.Current?.Character.Identity.Id,
+            activeSession.Round,
+            mode == CombatScreenMode.ManualTarget
+                ? activeSession.ManualAimPosition
+                : (CombatPosition?)null);
+        if (Equals(livePanelKey, key))
+        {
+            return;
+        }
+        livePanelKey = key;
+        if (creature is null)
+        {
+            if (mode == CombatScreenMode.ManualTarget)
+            {
+                infoPanel.ClearBox();
+            }
+            return;
+        }
+        infoPanel.MarkDirty();
+        infoPanel.Print(activeSession.CreatureInfoLines(
+            CombatCreatureInfoSnapshot.Capture(creature)));
+    }
+
     private void ObserveActions()
     {
         QueueNewActions();
@@ -1852,6 +1874,14 @@ public sealed class MonoGameCombat
 
     private void StartMessage(CombatMessageStep message)
     {
+        foreach (var print in message.CreatureInfo ?? [])
+        {
+            if (print.MarkDirty)
+            {
+                infoPanel.MarkDirty();
+            }
+            infoPanel.Print(session!.CreatureInfoLines(print.Info));
+        }
         currentMessage = message;
         messageElapsed = 0;
         currentFlight = null;

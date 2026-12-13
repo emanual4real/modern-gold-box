@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -27,6 +28,8 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// during the step (MakeAttack, cbtacts.pas:912-957).</param>
 /// <param name="Missile">A moving icon flown during the step; the step
 /// lasts as long as its flight.</param>
+/// <param name="CreatureInfo">Side-panel prints made as the step starts
+/// (CombatPrintCreatureInfo), in order.</param>
 public sealed record CombatMessageStep(
     CharacterId Creature,
     string Message,
@@ -38,4 +41,5 @@ public sealed record CombatMessageStep(
     CharacterId? DownedCreature = null,
     string? BottomLine = null,
     CharacterId? AttackFrameActor = null,
-    CombatMissileFlight? Missile = null);
+    CombatMissileFlight? Missile = null,
+    IReadOnlyList<CombatCreatureInfoEvent>? CreatureInfo = null);

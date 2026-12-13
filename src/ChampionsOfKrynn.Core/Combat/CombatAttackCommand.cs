@@ -208,7 +208,7 @@ public sealed class CombatAttackCommand
         bool allowSameSide = false,
         bool missile = false) =>
         WithAttackFrame(
-            RollInternal(
+            () => RollInternal(
                 session,
                 attacker,
                 defender,
@@ -221,25 +221,37 @@ public sealed class CombatAttackCommand
             defender,
             missile);
 
+    /// <summary>
+    /// cbtacts.pas:898 and 911: panelDirty := 1 and CombatPrintCreatureInfo
+    /// for the attacker, read before the swings; then the attack frame
+    /// (910-914), the swings, and the normal frame (955-958).
+    /// </summary>
     private static CombatAttackResult WithAttackFrame(
-        CombatAttackResult result,
+        Func<CombatAttackResult> roll,
         CombatantState attacker,
         CombatantState defender,
-        bool missile) =>
-        result with
+        bool missile)
+    {
+        var info = new CombatCreatureInfoEvent(
+            CombatCreatureInfoSnapshot.Capture(attacker));
+        var frame = new CombatAttackFrameEvent(
+            attacker.Character.Identity.Id,
+            defender.Character.Identity.Id,
+            missile,
+            PrimaryMissileType(attacker));
+        var result = roll();
+        return result with
         {
             Events =
             [
-                new CombatAttackFrameEvent(
-                    attacker.Character.Identity.Id,
-                    defender.Character.Identity.Id,
-                    missile,
-                    PrimaryMissileType(attacker)),
+                info,
+                frame,
                 .. result.Events,
                 new CombatAttackFrameEndedEvent(
                     attacker.Character.Identity.Id),
             ],
         };
+    }
 
     /// <summary>
     /// cbtacts.pas:917-919: a readied primary weapon (equipped[0]) of item
@@ -704,7 +716,7 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         bool fromBehind) =>
         WithAttackFrame(
-            RollFreeAttack(session, attacker, defender, fromBehind),
+            () => RollFreeAttack(session, attacker, defender, fromBehind),
             attacker,
             defender,
             missile: false);

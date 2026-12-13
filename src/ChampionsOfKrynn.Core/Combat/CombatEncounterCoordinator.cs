@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
@@ -90,29 +91,12 @@ public sealed class CombatEncounterCoordinator
                 session.Round == 0 ? options.SurpriseMask : (byte)0);
             while (session.Current is { } current)
             {
-                var navigation = new CombatAiNavigationState();
-                for (var policyIteration = 1;
-                     policyIteration <= 20 &&
-                     current.Initiative > 0;
-                     policyIteration++)
-                {
-                    actions.Add(ExecuteTurn(
-                        session,
-                        current,
-                        options,
-                        hostileHitPointPercent,
-                        navigation,
-                        prepare: policyIteration == 1));
-                    if (current.QueuedSpell is not null)
-                    {
-                        break;
-                    }
-                }
-
-                if (current.Initiative > 0)
-                {
-                    FinishAiTurn(current);
-                }
+                actions.AddRange(TakeTurn(
+                    session,
+                    current,
+                    options,
+                    hostileHitPointPercent,
+                    prepare: true));
                 session.AdvanceTurn();
             }
 
@@ -148,11 +132,32 @@ public sealed class CombatEncounterCoordinator
         var current = session.Current ??
             throw new InvalidOperationException(
                 "The combat has no current combatant.");
-        var actions = new List<CombatEncounterAction>();
-        var navigation = new CombatAiNavigationState();
-        var hostileHitPointPercent =
+        return TakeTurn(
+            session,
+            current,
+            options,
             session.CalculateHostileHitPointPercent(
-                options.HostileHitPointPercent);
+                options.HostileHitPointPercent),
+            prepare);
+    }
+
+    /// <summary>
+    /// One creature's turn under the computer: up to 20 policy passes while
+    /// it has initiative, stopping at a queued cast.
+    /// </summary>
+    private List<CombatEncounterAction> TakeTurn(
+        CombatSession session,
+        CombatantState current,
+        CombatEncounterOptions options,
+        int hostileHitPointPercent,
+        bool prepare)
+    {
+        var actions = new List<CombatEncounterAction>();
+        // combat.pas:208-210: panelDirty := 1 and CombatPrintCreatureInfo
+        // as the creature's turn begins.
+        var turnStart = new CombatCreatureInfoEvent(
+            CombatCreatureInfoSnapshot.Capture(current));
+        var navigation = new CombatAiNavigationState();
         for (var policyIteration = 1;
              policyIteration <= 20 &&
              current.Initiative > 0;
@@ -174,6 +179,13 @@ public sealed class CombatEncounterCoordinator
         if (current.Initiative > 0)
         {
             FinishAiTurn(current);
+        }
+        if (actions.Count > 0)
+        {
+            actions[0] = actions[0] with
+            {
+                LeadingEvents = [turnStart, .. actions[0].LeadingEvents],
+            };
         }
         return actions;
     }

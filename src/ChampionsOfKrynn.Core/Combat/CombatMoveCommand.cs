@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -77,6 +78,20 @@ public sealed class CombatMoveCommand
             var result = kind == CombatMoveKind.Opportunity
                 ? attack.ExecuteOpportunity(session, attacker, mover)
                 : attack.ExecuteGuard(session, attacker, mover);
+            if (kind == CombatMoveKind.Opportunity && mover.IsInPlay)
+            {
+                // cbtacts.pas:523-526: the mover's panel again once the
+                // attack of opportunity leaves it in play.
+                result = result with
+                {
+                    Events =
+                    [
+                        .. result.Events,
+                        new CombatCreatureInfoEvent(
+                            CombatCreatureInfoSnapshot.Capture(mover)),
+                    ],
+                };
+            }
             resolved.Add(new(kind, attacker.Character.Identity.Id, result));
         }
     }
