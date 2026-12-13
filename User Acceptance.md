@@ -141,6 +141,7 @@
     - [x] Exit
 - Use
     - [ ] Check wizard scrolls work
+    - [ ] Dust of Disappearance should let you pick up to 4 targets; the port allows one. This needs the multi-target picking from group C.
 - Yell
     - [x] Didn't do anything
 - Cast
@@ -149,6 +150,8 @@
     - [ ] Incorrect spell selection presentation
     - [ ] Sleep - can't cast at all
     - [ ] Bless - no effects showing
+    - [ ] Verify not implemented spells: Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item)
+    - [ ] Silence: the no-creature fallback isn't ported. In the original it uses radius (area and $F) shr 4, which is always 0.
 - Done
 - Guard
 - Delay

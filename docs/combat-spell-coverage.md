@@ -8,8 +8,8 @@ goes through `CampSpellHandlerDispatcher` and is not covered here.
 
 | Group | Spells | Notes |
 |---|---|---|
-| Original does nothing | Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release. Dimension Door just prints "teleports" and never moves the caster. These only need to be cast, spent, and marked as source defects. |
-| A: one effect plus a message | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Most effect code already exists, mainly on the camp side. They just lack combat profiles. |
+| Original does nothing (**source defects**, recorded 2026-12-13) | Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release. Dimension Door just prints "teleports" and never moves the caster. All are marked SOURCE DEFECT in `pascal-routine-mapping.csv`; they still need no-op combat profiles so they are cast and spent. |
+| A: one effect plus a message (**done** 2026-12-13) | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Production combat profiles added; see the group A section for what remains. |
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
 | C: several targets with special rules | Sleep, Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | |
@@ -19,7 +19,7 @@ Steps, smallest first:
 
 0. **Plumbing:** show the failure on the bottom line, stop the AI from throwing,
    and give the do-nothing spells profiles that just spend the spell.
-1. **Group A** buffs, then debuffs.
+1. **Group A** buffs, then debuffs. Done 2026-12-13.
 2. **Group B.**
 3. **Group C,** one handler at a time.
 4. **Group D.**
@@ -44,7 +44,7 @@ Port (static evidence):
   (`CombatSpellCommand.cs:62`). `CombatSpellCatalog.Get` throws
   `Combat spell profile N is unavailable.` for any spell without a profile.
 - The only production catalog is `SourceCombatSpellCatalog.Create()`, which
-  has 32 profiles. **Every other spell cannot be cast in combat**, including
+  had 32 profiles at the survey and has 56 after group A. **Every other spell cannot be cast in combat**, including
   ones whose effect primitives already exist in `CombatSpellEffectDispatcher`,
   `ResolveSpellService` or `CampSpellHandlerDispatcher`.
 - `pascal-routine-mapping.csv` marks several of those handlers
@@ -73,10 +73,39 @@ grep -o 'new(\s*new([0-9]*)' src/ChampionsOfKrynn.Core/Combat/SourceCombatSpellC
 grep -n '^procedure Spell[A-Za-z]*; *begin *end;' "origin source/champions-of-krynn/src/magic.pas"
 ```
 
-## Source handlers with empty bodies (this release)
+## Source handlers with empty bodies (this release): source defects
 
-These spells are cast and spent but do nothing in the original. Each needs a
-`// SOURCE DEFECT:` profile that spends the spell, not an implementation:
+These spells are cast and spent but do nothing in the original. Each handler
+row in `pascal-routine-mapping.csv` now carries a `SOURCE DEFECT:` note with
+its body lines. What remains is a no-op combat profile with a
+`// SOURCE DEFECT:` comment that spends the spell (step 0), not an
+implementation. Status stays **Partial** until combat can cast them; Animate
+Dead, Restoration and Invisibility to Animals moved from Implemented to
+Partial for that reason (camp already preserves the no-op).
+
+Evidence that the shipped game has these empty handlers (2026-12-13):
+
+- The reconstruction claims byte-identical output
+  (`origin source/champions-of-krynn/README.md`). Its local build in
+  `origin source/champions-of-krynn/obj/` was compared with the installed
+  game in `original content/Champions of Krynn/GAME/COK/` using `sha256sum`
+  and `cmp -l`: `GAME.OVR` is identical (269,031 bytes, sha256 prefix
+  `c3f448c391ea860f`). `START.EXE` (61,607 bytes) differs in exactly 1 byte,
+  at offset 1047 (octal 164 vs 353), consistent with the README's note that
+  sold copies have the copy-protection check patched out.
+- `spellDispatch` is assigned only in `magic.pas:2629-2735` and read only at
+  `magic.pas:972` and `effhndlr.pas:1634`. DAX files hold data and
+  interpreted ECL scripts; nothing in the source loads handler code from them.
+- Several empty handlers still declare locals (for example `SpellConeOfCold`,
+  `SpellFeeblemind`, `SpellCloudkill`). Turbo Pascal reserves stack space for
+  locals, so the reconstruction kept them to match SSI's frame size: the
+  original routines had a frame but no body.
+- *Death Knights of Krynn* (`origin source/death-knights-of-krynn/src/magic.pas`)
+  implements the same handlers (e.g. `SpellFlameStrike` 2260,
+  `SpellConeOfCold` 2479, `SpellFaerieFire` 2320), so the spells were
+  finished in the sequel, not in this release.
+- Not verified: runtime observation in the original game, and whether normal
+  play can reach these spells at all (for example through level limits).
 
 | Spell | Handler | Source |
 |---|---|---|
@@ -95,8 +124,10 @@ These spells are cast and spent but do nothing in the original. Each needs a
 | 36, 90 Animate Dead | `SpellAnimateDead` | magic.pas:1556-1558 |
 | 56 Restoration | `SpellRestoration` | magic.pas:1929-1931 |
 
-`SpellDimensionDoor` (83, magic.pas:2128-2145) computes a location and prints
-"teleports" but never moves the caster: also a source defect.
+`SpellDimensionDoor` (83, magic.pas:2128-2145) is also marked a source
+defect: it clears the caster's map tile and computes `locOk` from
+`IsValidCreatureLoc`, but never moves the caster or uses `locOk`; it scrolls
+the view and prints "teleports". Its combat profile must keep that message.
 
 ## Combat-legal spells with no combat profile (cannot be cast)
 
@@ -128,6 +159,61 @@ duration, save and area come from `spellTbl`.
 | 61 Wand of Paralyzation (item) | – | `SpellWandOfParalyzation` "is paralyzed" |
 | 63 Dust of Disappearance (item) | – | `SpellDustOfDisappearance` "is invisible" |
 | 95, 96, 97 Immune breath / paralysis, turn invisible (items) | – | `ResolveSpell` with no message |
+
+**Status (2026-12-13): implemented.** Every row above now has a
+`ResolvedSingle` profile in `SourceCombatSpellCatalog.ResolveSpellProfiles`.
+`CombatSpellEffectDispatcher` passes the handler's `eff` and `onRemove`
+arguments to `ResolveSpellService`; before this, the ResolvedSingle path always
+passed 0 and False. Two new profile fields carry the source differences:
+
+- `StrengthMode`: `MirrorImage` is `(1d4 shl 4) or level`
+  (magic.pas:1430-1431). `CasterLevelPlusSide` is `level + hostile * 16`
+  (magic.pas:1702-1703). Otherwise `eff` is 0 and ResolveSpell uses the caster
+  level (line 851).
+- `GrantsSpiritualHammer`: after ResolveSpell, handler 23 runs on the target
+  (magic.pas:1413). It grants the hammer once and prints "Gains an item"
+  (effhndlr.pas:954-980), even when a Minor Globe cancelled the effect.
+
+Tests: `CombatResolveSpellProfileTests`. They check every group A profile
+against its handler, Shield, Mirror Image for all four die faces, Prayer for
+both hostile values, Spiritual Hammer with and without an existing hammer and
+through a Minor Globe, a Minor Globe "is Unaffected", spell 100, and
+Invisibility 10' Radius over a ground area.
+
+Behavior changes outside the new profiles:
+
+- **Minor Globe.** The dispatcher used to return early, with no message, for
+  any spell below level 4 cast on a Minor Globe holder. ResolvedSingle profiles
+  now leave the globe to ResolveSpell's condition-9 check, so "is Unaffected"
+  prints (fxengine.pas:1042-1045). This also changes the existing
+  ResolvedSingle profiles below level 4 (5, 6, 7, 8, 9, 11, 15, 16, 17, 20,
+  51, 52, 53, 101, 103). Other target modes still return early.
+- **Spiritual Hammer add path.** `EffectHandlerDispatcher.Apply` passed effect
+  23 to the removal handler, so adding the effect deleted an existing hammer
+  (the spell then made a new, unready one). Source `AddEffect` calls no handler
+  (fxengine.pas:637-656), so adding effect 23 now leaves the hammer alone.
+
+Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
+(gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
+message.
+
+Remaining:
+
+- Dust of Disappearance (63) has area 7, so the source takes up to
+  (7 and 3) + 1 = 4 picks (cbtacts.pas:1205-1242). The port takes one. The
+  multi-pick loop is group C work.
+- Silence has area 31 (low nibble 15). With a creature picked, only it is
+  targeted (cbtacts.pas:1180-1186). The no-creature fallback builds a target
+  list of radius `(area and $F) shr 4`, which is always 0. That fallback is not
+  ported, and whether a pick without a creature can reach it is unverified.
+- Camp Spiritual Hammer was fixed on 2026-12-13. It now adds effect 23 at
+  caster-level strength with onRemove 1, so the hammer goes when the effect
+  expires. It also prints "is Unaffected" through a Minor Globe and
+  "Gains an item" (`CampCastCommandTests`). Before, it used strength 0 and
+  onRemove 0.
+- The effect handlers' own behavior (for example 21 Silence, 29 Enfeeble, 37
+  Blink) belongs to their effect-handler rows and is not re-verified here.
+- Static source reading and unit tests only; no runtime comparison.
 
 ### B. Cure, remove and side-wide handlers
 

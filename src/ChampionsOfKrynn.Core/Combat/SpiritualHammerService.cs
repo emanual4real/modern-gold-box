@@ -6,12 +6,37 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public static class SpiritualHammerService
 {
+    /// <summary>
+    /// effhndlr.pas:943-949 EffSpiritualHammer: the hammer is the first
+    /// item of type 6 with third name ID 121.
+    /// </summary>
+    public static Item? FindItem(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return character.Inventory.FirstOrDefault(item =>
+            item.Type == KnownItemTypes.SpiritualHammer &&
+            item.ThirdNameId == 121);
+    }
+
+    /// <summary>
+    /// effhndlr.pas:954-980 EffSpiritualHammer with removed False: adds the
+    /// hammer when the creature has none and fewer than 16 items.
+    /// </summary>
+    /// <returns>
+    /// True when a hammer was created, which is when the source prints
+    /// 'Gains an item' (line 980).
+    /// </returns>
+    public static bool Grant(Character character)
+    {
+        var hadHammer = FindItem(character) is not null;
+        EnsureItem(character);
+        return !hadHammer && FindItem(character) is not null;
+    }
+
     public static Item? EnsureItem(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var existing = character.Inventory.FirstOrDefault(item =>
-            item.Type == KnownItemTypes.SpiritualHammer &&
-            item.ThirdNameId == 121);
+        var existing = FindItem(character);
         if (existing is null &&
             character.Inventory.Count < 16)
         {

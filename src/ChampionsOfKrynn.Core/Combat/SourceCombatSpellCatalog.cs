@@ -219,5 +219,102 @@ public static class SourceCombatSpellCatalog
                 Effect: KnownEffectIds.Friends,
                 TargetMode: CombatSpellTargetMode.AbilityEffect,
                 EffectMessage: "is friendly"),
+            .. ResolveSpellProfiles(),
         ]);
+
+    /// <summary>
+    /// Group A: handlers whose body is one ResolveSpell call
+    /// (magic.pas:841-874) with no damage, so the effect, duration, save
+    /// and touch attack come from spellTbl. Cast time and range are the
+    /// spellTbl values (gdconsts.pas:605-); a range of 255 (touch) is
+    /// stored as 1, as for Cause Light Wounds above.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> ResolveSpellProfiles() =>
+    [
+        // magic.pas:1315-1318 SpellShield.
+        Resolved(19, 1, 0, "is shielded"),
+        // magic.pas:1364-1367 SpellResistFire.
+        Resolved(24, 5, 0, "is fire resistant"),
+        // magic.pas:1369-1372 SpellSilence (25 and 102). Area 31 has low
+        // nibble 15, so SelectCombatTargets (cbtacts.pas:1180-1193)
+        // takes the one creature picked.
+        Resolved(25, 5, 12, "is silenced"),
+        Resolved(102, 5, 12, "is silenced"),
+        // magic.pas:1410-1414 SpellSpiritualHammer: onRemove True and no
+        // message, then effect handler 23 on the target.
+        new(
+            new(28),
+            5,
+            3,
+            OnRemove: 1,
+            TargetMode: CombatSpellTargetMode.ResolvedSingle,
+            GrantsSpiritualHammer: true),
+        // magic.pas:1217-1220 SpellDetection (29, 77).
+        Resolved(29, 2, 0, "is affected"),
+        Resolved(77, 3, 3, "is affected"),
+        // magic.pas:1416-1419 SpellInvisibility (30, and 50 on its
+        // radius-1 ground area).
+        Resolved(30, 2, 0, "is invisible"),
+        Resolved(50, 3, 0, "is invisible"),
+        // magic.pas:1426-1433 SpellMirrorImage.
+        Resolved(
+            32,
+            2,
+            0,
+            "is duplicated",
+            strength: CombatSpellStrengthMode.MirrorImage),
+        // magic.pas:1435-1438 SpellRayOfEnfeeblement.
+        Resolved(33, 2, 1, "is weakened"),
+        // magic.pas:1566-1569 SpellCauseBlindness.
+        Resolved(38, 10, 1, "is blind"),
+        // magic.pas:1597-1600 SpellCauseDisease: onRemove True.
+        Resolved(40, 100, 1, "is diseased", onRemove: true),
+        // magic.pas:1700-1705 SpellPrayer. Area 0, so in combat only the
+        // caster is a target (cbtacts.pas:1128-1132).
+        Resolved(
+            42,
+            6,
+            0,
+            "is praying",
+            strength: CombatSpellStrengthMode.CasterLevelPlusSide),
+        // magic.pas:1735-1738 SpellBestowCurse.
+        Resolved(44, 6, 1, "has been cursed!"),
+        // SOURCE DEFECT: spellTbl[100] (gdconsts.pas:903-905) has effect
+        // 0, so ResolveSpell (magic.pas:868) adds nothing and prints
+        // nothing: the second Bestow Curse is cast and spent to no effect.
+        Resolved(100, 4, 0, "has been cursed!"),
+        // magic.pas:1740-1743 SpellBlink.
+        Resolved(45, 1, 0, "is blinking"),
+        // magic.pas:1222-1225 SpellProtection.
+        Resolved(54, 3, 0, "is protected"),
+        // magic.pas:2228-2231 SpellMinorGlobeOfInvulnerability.
+        Resolved(88, 4, 0, "is protected"),
+        // magic.pas:1973-1976 SpellWandOfParalyzation.
+        Resolved(61, 0, 6, "is paralyzed"),
+        // magic.pas:1984-1987 SpellDustOfDisappearance.
+        Resolved(63, 0, 0, "is invisible"),
+        // magic.pas:2278-2291 SpellImmuneBreath, SpellImmuneParalysis and
+        // SpellTurnInvisible pass an empty message, so nothing prints
+        // when the effect is taken (fxengine.pas:1051).
+        Resolved(95, 10, 0, null),
+        Resolved(96, 10, 0, null),
+        Resolved(97, 0, 0, null),
+    ];
+
+    private static CombatSpellProfile Resolved(
+        byte spell,
+        byte castTime,
+        byte range,
+        string? message,
+        bool onRemove = false,
+        CombatSpellStrengthMode strength =
+            CombatSpellStrengthMode.CasterLevel) =>
+        new(
+            new(spell),
+            castTime,
+            range,
+            OnRemove: onRemove ? (byte)1 : (byte)0,
+            EffectMessage: message,
+            TargetMode: CombatSpellTargetMode.ResolvedSingle,
+            StrengthMode: strength);
 }

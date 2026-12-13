@@ -189,7 +189,11 @@ public sealed class CombatSpellEffectDispatcher
                             .ToArray()));
         }
         var target = session.GetCombatant(cast.Target);
-        if (target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
+        // A ResolvedSingle profile leaves the Minor Globe to ResolveSpell:
+        // condition 9 cancels the effect and AddEffectWithMessage prints
+        // 'is Unaffected' (fxengine.pas:1042-1045, effhndlr.pas:1402-1406).
+        if (profile.TargetMode != CombatSpellTargetMode.ResolvedSingle &&
+            target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
             spell is { Level: < 4 })
         {
             return WithPresentationEvents(
@@ -317,6 +321,10 @@ public sealed class CombatSpellEffectDispatcher
                     Roll(profile.DiceCount, profile.DiceSides) +
                     profile.Modifier)),
             };
+            var strength = ResolveStrength(
+                session.GetCombatant(cast.Caster).Character,
+                profile,
+                casterLevel);
             var attackRoll = spell is { RangeBase: 255 }
                 ? new CombatAttackCommand(random)
                 : null;
@@ -334,6 +342,8 @@ public sealed class CombatSpellEffectDispatcher
                     session.GetCombatant(cast.Caster),
                     cast.Spell,
                     [target],
+                    effectStrength: strength,
+                    onRemove: profile.OnRemove != 0,
                     damage: damage,
                     elementMask: profile.ElementMask,
                     targetMessage: profile.EffectMessage,
@@ -341,6 +351,24 @@ public sealed class CombatSpellEffectDispatcher
                     diceCount: profile.DiceCount);
             var application = SingleApplication(
                 applications.Applications);
+            if (profile.GrantsSpiritualHammer &&
+                GrantSpiritualHammer(cast, application.Target) is { } gained)
+            {
+                // magic.pas:1413: the handler runs on spellTargets[1]
+                // after ResolveSpell, so its message follows.
+                application = application with
+                {
+                    PresentationEvents =
+                    [
+                        .. application.PresentationEvents,
+                        gained,
+                    ],
+                };
+                applications = applications with
+                {
+                    Applications = [application],
+                };
+            }
             return WithPresentationEvents(
                 cast,
                 new(
@@ -486,6 +514,11 @@ public sealed class CombatSpellEffectDispatcher
                     profile.DiceSides) +
                 profile.Modifier)),
         };
+        // magic.pas:851: one eff value serves every target of the cast.
+        var strength = ResolveStrength(
+            caster.Character,
+            profile,
+            casterLevel);
         var attackRoll = spell.RangeBase == 255
             ? new CombatAttackCommand(random)
             : null;
@@ -509,6 +542,8 @@ public sealed class CombatSpellEffectDispatcher
                             session.GetCombatant(
                                 targetId),
                         ],
+                        effectStrength: strength,
+                        onRemove: profile.OnRemove != 0,
                         damage: damage,
                         elementMask:
                             profile.ElementMask,
@@ -589,6 +624,49 @@ public sealed class CombatSpellEffectDispatcher
                     .SelectMany(result =>
                         result.PresentationEvents ?? [])
                     .ToArray());
+    }
+
+    /// <summary>
+    /// The eff argument the source handler passes to ResolveSpell; 0 lets
+    /// ResolveSpell use the caster level itself (magic.pas:851-852).
+    /// </summary>
+    private byte ResolveStrength(
+        Character caster,
+        CombatSpellProfile profile,
+        int casterLevel) =>
+        profile.StrengthMode switch
+        {
+            CombatSpellStrengthMode.CasterLevel => 0,
+            // magic.pas:1430-1431: Byte arithmetic; 1d4 shl 4 is at most
+            // 64, ORed with the caster level.
+            CombatSpellStrengthMode.MirrorImage => unchecked((byte)(
+                (Roll(1, 4) << 4) | casterLevel)),
+            // magic.pas:1702-1703: GetCasterLevel + curChar^.hostile * 16.
+            CombatSpellStrengthMode.CasterLevelPlusSide => checked((byte)(
+                casterLevel + caster.Runtime.Hostile * 16)),
+            _ => throw new InvalidOperationException(
+                "Unsupported combat spell strength mode."),
+        };
+
+    /// <summary>
+    /// effhndlr.pas:937-983 EffSpiritualHammer, called with removed False
+    /// (magic.pas:1413): a target without the hammer and with fewer than
+    /// 16 items gains it and prints 'Gains an item' through
+    /// PrintCreatureMessage (no effect flash). The item itself is built
+    /// by SpiritualHammerService.
+    /// </summary>
+    private static SpellPresentationEvent? GrantSpiritualHammer(
+        CombatSpellCastOutcome cast,
+        CombatantState target)
+    {
+        return !SpiritualHammerService.Grant(target.Character)
+            ? null
+            : new(
+                SpellPresentationEventKind.TargetMessage,
+                cast.Caster,
+                cast.Spell,
+                target.Character.Identity.Id,
+                Text: $"{target.Character.Identity.Name} Gains an item");
     }
 
     private byte RollMagicMissiles(int casterLevel)

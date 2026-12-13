@@ -397,21 +397,64 @@ public sealed class CampSpellHandlerDispatcher
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
+        // magic.pas:1410-1414 SpellSpiritualHammer: ResolveSpell(spell, 0,
+        // True, 0, 0, '') then effect handler 23 on the target.
         var target = targets[0];
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        ApplyTimedEffect(
-            target,
-            KnownEffectIds.SpiritualHammer,
-            duration,
-            strength: 0);
-        SpiritualHammerService.EnsureItem(target);
-        return CampCastResult.Success(spell, 1);
+        var messages = new List<SpellPresentationEvent>();
+        var applied = 0;
+        if (target.HasEffect(KnownEffectIds.MinorGlobe))
+        {
+            // fxengine.pas:1042-1045: the globe cancels the level-2 effect
+            // at condition 9 and AddEffectWithMessage prints 'is Unaffected'.
+            messages.Add(TargetMessage(
+                caster,
+                target,
+                spell,
+                "is Unaffected"));
+        }
+        else
+        {
+            var definition = KnownSpellDefinitions.All.Single(
+                candidate => candidate.Id == spell);
+            var duration = MagicSpellRules.CalculateSpellDuration(
+                caster,
+                definition,
+                random,
+                inCombat: false);
+            // magic.pas:851: eff 0 is the caster level; onRemove True, so
+            // the hammer goes when the effect expires.
+            var strength = checked((byte)CasterLevelRules.Calculate(
+                caster,
+                definition));
+            var existing = target.Effects.FirstOrDefault(node =>
+                node.Id == KnownEffectIds.SpiritualHammer &&
+                node.Duration > 0);
+            if (existing is not null)
+            {
+                target.RemoveEffect(
+                    KnownEffectIds.SpiritualHammer,
+                    existing);
+            }
+            target.AddEffectWithLifecycle(new(
+                KnownEffectIds.SpiritualHammer,
+                duration,
+                strength,
+                1));
+            applied = 1;
+        }
+
+        // The handler runs even when the effect was not taken
+        // (magic.pas:1413); effhndlr.pas:980 prints 'Gains an item'.
+        if (SpiritualHammerService.Grant(target))
+        {
+            messages.Add(TargetMessage(
+                caster,
+                target,
+                spell,
+                "Gains an item"));
+        }
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private CampCastResult CastPrayer(

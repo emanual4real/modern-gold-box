@@ -179,6 +179,14 @@ public static class EffectHandlerDispatcher
             return true;
         }
 
+        // effhndlr.pas:951-954 EffSpiritualHammer only removes the hammer
+        // when removed is True; adding never takes it away. The spell
+        // handler grants it explicitly (magic.pas:1413).
+        if (id == KnownEffectIds.SpiritualHammer)
+        {
+            return true;
+        }
+
         if (id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 19 or 24 or 25 or 36 or 92 or 102 or 109)
         {
             return true;

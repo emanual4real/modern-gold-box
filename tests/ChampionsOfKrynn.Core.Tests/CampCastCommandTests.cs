@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -130,13 +131,76 @@ public sealed class CampCastCommandTests
             .Execute(caster, caster, new(28));
 
         Assert.True(result.Succeeded);
-        Assert.True(caster.HasEffect(KnownEffectIds.SpiritualHammer));
+        // magic.pas:1410-1414: ResolveSpell(spell, 0, True, ...) gives the
+        // caster level (1) as strength, durPerLevel 1, and onRemove 1.
+        Assert.Equal(
+            new ActiveEffect(KnownEffectIds.SpiritualHammer, 1, 1, 1),
+            caster.Effects.Single(effect =>
+                effect.Id == KnownEffectIds.SpiritualHammer));
         Assert.Contains(
             caster.Inventory,
             item =>
                 item.Type == KnownItemTypes.SpiritualHammer &&
                 item.ThirdNameId == 121);
+        // effhndlr.pas:980: handler 23 prints 'Gains an item'.
+        Assert.EndsWith(
+            " Gains an item",
+            Assert.Single(TargetMessages(result)));
     }
+
+    /// <summary>
+    /// effhndlr.pas:954: a caster that already holds the hammer keeps that
+    /// item and gains no message.
+    /// </summary>
+    [Fact]
+    public void SpiritualHammerKeepsExistingHammerSilently()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var hammer = SpiritualHammerService.EnsureItem(caster);
+        caster.Spells.SetMemorized(0, new(28));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, caster, new(28));
+
+        Assert.True(result.Succeeded);
+        Assert.Same(hammer, SpiritualHammerService.FindItem(caster));
+        Assert.Single(
+            caster.Inventory,
+            item => item.Type == KnownItemTypes.SpiritualHammer);
+        Assert.Empty(TargetMessages(result));
+    }
+
+    /// <summary>
+    /// A Minor Globe cancels the level-2 effect ('is Unaffected',
+    /// fxengine.pas:1042-1045), but handler 23 still runs afterwards
+    /// (magic.pas:1413) and grants the hammer.
+    /// </summary>
+    [Fact]
+    public void SpiritualHammerGrantsHammerThroughMinorGlobe()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        caster.AddEffect(new(KnownEffectIds.MinorGlobe, 9, 3, 0));
+        caster.Spells.SetMemorized(0, new(28));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, caster, new(28));
+
+        Assert.True(result.Succeeded);
+        Assert.False(caster.HasEffect(KnownEffectIds.SpiritualHammer));
+        Assert.NotNull(SpiritualHammerService.FindItem(caster));
+        var messages = TargetMessages(result);
+        Assert.Equal(2, messages.Length);
+        Assert.EndsWith(" is Unaffected", messages[0]);
+        Assert.EndsWith(" Gains an item", messages[1]);
+    }
+
+    private static string[] TargetMessages(CampCastResult result) =>
+        (result.PresentationEvents ?? [])
+            .Where(presentation =>
+                presentation.Kind ==
+                SpellPresentationEventKind.TargetMessage)
+            .Select(presentation => presentation.Text!)
+            .ToArray();
 
     [Fact]
     public void PortableItemSpellWrappersApplySourceState()

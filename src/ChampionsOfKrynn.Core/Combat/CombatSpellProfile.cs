@@ -26,7 +26,10 @@ public sealed record CombatSpellProfile(
     CombatSpellTargetMode TargetMode =
         CombatSpellTargetMode.Single,
     bool DeityBonus = false,
-    bool AnnounceHealStatus = false)
+    bool AnnounceHealStatus = false,
+    CombatSpellStrengthMode StrengthMode =
+        CombatSpellStrengthMode.CasterLevel,
+    bool GrantsSpiritualHammer = false)
 {
     public int InitiativeDelay => CastTime / 3;
 }
