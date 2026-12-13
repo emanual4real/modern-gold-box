@@ -389,8 +389,12 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
-    public void CombatOnlyItemUseCanBeAcceptedWithoutConsumption()
+    public void CombatOnlyItemUseAcceptedOutsideCombatSpendsTheItem()
     {
+        // magic.pas:926-928 CastSpell: Yes to "Use it?" sets sel True
+        // without casting; viewchar.pas:812-813 UseItem then removes the
+        // spell from the scroll, and a scroll with no spells left goes.
+        // SOURCE DEFECT: the spell is spent with no effect.
         var caster = CreateCharacter(1);
         caster.Progression.SetClassLevel(
             (int)CharacterClass.Mage,
@@ -407,7 +411,7 @@ public sealed class CampCastCommandTests
 
         Assert.False(result.Succeeded);
         Assert.True(result.CombatOnlyItemAccepted);
-        Assert.Single(caster.Inventory);
+        Assert.Empty(caster.Inventory);
     }
 
     [Fact]
@@ -481,6 +485,30 @@ public sealed class CampCastCommandTests
     }
 
     [Fact]
+    public void ScrollReadAlreadyCheckedIsNotRolledAgain()
+    {
+        // viewchar.pas:796-804: UseItem makes the class/thief check
+        // before CastSpell; a caller that made it passes it on, and the
+        // cast neither rolls nor refuses a reader without the classes.
+        var caster = CreateCharacter(1);
+        caster.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            0);
+        var scroll = CreateScroll(new(3));
+        caster.AddItem(scroll);
+
+        var result = new CampCastCommand(new FixedRandom(100)).Execute(
+            caster,
+            [caster],
+            new(3),
+            SpellCastSource.FromItem(scroll),
+            new(ScrollReadChecked: true));
+
+        Assert.True(result.Succeeded);
+        Assert.False(result.ScrollReadFailed);
+    }
+
+    [Fact]
     public void FailedScrollCastDoesNotConsumeScroll()
     {
         var caster = CreateCharacter(1);
@@ -498,6 +526,8 @@ public sealed class CampCastCommandTests
             SpellCastSource.FromItem(scroll));
 
         Assert.False(result.Succeeded);
+        // viewchar.pas:803-804: the failed read is the "oops!" branch.
+        Assert.True(result.ScrollReadFailed);
         Assert.Single(caster.Inventory);
         Assert.Equal(
             3,

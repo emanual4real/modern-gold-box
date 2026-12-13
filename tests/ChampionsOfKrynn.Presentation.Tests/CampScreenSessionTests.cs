@@ -468,8 +468,9 @@ public sealed class CampScreenSessionTests
         // CAMPING offers Use (viewchar.pas:485-489). UseItem casts a
         // non-scroll item's spell (effect and $7F, lines 770-772) and,
         // outside combat, leaves done False, so the item menu returns
-        // (lines 523-526). Without an item catalog the camp cast refuses
-        // the item, and that message is shown on the item menu.
+        // (lines 523-526). It first prints "uses an item" with the item
+        // (lines 782-791). Without an item catalog the camp cast refuses
+        // the item, and that modern message is shown on the item menu.
         var fighter = CreateCharacter(1, "Fighter");
         var wand = new Item(
             new(1),
@@ -491,6 +492,10 @@ public sealed class CampScreenSessionTests
 
         screen.Type('I');
         screen.Type('U');
+
+        var usesAnItem = Assert.Single(screen.CastMessages);
+        Assert.Equal("uses an item", usesAnItem.Detail);
+        screen.AdvanceCastMessage();
 
         Assert.Equal(CampScreenMode.View, screen.Mode);
         Assert.Same(view, screen.CharacterView);
@@ -538,7 +543,225 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.View, screen.Mode);
         Assert.Same(view, screen.CharacterView);
         Assert.Equal(CharacterViewMode.Items, view.Mode);
-        Assert.Equal("Cast canceled.", view.Status);
+        // magic.pas:974-975 and viewchar.pas:774-775 print nothing.
+        Assert.Equal(string.Empty, view.Status);
+    }
+
+    [Fact]
+    public void ViewItemsUseOfAnEffectItemPrintsUsesAnItemAndNoStatus()
+    {
+        // viewchar.pas:782-791 UseItem: an item that is not a scroll
+        // prints "<name> uses an item" and the item on row 22, then
+        // pauses before CastSpell. magic.pas:943-944 prints no "casts"
+        // line while usingItemFlag is set, and neither UseItem nor
+        // UseItemMenu (lines 520-528) prints a bottom-line message once
+        // the cast is done; the item spends a charge (lines 814-820).
+        var fighter = CreateCharacter(1, "Fighter");
+        var wand = new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(1), 0))
+        {
+            Equipped = true,
+        };
+        fighter.AddItem(wand);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([fighter])),
+            new FixedRandom(),
+            baseItems: CreateItemCatalog(40, 50));
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        var message = Assert.Single(screen.CastMessages);
+        Assert.False(message.Cast);
+        Assert.Equal("Fighter", message.Character);
+        Assert.Equal("uses an item", message.Detail);
+        Assert.Equal("Wand", message.Item);
+
+        screen.AdvanceCastMessage();
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Equal(string.Empty, view.Status);
+        Assert.DoesNotContain(screen.CastMessages, cast => cast.Cast);
+        Assert.Equal(
+            2,
+            Assert.IsType<StandardItemData>(wand.Variant).Charges);
+    }
+
+    [Fact]
+    public void ViewItemsUseOfACombatOnlyItemSpendsAChargeOnYes()
+    {
+        // magic.pas:922-928 CastSpell outside combat: a targeting-0 item
+        // asks "Use it?"; Yes sets sel True without casting, so
+        // viewchar.pas:814-820 UseItem still spends a charge. No message
+        // follows. SOURCE DEFECT: the charge is lost with no effect.
+        var fighter = CreateCharacter(1, "Fighter");
+        var wand = new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(2), 0))
+        {
+            Equipped = true,
+        };
+        fighter.AddItem(wand);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([fighter])),
+            new FixedRandom(),
+            baseItems: CreateItemCatalog(50));
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+        screen.AdvanceCastMessage();
+        Assert.Equal(CampScreenMode.CastCombatOnly, screen.Mode);
+        // magic.pas:929-931: "That Item" / "is a combat-only item..."
+        // over UseItem's item sheet, YesNoMenu('Use it? ') on No.
+        Assert.Equal(
+            ("That Item", "is a combat-only item...", "Use it? "),
+            screen.CombatOnlyPrompt);
+        Assert.Equal(1, screen.Selection);
+        Assert.Same(view, screen.ItemUseSheet);
+        Assert.Equal(string.Empty, screen.Status);
+
+        Assert.True(screen.ActivateHotkey('Y'));
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(string.Empty, view.Status);
+        Assert.Empty(screen.CastMessages);
+        Assert.Equal(
+            2,
+            Assert.IsType<StandardItemData>(wand.Variant).Charges);
+    }
+
+    [Fact]
+    public void ViewItemsUseOfAScrollByANonCasterPrintsOopsBeforeTargeting()
+    {
+        // viewchar.pas:796-804: the class/thief check follows SpellMenu
+        // and precedes CastSpell, so a targeting-2 spell (Cure Light
+        // Wounds, 3) never reaches "Cast Spell on whom".
+        var fighter = CreateCharacter(1, "Fighter");
+        var scroll = new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(3), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        fighter.AddItem(scroll);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([fighter])),
+            new FixedRandom(),
+            baseItems: CreateItemCatalog(40));
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(
+            "oops!",
+            Assert.Single(screen.CastMessages).Detail);
+        Assert.Contains(scroll, fighter.Inventory);
+    }
+
+    [Fact]
+    public void ViewItemsUseItemLineMarksMagicItemsUnderDetectMagic()
+    {
+        // charhlp.pas:477-487 PrintItemString: "* " precedes a magical
+        // item (plus, save bonus or cursed) while anyone in the party
+        // has Detect Magic (effect 5).
+        var fighter = CreateCharacter(1, "Fighter");
+        var other = CreateCharacter(2, "Other");
+        other.AddEffect(new(KnownEffectIds.DetectMagic, 1, 0, 0));
+        var wand = new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(1), 0))
+        {
+            Equipped = true,
+            Plus = 1,
+        };
+        fighter.AddItem(wand);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([fighter, other])),
+            new FixedRandom(),
+            baseItems: CreateItemCatalog(50));
+        screen.MoveSelection(1);
+        screen.Activate();
+        screen.Type('I');
+        screen.Type('U');
+
+        Assert.Equal(
+            "* Wand",
+            Assert.Single(screen.CastMessages).Item);
+    }
+
+    [Fact]
+    public void ViewItemsUseOfAScrollByANonCasterPrintsOops()
+    {
+        // viewchar.pas:796-804 UseItem: a reader with no mage or cleric
+        // class and thief level 9 or less prints "<name> oops!", casts
+        // nothing and keeps the scroll (done stays False).
+        var fighter = CreateCharacter(1, "Fighter");
+        var scroll = new Item(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(1), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        fighter.AddItem(scroll);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([fighter])),
+            new FixedRandom(),
+            baseItems: CreateItemCatalog(40, 50));
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(string.Empty, view.Status);
+        var message = Assert.Single(screen.CastMessages);
+        Assert.False(message.Cast);
+        Assert.Equal("Fighter", message.Character);
+        Assert.Equal("oops!", message.Detail);
+        Assert.Null(message.Item);
+        Assert.Contains(scroll, fighter.Inventory);
+        Assert.Equal(
+            new SpellId(1),
+            Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
     }
 
     [Fact]
@@ -876,7 +1099,15 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             CampScreenMode.CastCombatOnly,
             combatOnly.Mode);
-        combatOnly.Activate();
+        // magic.pas:922-927: the spell name, "can't be cast here..."
+        // and YesNoMenu('Lose it? '), which highlights No first
+        // (menucore.pas:747 horizontalChoice := 2).
+        Assert.Equal(
+            ("Burning Hands", "can't be cast here...", "Lose it? "),
+            combatOnly.CombatOnlyPrompt);
+        Assert.Equal(1, combatOnly.Selection);
+        Assert.Equal(0, combatOnly.CastListSelection);
+        Assert.True(combatOnly.ActivateHotkey('Y'));
         Assert.All(
             caster.Spells.Memorized,
             slot => Assert.True(
@@ -1509,6 +1740,27 @@ public sealed class CampScreenSessionTests
                 0),
             new(),
             new());
+
+    private static BaseItemCatalog CreateItemCatalog(
+        params byte[] types) =>
+        new(types.Select(type => KeyValuePair.Create(
+            new ItemTypeId(type),
+            new BaseItemDefinition(
+                Slot: 12,
+                Hands: 0,
+                LargeDamageRolls: 0,
+                LargeDamageDice: 0,
+                LargeDamageModifier: 0,
+                RateOfFire: 0,
+                ArmorDescription: 0,
+                DefenseFlags: 0,
+                WeaponFlag: 0,
+                SmallDamageRolls: 0,
+                SmallDamageDice: 0,
+                SmallDamageModifier: 0,
+                Range: 0,
+                ClassMask: 0,
+                Properties: 0))));
 
     private sealed class FixedRandom : IRandom
     {

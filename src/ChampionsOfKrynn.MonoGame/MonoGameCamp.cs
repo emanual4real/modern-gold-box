@@ -428,7 +428,9 @@ public sealed class MonoGameCamp
         }
 
         screen.Clear();
-        var spellMenu = session.Mode is
+        // An effect item's combat-only prompt stays over the item sheet.
+        var itemUseSheet = session.ItemUseSheet;
+        var spellMenu = itemUseSheet is null && session.Mode is
             CampScreenMode.Memorize or
             CampScreenMode.MemorizePendingConfirm or
             CampScreenMode.MemorizeConfirm or
@@ -444,6 +446,7 @@ public sealed class MonoGameCamp
         var iconMenu =
             session.Mode == CampScreenMode.Icon;
         if (session.Mode != CampScreenMode.View &&
+            itemUseSheet is null &&
             !spellMenu &&
             !displayMenu &&
             !iconMenu)
@@ -485,8 +488,9 @@ public sealed class MonoGameCamp
                 screen,
                 appearance);
         }
-        else if (session.Mode == CampScreenMode.View &&
-            session.CharacterView is { } characterView)
+        else if ((session.Mode == CampScreenMode.View
+                     ? session.CharacterView
+                     : itemUseSheet) is { } characterView)
         {
             MonoGameMainMenu.DrawCharacterView(
                 spriteBatch,
@@ -556,8 +560,11 @@ public sealed class MonoGameCamp
                     session.DisplayPageLines[index]);
             }
         }
-        else if (session.Mode == CampScreenMode.CastSpell)
+        else if (session.Mode is
+                 CampScreenMode.CastSpell or
+                 CampScreenMode.CastCombatOnly)
         {
+            // SpellMenu's list stays up under the combat-only prompt.
             var row = 5;
             byte? lastLevel = null;
             foreach (var (cast, count, index) in
@@ -581,8 +588,12 @@ public sealed class MonoGameCamp
                 screen.Write(
                     4,
                     row++,
-                    index == session.Selection ? (byte)0 : (byte)10,
-                    index == session.Selection ? (byte)15 : (byte)0,
+                    index == session.CastListSelection
+                        ? (byte)0
+                        : (byte)10,
+                    index == session.CastListSelection
+                        ? (byte)15
+                        : (byte)0,
                     count > 1
                         ? $"{definition.Name} ({count})"
                         : definition.Name);
@@ -680,10 +691,27 @@ public sealed class MonoGameCamp
         {
             DrawRestMessage(screen, restMessage);
         }
+        if (session.CombatOnlyPrompt is { } prompt)
+        {
+            if (itemUseSheet is not null)
+            {
+                // viewchar.pas:791 cleared the message window after
+                // "uses an item"; magic.pas:925-926 / 929-930 print here.
+                screen.ClearArea(1, 18, 38, 5);
+            }
+            screen.Write(1, 19, 10, 0, Truncate(prompt.First, 38));
+            screen.Write(1, 20, 10, 0, prompt.Second);
+        }
         if (session.CastMessages.Count > 0)
         {
             var message =
                 session.CastMessages[session.CastMessageIndex];
+            if (session.Mode == CampScreenMode.View)
+            {
+                // charhlp.pas:PrintCreatureMessage clears the message
+                // window (1,18)-(38,22) over the item sheet first.
+                screen.ClearArea(1, 18, 38, 5);
+            }
             screen.Write(
                 1,
                 19,
@@ -713,6 +741,16 @@ public sealed class MonoGameCamp
                     10,
                     0,
                     message.Detail);
+            }
+            if (message.Item is { } itemLine)
+            {
+                // viewchar.pas:790: PrintItemString(..., 1, 22, ...).
+                screen.Write(
+                    1,
+                    22,
+                    10,
+                    0,
+                    Truncate(itemLine, 38));
             }
         }
         if (session.Mode != CampScreenMode.View)
@@ -1129,6 +1167,18 @@ public sealed class MonoGameCamp
                 ["Memorize", "Exit"],
                 session.MemorizeActionSelection,
                 "Choose Spell: ".Length);
+            return;
+        }
+        if (session.CombatOnlyPrompt is { } combatOnly)
+        {
+            // magic.pas:927/931 YesNoMenu(query, LightMagenta, ...).
+            screen.ClearArea(0, 24, 40, 1);
+            screen.Write(0, 24, 13, 0, combatOnly.Query);
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                session.Options,
+                session.Selection,
+                combatOnly.Query.Length);
             return;
         }
         if (session.Mode == CampScreenMode.CastSpell)

@@ -1330,20 +1330,40 @@ public sealed class CharacterViewSession
                 item => item.Id == itemId)
             : null;
 
-    private string ItemLabel(Item item)
+    private string ItemLabel(Item item) =>
+        ItemText(item, inventoryView: true);
+
+    /// <summary>
+    /// The item as charhlp.pas:PrintItemString prints it without the
+    /// Ready column (inventoryView False), as UseItem does on row 22
+    /// (viewchar.pas:790): "* " when anyone in the party has Detect
+    /// Magic and the item is magical (lines 477-487), then quantity and
+    /// name.
+    /// </summary>
+    public string ItemUseLine(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return ItemText(item, inventoryView: false);
+    }
+
+    private string ItemText(Item item, bool inventoryView)
     {
         var detectMagic = party.Members.Any(
             member => member.HasEffect(
                 KnownEffectIds.DetectMagic));
         if (HasNameComponents(item))
         {
-            return " " + ItemDisplayNameService.Format(
-                item,
-                detectMagic,
-                inventoryView: true);
+            return inventoryView
+                ? " " + ItemDisplayNameService.Format(
+                    item,
+                    detectMagic,
+                    inventoryView: true)
+                : ItemDisplayNameService.Format(item, detectMagic);
         }
         var name = StripStoredItemDisplayPrefix(item.Name);
-        var label = item.Equipped ? " Yes  " : " No   ";
+        var label = !inventoryView
+            ? string.Empty
+            : item.Equipped ? " Yes  " : " No   ";
         if (detectMagic &&
             (item.Plus > 0 ||
              item.SaveBonus > 0 ||

@@ -51,10 +51,21 @@ public sealed class CampCastCommand
 
         source ??= SpellCastSource.Memorized;
         decision ??= new();
-        var sourceFailure = ValidateSource(caster, source, spell);
+        var sourceFailure = ValidateSource(
+            caster,
+            source,
+            spell,
+            decision.ScrollReadChecked,
+            out var scrollReadFailed);
         if (sourceFailure is not null)
         {
-            return CampCastResult.Failure(spell, sourceFailure);
+            // viewchar.pas:803-804 UseItem: a failed scroll read prints
+            // "oops!" and casts nothing; the result flags it so the
+            // presentation can show that message.
+            return CampCastResult.Failure(spell, sourceFailure) with
+            {
+                ScrollReadFailed = scrollReadFailed,
+            };
         }
 
         var definition = KnownSpellDefinitions.All.FirstOrDefault(
@@ -87,6 +98,12 @@ public sealed class CampCastCommand
             else if (source.Kind == SpellCastSourceKind.Item &&
                      decision.AcceptCombatOnlyItem)
             {
+                // magic.pas:926-928: Yes to "Use it?" sets sel (UseItem's
+                // done) True without dispatching the spell, so UseItem
+                // still spends the item (viewchar.pas:812-820).
+                // SOURCE DEFECT: the charge or scroll spell is lost with
+                // no effect.
+                ConsumeSource(caster, source, spell);
                 return new(
                     false,
                     spell,
@@ -170,8 +187,11 @@ public sealed class CampCastCommand
     private string? ValidateSource(
         Character caster,
         SpellCastSource source,
-        SpellId spell)
+        SpellId spell,
+        bool scrollReadChecked,
+        out bool scrollReadFailed)
     {
+        scrollReadFailed = false;
         if (source.Kind == SpellCastSourceKind.Memorized)
         {
             return caster.Spells.Memorized.Any(slot =>
@@ -195,9 +215,13 @@ public sealed class CampCastCommand
             {
                 return "That scroll does not contain the selected spell.";
             }
-            return ScrollCastingRules.CanUse(caster, random)
-                    ? null
-                    : "The character could not read the scroll.";
+            if (scrollReadChecked ||
+                ScrollCastingRules.CanUse(caster, random))
+            {
+                return null;
+            }
+            scrollReadFailed = true;
+            return "The character could not read the scroll.";
         }
         if (item.Variant is not StandardItemData standard ||
             standard.Special >= 0x80 ||

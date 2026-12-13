@@ -27,7 +27,7 @@
 - [x] Game Intro
 - Outpost
     - [x] **(defect)** menu color/highlighting is wrong (fixed by reverting b6f95794ecf457ac76cc88144897d1c1ade0e1fc)
-    - [] menu hotkey coloring missing
+    - [x] menu hotkey coloring missing
     - [x] **(defect)** missing borders
     - [x] **(defect)** missing party list (name, ac, hp)
     - [x] **(defect)** missing time, position, direction (see 604bb0571bdd503eec79cd8d5e28ec5f7ccc32c1)
@@ -85,6 +85,17 @@
 - View
     - [x] Exit only selects it, doesn't go to previous page
     - [ ] Use toast messages do not match original
+    - Items
+        - Use
+            - [] Accepting a combat-only item in camp should use it up
+            - [] scroll-reading check and "oops!" come before you pick a target (user can't read a scroll).
+            - [] combat only use item prompt (not single line)
+            - [] detect magic doesn't work
+    - Magic
+        - Cast
+            - [] detect magic only affected one person?
+    - Exit
+        - [] exits too far out back to map
 - Magic
     - [ ] Cast - missing header at top with border
 

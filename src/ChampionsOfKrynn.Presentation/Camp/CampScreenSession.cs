@@ -136,6 +136,12 @@ public sealed class CampScreenSession
 
     // The sheet a View, Items, Use cast returns to (viewchar.pas:525-526).
     private CharacterViewSession? itemUseView;
+    // viewchar.pas:782-791: the "uses an item" message is acknowledged
+    // before CastSpell starts, so the cast waits for it.
+    private bool itemUseCastPending;
+    // viewchar.pas:796-804: the scroll-reading check passed before
+    // CastSpell, so the cast must not roll it again.
+    private bool itemUseScrollReadChecked;
     public CharacterAppearanceSession? Appearance { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
 
@@ -143,7 +149,12 @@ public sealed class CampScreenSession
 
     public bool RestInterrupted { get; private set; }
     public bool QuitRequested { get; private set; }
-    public IReadOnlyList<(bool Cast, string Character, string Detail, string Spell)> CastMessages { get; private set; } = [];
+    /// <summary>
+    /// Creature messages shown in the message window, one per pause.
+    /// <c>Item</c>, when set, is the item line printed on row 22
+    /// (viewchar.pas:790 PrintItemString).
+    /// </summary>
+    public IReadOnlyList<(bool Cast, string Character, string Detail, string Spell, string? Item)> CastMessages { get; private set; } = [];
     public int CastMessageIndex { get; private set; }
     public RestTimeDisplay? RestTimeDisplay { get; private set; }
     public (int First, int Second, int Third) TopJunctions =>
@@ -225,6 +236,16 @@ public sealed class CampScreenSession
         {
             CastMessageIndex = 0;
             CastMessages = [];
+            if (itemUseCastPending)
+            {
+                // viewchar.pas:791-813: after the pause the message
+                // window clears and CastSpell runs.
+                itemUseCastPending = false;
+                CharacterView = null;
+                Mode = CampScreenMode.CastSpell;
+                Selection = 0;
+                ActivateCastSpell();
+            }
         }
     }
 
@@ -507,6 +528,46 @@ public sealed class CampScreenSession
             : string.Empty;
     public int ScribeActionSelection => scribeActionSelection;
     public int CastActionSelection => castActionSelection;
+
+    /// <summary>
+    /// The camp spell list row still highlighted: the cursor in
+    /// CastSpell, the chosen spell while its combat-only prompt shows
+    /// over the list (SpellMenu has returned; magic.pas:922-930).
+    /// </summary>
+    public int CastListSelection =>
+        Mode == CampScreenMode.CastSpell
+            ? Selection
+            : selectedCast is null
+                ? -1
+                : castEntries.ToList().IndexOf(selectedCast);
+
+    /// <summary>
+    /// The item sheet behind a camp prompt for an effect item's use:
+    /// after "uses an item" UseItem's screen stays up while CastSpell
+    /// prints its prompt (viewchar.pas:782-813). Null otherwise.
+    /// </summary>
+    public CharacterViewSession? ItemUseSheet =>
+        Mode == CampScreenMode.CastCombatOnly &&
+        itemUseView is not null &&
+        selectedCast?.Source.Item is { } item &&
+        !ScrollCastingRules.IsReadable(item)
+            ? itemUseView
+            : null;
+
+    /// <summary>
+    /// magic.pas:922-930 CastSpell outside combat for a targeting-0
+    /// spell: two lines at (1,19) and (1,20) and the YesNoMenu query.
+    /// </summary>
+    public (string First, string Second, string Query)? CombatOnlyPrompt =>
+        Mode != CampScreenMode.CastCombatOnly || selectedCast is null
+            ? null
+            : selectedCast.Source.Kind == SpellCastSourceKind.Memorized
+                ? (SpellDefinition(selectedCast.Spell).Name,
+                   "can't be cast here...",
+                   "Lose it? ")
+                : ("That Item",
+                   "is a combat-only item...",
+                   "Use it? ");
     public IReadOnlyList<(SpellCastSelection Selection, byte Count)> CastRows => castRows;
     public IReadOnlyList<SpellMenuEntry> SpellEntries => spellEntries;
     public IReadOnlyList<string> DisplayPageLines =>
@@ -1053,8 +1114,9 @@ public sealed class CampScreenSession
                 CampScreenMode.CastFireShield)
         {
             // UseItem leaves done False when the cast is abandoned, and
-            // the item menu is shown again.
-            ReturnToItemUseView("Cast canceled.");
+            // the item menu is shown again with no message
+            // (viewchar.pas:774-775, magic.pas:974-975).
+            ReturnToItemUseView(null);
             return;
         }
         if (Mode != CampScreenMode.Commands)
@@ -2029,14 +2091,39 @@ public sealed class CampScreenSession
         }
         selectedCast = castEntries[Selection];
         var definition = SpellDefinition(selectedCast.Spell);
+        if (itemUseView is not null &&
+            selectedCast.Source.Item is { } scroll &&
+            ScrollCastingRules.IsReadable(scroll))
+        {
+            // viewchar.pas:796-804 UseItem: the class/thief check comes
+            // after SpellMenu and before CastSpell, so a failed read
+            // prints "oops!" before any prompt or target pick.
+            if (!ScrollCastingRules.CanUse(
+                    Session.Party.Current!,
+                    random))
+            {
+                CastMessages =
+                [
+                    (false,
+                     Session.Party.Current!.Identity.Name,
+                     "oops!",
+                     string.Empty,
+                     null),
+                ];
+                CastMessageIndex = 0;
+                ReturnToItemUseView(null);
+                return;
+            }
+            itemUseScrollReadChecked = true;
+        }
         if (definition.Targeting == 0)
         {
+            // magic.pas:922-930: YesNoMenu sets horizontalChoice 2, so
+            // No is highlighted first (menucore.pas:747). The prompt
+            // text is CombatOnlyPrompt.
             Mode = CampScreenMode.CastCombatOnly;
-            Selection = 0;
-            Status =
-                selectedCast.Source.Kind == SpellCastSourceKind.Memorized
-                    ? $"Can't cast {definition.Name} here. Lose it?"
-                    : "That item is combat-only. Use it?";
+            Selection = 1;
+            Status = string.Empty;
             return;
         }
 
@@ -2083,7 +2170,10 @@ public sealed class CampScreenSession
     {
         if (Selection != 0)
         {
-            ReturnAfterCast("Cast canceled.");
+            // magic.pas:926-928: answering No to "Use it?" leaves sel
+            // False; UseItem returns to the item menu silently.
+            ReturnAfterCast(
+                itemUseView is null ? "Cast canceled." : null);
             return;
         }
 
@@ -2113,6 +2203,11 @@ public sealed class CampScreenSession
         SpellId spell,
         CampCastDecision? decision = null)
     {
+        decision ??= new();
+        if (itemUseScrollReadChecked)
+        {
+            decision = decision with { ScrollReadChecked = true };
+        }
         var result = cast.Execute(
             Session.Party.Current!,
             targets,
@@ -2122,6 +2217,11 @@ public sealed class CampScreenSession
         CastMessages = FormatCastMessages(
             result.PresentationEvents ?? []);
         CastMessageIndex = 0;
+        if (itemUseView is not null)
+        {
+            ReturnToItemUseView(ItemUseCastStatus(result));
+            return;
+        }
         var status = result.Succeeded
                 ? FormatCastSuccess(result)
                 : result.CombatOnlyItemAccepted
@@ -2130,11 +2230,40 @@ public sealed class CampScreenSession
         ReturnAfterCast(status);
     }
 
+    /// <summary>
+    /// viewchar.pas:UseItem (lines 760-817) and magic.pas:CastSpell
+    /// print no bottom-line message when an item use ends: the spell's
+    /// own creature messages are all that show. A failed scroll read
+    /// prints "&lt;name&gt; oops!" (line 804). Only failures the source
+    /// cannot produce (e.g. a missing handler) keep a status.
+    /// </summary>
+    private string? ItemUseCastStatus(CampCastResult result)
+    {
+        if (result.ScrollReadFailed)
+        {
+            CastMessages =
+            [
+                (false,
+                 Session.Party.Current!.Identity.Name,
+                 "oops!",
+                 string.Empty,
+                 null),
+            ];
+            return null;
+        }
+        return result.Succeeded ||
+            result.CombatOnlyItemAccepted ||
+            result.PresentationEvents is { Count: > 0 }
+                ? null
+                : result.FailureReason;
+    }
+
     private IReadOnlyList<(
         bool Cast,
         string Character,
         string Detail,
-        string Spell)> FormatCastMessages(
+        string Spell,
+        string? Item)> FormatCastMessages(
             IReadOnlyList<SpellPresentationEvent> events) =>
         events.Select(@event =>
             {
@@ -2153,7 +2282,8 @@ public sealed class CampScreenSession
                             StringComparison.Ordinal) == true
                             ? "miscasts"
                             : "casts",
-                        Spell: SpellDefinition(@event.Spell).Name);
+                        Spell: SpellDefinition(@event.Spell).Name,
+                        Item: (string?)null);
                 }
 
                 var detail = @event.Text ?? "is affected";
@@ -2168,7 +2298,8 @@ public sealed class CampScreenSession
                     Cast: false,
                     Character: name,
                     Detail: detail,
-                    Spell: string.Empty);
+                    Spell: string.Empty,
+                    Item: (string?)null);
             })
             .ToArray();
 
@@ -2244,26 +2375,42 @@ public sealed class CampScreenSession
             return;
         }
         itemUseView = view;
-        CharacterView = null;
+        itemUseScrollReadChecked = false;
         castEntries = entries;
         castRows = entries
             .Select(entry => (Selection: entry, Count: (byte)1))
             .ToArray();
         selectedCast = null;
         castActionSelection = 0;
-        Mode = CampScreenMode.CastSpell;
-        Selection = 0;
-        Status = "Choose a spell to cast.";
+        Status = string.Empty;
         if (!ScrollCastingRules.IsReadable(item))
         {
-            ActivateCastSpell();
+            // viewchar.pas:782-791: an item that is not a scroll prints
+            // "<name> uses an item" with the item on row 22 and pauses
+            // before CastSpell; the item sheet stays behind it.
+            // CastSpell prints no "casts" line for it (magic.pas:943-944).
+            itemUseCastPending = true;
+            CastMessages =
+            [
+                (false,
+                 character.Identity.Name,
+                 "uses an item",
+                 string.Empty,
+                 view.ItemUseLine(item)),
+            ];
+            CastMessageIndex = 0;
+            return;
         }
+        CharacterView = null;
+        Mode = CampScreenMode.CastSpell;
+        Selection = 0;
     }
 
     private void ReturnToItemUseView(string? status)
     {
         var view = itemUseView!;
         itemUseView = null;
+        itemUseScrollReadChecked = false;
         selectedCast = null;
         castEntries = [];
         castRows = [];
@@ -2274,7 +2421,7 @@ public sealed class CampScreenSession
         view.CompleteItemUse(status);
     }
 
-    private void ReturnAfterCast(string status)
+    private void ReturnAfterCast(string? status)
     {
         if (itemUseView is not null)
         {
@@ -2283,7 +2430,7 @@ public sealed class CampScreenSession
         }
         selectedCast = null;
         BeginCast(clearLastTarget: false);
-        Status = status;
+        Status = status ?? string.Empty;
     }
 
     private void BeginSpell(
