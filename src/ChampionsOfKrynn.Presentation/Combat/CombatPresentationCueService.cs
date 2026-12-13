@@ -77,6 +77,24 @@ public sealed class CombatPresentationCueService
             missile?.FrameCount ??
                 (byte)(projectile ? 2 : 0),
             missile?.PaceSeconds ?? 0,
-            missile?.MirrorHorizontally ?? false);
+            missile?.MirrorHorizontally ?? false,
+            AttackFrame: actor is not null &&
+                UsesAttackFrame(action));
     }
+
+    /// <summary>
+    /// The actor's frame-1 (attack) sprite is drawn by MakeAttack
+    /// (cbtacts.pas:912) and by CastSpell for a spell or item
+    /// (magic.pas:956). A move step redraws the normal frame 0
+    /// (combat.pas:466, combatai.pas:447), as do the other actions.
+    /// </summary>
+    private static bool UsesAttackFrame(CombatEncounterAction action) =>
+        action.Attack is not null ||
+        action.Ranged is not null ||
+        action.Sweep is not null ||
+        action.Decision.Intent is
+            CombatAiIntent.MeleeAttack or
+            CombatAiIntent.RangedAttack or
+            CombatAiIntent.CastSpell or
+            CombatAiIntent.UseItem;
 }

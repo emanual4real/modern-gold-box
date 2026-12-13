@@ -42,6 +42,7 @@ public sealed class MonoGameCombat
     private double animationRemaining;
     private double animationDuration = 0.35;
     private CharacterId? animationActor;
+    private bool animationAttackFrame;
     private CharacterId? animationTarget;
     private bool targetDowned;
     private bool projectile;
@@ -69,6 +70,8 @@ public sealed class MonoGameCombat
     private readonly Queue<CombatEncounterAction> pendingActions = new();
     private readonly Queue<CombatMessageStep> pendingMessages = new();
     private CombatMessageStep? currentMessage;
+    private string? bottomLine;
+    private double bottomLineRemaining;
     private double messageRemaining;
     private double messageElapsed;
     private BaseItemCatalog? baseItems;
@@ -191,6 +194,8 @@ public sealed class MonoGameCombat
         pendingActions.Clear();
         pendingMessages.Clear();
         currentMessage = null;
+        bottomLine = null;
+        bottomLineRemaining = 0;
         messageRemaining = 0;
         messageElapsed = 0;
         animationRemaining = 0;
@@ -252,6 +257,8 @@ public sealed class MonoGameCombat
         pendingActions.Clear();
         pendingMessages.Clear();
         currentMessage = null;
+        bottomLine = null;
+        bottomLineRemaining = 0;
         messageRemaining = 0;
         messageElapsed = 0;
         animationRemaining = 0;
@@ -303,6 +310,10 @@ public sealed class MonoGameCombat
         // automatic play) can add actions, so look for them each frame.
         QueueNewActions();
         if (AdvancePresentation(gameTime.ElapsedGameTime.TotalSeconds))
+        {
+            return;
+        }
+        if (AdvanceBottomLine(gameTime.ElapsedGameTime.TotalSeconds))
         {
             return;
         }
@@ -373,7 +384,11 @@ public sealed class MonoGameCombat
         }
         else if (session.Mode == CombatScreenMode.Move)
         {
-            if (input.IsPressed(Keys.Home))
+            if (PressedMoveDigit() is { } digit)
+            {
+                session.MoveByDigit(digit);
+            }
+            else if (input.IsPressed(Keys.Home))
             {
                 session.MoveCurrent(-1, -1);
             }
@@ -800,6 +815,7 @@ public sealed class MonoGameCombat
 
         var frameOffset =
             animationRemaining > 0 &&
+            animationAttackFrame &&
             animationActor ==
                 combatant.Character.Identity.Id
                 ? (byte)128
@@ -1042,7 +1058,21 @@ public sealed class MonoGameCombat
         // is drawn on C_Screen.PROMPT_ROW (24) starting at the query's
         // length; combat.pas:354/545 pass an empty query, so column 0.
         const int promptRow = 24;
-        if (session!.HotkeyMenu)
+        if (bottomLine is { } line)
+        {
+            screen.Write(0, promptRow, 10, 0, Truncate(line, 40));
+            return;
+        }
+        var queryLength = 0;
+        if (session!.MenuQuery is { } query)
+        {
+            // menucore.pas MenuHorizontal: the query in qCol LightMagenta
+            // (combat.pas:450-452, 476; cbtacts.pas CheckAttackAlly).
+            query = Truncate(query, 39);
+            screen.Write(0, promptRow, 13, 0, query);
+            queryLength = query.Length;
+        }
+        if (session.HotkeyMenu)
         {
             // combat.pas:354/545, cbtacts.pas:1535: mCol LightGreen,
             // hlCol White; capital hotkeys white, selection inverse.
@@ -1052,13 +1082,15 @@ public sealed class MonoGameCombat
                 session.Selection,
                 0,
                 menu.Options.Count - 1));
-            var length = Math.Min(menu.Text.Length, 40);
+            var length = Math.Min(
+                menu.Text.Length,
+                40 - queryLength);
             for (var at = 0; at < length; at++)
             {
                 var (foreground, background) =
                     menu.ColorAt(at, 10, 15);
                 screen.Write(
-                    at,
+                    queryLength + at,
                     promptRow,
                     foreground,
                     background,
@@ -1563,6 +1595,33 @@ public sealed class MonoGameCombat
         }
     }
 
+    /// <summary>
+    /// charhlp.pas:965-971 PrintBottomLine: the message holds row 24 for
+    /// PauseOnly (gameDelay * 100 ms) and input waits.
+    /// </summary>
+    private bool AdvanceBottomLine(double seconds)
+    {
+        if (bottomLine is not null)
+        {
+            bottomLineRemaining -= seconds;
+            if (bottomLineRemaining > 0)
+            {
+                return true;
+            }
+            bottomLine = null;
+        }
+        if (session?.TakeBottomLine() is not { } line)
+        {
+            return false;
+        }
+        bottomLine = line;
+        // Keep a zero-delay message up for one frame.
+        bottomLineRemaining = Math.Max(
+            CombatActionMessageBuilder.PauseSeconds(session.GameDelay),
+            1e-6);
+        return true;
+    }
+
     private void ClearActionCue()
     {
         animationActor = null;
@@ -1644,10 +1703,12 @@ public sealed class MonoGameCombat
         animationDuration *=
             1 + session.GameDelay * 0.12;
         animationActor = null;
+        animationAttackFrame = false;
         animationRemaining = 0;
         if (cue.AnimationActor is { } actor)
         {
             animationActor = actor;
+            animationAttackFrame = cue.AttackFrame;
             animationRemaining = animationDuration;
         }
         if (cue.SoundCommand is { } sound)
@@ -1743,6 +1804,23 @@ public sealed class MonoGameCombat
     }
 
     /// <summary>A newly pressed letter or digit, as its character.</summary>
+    /// <summary>
+    /// The number pad with Num Lock on, or the digit row: MoveMenu reads
+    /// both as the digits 1 to 9 (menucore.pas:412-421).
+    /// </summary>
+    private char? PressedMoveDigit()
+    {
+        for (var digit = 1; digit <= 9; digit++)
+        {
+            if (input.IsPressed(Keys.NumPad0 + digit) ||
+                input.IsPressed(Keys.D0 + digit))
+            {
+                return (char)('0' + digit);
+            }
+        }
+        return null;
+    }
+
     private char? PressedHotkey()
     {
         for (var key = Keys.A; key <= Keys.Z; key++)

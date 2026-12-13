@@ -91,8 +91,8 @@
 ## Combat
 - [x] Missing hotkeys on menu items
 - Move
-    - [ ] Show movement left message in purple
-    - [ ] Movement is infinite
+    - [x] Show movement left message in purple
+    - [x] Movement is infinite
     - [ ] Movement keys are ASWD, should we get rid of that?  
 - View
     - [x] Doesn't show
@@ -104,11 +104,11 @@
         - [x] Can't use potion in combat
         - [x] No potion effects listed
         - [ ] Potion causes user to make "attack" animation  (fix? don't care atm)
-        - [ ] Use wand of magic missles did not show combat effect
+        - [x] Use wand of magic missles did not show combat effect
         - [ ] Use for wand menu isn't right in Encamp
         - [ ] Use cleric scroll selection isn't right in Encamp
         - [ ] Use cleric scroll selected bless in combat, no options
-        - [ ] Can't use position or wand in Combat
+        - [x] Can't use position or wand in Combat
         - [x] Hotkeys not working
 - Aim
     - [ ] Doesn't show range

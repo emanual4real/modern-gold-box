@@ -550,6 +550,17 @@ public sealed class CombatSession
             defenderState.Position);
     }
 
+    /// <summary>
+    /// The movement a one-cell step to <paramref name="destination"/> costs
+    /// (cbtacts.pas:403-406, combat.pas:479-482): the terrain's cost times
+    /// 3 diagonally or 2 otherwise; null for impassable terrain.
+    /// </summary>
+    public int? GetStepCost(CharacterId id, CombatPosition destination) =>
+        StepCost(
+            Find(id).Position,
+            destination,
+            GetMovementCost(destination));
+
     public bool TryMove(CharacterId id, CombatPosition destination)
     {
         var combatant = Find(id);

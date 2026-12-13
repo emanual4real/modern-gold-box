@@ -11,4 +11,5 @@ public sealed record CombatPresentationCue(
     byte? ProjectilePictureId = null,
     byte ProjectileFrameCount = 0,
     double ProjectilePaceSeconds = 0,
-    bool ProjectileMirrorHorizontally = false);
+    bool ProjectileMirrorHorizontally = false,
+    bool AttackFrame = false);

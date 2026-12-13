@@ -247,9 +247,9 @@ public sealed class CombatScreenSession
     {
         var action = actions.LastOrDefault();
         return action?.Actor == id &&
-            action.Decision.Intent is not
-                (CombatAiIntent.Done or
-                 CombatAiIntent.Guard)
+            new CombatPresentationCueService()
+                .Create(action)
+                .AttackFrame
             ? (byte)128
             : (byte)0;
     }
@@ -340,8 +340,45 @@ public sealed class CombatScreenSession
     /// True when the options are a menucore.pas:MenuHorizontal bottom-row
     /// menu, whose capital letters are hotkeys.
     /// </summary>
+    /// <summary>
+    /// menucore.pas:742-752 YesNoMenu sets horizontalChoice to 2, so No is
+    /// highlighted first.
+    /// </summary>
+    private const int YesNoDefault = 1;
+
+    private string? bottomLine;
+
+    /// <summary>
+    /// The query MenuHorizontal draws before the menu on row 24 in
+    /// LightMagenta: MoveMenu's "Move/Attack, Move Left = n" before
+    /// " Done" (combat.pas:450-452), and the YesNoMenu prompts "Flee:"
+    /// (line 476) and "Attack Ally: " (cbtacts.pas CheckAttackAlly).
+    /// </summary>
+    public string? MenuQuery =>
+        Mode switch
+        {
+            CombatScreenMode.Move when Current is { } current =>
+                $"Move/Attack, Move Left = {current.Movement / 2} ",
+            CombatScreenMode.FleeConfirmation => "Flee:",
+            CombatScreenMode.AllyAttackConfirmation => "Attack Ally: ",
+            _ => null,
+        };
+
+    /// <summary>
+    /// Returns, once, a message for CharHlp.PrintBottomLine
+    /// (charhlp.pas:965-971): row 24 in light green for PauseOnly, then
+    /// cleared.
+    /// </summary>
+    public string? TakeBottomLine()
+    {
+        var line = bottomLine;
+        bottomLine = null;
+        return line;
+    }
+
     public bool HotkeyMenu =>
-        Mode is CombatScreenMode.Commands or
+        Mode is CombatScreenMode.Move or
+            CombatScreenMode.Commands or
             CombatScreenMode.Done or
             CombatScreenMode.Speed or
             CombatScreenMode.FleeConfirmation or
@@ -1036,7 +1073,7 @@ public sealed class CombatScreenSession
                     pendingAllyReturnMode = Mode;
                     Mode =
                         CombatScreenMode.AllyAttackConfirmation;
-                    Selection = 0;
+                    Selection = YesNoDefault;
                     Status =
                         $"Attack ally {target.Character.Identity.Name}?";
                     return;
@@ -1428,7 +1465,7 @@ public sealed class CombatScreenSession
                 pendingAllyReturnMode = returnMode;
                 Mode =
                     CombatScreenMode.AllyAttackConfirmation;
-                Selection = 0;
+                Selection = YesNoDefault;
                 Status =
                     $"Attack ally {target.Character.Identity.Name}?";
                 return;
@@ -1437,6 +1474,35 @@ public sealed class CombatScreenSession
             return;
         }
         CastTarget(target);
+    }
+
+    /// <summary>
+    /// MoveMenu's MenuHorizontal reinterprets the digits 1 to 9
+    /// (menucore.pas:412-421) through digitScanCodes (gdconsts.pas:565-567):
+    /// 1 End, 2 Down, 3 PgDn, 4 Left, 5 a space (no step), 6 Right, 7 Home,
+    /// 8 Up, 9 PgUp, so the number pad and the digit row both move.
+    /// Returns false for a key that is not a step.
+    /// </summary>
+    public bool MoveByDigit(char digit)
+    {
+        (int X, int Y)? step = digit switch
+        {
+            '1' => (-1, 1),
+            '2' => (0, 1),
+            '3' => (1, 1),
+            '4' => (-1, 0),
+            '6' => (1, 0),
+            '7' => (-1, -1),
+            '8' => (0, -1),
+            '9' => (1, -1),
+            _ => null,
+        };
+        if (Mode != CombatScreenMode.Move || step is not { } delta)
+        {
+            return false;
+        }
+        MoveCurrent(delta.X, delta.Y);
+        return true;
     }
 
     public void MoveCurrent(int deltaX, int deltaY)
@@ -1452,7 +1518,7 @@ public sealed class CombatScreenSession
             rawY is < 0 or > CombatPosition.MaximumY)
         {
             Mode = CombatScreenMode.FleeConfirmation;
-            Selection = 0;
+            Selection = YesNoDefault;
             Status = "Flee?";
             return;
         }
@@ -1479,9 +1545,21 @@ public sealed class CombatScreenSession
                     CombatScreenMode.Move;
                 Mode =
                     CombatScreenMode.AllyAttackConfirmation;
-                Selection = 0;
+                Selection = YesNoDefault;
                 Status = $"Attack ally {adjacent.Character.Identity.Name}?";
             }
+            return;
+        }
+        // combat.pas:479-485: a step costs the terrain's movement cost
+        // times 2, or 3 diagonally, and one costing more than the movement
+        // left (or impassable terrain) is refused.
+        var cost = combat!.GetStepCost(
+            current.Character.Identity.Id,
+            destination);
+        if (cost is null || cost > current.Movement)
+        {
+            bottomLine = "can't go there";
+            Status = "can't go there";
             return;
         }
         var outcome = move!.Execute(
@@ -1497,8 +1575,16 @@ public sealed class CombatScreenSession
         Status = outcome.Moved
             ? $"MOVE LEFT {current.Movement / 2}"
             : "That direction is blocked.";
-        if (current.Movement == 0 && current.Initiative == 0)
+        // combat.pas:486-491: the move menu stays up (a creature with no
+        // movement left can still attack by bumping) until Done, Enter or
+        // Escape; only leaving play or becoming helpless ends it.
+        if (!current.IsInPlay ||
+            CombatActionPolicy.IsHelpless(current))
         {
+            moveUndo = null;
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            current.Movement = 0;
             FinishPlayerActions();
         }
     }

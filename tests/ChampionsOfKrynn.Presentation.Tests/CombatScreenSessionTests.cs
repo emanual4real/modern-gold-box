@@ -104,9 +104,11 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         Assert.True(screen.ActivateHotkey('M'));
         Assert.Equal(CombatScreenMode.Move, screen.Mode);
-        Assert.False(screen.HotkeyMenu);
-        Assert.False(screen.ActivateHotkey('D'));
-        Assert.Equal(CombatScreenMode.Move, screen.Mode);
+        // combat.pas:450-452, 446: MoveMenu's MenuHorizontal offers
+        // " Done", and its 'D' ends the move.
+        Assert.True(screen.HotkeyMenu);
+        Assert.True(screen.ActivateHotkey('D'));
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
     }
 
     [Fact]
@@ -456,8 +458,9 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             new CombatPosition(start.X + 1, start.Y),
             screen.Current?.Position);
+        // combat.pas:466: a move step redraws the normal frame 0.
         Assert.Equal(
-            128,
+            0,
             screen.SpriteFrameOffset(
                 screen.Current!.Character.Identity.Id));
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
@@ -473,6 +476,110 @@ public sealed class CombatScreenSessionTests
         Assert.Contains(
             screen.Actions,
             action => action.Attack is not null);
+    }
+
+    [Fact]
+    public void MovePromptsWithMovementLeftAndRefusesStepsItCannotPay()
+    {
+        // combat.pas:450-452 prompts "Move/Attack, Move Left = " with
+        // movement div 2; lines 479-485 cost a step 2 (3 diagonally) per
+        // terrain cost and print "can't go there" for one costing more than
+        // the movement left, without moving.
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var actor = screen.Current!;
+        SelectOption(screen, "Move");
+        actor.Movement = 2;
+        var start = actor.Position;
+        Assert.Equal(
+            "Move/Attack, Move Left = 1 ",
+            screen.MenuQuery);
+        Assert.Equal(["Done"], screen.Options);
+
+        screen.MoveCurrent(1, 1);
+
+        Assert.Equal(start, actor.Position);
+        Assert.Equal(2, actor.Movement);
+        Assert.Equal("can't go there", screen.TakeBottomLine());
+        Assert.Null(screen.TakeBottomLine());
+
+        screen.MoveCurrent(1, 0);
+
+        Assert.Equal(
+            new CombatPosition(start.X + 1, start.Y),
+            actor.Position);
+        Assert.Equal(0, actor.Movement);
+        Assert.Null(screen.TakeBottomLine());
+        // The menu stays up at no movement (lines 446-491), for a bump
+        // attack or Done.
+        Assert.Equal(CombatScreenMode.Move, screen.Mode);
+        Assert.Equal(
+            "Move/Attack, Move Left = 0 ",
+            screen.MenuQuery);
+
+        screen.MoveCurrent(-1, 0);
+
+        Assert.Equal("can't go there", screen.TakeBottomLine());
+        Assert.Equal(
+            new CombatPosition(start.X + 1, start.Y),
+            actor.Position);
+    }
+
+    [Theory]
+    [InlineData('1', -1, 1)]
+    [InlineData('2', 0, 1)]
+    [InlineData('3', 1, 1)]
+    [InlineData('4', -1, 0)]
+    [InlineData('5', 0, 0)]
+    [InlineData('6', 1, 0)]
+    [InlineData('7', -1, -1)]
+    [InlineData('8', 0, -1)]
+    [InlineData('9', 1, -1)]
+    [InlineData('0', 0, 0)]
+    public void DigitsMoveLikeTheNumberPad(
+        char digit,
+        int deltaX,
+        int deltaY)
+    {
+        // menucore.pas:412-421 reinterprets 1-9 through digitScanCodes
+        // (gdconsts.pas:565-567): End, Down, PgDn, Left, space, Right,
+        // Home, Up, PgUp. 5 is a space and 0 is not reinterpreted.
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var actor = screen.Current!;
+        actor.MoveTo(new(10, 10));
+        foreach (var other in screen.Combatants.Where(
+                     combatant => combatant != actor))
+        {
+            other.MoveTo(new(20, 2));
+        }
+        actor.Movement = 12;
+        Assert.False(screen.MoveByDigit(digit));
+        SelectOption(screen, "Move");
+
+        var moved = screen.MoveByDigit(digit);
+
+        Assert.Equal(deltaX != 0 || deltaY != 0, moved);
+        Assert.Equal(
+            new CombatPosition(10 + deltaX, 10 + deltaY),
+            actor.Position);
+        Assert.Equal(CombatScreenMode.Move, screen.Mode);
     }
 
     [Fact]
@@ -543,6 +650,9 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             CombatScreenMode.AllyAttackConfirmation,
             screen.Mode);
+        // cbtacts.pas CheckAttackAlly: YesNoMenu('Attack Ally: '), No first.
+        Assert.Equal("Attack Ally: ", screen.MenuQuery);
+        Assert.Equal("No", screen.Options[screen.Selection]);
         SelectOption(screen, "Yes");
         Assert.Contains(
             screen.Actions,
@@ -577,6 +687,9 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(
             CombatScreenMode.FleeConfirmation,
             screen.Mode);
+        // combat.pas:476 YesNoMenu('Flee:'); menucore.pas:747 highlights No.
+        Assert.Equal("Flee:", screen.MenuQuery);
+        Assert.Equal("No", screen.Options[screen.Selection]);
         SelectOption(screen, "Yes");
         Assert.Contains(
             screen.Actions,

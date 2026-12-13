@@ -70,6 +70,59 @@ public sealed class CombatPresentationCueServiceTests
     }
 
     [Fact]
+    public void OnlyAttacksAndCastsUseTheAttackFrame()
+    {
+        // cbtacts.pas:912 (MakeAttack) and magic.pas:956 (CastSpell) draw
+        // the actor's frame 1; a move step draws frame 0 (combat.pas:466,
+        // combatai.pas:447).
+        var attack = service.Create(
+            new(
+                1,
+                new CharacterId(7),
+                new(CombatAiIntent.MeleeAttack, new CharacterId(9)),
+                Attack: new(
+                    Hit: true,
+                    AttackRoll: 10,
+                    DamageRolled: 4,
+                    DamageApplied: 4,
+                    DefenderStatus: CreatureStatus.Okay,
+                    Overkill: 0)));
+        var move = service.Create(
+            new(
+                1,
+                new CharacterId(7),
+                new(CombatAiIntent.Move),
+                Movement: new(true, [])));
+
+        Assert.True(attack.AttackFrame);
+        Assert.False(move.AttackFrame);
+        Assert.Equal(new CharacterId(7), move.AnimationActor);
+        foreach (var intent in new[]
+                 {
+                     CombatAiIntent.CastSpell,
+                     CombatAiIntent.UseItem,
+                     CombatAiIntent.RangedAttack,
+                 })
+        {
+            Assert.True(service.Create(
+                    new(1, new CharacterId(7), new(intent)))
+                .AttackFrame);
+        }
+        foreach (var intent in new[]
+                 {
+                     CombatAiIntent.Done,
+                     CombatAiIntent.Guard,
+                     CombatAiIntent.Flee,
+                     CombatAiIntent.Yell,
+                 })
+        {
+            Assert.False(service.Create(
+                    new(1, new CharacterId(7), new(intent)))
+                .AttackFrame);
+        }
+    }
+
+    [Fact]
     public void GuardAndDoneDoNotAnimate()
     {
         foreach (var intent in
