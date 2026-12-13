@@ -84,7 +84,7 @@
 ## Camp
 - View
     - [x] Exit only selects it, doesn't go to previous page
-    - [ ] Use toast messages do not match original
+    - [x] Use toast messages do not match original
     - Items
         - Use
             - [x] Accepting a combat-only item in camp should use it up
@@ -98,7 +98,7 @@
     - Exit
         - [x] exits too far out back to map
 - Magic
-    - [ ] Cast - missing header at top with border
+    - [x] Cast - missing header at top with border
 
 ## Combat
 - [x] Missing hotkeys on menu items
@@ -117,9 +117,10 @@
         - [x] No potion effects listed
         - [ ] Potion causes user to make "attack" animation  (fix? don't care atm)
         - [x] Use wand of magic missles did not show combat effect
-        - [ ] Use for wand menu isn't right in Encamp
-        - [ ] Use cleric scroll selection isn't right in Encamp
-        - [ ] Use cleric scroll selected bless in combat, no options
+        - [x] Use for wand menu isn't right in Encamp
+        - [x] Use cleric scroll selection isn't right in Encamp
+        - [x] Use cleric scroll selected bless in combat, no options
+        - [x] Use cleric scroll cure light wounds (character selection wrong)
         - [x] Can't use position or wand in Combat
         - [x] Hotkeys not working
 - Aim
@@ -140,10 +141,10 @@
     - [x] Exit
 - Use
 - Yell
-    - [ ] Didn't do anything
+    - [x] Didn't do anything
 - Cast
-    - [ ] Thief shouldn't have cast
-    - [ ] Targeting unconscious or dying characters unverified
+    - [x] Thief shouldn't have cast
+    - [x] Targeting unconscious or dying characters unverified
 - Done
 - Guard
 - Delay

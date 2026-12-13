@@ -13,10 +13,6 @@
 	"mounts": [
 		"source=${localWorkspaceFolderBasename}-rea-home,target=/home/vscode,type=volume"
 	],
-	  "runArgs": [
-		"--device=/dev/snd:/dev/snd"
-	],
-	"postCreateCommand": "sudo usermod -aG audio $USER",
 	"customizations": {
 		"vscode": {
 			"extensions": [

@@ -349,7 +349,8 @@ public sealed class MonoGameCamp
                 {
                     session.MoveScribeAction(-1);
                 }
-                else if (session.Mode == CampScreenMode.CastSpell)
+                else if (session.Mode is CampScreenMode.CastSpell or
+                         CampScreenMode.CastTarget)
                 {
                     session.MoveCastAction(-1);
                 }
@@ -372,7 +373,8 @@ public sealed class MonoGameCamp
                 {
                     session.MoveScribeAction(1);
                 }
-                else if (session.Mode == CampScreenMode.CastSpell)
+                else if (session.Mode is CampScreenMode.CastSpell or
+                         CampScreenMode.CastTarget)
                 {
                     session.MoveCastAction(1);
                 }
@@ -460,7 +462,6 @@ public sealed class MonoGameCamp
             CampScreenMode.ScribeConfirm or
             CampScreenMode.Scribe or
             CampScreenMode.CastSpell or
-            CampScreenMode.CastTarget or
             CampScreenMode.CastCombatOnly or
             CampScreenMode.CastFireShield;
         var displayMenu =
@@ -1041,7 +1042,9 @@ public sealed class MonoGameCamp
             CampScreenMode.ConfirmQuitAfterSave or
             CampScreenMode.SaveSlot or
             CampScreenMode.MemorizePendingConfirm or
-            CampScreenMode.MemorizeConfirm;
+            CampScreenMode.MemorizeConfirm or
+            // SelectChar's choice is the roster plus a bottom-line menu.
+            CampScreenMode.CastTarget;
         if (horizontal)
         {
             return;
@@ -1093,7 +1096,10 @@ public sealed class MonoGameCamp
         MonoGamePresentationHelpers.DrawPartyRoster(
             screen,
             session!.Session.Party,
-            session.Session.Party.Current,
+            // charhlp.pas:SelectChar line 1700 redraws the roster with
+            // the target cursor highlighted, not the caster.
+            session.CastTargetHighlight ??
+                session.Session.Party.Current,
             baseItems,
             panelColumn: 17);
         screen.Write(
@@ -1240,6 +1246,19 @@ public sealed class MonoGameCamp
                 session.Options,
                 session.Selection,
                 combatOnly.Query.Length);
+            return;
+        }
+        if (session.Mode == CampScreenMode.CastTarget)
+        {
+            // charhlp.pas:SelectChar line 1704: MenuHorizontal(query +
+            // ' ', 'Select Exit', LightMagenta, LightGreen, White, ...).
+            const string query = CampScreenSession.CastTargetQuery;
+            screen.Write(0, 24, 13, 0, query);
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                CampScreenSession.CastTargetActions,
+                session.CastTargetActionSelection,
+                query.Length);
             return;
         }
         if (session.Mode == CampScreenMode.CastSpell)

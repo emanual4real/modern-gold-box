@@ -551,6 +551,138 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void ViewItemsUseOfACureLightWoundsScrollPicksTargetFromRoster()
+    {
+        // viewchar.pas:768 SpellMenu(2) lists the scroll; CastSpell
+        // reaches magic.pas:888-890 NoncombatCastTargetMenu for a
+        // targeting-2 spell (Cure Light Wounds, 3):
+        // DisplayNoncombatInterface then SelectChar('Cast Spell on
+        // whom', True, True, lastTarget), which starts on the caster
+        // (magic.pas:878) and offers 'Select Exit' (charhlp.pas:1694-1705).
+        var (screen, cleric, target, _) = CreateClericScrollUse();
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+        Assert.Null(screen.SpellMenuTitle);
+        Assert.Null(screen.ItemUseSheet);
+        Assert.Equal(string.Empty, screen.Status);
+        Assert.Equal(
+            "Cast Spell on whom ",
+            CampScreenSession.CastTargetQuery);
+        Assert.Equal(
+            ["Select", "Exit"],
+            CampScreenSession.CastTargetActions);
+        Assert.Equal(0, screen.CastTargetActionSelection);
+        Assert.Same(cleric, screen.CastTargetHighlight);
+        Assert.Same(cleric, screen.Session.Party.Current);
+
+        // charhlp.pas:1708-1712: Down moves the cursor, wrapping to the
+        // head; the caster stays the current character.
+        screen.MoveSelection(1);
+        Assert.Same(target, screen.CastTargetHighlight);
+        Assert.Same(cleric, screen.Session.Party.Current);
+        screen.MoveSelection(1);
+        Assert.Same(cleric, screen.CastTargetHighlight);
+        screen.MoveSelection(-1);
+        Assert.Same(target, screen.CastTargetHighlight);
+
+        // Left/Right wrap over Select/Exit (menucore.pas:253-263).
+        screen.MoveCastAction(1);
+        Assert.Equal(1, screen.CastTargetActionSelection);
+        screen.MoveCastAction(1);
+        Assert.Equal(0, screen.CastTargetActionSelection);
+
+        Assert.True(screen.ActivateHotkey('S'));
+
+        Assert.True(target.CurrentHitPoints > 1);
+        Assert.DoesNotContain(
+            screen.CastMessages,
+            message => message.Cast);
+        Assert.Contains(
+            screen.CastMessages,
+            message => message.Character == "Target");
+        Assert.False(HasCureLightWoundsScroll(cleric));
+    }
+
+    [Fact]
+    public void ViewItemsUseScrollTargetExitReturnsToItemsWithoutCasting()
+    {
+        // charhlp.pas:1726-1728: 'E' (allowExit) or Escape (key 0,
+        // menucore.pas:269-273) gives a nil selection; magic.pas:891-895
+        // casts nothing, and UseItem leaves done False so the item menu
+        // returns with no message (viewchar.pas:774-775).
+        foreach (var exit in new Action<CampScreenSession>[]
+                 {
+                     screen => screen.ActivateHotkey('E'),
+                     screen => screen.Cancel(),
+                     screen =>
+                     {
+                         screen.MoveCastAction(1);
+                         screen.Activate();
+                     },
+                 })
+        {
+            var (screen, cleric, target, view) = CreateClericScrollUse();
+            screen.Activate();
+            Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+
+            exit(screen);
+
+            Assert.Equal(CampScreenMode.View, screen.Mode);
+            Assert.Same(view, screen.CharacterView);
+            Assert.Equal(CharacterViewMode.Items, view.Mode);
+            Assert.Equal(string.Empty, view.Status);
+            Assert.Equal(1, target.CurrentHitPoints);
+            Assert.True(HasCureLightWoundsScroll(cleric));
+        }
+    }
+
+    private static bool HasCureLightWoundsScroll(Character character) =>
+        character.Inventory.Any(item =>
+            item.Variant is ScrollData data &&
+            new[] { data.First, data.Second, data.Third }.Any(
+                spell => spell.Spell == new SpellId(3)));
+
+    private static (
+        CampScreenSession Screen,
+        Character Cleric,
+        Character Target,
+        CharacterViewSession View) CreateClericScrollUse()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        var scroll = new Item(
+            new(1),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(3), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        cleric.AddItem(scroll);
+        var target = CreateCharacter(2, "Target");
+        target.MaximumHitPoints = 10;
+        target.CurrentHitPoints = 1;
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric, target])),
+            new FixedRandom());
+        screen.MoveSelection(1);
+        screen.Activate();
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        return (screen, cleric, target, view);
+    }
+
+    [Fact]
     public void ViewItemsUseOfAnEffectItemPrintsUsesAnItemAndNoStatus()
     {
         // viewchar.pas:782-791 UseItem: an item that is not a scroll
@@ -1039,12 +1171,14 @@ public sealed class CampScreenSessionTests
         Assert.Equal("Spells in Memory", screen.SpellMenuTitle);
         Assert.True(screen.SpellMenuUsesTitleInset);
 
-        // camp.pas:297-298: the list stays up while CastSpell picks a
-        // target.
+        // magic.pas:888-890 NoncombatCastTargetMenu: a targeting-2
+        // spell calls DisplayNoncombatInterface, which redraws the camp
+        // screen over the spell list (charhlp.pas:1538-1543) before
+        // SelectChar, so no spell menu title remains.
         screen.Activate();
         Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
-        Assert.Equal("Spells in Memory", screen.SpellMenuTitle);
-        Assert.True(screen.SpellMenuUsesTitleInset);
+        Assert.Null(screen.SpellMenuTitle);
+        Assert.False(screen.SpellMenuUsesTitleInset);
     }
 
     [Fact]

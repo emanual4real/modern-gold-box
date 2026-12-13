@@ -52,6 +52,7 @@ public sealed class CampScreenSession
     private int memorizeActionSelection;
     private int scribeActionSelection;
     private int castActionSelection;
+    private int castTargetActionSelection;
     private int displayTop;
     private int displayActionSelection;
     private bool placingPartyMember;
@@ -113,6 +114,15 @@ public sealed class CampScreenSession
                 castActionSelection,
                 amount,
                 2);
+        }
+        else if (Mode == CampScreenMode.CastTarget)
+        {
+            // charhlp.pas:SelectChar line 1704: MenuHorizontal over
+            // 'Select Exit'; Left/Right wrap (menucore.pas:253-263).
+            castTargetActionSelection = SelectionCursor.Move(
+                castTargetActionSelection,
+                amount,
+                CastTargetActions.Count);
         }
     }
 
@@ -530,6 +540,32 @@ public sealed class CampScreenSession
     public int CastActionSelection => castActionSelection;
 
     /// <summary>
+    /// magic.pas:NoncombatCastTargetMenu line 890 calls
+    /// charhlp.pas:SelectChar('Cast Spell on whom', True, True, ...):
+    /// MenuHorizontal prints the query plus a space in light magenta and
+    /// 'Select' + ' Exit' (allowExit) as the options (lines 1694-1705).
+    /// </summary>
+    public const string CastTargetQuery = "Cast Spell on whom ";
+
+    public static IReadOnlyList<string> CastTargetActions { get; } =
+        ["Select", "Exit"];
+
+    public int CastTargetActionSelection => castTargetActionSelection;
+
+    /// <summary>
+    /// The party member SelectChar highlights in the roster
+    /// (charhlp.pas:1700 DisplayParty(selection)) while a camp spell
+    /// picks its target; null outside that picker. The caster stays
+    /// the current character.
+    /// </summary>
+    public Character? CastTargetHighlight =>
+        Mode == CampScreenMode.CastTarget &&
+        Selection >= 0 &&
+        Selection < Session.Party.Members.Count
+            ? Session.Party.Members[Selection]
+            : null;
+
+    /// <summary>
     /// The camp spell list row still highlighted: the cursor in
     /// CastSpell, the chosen spell while its combat-only prompt shows
     /// over the list (SpellMenu has returned; magic.pas:922-930).
@@ -555,7 +591,6 @@ public sealed class CampScreenSession
     public string? SpellMenuTitle => Mode switch
     {
         CampScreenMode.CastSpell or
-            CampScreenMode.CastTarget or
             CampScreenMode.CastCombatOnly or
             CampScreenMode.CastFireShield =>
             itemUseView is null
@@ -847,6 +882,24 @@ public sealed class CampScreenSession
         {
             Appearance.Type(value);
             FinishAppearance();
+            return true;
+        }
+        if (Mode == CampScreenMode.CastTarget)
+        {
+            // charhlp.pas:SelectChar lines 1699 and 1726-1728: 'S'
+            // keeps the highlighted member, 'E' (allowExit) gives nil.
+            var action = char.ToUpperInvariant(value) switch
+            {
+                'S' => 0,
+                'E' => 1,
+                _ => -1,
+            };
+            if (action < 0)
+            {
+                return false;
+            }
+            castTargetActionSelection = action;
+            Activate();
             return true;
         }
         if (Mode == CampScreenMode.SaveSlot)
@@ -1150,9 +1203,13 @@ public sealed class CampScreenSession
             }
             return;
         }
+        if (Mode == CampScreenMode.CastTarget)
+        {
+            CancelCastTarget();
+            return;
+        }
         if (itemUseView is not null &&
             Mode is CampScreenMode.CastSpell or
-                CampScreenMode.CastTarget or
                 CampScreenMode.CastCombatOnly or
                 CampScreenMode.CastFireShield)
         {
@@ -1184,8 +1241,6 @@ public sealed class CampScreenSession
                     (CampScreenMode.Commands, 2),
                 CampScreenMode.Display =>
                     (CampScreenMode.Magic, 3),
-                CampScreenMode.CastTarget =>
-                    (CampScreenMode.CastSpell, 0),
                 CampScreenMode.MemorizePendingConfirm or
                     CampScreenMode.MemorizeConfirm =>
                     (CampScreenMode.Magic, 1),
@@ -2177,9 +2232,14 @@ public sealed class CampScreenSession
     {
         if (definition.Targeting == 2)
         {
+            // magic.pas:888-890: DisplayNoncombatInterface redraws the
+            // camp screen (charhlp.pas:1538-1543), then SelectChar picks
+            // from the roster starting on lastTarget. The prompt is on
+            // the bottom line (CastTargetQuery), not in the status.
             Mode = CampScreenMode.CastTarget;
             Selection = SelectedCastTargetIndex();
-            Status = $"Cast {definition.Name} on whom?";
+            castTargetActionSelection = 0;
+            Status = string.Empty;
             return;
         }
 
@@ -2200,6 +2260,11 @@ public sealed class CampScreenSession
 
     private void ActivateCastTarget()
     {
+        if (castTargetActionSelection == 1)
+        {
+            CancelCastTarget();
+            return;
+        }
         var selection = castTargets.Select(
             Session.Party,
             SpellDefinition(selectedCast!.Spell),
@@ -2207,6 +2272,30 @@ public sealed class CampScreenSession
         ExecuteCast(
             selection.Targets,
             selectedCast.Spell);
+    }
+
+    /// <summary>
+    /// charhlp.pas:SelectChar lines 1726-1728: Exit or Escape (key 0,
+    /// menucore.pas:269-273) leaves the selection nil, so
+    /// magic.pas:891-895 sets lastTarget nil and casts nothing. Outside
+    /// combat CastSpell then returns (line 968); UseItem leaves done
+    /// False and shows the item menu again (viewchar.pas:774-775), and
+    /// NoncombatCastMenu shows its spell list again (camp.pas:294-305).
+    /// </summary>
+    private void CancelCastTarget()
+    {
+        castTargets.ClearLastTarget();
+        if (itemUseView is not null)
+        {
+            ReturnToItemUseView(null);
+            return;
+        }
+        Mode = CampScreenMode.CastSpell;
+        Selection = Math.Max(
+            0,
+            castEntries.ToList().IndexOf(selectedCast!));
+        selectedCast = null;
+        Status = string.Empty;
     }
 
     private void ActivateCastCombatOnly()
