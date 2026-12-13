@@ -736,6 +736,20 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void MovesOntoDownedCreatureCell()
+    {
+        // cbtmap.pas:468 ProbeDirection reads the creature grid, from which
+        // CreatureDowned removes the downed creature's icon.
+        var first = CreateCombatant(1, new(1, 1));
+        var downed = CreateCombatant(2, new(2, 1));
+        var session = new CombatSession([first, downed], new FixedRandom(1));
+        Assert.True(session.PutOutOfPlayWithStatus(downed, CreatureStatus.Dead));
+
+        Assert.True(session.TryMove(first.Character.Identity.Id, new(2, 1)));
+        Assert.Equal(new CombatPosition(2, 1), first.Position);
+    }
+
+    [Fact]
     public void MovementConsumesArenaTerrainCost()
     {
         var first = CreateCombatant(1, new(1, 1));

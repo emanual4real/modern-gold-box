@@ -615,6 +615,12 @@ public sealed class CombatSession
             destination,
             GetMovementCost(destination));
 
+    /// <summary>
+    /// combat.pas MoveMenu with cbtmap.pas:468 ProbeDirection: only an
+    /// in-play creature on the creature grid blocks the step. A downed
+    /// creature's icon is removed from the grid (cbtmap.pas CreatureDowned),
+    /// so its body does not block movement.
+    /// </summary>
     public bool TryMove(CharacterId id, CombatPosition destination)
     {
         var combatant = Find(id);
@@ -631,8 +637,7 @@ public sealed class CombatSession
         if (!adjacent ||
             !combatant.IsInPlay ||
             movementCost is null or <= 0 ||
-            combatants.Any(other =>
-                other != combatant && other.Position == destination))
+            IsOccupied(destination, combatant))
         {
             return false;
         }
@@ -794,8 +799,7 @@ public sealed class CombatSession
             {
                 var destination = new CombatPosition(x, y);
                 if (destination == combatant.Position ||
-                    combatants.Any(other =>
-                        other != combatant && other.Position == destination))
+                    IsOccupied(destination, combatant))
                 {
                     continue;
                 }
@@ -811,9 +815,9 @@ public sealed class CombatSession
                                 new(from.X, from.Y),
                                 new(to.X, to.Y),
                                 movementCost(new(to.X, to.Y))),
-                    point => combatants.Any(other =>
-                        other != combatant &&
-                        other.Position == new CombatPosition(point.X, point.Y)));
+                    point => IsOccupied(
+                        new CombatPosition(point.X, point.Y),
+                        combatant));
                 if (path.Cost > 0 && path.Cost <= combatant.Movement)
                 {
                     reachable.Add(destination);
