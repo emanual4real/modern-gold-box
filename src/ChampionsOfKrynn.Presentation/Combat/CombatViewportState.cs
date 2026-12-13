@@ -34,6 +34,14 @@ public sealed class CombatViewportState
         return true;
     }
 
+    /// <summary>
+    /// cbtmap.pas:331-384 BuildViewBuffer, as ScrollView calls it: a target
+    /// within <paramref name="delta"/> cells of the view centre on both
+    /// axes leaves the view (returns false); otherwise each axis whose
+    /// coordinate lies outside that box moves its centre toward the target,
+    /// kept 3 cells inside the arena, and the view is rebuilt (returns
+    /// true). A delta of 255 tests a box of 0 and always rebuilds.
+    /// </summary>
     public bool ScrollTo(
         CombatPosition target,
         byte delta = 3)
@@ -49,43 +57,82 @@ public sealed class CombatViewportState
             delta == byte.MaxValue
                 ? 0
                 : delta;
+        var minimumX = centerX - effectiveDelta;
+        var maximumX = centerX + effectiveDelta;
+        var minimumY = centerY - effectiveDelta;
+        var maximumY = centerY + effectiveDelta;
         if (delta != byte.MaxValue &&
-            target.X >= centerX - effectiveDelta &&
-            target.X <= centerX + effectiveDelta &&
-            target.Y >= centerY - effectiveDelta &&
-            target.Y <= centerY + effectiveDelta)
+            target.X >= minimumX &&
+            target.X <= maximumX &&
+            target.Y >= minimumY &&
+            target.Y <= maximumY)
         {
             return false;
         }
-        while (target.X < centerX &&
-               centerX > ViewCenter)
+        // Lines 359-366: only an axis outside the box moves.
+        if (target.X < minimumX)
         {
-            centerX--;
+            while (target.X < centerX &&
+                   centerX > ViewCenter)
+            {
+                centerX--;
+            }
         }
-        while (target.X > centerX &&
-               centerX < CombatPosition.MaximumX -
-                   ViewCenter)
+        else if (target.X > maximumX)
         {
-            centerX++;
+            while (target.X > centerX &&
+                   centerX < CombatPosition.MaximumX -
+                       ViewCenter)
+            {
+                centerX++;
+            }
         }
-        while (target.Y < centerY &&
-               centerY > ViewCenter)
+        if (target.Y < minimumY)
         {
-            centerY--;
+            while (target.Y < centerY &&
+                   centerY > ViewCenter)
+            {
+                centerY--;
+            }
         }
-        while (target.Y > centerY &&
-               centerY < CombatPosition.MaximumY -
-                   ViewCenter)
+        else if (target.Y > maximumY)
         {
-            centerY++;
+            while (target.Y > centerY &&
+                   centerY < CombatPosition.MaximumY -
+                       ViewCenter)
+            {
+                centerY++;
+            }
         }
-        var changed =
-            OriginX != centerX - ViewCenter ||
-            OriginY != centerY - ViewCenter;
         OriginX = centerX - ViewCenter;
         OriginY = centerY - ViewCenter;
-        return changed || delta == byte.MaxValue;
+        return true;
     }
+
+    /// <summary>
+    /// Shows the view with its upper-left cell at the given arena cell, as
+    /// a recorded animation frame left it.
+    /// </summary>
+    public void ShowOrigin(int originX, int originY)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(originX);
+        ArgumentOutOfRangeException.ThrowIfNegative(originY);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(
+            originX,
+            CombatPosition.MaximumX - ViewCenter * 2);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(
+            originY,
+            CombatPosition.MaximumY - ViewCenter * 2);
+        OriginX = originX;
+        OriginY = originY;
+        Initialized = true;
+    }
+
+    /// <summary>
+    /// cbtmap.pas ViewCoordsValid: a view cell inside the 7x7 view.
+    /// </summary>
+    public static bool ViewCoordsValid(int x, int y) =>
+        x >= 0 && x < ViewSize && y >= 0 && y < ViewSize;
 
     public bool Contains(
         CombatPosition position) =>

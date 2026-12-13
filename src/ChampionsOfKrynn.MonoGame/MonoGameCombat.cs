@@ -40,17 +40,9 @@ public sealed class MonoGameCombat
     private Action<ushort>? soundCommand;
     private int presentedActionCount;
     private double animationRemaining;
-    private double animationDuration = 0.35;
-    private CharacterId? animationActor;
-    private bool animationAttackFrame;
     private CharacterId? animationTarget;
     private bool targetDowned;
-    private bool projectile;
-    private CharacterId? projectileActor;
-    private byte projectilePictureId;
-    private byte projectileFrameCount;
-    private double projectilePaceSeconds;
-    private bool projectileMirrorHorizontally;
+    private CombatMovingIconPlan? currentFlight;
     private (int First, int Second, int Third) topJunctions;
 
     public MonoGameCombat(DaxPicture? borderSymbols = null)
@@ -60,6 +52,8 @@ public sealed class MonoGameCombat
     private Texture2D? pixel;
     private readonly CombatPresentationCueService presentationCues =
         new();
+    private readonly CombatMissilePresentationResolver missiles =
+        new();
     private readonly CombatViewportState viewport = new();
     private readonly TextRevealState statusText =
         new(33);
@@ -67,7 +61,9 @@ public sealed class MonoGameCombat
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly MonoGameStatusToast viewToast = new();
-    private readonly Queue<CombatEncounterAction> pendingActions = new();
+    private readonly Queue<QueuedAction> pendingActions = new();
+    private CombatEncounterAction? heldAction;
+    private double presentationHold;
     private readonly Queue<CombatMessageStep> pendingMessages = new();
     private CombatMessageStep? currentMessage;
     private string? bottomLine;
@@ -192,6 +188,8 @@ public sealed class MonoGameCombat
         automaticFrames = 0;
         presentedActionCount = 0;
         pendingActions.Clear();
+        heldAction = null;
+        presentationHold = 0;
         pendingMessages.Clear();
         currentMessage = null;
         bottomLine = null;
@@ -199,15 +197,9 @@ public sealed class MonoGameCombat
         messageRemaining = 0;
         messageElapsed = 0;
         animationRemaining = 0;
-        animationActor = null;
         animationTarget = null;
         targetDowned = false;
-        projectile = false;
-        projectileActor = null;
-        projectilePictureId = 0;
-        projectileFrameCount = 0;
-        projectilePaceSeconds = 0;
-        projectileMirrorHorizontally = false;
+        currentFlight = null;
         viewport.Reset();
         input.Reset(keyboard.GetPressedKeys());
         spriteLoadError = null;
@@ -255,6 +247,8 @@ public sealed class MonoGameCombat
         automaticFrames = 0;
         presentedActionCount = 0;
         pendingActions.Clear();
+        heldAction = null;
+        presentationHold = 0;
         pendingMessages.Clear();
         currentMessage = null;
         bottomLine = null;
@@ -262,15 +256,9 @@ public sealed class MonoGameCombat
         messageRemaining = 0;
         messageElapsed = 0;
         animationRemaining = 0;
-        animationActor = null;
         animationTarget = null;
         targetDowned = false;
-        projectile = false;
-        projectileActor = null;
-        projectilePictureId = 0;
-        projectileFrameCount = 0;
-        projectilePaceSeconds = 0;
-        projectileMirrorHorizontally = false;
+        currentFlight = null;
         viewport.Reset();
         input.Reset([]);
         spriteLoadError = null;
@@ -882,10 +870,10 @@ public sealed class MonoGameCombat
             return null;
         }
 
+        // MakeAttack's attack frame (cbtacts.pas:912-957), carried by the
+        // message steps it spans.
         var frameOffset =
-            animationRemaining > 0 &&
-            animationAttackFrame &&
-            animationActor ==
+            currentMessage?.AttackFrameActor ==
                 combatant.Character.Identity.Id
                 ? (byte)128
                 : (byte)0;
@@ -1302,7 +1290,16 @@ public sealed class MonoGameCombat
     /// True while queued actions are still being shown. Their creatures
     /// own the view then; the turn's cursor returns when they are done.
     /// </summary>
+    /// <summary>
+    /// True while one action's cue or message steps are shown.
+    /// </summary>
+    private bool ActionShowing =>
+        animationRemaining > 0 ||
+        currentMessage is not null;
+
     private bool Presenting =>
+        presentationHold > 0 ||
+        heldAction is not null ||
         animationRemaining > 0 ||
         currentMessage is not null ||
         pendingMessages.Count > 0 ||
@@ -1363,7 +1360,7 @@ public sealed class MonoGameCombat
         int displayWidth,
         int displayHeight)
     {
-        if (animationRemaining <= 0 ||
+        if (!ActionShowing ||
             animationTarget is not { } target ||
             session?.Combatants.FirstOrDefault(
                 combatant =>
@@ -1381,76 +1378,63 @@ public sealed class MonoGameCombat
             thickness: 2);
     }
 
+    /// <summary>
+    /// The current CombatAnimateMovingIcon blit (charhlp.pas:1146-1149):
+    /// the icon at its third-of-a-cell view position, clipped to the view
+    /// as BlitTileClipped clips it.
+    /// </summary>
     private void DrawProjectile(
         SpriteBatch spriteBatch,
         int displayWidth,
         int displayHeight)
     {
-        if (!projectile ||
-            animationRemaining <= 0 ||
-            projectileActor is not { } actorId ||
-            animationTarget is not { } targetId ||
-            session is not { } activeSession ||
-            activeSession.Combatants.FirstOrDefault(
-                combatant =>
-                    combatant.Character.Identity.Id ==
-                    actorId) is not { } actor ||
-            activeSession.Combatants.FirstOrDefault(
-                combatant =>
-                    combatant.Character.Identity.Id ==
-                    targetId) is not { } target)
+        if (currentMessage?.Missile is not { } flight ||
+            currentFlight is not { } plan ||
+            CurrentFlightFrame(plan) is not { } frame)
         {
             return;
         }
-        var progress = Math.Clamp(
-            1 - animationRemaining / animationDuration,
-            0,
-            1);
-        if (DisplayCellCenter(
-                actor.Position,
-                displayWidth,
-                displayHeight) is not { } start ||
-            DisplayCellCenter(
-                target.Position,
-                displayWidth,
-                displayHeight) is not { } end)
+        var (half, mirror) = CombatMovingIconFacing.Resolve(
+            flight.FrameCount,
+            frame.Frame,
+            flight.MirrorHorizontally);
+        var unitWidth = MonoGameTextScreen.CharacterWidth;
+        var unitHeight = MonoGameTextScreen.CharacterHeight;
+        var viewArea = new Rectangle(
+            unitWidth,
+            unitHeight,
+            CombatViewportState.ViewSize * 3 * unitWidth,
+            CombatViewportState.ViewSize * 3 * unitHeight);
+        var destination = new Rectangle(
+            (1 + frame.PixelX) * unitWidth,
+            (1 + frame.PixelY) * unitHeight,
+            3 * unitWidth,
+            3 * unitHeight);
+        var visible = Rectangle.Intersect(destination, viewArea);
+        if (visible.IsEmpty)
         {
             return;
         }
-        var current = new Vector2(
-            start.X + (end.X - start.X) * (float)progress,
-            start.Y + (end.Y - start.Y) * (float)progress);
-        var frame =
-            projectileFrameCount == 0 ||
-            projectilePaceSeconds == 0
-                ? (byte)(progress < 0.5 ? 0 : 1)
-                : (byte)(((int)(
-                    (animationDuration - animationRemaining) /
-                    projectilePaceSeconds)) %
-                    2);
-        var texture =
-            ProjectileTexture(
-                projectilePictureId,
-                frame);
-        if (texture is not null)
+        if (ProjectileTexture(flight.PictureId, half) is { } texture)
         {
-            var size = Math.Max(
-                8,
-                Math.Min(
-                    texture.Width,
-                    MonoGameTextScreen.CharacterWidth * 2));
+            var scaleX = texture.Width / (float)destination.Width;
+            var scaleY = texture.Height / (float)destination.Height;
+            var sourceLeft = mirror
+                ? destination.Right - visible.Right
+                : visible.Left - destination.Left;
+            var source = new Rectangle(
+                (int)(sourceLeft * scaleX),
+                (int)((visible.Top - destination.Top) * scaleY),
+                (int)(visible.Width * scaleX),
+                (int)(visible.Height * scaleY));
             spriteBatch.Draw(
                 texture,
-                new Rectangle(
-                    (int)current.X - size / 2,
-                    (int)current.Y - size / 2,
-                    size,
-                    size),
-                null,
+                visible,
+                source,
                 Color.White,
                 0,
                 Vector2.Zero,
-                projectileMirrorHorizontally
+                mirror
                     ? SpriteEffects.FlipHorizontally
                     : SpriteEffects.None,
                 0);
@@ -1461,12 +1445,32 @@ public sealed class MonoGameCombat
             spriteBatch.Draw(
                 pixel,
                 new Rectangle(
-                    (int)current.X - 2,
-                    (int)current.Y - 2,
+                    destination.Center.X - 2,
+                    destination.Center.Y - 2,
                     4,
                     4),
                 Color.LightYellow);
         }
+    }
+
+    /// <summary>
+    /// The flight's blit shown <see cref="messageElapsed"/> seconds in:
+    /// each blit stays for its Delay.
+    /// </summary>
+    private CombatMovingIconFrame? CurrentFlightFrame(
+        CombatMovingIconPlan plan)
+    {
+        var elapsedMilliseconds = messageElapsed * 1000;
+        var at = 0.0;
+        foreach (var frame in plan.Frames)
+        {
+            at += frame.DelayMilliseconds;
+            if (elapsedMilliseconds < at)
+            {
+                return frame;
+            }
+        }
+        return plan.Frames.Count > 0 ? plan.Frames[^1] : null;
     }
 
     private void DrawDownedAnimation(
@@ -1744,18 +1748,38 @@ public sealed class MonoGameCombat
         }
         while (presentedActionCount < session.Actions.Count)
         {
-            pendingActions.Enqueue(
-                session.Actions[presentedActionCount++]);
+            var index = presentedActionCount++;
+            pendingActions.Enqueue(new(
+                session.Actions[index],
+                session.PresentationHoldBefore(index)));
         }
     }
 
     /// <summary>
+    /// An action waiting to be shown, after a hold of
+    /// <paramref name="HoldBefore"/> seconds.
+    /// </summary>
+    private readonly record struct QueuedAction(
+        CombatEncounterAction Action,
+        double HoldBefore);
+
+    /// <summary>
     /// Plays the queued actions one at a time: each action's cue, then its
-    /// side-panel messages (charhlp.pas:PrintCreatureMessage and
-    /// PrintNameStringAnim). Returns true while anything is still shown.
+    /// timed steps (side-panel messages, the attack frame, missile flights,
+    /// the skull flash). Every step lasts as long as the source's Delay and
+    /// PauseOnly calls; a step with none stays up for one display frame.
+    /// Returns true while anything is still shown.
     /// </summary>
     private bool AdvancePresentation(double seconds)
     {
+        if (presentationHold > 0)
+        {
+            presentationHold = Math.Max(0, presentationHold - seconds);
+            if (presentationHold > 0)
+            {
+                return true;
+            }
+        }
         if (animationRemaining > 0)
         {
             animationRemaining = Math.Max(
@@ -1765,15 +1789,26 @@ public sealed class MonoGameCombat
             {
                 return true;
             }
-            ClearActionCue();
         }
         if (currentMessage is not null)
         {
             messageElapsed += seconds;
             messageRemaining -= seconds;
+            if (currentFlight is { } flight)
+            {
+                ShowFlightView(flight);
+            }
             if (messageRemaining > 0)
             {
                 return true;
+            }
+            if (currentFlight is { } finished)
+            {
+                // The view the flight's scrolls left behind.
+                viewport.ShowOrigin(
+                    finished.FinalOriginX,
+                    finished.FinalOriginY);
+                currentFlight = null;
             }
             currentMessage = null;
         }
@@ -1781,59 +1816,113 @@ public sealed class MonoGameCombat
         {
             if (pendingMessages.TryDequeue(out var message))
             {
-                currentMessage = message;
-                // Keep a zero-delay message up for one frame.
-                messageRemaining = Math.Max(message.Seconds, 1e-6);
-                messageElapsed = 0;
-                if (message.SoundCommand is { } stepSound)
-                {
-                    soundCommand?.Invoke(stepSound);
-                }
-                if (message.DownedCreature is { } downedId &&
-                    session?.Combatants.FirstOrDefault(
-                        combatant =>
-                            combatant.Character.Identity.Id ==
-                            downedId) is { } downed &&
-                    viewport.Initialized &&
-                    !viewport.CombatIconVisible(
-                        downed.Position,
-                        NormalizeIconSize(downed),
-                        requireWholeIcon: true))
-                {
-                    // cbtmap.pas:540-541 CreatureDowned: scroll to a
-                    // creature whose icon is not wholly in view.
-                    viewport.ScrollTo(downed.Position, 3);
-                }
-                if (message.EffectAnimation)
-                {
-                    // charhlp.pas:1266-1267 PrintNameStringAnim: scroll
-                    // to a creature whose icon is not wholly in view.
-                    if (session?.Combatants.FirstOrDefault(
-                            combatant =>
-                                combatant.Character.Identity.Id ==
-                                message.Creature) is { } creature &&
-                        viewport.Initialized &&
-                        !viewport.CombatIconVisible(
-                            creature.Position,
-                            NormalizeIconSize(creature),
-                            requireWholeIcon: true))
-                    {
-                        viewport.ScrollTo(creature.Position, 3);
-                    }
-                    soundCommand?.Invoke(
-                        KrynnSoundCommands.EffectMessage);
-                }
+                StartMessage(message);
                 return true;
             }
-            if (!pendingActions.TryDequeue(out var action))
+            ClearActionCue();
+            CombatEncounterAction action;
+            if (heldAction is { } held)
             {
-                return false;
+                action = held;
+                heldAction = null;
+            }
+            else
+            {
+                if (!pendingActions.TryDequeue(out var queued))
+                {
+                    return false;
+                }
+                if (queued.HoldBefore > 0)
+                {
+                    // combat.pas:297 and 571: Delay(200) before the
+                    // computer takes over.
+                    presentationHold = queued.HoldBefore;
+                    heldAction = queued.Action;
+                    return true;
+                }
+                action = queued.Action;
             }
             PresentAction(action);
             if (animationRemaining > 0)
             {
                 return true;
             }
+        }
+    }
+
+    private void StartMessage(CombatMessageStep message)
+    {
+        currentMessage = message;
+        messageElapsed = 0;
+        currentFlight = null;
+        var seconds = message.Seconds;
+        if (message.Missile is { } missile)
+        {
+            if (!viewport.Initialized)
+            {
+                viewport.Initialize(missile.From);
+            }
+            currentFlight = CombatMovingIconAnimation.Plan(
+                missile.From,
+                missile.To,
+                missile.FrameCount,
+                missile.PaceMilliseconds,
+                viewport.OriginX,
+                viewport.OriginY);
+            seconds = currentFlight.Seconds;
+            ShowFlightView(currentFlight);
+        }
+        // Keep a zero-delay step up for one display frame.
+        messageRemaining = Math.Max(seconds, 1e-6);
+        if (message.SoundCommand is { } stepSound)
+        {
+            soundCommand?.Invoke(stepSound);
+        }
+        if (message.DownedCreature is { } downedId &&
+            session?.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    downedId) is { } downed &&
+            viewport.Initialized &&
+            !viewport.CombatIconVisible(
+                downed.Position,
+                NormalizeIconSize(downed),
+                requireWholeIcon: true))
+        {
+            // cbtmap.pas:540-541 CreatureDowned: scroll to a
+            // creature whose icon is not wholly in view.
+            viewport.ScrollTo(downed.Position, 3);
+        }
+        if (message.EffectAnimation)
+        {
+            // charhlp.pas:1266-1267 PrintNameStringAnim: scroll
+            // to a creature whose icon is not wholly in view.
+            if (session?.Combatants.FirstOrDefault(
+                    combatant =>
+                        combatant.Character.Identity.Id ==
+                        message.Creature) is { } creature &&
+                viewport.Initialized &&
+                !viewport.CombatIconVisible(
+                    creature.Position,
+                    NormalizeIconSize(creature),
+                    requireWholeIcon: true))
+            {
+                viewport.ScrollTo(creature.Position, 3);
+            }
+            soundCommand?.Invoke(
+                KrynnSoundCommands.EffectMessage);
+        }
+    }
+
+    /// <summary>
+    /// The view under the flight's current blit: CombatAnimateMovingIcon
+    /// scrolls it as the icon goes (charhlp.pas:1131, 1189, 1231).
+    /// </summary>
+    private void ShowFlightView(CombatMovingIconPlan flight)
+    {
+        if (CurrentFlightFrame(flight) is { } frame)
+        {
+            viewport.ShowOrigin(frame.ViewOriginX, frame.ViewOriginY);
         }
     }
 
@@ -1866,34 +1955,13 @@ public sealed class MonoGameCombat
 
     private void ClearActionCue()
     {
-        animationActor = null;
         animationTarget = null;
         targetDowned = false;
-        projectile = false;
-        projectileActor = null;
-        projectilePictureId = 0;
-        projectileFrameCount = 0;
-        projectilePaceSeconds = 0;
-        projectileMirrorHorizontally = false;
     }
 
     private void PresentAction(CombatEncounterAction action)
     {
         var session = this.session!;
-        foreach (var step in CombatActionMessageBuilder.Build(
-                     action,
-                     id => session.Combatants
-                         .FirstOrDefault(combatant =>
-                             combatant.Character.Identity.Id == id)
-                         ?.Character.Identity.Name,
-                     session.GameDelay,
-                     id => session.Combatants
-                         .FirstOrDefault(combatant =>
-                             combatant.Character.Identity.Id == id)
-                         ?.Side == CombatSide.Enemy))
-        {
-            pendingMessages.Enqueue(step);
-        }
         var actorCombatant = session.Combatants.First(
             combatant =>
                 combatant.Character.Identity.Id ==
@@ -1913,6 +1981,23 @@ public sealed class MonoGameCombat
             action,
             actorCombatant.PrimaryWeapon,
             direction);
+        CombatantState? Find(CharacterId id) =>
+            session.Combatants.FirstOrDefault(combatant =>
+                combatant.Character.Identity.Id == id);
+        foreach (var step in CombatActionMessageBuilder.Build(
+                     action,
+                     id => Find(id)?.Character.Identity.Name,
+                     session.GameDelay,
+                     id => Find(id)?.Side == CombatSide.Enemy,
+                     id => Find(id)?.Position,
+                     action.Ranged is not null
+                         ? missiles.Resolve(
+                             actorCombatant.PrimaryWeapon,
+                             direction)
+                         : null))
+        {
+            pendingMessages.Enqueue(step);
+        }
         if (action.Decision.Intent == CombatAiIntent.Move &&
             session.Mode == CombatScreenMode.Move &&
             session.Current?.Character.Identity.Id == action.Actor)
@@ -1994,40 +2079,14 @@ public sealed class MonoGameCombat
                 cue.TargetDowned ? (byte)3 : (byte)2);
         }
         targetDowned = cue.TargetDowned;
-        projectile = cue.Projectile;
-        projectileActor =
-            cue.Projectile ? action.Actor : null;
-        projectilePictureId =
-            cue.ProjectilePictureId ?? 0;
-        projectileFrameCount =
-            cue.ProjectileFrameCount;
-        projectilePaceSeconds =
-            cue.ProjectilePaceSeconds;
-        projectileMirrorHorizontally =
-            cue.ProjectileMirrorHorizontally;
-        animationDuration =
-            cue.Projectile && target is not null
-                ? Math.Max(
-                    0.35,
-                    Math.Max(
-                        1,
-                        CombatGeometry.ChebyshevDistance(
-                            actorCombatant.Position,
-                            target.Position)) *
-                    cue.ProjectileFrameCount *
-                    cue.ProjectilePaceSeconds)
-                : 0.35;
-        animationDuration *=
-            1 + session.GameDelay * 0.12;
-        animationActor = null;
-        animationAttackFrame = false;
-        animationRemaining = 0;
-        if (cue.AnimationActor is { } actor)
-        {
-            animationActor = actor;
-            animationAttackFrame = cue.AttackFrame;
-            animationRemaining = animationDuration;
-        }
+        // The attack frame, missiles and swings are timed by the message
+        // steps (CombatAttackMessageBuilder). A drawn AI move has no Delay
+        // (combatai.pas:443-455, cbtacts.pas:391-430): its redraw shows for
+        // one display frame. Nothing else waits here.
+        animationRemaining =
+            action.Decision.Intent == CombatAiIntent.Move
+                ? 1e-6
+                : 0;
         if (cue.SoundCommand is { } sound)
         {
             soundCommand?.Invoke(sound);

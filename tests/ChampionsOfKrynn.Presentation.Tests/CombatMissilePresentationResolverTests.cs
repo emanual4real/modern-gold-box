@@ -23,19 +23,19 @@ public sealed class CombatMissilePresentationResolverTests
             result.SoundCommand);
         Assert.True(result.MirrorHorizontally);
         Assert.Equal(1, result.FrameCount);
-        Assert.Equal(0.01, result.PaceSeconds);
+        Assert.Equal(10, result.PaceMilliseconds);
     }
 
     [Theory]
-    [InlineData(2, 16, 4, KrynnSoundCommands.Miss, 0.05)]
-    [InlineData(28, 21, 2, KrynnSoundCommands.ThrownMissile, 0.01)]
-    [InlineData(99, 20, 2, KrynnSoundCommands.Miss, 0.02)]
+    [InlineData(2, 16, 4, KrynnSoundCommands.Miss, 50)]
+    [InlineData(28, 21, 2, KrynnSoundCommands.ThrownMissile, 10)]
+    [InlineData(99, 20, 2, KrynnSoundCommands.Miss, 20)]
     public void MapsSourceMissileBranches(
         byte type,
         byte picture,
         byte frames,
         ushort sound,
-        double pace)
+        byte pace)
     {
         var result = resolver.Resolve(
             Weapon(type),
@@ -44,7 +44,7 @@ public sealed class CombatMissilePresentationResolverTests
         Assert.Equal(picture, result.PictureId);
         Assert.Equal(frames, result.FrameCount);
         Assert.Equal(sound, result.SoundCommand);
-        Assert.Equal(pace, result.PaceSeconds);
+        Assert.Equal(pace, result.PaceMilliseconds);
     }
 
     [Fact]

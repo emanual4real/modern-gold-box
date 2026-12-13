@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Presentation.Audio;
 
@@ -16,11 +17,17 @@ public static class CombatAttackMessageBuilder
     /// <param name="isEnemy">Whether a creature is on the enemy side,
     /// for its name colour.</param>
     /// <param name="gameDelay">The combat speed, 0-9, for PauseOnly.</param>
+    /// <param name="positionOf">A creature's arena cell, for missile
+    /// flights.</param>
+    /// <param name="missile">The ranged weapon's moving icon
+    /// (AnimateMissile), for an attack frame event that flies one.</param>
     public static IReadOnlyList<CombatMessageStep> Build(
         IReadOnlyList<CombatEvent> events,
         Func<CharacterId, string?> nameOf,
         Func<CharacterId, bool> isEnemy,
-        byte gameDelay)
+        byte gameDelay,
+        Func<CharacterId, CombatPosition?>? positionOf = null,
+        CombatMissilePresentation? missile = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -29,6 +36,8 @@ public static class CombatAttackMessageBuilder
         var panel = new CombatMessagePanel();
         var steps = new List<CombatMessageStep>();
         ushort? sound = null;
+        // The creature MakeAttack shows in its attack frame.
+        CharacterId? attackFrame = null;
         // ProcessAttackResult's row after the attack text (line 336).
         var row = 14;
 
@@ -43,7 +52,8 @@ public static class CombatAttackMessageBuilder
                 seconds,
                 Lines: panel.Snapshot(),
                 SoundCommand: sound,
-                DownedCreature: downed));
+                DownedCreature: downed,
+                AttackFrameActor: attackFrame));
             sound = null;
         }
         bool DownedNext(int index, CharacterId creature) =>
@@ -69,6 +79,41 @@ public static class CombatAttackMessageBuilder
         {
             switch (events[index])
             {
+                case CombatAttackFrameEvent frame:
+                    // cbtacts.pas:910-914: the attack frame, Delay(100).
+                    attackFrame = frame.Attacker;
+                    Step(frame.Attacker, CombatTiming.AttackFrameSeconds);
+                    if (frame.Missile &&
+                        missile is { } flight &&
+                        positionOf?.Invoke(frame.Attacker) is { } from &&
+                        positionOf(frame.Defender) is { } to)
+                    {
+                        // Lines 915-916 AnimateMissile. Its flight starts
+                        // with a forced ScrollView (charhlp.pas:1131),
+                        // which redraws every icon in frame 0
+                        // (cbtmap.pas:395-401), so the attack frame ends.
+                        attackFrame = null;
+                        steps.Add(new(
+                            frame.Attacker,
+                            string.Empty,
+                            0,
+                            Lines: panel.Snapshot(),
+                            SoundCommand: flight.SoundCommand,
+                            Missile: new(
+                                from,
+                                to,
+                                flight.PictureId,
+                                flight.FrameCount,
+                                flight.PaceMilliseconds,
+                                flight.MirrorHorizontally)));
+                    }
+                    break;
+
+                case CombatAttackFrameEndedEvent:
+                    // Lines 955-958: back to the normal frame.
+                    attackFrame = null;
+                    break;
+
                 case CombatSoundEvent cue:
                     // RollAttacks starts the sound before the line it
                     // belongs to.
@@ -188,7 +233,8 @@ public static class CombatAttackMessageBuilder
                                 string.Empty,
                                 0,
                                 Lines: panel.Snapshot(),
-                                SoundCommand: before));
+                                SoundCommand: before,
+                                AttackFrameActor: attackFrame));
                         }
                         sound = KrynnSoundCommands.CreatureDowned;
                         Step(

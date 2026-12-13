@@ -189,8 +189,13 @@ public sealed class CombatAttackCommand
             profile,
             fromBehind: false,
             armorClassPenalty,
-            allowSameSide: allowSameSide);
+            allowSameSide: allowSameSide,
+            missile: true);
 
+    /// <summary>
+    /// One MakeAttack call (cbtacts.pas:890-959): its swings' events
+    /// between the attack frame and the return to the normal frame.
+    /// </summary>
     private CombatAttackResult ExecuteInternal(
         CombatSession session,
         CombatantState attacker,
@@ -199,7 +204,50 @@ public sealed class CombatAttackCommand
         bool fromBehind,
         int armorClassPenalty,
         bool endActionsWhenSpent = true,
-        bool allowSameSide = false)
+        bool allowSameSide = false,
+        bool missile = false) =>
+        WithAttackFrame(
+            RollInternal(
+                session,
+                attacker,
+                defender,
+                profile,
+                fromBehind,
+                armorClassPenalty,
+                endActionsWhenSpent,
+                allowSameSide),
+            attacker,
+            defender,
+            missile);
+
+    private static CombatAttackResult WithAttackFrame(
+        CombatAttackResult result,
+        CombatantState attacker,
+        CombatantState defender,
+        bool missile) =>
+        result with
+        {
+            Events =
+            [
+                new CombatAttackFrameEvent(
+                    attacker.Character.Identity.Id,
+                    defender.Character.Identity.Id,
+                    missile),
+                .. result.Events,
+                new CombatAttackFrameEndedEvent(
+                    attacker.Character.Identity.Id),
+            ],
+        };
+
+    private CombatAttackResult RollInternal(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        CombatAttackProfile profile,
+        bool fromBehind,
+        int armorClassPenalty,
+        bool endActionsWhenSpent,
+        bool allowSameSide)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
@@ -628,7 +676,22 @@ public sealed class CombatAttackCommand
         CombatantState defender) =>
         ExecuteFreeAttack(session, attacker, defender, fromBehind: false);
 
+    /// <summary>
+    /// GuardersAttack and AttacksOfOpportunity call MakeAttack
+    /// (cbtacts.pas:385-386, 520).
+    /// </summary>
     private CombatAttackResult ExecuteFreeAttack(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        bool fromBehind) =>
+        WithAttackFrame(
+            RollFreeAttack(session, attacker, defender, fromBehind),
+            attacker,
+            defender,
+            missile: false);
+
+    private CombatAttackResult RollFreeAttack(
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,

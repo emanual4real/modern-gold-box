@@ -23,6 +23,10 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// flash plays during the step.</param>
 /// <param name="BottomLine">Row 24 text shown during the step
 /// (charhlp.pas PrintBottomLine).</param>
+/// <param name="AttackFrameActor">A creature drawn in its attack frame
+/// during the step (MakeAttack, cbtacts.pas:912-957).</param>
+/// <param name="Missile">A moving icon flown during the step; the step
+/// lasts as long as its flight.</param>
 public sealed record CombatMessageStep(
     CharacterId Creature,
     string Message,
@@ -32,4 +36,6 @@ public sealed record CombatMessageStep(
     IReadOnlyList<CombatPanelLine>? Lines = null,
     ushort? SoundCommand = null,
     CharacterId? DownedCreature = null,
-    string? BottomLine = null);
+    string? BottomLine = null,
+    CharacterId? AttackFrameActor = null,
+    CombatMissileFlight? Missile = null);

@@ -10,6 +10,6 @@ public sealed record CombatPresentationCue(
     bool Projectile = false,
     byte? ProjectilePictureId = null,
     byte ProjectileFrameCount = 0,
-    double ProjectilePaceSeconds = 0,
+    byte ProjectilePaceMilliseconds = 0,
     bool ProjectileMirrorHorizontally = false,
     bool AttackFrame = false);

@@ -192,6 +192,20 @@ public sealed class CombatScreenSession
 
     public IReadOnlyList<CombatEncounterAction> Actions => actions;
 
+    private readonly Dictionary<int, double> presentationHolds = [];
+
+    /// <summary>
+    /// Seconds the presentation waits before showing the action at
+    /// <paramref name="actionIndex"/> in <see cref="Actions"/>: the
+    /// Delay(200) of combat.pas:297 and 571 when the computer takes over.
+    /// </summary>
+    public double PresentationHoldBefore(int actionIndex) =>
+        presentationHolds.GetValueOrDefault(actionIndex);
+
+    private void HoldBeforeNextAction(double seconds) =>
+        presentationHolds[actions.Count] =
+            presentationHolds.GetValueOrDefault(actions.Count) + seconds;
+
     public CombatArenaState? Arena => arena;
 
     /// <summary>
@@ -510,6 +524,8 @@ public sealed class CombatScreenSession
         {
             combatant.Character.Runtime.QuickFight = 1;
         }
+        // combat.pas:296-297: ClearBottomLine, Delay(200).
+        HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
         EndPlayerTurn();
     }
 
@@ -1438,6 +1454,9 @@ public sealed class CombatScreenSession
             case "Auto":
                 combat!.TurnOnAuto(
                     Current!.Character.Identity.Id);
+                // combat.pas:569-571: ClearBottomLine, FlushKeys,
+                // Delay(200), then CombatAiControl.
+                HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
                 actions.AddRange(
                     coordinator!.RunCurrentTurn(
                         combat,

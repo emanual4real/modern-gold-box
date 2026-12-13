@@ -822,9 +822,13 @@ public sealed class CombatScreenSessionTests
 
         screen.Activate();
         SelectOption(screen, "Done");
+        var before = screen.Actions.Count;
         SelectOption(screen, "Auto");
 
         Assert.Equal(1, hero.Runtime.QuickFight);
+        // combat.pas:569-571: Delay(200) before CombatAiControl.
+        Assert.Equal(0.2, screen.PresentationHoldBefore(before), 6);
+        Assert.Equal(0, screen.PresentationHoldBefore(before + 1));
         Assert.Contains(
             screen.Actions,
             action => action.Actor ==
@@ -852,11 +856,14 @@ public sealed class CombatScreenSessionTests
             new CreatureCatalog(),
             new FixedRandom(20));
         screen.Activate();
+        var before = screen.Actions.Count;
 
         screen.EnablePartyQuickFight();
 
         Assert.Equal(1, hero.Runtime.QuickFight);
         Assert.Equal(1, ally.Runtime.QuickFight);
+        // combat.pas:296-297: Delay(200) before the computer plays on.
+        Assert.Equal(0.2, screen.PresentationHoldBefore(before), 6);
         Assert.Contains(
             screen.Actions,
             action =>

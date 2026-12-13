@@ -241,9 +241,10 @@ public sealed class CombatPresentationCueServiceTests
                     AmmunitionConsumed: 1)));
 
         Assert.True(cue.Projectile);
-        Assert.Equal(
-            KrynnSoundCommands.Miss,
-            cue.SoundCommand);
+        // cbtacts.pas:914-916: AnimateMissile starts the missile's sound
+        // after MakeAttack's Delay(100), so the flight step plays it, not
+        // the cue at the start of the action.
+        Assert.Null(cue.SoundCommand);
         Assert.Equal(
             (byte?)20,
             cue.ProjectilePictureId);

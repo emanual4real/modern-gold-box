@@ -27,12 +27,11 @@ public sealed class CombatAttackEventTests
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
 
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.Normal, true, 3),
                 new CombatSoundEvent(CombatSoundCue.Hit),
-                Attack(CombatAttackManner.Normal, true, 5),
-            ],
+                Attack(CombatAttackManner.Normal, true, 5)),
             result.Events);
     }
 
@@ -47,10 +46,9 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(2, result.AttacksAttempted);
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Miss),
-                Attack(CombatAttackManner.Normal, false, 0),
-            ],
+                Attack(CombatAttackManner.Normal, false, 0)),
             result.Events);
     }
 
@@ -64,10 +62,9 @@ public sealed class CombatAttackEventTests
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
 
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
-                Attack(CombatAttackManner.Normal, true, 4),
-            ],
+                Attack(CombatAttackManner.Normal, true, 4)),
             result.Events);
     }
 
@@ -88,7 +85,7 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(
             Attack(CombatAttackManner.FromBehind, false, 0),
-            result.Events[^1]);
+            result.Events[^2]);
     }
 
     // Lines 347-361 with charhlp.pas InflictDamage: 8 damage on 3 hit
@@ -111,12 +108,11 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(1, result.AttacksAttempted);
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.Normal, true, (byte)damage),
                 new CombatGoesDownEvent(DefenderId, status),
-                new CombatCreatureDownedEvent(DefenderId),
-            ],
+                new CombatCreatureDownedEvent(DefenderId)),
             result.Events);
     }
 
@@ -130,7 +126,7 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(
             new CombatGoesDownEvent(DefenderId, CreatureStatus.Dead),
-            result.Events[2]);
+            result.Events[3]);
     }
 
     // Lines 337-344: damage to a casting defender loses its spell after
@@ -145,11 +141,10 @@ public sealed class CombatAttackEventTests
             .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
 
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.Normal, true, 2),
-                new CombatSpellLostEvent(DefenderId),
-            ],
+                new CombatSpellLostEvent(DefenderId)),
             result.Events);
     }
 
@@ -167,12 +162,11 @@ public sealed class CombatAttackEventTests
             .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
 
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 Attack(CombatAttackManner.SlayHelpless, true, 1),
                 new CombatGoesDownEvent(DefenderId, CreatureStatus.Dying),
-                new CombatCreatureDownedEvent(DefenderId),
-            ],
+                new CombatCreatureDownedEvent(DefenderId)),
             result.Events);
         Assert.Equal(0, attacker.GetAttacksRemaining(1));
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
@@ -193,10 +187,9 @@ public sealed class CombatAttackEventTests
         Assert.Equal(0, result.DamageRolled);
         Assert.True(defender.IsInPlay);
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
-                Attack(CombatAttackManner.SlayHelpless, true, 1),
-            ],
+                Attack(CombatAttackManner.SlayHelpless, true, 1)),
             result.Events);
     }
 
@@ -215,11 +208,10 @@ public sealed class CombatAttackEventTests
             .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 8));
 
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 new CombatCreatureMessageEvent(DefenderId, "is disrupted"),
-                new CombatCreatureDownedEvent(DefenderId),
-            ],
+                new CombatCreatureDownedEvent(DefenderId)),
             result.Events);
     }
 
@@ -235,10 +227,9 @@ public sealed class CombatAttackEventTests
             .ExecuteOpportunity(session, attacker, defender);
 
         Assert.Equal(
-            [
+            MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
-                Attack(CombatAttackManner.FromBehind, true, 3),
-            ],
+                Attack(CombatAttackManner.FromBehind, true, 3)),
             hit.Events);
     }
 
@@ -257,6 +248,16 @@ public sealed class CombatAttackEventTests
 
         Assert.Equal(result.Events, action.Events);
     }
+
+    // cbtacts.pas:910-914 and 955-958: MakeAttack shows the attack frame
+    // before its swings and the normal frame after them.
+    private static IReadOnlyList<CombatEvent> MakeAttack(
+        params CombatEvent[] events) =>
+    [
+        new CombatAttackFrameEvent(AttackerId, DefenderId, Missile: false),
+        .. events,
+        new CombatAttackFrameEndedEvent(AttackerId),
+    ];
 
     private static CombatAttackEvent Attack(
         CombatAttackManner manner,

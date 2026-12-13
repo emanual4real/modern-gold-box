@@ -7,6 +7,15 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 
 public sealed class CombatPresentationCueService
 {
+    /// <summary>magic.pas:964 CombatAnimateMovingIcon(..., 4, 30).</summary>
+    public const byte SpellMissileFrameCount = 4;
+
+    /// <summary>magic.pas:964.</summary>
+    public const byte SpellMissilePace = 30;
+
+    /// <summary>magic.pas:950 BuildIconFacings(18).</summary>
+    public const byte SpellMissilePicture = 18;
+
     private readonly CombatMissilePresentationResolver missiles =
         new();
 
@@ -37,13 +46,13 @@ public sealed class CombatPresentationCueService
             : null;
         // A weapon attack's hit, miss and CreatureDowned sounds play with
         // its message steps (CombatAttackMessageBuilder), one per swing
-        // as cbtacts.pas RollAttacks starts them.
-        ushort? sound = action.Attack is not null
+        // as cbtacts.pas RollAttacks starts them; a ranged weapon's sound
+        // starts with its missile flight step, after MakeAttack's
+        // Delay(100) (cbtacts.pas:914-916, 1362-1407).
+        ushort? sound = action.Attack is not null || action.Ranged is not null
             ? null
             : action.Movement is not null
                 ? KrynnSoundCommands.Step
-                : action.Ranged is not null
-                    ? missile!.SoundCommand
                 : action.Spell is { } spell
                     ? spell.Cast.Spell.Value switch
                     {
@@ -63,7 +72,7 @@ public sealed class CombatPresentationCueService
             action.Ranged is not null
                 ? missile!.PictureId
                 : projectile
-                    ? (byte?)18
+                    ? (byte?)SpellMissilePicture
                     : null;
         return new(
             actor,
@@ -78,9 +87,12 @@ public sealed class CombatPresentationCueService
             downed,
             projectile,
             projectilePictureId,
+            // magic.pas:964: a spell flies picture 18 in 4 frames at
+            // pace 30.
             missile?.FrameCount ??
-                (byte)(projectile ? 2 : 0),
-            missile?.PaceSeconds ?? 0,
+                (byte)(projectile ? SpellMissileFrameCount : 0),
+            missile?.PaceMilliseconds ??
+                (byte)(projectile ? SpellMissilePace : 0),
             missile?.MirrorHorizontally ?? false,
             AttackFrame: actor is not null &&
                 UsesAttackFrame(action));

@@ -109,6 +109,12 @@
 - [ ] Walk into cell of large creature
 - [ ] Test Flee
 - [ ] Kill helpless enemy
+- [ ] Melee an enemy with a multi-attack fighter. Check one hit sound per hit, the row layout, and that the panel clears between swings.
+- [ ] Kill an enemy. Check that "goes down" and "is killed" appear in red under the result, then the skull flashes with its sound.
+- [ ] Knock a party member to dying. Check "and is Dying" appears, then "Your Teammate is Dying" at the end of the round.
+- [ ] Hit an enemy that is casting. Check "lost a spell" appears on row 12 under the attack lines.
+- [ ] With a bow readied, use Move to bump into an enemy. Check you get "Not with that weapon" and no attack. A throwable weapon should still attack.
+- [x] Press Alt-M twice. Check "Magic On" and then "Magic Off" show in turn.
 - Move
     - [x] Show movement left message in purple
     - [x] Movement is infinite
@@ -145,7 +151,7 @@
         - [x] Aim in purple text
         - [x] Use cursor keys message
     - [x] Target
-    - [x] Center
+    - [ ] Center
     - [x] Exit
 - Use
     - [ ] Check wizard scrolls work

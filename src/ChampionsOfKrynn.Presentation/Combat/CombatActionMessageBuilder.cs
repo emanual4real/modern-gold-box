@@ -21,7 +21,9 @@ public static class CombatActionMessageBuilder
         CombatEncounterAction action,
         Func<CharacterId, string?> nameOf,
         byte gameDelay,
-        Func<CharacterId, bool>? isEnemy = null)
+        Func<CharacterId, bool>? isEnemy = null,
+        Func<CharacterId, CombatPosition?>? positionOf = null,
+        CombatMissilePresentation? weaponMissile = null)
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -32,7 +34,9 @@ public static class CombatActionMessageBuilder
                 action.Events,
                 nameOf,
                 isEnemy ?? (_ => false),
-                gameDelay));
+                gameDelay,
+                positionOf,
+                weaponMissile));
         if (action.Flee is { Escaped: false })
         {
             // cbtacts.pas:552: a failed escape prints on the bottom line.
@@ -100,8 +104,30 @@ public static class CombatActionMessageBuilder
             return steps;
         }
 
-        foreach (var presentation in TargetMessages(spell))
+        foreach (var presentation in SpellSteps(spell))
         {
+            if (presentation.Kind ==
+                    SpellPresentationEventKind.ProjectileAnimation)
+            {
+                // magic.pas:964 (and 1147-1153 for each further target):
+                // CombatAnimateMovingIcon(..., 4, 30) with picture 18.
+                if (presentation.Origin is { } from &&
+                    presentation.Destination is { } to)
+                {
+                    steps.Add(new(
+                        action.Actor,
+                        string.Empty,
+                        0,
+                        itemLine,
+                        Missile: new(
+                            from,
+                            to,
+                            CombatPresentationCueService.SpellMissilePicture,
+                            CombatPresentationCueService.SpellMissileFrameCount,
+                            CombatPresentationCueService.SpellMissilePace)));
+                }
+                continue;
+            }
             if (presentation.Target is not { } target ||
                 presentation.Text is not { } text)
             {
@@ -153,7 +179,7 @@ public static class CombatActionMessageBuilder
             Lines: [],
             BottomLine: text);
 
-    private static IEnumerable<SpellPresentationEvent> TargetMessages(
+    private static IEnumerable<SpellPresentationEvent> SpellSteps(
         CombatSpellEffectResult spell) =>
         (spell.PresentationEvents ?? [])
             .Concat(
@@ -161,6 +187,7 @@ public static class CombatActionMessageBuilder
                     .SelectMany(application =>
                         application.PresentationEvents))
             .Where(presentation =>
-                presentation.Kind ==
-                SpellPresentationEventKind.TargetMessage);
+                presentation.Kind is
+                    SpellPresentationEventKind.TargetMessage or
+                    SpellPresentationEventKind.ProjectileAnimation);
 }

@@ -4,6 +4,10 @@ using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
+/// <summary>
+/// cbtacts.pas:1353-1411 AnimateMissile: the moving icon, frame count,
+/// pace (milliseconds per blit) and sound for a weapon's item type.
+/// </summary>
 public sealed class CombatMissilePresentationResolver
 {
     public CombatMissilePresentation Resolve(
@@ -21,7 +25,7 @@ public sealed class CombatMissilePresentationResolver
                         : 1))),
                 KrynnSoundCommands.Missile,
                 1,
-                0.01,
+                10,
                 direction is 5 or 7);
         }
         if (type is 2 or 3 or 6)
@@ -30,7 +34,7 @@ public sealed class CombatMissilePresentationResolver
                 16,
                 KrynnSoundCommands.Miss,
                 4,
-                0.05);
+                50);
         }
         if (weapon?.ItemType ==
                 KnownItemTypes.HolyWaterVial ||
@@ -40,7 +44,7 @@ public sealed class CombatMissilePresentationResolver
                 17,
                 KrynnSoundCommands.ThrownMissile,
                 4,
-                0.05);
+                50);
         }
         if (type is 28 or 29 ||
             weapon?.ItemType == KnownItemTypes.Hoopak)
@@ -49,12 +53,12 @@ public sealed class CombatMissilePresentationResolver
                 21,
                 KrynnSoundCommands.ThrownMissile,
                 2,
-                0.01);
+                10);
         }
         return new(
             20,
             KrynnSoundCommands.Miss,
             2,
-            0.02);
+            20);
     }
 }
