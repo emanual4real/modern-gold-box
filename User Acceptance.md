@@ -147,6 +147,8 @@
     - [x] Thief shouldn't have cast
     - [x] Targeting unconscious or dying characters unverified
     - [ ] Incorrect spell selection presentation
+    - [ ] Sleep - can't cast at all
+    - [ ] Bless - no effects showing
 - Done
 - Guard
 - Delay
