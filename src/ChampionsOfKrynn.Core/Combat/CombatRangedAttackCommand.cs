@@ -16,7 +16,8 @@ public sealed class CombatRangedAttackCommand
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,
-        Item? ammunition = null)
+        Item? ammunition = null,
+        bool allowSameSide = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(attacker);
@@ -42,9 +43,12 @@ public sealed class CombatRangedAttackCommand
             throw new InvalidOperationException("The target is out of range or line of sight.");
         }
 
+        // cbtacts.pas:1546-1573 ConfirmAttackTarget: once CheckAttackAlly
+        // consents, MakeAttack strikes the ally with the ranged weapon too.
         if (!session.CanTarget(
                 attacker.Character.Identity.Id,
-                defender.Character.Identity.Id))
+                defender.Character.Identity.Id,
+                allowSameSide))
         {
             throw new InvalidOperationException("The defender is not a valid ranged target.");
         }
@@ -98,7 +102,8 @@ public sealed class CombatRangedAttackCommand
             attacker,
             defender,
             profile,
-            penalty);
+            penalty,
+            allowSameSide);
 
         var consumed = weapon.ConsumesAmmunition ? result.AttacksAttempted : 0;
         if (consumed > 0 &&

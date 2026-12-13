@@ -167,14 +167,16 @@ public sealed class CombatAttackCommand
         CombatantState attacker,
         CombatantState defender,
         CombatAttackProfile profile,
-        int armorClassPenalty) =>
+        int armorClassPenalty,
+        bool allowSameSide = false) =>
         ExecuteInternal(
             session,
             attacker,
             defender,
             profile,
             fromBehind: false,
-            armorClassPenalty);
+            armorClassPenalty,
+            allowSameSide: allowSameSide);
 
     private CombatAttackResult ExecuteInternal(
         CombatSession session,

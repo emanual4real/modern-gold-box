@@ -198,7 +198,7 @@ public sealed class CombatScreenSession
 
     public CombatantState? FocusedCombatant =>
         Mode == CombatScreenMode.ManualTarget
-            ? ManualAimTarget
+            ? ManualCursorCreature
             : Mode is CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget
@@ -220,19 +220,35 @@ public sealed class CombatScreenSession
         manualAimPosition;
 
     public CombatantState? ManualAimTarget =>
-        manualAimAllowsGround
+        manualAimAllowsGround ||
+        ManualCursorCreature is not { } creature ||
+        !IsManualTargetAllowed(creature)
             ? null
-            : targets.FirstOrDefault(target =>
-                IsManualTargetAllowed(target) &&
+            : creature;
+
+    /// <summary>
+    /// cbtacts.pas:1638-1659: the creature under the cursor, shown in the
+    /// panel whenever the line from the aimer reaches its cell, valid or
+    /// not.
+    /// </summary>
+    public CombatantState? ManualCursorCreature =>
+        Mode == CombatScreenMode.ManualTarget &&
+        combat is not null &&
+        Current is not null &&
+        ManualWeaponLine().Reached
+            ? combat.Combatants.FirstOrDefault(candidate =>
+                candidate.IsInPlay &&
                 GridIconFootprint.GetTiles(
                         new(
-                            target.Position.X,
-                            target.Position.Y),
-                        NormalizeIconSize(target))
+                            candidate.Position.X,
+                            candidate.Position.Y),
+                        NormalizeIconSize(candidate))
                     .Contains(
                         new(
                             manualAimPosition.X,
-                            manualAimPosition.Y)));
+                            manualAimPosition.Y))) ??
+                combat.FindDownedBodyAt(manualAimPosition)
+            : null;
 
     public bool ManualAimValid =>
         Mode == CombatScreenMode.ManualTarget &&
@@ -273,6 +289,10 @@ public sealed class CombatScreenSession
                 AimOptions(),
             CombatScreenMode.Move =>
                 ["Done"],
+            // cbtacts.pas:1674-1679 ManualAimCursor: one option, Target
+            // on a valid cell and Exit otherwise.
+            CombatScreenMode.ManualTarget =>
+                ManualAimValid ? ["Target"] : ["Exit"],
             CombatScreenMode.CastSpell =>
                 castEntries.Select(CastSpellLabel).ToArray(),
             CombatScreenMode.UseItem =>
@@ -365,6 +385,7 @@ public sealed class CombatScreenSession
             CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget => "Aim:",
+            CombatScreenMode.ManualTarget => "(Use Cursor keys) ",
             _ => null,
         };
 
@@ -389,7 +410,8 @@ public sealed class CombatScreenSession
             CombatScreenMode.AllyAttackConfirmation or
             CombatScreenMode.Target or
             CombatScreenMode.CastTarget or
-            CombatScreenMode.UseTarget;
+            CombatScreenMode.UseTarget or
+            CombatScreenMode.ManualTarget;
 
     /// <summary>
     /// menucore.pas:MenuHorizontal char-select (lines 395-410): a letter
@@ -518,7 +540,16 @@ public sealed class CombatScreenSession
                 ActivateAimCommand();
                 return;
             case CombatScreenMode.ManualTarget:
-                ConfirmManualTarget();
+                // menucore.pas MenuHorizontal: Enter returns the shown
+                // option's hotkey, so it exits on an invalid cell.
+                if (ManualAimValid)
+                {
+                    ConfirmManualTarget();
+                }
+                else
+                {
+                    ExitManualTarget();
+                }
                 return;
             case CombatScreenMode.Complete:
                 ReturnRequested = true;
@@ -591,18 +622,27 @@ public sealed class CombatScreenSession
         }
         else if (Mode == CombatScreenMode.ManualTarget)
         {
-            Mode = manualReturnMode;
-            var manualTarget = ManualAimTarget;
-            targetSelection = Math.Max(
-                0,
-                manualTarget is null
-                    ? -1
-                    : targets.ToList().IndexOf(
-                        manualTarget));
-            Selection = 0;
-            Status = "Target selection cancelled.";
-            manualAimAllowsGround = false;
+            ExitManualTarget();
         }
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1707-1718, 1834-1857: Exit or Escape leaves the cursor
+    /// for the Aim menu with Manual highlighted (horizontalChoice 3).
+    /// The source then leaves no creature shown (sel.cr is cleared) and
+    /// may still offer Target, which would attack nil; the port instead
+    /// shows the target the cursor started from again.
+    /// </summary>
+    private void ExitManualTarget()
+    {
+        Mode = manualReturnMode;
+        manualAimAllowsGround = false;
+        Selection = Mode is CombatScreenMode.Target or
+            CombatScreenMode.CastTarget or
+            CombatScreenMode.UseTarget
+            ? 2
+            : 0;
+        Status = "Target selection cancelled.";
     }
 
     public void BeginManualTarget()
@@ -776,6 +816,9 @@ public sealed class CombatScreenSession
             arenaMap: activeArena,
             partyMovementModifier:
                 partyMovementModifier);
+        // The duel flag (eclvm.pas) is not ported; combat here is never a
+        // duel.
+        combat.RecordStartingBodies();
         combat.Start();
         if (automatic)
         {
@@ -1478,7 +1521,8 @@ public sealed class CombatScreenSession
                 current,
                 target,
                 readiedItems?.FindDamagingRangedWeapon(
-                    current.Character)).Attack;
+                    current.Character),
+                allowSameSide).Attack;
         }
         else
         {
@@ -1539,9 +1583,11 @@ public sealed class CombatScreenSession
             return;
         }
         var returnMode = manualReturnMode;
-        Selection = Array.IndexOf(
-            targets.ToArray(),
-            target);
+        var index = targets.ToList().IndexOf(target);
+        if (index >= 0)
+        {
+            targetSelection = index;
+        }
         Mode = returnMode;
         if (returnMode == CombatScreenMode.Target)
         {
@@ -1584,7 +1630,18 @@ public sealed class CombatScreenSession
             '9' => (1, -1),
             _ => null,
         };
-        if (Mode != CombatScreenMode.Move || step is not { } delta)
+        if (step is not { } delta)
+        {
+            return false;
+        }
+        if (Mode == CombatScreenMode.ManualTarget)
+        {
+            // cbtacts.pas:1678 passes reinterpret True, and lines
+            // 1694-1701 step the cursor on the same keys.
+            MoveManualTarget(delta.X, delta.Y);
+            return true;
+        }
+        if (Mode != CombatScreenMode.Move)
         {
             return false;
         }
@@ -2046,11 +2103,23 @@ public sealed class CombatScreenSession
         FinishPlayerActions();
     }
 
+    /// <summary>
+    /// Also re-reads the readied weapon: the source attacks with
+    /// equipped[0] directly (cbtacts.pas MakeAttack, ConfirmAttackTarget,
+    /// AimTargetMenu), so readying another weapon from the item menu
+    /// changes the next attack.
+    /// </summary>
     private void RefreshPrimaryAttackBudget()
     {
         if (combat is not null &&
             Current is not null)
         {
+            if (weapons is not null)
+            {
+                combat.ConfigurePrimaryWeapon(
+                    Current.Character.Identity.Id,
+                    weapons);
+            }
             combat.RefreshPrimaryAttackBudget(
                 Current.Character.Identity.Id);
         }
@@ -2128,8 +2197,10 @@ public sealed class CombatScreenSession
             // within the aim range, onto passable terrain, and the
             // creature may be targeted (CanTarget, then the weapon
             // conditions).
+            // Line 1666: a downed body is never a weapon target.
             var line = ManualWeaponLine();
-            return line.Reached &&
+            return target.IsInPlay &&
+                line.Reached &&
                 line.DoubledDistance / 2 <= AimRange(Current!) &&
                 combat!.GetMovementCost(manualAimPosition) is not null &&
                 combat.CanTarget(
@@ -2168,7 +2239,8 @@ public sealed class CombatScreenSession
             activeCombat.CanTarget(
                 current.Character.Identity.Id,
                 target.Character.Identity.Id,
-                allowSameSide: true);
+                allowSameSide: true,
+                allowDownedBody: true);
     }
 
     private bool IsManualGroundAllowed()

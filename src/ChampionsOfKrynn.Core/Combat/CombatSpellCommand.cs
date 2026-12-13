@@ -105,10 +105,13 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("The spell target is out of range or line of sight.");
         }
 
+        // cbtacts.pas:1069-1072: the player's spell aim may pick a downed
+        // body with the manual cursor (lines 1646-1653), so a body passes.
         if (!session.CanTarget(
                 caster.Character.Identity.Id,
                 target.Character.Identity.Id,
-                allowSameSide: true))
+                allowSameSide: true,
+                allowDownedBody: true))
         {
             throw new InvalidOperationException("The spell target is unavailable.");
         }

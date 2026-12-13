@@ -24,7 +24,9 @@ public sealed record CombatSpellProfile(
     CombatSpellDamageMode DamageMode =
         CombatSpellDamageMode.Fixed,
     CombatSpellTargetMode TargetMode =
-        CombatSpellTargetMode.Single)
+        CombatSpellTargetMode.Single,
+    bool DeityBonus = false,
+    bool AnnounceHealStatus = false)
 {
     public int InitiativeDelay => CastTime / 3;
 }

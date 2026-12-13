@@ -373,7 +373,16 @@ public sealed class CombatSpellEffectDispatcher
             }
         }
 
-        var rolled = Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier;
+        // magic.pas:1205-1207, 1944-1948: the deity-4 bonus die is
+        // rolled before the spell's own dice.
+        var bonus = profile.DeityBonus &&
+            session.GetCombatant(cast.Caster)
+                .Character.Identity.Deity == 4
+            ? Roll(1, 8)
+            : 0;
+        var rolled = Roll(profile.DiceCount, profile.DiceSides) +
+            profile.Modifier +
+            bonus;
         rolled = Math.Max(0, rolled);
         if (spell is { RangeBase: 255 } &&
             profile.EffectKind == CombatSpellEffectKind.Damage)
@@ -646,7 +655,21 @@ public sealed class CombatSpellEffectDispatcher
             rolled,
             Math.Max(0, character.CurrentHitPoints - before),
             null,
-            PresentationEvents: profile.EffectMessage is { } message
+            PresentationEvents: profile.AnnounceHealStatus
+                // charhlp.pas:1341-1352 AnnounceHealStatus: PrintCreatureMessage
+                // with no effect flash.
+                ? [
+                    new(
+                        SpellPresentationEventKind.TargetMessage,
+                        cast.Caster,
+                        cast.Spell,
+                        cast.Target,
+                        Text: character.CurrentHitPoints ==
+                                character.MaximumHitPoints
+                            ? $"{character.Identity.Name} is fully healed"
+                            : $"{character.Identity.Name} is partially healed"),
+                ]
+                : profile.EffectMessage is { } message
                 ? [
                     new(
                         SpellPresentationEventKind.TargetMessage,

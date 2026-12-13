@@ -359,6 +359,131 @@ public sealed class CombatScreenSessionTests
         Assert.Equal("Range = 1", screen.AimRangeLine);
     }
 
+    [Fact]
+    public void ManualCursorOffersTargetOrExitAndStepsOnTheNumberPad()
+    {
+        var (screen, aimer, enemy) = CreateAimer(
+            new(2, 1, 8),
+            3,
+            0);
+        SelectOption(screen, "Aim");
+        SelectOption(screen, "Manual");
+
+        // cbtacts.pas:1674-1679: "(Use Cursor keys) " then Target on a
+        // valid cell, else Exit. The cursor starts on the aimer.
+        Assert.Equal(CombatScreenMode.ManualTarget, screen.Mode);
+        Assert.Equal("(Use Cursor keys) ", screen.MenuQuery);
+        Assert.Equal(["Exit"], screen.Options);
+        Assert.Same(aimer, screen.FocusedCombatant);
+
+        // Lines 1694-1701 with reinterpret True (line 1678): 9 is PgUp,
+        // north-east; 3 is PgDn, south-east.
+        Assert.True(screen.MoveByDigit('9'));
+        Assert.Equal(
+            new CombatPosition(11, 9),
+            screen.FocusedPosition);
+        Assert.True(screen.MoveByDigit('3'));
+        Assert.Equal(
+            new CombatPosition(12, 10),
+            screen.FocusedPosition);
+        Assert.False(screen.MoveByDigit('5'));
+        Assert.True(screen.MoveByDigit('6'));
+
+        // Lines 1638-1659: the panel shows the creature under the cursor
+        // while the line reaches it; 3 cells is beyond melee reach.
+        Assert.Same(enemy, screen.FocusedCombatant);
+        Assert.Equal("Range = 3", screen.AimRangeLine);
+        Assert.Equal(["Exit"], screen.Options);
+        Assert.False(screen.ActivateHotkey('T'));
+
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(CombatScreenMode.Target, screen.Mode);
+        Assert.Equal("Manual", screen.Options[screen.Selection]);
+    }
+
+    [Fact]
+    public void ManualSpellAimCanPickADownedBody()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Spells.SetMemorized(0, new(3));
+        var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);
+        fallen.Status = CreatureStatus.Dying;
+        fallen.CurrentHitPoints = 0;
+        fallen.InPlay = false;
+        var screen = new CombatScreenSession(
+            new Party([cleric, fallen]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var caster = screen.Current!;
+        var body = screen.Combatants.Single(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                    fallen.Identity.Id);
+        Assert.Same(cleric, caster.Character);
+
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        SelectOption(screen, "Manual");
+        screen.MoveManualTarget(
+            body.Position.X - screen.ManualAimPosition.X,
+            body.Position.Y - screen.ManualAimPosition.Y);
+
+        // cbtacts.pas:1646-1653: the body on its corpse cell is under the
+        // cursor; in spell mode (weaponMode 0) it may be chosen.
+        Assert.Same(body, screen.FocusedCombatant);
+        Assert.Same(body, screen.ManualAimTarget);
+        Assert.Equal(["Target"], screen.Options);
+        screen.Activate();
+
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Actor == cleric.Identity.Id &&
+                action.Decision.Target == fallen.Identity.Id);
+    }
+
+    [Fact]
+    public void ManualWeaponAimShowsButRejectsADownedBody()
+    {
+        var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);
+        fallen.Status = CreatureStatus.Dying;
+        fallen.InPlay = false;
+        var screen = new CombatScreenSession(
+            new Party([
+                CreateCharacter(1, "Hero", Race.Human, 20),
+                fallen,
+            ]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var body = screen.Combatants.Single(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                    fallen.Identity.Id);
+        SelectOption(screen, "Aim");
+        SelectOption(screen, "Manual");
+        screen.MoveManualTarget(
+            body.Position.X - screen.ManualAimPosition.X,
+            body.Position.Y - screen.ManualAimPosition.Y);
+
+        // cbtacts.pas:1665-1667: a body on an empty corpse cell is shown
+        // but is never a weapon target.
+        Assert.Same(body, screen.FocusedCombatant);
+        Assert.Null(screen.ManualAimTarget);
+        Assert.Equal(["Exit"], screen.Options);
+    }
+
     private static (
         CombatScreenSession Screen,
         CombatantState Aimer,
@@ -826,6 +951,55 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void ConsentedRangedAttackStrikesAnAlly()
+    {
+        // cbtacts.pas:1546-1573 ConfirmAttackTarget: after CheckAttackAlly
+        // consents, MakeAttack strikes the ally with the ranged weapon.
+        var ally = CreateCharacter(2, "Ally", Race.Human, 20);
+        var screen = new CombatScreenSession(
+            new Party([
+                CreateCharacter(1, "Archer", Race.Human, 20),
+                ally,
+            ]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var archer = screen.Current!;
+        var allyCombatant = screen.Combatants.Single(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                    ally.Identity.Id);
+        var enemy = screen.Combatants.Single(
+            candidate => !candidate.IsPartyMember);
+        archer.SetPrimaryWeapon(new(
+            2,
+            1,
+            6,
+            Range: 8,
+            Ranged: true));
+        archer.MoveTo(new(10, 10));
+        allyCombatant.MoveTo(new(13, 10));
+        enemy.MoveTo(new(10, 20));
+
+        SelectOption(screen, "Aim");
+        SelectOption(screen, "Next");
+        Assert.Same(allyCombatant, screen.FocusedCombatant);
+        SelectOption(screen, "Target");
+        Assert.Equal(
+            CombatScreenMode.AllyAttackConfirmation,
+            screen.Mode);
+        SelectOption(screen, "Yes");
+
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Decision.Intent ==
+                    CombatAiIntent.RangedAttack &&
+                action.Decision.Target == ally.Identity.Id);
+    }
+
+    [Fact]
     public void MovingOffArenaRequiresFleeConfirmation()
     {
         var hero = CreateCharacter(
@@ -896,13 +1070,22 @@ public sealed class CombatScreenSessionTests
         screen.MoveManualTarget(10, 0);
         Assert.False(screen.ManualAimValid);
         var actionCount = screen.Actions.Count;
+        // menucore.pas MenuHorizontal default select: Enter returns the
+        // shown option, Exit on an invalid cell (cbtacts.pas:1674-1679),
+        // which returns to the Aim menu with Manual highlighted (line
+        // 1856).
         screen.Activate();
         Assert.Equal(actionCount, screen.Actions.Count);
         Assert.Equal(
+            CombatScreenMode.Target,
+            screen.Mode);
+        Assert.Equal("Manual", screen.Options[screen.Selection]);
+
+        screen.Activate();
+        Assert.Equal(
             CombatScreenMode.ManualTarget,
             screen.Mode);
-
-        screen.MoveManualTarget(-10, 0);
+        Assert.Equal(target.Position, screen.FocusedPosition);
         screen.Activate();
 
         Assert.Contains(
@@ -1198,6 +1381,48 @@ public sealed class CombatScreenSessionTests
         Assert.DoesNotContain(
             fighter.Inventory,
             item => item.Type.Value == 2);
+    }
+
+    [Fact]
+    public void ReadyingAWeaponInCombatChangesTheNextAttack()
+    {
+        // The source attacks with the readied equipped[0] itself
+        // (cbtacts.pas MakeAttack); combat.pas:251-262 recalculates the
+        // attacks after the item menu, so a weapon readied there is the
+        // one used next.
+        var fighter = CreateCharacter(1, "Fighter", Race.Human, 20);
+        fighter.AddItem(new(
+            new(20),
+            "Sword",
+            new(1),
+            new StandardItemData(0, new(0), 0)));
+        // EquipmentCommand: readying needs a shared class-mask bit.
+        fighter.Runtime.ClassMask = 0x01;
+        var sword = CreateWandCatalog().Require(new(1));
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: new([
+                new(new(1), sword with { ClassMask = 0x01 }),
+            ]));
+        screen.Activate();
+        Assert.Equal(
+            2,
+            screen.Current!.PrimaryWeapon!.DamageSides);
+
+        SelectOption(screen, "Use");
+        ChooseItemAction(screen, 0, "Ready");
+        Assert.True(fighter.Inventory[0].Equipped, screen.Status);
+        while (screen.Mode != CombatScreenMode.Commands)
+        {
+            screen.Cancel();
+        }
+
+        Assert.Equal(
+            8,
+            screen.Current!.PrimaryWeapon!.DamageSides);
     }
 
     [Fact]

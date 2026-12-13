@@ -81,6 +81,70 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void PartyMemberPlacedOutOfPlayBecomesABodyUnlessDueling()
+    {
+        // combatst.pas:776-787: an out-of-play party member becomes a
+        // body on its cell unless duelFlag is set; nonparty creatures
+        // leave none.
+        var fallen = CreateCombatant(1, new(3, 3));
+        var standing = CreateCombatant(2, new(4, 3));
+        var enemy = CreateCombatant(3, new(9, 3), CombatSide.Enemy);
+        fallen.Character.Status = CreatureStatus.Dying;
+        fallen.Character.InPlay = false;
+        enemy.Character.Status = CreatureStatus.Dead;
+        enemy.Character.InPlay = false;
+        var dueling = new CombatSession(
+            [fallen, standing, enemy],
+            new FixedRandom(1));
+        dueling.RecordStartingBodies(duel: true);
+        Assert.Empty(dueling.DownedBodies);
+
+        var session = new CombatSession(
+            [fallen, standing, enemy],
+            new FixedRandom(1));
+        session.RecordStartingBodies();
+
+        var body = Assert.Single(session.DownedBodies);
+        Assert.Equal(fallen.Character.Identity.Id, body.Creature);
+        Assert.Equal(
+            CombatTerrainKind.Corpse,
+            session.Terrain.GetTerrain(fallen.Position));
+    }
+
+    [Fact]
+    public void DownedBodyIsFoundOnItsCorpseCellAndMayBeTargeted()
+    {
+        var caster = CreateCombatant(1, new(3, 3));
+        var fallen = CreateCombatant(2, new(4, 3));
+        var session = new CombatSession(
+            [caster, fallen],
+            new FixedRandom(1));
+        session.Start();
+        fallen.Character.Status = CreatureStatus.Dead;
+        fallen.Character.InPlay = false;
+        session.ResolveHitPointZeroEffects(fallen);
+
+        // cbtacts.pas:1646-1653: an empty corpse cell names its body.
+        Assert.Same(fallen, session.FindDownedBodyAt(new(4, 3)));
+        Assert.Null(session.FindDownedBodyAt(new(5, 3)));
+        Assert.Null(session.FindDownedBodyAt(new(3, 3)));
+        // cbtacts.pas:654-674: CanTarget has no in-play test.
+        Assert.False(session.CanTarget(
+            caster.Character.Identity.Id,
+            fallen.Character.Identity.Id,
+            allowSameSide: true));
+        Assert.True(session.CanTarget(
+            caster.Character.Identity.Id,
+            fallen.Character.Identity.Id,
+            allowSameSide: true,
+            allowDownedBody: true));
+
+        // A creature standing on the cell hides the body.
+        caster.MoveTo(new(4, 3));
+        Assert.Null(session.FindDownedBodyAt(new(4, 3)));
+    }
+
+    [Fact]
     public void ResolveHitPointZeroRecordsPartyBodyAndCorpseTerrainOnce()
     {
         var combatant = CreateCombatant(1, new(3, 3));

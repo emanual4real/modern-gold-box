@@ -139,6 +139,33 @@ public static class SourceCombatSpellCatalog
                 0,
                 EffectMessage: "is Speedy",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1199-1210 SpellCureLightWounds: RestoreHitPoints
+            // with 1d8, plus a 1d8 bonus rolled first when the caster's
+            // deity is 4, then AnnounceHealStatus.
+            new(
+                new(3),
+                5,
+                1,
+                EffectKind: CombatSpellEffectKind.Heal,
+                DiceCount: 1,
+                DiceSides: 8,
+                DeityBonus: true,
+                AnnounceHealStatus: true),
+            // magic.pas:1939-1949 SpellCureSeriousWounds: 2d8 + 1 and the
+            // same deity bonus.
+            new(
+                new(58),
+                7,
+                1,
+                EffectKind: CombatSpellEffectKind.Heal,
+                DiceCount: 2,
+                DiceSides: 8,
+                Modifier: 1,
+                DeityBonus: true,
+                AnnounceHealStatus: true),
+            // SOURCE DEFECT: magic.pas:2052-2057 SpellCureCriticalWounds has
+            // an empty body, so the spell is cast and spent to no effect.
+            new(new(71), 8, 1),
             // magic.pas:1978-1982 SpellPotionOfHealing and 2306-2310
             // SpellHealSelf: RestoreHitPoints(2d4 + 2), "is Healed".
             new(

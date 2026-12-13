@@ -365,6 +365,40 @@ public sealed class MonoGameCombat
         }
         if (session.Mode == CombatScreenMode.ManualTarget)
         {
+            // cbtacts.pas:1694-1706: the arrows, Home/PgUp/PgDn/End and
+            // (reinterpret True) the digits 1 to 9 step the cursor; Space
+            // and 5 (a space) recenter the view on it.
+            if (PressedMoveDigit() is { } digit)
+            {
+                if (digit == '5')
+                {
+                    RecenterOnFocus();
+                }
+                else
+                {
+                    session.MoveByDigit(digit);
+                }
+            }
+            if (input.IsPressed(Keys.Space))
+            {
+                RecenterOnFocus();
+            }
+            if (input.IsPressed(Keys.Home))
+            {
+                session.MoveManualTarget(-1, -1);
+            }
+            if (input.IsPressed(Keys.PageUp))
+            {
+                session.MoveManualTarget(1, -1);
+            }
+            if (input.IsPressed(Keys.PageDown))
+            {
+                session.MoveManualTarget(1, 1);
+            }
+            if (input.IsPressed(Keys.End))
+            {
+                session.MoveManualTarget(-1, 1);
+            }
             if (Pressed(CombatPresentationAction.CursorUp))
             {
                 session.MoveManualTarget(0, -1);
@@ -1158,6 +1192,15 @@ public sealed class MonoGameCombat
             session.Mode == CombatScreenMode.ManualTarget
                 ? (byte)2
                 : (byte)3);
+    }
+
+    private void RecenterOnFocus()
+    {
+        if (session?.FocusedPosition is { } focus &&
+            viewport.Initialized)
+        {
+            viewport.ScrollTo(focus, 0);
+        }
     }
 
     private void DrawFocusCursor(

@@ -131,6 +131,7 @@
     - [ ] Didn't do anything
 - Cast
     - [ ] Thief shouldn't have cast
+    - [ ] Targeting unconscious or dying characters unverified
 - Done
 - Guard
 - Delay

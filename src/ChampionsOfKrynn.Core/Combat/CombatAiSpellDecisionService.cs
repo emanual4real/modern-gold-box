@@ -126,33 +126,71 @@ public sealed class CombatAiSpellDecisionService
                 target.Side != caster.Side);
     }
 
+    /// <summary>
+    /// cbtacts.pas:1001-1047 FindCureTarget: scans the eight cells around
+    /// the caster's upper-left cell, then that cell (gdconsts.pas
+    /// dirDeltaX/dirDeltaY, directions 0 to 8). A wounded same-side
+    /// creature there becomes the pick when its hit points are the
+    /// lowest so far, or when it is the caster below half its maximum.
+    /// On an empty corpse cell, the last body there that is not dead,
+    /// stoned or gone is remembered. The body is preferred unless the
+    /// best creature is below 8 hit points.
+    /// </summary>
     private static CombatantState? FindCureTarget(
         CombatSession session,
         CombatantState caster)
     {
-        var adjacent = session.Combatants
-            .Where(target =>
-                target.IsInPlay &&
-                target.Side == caster.Side &&
-                CombatGeometry.ChebyshevDistance(
-                    caster.Position,
-                    target.Position) <= 1 &&
-                target.Character.CurrentHitPoints <
-                    target.Character.MaximumHitPoints)
-            .ToArray();
-        var self = adjacent.FirstOrDefault(target =>
-            ReferenceEquals(target, caster));
-        if (self is not null &&
-            self.Character.CurrentHitPoints * 2 <
-                self.Character.MaximumHitPoints)
+        ReadOnlySpan<int> deltaX = [0, 1, 1, 1, 0, -1, -1, -1, 0];
+        ReadOnlySpan<int> deltaY = [-1, -1, 0, 1, 1, 1, 0, -1, 0];
+        CombatantState? best = null;
+        CombatantState? body = null;
+        var lowestHitPoints = 255;
+        for (var direction = 0; direction <= 8; direction++)
         {
-            return self;
+            var x = caster.Position.X + deltaX[direction];
+            var y = caster.Position.Y + deltaY[direction];
+            if (x is < 0 or > CombatPosition.MaximumX ||
+                y is < 0 or > CombatPosition.MaximumY)
+            {
+                continue;
+            }
+            var cell = new CombatPosition(x, y);
+            if (session.GetInPlayAt(cell) is { } target)
+            {
+                var character = target.Character;
+                if (target.Side == caster.Side &&
+                    character.CurrentHitPoints <
+                        character.MaximumHitPoints &&
+                    (character.CurrentHitPoints < lowestHitPoints ||
+                     ReferenceEquals(target, caster) &&
+                     character.CurrentHitPoints <
+                        character.MaximumHitPoints / 2))
+                {
+                    best = target;
+                    lowestHitPoints = character.CurrentHitPoints;
+                }
+            }
+            else if (session.Terrain.GetTerrain(cell) ==
+                CombatTerrainKind.Corpse)
+            {
+                foreach (var downed in session.DownedBodies)
+                {
+                    var creature = session.GetCombatant(
+                        downed.Creature);
+                    if (downed.Position == cell &&
+                        creature.Character.Status is not (
+                            CreatureStatus.Dead or
+                            CreatureStatus.Stoned or
+                            CreatureStatus.Gone))
+                    {
+                        body = creature;
+                    }
+                }
+            }
         }
 
-        return adjacent
-            .Where(target => !ReferenceEquals(target, caster))
-            .OrderBy(target =>
-                target.Character.CurrentHitPoints)
-            .FirstOrDefault() ?? self;
+        return lowestHitPoints < 8 || body is null
+            ? best
+            : body;
     }
 }

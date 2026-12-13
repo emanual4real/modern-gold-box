@@ -192,6 +192,24 @@ public sealed class CombatSession
         return terrain.DrainAcidPool(owner, instanceId, GetDownedPositions());
     }
 
+    /// <summary>
+    /// combatst.pas:776-787 PlaceAllCreatures: a party member placed while
+    /// out of play becomes a body on its cell (corpse terrain, a downed
+    /// entry), except in a duel.
+    /// </summary>
+    public void RecordStartingBodies(bool duel = false)
+    {
+        if (duel)
+        {
+            return;
+        }
+        foreach (var combatant in combatants.Where(
+                     candidate => !candidate.IsInPlay))
+        {
+            RecordDownedCreature(combatant);
+        }
+    }
+
     public void Start()
     {
         if (IsActive)
@@ -401,10 +419,48 @@ public sealed class CombatSession
                 applyBandage: false));
     }
 
+    /// <summary>
+    /// cbtacts.pas:1646-1653 (ManualAimCursor): a cell holding no creature
+    /// but corpse terrain names the downed party body recorded there; the
+    /// loop has no break, so the last matching body wins.
+    /// </summary>
+    public CombatantState? FindDownedBodyAt(CombatPosition position)
+    {
+        if (terrain.GetTerrain(position) != CombatTerrainKind.Corpse ||
+            IsOccupied(position))
+        {
+            return null;
+        }
+        var body = downedBodies.LastOrDefault(
+            candidate => candidate.Position == position);
+        return body is null ? null : Find(body.Creature);
+    }
+
+    /// <summary>
+    /// cbtmap.pas GetArenaContents: the in-play creature whose icon covers
+    /// the cell, or null.
+    /// </summary>
+    public CombatantState? GetInPlayAt(CombatPosition position) =>
+        combatants.FirstOrDefault(candidate =>
+            candidate.IsInPlay &&
+            GridIconFootprint.GetTiles(
+                    new(candidate.Position.X, candidate.Position.Y),
+                    NormalizeIconSize(candidate))
+                .Contains(new(position.X, position.Y)));
+
+    public bool IsDownedBody(CharacterId id) =>
+        downedBodies.Any(body => body.Creature == id);
+
+    /// <summary>
+    /// cbtacts.pas:654-674 CanTarget. The source has no in-play test: its
+    /// callers only offer creatures on the arena, or a downed body under
+    /// the manual cursor. allowDownedBody admits such a body.
+    /// </summary>
     public bool CanTarget(
         CharacterId actor,
         CharacterId target,
-        bool allowSameSide = false)
+        bool allowSameSide = false,
+        bool allowDownedBody = false)
     {
         var actorState = Find(actor);
         var targetState = Find(target);
@@ -414,7 +470,8 @@ public sealed class CombatSession
         }
 
         if (!actorState.IsInPlay ||
-            !targetState.IsInPlay ||
+            !targetState.IsInPlay &&
+                !(allowDownedBody && IsDownedBody(target)) ||
             !allowSameSide && actorState.Side == targetState.Side)
         {
             return false;
