@@ -87,15 +87,16 @@
     - [ ] Use toast messages do not match original
     - Items
         - Use
-            - [] Accepting a combat-only item in camp should use it up
+            - [x] Accepting a combat-only item in camp should use it up
             - [] scroll-reading check and "oops!" come before you pick a target (user can't read a scroll).
-            - [] combat only use item prompt (not single line)
-            - [] detect magic doesn't work
+            - [x] combat only use item prompt (not single line)
+
     - Magic
         - Cast
-            - [] detect magic only affected one person?
+            - [x] detect magic doesn't work
+            - [x] extra message about removing effects after casting
     - Exit
-        - [] exits too far out back to map
+        - [x] exits too far out back to map
 - Magic
     - [ ] Cast - missing header at top with border
 

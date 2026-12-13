@@ -29,6 +29,7 @@ public sealed class MonoGamePostCombat : IDisposable
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly InputEdgeTracker<Keys> input = new();
+    private bool textInputChangedMode;
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly MonoGameStatusToast viewToast = new();
@@ -169,13 +170,29 @@ public sealed class MonoGamePostCombat : IDisposable
             PostCombatScreenMode.TakeAmount or
             PostCombatScreenMode.View)
         {
+            var before = session.Mode;
             session.Type(args.Character);
+            if (session.Mode != before)
+            {
+                textInputChangedMode = true;
+            }
         }
     }
 
     public void Update(GameTime gameTime, KeyboardState keyboard)
     {
-        input.Update(keyboard.GetPressedKeys());
+        if (textInputChangedMode)
+        {
+            // A typed hotkey (e.g. View's E for Exit) already ran and
+            // changed the menu; its key must not also run the new
+            // menu's hotkey on this frame.
+            textInputChangedMode = false;
+            input.Reset(keyboard.GetPressedKeys());
+        }
+        else
+        {
+            input.Update(keyboard.GetPressedKeys());
+        }
         if (session is null)
         {
             return;

@@ -32,6 +32,7 @@ public sealed class MonoGameCamp
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly MonoGameStatusToast viewToast = new();
     private CampScreenMode? lastUpdateMode;
+    private bool textInputChangedMode;
 
     public bool Started => session is not null;
 
@@ -88,6 +89,7 @@ public sealed class MonoGameCamp
         pictureStartedAt = Environment.TickCount64;
         input.Reset([]);
         lastUpdateMode = null;
+        textInputChangedMode = false;
         viewToast.Reset();
         restMessagePause.Cancel();
         castMessagePause.Cancel();
@@ -116,7 +118,18 @@ public sealed class MonoGameCamp
         GameTime gameTime,
         KeyboardState keyboard)
     {
-        input.Update(keyboard.GetPressedKeys());
+        if (textInputChangedMode)
+        {
+            // A typed hotkey (e.g. View's E for Exit) already ran and
+            // changed the menu; its key must not also run the new
+            // menu's hotkey (camp's E for Exit) on this frame.
+            textInputChangedMode = false;
+            input.Reset(keyboard.GetPressedKeys());
+        }
+        else
+        {
+            input.Update(keyboard.GetPressedKeys());
+        }
         if (session is null)
         {
             return;
@@ -415,7 +428,16 @@ public sealed class MonoGameCamp
         object? sender,
         TextInputEventArgs args)
     {
-        session?.Type(args.Character);
+        if (session is null)
+        {
+            return;
+        }
+        var before = session.Mode;
+        session.Type(args.Character);
+        if (session.Mode != before)
+        {
+            textInputChangedMode = true;
+        }
     }
 
     public void Draw(
