@@ -68,8 +68,13 @@ public sealed class CombatPresentationCueService
                     : null;
         return new(
             actor,
-            action.Spell?.Cast.Target ??
-                action.Decision.Target,
+            // combatai.pas:443-455 and cbtacts.pas:391-430: a move turns
+            // and steps the mover with the view following it; nothing marks
+            // the creature it heads for.
+            action.Decision.Intent == CombatAiIntent.Move
+                ? null
+                : action.Spell?.Cast.Target ??
+                    action.Decision.Target,
             sound,
             downed,
             projectile,

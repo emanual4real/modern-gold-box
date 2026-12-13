@@ -1121,10 +1121,24 @@ public sealed class MonoGameCombat
         }
     }
 
+    /// <summary>
+    /// True while queued actions are still being shown. Their creatures
+    /// own the view then; the turn's cursor returns when they are done.
+    /// </summary>
+    private bool Presenting =>
+        animationRemaining > 0 ||
+        currentMessage is not null ||
+        pendingMessages.Count > 0 ||
+        pendingActions.Count > 0;
+
     private void SyncViewport()
     {
         if (session?.FocusedPosition is not
             { } focus)
+        {
+            return;
+        }
+        if (Presenting && viewport.Initialized)
         {
             return;
         }
@@ -1146,7 +1160,7 @@ public sealed class MonoGameCombat
         int displayHeight)
     {
         var target = session?.FocusedPosition;
-        if (target is not { } position)
+        if (target is not { } position || Presenting)
         {
             return;
         }
@@ -1667,8 +1681,81 @@ public sealed class MonoGameCombat
             action,
             actorCombatant.PrimaryWeapon,
             direction);
-        animationTarget = cue.Target;
-        if (target is not null)
+        if (action.Decision.Intent == CombatAiIntent.Move &&
+            session.Mode == CombatScreenMode.Move &&
+            session.Current?.Character.Identity.Id == action.Actor)
+        {
+            // combat.pas:486-488 MoveMenu: the player's own step moves at
+            // once with its step sound (CombatMoveCreature,
+            // cbtacts.pas:391-430, no delay) and the move prompt returns
+            // for the next key; the creature cursor stays on the mover.
+            ClearActionCue();
+            animationRemaining = 0;
+            if (cue.SoundCommand is { } stepSound)
+            {
+                soundCommand?.Invoke(stepSound);
+            }
+            viewport.ScrollTo(actorCombatant.Position, 1);
+            return;
+        }
+        if (action.Decision.Intent == CombatAiIntent.Move)
+        {
+            // combatai.pas:444-446: a move is drawn only while the mover is
+            // a party member or its icon is on screen (inRange is false
+            // whenever AiMoveAttack moves, lines 515-541); then
+            // CombatMoveCreature scrolls the view to it (cbtacts.pas:422-426).
+            // An off-screen enemy is brought into view once it attacks
+            // (lines 558-560).
+            if (!actorCombatant.IsPartyMember &&
+                !viewport.CombatIconVisible(
+                    actorCombatant.Position,
+                    NormalizeIconSize(actorCombatant),
+                    requireWholeIcon: false))
+            {
+                ClearActionCue();
+                animationRemaining = 0;
+                return;
+            }
+            viewport.ScrollTo(actorCombatant.Position, 3);
+        }
+        // ScrollView draws the cursor on the cell it scrolls to
+        // (cbtmap.pas:409), which for a drawn move is the mover's.
+        animationTarget = cue.Target ??
+            (action.Decision.Intent == CombatAiIntent.Move
+                ? action.Actor
+                : null);
+        if ((action.Attack ?? action.Ranged?.Attack) is not null &&
+            target is not null)
+        {
+            // combatai.pas:558-560: an attack scrolls the view to the
+            // attacker, aimed one cell toward its target, whether or not it
+            // was on screen.
+            var (stepX, stepY) = CombatGeometry.DirectionToward(
+                    actorCombatant.Position,
+                    target.Position) switch
+                {
+                    CombatFacing.North => (0, -1),
+                    CombatFacing.NorthEast => (1, -1),
+                    CombatFacing.East => (1, 0),
+                    CombatFacing.SouthEast => (1, 1),
+                    CombatFacing.South => (0, 1),
+                    CombatFacing.SouthWest => (-1, 1),
+                    CombatFacing.West => (-1, 0),
+                    _ => (-1, -1),
+                };
+            viewport.ScrollTo(
+                new CombatPosition(
+                    Math.Clamp(
+                        actorCombatant.Position.X + stepX,
+                        0,
+                        CombatPosition.MaximumX),
+                    Math.Clamp(
+                        actorCombatant.Position.Y + stepY,
+                        0,
+                        CombatPosition.MaximumY)),
+                2);
+        }
+        else if (cue.Target is not null && target is not null)
         {
             viewport.ScrollTo(
                 target.Position,

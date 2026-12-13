@@ -123,6 +123,23 @@ public sealed class CombatPresentationCueServiceTests
     }
 
     [Fact]
+    public void MoveMarksNoTarget()
+    {
+        // combatai.pas:443-455: an AI move steps toward its target, but
+        // only the mover is drawn; the target is not marked.
+        var cue = service.Create(
+            new(
+                1,
+                new CharacterId(7),
+                new(CombatAiIntent.Move, new CharacterId(9)),
+                Movement: new(true, [])));
+
+        Assert.Null(cue.Target);
+        Assert.Equal(new CharacterId(7), cue.AnimationActor);
+        Assert.False(cue.AttackFrame);
+    }
+
+    [Fact]
     public void GuardAndDoneDoNotAnimate()
     {
         foreach (var intent in
