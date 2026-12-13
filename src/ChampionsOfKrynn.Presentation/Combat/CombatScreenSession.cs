@@ -2021,20 +2021,14 @@ public sealed class CombatScreenSession
             Selection = 0;
             castEntries = [];
             selectedCast = null;
-            if (current.QueuedSpell is not null)
-            {
-                var activeCombat = combat!;
-                actions.AddRange(coordinator.RunCurrentTurn(
-                    activeCombat,
-                    new(
-                        MaximumRounds: activeCombat.RoundLimit,
-                        HostileMoraleBase:
-                            hostileMoraleBase,
-                        SurpriseMask: encounter.SurpriseMask,
-                        MagicEnabled: MagicEnabled),
-                    prepare: false));
-            }
-            if (current.Initiative == 0)
+            // cbtacts.pas:1284-1300 CastSpellCombat: a delayed cast "Begins Casting"
+            // and moves the caster back in the order
+            // (ReorderCurrentAfterCastDelay), ending this action; the
+            // spell resolves when the caster's turn comes up again
+            // (ContinueUntilPlayer completes a queued spell). An
+            // immediate cast ends the caster's actions.
+            if (current.QueuedSpell is not null ||
+                current.Initiative == 0)
             {
                 FinishPlayerActions();
             }
@@ -2066,22 +2060,14 @@ public sealed class CombatScreenSession
             castEntries = [];
             selectedCast = null;
             manualAimAllowsGround = false;
-            if (current.QueuedSpell is not null)
-            {
-                var activeCombat = combat!;
-                actions.AddRange(
-                    coordinator.RunCurrentTurn(
-                        activeCombat,
-                        new(
-                            MaximumRounds:
-                                activeCombat.RoundLimit,
-                            HostileMoraleBase:
-                                hostileMoraleBase,
-                            SurpriseMask:
-                                encounter.SurpriseMask),
-                        prepare: false));
-            }
-            if (current.Initiative == 0)
+            // cbtacts.pas:1284-1300 CastSpellCombat: a delayed cast "Begins Casting"
+            // and moves the caster back in the order
+            // (ReorderCurrentAfterCastDelay), ending this action; the
+            // spell resolves when the caster's turn comes up again
+            // (ContinueUntilPlayer completes a queued spell). An
+            // immediate cast ends the caster's actions.
+            if (current.QueuedSpell is not null ||
+                current.Initiative == 0)
             {
                 FinishPlayerActions();
             }

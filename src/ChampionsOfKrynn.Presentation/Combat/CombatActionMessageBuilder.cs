@@ -24,13 +24,33 @@ public static class CombatActionMessageBuilder
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(nameOf);
+        var steps = new List<CombatMessageStep>();
+        foreach (var defender in InterruptedCasters(action))
+        {
+            // cbtacts.pas:337-344 (and fxengine.pas:1006-1011 for spell
+            // damage): damage to a creature that is casting prints
+            // "lost a spell" from panel row 12 and pauses.
+            steps.Add(new(
+                defender,
+                "lost a spell",
+                PauseSeconds(gameDelay)));
+        }
         if (action.Decision.Intent is not (
                 CombatAiIntent.UseItem or CombatAiIntent.CastSpell))
         {
-            return [];
+            return steps;
+        }
+        if (action.CastDelayed)
+        {
+            // cbtacts.pas:1288-1291 CastSpellCombat: a spell with a
+            // casting delay prints "Begins Casting" and pauses.
+            steps.Add(new(
+                action.Actor,
+                "Begins Casting",
+                PauseSeconds(gameDelay)));
+            return steps;
         }
 
-        var steps = new List<CombatMessageStep>();
         string? itemLine = null;
         if (action.Decision.Intent == CombatAiIntent.UseItem &&
             action.Decision.Item is { } item &&
@@ -92,6 +112,32 @@ public static class CombatActionMessageBuilder
     /// </summary>
     public static double EffectSeconds(byte gameDelay) =>
         (gameDelay + 1) * 4 * EffectFrameSeconds;
+
+    private static IEnumerable<CharacterId> InterruptedCasters(
+        CombatEncounterAction action)
+    {
+        var attacks = new List<(CharacterId? Defender, CombatAttackResult Result)>();
+        if (action.Attack is { } attack)
+        {
+            attacks.Add((action.Decision.Target, attack));
+        }
+        if (action.Ranged is { } ranged)
+        {
+            attacks.Add((action.Decision.Target, ranged.Attack));
+        }
+        if (action.Sweep is { } sweep)
+        {
+            attacks.AddRange(sweep.Attacks.Select(entry =>
+                ((CharacterId?)entry.Target.Character.Identity.Id,
+                 entry.Result)));
+        }
+        return attacks
+            .Where(entry =>
+                entry.Defender is not null &&
+                entry.Result.SpellInterrupted is not null)
+            .Select(entry => entry.Defender!.Value)
+            .Distinct();
+    }
 
     private static IEnumerable<SpellPresentationEvent> TargetMessages(
         CombatSpellEffectResult spell) =>

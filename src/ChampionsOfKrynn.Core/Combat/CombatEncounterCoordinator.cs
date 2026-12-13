@@ -466,7 +466,8 @@ public sealed class CombatEncounterCoordinator
             session.Round,
             actor.Character.Identity.Id,
             decision,
-            Spell: effect);
+            Spell: effect,
+            CastDelayed: spellResult.Delayed);
     }
 
     private CombatEncounterAction ExecuteItem(

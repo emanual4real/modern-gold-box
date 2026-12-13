@@ -453,6 +453,62 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void DelayedCureOnABodyResolvesOnTheCastersNextTurn()
+    {
+        // cbtacts.pas:1284-1300 CastSpellCombat: Cure Light Wounds (cast
+        // time 5, delay 1) begins casting and moves the caster back in
+        // the order; it resolves on the caster's later action and
+        // magic.pas:1199-1210 heals the body, which fxengine.pas:1072-1073
+        // makes unconscious.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Spells.SetMemorized(0, new(3));
+        var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);
+        fallen.Status = CreatureStatus.Dying;
+        fallen.CurrentHitPoints = 0;
+        fallen.InPlay = false;
+        var screen = new CombatScreenSession(
+            new Party([cleric, fallen]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var body = screen.Combatants.Single(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                    fallen.Identity.Id);
+        // Out of reach, so no blow interrupts the casting.
+        screen.Combatants.Single(candidate => !candidate.IsPartyMember)
+            .MoveTo(new(45, 20));
+
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        SelectOption(screen, "Manual");
+        screen.MoveManualTarget(
+            body.Position.X - screen.ManualAimPosition.X,
+            body.Position.Y - screen.ManualAimPosition.Y);
+        screen.Activate();
+
+        Assert.Contains(
+            screen.Actions,
+            action => action.CastDelayed &&
+                action.Decision.Target == fallen.Identity.Id);
+        Assert.Contains(
+            screen.Actions,
+            action => action.Spell is { AmountApplied: 8 } &&
+                action.Decision.Target == fallen.Identity.Id);
+        Assert.Equal(8, fallen.CurrentHitPoints);
+        Assert.Equal(CreatureStatus.Unconscious, fallen.Status);
+        Assert.Same(screen.Current?.Character, cleric);
+    }
+
+    [Fact]
     public void ManualWeaponAimShowsButRejectsADownedBody()
     {
         var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);

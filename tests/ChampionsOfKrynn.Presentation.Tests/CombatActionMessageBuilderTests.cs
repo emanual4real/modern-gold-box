@@ -153,6 +153,66 @@ public sealed class CombatActionMessageBuilderTests
     }
 
     [Fact]
+    public void DelayedCastPrintsBeginsCasting()
+    {
+        // cbtacts.pas:1288-1291 CastSpellCombat: 'Begins Casting', then
+        // a pause.
+        var action = new CombatEncounterAction(
+            1,
+            Drinker,
+            new(CombatAiIntent.CastSpell, new(2), new(3)),
+            CastDelayed: true);
+
+        var step = Assert.Single(CombatActionMessageBuilder.Build(
+            action,
+            _ => "Tanis",
+            gameDelay: 2));
+
+        Assert.Equal(Drinker, step.Creature);
+        Assert.Equal("Begins Casting", step.Message);
+        Assert.Equal(0.2, step.Seconds, 6);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DamagingACasterPrintsLostASpell(bool interrupted)
+    {
+        // cbtacts.pas:337-344: damage to a creature with a spell being
+        // cast prints 'lost a spell' and pauses.
+        var caster = new CharacterId(2);
+        var action = new CombatEncounterAction(
+            1,
+            new(1002),
+            new(CombatAiIntent.MeleeAttack, caster),
+            Attack: new(
+                true,
+                20,
+                4,
+                4,
+                CreatureStatus.Okay,
+                0,
+                SpellInterrupted: interrupted ? new SpellId(3) : null));
+
+        var steps = CombatActionMessageBuilder.Build(
+            action,
+            _ => "Goldmoon",
+            gameDelay: 1);
+
+        if (interrupted)
+        {
+            var step = Assert.Single(steps);
+            Assert.Equal(caster, step.Creature);
+            Assert.Equal("lost a spell", step.Message);
+            Assert.Equal(0.1, step.Seconds, 6);
+        }
+        else
+        {
+            Assert.Empty(steps);
+        }
+    }
+
+    [Fact]
     public void IconSlotsMapToTheirComsprPictures()
     {
         // gameinit.pas:213-215: COMSPR 0..11 fill slots 13..24, and
