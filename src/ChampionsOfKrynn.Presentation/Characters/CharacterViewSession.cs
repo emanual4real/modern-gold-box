@@ -1107,6 +1107,11 @@ public sealed class CharacterViewSession
             .Select(FormatMoneyRow)
             .ToArray();
 
+    /// <summary>
+    /// A coin menu row: Trade pads the name to 14 columns
+    /// (viewchar.pas:TradeTreasureMenu, lines 964-968) and Drop right-aligns
+    /// the amount in 18 (DropMoneyMenu, lines 1038-1042).
+    /// </summary>
     private string FormatMoneyRow(CoinType type)
     {
         var name = type.ToString();
@@ -1114,7 +1119,7 @@ public sealed class CharacterViewSession
         return moneyOperation == MoneyOperation.Trade
             ? name.PadRight(14) + amount
             : name.PadRight(
-                  Math.Max(name.Length, 19 - amount.Length)) +
+                  Math.Max(name.Length, 18 - amount.Length)) +
               amount;
     }
 

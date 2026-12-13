@@ -1974,6 +1974,9 @@ public sealed class MonoGameMainMenu
         MonoGameTextScreen screen,
         CharacterViewSession view)
     {
+        // menucore.pas:MenuVertical, line 493: the coin menu clears its
+        // window (20,9)-(38,15), the sheet's money box, before drawing.
+        screen.ClearArea(20, 9, 19, 7);
         for (var index = 0; index < view.MoneyRows.Count; index++)
         {
             var active = index == view.Selection;

@@ -525,6 +525,9 @@ public sealed class CharacterViewSessionTests
         session.MoveSelection(1);
         session.Activate();
         Assert.Equal(CharacterViewMode.MoneyTypes, session.Mode);
+        // viewchar.pas:TradeTreasureMenu, lines 964-968: the name is
+        // padded to 14 columns before the amount.
+        Assert.Equal(["Copper        20"], session.Options);
         Assert.DoesNotContain(
             session.Options,
             option => option.Contains("Silver", StringComparison.Ordinal));
@@ -548,8 +551,10 @@ public sealed class CharacterViewSessionTests
         session.Cancel();
         Select(session, "Drop");
         session.Activate();
+        // viewchar.pas:DropMoneyMenu, lines 1038-1042: the amount is
+        // right-aligned in 18 columns.
         Assert.Equal(
-            "Copper           13",
+            "Copper          13",
             session.Options[0]);
         session.Activate();
         foreach (var value in "3")

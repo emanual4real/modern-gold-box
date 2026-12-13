@@ -12,9 +12,9 @@
 - [x] Drop Character
 - [x] Modify Character
 - View Character
-    - [ ] Items
-    - [ ] Trade (money)
-        - [ ] **(defect)** duplicate money value listed
+    - [x] Items
+    - [x] Trade (money)
+        - [x] **(defect)** duplicate money value listed
     - [x] Drop (money)
 - [x] Add Character to Party
 - [x] Remove Character from Party
@@ -26,7 +26,7 @@
 ## Game Start
 - [x] Game Intro
 - Outpost
-    - [x] **(fixed)** menu color/highlighting is wrong (fixed by reverting b6f95794ecf457ac76cc88144897d1c1ade0e1fc)
+    - [x] **(defect)** menu color/highlighting is wrong (fixed by reverting b6f95794ecf457ac76cc88144897d1c1ade0e1fc)
     - [] menu hotkey coloring missing
     - [x] **(defect)** missing borders
     - [x] **(defect)** missing party list (name, ac, hp)
@@ -83,7 +83,7 @@
 
 ## Camp
 - View
-    - [ ] Exit only selects it, doesn't go to previous page
+    - [x] Exit only selects it, doesn't go to previous page
     - [ ] Use toast messages do not match original
 - Magic
     - [ ] Cast - missing header at top with border
