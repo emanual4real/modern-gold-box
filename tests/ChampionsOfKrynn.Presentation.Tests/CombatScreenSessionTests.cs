@@ -661,6 +661,46 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void YellRecordsTheCreaturesItTaunts()
+    {
+        // fxengine.pas:230-243 YellTaunt: an okay creature on another
+        // side with Intelligence above 3, not helpless, that fails a
+        // type-4 save gets effect 91 and "wants to kill" the kender.
+        var kender = CreateCharacter(1, "Kender", Race.Kender, 20);
+        var screen = new CombatScreenSession(
+            new Party([kender]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(1));
+        screen.Activate();
+        Assert.Same(kender, screen.Current!.Character);
+        var enemy = screen.Combatants.Single(
+            candidate => !candidate.IsPartyMember);
+        enemy.Character.Runtime.Hostile = 1;
+        enemy.Character.Abilities[Ability.Intelligence] = new(10, 10);
+
+        SelectOption(screen, "Yell");
+
+        var yell = Assert.Single(
+            screen.Actions,
+            action => action.Decision.Intent == CombatAiIntent.Yell);
+        Assert.Equal(
+            [enemy.Character.Identity.Id],
+            yell.Taunted!);
+        Assert.True(enemy.Character.HasEffect(KnownEffectIds.Taunted));
+        var step = Assert.Single(CombatActionMessageBuilder.Build(
+            yell,
+            id => screen.Combatants
+                .Single(candidate =>
+                    candidate.Character.Identity.Id == id)
+                .Character.Identity.Name,
+            gameDelay: 1));
+        Assert.Equal(enemy.Character.Identity.Id, step.Creature);
+        Assert.Equal("wants to kill Kender", step.Message);
+        Assert.True(step.EffectAnimation);
+    }
+
+    [Fact]
     public void AutoRunsTheCurrentTurnThroughCombatAi()
     {
         var hero = CreateCharacter(

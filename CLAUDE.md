@@ -203,3 +203,4 @@ research or compatibility support.
 
 ## Misc
 - Don't tell the user that you can't run the application.  Assume user will perform User Acceptance where Unit Testing cannot.
+- I can't test sound at the moment.  Do not assume any sound logic is automatically correct without verifying against source.

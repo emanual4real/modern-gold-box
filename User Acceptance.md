@@ -121,11 +121,11 @@
     - [x] Next does not go through all characters
     - [x] Prev does not go through all characters
     - Manual
-        - [ ] Aim in purple text
-        - [ ] Use cursor keys message
-    - Target
-    - Center
-    - Exit
+        - [x] Aim in purple text
+        - [x] Use cursor keys message
+    - [x] Target
+    - [x] Center
+    - [x] Exit
 - Use
 - Yell
     - [ ] Didn't do anything

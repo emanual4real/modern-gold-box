@@ -13,4 +13,5 @@ public sealed record CombatEncounterAction(
     CombatTurnResult? TurnUndead = null,
     CombatFleeResult? Flee = null,
     CombatSweepAttackResult? Sweep = null,
-    bool CastDelayed = false);
+    bool CastDelayed = false,
+    IReadOnlyList<CharacterId>? Taunted = null);

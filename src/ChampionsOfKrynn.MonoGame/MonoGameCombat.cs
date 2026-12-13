@@ -1649,6 +1649,20 @@ public sealed class MonoGameCombat
                 messageElapsed = 0;
                 if (message.EffectAnimation)
                 {
+                    // charhlp.pas:1266-1267 PrintNameStringAnim: scroll
+                    // to a creature whose icon is not wholly in view.
+                    if (session?.Combatants.FirstOrDefault(
+                            combatant =>
+                                combatant.Character.Identity.Id ==
+                                message.Creature) is { } creature &&
+                        viewport.Initialized &&
+                        !viewport.CombatIconVisible(
+                            creature.Position,
+                            NormalizeIconSize(creature),
+                            requireWholeIcon: true))
+                    {
+                        viewport.ScrollTo(creature.Position, 3);
+                    }
                     soundCommand?.Invoke(
                         KrynnSoundCommands.EffectMessage);
                 }

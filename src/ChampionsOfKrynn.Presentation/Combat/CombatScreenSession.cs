@@ -1488,7 +1488,10 @@ public sealed class CombatScreenSession
         actions.Add(new(
             combat!.Round,
             current.Character.Identity.Id,
-            new(CombatAiIntent.Yell)));
+            new(CombatAiIntent.Yell),
+            Taunted: result.Affected
+                .Select(character => character.Identity.Id)
+                .ToArray()));
         Status = result.Messages.Count > 0
             ? string.Join(" ", result.Messages)
             : $"{current.Character.Identity.Name} yells.";

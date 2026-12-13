@@ -35,6 +35,23 @@ public static class CombatActionMessageBuilder
                 "lost a spell",
                 PauseSeconds(gameDelay)));
         }
+        if (action.Decision.Intent == CombatAiIntent.Yell)
+        {
+            // fxengine.pas:230-243 YellTaunt prints nothing for the
+            // kender; each creature taunted gets AddEffectWithMessage's
+            // PrintNameStringAnim with the effect flash and
+            // "wants to kill <name>".
+            var yeller = nameOf(action.Actor);
+            foreach (var taunted in action.Taunted ?? [])
+            {
+                steps.Add(new(
+                    taunted,
+                    $"wants to kill {yeller}",
+                    EffectSeconds(gameDelay),
+                    EffectAnimation: true));
+            }
+            return steps;
+        }
         if (action.Decision.Intent is not (
                 CombatAiIntent.UseItem or CombatAiIntent.CastSpell))
         {

@@ -37,3 +37,59 @@ becomes full once:
 The moons continue from the same saved phase and counter when a game is loaded
 and while moving between Camp, exploration, towns, combat, and the main menu.
 
+
+## Yell: The Kender Taunt
+
+Kender are famous for their insults. In combat, a kender can use **Yell** to
+hurl taunts at the enemy and goad them into attacking the kender instead of
+the rest of the party.
+
+### Who Can Yell
+
+- Only a **kender** sees the Yell option on the combat menu.
+- Yell can be used **once per battle**. After any kender yells, the option
+  disappears for every kender until the next battle, even if nobody fell for
+  the taunt.
+- Yelling uses up the kender's **whole turn**.
+
+### Who Falls for It
+
+Each enemy on the battlefield gets a chance to be taunted. An enemy is only
+affected if all of these are true:
+
+- It is on the **other side** of the fight. Your own party is never taunted.
+- It is **awake and able to fight**. It isn't unconscious, dying or
+  dead.
+- It is **smart enough to understand the insult**. Its Intelligence must be at
+  least 4, so mindless creatures shrug it off.
+- It is **not helpless**, for example paralyzed or choking in a stinking
+  cloud.
+- It **fails a saving throw**, using the same saving throw it would make
+  against a spell.
+
+### What You See
+
+- Each enemy that falls for the taunt flashes, and the message reads
+  "**<enemy> wants to kill <kender>**". The view scrolls to show the enemy if
+  it is off screen.
+- Nothing is shown for the kender who yelled.
+- If every enemy resists, or none of them qualify, **no message appears**.
+  The yell still happened and still used up the kender's turn and the battle's
+  one yell.
+
+### What the Taunt Does
+
+- A taunted enemy stays taunted for the rest of the battle.
+- When a taunted enemy picks someone to attack, it **tries the kender first**
+  if it can reach and target the kender.
+- If the kender is out of reach, can't be targeted, or has fallen, the enemy
+  goes back to choosing a target as usual.
+
+### Tips
+
+- Yell early, before the enemy spreads its attacks across the party, to draw
+  fire away from spellcasters and wounded fighters.
+- Creatures with an Intelligence of 3 or less ignore the taunt, so don't
+  waste the kender's turn on a battle full of them.
+- A taunted crowd can quickly overwhelm a kender. Keep your taunter's armor
+  class and hit points in mind.
