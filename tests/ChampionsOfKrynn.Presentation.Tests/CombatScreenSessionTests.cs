@@ -509,6 +509,35 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void ABodyDrawsAsTheCorpseTerrainTile()
+    {
+        // combatst.pas:776-787: a party member placed out of play has its
+        // arena cell set to TERRAIN_CORPSE (c_terr.pas:12), so the body
+        // is drawn as that terrain; its icon is removed.
+        var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);
+        fallen.Status = CreatureStatus.Dying;
+        fallen.InPlay = false;
+        var screen = new CombatScreenSession(
+            new Party([
+                CreateCharacter(1, "Hero", Race.Human, 20),
+                fallen,
+            ]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var body = screen.Combatants.Single(
+            candidate =>
+                candidate.Character.Identity.Id ==
+                    fallen.Identity.Id);
+
+        Assert.Equal((byte)31, screen.TerrainIdAt(body.Position));
+        Assert.Equal(
+            screen.Arena!.GetTerrainId(screen.Current!.Position),
+            screen.TerrainIdAt(screen.Current.Position));
+    }
+
+    [Fact]
     public void ManualWeaponAimShowsButRejectsADownedBody()
     {
         var fallen = CreateCharacter(2, "Fallen", Race.Human, 20);

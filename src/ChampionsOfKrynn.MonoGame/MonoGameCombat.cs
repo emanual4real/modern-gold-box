@@ -622,6 +622,13 @@ public sealed class MonoGameCombat
         }
         foreach (var combatant in session.Combatants)
         {
+            // cbtmap.pas:566 CreatureDowned (and combatst.pas:776)
+            // zero a downed creature's icon size, so only its corpse
+            // terrain shows; nothing of it is drawn here.
+            if (!combatant.Character.InPlay)
+            {
+                continue;
+            }
             var iconSize = NormalizeIconSize(combatant);
             if (!viewport.CombatIconVisible(
                     combatant.Position,
@@ -641,12 +648,9 @@ public sealed class MonoGameCombat
                 cells[visibleCell.X, visibleCell.Y] =
                     combatant.IsPartyMember
                         ? '@'
-                        : combatant.Character.InPlay
-                            ? '#'
-                            : 'x';
+                        : '#';
             }
-            if (combatant.Character.InPlay &&
-                SpriteTexture(combatant) is { } sprite)
+            if (SpriteTexture(combatant) is { } sprite)
             {
                 spriteBatch.Draw(
                     sprite,
@@ -790,8 +794,7 @@ public sealed class MonoGameCombat
         out Rectangle source,
         out char fallback)
     {
-        var arena = session?.Arena;
-        if (arena is null)
+        if (session?.TerrainIdAt(position) is not { } terrainId)
         {
             atlas = null!;
             source = default;
@@ -799,15 +802,20 @@ public sealed class MonoGameCombat
             return false;
         }
 
-        var terrain = SourceCombatTerrainCatalog.Get(
-            arena.GetTerrainId(position));
+        var terrain = SourceCombatTerrainCatalog.Get(terrainId);
         var glyph = terrain.MovementCost ==
             byte.MaxValue
                 ? '#'
                 : terrain.TileId == 8
                     ? '+'
                     : '.';
-        var kind = arena.GetTerrain(position);
+        var kind = terrainId switch
+        {
+            29 => CombatTerrainKind.AcidPool,
+            30 => CombatTerrainKind.StinkingCloud,
+            31 => CombatTerrainKind.Corpse,
+            _ => CombatTerrainKind.Normal,
+        };
         if (kind == CombatTerrainKind.StinkingCloud)
         {
             glyph = '~';

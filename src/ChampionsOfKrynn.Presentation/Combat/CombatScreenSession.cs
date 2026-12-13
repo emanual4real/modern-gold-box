@@ -188,6 +188,30 @@ public sealed class CombatScreenSession
 
     public CombatArenaState? Arena => arena;
 
+    /// <summary>
+    /// The terrain id drawn for a cell. The source writes acid pools,
+    /// stinking clouds and bodies into the arena cells themselves
+    /// (c_terr.pas:8-12; cbtmap.pas:558-559 CreatureDowned,
+    /// combatst.pas:782 PlaceAllCreatures, magic.pas:1502 and effhndlr.pas
+    /// clouds and pools), so they draw as those tiles;
+    /// the port keeps them in the combat terrain state.
+    /// </summary>
+    public byte? TerrainIdAt(CombatPosition position)
+    {
+        if (arena is null)
+        {
+            return null;
+        }
+        return (combat?.Terrain.GetTerrain(position) ??
+                arena.GetTerrain(position)) switch
+            {
+                CombatTerrainKind.AcidPool => 29,
+                CombatTerrainKind.StinkingCloud => 30,
+                CombatTerrainKind.Corpse => 31,
+                _ => arena.GetTerrainId(position),
+            };
+    }
+
     public int Selection { get; private set; }
 
     public int ActionSelection { get; private set; }
