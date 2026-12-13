@@ -137,6 +137,26 @@ public sealed class CombatPlacementServiceTests
         Assert.Equal(0x99, ally.Character.Identity.Npc);
     }
 
+    [Fact]
+    public void PlacedRemovedCreatureIsPutOutOfPlay()
+    {
+        // combatst.pas:787-791: a placed Removed creature gets inPlay 0
+        // and icon size 0, so it stays off the creature grid.
+        var removed = Combatant(1, CombatSide.Player);
+        removed.Character.Status = CreatureStatus.Removed;
+        var service = new CombatPlacementService(
+            new CombatArenaState(23));
+
+        var unplaced = service.PlaceAll(
+            [removed],
+            GridDirection.South,
+            monsterDistance: 1);
+
+        Assert.Empty(unplaced);
+        Assert.False(removed.Character.InPlay);
+        Assert.False(CombatCreatureGrid.OccupiesArena(removed));
+    }
+
     private static CombatantState Combatant(
         int id,
         CombatSide side,

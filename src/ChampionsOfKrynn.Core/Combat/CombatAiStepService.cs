@@ -59,32 +59,34 @@ public sealed class CombatAiStepService
         var delta = DirectionSteps[direction];
         var destinationX = creature.Position.X + delta.X;
         var destinationY = creature.Position.Y + delta.Y;
-        if (destinationX is < 0 or > CombatPosition.MaximumX ||
-            destinationY is < 0 or > CombatPosition.MaximumY)
+        CombatPosition? destination =
+            CombatCreatureGrid.IsOnArena(destinationX, destinationY)
+                ? new CombatPosition(destinationX, destinationY)
+                : null;
+        // combatai.pas:326-339: ProbeDirection over the shifted footprint;
+        // terrain 0 (off the arena) is a flee chance, impassable terrain
+        // and an occupied tile fail.
+        var probe = session.ProbeDirection(creature, direction);
+        if (probe.LeavesArena)
         {
             return new(null, direction, false, true);
         }
-        var destination = new CombatPosition(
-            destinationX,
-            destinationY);
-
-        var terrainCost =
-            session.GetMovementCost(destination);
-        if (terrainCost is null ||
-            session.IsOccupied(destination, creature))
+        if (probe.MovementCost is not { } terrainCost ||
+            probe.Occupant is not null)
         {
             return new(destination, direction, false, false);
         }
 
-        var stepCost = terrainCost.Value *
+        var stepCost = terrainCost *
             (((direction & 1) == 0) ? 2 : 3);
         if (stepCost >= creature.Movement)
         {
             return new(destination, direction, false, false);
         }
 
-        var terrain = session.Terrain.GetTerrain(destination);
-        if (terrain == CombatTerrainKind.StinkingCloud &&
+        // Lines 340-351: a stinking cloud on any shifted tile balks unless
+        // a listed effect, turned state, or a saving throw lets it pass.
+        if (probe.StinkingCloud &&
             !creature.Character.HasEffect(
                 KnownEffectIds.Animated) &&
             !creature.Character.HasEffect(
@@ -100,7 +102,9 @@ public sealed class CombatAiStepService
         {
             return new(destination, direction, false, false);
         }
-        if (terrain == CombatTerrainKind.AcidPool &&
+        // Lines 352-356: an acid pool on any shifted tile balks below
+        // level 7.
+        if (probe.AcidPool &&
             creature.Character.Progression.HighestLevel < 7 &&
             !creature.Character.HasEffect(
                 KnownEffectIds.ImmuneParalysisPoison) &&

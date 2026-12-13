@@ -128,9 +128,11 @@ public sealed class CombatConditionFifteenTargetService
                 continue;
             }
             var position = new CombatPosition(x, y);
-            if (session.Combatants.Any(candidate =>
-                    candidate.IsInPlay &&
-                    candidate.Position == position))
+            // effhndlr.pas:1696 GetArenaContents: an occupied cell is
+            // skipped. Not yet ported: the source also requires terrain
+            // 23 (line 1697), which the arena map interface does not
+            // expose.
+            if (session.IsOccupied(position))
             {
                 continue;
             }

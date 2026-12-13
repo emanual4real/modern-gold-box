@@ -45,6 +45,10 @@ public sealed class MonoGameCombat
     private bool animationAttackFrame;
     private CharacterId? animationTarget;
     private bool targetDowned;
+    private CharacterId? pendingDownedCreature;
+    private CharacterId? downedCreature;
+    private double downedElapsed;
+    private double downedDuration;
     private bool projectile;
     private CharacterId? projectileActor;
     private byte projectilePictureId;
@@ -202,6 +206,10 @@ public sealed class MonoGameCombat
         animationActor = null;
         animationTarget = null;
         targetDowned = false;
+        pendingDownedCreature = null;
+        downedCreature = null;
+        downedElapsed = 0;
+        downedDuration = 0;
         projectile = false;
         projectileActor = null;
         projectilePictureId = 0;
@@ -265,6 +273,10 @@ public sealed class MonoGameCombat
         animationActor = null;
         animationTarget = null;
         targetDowned = false;
+        pendingDownedCreature = null;
+        downedCreature = null;
+        downedElapsed = 0;
+        downedDuration = 0;
         projectile = false;
         projectileActor = null;
         projectilePictureId = 0;
@@ -1304,6 +1316,8 @@ public sealed class MonoGameCombat
     /// </summary>
     private bool Presenting =>
         animationRemaining > 0 ||
+        downedCreature is not null ||
+        pendingDownedCreature is not null ||
         currentMessage is not null ||
         pendingMessages.Count > 0 ||
         pendingActions.Count > 0;
@@ -1474,9 +1488,7 @@ public sealed class MonoGameCombat
         int displayWidth,
         int displayHeight)
     {
-        if (!targetDowned ||
-            animationRemaining <= 0 ||
-            animationTarget is not { } targetId ||
+        if (downedCreature is not { } targetId ||
             session?.Combatants.FirstOrDefault(
                 combatant =>
                     combatant.Character.Identity.Id ==
@@ -1484,10 +1496,8 @@ public sealed class MonoGameCombat
                 is not { } target ||
             ProjectileTexture(
                 25,
-                (byte)(((int)(
-                    (animationDuration -
-                     animationRemaining) /
-                    0.01)) % 2)) is not { } texture)
+                CombatDownedAnimation.Frame(downedElapsed))
+                is not { } texture)
         {
             return;
         }
@@ -1758,6 +1768,15 @@ public sealed class MonoGameCombat
             }
             ClearActionCue();
         }
+        if (downedCreature is not null)
+        {
+            downedElapsed += seconds;
+            if (downedElapsed < downedDuration)
+            {
+                return true;
+            }
+            downedCreature = null;
+        }
         if (currentMessage is not null)
         {
             messageElapsed += seconds;
@@ -1795,6 +1814,19 @@ public sealed class MonoGameCombat
                     soundCommand?.Invoke(
                         KrynnSoundCommands.EffectMessage);
                 }
+                return true;
+            }
+            if (pendingDownedCreature is { } downed)
+            {
+                // cbtacts.pas:347-361: the skull flash follows the
+                // attack's messages (CreatureDowned, cbtmap.pas:516-574).
+                pendingDownedCreature = null;
+                downedCreature = downed;
+                downedElapsed = 0;
+                downedDuration = Math.Max(
+                    CombatDownedAnimation.Seconds(
+                        session?.GameDelay ?? 0),
+                    1e-6);
                 return true;
             }
             if (!pendingActions.TryDequeue(out var action))
@@ -1962,6 +1994,7 @@ public sealed class MonoGameCombat
                 cue.TargetDowned ? (byte)3 : (byte)2);
         }
         targetDowned = cue.TargetDowned;
+        pendingDownedCreature = cue.TargetDowned ? cue.Target : null;
         projectile = cue.Projectile;
         projectileActor =
             cue.Projectile ? action.Actor : null;
@@ -1974,9 +2007,7 @@ public sealed class MonoGameCombat
         projectileMirrorHorizontally =
             cue.ProjectileMirrorHorizontally;
         animationDuration =
-            cue.TargetDowned
-                ? 0.09
-                : cue.Projectile && target is not null
+            cue.Projectile && target is not null
                 ? Math.Max(
                     0.35,
                     Math.Max(

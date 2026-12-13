@@ -105,6 +105,9 @@
 - [ ] Can't see death animation
 - [ ] Highlight selection is incorrectly displayed
 - [ ] End of battle before treasure map doesn't look right
+- [ ] Attack a large creature from all cells
+- [ ] Walk into cell of large creature
+- [ ] Test Flee
 - Move
     - [x] Show movement left message in purple
     - [x] Movement is infinite
@@ -161,6 +164,7 @@
 - Delay
 - Quit
 - Auto
+    - [ ] Enemy sprites disappeared after making everyone on auto
 - Speed
     - [x] Doesn't show current speed setting
 - Exit

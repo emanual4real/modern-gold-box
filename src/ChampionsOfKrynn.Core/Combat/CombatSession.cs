@@ -139,25 +139,158 @@ public sealed class CombatSession
     public int? GetMovementCost(CombatPosition position) =>
         arenaMap?.GetMovementCost(position) ?? 1;
 
+    /// <summary>
+    /// cbtmap.pas:230-247 BuildArenaArrays: a snapshot of the creature grid
+    /// for the current combatant states.
+    /// </summary>
+    public CombatCreatureGrid BuildCreatureGrid() =>
+        CombatCreatureGrid.Build(combatants);
+
+    /// <summary>
+    /// cbtmap.pas:249-258 GetArenaContents (creature half): the creature
+    /// whose icon covers the cell, ignoring <paramref name="except"/>.
+    /// </summary>
     public bool IsOccupied(
         CombatPosition position,
         CombatantState? except = null) =>
-        combatants.Any(candidate =>
-            candidate.IsInPlay &&
-            !ReferenceEquals(candidate, except) &&
-            GridIconFootprint.GetTiles(
-                new(
-                    candidate.Position.X,
-                    candidate.Position.Y),
-                NormalizeIconSize(candidate))
-                .Contains(
-                    new(position.X, position.Y)));
+        GetArenaOccupant(position) is { } occupant &&
+        !ReferenceEquals(occupant, except);
 
-    private static byte NormalizeIconSize(CombatantState combatant)
+    /// <summary>
+    /// cbtmap.pas:249-258 GetArenaContents (creature half).
+    /// </summary>
+    public CombatantState? GetArenaOccupant(CombatPosition position) =>
+        BuildCreatureGrid().GetOccupant(position);
+
+    /// <summary>
+    /// cbtmap.pas:468-514 ProbeDirection: each tile of the creature's icon
+    /// footprint shifted one step in <paramref name="direction"/> (0-7, or
+    /// 8 for its own cells, gdconsts.pas:482-486).
+    /// </summary>
+    public CombatProbeResult ProbeDirection(
+        CombatantState creature,
+        int direction) =>
+        ProbeDirection(
+            BuildCreatureGrid(),
+            creature,
+            creature.Position,
+            direction);
+
+    internal CombatProbeResult ProbeDirection(
+        CombatCreatureGrid grid,
+        CombatantState creature,
+        CombatPosition origin,
+        int direction)
     {
-        var size = (byte)(
-            combatant.Character.Appearance.IconDimensions & 0x07);
-        return size == 0 ? (byte)1 : size;
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(creature);
+        ArgumentOutOfRangeException.ThrowIfNegative(direction);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(direction, 8);
+        CombatantState? occupant = null;
+        var leavesArena = false;
+        // Lines 483-485: terrain 23 and a highest cost of 1 to start.
+        int highestCost = 1;
+        int terrainCost = SourceCombatTerrainCatalog
+            .Get(DefaultTerrainId)
+            .MovementCost;
+        var stinkingCloud = false;
+        var acidPool = false;
+        foreach (var tile in CombatCreatureGrid.GetFootprint(
+                     creature,
+                     origin))
+        {
+            var x = tile.X + DirectionDeltaX[direction];
+            var y = tile.Y + DirectionDeltaY[direction];
+            var found = grid.GetOccupant(x, y);
+            if (found is not null && !ReferenceEquals(found, creature))
+            {
+                occupant = found;
+            }
+            // Lines 499-500: off the arena (terrain 0) sticks once seen,
+            // and later tiles report no cloud or pool.
+            if (leavesArena || !CombatCreatureGrid.IsOnArena(x, y))
+            {
+                leavesArena = true;
+                continue;
+            }
+            var position = new CombatPosition(x, y);
+            switch (terrain.GetTerrain(position))
+            {
+                case CombatTerrainKind.StinkingCloud:
+                    stinkingCloud = true;
+                    break;
+                case CombatTerrainKind.AcidPool:
+                    acidPool = true;
+                    break;
+                default:
+                    var cost = GetTerrainMovementCost(position);
+                    if (cost >= highestCost)
+                    {
+                        highestCost = cost;
+                        terrainCost = cost;
+                    }
+                    break;
+            }
+        }
+        return new(
+            occupant,
+            leavesArena,
+            leavesArena || terrainCost == ImpassableMovementCost
+                ? null
+                : terrainCost,
+            stinkingCloud,
+            acidPool);
+    }
+
+    private const byte DefaultTerrainId = 23;
+    private const byte CorpseTerrainId = 31;
+    private const int ImpassableMovementCost = byte.MaxValue;
+
+    private static readonly int[] DirectionDeltaX =
+        [0, 1, 1, 1, 0, -1, -1, -1, 0];
+
+    private static readonly int[] DirectionDeltaY =
+        [-1, -1, 0, 1, 1, 1, 0, -1, 0];
+
+    /// <summary>
+    /// The source terrainInfo movement cost of the cell's terrain, 255 for
+    /// impassable. A corpse cell holds terrain 31 (cbtmap.pas:559).
+    /// </summary>
+    private int GetTerrainMovementCost(CombatPosition position)
+    {
+        if (terrain.GetTerrain(position) == CombatTerrainKind.Corpse)
+        {
+            return SourceCombatTerrainCatalog
+                .Get(CorpseTerrainId)
+                .MovementCost;
+        }
+        if (arenaMap is null)
+        {
+            return 1;
+        }
+        return arenaMap.GetMovementCost(position) ??
+            ImpassableMovementCost;
+    }
+
+    /// <summary>
+    /// The direction 0-7 of a one-cell step, or null when
+    /// <paramref name="to"/> is not adjacent to <paramref name="from"/>.
+    /// </summary>
+    public static int? StepDirection(
+        CombatPosition from,
+        CombatPosition to)
+    {
+        var deltaX = to.X - from.X;
+        var deltaY = to.Y - from.Y;
+        for (var direction = 0; direction < 8; direction++)
+        {
+            if (DirectionDeltaX[direction] == deltaX &&
+                DirectionDeltaY[direction] == deltaY)
+            {
+                return direction;
+            }
+        }
+        return null;
     }
 
     public CombatAcidPoolNode? CreateAcidPool(
@@ -441,12 +574,9 @@ public sealed class CombatSession
     /// the cell, or null.
     /// </summary>
     public CombatantState? GetInPlayAt(CombatPosition position) =>
-        combatants.FirstOrDefault(candidate =>
-            candidate.IsInPlay &&
-            GridIconFootprint.GetTiles(
-                    new(candidate.Position.X, candidate.Position.Y),
-                    NormalizeIconSize(candidate))
-                .Contains(new(position.X, position.Y)));
+        GetArenaOccupant(position) is { IsInPlay: true } occupant
+            ? occupant
+            : null;
 
     public bool IsDownedBody(CharacterId id) =>
         downedBodies.Any(body => body.Creature == id);
@@ -606,20 +736,29 @@ public sealed class CombatSession
 
     /// <summary>
     /// The movement a one-cell step to <paramref name="destination"/> costs
-    /// (cbtacts.pas:403-406, combat.pas:479-482): the terrain's cost times
-    /// 3 diagonally or 2 otherwise; null for impassable terrain.
+    /// (combat.pas:467-482): ProbeDirection's terrain cost times 3
+    /// diagonally or 2 otherwise; null for impassable terrain, a step off
+    /// the arena, or a destination that is not adjacent.
     /// </summary>
-    public int? GetStepCost(CharacterId id, CombatPosition destination) =>
-        StepCost(
-            Find(id).Position,
-            destination,
-            GetMovementCost(destination));
+    public int? GetStepCost(CharacterId id, CombatPosition destination)
+    {
+        var combatant = Find(id);
+        if (StepDirection(combatant.Position, destination) is not { } direction)
+        {
+            return null;
+        }
+        var probe = ProbeDirection(combatant, direction);
+        return probe.MovementCost is { } cost
+            ? checked(cost * ((direction & 1) == 0 ? 2 : 3))
+            : null;
+    }
 
     /// <summary>
-    /// combat.pas MoveMenu with cbtmap.pas:468 ProbeDirection: only an
-    /// in-play creature on the creature grid blocks the step. A downed
-    /// creature's icon is removed from the grid (cbtmap.pas CreatureDowned),
-    /// so its body does not block movement.
+    /// combat.pas:467-488 MoveMenu with cbtmap.pas:468-514 ProbeDirection:
+    /// the step is refused when any shifted footprint tile holds another
+    /// creature on the creature grid, leaves the arena, or is impassable.
+    /// A downed creature's icon is removed from the grid
+    /// (cbtmap.pas:566-567 CreatureDowned), so its body does not block.
     /// </summary>
     public bool TryMove(CharacterId id, CombatPosition destination)
     {
@@ -629,18 +768,18 @@ public sealed class CombatSession
             return false;
         }
 
-        var terrainCost = arenaMap is null ? 1 : arenaMap.GetMovementCost(destination);
-        var movementCost = StepCost(combatant.Position, destination, terrainCost);
-        var adjacent = Math.Abs(destination.X - combatant.Position.X) <= 1 &&
-            Math.Abs(destination.Y - combatant.Position.Y) <= 1 &&
-            destination != combatant.Position;
-        if (!adjacent ||
-            !combatant.IsInPlay ||
-            movementCost is null or <= 0 ||
-            IsOccupied(destination, combatant))
+        if (StepDirection(combatant.Position, destination) is not { } direction)
         {
             return false;
         }
+        var probe = ProbeDirection(combatant, direction);
+        if (probe.Occupant is not null ||
+            probe.MovementCost is not { } terrainCost)
+        {
+            return false;
+        }
+        var movementCost = (int?)checked(
+            terrainCost * ((direction & 1) == 0 ? 2 : 3));
 
         combatant.Movement = movementCost > combatant.Movement
             ? (byte)0
@@ -651,55 +790,23 @@ public sealed class CombatSession
         return true;
     }
 
+    /// <summary>
+    /// cbtmap.pas:576-617 IsValidCreatureLoc with moving False: the
+    /// creature fits at its current cell when ProbeDirection over its own
+    /// footprint (direction 8, line 592) finds no other creature, no tile
+    /// off the arena, and no impassable terrain (line 593).
+    /// </summary>
+    /// <remarks>
+    /// The moving branch (lines 597-611), which clears a revived party
+    /// member's body entries and restores the cell's terrain, is not ported
+    /// here.
+    /// </remarks>
     public bool CanOccupyCurrentPosition(CombatantState combatant)
     {
         ArgumentNullException.ThrowIfNull(combatant);
-        var iconSize = (byte)(
-            combatant.Character.Appearance.IconDimensions & 0x07);
-        if (iconSize == 0)
-        {
-            iconSize = 1;
-        }
-        var footprint = GridIconFootprint.GetTiles(
-            new(
-                combatant.Position.X,
-                combatant.Position.Y),
-            iconSize);
-        if (footprint.Count == 0)
-        {
-            return false;
-        }
-
-        var occupied = combatants
-            .Where(other =>
-                !ReferenceEquals(other, combatant) &&
-                other.IsInPlay)
-            .SelectMany(other =>
-            {
-                var size = (byte)(
-                    other.Character.Appearance.IconDimensions & 0x07);
-                return GridIconFootprint.GetTiles(
-                    new(other.Position.X, other.Position.Y),
-                    size == 0 ? (byte)1 : size);
-            })
-            .ToHashSet();
-        foreach (var tile in footprint)
-        {
-            if (tile.X is < 0 or > CombatPosition.MaximumX ||
-                tile.Y is < 0 or > CombatPosition.MaximumY)
-            {
-                return false;
-            }
-            if (occupied.Contains(tile) ||
-                arenaMap is not null &&
-                arenaMap.GetMovementCost(
-                    new(tile.X, tile.Y)) is null)
-            {
-                return false;
-            }
-        }
-
-        return true;
+        var probe = ProbeDirection(combatant, 8);
+        return probe.Occupant is null &&
+            probe.MovementCost is not null;
     }
 
     public IReadOnlyList<CombatantState> OpportunityAttackers(
@@ -792,6 +899,10 @@ public sealed class CombatSession
             return [];
         }
 
+        var grid = BuildCreatureGrid();
+        bool Blocked(int x, int y) =>
+            grid.GetOccupant(x, y) is { } occupant &&
+            !ReferenceEquals(occupant, combatant);
         var reachable = new List<CombatPosition>();
         for (var y = 0; y <= CombatPosition.MaximumY; y++)
         {
@@ -799,7 +910,7 @@ public sealed class CombatSession
             {
                 var destination = new CombatPosition(x, y);
                 if (destination == combatant.Position ||
-                    IsOccupied(destination, combatant))
+                    Blocked(x, y))
                 {
                     continue;
                 }
@@ -815,9 +926,7 @@ public sealed class CombatSession
                                 new(from.X, from.Y),
                                 new(to.X, to.Y),
                                 movementCost(new(to.X, to.Y))),
-                    point => IsOccupied(
-                        new CombatPosition(point.X, point.Y),
-                        combatant));
+                    point => Blocked(point.X, point.Y));
                 if (path.Cost > 0 && path.Cost <= combatant.Movement)
                 {
                     reachable.Add(destination);

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Characters;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -379,9 +380,20 @@ public sealed class CombatPlacementService
             }
         }
 
-        foreach (var tile in iconTiles)
+        // combatst.pas:787-791: a Removed creature is put out of play once
+        // placed. Lines 775-776 and 790: a creature placed out of play gets
+        // icon size 0 before BuildArenaArrays, so it never enters the
+        // creature grid and later placements may share its cells.
+        if (combatant.Character.Status == CreatureStatus.Removed)
         {
-            occupied.Add(new(tile.X, tile.Y));
+            combatant.Character.InPlay = false;
+        }
+        if (CombatCreatureGrid.OccupiesArena(combatant))
+        {
+            foreach (var tile in iconTiles)
+            {
+                occupied.Add(new(tile.X, tile.Y));
+            }
         }
         combatant.MoveTo(new(rawX, rawY));
         context.Available[ring, quadY, quadX] = false;

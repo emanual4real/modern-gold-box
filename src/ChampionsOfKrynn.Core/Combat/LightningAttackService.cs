@@ -31,11 +31,11 @@ public sealed class LightningAttackService
             view3d &&
             movementCost == 255 &&
             !previouslyBlocked;
-        var target = session.Combatants
-            .FirstOrDefault(combatant =>
-                combatant.IsInPlay &&
-                combatant.Position == position &&
-                combatant.Character.Identity.Id != excluded);
+        // GetArenaContents: the creature whose icon covers the cell.
+        var target = session.GetArenaOccupant(position) is { } occupant &&
+            occupant.Character.Identity.Id != excluded
+                ? occupant
+                : null;
         if (target is null)
         {
             return new(blocked, null, 0);

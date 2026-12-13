@@ -35,9 +35,8 @@ public sealed class LightningPathService
         var bounced = false;
         var direction = 1;
         var previousCreature =
-            session.Combatants.FirstOrDefault(combatant =>
-                combatant.IsInPlay &&
-                combatant.Position == target)?
+            // magic.pas:1855 GetArenaContents at the aimed cell.
+            session.GetArenaOccupant(target)?
                 .Character.Identity.Id;
         var pathStart = target;
 

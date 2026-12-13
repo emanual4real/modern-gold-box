@@ -32,6 +32,7 @@ Subsystem status, in [status/](./status/):
 |---|---|
 | [camp-port-status.md](./status/camp-port-status.md) | `camp.pas` and the `gametime.pas` behavior it needs |
 | [combat-port-status.md](./status/combat-port-status.md) | Combat setup, actions, AI, pathing, and post-combat |
+| [combat-update-plan.md](./status/combat-update-plan.md) | Phased plan to bring combat presentation and timing in line with the source |
 | [combat-spell-coverage.md](./status/combat-spell-coverage.md) | Which combat spells resolve, by group, and the empty source handlers |
 | [effect-on-remove-status.md](./status/effect-on-remove-status.md) | `effhndlr.pas` removal handlers and their outer-layer adapters |
 | [ecl-map-port-status.md](./status/ecl-map-port-status.md) | ECL/GBVM scripts, GEO maps, and exploration |

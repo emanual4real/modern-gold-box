@@ -266,17 +266,8 @@ public sealed class CombatScreenSession
         combat is not null &&
         Current is not null &&
         ManualWeaponLine().Reached
-            ? combat.Combatants.FirstOrDefault(candidate =>
-                candidate.IsInPlay &&
-                GridIconFootprint.GetTiles(
-                        new(
-                            candidate.Position.X,
-                            candidate.Position.Y),
-                        NormalizeIconSize(candidate))
-                    .Contains(
-                        new(
-                            manualAimPosition.X,
-                            manualAimPosition.Y))) ??
+            // Line 1632: GetArenaContents at the cursor cell.
+            ? combat.GetArenaOccupant(manualAimPosition) ??
                 combat.FindDownedBodyAt(manualAimPosition)
             : null;
 
@@ -1743,27 +1734,14 @@ public sealed class CombatScreenSession
             return;
         }
         var current = Current!;
-        var rawX = current.Position.X + deltaX;
-        var rawY = current.Position.Y + deltaY;
-        if (rawX is < 0 or > CombatPosition.MaximumX ||
-            rawY is < 0 or > CombatPosition.MaximumY)
-        {
-            Mode = CombatScreenMode.FleeConfirmation;
-            Selection = YesNoDefault;
-            Status = "Flee?";
-            return;
-        }
-        var destination = new CombatPosition(
-            rawX,
-            rawY);
+        // combat.pas:465-468: the creature turns to face the step, then
+        // ProbeDirection checks its whole footprint shifted one cell.
         current.Facing = Facing(deltaX, deltaY);
-        var adjacent = combatants.FirstOrDefault(
-            candidate =>
-                candidate != current &&
-                candidate.IsInPlay &&
-                candidate.Position == destination);
-        if (adjacent is not null)
+        var direction = (int)current.Facing;
+        var probe = combat!.ProbeDirection(current, direction);
+        if (probe.Occupant is { } adjacent)
         {
+            // Lines 469-470: a creature in the way is attacked.
             if (adjacent.Side != current.Side)
             {
                 AttackTarget(adjacent);
@@ -1781,12 +1759,23 @@ public sealed class CombatScreenSession
             }
             return;
         }
-        // combat.pas:479-485: a step costs the terrain's movement cost
-        // times 2, or 3 diagonally, and one costing more than the movement
-        // left (or impassable terrain) is refused.
-        var cost = combat!.GetStepCost(
-            current.Character.Identity.Id,
-            destination);
+        if (probe.LeavesArena)
+        {
+            // Lines 471-475: a step off the arena (terrain 0) asks to flee.
+            Mode = CombatScreenMode.FleeConfirmation;
+            Selection = YesNoDefault;
+            Status = "Flee?";
+            return;
+        }
+        var destination = new CombatPosition(
+            current.Position.X + deltaX,
+            current.Position.Y + deltaY);
+        // Lines 477-482: a step costs the terrain's movement cost times 2,
+        // or 3 diagonally, and one costing more than the movement left (or
+        // impassable terrain) is refused.
+        var cost = probe.MovementCost is { } terrainCost
+            ? terrainCost * ((direction & 1) == 0 ? 2 : 3)
+            : (int?)null;
         if (cost is null || cost > current.Movement)
         {
             bottomLine = "can't go there";
