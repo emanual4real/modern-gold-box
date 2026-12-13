@@ -418,11 +418,7 @@ public sealed class StartupMenuSession
                 }
                 else if (CharacterView is not null)
                 {
-                    CharacterView.Activate();
-                    if (CharacterView.ExitRequested)
-                    {
-                        ReturnToMainMenu();
-                    }
+                    HandleViewResult(CharacterView.Activate());
                 }
                 else
                 {
@@ -631,7 +627,7 @@ public sealed class StartupMenuSession
         if (Mode == StartupMenuMode.ViewCharacter &&
             CharacterView is not null)
         {
-            CharacterView.Type(character);
+            HandleViewResult(CharacterView.Type(character));
             return;
         }
         if (Mode is StartupMenuMode.EnterModifiedName)
@@ -1527,6 +1523,31 @@ public sealed class StartupMenuSession
         {
             throw new InvalidOperationException(
                 "The selected character could not be removed.");
+        }
+    }
+
+    /// <summary>
+    /// Runs what a View input asked for, whether Enter or a hotkey chose
+    /// it. The main-menu view is opened without Use (viewchar.pas:485-489
+    /// offers it only camping, exploring or in combat).
+    /// </summary>
+    private void HandleViewResult(CharacterViewResult result)
+    {
+        switch (result.Kind)
+        {
+            case CharacterViewResultKind.Continue:
+                return;
+            case CharacterViewResultKind.Exit:
+                ReturnToMainMenu();
+                return;
+            case CharacterViewResultKind.UseItem:
+                throw new InvalidOperationException(
+                    "The main-menu view does not offer Use.");
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(result),
+                    result.Kind,
+                    "Unknown character view result.");
         }
     }
 

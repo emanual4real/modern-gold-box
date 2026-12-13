@@ -413,6 +413,27 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void ViewExitHotkeyReturnsToTheCampMenu()
+    {
+        // viewchar.pas:ViewCharMenu, lines 340 and 366: MenuHorizontal
+        // returns the hotkey at once and the loop ends on 'E'.
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "First")]));
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom());
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+
+        screen.Type('e');
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        Assert.Null(screen.CharacterView);
+    }
+
+    [Fact]
     public void RestAndViewUseActiveCampState()
     {
         var first = CreateCharacter(1, "First");

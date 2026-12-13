@@ -465,11 +465,7 @@ public sealed class PostCombatScreenSession
             case PostCombatScreenMode.View:
                 if (CharacterView is { } view)
                 {
-                    view.Activate();
-                    if (view.ExitRequested)
-                    {
-                        EndView();
-                    }
+                    HandleViewResult(view.Activate());
                 }
                 break;
         }
@@ -585,9 +581,10 @@ public sealed class PostCombatScreenSession
         {
             amount?.Type(value);
         }
-        else if (Mode == PostCombatScreenMode.View)
+        else if (Mode == PostCombatScreenMode.View &&
+                 CharacterView is { } view)
         {
-            CharacterView?.Type(value);
+            HandleViewResult(view.Type(value));
         }
     }
 
@@ -795,6 +792,31 @@ public sealed class PostCombatScreenSession
             return;
         }
         Mode = PostCombatScreenMode.Menu;
+    }
+
+    /// <summary>
+    /// Runs what a View input asked for, whether Enter or a hotkey chose
+    /// it. The post-combat view is opened without Use (viewchar.pas:485-489
+    /// offers it only camping, exploring or in combat).
+    /// </summary>
+    private void HandleViewResult(CharacterViewResult result)
+    {
+        switch (result.Kind)
+        {
+            case CharacterViewResultKind.Continue:
+                return;
+            case CharacterViewResultKind.Exit:
+                EndView();
+                return;
+            case CharacterViewResultKind.UseItem:
+                throw new InvalidOperationException(
+                    "The post-combat view does not offer Use.");
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(result),
+                    result.Kind,
+                    "Unknown character view result.");
+        }
     }
 
     private void EndView()

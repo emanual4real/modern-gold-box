@@ -79,7 +79,7 @@
     - [x] position icon is still showing up over the encounter image
 
 ## Overland Map
-- [ ] Move/Encamp no hotkey
+- [x] Move/Encamp no hotkey
 
 ## Camp
 - View

@@ -283,6 +283,32 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void ViewExitHotkeyReturnsToTheMainMenu()
+    {
+        // viewchar.pas:ViewCharMenu, lines 340 and 366: the loop ends on
+        // the 'E' hotkey without Enter.
+        var imported = CreateCharacter(9, "Tika");
+        var session = CreateSession(
+            discoverCharacters: () => ["TIKA"],
+            addCharacter: (party, stem) =>
+            {
+                party.Add(imported);
+                party.Select(imported.Identity.Id);
+                return PartyAdditionFailure.None;
+            });
+        ActivateAction(session, StartupMenuAction.AddCharacter);
+        session.Activate();
+        session.Type('E');
+        ActivateAction(session, StartupMenuAction.ViewCharacter);
+        session.Activate();
+        Assert.Equal(StartupMenuMode.ViewCharacter, session.Mode);
+
+        session.Type('E');
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+    }
+
+    [Fact]
     public void LoadAndSavePartyUseRequestedSlots()
     {
         var loaded = new CampSession(

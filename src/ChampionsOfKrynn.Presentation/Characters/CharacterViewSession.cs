@@ -297,7 +297,32 @@ public sealed class CharacterViewSession
             2);
     }
 
-    public void Activate()
+    /// <summary>Enter: runs the highlighted choice.</summary>
+    public CharacterViewResult Activate()
+    {
+        ActivateSelection();
+        return Result;
+    }
+
+    /// <summary>A typed key: a hotkey runs its choice at once.</summary>
+    public CharacterViewResult Type(char value)
+    {
+        TypeCharacter(value);
+        return Result;
+    }
+
+    /// <summary>
+    /// What the host must do after an input. A pending item Use comes
+    /// first; it holds until <see cref="CompleteItemUse"/>.
+    /// </summary>
+    private CharacterViewResult Result =>
+        ItemUseRequest is { } item
+            ? CharacterViewResult.UseItem(item)
+            : ExitRequested
+                ? CharacterViewResult.Exit
+                : CharacterViewResult.Continue;
+
+    private void ActivateSelection()
     {
         switch (Mode)
         {
@@ -400,7 +425,7 @@ public sealed class CharacterViewSession
         return false;
     }
 
-    public void Type(char value)
+    private void TypeCharacter(char value)
     {
         if (Mode == CharacterViewMode.Sheet)
         {

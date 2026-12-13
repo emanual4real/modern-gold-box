@@ -471,11 +471,7 @@ public sealed class ShopScreenSession
             case ShopScreenMode.View:
                 if (CharacterView is { } view)
                 {
-                    view.Activate();
-                    if (view.ExitRequested)
-                    {
-                        EndView();
-                    }
+                    HandleViewResult(view.Activate());
                 }
                 break;
             case ShopScreenMode.Heal:
@@ -607,9 +603,10 @@ public sealed class ShopScreenSession
         {
             amount?.Type(value);
         }
-        else if (Mode == ShopScreenMode.View)
+        else if (Mode == ShopScreenMode.View &&
+                 CharacterView is { } view)
         {
-            CharacterView?.Type(value);
+            HandleViewResult(view.Type(value));
         }
     }
 
@@ -872,6 +869,31 @@ public sealed class ShopScreenSession
         Heal = null;
         Mode = ShopScreenMode.Menu;
         ClampMenuSelection();
+    }
+
+    /// <summary>
+    /// Runs what a View input asked for, whether Enter or a hotkey chose
+    /// it. The shop view is opened without Use (viewchar.pas:485-489
+    /// offers it only camping, exploring or in combat).
+    /// </summary>
+    private void HandleViewResult(CharacterViewResult result)
+    {
+        switch (result.Kind)
+        {
+            case CharacterViewResultKind.Continue:
+                return;
+            case CharacterViewResultKind.Exit:
+                EndView();
+                return;
+            case CharacterViewResultKind.UseItem:
+                throw new InvalidOperationException(
+                    "The shop view does not offer Use.");
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(result),
+                    result.Kind,
+                    "Unknown character view result.");
+        }
     }
 
     private void EndView()

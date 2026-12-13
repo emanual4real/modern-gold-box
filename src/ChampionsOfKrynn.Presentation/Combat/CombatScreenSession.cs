@@ -355,8 +355,7 @@ public sealed class CombatScreenSession
     {
         if (CharacterView is { } view)
         {
-            view.Type(value);
-            AfterViewInput(view);
+            HandleViewResult(view, view.Type(value));
         }
     }
 
@@ -525,8 +524,7 @@ public sealed class CombatScreenSession
             case CombatScreenMode.View:
                 if (CharacterView is { } view)
                 {
-                    view.Activate();
-                    AfterViewInput(view);
+                    HandleViewResult(view, view.Activate());
                 }
                 else
                 {
@@ -2002,15 +2000,29 @@ public sealed class CombatScreenSession
         SelectUseItem();
     }
 
-    private void AfterViewInput(CharacterViewSession view)
+    /// <summary>
+    /// Runs what a View input asked for, whether Enter or a hotkey chose
+    /// it: an item Use, or Exit back to the menu.
+    /// </summary>
+    private void HandleViewResult(
+        CharacterViewSession view,
+        CharacterViewResult result)
     {
-        if (view.ItemUseRequest is { } item)
+        switch (result.Kind)
         {
-            BeginViewItemUse(view, item);
-        }
-        else if (view.ExitRequested)
-        {
-            EndView();
+            case CharacterViewResultKind.Continue:
+                return;
+            case CharacterViewResultKind.Exit:
+                EndView();
+                return;
+            case CharacterViewResultKind.UseItem:
+                BeginViewItemUse(view, result.Item!);
+                return;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(result),
+                    result.Kind,
+                    "Unknown character view result.");
         }
     }
 

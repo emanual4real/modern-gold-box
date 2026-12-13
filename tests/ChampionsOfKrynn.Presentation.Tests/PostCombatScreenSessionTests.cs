@@ -435,6 +435,33 @@ public sealed class PostCombatScreenSessionTests
             Assert.Single(screen.Loot.Items).Name);
     }
 
+    [Fact]
+    public void ViewExitHotkeyReturnsToTheLootMenu()
+    {
+        // viewchar.pas:ViewCharMenu, lines 340 and 366: the loop ends on
+        // the 'E' hotkey; postcbt.pas:LootMenu then shows its menu again.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Dead, 0);
+        enemy.Money = Money.Empty with { Silver = 100 };
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+        var screen = new PostCombatScreenSession(
+            new Party([hero]), combat, combatants);
+        screen.Activate();
+        Assert.True(screen.ActivateHotkey('V'));
+        Assert.Equal(PostCombatScreenMode.View, screen.Mode);
+
+        screen.Type('E');
+
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+    }
+
     private static Character CreateCharacter(
         int id,
         string name,

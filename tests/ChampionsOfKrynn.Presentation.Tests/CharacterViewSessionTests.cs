@@ -206,6 +206,57 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void EnterAndHotkeyReturnTheSameExitResult()
+    {
+        // viewchar.pas:ViewCharMenu, lines 340 and 366: MenuHorizontal
+        // returns the highlighted hotkey on Enter or a typed hotkey, and
+        // the loop ends on 'E' either way.
+        var character = CreateCharacter(1, "Tika");
+
+        var typed = new CharacterViewSession(
+            new Party([character]),
+            character);
+        Assert.Equal(CharacterViewResult.Continue, typed.Type('Q'));
+        Assert.Equal(CharacterViewResult.Exit, typed.Type('e'));
+
+        var entered = new CharacterViewSession(
+            new Party([character]),
+            character);
+        Select(entered, "Exit");
+        Assert.Equal(CharacterViewResult.Exit, entered.Activate());
+    }
+
+    [Fact]
+    public void UseReturnsTheItemUntilTheHostCompletesIt()
+    {
+        // viewchar.pas:UseItemMenu, lines 520-528: Use of a readied item
+        // with an effect hands it to UseItem; the item menu then returns
+        // (lines 525-526).
+        var character = CreateCharacter(1, "Tika");
+        var wand = new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(11), 0))
+        {
+            Equipped = true,
+        };
+        character.AddItem(wand);
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            itemUseAllowed: true);
+
+        Assert.Equal(CharacterViewResult.Continue, session.Type('I'));
+        var result = session.Type('U');
+        Assert.Equal(CharacterViewResultKind.UseItem, result.Kind);
+        Assert.Same(wand, result.Item);
+
+        session.CompleteItemUse();
+        Assert.Equal(CharacterViewResult.Continue, session.Type('Q'));
+    }
+
+    [Fact]
     public void UseNeedsAReadiedItemWithAnEffectOrAReadableScroll()
     {
         // viewchar.pas:UseItemMenu lines 520-528.

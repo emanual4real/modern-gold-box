@@ -895,17 +895,7 @@ public sealed class CampScreenSession
         {
             if (CharacterView is { } view)
             {
-                view.Activate();
-                if (view.ItemUseRequest is { } item)
-                {
-                    BeginViewItemUse(view, item);
-                }
-                else if (view.ExitRequested)
-                {
-                    CharacterView = null;
-                    Mode = CampScreenMode.Commands;
-                    Selection = 1;
-                }
+                HandleViewResult(view, view.Activate());
             }
             return;
         }
@@ -1119,6 +1109,35 @@ public sealed class CampScreenSession
         commands.Execute(Session, CampCommand.Exit);
     }
 
+    /// <summary>
+    /// Runs what a View input asked for, whether Enter or a hotkey chose
+    /// it: an item Use, or Exit back to the menu.
+    /// </summary>
+    private void HandleViewResult(
+        CharacterViewSession view,
+        CharacterViewResult result)
+    {
+        switch (result.Kind)
+        {
+            case CharacterViewResultKind.Continue:
+                return;
+            case CharacterViewResultKind.Exit:
+                // Back to the camp menu with View selected.
+                CharacterView = null;
+                Mode = CampScreenMode.Commands;
+                Selection = 1;
+                return;
+            case CharacterViewResultKind.UseItem:
+                BeginViewItemUse(view, result.Item!);
+                return;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(result),
+                    result.Kind,
+                    "Unknown character view result.");
+        }
+    }
+
     public void Type(char value)
     {
         if (Mode == CampScreenMode.Icon && Appearance is not null)
@@ -1145,11 +1164,7 @@ public sealed class CampScreenSession
         {
             if (CharacterView is { } view)
             {
-                view.Type(value);
-                if (view.ItemUseRequest is { } item)
-                {
-                    BeginViewItemUse(view, item);
-                }
+                HandleViewResult(view, view.Type(value));
             }
         }
         else if (Mode == CampScreenMode.Memorize)

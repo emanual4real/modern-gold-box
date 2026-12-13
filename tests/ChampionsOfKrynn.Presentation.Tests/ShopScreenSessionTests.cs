@@ -395,6 +395,21 @@ public sealed class ShopScreenSessionTests
         Assert.Same(buyer, shop.CharacterView?.Character);
     }
 
+    [Fact]
+    public void ViewExitHotkeyReturnsToTheShopMenu()
+    {
+        // viewchar.pas:ViewCharMenu, lines 340 and 366: the loop ends on
+        // the 'E' hotkey without Enter.
+        var shop = CreateShop([CreateCharacter(1)], []);
+        shop.ActivateHotkey('V');
+        Assert.Equal(ShopScreenMode.View, shop.Mode);
+
+        shop.Type('E');
+
+        Assert.Equal(ShopScreenMode.Menu, shop.Mode);
+        Assert.Null(shop.CharacterView);
+    }
+
     private static ShopScreenSession CreateShop(
         IReadOnlyList<Character> members,
         IReadOnlyList<Item> stock,
