@@ -1177,6 +1177,49 @@ public sealed class CombatSession
     public bool TryRestoreToArena(CombatantState combatant, bool moving)
     {
         ArgumentNullException.ThrowIfNull(combatant);
+        return TryRestoreToArena(combatant, combatant.Position, moving);
+    }
+
+    /// <summary>
+    /// cbtmap.pas:576-617 IsValidCreatureLoc at cell
+    /// <paramref name="position"/>: lines 590-591 set the creature's arena
+    /// position to (x, y) before ProbeDirection(8) checks the footprint
+    /// there (line 592), so the probe, the body cleanup and the terrain
+    /// write-back (lines 605-610) all use the new cell. The position stays
+    /// set when the check fails, as in the source. Otherwise as
+    /// <see cref="TryRestoreToArena(CombatantState, bool)"/>.
+    /// </summary>
+    /// <remarks>
+    /// combat.pas:429 UndoMove and magic.pas:2142 SpellDimensionDoor call
+    /// the routine with another cell; neither is routed through here yet.
+    /// </remarks>
+    public bool TryRestoreToArena(
+        CombatantState combatant,
+        CombatPosition position,
+        bool moving)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        // Line 589: arenaLoc.size := iconDimensions and $7F, not
+        // placement's $07 (combatst.pas:772). For a size of 1-4 bits 3-6
+        // are clear, so both masks agree and the footprint the grid
+        // derives (CombatCreatureGrid.GetIconSize) is this size; zero
+        // (0x00 or 0x80) is the port's documented one-cell normalization
+        // under either mask.
+        var iconDimensions = combatant.Character.Appearance.IconDimensions;
+        var iconSize = iconDimensions & 0x7F;
+        if (iconSize > 4)
+        {
+            // SOURCE DEFECT: gdconsts.pas:555 declares iconDelta[1..4], and
+            // GetIconTileDelta (cbtmap.pas:156-160) indexes it with this
+            // size unchecked, so a size of 5-127 reads past the table. The
+            // shipped MON*CHA.DAX records hold only 0x01 and 0x82-0x84,
+            // where both masks agree. The port rejects the size before it
+            // changes any state.
+            throw new InvalidOperationException(
+                $"Icon dimensions 0x{iconDimensions:X2} give arena icon size " +
+                $"{iconSize}; the source icon table covers sizes 1-4.");
+        }
+        combatant.MoveTo(position);
         var probe = ProbeDirection(combatant, 8);
         if (!IsValidProbe(probe))
         {

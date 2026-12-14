@@ -208,6 +208,115 @@ public sealed class CombatRestoreToArenaTests
         // an in-play creature on it (see CombatSession.TryRestoreToArena).
     }
 
+    // Lines 590-592: the arena position is set to (x, y) before the probe,
+    // so the footprint is checked at the new cell. Lines 600-611 then
+    // write the cleared entry's terrain (26) into the new cell, while the
+    // old cell keeps its corpse terrain.
+    [Fact]
+    public void AnotherCellIsProbedAfterThePositionIsSet()
+    {
+        var (session, arena, member) = Setup(cellTerrain: 26);
+        var target = new CombatPosition(12, 10);
+        arena.SetTerrainId(target, 5);
+        Down(session, member);
+        member.Character.Status = CreatureStatus.Okay;
+        member.Character.InPlay = true;
+
+        Assert.True(session.TryRestoreToArena(member, target, moving: true));
+
+        Assert.Equal(target, member.Position);
+        Assert.Same(member, session.GetArenaOccupant(target));
+        Assert.Null(session.GetArenaOccupant(Cell));
+        Assert.Empty(session.DownedBodies);
+        Assert.Equal((byte)26, arena.GetTerrainId(target));
+        Assert.Equal((byte)31, session.GetArenaTerrainId(10, 10));
+    }
+
+    // Lines 590-591 and 593-594: the probe at the new cell fails when
+    // another creature covers it, even though the creature's own cell is
+    // clear; the position stays at (x, y), as the source leaves arenaLoc.
+    [Fact]
+    public void AnotherCellFailsWhenOccupiedAndKeepsThePosition()
+    {
+        var arena = new CombatArenaState(26);
+        var target = new CombatPosition(12, 12);
+        var member = CombatCreatureGridTests.Creature(1, Cell);
+        var other = CombatCreatureGridTests.Creature(2, target);
+        var session = new CombatSession(
+            [member, other],
+            new FixedRandom(1),
+            arenaMap: arena);
+        Assert.True(session.CanOccupyCurrentPosition(member));
+
+        Assert.False(session.TryRestoreToArena(member, target, moving: false));
+
+        Assert.Equal(target, member.Position);
+    }
+
+    // Line 593: impassable terrain at the new cell fails although the
+    // current cell is passable.
+    [Fact]
+    public void AnotherCellFailsOnImpassableTerrain()
+    {
+        var arena = new CombatArenaState(26);
+        var target = new CombatPosition(14, 10);
+        arena.SetTerrainId(target, 1);
+        var member = CombatCreatureGridTests.Creature(1, Cell);
+        var session = Session(member, arena);
+
+        Assert.False(session.TryRestoreToArena(member, target, moving: false));
+
+        Assert.Equal(target, member.Position);
+    }
+
+    // Line 589 over the whole byte domain: arenaLoc.size is
+    // iconDimensions and $7F. Sizes 1-4 (bits 3-6 clear, so placement's
+    // $07 agrees) cover the gdconsts.pas:557-559 footprint, with zero
+    // (0x00, 0x80) normalized to one cell as at placement. Sizes 5-127
+    // index past iconDelta[1..4] in the source (SOURCE DEFECT on
+    // CombatSession.TryRestoreToArena); the port rejects them before the
+    // position is set.
+    [Fact]
+    public void IconSizeIsMaskedWith7FOverEveryIconDimension()
+    {
+        var target = new CombatPosition(20, 12);
+        for (var value = 0; value <= byte.MaxValue; value++)
+        {
+            var dimensions = (byte)value;
+            var member = CombatCreatureGridTests.Creature(
+                1,
+                Cell,
+                iconSize: dimensions);
+            var session = Session(member, new CombatArenaState(23));
+            var size = dimensions & 0x7F;
+            if (size > 4)
+            {
+                Assert.Throws<InvalidOperationException>(() =>
+                    session.TryRestoreToArena(member, target, moving: false));
+                Assert.Equal(Cell, member.Position);
+                continue;
+            }
+
+            Assert.True(
+                session.TryRestoreToArena(member, target, moving: false),
+                $"0x{dimensions:X2}");
+            Assert.Equal((byte)Math.Max(1, size), CombatCreatureGrid.GetIconSize(member));
+            var expected = GridIconFootprint.GetTiles(
+                new(target.X, target.Y),
+                (byte)Math.Max(1, size));
+            for (var x = target.X - 1; x <= target.X + 2; x++)
+            {
+                for (var y = target.Y - 1; y <= target.Y + 2; y++)
+                {
+                    var covered = expected.Contains(new GridPoint(x, y));
+                    Assert.Equal(
+                        covered ? member : null,
+                        session.GetArenaOccupant(new CombatPosition(x, y)));
+                }
+            }
+        }
+    }
+
     // A map without raw terrain IDs: the corpse overlay is dropped and the
     // map's own terrain shows again.
     [Fact]
