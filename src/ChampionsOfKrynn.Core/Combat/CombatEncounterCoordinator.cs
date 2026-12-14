@@ -489,7 +489,11 @@ public sealed class CombatEncounterCoordinator
             availableSpell: null,
             canTurnUndead:
                 options.AllowTurnUndead && turnUndead is not null,
-            magicEnabled: options.MagicEnabled);
+            magicEnabled: options.MagicEnabled,
+            triggerConditionFourteen: !turn.ConditionFourteenTriggered);
+        // combatai.pas:490: AiMoveAttack fires condition 14 once on entry,
+        // not on each of its up-to-20 passes.
+        turn.ConditionFourteenTriggered = true;
         if (!turn.WeaponLoopChecked &&
             decision.Intent is not (
                 CombatAiIntent.CastSpell or

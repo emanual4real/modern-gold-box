@@ -53,7 +53,10 @@ public sealed class CombatAiPolicy
     /// <summary>
     /// One pass of the computer's choice for a creature. The once-per-turn
     /// CombatAiControl opening (keystroke, approach pattern, morale) is
-    /// <see cref="CombatAiTurn"/>'s.
+    /// <see cref="CombatAiTurn"/>'s. <paramref name="triggerConditionFourteen"/>
+    /// fires the condition-14 effects, which combatai.pas:490 runs once on
+    /// entering AiMoveAttack rather than on each of its passes; a turn's
+    /// later passes pass false.
     /// </summary>
     public CombatAiDecision Decide(
         CombatSession session,
@@ -61,11 +64,14 @@ public sealed class CombatAiPolicy
         int hostileHitPointPercent,
         SpellId? availableSpell = null,
         bool canTurnUndead = false,
-        bool magicEnabled = false)
+        bool magicEnabled = false,
+        bool triggerConditionFourteen = true)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
-        var conditionTarget = session.Combatants
+        var conditionTarget = !triggerConditionFourteen
+            ? null
+            : session.Combatants
             .Where(candidate =>
                 candidate.IsInPlay &&
                 candidate.Side != combatant.Side)

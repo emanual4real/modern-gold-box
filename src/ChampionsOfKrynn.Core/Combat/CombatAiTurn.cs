@@ -60,6 +60,12 @@ public sealed class CombatAiTurn
     internal bool WeaponLoopChecked { get; set; }
 
     /// <summary>
+    /// The condition-14 effects have fired this turn: combatai.pas:490
+    /// AiMoveAttack triggers them once, before its passes.
+    /// </summary>
+    internal bool ConditionFourteenTriggered { get; set; }
+
+    /// <summary>
     /// Runs the next policy pass and returns its action, or null once the
     /// turn is over. <paramref name="options"/> replaces the options for
     /// this and later passes (the caller's quick-magic flag and keyboard);

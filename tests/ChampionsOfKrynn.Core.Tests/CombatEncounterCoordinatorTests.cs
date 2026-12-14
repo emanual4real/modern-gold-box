@@ -528,6 +528,72 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.All(steps, step => Assert.False(step.StaleInRange));
     }
 
+    // combatai.pas:490: AiMoveAttack calls TriggerEffectsWithCondition(14)
+    // once on entry, before its move/attack passes (lines 494-569), so a
+    // creature approaching over several steps fires it once a turn. Effect
+    // 74 (random dispel magic) rolls 1d20 each time it fires; the same
+    // approach without the effect shows how many 1d20 rolls it added.
+    [Fact]
+    public void ConditionFourteenFiresOncePerTurnAcrossApproachSteps()
+    {
+        var (withEffectRolls, withEffectSteps) =
+            RunApproachCountingD20(withDispelEffect: true);
+        var (withoutEffectRolls, withoutEffectSteps) =
+            RunApproachCountingD20(withDispelEffect: false);
+
+        Assert.True(withEffectSteps > 1);
+        Assert.Equal(withoutEffectSteps, withEffectSteps);
+        Assert.Equal(1, withEffectRolls - withoutEffectRolls);
+    }
+
+    private static (int D20Rolls, int MoveSteps) RunApproachCountingD20(
+        bool withDispelEffect)
+    {
+        var approacher = CreateCombatant(
+            1,
+            new(10, 10),
+            CombatSide.Enemy,
+            20);
+        approacher.InitiativeModifier = 10;
+        if (withDispelEffect)
+        {
+            approacher.Character.AddEffect(new(
+                KnownEffectIds.RandomDispelMagic,
+                0,
+                1,
+                0));
+        }
+        var party = CreateCombatant(
+            2,
+            new(40, 10),
+            CombatSide.Player,
+            20);
+        var random = new CountingRandom(1);
+        var session = new CombatSession(
+            [approacher, party],
+            random,
+            arenaMap: new OpenArena());
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(random));
+        session.Start();
+        session.BeginRound(0);
+        Assert.Same(approacher, session.Current);
+        random.D20Rolls = 0;
+
+        var turn = coordinator.BeginTurn(
+            session,
+            new(HostileHitPointPercent: 100, HostileMoraleBase: 100));
+        var steps = 0;
+        while (turn.Next() is { } action)
+        {
+            if (action.Decision.Intent == CombatAiIntent.Move)
+            {
+                steps++;
+            }
+        }
+        return (random.D20Rolls, steps);
+    }
+
     // A party fighter (acting first) next to, or far from, a badly wounded
     // enemy, and a panicked enemy (combatai.pas:694-698, as in
     // FleeingAiUsesSourceFacingAndEscapesAtArenaEdge) in open ground.
@@ -609,6 +675,20 @@ public sealed class CombatEncounterCoordinatorTests
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class CountingRandom(int value) : IRandom
+    {
+        public int D20Rolls { get; set; }
+
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            if (minimumInclusive == 1 && maximumInclusive == 20)
+            {
+                D20Rolls++;
+            }
+            return Math.Clamp(value, minimumInclusive, maximumInclusive);
+        }
     }
 
     private sealed class OpenArena : ICombatArenaMap
