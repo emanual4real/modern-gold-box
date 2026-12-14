@@ -1,6 +1,8 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -210,6 +212,83 @@ public sealed class CombatAiTurnTests
         Assert.Equal(CreatureStatus.Unconscious, enemy.Character.Status);
         Assert.Equal(0, enemy.Character.CurrentHitPoints);
         Assert.False(enemy.Fleeing);
+    }
+
+    // Lines 87-94: CheckMorale only sets the flee flag; SelectItemToUse is
+    // still tried before the move/attack loop, so a creature forced to
+    // flee uses its item instead of running.
+    [Fact]
+    public void FleeingCreatureStillUsesItsItemFirst()
+    {
+        var player = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        player.Character.Runtime.QuickFight = 1;
+        player.InitiativeModifier = 10;
+        var enemy = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+        var item = new Item(
+            new(10),
+            "Magic Device",
+            new(1),
+            new StandardItemData(1, new(16), 0))
+        {
+            Equipped = true,
+        };
+        player.Character.AddItem(item);
+        var baseItems = new BaseItemCatalog(
+        [
+            new(
+                new(1),
+                new(9, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0xff, 0)),
+        ]);
+        var session = new CombatSession(
+            [player, enemy],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound(0);
+        player.Turned = true;
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(7)),
+                SourceCombatSpellCatalog.Create(),
+                baseItems: baseItems)
+            .BeginTurn(session));
+
+        Assert.True(player.Fleeing);
+        var action = Assert.Single(actions);
+        Assert.Equal(CombatAiIntent.UseItem, action.Decision.Intent);
+        Assert.Same(item, action.Decision.Item);
+        Assert.Equal(new CombatPosition(1, 1), player.Position);
+    }
+
+    // Lines 491-503: AiMoveAttack lets a party creature bandage a dying
+    // teammate (initiative 0) before its flee steps, so it does not run.
+    [Fact]
+    public void FleeingPartyCreatureBandagesBeforeRunning()
+    {
+        var player = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        player.Character.Runtime.QuickFight = 1;
+        player.InitiativeModifier = 10;
+        var dying = CreateCombatant(3, new(1, 2), CombatSide.Player);
+        var enemy = CreateCombatant(2, new(10, 1), CombatSide.Enemy);
+        var session = new CombatSession(
+            [player, dying, enemy],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound(0);
+        dying.Character.CurrentHitPoints = 0;
+        dying.Character.Status = CreatureStatus.Dying;
+        player.Turned = true;
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)))
+            .BeginTurn(session, new(PartyFacing: 0)));
+
+        Assert.True(player.Fleeing);
+        Assert.Equal(CreatureStatus.Unconscious, dying.Character.Status);
+        var action = Assert.Single(actions);
+        Assert.Equal(CombatAiIntent.Done, action.Decision.Intent);
+        Assert.Equal(new CombatPosition(1, 1), player.Position);
     }
 
     private static List<CombatEncounterAction> Drain(CombatAiTurn turn)

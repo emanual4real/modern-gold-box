@@ -523,10 +523,16 @@ public sealed class CombatEncounterCoordinator
                 actor.Character.Identity.Id,
                 new(CombatAiIntent.Done));
         }
+        // combatai.pas:492-493: AiMoveAttack lets a party creature bandage
+        // before any pass, a fleeing creature's steps included.
+        // PORT DEFECT: the source bandages before AiMoveStep's
+        // CheckKeystroke (line 384); here the Move/Flee key check above
+        // comes first.
         if (actor.Side == CombatSide.Player &&
             decision.Intent is CombatAiIntent.MeleeAttack
                 or CombatAiIntent.RangedAttack
                 or CombatAiIntent.Move
+                or CombatAiIntent.Flee
                 or CombatAiIntent.Guard &&
             BandageDyingService.Process(
                 session.Combatants,

@@ -55,13 +55,76 @@ public sealed class CombatAiPolicyTests
     [Fact]
     public void FleeingStateOverridesNormalIntent()
     {
+        // combatai.pas:499-503: AiMoveAttack burns a fleeing creature's
+        // movement before it would attack an adjacent enemy.
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var session = CreateSession(actor, enemy);
+        actor.Fleeing = true;
+
+        var decision = new CombatAiPolicy(
+            new FixedRandom(1)).Decide(session, actor, 100);
+
+        Assert.Equal(CombatAiIntent.Flee, decision.Intent);
+    }
+
+    [Fact]
+    public void FleeingCreatureWithoutTargetFinishesInsteadOfFleeing()
+    {
+        // combatai.pas:107-111: AiMoveAttack (and its flee steps) runs only
+        // when AcquireTarget succeeds; otherwise FinishRound.
         var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
         var session = CreateSession(actor);
         actor.Fleeing = true;
 
         var decision = new CombatAiPolicy().Decide(session, actor, 100);
 
-        Assert.Equal(CombatAiIntent.Flee, decision.Intent);
+        Assert.Equal(CombatAiIntent.Done, decision.Intent);
+    }
+
+    [Fact]
+    public void FleeingCreatureStillCastsAvailableSpell()
+    {
+        // combatai.pas:87-102: CheckMorale's flee flag does not stop
+        // SelectSpellToCast, which comes before the move/attack loop.
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        actor.CanCast = true;
+        var enemy = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
+        var session = CreateSession(actor, enemy);
+        actor.Fleeing = true;
+
+        var decision = new CombatAiPolicy().Decide(
+            session,
+            actor,
+            100,
+            availableSpell: new(15));
+
+        Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
+        Assert.Equal(new SpellId(15), decision.Spell);
+    }
+
+    [Fact]
+    public void FleeingClericStillTurnsUndead()
+    {
+        // combatai.pas:87-99: TurnUndeadAi is tried before the move/attack
+        // loop whatever CheckMorale decided.
+        var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        actor.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            1);
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 1;
+        var session = CreateSession(actor, undead);
+        actor.Fleeing = true;
+
+        var decision = new CombatAiPolicy().Decide(
+            session,
+            actor,
+            100,
+            canTurnUndead: true);
+
+        Assert.Equal(CombatAiIntent.TurnUndead, decision.Intent);
+        Assert.Equal(undead.Character.Identity.Id, decision.Target);
     }
 
     [Fact]

@@ -94,11 +94,6 @@ public sealed class CombatAiPolicy
 
         }
 
-        if (combatant.Fleeing)
-        {
-            return new(CombatAiIntent.Flee);
-        }
-
         if (!combatant.IsInPlay || CombatActionPolicy.IsHelpless(combatant))
         {
             return new(CombatAiIntent.Done);
@@ -168,6 +163,20 @@ public sealed class CombatAiPolicy
                 CombatAiIntent.CastSpell,
                 target.Character.Identity.Id,
                 availableSpell);
+        }
+
+        // combatai.pas:87-112: CheckMorale only sets the fleeing flag. A
+        // fleeing creature still tries SelectItemToUse, its queued spell,
+        // TurnUndeadAi and SelectSpellToCast (lines 93-102); only when all
+        // decline does AcquireTarget(255, 1, 0) succeed into AiMoveAttack,
+        // whose flee steps (lines 499-503) follow condition 14 and party
+        // bandaging (lines 491-493). With no target it finishes the round.
+        // PORT DEFECT: AcquireTarget and condition 14 run here before
+        // TurnUndeadAi and SelectSpellToCast; the source runs them after,
+        // so their random draws and target lock come in a different order.
+        if (combatant.Fleeing)
+        {
+            return new(CombatAiIntent.Flee);
         }
 
         if (CombatActionPolicy.CanAttack(combatant) &&

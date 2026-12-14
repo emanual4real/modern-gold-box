@@ -429,7 +429,20 @@ Phases 5-7 can then proceed independently.
     `UnconfiguredWeaponWithNoDamageRollsDoesNotSweep`.
   - The stale `inRange` term of AI gfxEnabled.
   - A reversing AI step is refused instead of taken (pre-existing).
-  - The order of item/spell/turn selection relative to fleeing.
+  - Done 2026-12-14: the order of item/spell/turn selection relative to
+    fleeing. CheckMorale only sets the flee flag (combatai.pas:87-90); a
+    fleeing creature still tries SelectItemToUse, its queued spell,
+    TurnUndeadAi and SelectSpellToCast (lines 93-102) before the
+    move/attack loop. `CombatAiPolicy.Decide` now returns Flee after turn
+    undead and spell selection, and only once a target is acquired
+    (lines 107-111: otherwise FinishRound). A party-side fleeing creature
+    bandages before its flee steps (lines 491-493). PORT DEFECTs:
+    AcquireTarget, condition 14 and equipment swaps still run before turn
+    undead and spell selection; the bandage follows the step's
+    CheckKeystroke. Tests: `FleeingCreatureWithoutTargetFinishesInsteadOfFleeing`,
+    `FleeingCreatureStillCastsAvailableSpell`,
+    `FleeingClericStillTurnsUndead`, `FleeingCreatureStillUsesItsItemFirst`,
+    `FleeingPartyCreatureBandagesBeforeRunning`.
   - Condition 14 still runs on every pass.
   - MonoGame key capture and pacing need User Acceptance.
 
