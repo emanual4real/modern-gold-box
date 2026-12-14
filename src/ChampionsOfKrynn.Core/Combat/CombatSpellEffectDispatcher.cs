@@ -61,6 +61,15 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         var profile = catalog.Get(cast.Spell);
+        if (profile.EmptySourceHandler)
+        {
+            // magic.pas:972: spellDispatch runs the handler after the
+            // targeting, facing, RemoveSpell and "casts" steps; an empty
+            // handler adds nothing, so no Minor Globe, save or roll.
+            return WithPresentationEvents(
+                cast,
+                new(cast, null, 0, 0, null));
+        }
         var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
             definition.Id == profile.Spell);
         if (profile.TargetMode == CombatSpellTargetMode.OneSide)

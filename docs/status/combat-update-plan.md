@@ -169,10 +169,10 @@ the mapping for those markers.
 ### Spell profiles (do step 0 first)
 The full list is the "Spell profile checklist" in
 `combat-spell-coverage.md`. Summary:
-- [ ] Step 0: failed casts show on the bottom line, the scroll check is
-      fixed, the empty-handler spells get no-op profiles, and the AI
-      class-check throw (marked PORT DEFECT) is fixed. Done 2026-12-14: the AI skips spells
-      without a profile.
+- [ ] Step 0: failed casts show on the bottom line, and the AI
+      class-check throw (marked PORT DEFECT) is fixed. Done 2026-12-14: the
+      AI skips spells without a profile, the scroll check is fixed, and the
+      empty-handler spells have no-op profiles.
 - [x] Step 1: group A (2026-12-13; two leftovers in that doc).
 - [ ] Steps 2-4: groups B, C and D, after Phase 2 and Phase 3 below
       cover spells.

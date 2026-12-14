@@ -29,7 +29,8 @@ public sealed record CombatSpellProfile(
     bool AnnounceHealStatus = false,
     CombatSpellStrengthMode StrengthMode =
         CombatSpellStrengthMode.CasterLevel,
-    bool GrantsSpiritualHammer = false)
+    bool GrantsSpiritualHammer = false,
+    bool EmptySourceHandler = false)
 {
     public int InitiativeDelay => CastTime / 3;
 }

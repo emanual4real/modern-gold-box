@@ -163,9 +163,6 @@ public static class SourceCombatSpellCatalog
                 Modifier: 1,
                 DeityBonus: true,
                 AnnounceHealStatus: true),
-            // SOURCE DEFECT: magic.pas:2052-2057 SpellCureCriticalWounds has
-            // an empty body, so the spell is cast and spent to no effect.
-            new(new(71), 8, 1),
             // magic.pas:1978-1982 SpellPotionOfHealing and 2306-2310
             // SpellHealSelf: RestoreHitPoints(2d4 + 2), "is Healed".
             new(
@@ -220,6 +217,7 @@ public static class SourceCombatSpellCatalog
                 TargetMode: CombatSpellTargetMode.AbilityEffect,
                 EffectMessage: "is friendly"),
             .. ResolveSpellProfiles(),
+            .. EmptyHandlerProfiles(),
         ]);
 
     /// <summary>
@@ -300,6 +298,68 @@ public static class SourceCombatSpellCatalog
         Resolved(96, 10, 0, null),
         Resolved(97, 0, 0, null),
     ];
+
+    /// <summary>
+    /// Handlers with empty bodies in this release (spellDispatch,
+    /// magic.pas:2629-2735). CastSpell (magic.pas:907-985) still targets by
+    /// the spell's area, prints "casts", turns the caster, animates,
+    /// removes the spell and calls the handler, so the spell is cast and
+    /// spent to no effect. Cast time and range are the spellTbl values
+    /// (gdconsts.pas:605-); a range of 255 (touch) is stored as 1.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> EmptyHandlerProfiles() =>
+    [
+        // SOURCE DEFECT: magic.pas:1556-1558 SpellAnimateDead has an empty
+        // body (spellDispatch 36 and 90, magic.pas:2664, 2718).
+        EmptyHandler(36, 0, 5),
+        EmptyHandler(90, 5, 1),
+        // SOURCE DEFECT: magic.pas:1929-1931 SpellRestoration has an empty
+        // body.
+        EmptyHandler(56, 6, 0),
+        // SOURCE DEFECT: magic.pas:2052-2057 SpellCureCriticalWounds has
+        // an empty body.
+        EmptyHandler(71, 8, 0),
+        // SOURCE DEFECT: magic.pas:2059 SpellCauseCriticalWounds has an
+        // empty body.
+        EmptyHandler(72, 8, 1),
+        // SOURCE DEFECT: magic.pas:2061 SpellDispelEvil has an empty body.
+        EmptyHandler(73, 8, 0),
+        // SOURCE DEFECT: magic.pas:2063 SpellFlameStrike has an empty body.
+        EmptyHandler(74, 8, 6),
+        // SOURCE DEFECT: magic.pas:2072-2077 SpellSlayLiving has an empty
+        // body.
+        EmptyHandler(76, 10, 3),
+        // SOURCE DEFECT: magic.pas:2079-2088 SpellEntangle has an empty
+        // body.
+        EmptyHandler(78, 3, 8),
+        // SOURCE DEFECT: magic.pas:2090 SpellFaerieFire has an empty body.
+        EmptyHandler(79, 3, 8),
+        // SOURCE DEFECT: magic.pas:2092 SpellInvisibilityToAnimals has an
+        // empty body.
+        EmptyHandler(80, 4, 1),
+        // SOURCE DEFECT: magic.pas:2233-2254 SpellCloudkill has an empty
+        // body, so no cloud is placed.
+        EmptyHandler(91, 5, 2),
+        // SOURCE DEFECT: magic.pas:2256-2265 SpellConeOfCold has an empty
+        // body.
+        EmptyHandler(92, 5, 6),
+        // SOURCE DEFECT: magic.pas:2267-2276 SpellFeeblemind has an empty
+        // body.
+        EmptyHandler(93, 5, 16),
+        // SOURCE DEFECT: magic.pas:2293-2304 SpellConeBlast (item spell
+        // 98) has an empty body.
+        EmptyHandler(98, 0, 3),
+    ];
+
+    private static CombatSpellProfile EmptyHandler(
+        byte spell,
+        byte castTime,
+        byte range) =>
+        new(
+            new(spell),
+            castTime,
+            range,
+            EmptySourceHandler: true);
 
     private static CombatSpellProfile Resolved(
         byte spell,

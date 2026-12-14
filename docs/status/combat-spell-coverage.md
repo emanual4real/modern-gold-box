@@ -8,7 +8,7 @@ goes through `CampSpellHandlerDispatcher` and is not covered here.
 
 | Group | Spells | Notes |
 |---|---|---|
-| Original does nothing (**source defects**, recorded 2026-12-13) | Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release. All are marked SOURCE DEFECT in `pascal-routine-mapping.csv`; they still need no-op combat profiles so they are cast and spent. |
+| Original does nothing (**source defects**, recorded 2026-12-13; **done** 2026-12-14) | Cure Critical Wounds, Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release, marked SOURCE DEFECT in `pascal-routine-mapping.csv`. No-op combat profiles cast and spend them. |
 | A: one effect plus a message (**done** 2026-12-13) | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Production combat profiles added; see the group A section for what remains. |
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
 | C: several targets with special rules | Sleep, Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
@@ -54,14 +54,24 @@ The problems are described in "How a combat spell resolves" below.
 - [x] Fix `CombatScreenSession.SelectScrollSpell`: it reports "That is a
       camp-only spell." for any spell without a profile, including
       combat-legal ones.
-- [ ] No-op profiles that cast and spend the spell, each with a
+- [x] No-op profiles that cast and spend the spell, each with a
       `// SOURCE DEFECT:` comment citing the empty handler (table in
       "Source handlers with empty bodies"): 72 Cause Critical Wounds,
       73 Dispel Evil, 74 Flame Strike, 76 Slay Living, 78 Entangle,
       79 Faerie Fire, 80 Invisibility to Animals, 91 Cloudkill,
       92 Cone of Cold, 93 Feeblemind, 98 Cone blast, 36/90 Animate Dead,
-      56 Restoration. (71 Cure Critical Wounds already has one.)
-- [ ] Move the mapping rows above from Partial once combat can cast them.
+      56 Restoration, and 71 Cure Critical Wounds. 2026-12-14:
+      `SourceCombatSpellCatalog.EmptyHandlerProfiles` marks them
+      `EmptySourceHandler`; `CombatSpellEffectDispatcher` returns before any
+      roll, save or Minor Globe check (without it, a Minor Globe on the
+      target of level-1 spells 78-80 was reported as nullifying them).
+      Targeting still follows the spell's area through the existing paths.
+      Tests: `EmptySourceHandlerSpellTests`;
+      `CombatScreenSessionTests.WeightedSpellLeftBeforeAnyPickIsSpentOnNoTarget`
+      now casts Faerie Fire instead of reporting a missing profile. The AI's
+      `HasCombatProfile` check no longer declines these spells.
+- [x] Move the mapping rows above from Partial once combat can cast them.
+      2026-12-14: Implemented (not Verified; no runtime comparison).
 
 ### Step 1: group A (one effect plus a message)
 
@@ -165,7 +175,7 @@ Reproduce the table below:
 
 ```sh
 sed -n 2629,2735p "origin source/champions-of-krynn/src/magic.pas"
-grep -o 'new(\s*new([0-9]*)' src/ChampionsOfKrynn.Core/Combat/SourceCombatSpellCatalog.cs
+grep -oE 'new\(\s*new\([0-9]+\)|(Resolved|EmptyHandler)\([0-9]+' src/ChampionsOfKrynn.Core/Combat/SourceCombatSpellCatalog.cs
 grep -n '^procedure Spell[A-Za-z]*; *begin *end;' "origin source/champions-of-krynn/src/magic.pas"
 ```
 
@@ -175,9 +185,8 @@ These spells are cast and spent but do nothing in the original. Each handler
 row in `pascal-routine-mapping.csv` now carries a `SOURCE DEFECT:` note with
 its body lines. What remains is a no-op combat profile with a
 `// SOURCE DEFECT:` comment that spends the spell (step 0), not an
-implementation. Status stays **Partial** until combat can cast them; Animate
-Dead, Restoration and Invisibility to Animals moved from Implemented to
-Partial for that reason (camp already preserves the no-op).
+implementation. Done 2026-12-14 (`SourceCombatSpellCatalog.EmptyHandlerProfiles`);
+the mapping rows are **Implemented**, camp and combat.
 
 Evidence that the shipped game has these empty handlers (2026-12-13):
 
@@ -205,7 +214,7 @@ Evidence that the shipped game has these empty handlers (2026-12-13):
 
 | Spell | Handler | Source |
 |---|---|---|
-| 71 Cure Critical Wounds | `SpellCureCriticalWounds` | magic.pas:2052-2057 (already in catalog as a no-op) |
+| 71 Cure Critical Wounds | `SpellCureCriticalWounds` | magic.pas:2052-2057 |
 | 72 Cause Critical Wounds | `SpellCauseCriticalWounds` | magic.pas:2059 |
 | 73 Dispel Evil | `SpellDispelEvil` | magic.pas:2061 |
 | 74 Flame Strike | `SpellFlameStrike` | magic.pas:2063 |

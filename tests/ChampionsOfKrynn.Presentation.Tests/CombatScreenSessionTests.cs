@@ -1906,13 +1906,15 @@ public sealed class CombatScreenSessionTests
         SelectOption(screen, "Exit");
 
         // The loop ends with cast True, so the screen casts instead of
-        // returning to the command menu. The production catalog has no
-        // profile for 79 yet (SpellFaerieFire is Partial), so the cast is
-        // refused there.
-        Assert.Equal(
-            "Combat spell profile 79 is unavailable.",
-            screen.Status);
-        Assert.Null(screen.Current!.QueuedSpell);
+        // returning to the command menu. castTime 3 div 3 delays it
+        // (cbtacts.pas:1284-1300); when it resolves, RemoveSpell spends it
+        // (magic.pas:970) and SOURCE DEFECT: SpellFaerieFire
+        // (magic.pas:2090) has an empty body, so nothing else happens.
+        Assert.DoesNotContain(
+            ranger.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(79));
+        Assert.Null(caster.QueuedSpell);
+        Assert.Empty(caster.Character.Effects);
     }
 
     [Fact]
