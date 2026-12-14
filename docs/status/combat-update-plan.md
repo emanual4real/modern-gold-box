@@ -130,7 +130,9 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
   (done 2026-12-14; see Changes already made).
 - Spell multi-target selection limits (`SelectCombatTargets`,
   "Already been targeted", "Cannot target yourself").
-- `VictoryCheat` (decide port or Not applicable).
+- `VictoryCheat` (Partial 2026-12-14: ported, unlocked by
+  `developer.unlocked` in appsettings.json or `--developer`; the source
+  ScrollView/DisplayMapViewCentered recentring is not reproduced).
 
 ### Phase 9: Verification
 
@@ -200,7 +202,7 @@ Phases 5-7 can then proceed independently.
   the timeline. Remaining: the GONE-status skip of the attack line
   (cbtacts.pas:334); spells, turn undead (per-target lines), flee, morale
   and effect messages still use the older one-message steps until their
-  Phase 2 events exist; "That doesn't work" waits on the victory cheat;
+  Phase 2 events exist; "That doesn't work" is routed by the locked victory cheat;
   `Uint8Str` formatting matches plain conversion for the attack line and
   is not mapped separately; step durations are PauseOnly-based but the
   attack frame, missile and move timings are Phase 4.
@@ -411,7 +413,8 @@ Phases 5-7 can then proceed independently.
   `CombatScreenSessionTests`.
 
   Remaining:
-  - Alt-X (VictoryCheat, Phase 8).
+  - Done 2026-12-14: Alt-X runs VictoryCheat when `developer.unlocked`
+    is set.
   - Done 2026-12-14: a key still waiting when a player's menu opens is
     now read by the menu (combat.pas:354) instead of dropped
     (`CombatScreenSession.TakeMenuKey`, replayed by `MonoGameCombat`).

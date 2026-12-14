@@ -18,6 +18,13 @@ var commandLine = args;
 args = [..commandLine, ..MonoGameAppSettingsLoader.LoadArguments(commandLine)];
 
 CampSession? loadedCamp = null;
+// Replaces the original's developer password (ParamStr(2) = cmpStr).
+var developerUnlocked = Array.Exists(
+    args,
+    argument => string.Equals(
+        argument,
+        "--developer",
+        StringComparison.OrdinalIgnoreCase));
 var saveDirectory = OptionValue(
     "--save-directory",
     string.Empty);
@@ -913,7 +920,8 @@ using var game = new KrynnGame(
     borderSymbols,
     loadedCamp,
     saveDirectory,
-    campPictureLoader);
+    campPictureLoader,
+    developerUnlocked);
 game.Run();
 
 string OptionValue(string name, string defaultValue)

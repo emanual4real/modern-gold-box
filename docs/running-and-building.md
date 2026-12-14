@@ -66,6 +66,11 @@ monster, sprite, combat, and optional disk-2 demo files) inside that directory.
   may be omitted only when equivalent paths are given on the command line.
 - Invalid paths or archives are reported and fall back to text or synthetic
   content.
+- `developer.unlocked` (default `false`) replaces the original developer
+  password (`ParamStr(2) = cmpStr`). The equivalent command-line flag is
+  `--developer`. It currently unlocks only the combat Alt-X victory cheat,
+  where every enemy dies ("The Gods intervene!"). While locked, Alt-X shows
+  "That doesn't work".
 
 ### Command-line options
 

@@ -33,6 +33,7 @@ public sealed class KrynnGame : Game
     private SoundCommandSession? soundSession;
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
+    private readonly bool developerUnlocked;
 
     public KrynnGame(
         byte[]? gameFont = null,
@@ -42,8 +43,10 @@ public sealed class KrynnGame : Game
         DaxPicture? borderSymbols = null,
         CampSession? loadedCamp = null,
         string? saveDirectory = null,
-        Func<byte, DaxPicture>? campPictureLoader = null)
+        Func<byte, DaxPicture>? campPictureLoader = null,
+        bool developerUnlocked = false)
     {
+        this.developerUnlocked = developerUnlocked;
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
@@ -374,7 +377,8 @@ public sealed class KrynnGame : Game
                     exploration.CombatOverlandFacing,
                     exploration.TopJunctions,
                     exploration.Clock,
-                    exploration.AdvanceTopJunctions);
+                    exploration.AdvanceTopJunctions,
+                    developerUnlocked);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.WildernessCombatTiles,

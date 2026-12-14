@@ -105,6 +105,10 @@ public sealed class MonoGameAppSettingsLoader
             }
             AddContent(result, directory);
         }
+        if (settings.Developer?.Unlocked == true)
+        {
+            result.Add("--developer");
+        }
         return result.ToArray();
     }
 
