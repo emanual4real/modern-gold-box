@@ -56,7 +56,9 @@ public sealed class CombatAiPolicy
     /// <see cref="CombatAiTurn"/>'s. <paramref name="triggerConditionFourteen"/>
     /// fires the condition-14 effects, which combatai.pas:490 runs once on
     /// entering AiMoveAttack rather than on each of its passes; a turn's
-    /// later passes pass false.
+    /// later passes pass false. <paramref name="hasCombatProfile"/>, when
+    /// given, turns down memorized spells the port cannot cast in combat;
+    /// null accepts every spell.
     /// </summary>
     public CombatAiDecision Decide(
         CombatSession session,
@@ -65,7 +67,8 @@ public sealed class CombatAiPolicy
         SpellId? availableSpell = null,
         bool canTurnUndead = false,
         bool magicEnabled = false,
-        bool triggerConditionFourteen = true)
+        bool triggerConditionFourteen = true,
+        Func<SpellId, bool>? hasCombatProfile = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
@@ -157,11 +160,18 @@ public sealed class CombatAiPolicy
                 hasEnemies: session.Combatants.Any(candidate =>
                     candidate.IsInPlay &&
                     candidate.Side != combatant.Side),
-                (spell, priority) => spellDecision.Decide(
-                    session,
-                    combatant,
-                    spell,
-                    priority))
+                // PORT DEFECT: combatai.pas:245-301 SelectSpellToCast would cast a
+                // spell the port has no combat profile for; the port turns
+                // it down here, as a failed pick, so the selection's random
+                // draws stay in source order. Remove this as the spell
+                // profile checklist (combat-spell-coverage.md) is finished.
+                (spell, priority) =>
+                    (hasCombatProfile?.Invoke(spell) ?? true) &&
+                    spellDecision.Decide(
+                        session,
+                        combatant,
+                        spell,
+                        priority))
             : null;
         if (availableSpell is not null && CombatActionPolicy.CanCast(combatant))
         {

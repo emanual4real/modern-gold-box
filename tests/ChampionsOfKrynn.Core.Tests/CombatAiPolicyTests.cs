@@ -229,6 +229,60 @@ public sealed class CombatAiPolicyTests
     }
 
     [Fact]
+    public void NpcDoesNotSelectMemorizedSpellWithoutCombatProfile()
+    {
+        var (session, actor) = CreateLoneCaster(new(6));
+
+        var decision = new CombatAiPolicy(
+            new FixedRandom(7))
+            .Decide(
+                session,
+                actor,
+                100,
+                hasCombatProfile: _ => false);
+
+        // The setup of NpcSelectsMemorizedSpellThroughSourcePriorityBands,
+        // where the source casts spell 6 (combatai.pas:283-287). Without a
+        // profile the port turns it down and the creature acts without it.
+        Assert.NotEqual(CombatAiIntent.CastSpell, decision.Intent);
+        Assert.Null(decision.Spell);
+    }
+
+    [Fact]
+    public void SpellWithoutCombatProfileUsesTheSourceDrawsOfADeclinedPick()
+    {
+        // combatai.pas:275-291 SelectSpellToCast draws 1d7 bands, then
+        // three 1d(spellCount) picks per band, each checked by
+        // DecideCastSpell (line 286). Spell 5 has AiPriority 0, below every
+        // band's minimum priority (7 down to 1), so the source declines
+        // every pick. Spell 6 without a profile must be declined in the
+        // same way, with the same draws.
+        var unprofiledRandom = new CountingRandom(7);
+        var (unprofiledSession, unprofiledActor) =
+            CreateLoneCaster(new(6));
+        var unprofiled = new CombatAiPolicy(unprofiledRandom)
+            .Decide(
+                unprofiledSession,
+                unprofiledActor,
+                100,
+                hasCombatProfile: _ => false);
+        var declinedRandom = new CountingRandom(7);
+        var (declinedSession, declinedActor) =
+            CreateLoneCaster(new(5));
+        var declined = new CombatAiPolicy(declinedRandom)
+            .Decide(
+                declinedSession,
+                declinedActor,
+                100,
+                hasCombatProfile: _ => true);
+
+        Assert.Equal(declined.Intent, unprofiled.Intent);
+        Assert.Null(unprofiled.Spell);
+        Assert.Null(declined.Spell);
+        Assert.Equal(declinedRandom.Draws, unprofiledRandom.Draws);
+    }
+
+    [Fact]
     public void TurnUndeadRequiresClericLevels()
     {
         var actor = CreateCombatant(1, new(1, 1), CombatSide.Player);
@@ -341,9 +395,39 @@ public sealed class CombatAiPolicyTests
             position,
             side == CombatSide.Player);
 
+    // An NPC enemy caster with one memorized spell and an enemy two cells
+    // away, as in NpcSelectsMemorizedSpellThroughSourcePriorityBands.
+    private static (CombatSession Session, CombatantState Actor)
+        CreateLoneCaster(SpellId spell)
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Enemy);
+        actor.Character.Identity.SetNpc(0xb3);
+        actor.Character.Spells.SetMemorized(1, spell);
+        actor.CanCast = true;
+        var target = CreateCombatant(
+            2,
+            new(3, 1),
+            CombatSide.Player);
+        return (CreateSession(actor, target), actor);
+    }
+
     private sealed class FixedRandom(int value) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class CountingRandom(int value) : IRandom
+    {
+        public List<(int Minimum, int Maximum)> Draws { get; } = [];
+
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            Draws.Add((minimumInclusive, maximumInclusive));
+            return Math.Clamp(value, minimumInclusive, maximumInclusive);
+        }
     }
 }

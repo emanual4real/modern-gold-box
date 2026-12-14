@@ -14,11 +14,17 @@ public sealed class CombatAiItemSelectionService
             throw new ArgumentNullException(nameof(random));
     }
 
+    /// <summary>
+    /// combatai.pas:193-243 SelectItemToUse. <paramref name="hasCombatProfile"/>,
+    /// when given, turns down an item whose cast spell the port cannot
+    /// cast in combat; null accepts every item.
+    /// </summary>
     public CombatAiItemSelection? Select(
         CombatantState creature,
         bool hasEnemies,
         bool antiMagic,
-        Func<SpellId, int, bool> canUse)
+        Func<SpellId, int, bool> canUse,
+        Func<SpellId, bool>? hasCombatProfile = null)
     {
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(canUse);
@@ -56,11 +62,17 @@ public sealed class CombatAiItemSelectionService
                     ? standard.Effect.Value - 23
                     : standard.Effect.Value;
                 var prioritySpell = new SpellId(checked((byte)priorityValue));
-                if (canUse(prioritySpell, minimumPriority))
+                var castSpell =
+                    new SpellId(checked((byte)(standard.Effect.Value & 0x7F)));
+                // PORT DEFECT: the source would use an item whose spell the
+                // port has no combat profile for; the port passes it over
+                // as if DecideCastSpell had declined, so the item loop
+                // goes on in source order. Remove this as the spell profile
+                // checklist (combat-spell-coverage.md) is finished.
+                if (canUse(prioritySpell, minimumPriority) &&
+                    (hasCombatProfile?.Invoke(castSpell) ?? true))
                 {
-                    return new(
-                        item,
-                        new SpellId(checked((byte)(standard.Effect.Value & 0x7F))));
+                    return new(item, castSpell);
                 }
             }
 

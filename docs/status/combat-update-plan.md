@@ -153,6 +153,11 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
    to the other event sources.
 3. Phase 4 timing once the timeline exists.
 
+Updated 2026-12-14: do spell step 0 (the "Spell profiles" checklist
+below) before continuing, because an AI caster with an unprofiled spell can
+throw out of the combat loop. Port spell groups B-D only after Phase 2 and
+Phase 3 cover spells.
+
 Phases 5-7 can then proceed independently.
 
 ## Remaining work checklist
@@ -160,6 +165,19 @@ Phases 5-7 can then proceed independently.
 Open items from the phase entries below, as of 2026-12-14. Items tracked
 only as `SOURCE DEFECT` or `PORT DEFECT` are left out; search the code and
 the mapping for those markers.
+
+### Spell profiles (do step 0 first)
+The full list is the "Spell profile checklist" in
+`combat-spell-coverage.md`. Summary:
+- [ ] Step 0: failed casts show on the bottom line, the scroll check is
+      fixed, the empty-handler spells get no-op profiles, and the AI
+      class-check throw (marked PORT DEFECT) is fixed. Done 2026-12-14: the AI skips spells
+      without a profile.
+- [x] Step 1: group A (2026-12-13; two leftovers in that doc).
+- [ ] Steps 2-4: groups B, C and D, after Phase 2 and Phase 3 below
+      cover spells.
+- [ ] Step 5: finish the incomplete profiles (Magic Missile, Lightning
+      Bolt and others).
 
 ### Phase 1: creature grid
 - [x] Expose raw terrain IDs with overlays from GetArenaContents and
@@ -228,8 +246,10 @@ the mapping for those markers.
       (cbtacts.pas:1180-1193).
 - [ ] SelectCombatTargets: pick targets when the cast resolves
       (magic.pas:946).
-- [ ] Production combat profiles for Faerie Fire 79, Charm Monsters 81,
-      Hold Person 23/49 and Hold Monsters 94.
+- [ ] Production combat profiles for Faerie Fire 79 (a no-op, step 0),
+      Charm Monsters 81, Hold Person 23/49 and Hold Monsters 94
+      (group C). Tracked in the spell profile checklist in
+      `combat-spell-coverage.md`.
 - [ ] VictoryCheat ScrollView / DisplayMapViewCentered recentring.
 
 ### Phase 9: verification

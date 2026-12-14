@@ -400,6 +400,15 @@ public sealed class CombatEncounterCoordinator
             Spell: effect);
     }
 
+    /// <summary>
+    /// Whether the port can cast <paramref name="spellId"/> in combat. Every
+    /// spell cast goes through <see cref="CombatSpellCatalog.Get"/>, which
+    /// throws for a spell without a profile, so the AI must not choose one.
+    /// With no catalog the coordinator cannot cast at all.
+    /// </summary>
+    private bool HasCombatProfile(SpellId spellId) =>
+        spells is not null && spells.TryGet(spellId, out _);
+
     private CombatEncounterAction ExecuteTurn(
         CombatAiTurn turn,
         CombatAiNavigation navigation,
@@ -423,7 +432,8 @@ public sealed class CombatEncounterCoordinator
                         actor,
                         candidate,
                         priority,
-                        castByItem: true)) is { } selectedItem)
+                        castByItem: true),
+                HasCombatProfile) is { } selectedItem)
         {
             return ExecuteItem(
                 session,
@@ -481,7 +491,8 @@ public sealed class CombatEncounterCoordinator
             canTurnUndead:
                 options.AllowTurnUndead && turnUndead is not null,
             magicEnabled: options.MagicEnabled,
-            triggerConditionFourteen: !turn.ConditionFourteenTriggered);
+            triggerConditionFourteen: !turn.ConditionFourteenTriggered,
+            hasCombatProfile: HasCombatProfile);
         // combatai.pas:490: AiMoveAttack fires condition 14 once on entry,
         // not on each of its up-to-20 passes.
         turn.ConditionFourteenTriggered = true;

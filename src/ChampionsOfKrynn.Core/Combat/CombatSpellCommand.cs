@@ -50,6 +50,13 @@ public sealed class CombatSpellCommand
 
         source ??= SpellCastSource.Memorized;
         ValidateSource(caster.Character, source, spell);
+        // PORT DEFECT: the source checks ClassCanCastSpell only when it
+        // builds the player's spell menu (magic.pas:733-741
+        // GenerateSpellList). An AI cast (combatai.pas:294 SelectSpellToCast
+        // -> cbtacts.pas:1252 CastSpellCombat -> magic.pas:907 CastSpell)
+        // never checks the class, so the original casts a memorized spell
+        // the caster's class cannot cast. Here the AI's cast throws out of
+        // the combat loop instead. Fix: skip this check for AI casts.
         if (source.Kind == SpellCastSourceKind.Memorized &&
             !MagicSpellRules.ClassCanCastSpell(
                 caster.Character,

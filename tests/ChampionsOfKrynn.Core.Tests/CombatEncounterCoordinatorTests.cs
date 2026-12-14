@@ -231,6 +231,68 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void AiDoesNotCastMemorizedSpellWithoutCombatProfile()
+    {
+        // Control: with a synthetic Sleep profile the caster picks Sleep
+        // (combatai.pas:283-287 SelectSpellToCast), so the production run
+        // below reaches the same choice.
+        var (profiledSession, profiledCaster) = CreateSleepCaster();
+        var profiled = CreateSleepCoordinator(WithSleepProfile())
+            .Run(profiledSession, new(MaximumRounds: 1));
+        Assert.Contains(
+            profiled.Actions,
+            action =>
+                action.Actor == profiledCaster.Character.Identity.Id &&
+                action.Decision.Intent == CombatAiIntent.CastSpell &&
+                action.Decision.Spell == new SpellId(21));
+
+        // The production catalog has no profile for 21 (SpellSleep is not
+        // ported). Before, CombatSpellCatalog.Get threw out of the combat
+        // loop; now the AI turns the spell down and acts without it.
+        var (session, caster) = CreateSleepCaster();
+        var result = CreateSleepCoordinator(SourceCombatSpellCatalog.Create())
+            .Run(session, new(MaximumRounds: 1));
+
+        Assert.Contains(
+            result.Actions,
+            action => action.Actor == caster.Character.Identity.Id);
+        Assert.DoesNotContain(
+            result.Actions,
+            action =>
+                action.Actor == caster.Character.Identity.Id &&
+                action.Decision.Intent == CombatAiIntent.CastSpell);
+    }
+
+    [Fact]
+    public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
+    {
+        // Control: with a synthetic Sleep profile the device is used
+        // (combatai.pas:199-243 SelectItemToUse).
+        var (profiledSession, profiledActor, profiledItem) =
+            CreateSleepDeviceUser();
+        var profiled = CreateSleepCoordinator(WithSleepProfile())
+            .Run(profiledSession, new(MaximumRounds: 1));
+        Assert.Contains(
+            profiled.Actions,
+            action =>
+                action.Actor == profiledActor.Character.Identity.Id &&
+                action.Decision.Intent == CombatAiIntent.UseItem &&
+                ReferenceEquals(action.Decision.Item, profiledItem));
+
+        // Without a profile for 21 the device is passed over and kept.
+        var (session, actor, item) = CreateSleepDeviceUser();
+        var result = CreateSleepCoordinator(SourceCombatSpellCatalog.Create())
+            .Run(session, new(MaximumRounds: 1));
+
+        Assert.DoesNotContain(
+            result.Actions,
+            action =>
+                action.Actor == actor.Character.Identity.Id &&
+                action.Decision.Intent == CombatAiIntent.UseItem);
+        Assert.Contains(item, actor.Character.Inventory);
+    }
+
+    [Fact]
     public void AiHoldPersonDeviceMakesSeparatePicks()
     {
         var actor = CreateCombatant(
@@ -670,6 +732,106 @@ public sealed class CombatEncounterCoordinatorTests
             side,
             position,
             side == CombatSide.Player);
+
+    // An NPC enemy with Sleep (21) memorized, two cells from a party
+    // fighter.
+    private static (CombatSession Session, CombatantState Caster)
+        CreateSleepCaster()
+    {
+        var caster = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Enemy,
+            100);
+        caster.Character.Identity.SetNpc(0xb3);
+        // Sleep is cast class 3: Intelligence above 8, and unarmoured
+        // (MagicSpellRules.ClassCanCastSpell).
+        caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
+        caster.Character.Spells.SetMemorized(1, new(21));
+        caster.CanCast = true;
+        var target = CreateCombatant(
+            2,
+            new(3, 1),
+            CombatSide.Player,
+            100);
+        return (
+            new CombatSession(
+                [caster, target],
+                new FixedRandom(7),
+                arenaMap: new OpenArena()),
+            caster);
+    }
+
+    // A party fighter holding an equipped device that casts Sleep (21),
+    // two cells from an enemy, as in UsesAndConsumesAiItemSpell.
+    private static (CombatSession Session, CombatantState Actor, Item Item)
+        CreateSleepDeviceUser()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            100);
+        var target = CreateCombatant(
+            2,
+            new(3, 1),
+            CombatSide.Enemy,
+            100);
+        var item = new Item(
+            new(10),
+            "Magic Device",
+            new(1),
+            new StandardItemData(1, new(21), 0))
+        {
+            Equipped = true,
+        };
+        actor.Character.AddItem(item);
+        return (
+            new CombatSession(
+                [actor, target],
+                new FixedRandom(1),
+                arenaMap: new OpenArena()),
+            actor,
+            item);
+    }
+
+    private static CombatEncounterCoordinator CreateSleepCoordinator(
+        CombatSpellCatalog spells) =>
+        new(
+            new CombatAttackCommand(new FixedRandom(7)),
+            spells,
+            baseItems: new BaseItemCatalog(
+            [
+                new(
+                    new(1),
+                    new(
+                        9,
+                        0,
+                        0,
+                        0,
+                        0,
+                        1,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0xff,
+                        0)),
+            ]));
+
+    // Synthetic, cast at once: the production catalog has none for 21.
+    private static CombatSpellCatalog WithSleepProfile() =>
+        new([
+            new(
+                new(21),
+                0,
+                6,
+                EffectMessage: "is asleep",
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+        ]);
 
     private sealed class FixedRandom(int value) : IRandom
     {

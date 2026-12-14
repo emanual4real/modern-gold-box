@@ -15,17 +15,112 @@ goes through `CampSpellHandlerDispatcher` and is not covered here.
 | D: area and cloud | Fireball, Stinking Cloud | |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
-Steps, smallest first:
+## Spell profile checklist
 
-0. **Plumbing:** show the failure on the bottom line, stop the AI from throwing,
-   and give the do-nothing spells profiles that just spend the spell.
-1. **Group A** buffs, then debuffs. Done 2026-12-13.
-2. **Group B.**
-3. **Group C,** one handler at a time.
-4. **Group D.**
-5. Item spells and finishing the incomplete profiles.
+Smallest first. This is the only list of spell-profile work;
+`combat-update-plan.md` points here. Details and source lines for each group
+follow in the sections below.
 
-Details for each group, with source lines, follow below.
+### Step 0: plumbing (do before more combat work)
+
+The problems are described in "How a combat spell resolves" below.
+
+- [x] Stop the AI casting a spell that has no profile. 2026-12-14:
+      `CombatEncounterCoordinator.HasCombatProfile` is passed to
+      `CombatAiPolicy.Decide` (memorized spells) and
+      `CombatAiItemSelectionService.Select` (item spells, checked on the
+      cast id, effect and $7F). A spell without a profile is declined as a
+      failed pick, so the source's random draws are unchanged. Marked
+      `// PORT DEFECT:` because the original AI would cast it; remove the
+      check once groups B-D are done. Tests:
+      `CombatAiPolicyTests.NpcDoesNotSelectMemorizedSpellWithoutCombatProfile`,
+      `SpellWithoutCombatProfileUsesTheSourceDrawsOfADeclinedPick`,
+      `CombatEncounterCoordinatorTests.AiDoesNotCastMemorizedSpellWithoutCombatProfile`,
+      `AiDoesNotUseItemWhoseSpellHasNoCombatProfile`. Without the check,
+      both coordinator tests throw "Combat spell profile 21 is unavailable."
+- [ ] The AI can still throw on a memorized spell outside the caster's
+      class: `CombatSpellCommand.Begin` refuses it ("This character cannot
+      cast that spell in combat.", `MagicSpellRules.ClassCanCastSpell`),
+      but the source checks the class only when it builds the player's
+      menu (magic.pas:733-741 GenerateSpellList). The AI path
+      (combatai.pas:294 -> cbtacts.pas:1252 CastSpellCombat ->
+      magic.pas:907 CastSpell) never checks it, so the original casts the
+      spell. Marked `// PORT DEFECT:` in `CombatSpellCommand.Begin`
+      (2026-12-14). Fix: skip the check for AI casts, after confirming the
+      player's combat spell menu filters by class on its own. Whether
+      shipped monster records reach this is unverified.
+- [ ] Show a player's failed cast on the bottom line. Today the error goes
+      to `CombatScreenSession.Status`, which MonoGame never draws.
+- [ ] Fix `CombatScreenSession.SelectScrollSpell`: it reports "That is a
+      camp-only spell." for any spell without a profile, including
+      combat-legal ones.
+- [ ] No-op profiles that cast and spend the spell, each with a
+      `// SOURCE DEFECT:` comment citing the empty handler (table in
+      "Source handlers with empty bodies"): 72 Cause Critical Wounds,
+      73 Dispel Evil, 74 Flame Strike, 76 Slay Living, 78 Entangle,
+      79 Faerie Fire, 80 Invisibility to Animals, 91 Cloudkill,
+      92 Cone of Cold, 93 Feeblemind, 98 Cone blast, 36/90 Animate Dead,
+      56 Restoration. (71 Cure Critical Wounds already has one.)
+- [ ] Move the mapping rows above from Partial once combat can cast them.
+
+### Step 1: group A (one effect plus a message)
+
+- [x] Buffs, then debuffs. Done 2026-12-13.
+- [ ] Dust of Disappearance (63): up to 4 picks instead of 1 (needs the
+      group C multi-pick loop).
+- [ ] Silence: the no-creature fallback (cbtacts.pas:1180-1193).
+
+### Before groups B-D
+
+- [ ] Combat Phase 2 (spell events in the ordered stream) and Phase 3
+      (spell messages) in `combat-update-plan.md`. Without them, each
+      profile below would be written for `SpellPresentationEvent` and then
+      rewritten.
+
+### Step 2: group B (cure, remove, side-wide)
+
+- [ ] 37 Cure Blindness
+- [ ] 43, 89, 104 Remove Curse
+- [ ] 41, 46 Dispel Magic (including the 3x3 cloud dispel)
+- [ ] 48 Haste and 55 Slow (shared `HasteSlowLogic`)
+- [ ] 85 Fire Shield (Hot/Cold menu, AI coin flip)
+- [ ] 59 Giant Strength (item)
+
+### Step 3: group C (several targets, special rules), one at a time
+
+Sleep and Hold Person are the most common enemy casts; take them first,
+or earlier if the step 0 AI stub hides problems in acceptance testing.
+
+- [ ] 21 Sleep
+- [ ] 23, 49 Hold Person and 94 Hold Monsters (shared `SpellHold`)
+- [ ] 10, 106 Charm Person
+- [ ] 81 Charm Monsters
+- [ ] 82 Confusion
+- [ ] 84 Fear
+- [ ] 86 Fumble
+- [ ] 27 Snake Charm
+- [ ] 70 Sticks to Snakes
+- [ ] 66 Cause Serious Wounds
+- [ ] 68 Poison
+
+### Step 4: group D (area, ground, cloud)
+
+- [ ] 47 Fireball and 64 wand Fireball
+- [ ] 34 Stinking Cloud
+- [ ] 83 Dimension Door, through
+      `CombatSession.TryRestoreToArena(combatant, position, moving: false)`
+      (moves the caster; see the note after the empty-handler table)
+
+### Step 5: finish incomplete profiles
+
+- [ ] 15 Magic Missile (per-missile sequencing)
+- [ ] 20 Shocking Grasp
+- [ ] 51 Lightning Bolt (bounce path)
+- [ ] 60 Javelin of Lightning
+- [ ] 65 Wand of Magic Missiles
+- [ ] 87 Ice Storm
+- [ ] Check the "message only" catalog entries (5, 6, 7, 8, 11, 16, 17,
+      52, 53, 69, 101, 103) against the source, spell by spell.
 
 ## How a combat spell resolves
 
@@ -59,7 +154,8 @@ Port (static evidence):
   every memorized spell, and `CombatEncounterCoordinator.ExecuteSpell`
   (lines 442-470) does not catch the exception, so an AI or Auto caster with
   an unprofiled spell (e.g. Sleep, Hold Person) can throw out of the combat
-  loop. Not yet reproduced at runtime.
+  loop. Reproduced in unit tests on 2026-12-14, then fixed: the AI now skips
+  such spells and items (step 0).
 - Side effect found while surveying: the combat scroll-use check added on
   2026-12-13 (`CombatScreenSession.SelectScrollSpell`) reports
   "That is a camp-only spell." for **any** spell without a profile, so it is
