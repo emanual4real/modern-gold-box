@@ -16,9 +16,15 @@ namespace ChampionsOfKrynn.Core.Combat;
 /// source's <c>adjacentCorpse</c> output).</param>
 /// <param name="AcidPool">A shifted tile holds an acid pool (the source's
 /// <c>adjacentWater</c> output).</param>
+/// <param name="TerrainId">The source's <c>terrainIndex</c> output: 0 when
+/// <paramref name="LeavesArena"/> is set; otherwise the terrain ID (with
+/// combat overlays) of the costliest shifted tile other than clouds and
+/// pools, the last one at equal cost, or 23 when no tile counts. Null when
+/// that tile's arena map does not model raw terrain IDs.</param>
 public readonly record struct CombatProbeResult(
     CombatantState? Occupant,
     bool LeavesArena,
     int? MovementCost,
     bool StinkingCloud,
-    bool AcidPool);
+    bool AcidPool,
+    byte? TerrainId);

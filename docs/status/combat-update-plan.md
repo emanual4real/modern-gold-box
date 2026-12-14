@@ -155,6 +155,81 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
 
 Phases 5-7 can then proceed independently.
 
+## Remaining work checklist
+
+Open items from the phase entries below, as of 2026-12-14. Items tracked
+only as `SOURCE DEFECT` or `PORT DEFECT` are left out; search the code and
+the mapping for those markers.
+
+### Phase 1: creature grid
+- [x] Expose raw terrain IDs with overlays from GetArenaContents and
+      ProbeDirection (2026-12-14: `CombatSession.GetArenaContents`,
+      `GetArenaTerrainId`, `CombatProbeResult.TerrainId`).
+- [x] IsValidCreatureLoc moving=True branch: revived party member body
+      cleanup and terrain write-back (cbtmap.pas:597-611). 2026-12-14:
+      `CombatSession.TryRestoreToArena`.
+- [ ] IsValidCreatureLoc: set the arena position before probing another
+      cell.
+- [ ] IsValidCreatureLoc: `$7F` icon mask.
+- [ ] Condition 15 / EffGateInDeadAllies: terrain-23 check, and the
+      repeated target and placement retry search.
+- [ ] Check whether rebuilding the grid on each query can differ from the
+      source's BuildArenaArrays call points.
+
+### Phase 2: event stream
+- [ ] Spell events in the ordered stream: damage, "Goes Down", "is
+      Cured", "is Unaffected". Spells still use `SpellPresentationEvent`.
+- [ ] Movement step events.
+- [ ] Events for the ranged Protection from Normal Missiles avoidance
+      path.
+- [ ] Run the attack loop over every phase, as RollAttacks does.
+
+### Phase 3: message panel
+- [ ] Skip the attack line for a GONE status (cbtacts.pas:334).
+- [ ] Move spell, flee and remaining effect messages from one-message
+      steps to Phase 2 events.
+
+### Phase 4: timing
+- [ ] Show attacks of opportunity between the turn and
+      CombatMoveCreature, not before the move step.
+- [ ] Start spell flights from the caster's cell at rule time.
+- [ ] Port the soundIds[8] command before the branch sound.
+- [ ] Draw the attack frame only when the icon is visible.
+
+### Phase 5: creature info panel
+- [ ] Print the turn undead target's info (cbtacts.pas:708).
+- [ ] Resolve the weapon name at rule time.
+- [ ] Map DisplayCombatInterface.
+
+### Phase 6: downed creatures
+- [ ] Interleave spell downs with the spell's damage messages.
+- [ ] The combat "dies from poison" caller.
+- [ ] Turn undead's per-target scroll.
+- [ ] The outside-combat CreatureDowned branch.
+
+### Phase 7: AI turns
+- [ ] User Acceptance of MonoGame key capture and pacing.
+
+### Phase 8: remaining rules
+- [ ] EndOfRound ScrollView (combat.pas:391).
+- [ ] Carry the previous hostile hit-point percentage into each combat
+      instead of 0.
+- [ ] AttemptFlee: count targets through BuildTargetList.
+- [ ] MakeAttack: CombatIconVisible guards on the facing redraws.
+- [ ] SelectCombatTargets: type-15 no-creature fallback
+      (cbtacts.pas:1180-1193).
+- [ ] SelectCombatTargets: pick targets when the cast resolves
+      (magic.pas:946).
+- [ ] Production combat profiles for Faerie Fire 79, Charm Monsters 81,
+      Hold Person 23/49 and Hold Monsters 94.
+- [ ] VictoryCheat ScrollView / DisplayMapViewCentered recentring.
+
+### Phase 9: verification
+- [ ] Propose combat User Acceptance entries (the operator edits
+      `User Acceptance.md`).
+- [ ] DOSBox reference captures of the fixed scenarios in `evidence/`.
+- [ ] Promote mapping rows to **Verified** from those comparisons.
+
 ## Changes already made
 
 - 2026-12-13: `CombatSession.TryMove` / `ReachableCells` use in-play
@@ -169,9 +244,35 @@ Phases 5-7 can then proceed independently.
   manual aim cursor now use them. Large icons block on every tile, steps
   are checked over the mover's whole footprint, an Exploded creature blocks
   until its explosion runs, and a placed Removed creature is put out of
-  play. Remaining: raw terrain IDs with overlays (the probe reports cost,
-  not terrain index), the IsValidCreatureLoc moving branch (revived party
-  member body cleanup), and condition 15's terrain-23 requirement.
+  play.
+
+  Remaining (rechecked against the mapping 2026-12-14):
+  - Done 2026-12-14: raw terrain IDs with overlays.
+    `CombatSession.GetArenaContents`/`GetArenaTerrainId` and
+    `CombatProbeResult.TerrainId` report the source terrain index (0 off
+    the arena; overlays 29/30/31 folded in). Covered by
+    `CombatArenaContentsTests` and `CombatProbeDirectionTests`.
+  - Done 2026-12-14: the IsValidCreatureLoc moving=True branch
+    (lines 597-611). `CombatSession.TryRestoreToArena` clears a revived
+    party member's body entries and writes the restored terrain back
+    through `CombatTerrainState.WriteCellTerrain`; the revive-as-mad and
+    transform-on-death handlers use it. Covered by
+    `CombatRestoreToArenaTests`. Labelled divergences: cleared entries
+    are removed rather than zeroed (cell (0,0) only), live cloud/pool
+    overlays still mask the written terrain, and a failed revive leaves
+    the creature on the grid.
+  - IsValidCreatureLoc (cbtmap.pas:576-617): setting the arena position
+    before probing another cell (callers check only the current cell;
+    condition-15 gate-in does not go through it), and the $7F icon mask
+    (the port uses the placement $07 mask).
+  - Condition 15 / EffGateInDeadAllies: the arena terrain-23 check and
+    the repeated target and placement retry search.
+  - The grid is rebuilt for each query instead of at each source
+    BuildArenaArrays call, so it can differ wherever the source reads
+    a grid that has gone stale since the last rebuild. No such case has
+    been checked.
+
+  Status: Partial.
 - 2026-12-13, Phase 2 (Partial, weapon attacks): `ChampionsOfKrynn.Core.Combat.Events`
   defines ordered events (sound cue, attack line with manner and shown
   damage, lost spell, goes down with status, CreatureDowned, creature
@@ -436,8 +537,26 @@ Phases 5-7 can then proceed independently.
     `LauncherSweepUsesTheReadiedLauncherDamage`,
     `UnconfiguredWeaponSweepUsesTheCurrentDamageProfile`,
     `UnconfiguredWeaponWithNoDamageRollsDoesNotSweep`.
-  - The stale `inRange` term of AI gfxEnabled.
-  - A reversing AI step is refused instead of taken (pre-existing).
+  - Done 2026-12-14: the stale `inRange` term of AI gfxEnabled. A
+    fleeing creature's step is also drawn while GDVars.inRange is left
+    True by the last AiMoveAttack pass (combatai.pas:444, 499-503).
+    `CombatSession.AiInRange` is set by attack passes, cleared by
+    approach and guard passes, and reaches the view as
+    `CombatEncounterAction.StaleInRange`. PORT DEFECT: inRange starts
+    False in each combat instead of carrying over from the previous one.
+    Tests: `FleeStepReadsInRangeLeftByAnEarlierAttack`,
+    `FleeStepReadsInRangeClearedByAnEarlierApproach`,
+    `StaleInRangeDrawsAnEnemyStepOutOfView`.
+  - Done 2026-12-14: a reversing AI step is now taken.
+    `CombatAiNavigation` ports the stuck handling (combatai.pas:421-440).
+    A step back along lastMoveDir, or no walkable step, counts as stuck
+    and rotates the approach pattern. The second stuck drops the target
+    and calls AcquireTarget(255, 1, 0), finishing the round when there is
+    none. The third sets movement to 0 without ending the turn. The
+    reversing step is still taken unless it completes the action, and
+    lastMoveDir records it either way. A flee step finishes the round
+    when movement div 2 = 0 (line 386). Tests: `CombatAiNavigationTests`,
+    `FleeingAiStopsWhenItsMovementIsSpent`.
   - Done 2026-12-14: the order of item/spell/turn selection relative to
     fleeing. CheckMorale only sets the flee flag (combatai.pas:87-90); a
     fleeing creature still tries SelectItemToUse, its queued spell,
@@ -452,7 +571,11 @@ Phases 5-7 can then proceed independently.
     `FleeingCreatureStillCastsAvailableSpell`,
     `FleeingClericStillTurnsUndead`, `FleeingCreatureStillUsesItsItemFirst`,
     `FleeingPartyCreatureBandagesBeforeRunning`.
-  - Condition 14 still runs on every pass.
+  - Done 2026-12-14: condition 14 fires once per turn, on the first pass
+    (combatai.pas:490; `CombatAiTurn.ConditionFourteenTriggered`), instead
+    of on every pass. Its placement before turn undead and spell selection
+    stays the PORT DEFECT above. Test:
+    `ConditionFourteenFiresOncePerTurnAcrossApproachSteps`.
   - MonoGame key capture and pacing need User Acceptance.
 
   Status: Partial.

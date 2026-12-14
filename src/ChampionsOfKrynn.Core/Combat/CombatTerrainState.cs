@@ -67,6 +67,34 @@ public sealed class CombatTerrainState
         return underlying;
     }
 
+    /// <summary>
+    /// cbtmap.pas:611 <c>arena^.cells[y, x] := t</c>: writes a source
+    /// terrain index into the cell. The corpse overlay is dropped, then set
+    /// again for terrain 31, and the ID is written into the arena map, where
+    /// 29 and 30 read back as an acid pool and a stinking cloud. A null ID
+    /// (a map without raw IDs) only drops the corpse overlay.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: the source overwrites whatever the cell holds, including
+    /// a live acid pool (29) or stinking cloud (30). The port keeps those as
+    /// separate overlays, which still take precedence over the written
+    /// terrain until they drain or clear.
+    /// </remarks>
+    public void WriteCellTerrain(CombatPosition position, byte? terrainId)
+    {
+        baseOverrides.Remove(position);
+        if (terrainId == CorpseTerrainId)
+        {
+            baseOverrides[position] = CombatTerrainKind.Corpse;
+        }
+        if (terrainId is { } id)
+        {
+            arenaMap?.SetSourceTerrainId(position, id);
+        }
+    }
+
+    private const byte CorpseTerrainId = 31;
+
     public CharacterId? FindCloudOwner(CombatPosition position) =>
         clouds.FirstOrDefault(cloud =>
             cloud.UnderlyingTerrain.ContainsKey(position))

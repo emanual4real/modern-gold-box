@@ -246,6 +246,41 @@ public sealed class CombatSession
         BuildCreatureGrid().GetOccupant(position);
 
     /// <summary>
+    /// cbtmap.pas:249-258 GetArenaContents: the creature covering the cell
+    /// and the cell's terrain index, both empty (0) off the 50x25 arena.
+    /// </summary>
+    public CombatArenaContents GetArenaContents(int x, int y) =>
+        new(BuildCreatureGrid().GetOccupant(x, y), GetArenaTerrainId(x, y));
+
+    /// <summary>
+    /// cbtmap.pas:249-258 GetArenaContents (terrain half): the source
+    /// <c>arena^.cells</c> value. The port keeps the combat overlays apart
+    /// from the arena map, so they are folded back in here: acid pool 29,
+    /// stinking cloud 30 and corpse 31 (c_terr.pas:8-12), in the
+    /// precedence of <see cref="CombatTerrainState.GetTerrain"/>. Off the
+    /// arena this is 0. Without an arena map every cell is terrain 23,
+    /// matching the cost of 1 used there; a map that does not model raw
+    /// IDs gives null.
+    /// </summary>
+    public byte? GetArenaTerrainId(int x, int y)
+    {
+        if (!CombatCreatureGrid.IsOnArena(x, y))
+        {
+            return 0;
+        }
+        var position = new CombatPosition(x, y);
+        return terrain.GetTerrain(position) switch
+        {
+            CombatTerrainKind.AcidPool => AcidPoolTerrainId,
+            CombatTerrainKind.StinkingCloud => StinkingCloudTerrainId,
+            CombatTerrainKind.Corpse => CorpseTerrainId,
+            _ => arenaMap is null
+                ? DefaultTerrainId
+                : arenaMap.GetSourceTerrainId(position),
+        };
+    }
+
+    /// <summary>
     /// cbtmap.pas:468-514 ProbeDirection: each tile of the creature's icon
     /// footprint shifted one step in <paramref name="direction"/> (0-7, or
     /// 8 for its own cells, gdconsts.pas:482-486).
@@ -276,6 +311,7 @@ public sealed class CombatSession
         int terrainCost = SourceCombatTerrainCatalog
             .Get(DefaultTerrainId)
             .MovementCost;
+        byte? terrainId = DefaultTerrainId;
         var stinkingCloud = false;
         var acidPool = false;
         foreach (var tile in CombatCreatureGrid.GetFootprint(
@@ -311,6 +347,7 @@ public sealed class CombatSession
                     {
                         highestCost = cost;
                         terrainCost = cost;
+                        terrainId = GetArenaTerrainId(x, y);
                     }
                     break;
             }
@@ -322,10 +359,13 @@ public sealed class CombatSession
                 ? null
                 : terrainCost,
             stinkingCloud,
-            acidPool);
+            acidPool,
+            leavesArena ? (byte)0 : terrainId);
     }
 
     private const byte DefaultTerrainId = 23;
+    private const byte AcidPoolTerrainId = 29;
+    private const byte StinkingCloudTerrainId = 30;
     private const byte CorpseTerrainId = 31;
     private const int ImpassableMovementCost = byte.MaxValue;
 
@@ -1108,16 +1148,93 @@ public sealed class CombatSession
     /// off the arena, and no impassable terrain (line 593).
     /// </summary>
     /// <remarks>
-    /// The moving branch (lines 597-611), which clears a revived party
-    /// member's body entries and restores the cell's terrain, is not ported
-    /// here.
+    /// This only answers the question; <see cref="TryRestoreToArena"/>
+    /// also gives the icon back and runs the moving branch.
     /// </remarks>
     public bool CanOccupyCurrentPosition(CombatantState combatant)
     {
         ArgumentNullException.ThrowIfNull(combatant);
         var probe = ProbeDirection(combatant, 8);
-        return probe.Occupant is null &&
-            probe.MovementCost is not null;
+        return IsValidProbe(probe);
+    }
+
+    /// <summary>
+    /// cbtmap.pas:576-617 IsValidCreatureLoc at the creature's current
+    /// cell, as fxengine.pas:1088 ReviveDeadCreature calls it. When
+    /// ProbeDirection(8) over its footprint finds no other creature, no
+    /// tile off the arena and no impassable terrain (lines 592-593), the
+    /// icon goes back on the arena (lines 589, 612) and, with
+    /// <paramref name="moving"/> for a party member, lines 597-611 run:
+    /// the creature's body entries are cleared, and unless another body
+    /// lies on the cell, the cell gets the terrain the last of those
+    /// entries recorded that was not a corpse (31), or the probe's terrain
+    /// when there is none.
+    /// </summary>
+    /// <remarks>
+    /// The terrain is written to the anchor cell only, as in the source,
+    /// even for a larger icon.
+    /// </remarks>
+    public bool TryRestoreToArena(CombatantState combatant, bool moving)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        var probe = ProbeDirection(combatant, 8);
+        if (!IsValidProbe(probe))
+        {
+            // PORT DEFECT: line 594 zeroes the icon size, taking the
+            // creature off the grid. The port derives grid membership from
+            // in-play state (CombatCreatureGrid), and the revive handlers
+            // (effhndlr.pas:862-865) set the creature in play before this
+            // check, so after a failure it still covers its cells.
+            return false;
+        }
+        RestoreArenaIcon(combatant);
+        if (moving && combatant.IsPartyMember)
+        {
+            ClearBodiesAndRestoreCell(combatant, probe.TerrainId);
+        }
+        return true;
+    }
+
+    // Line 593: (c <> 0) or (t = 0) or impassable; MovementCost is null
+    // both off the arena and for impassable terrain.
+    private static bool IsValidProbe(CombatProbeResult probe) =>
+        probe.Occupant is null && probe.MovementCost is not null;
+
+    /// <summary>
+    /// cbtmap.pas:598-610: <paramref name="terrainId"/> starts as
+    /// ProbeDirection's terrainIndex; each of the creature's entries whose
+    /// terrain is not the corpse replaces it, and every entry is cleared.
+    /// The cell is written only when no remaining entry lies there.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: the source zeroes a cleared entry in place (creature
+    /// nil at cell (0,0), terrain 0) and keeps downedCount; the port
+    /// removes it. They differ only at cell (0,0): there a zeroed entry
+    /// after a real body makes cbtacts.pas:1650-1653 ManualAimCursor find
+    /// no one, and effhndlr.pas:1566-1569 an acid pool record terrain 0.
+    /// </remarks>
+    private void ClearBodiesAndRestoreCell(
+        CombatantState combatant,
+        byte? terrainId)
+    {
+        var id = combatant.Character.Identity.Id;
+        foreach (var body in downedBodies)
+        {
+            if (body.Creature == id &&
+                body.UnderlyingTerrainId != CorpseTerrainId)
+            {
+                terrainId = body.UnderlyingTerrainId;
+            }
+        }
+        downedBodies.RemoveAll(body => body.Creature == id);
+        if (!downedBodies.Any(body => body.Position == combatant.Position))
+        {
+            // SOURCE DEFECT: an entry recorded under a stinking cloud or an
+            // acid pool holds 30 or 29 (line 556); written back after that
+            // cloud or pool has gone, it leaves an ownerless cloud or pool
+            // cell.
+            terrain.WriteCellTerrain(combatant.Position, terrainId);
+        }
     }
 
     public IReadOnlyList<CombatantState> OpportunityAttackers(
@@ -1826,11 +1943,15 @@ public sealed class CombatSession
     /// </remarks>
     private void RecordBody(CombatantState combatant)
     {
+        var underlyingId = GetArenaTerrainId(
+            combatant.Position.X,
+            combatant.Position.Y);
         var underlying = terrain.MarkCorpse(combatant.Position);
         downedBodies.Add(new(
             combatant.Character.Identity.Id,
             combatant.Position,
-            underlying));
+            underlying,
+            underlyingId));
     }
 
     private void EnsureActive()

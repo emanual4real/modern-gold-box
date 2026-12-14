@@ -43,6 +43,12 @@ public sealed class CombatArenaState : ICombatArenaMap
         terrainIds[ToIndex(position)] = terrainId;
     }
 
+    public byte? GetSourceTerrainId(CombatPosition position) =>
+        GetTerrainId(position);
+
+    public void SetSourceTerrainId(CombatPosition position, byte terrainId) =>
+        SetTerrainId(position, terrainId);
+
     public byte[] ToByteArray() => [.. terrainIds];
 
     public int? GetMovementCost(CombatPosition position)

@@ -164,6 +164,118 @@ public sealed class CombatProbeDirectionTests
         Assert.False(probe.AcidPool);
     }
 
+    // cbtmap.pas:484 and 503-508: terrainIndex starts at 23 and takes the
+    // ID of each non-cloud, non-pool tile whose cost is at least the
+    // highest so far, so at equal cost the later tile wins. Tile order is
+    // gdconsts.pas:558 iconDelta[3]: (0,0) then (1,0). terrainInfo costs:
+    // 5, 9, 23, 31 cost 1; 26 costs 2; 1 is impassable (255).
+    [Theory]
+    [InlineData(23, 23, 23)]
+    [InlineData(26, 23, 26)]
+    [InlineData(23, 26, 26)]
+    [InlineData(1, 23, 1)]
+    [InlineData(23, 1, 1)]
+    [InlineData(1, 26, 1)]
+    [InlineData(31, 23, 23)]
+    [InlineData(23, 31, 31)]
+    [InlineData(5, 9, 9)]
+    [InlineData(9, 5, 5)]
+    [InlineData(30, 30, 23)]
+    [InlineData(29, 29, 23)]
+    [InlineData(30, 26, 26)]
+    [InlineData(5, 29, 5)]
+    public void ReportsTheCostliestShiftedTerrainId(
+        byte firstTerrain,
+        byte secondTerrain,
+        byte expected)
+    {
+        var arena = new CombatArenaState(23);
+        arena.SetTerrainId(new(10, 9), firstTerrain);
+        arena.SetTerrainId(new(11, 9), secondTerrain);
+        var prober = CombatCreatureGridTests.Creature(1, new(10, 10), 3);
+        var session = Session([prober], arena);
+
+        Assert.Equal(expected, session.ProbeDirection(prober, 0).TerrainId);
+    }
+
+    // Lines 499-500: an off-arena tile sets terrainIndex to 0, and it
+    // stays 0 even when a later tile is costlier.
+    [Theory]
+    [InlineData(0, 10, 3, 6)]
+    [InlineData(49, 10, 3, 2)]
+    [InlineData(10, 0, 1, 0)]
+    public void LeavingTheArenaReportsTerrainZero(
+        int x,
+        int y,
+        byte iconSize,
+        int direction)
+    {
+        var arena = new CombatArenaState(26);
+        var prober = CombatCreatureGridTests.Creature(1, new(x, y), iconSize);
+        var session = Session([prober], arena);
+
+        Assert.Equal((byte)0, session.ProbeDirection(prober, direction).TerrainId);
+    }
+
+    // cbtmap.pas:559 writes corpse terrain 31 into arena^.cells; the port
+    // keeps it as an overlay, which the probe reports as that ID.
+    [Fact]
+    public void ReportsCorpseOverlayAsTerrain31()
+    {
+        var arena = new CombatArenaState(23);
+        arena.SetTerrainId(new(11, 9), 5);
+        var prober = CombatCreatureGridTests.Creature(1, new(10, 10), 3);
+        var session = Session([prober], arena);
+        session.Terrain.MarkCorpse(new(11, 9));
+
+        var probe = session.ProbeDirection(prober, 0);
+
+        Assert.Equal((byte)31, probe.TerrainId);
+        Assert.Equal(1, probe.MovementCost);
+    }
+
+    // Lines 502-503: an acid pool overlay (terrain 29) over costlier
+    // terrain sets the flag and leaves terrainIndex at 23.
+    [Fact]
+    public void AcidPoolOverlayHidesTheTerrainUnderIt()
+    {
+        var arena = new CombatArenaState(23);
+        arena.SetTerrainId(new(10, 9), 26);
+        var prober = CombatCreatureGridTests.Creature(1, new(10, 10), 3);
+        var session = Session([prober], arena);
+        session.Terrain.CreateAcidPool(new(7), 0, new(10, 9));
+
+        var probe = session.ProbeDirection(prober, 0);
+
+        Assert.True(probe.AcidPool);
+        Assert.Equal((byte)23, probe.TerrainId);
+        Assert.Equal(1, probe.MovementCost);
+    }
+
+    [Fact]
+    public void WithoutAnArenaMapEveryCellIsTerrain23()
+    {
+        var prober = CombatCreatureGridTests.Creature(1, new(10, 10), 3);
+        var session = Session([prober]);
+
+        Assert.Equal((byte)23, session.ProbeDirection(prober, 0).TerrainId);
+    }
+
+    [Fact]
+    public void AMapWithoutRawIdsReportsNoTerrainId()
+    {
+        var prober = CombatCreatureGridTests.Creature(1, new(10, 10), 3);
+        var session = new CombatSession(
+            [prober],
+            new FixedRandom(1),
+            arenaMap: new CostOnlyArena());
+
+        var probe = session.ProbeDirection(prober, 0);
+
+        Assert.Null(probe.TerrainId);
+        Assert.Equal(1, probe.MovementCost);
+    }
+
     // combat.pas:467-470 with the grid: the second tile of a large enemy
     // blocks a step just as its anchor does.
     [Fact]
@@ -185,6 +297,14 @@ public sealed class CombatProbeDirectionTests
         IEnumerable<CombatantState> combatants,
         CombatArenaState? arena = null) =>
         new(combatants, new FixedRandom(1), arenaMap: arena);
+
+    private sealed class CostOnlyArena : ICombatArenaMap
+    {
+        public int? GetMovementCost(CombatPosition position) => 1;
+        public int GetBlockingLevel(CombatPosition position) => 0;
+        public int GetClearance(CombatPosition position) => 0;
+        public bool IsStinkingCloud(CombatPosition position) => false;
+    }
 
     private sealed class FixedRandom(int value) : IRandom
     {
