@@ -124,7 +124,8 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
 
 - EndOfRound: game-time advancement and condition-19/terrain triggers
   (Partial 2026-12-14; see Changes already made).
-- Thrown-weapon copies into `treasureItems` (cbtacts.pas MakeAttack).
+- Thrown-weapon copies into `treasureItems` (cbtacts.pas MakeAttack)
+  (done 2026-12-14; see Changes already made).
 - Zone modifiers for movement/flee (`HighestEnemyMovement`, `AttemptFlee`).
 - Spell multi-target selection limits (`SelectCombatTargets`,
   "Already been targeted", "Cannot target yourself").
@@ -493,3 +494,31 @@ Phases 5-7 can then proceed independently.
     hostile percentage (seen only with no hostile maximum HP).
 
   Status: Partial.
+
+- Phase 8, thrown-weapon treasure (2026-12-14). Rechecked the
+  implementation from the Phase 8 WIP commit against
+  cbtacts.pas:925-949 and updated the mapping. Nothing in the C#
+  code needed fixing.
+  - `CombatSession.SpendRangedItem`: unless a hoopak is readied, a stack
+    above quantity 0 loses attacksMade[1] (reset per RollAttacks,
+    line 789). An item left at quantity 0 is removed. When the readied
+    weapon is throwable and the item's effect is not 23, an unreadied
+    copy first goes to `ThrownTreasure`, in throw order. SOURCE DEFECT:
+    the Byte decrement wraps.
+  - List position: prevTreasure is reset each combat (combatst.pas:842).
+    ECL treasure (eclvm.pas:1080-1090) and hostile items
+    (postcbt.pas:75-92) are prepended. So the copies are the tail of
+    treasureItems, which is what `PostCombatLoot.AppendThrown` builds. Both
+    post-combat paths (`PostCombatScreenSession`, `EclCombatEventHandler`)
+    drop them when the party fled or was destroyed (postcbt.pas:660-683).
+  - DetermineLootExp stops at prevTreasure (postcbt.pas:101-105), so the
+    last copy earns no plus experience (`PostCombatLoot.ExperienceItems`,
+    SOURCE DEFECT, now recorded in the mapping).
+  - After a removal, the AI and manual paths re-resolve the readied weapon
+    (RecalcStats, line 949). An adjacent throwable is a melee attack and
+    spends nothing (combatai.pas:569-572, cbtacts.pas:1567-1572).
+  - Tests: `CombatThrownWeaponTests`, `PostCombatLootThrownTreasureTests`.
+  - Remaining for MakeAttack: the CombatIconVisible guards on the facing
+    redraws.
+
+  Status: MakeAttack stays Partial (facing guards only).
