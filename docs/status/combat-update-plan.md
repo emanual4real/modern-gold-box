@@ -348,3 +348,75 @@ Phases 5-7 can then proceed independently.
 
   Status: Partial.
 
+- Phase 7, AI turn and manual-control fidelity (2026-12-14).
+
+  Core:
+  - `CombatAiTurn` runs a computer turn one policy pass at a time
+    (`CombatEncounterCoordinator.BeginTurn`); `RunCurrentTurn` and `Run`
+    drain it as before.
+  - CombatAiControl's opening now runs once per turn in source order
+    (combatai.pas:72-92): CheckKeystroke, end of actions when out of play,
+    the approach-pattern roll (moved out of `CombatAiPolicy.Decide`, which
+    rolled it on every pass), CheckMorale unless the turn already ended,
+    then "flees in panic". Morale moved out of `Decide` too.
+  - `CombatAiKeystrokeService` ports CheckKeystroke (lines 606-648), read
+    from `CombatEncounterOptions.ReadKey` at the source's three call sites
+    (lines 72, 105, 384). Space clears quick fight for every combatant with
+    npc < $80 that is not Animated; when that is the current creature, its
+    initiative becomes 20 and its turn ends. The source does not step
+    `roundIndex` back here (contrast combat.pas:289), so the creature does
+    not act again that round. Alt-M records a `CombatBottomLineEvent`.
+    SOURCE DEFECT kept: an unprefixed '2' or '-' matches Alt-M or Alt-X.
+  - CheckMorale corrections (lines 659-702):
+    - A turned creature prints "is forced to flee" and keeps effects 74/75.
+    - The morale check no longer resets movement.
+    - A slow creature with Intelligence 5 or less now fights on
+      (`CombatMoraleOutcome.Falters`) instead of fleeing.
+    - A surrender goes through `PutOutOfPlayWithStatus` ("Surrenders",
+      hit points zeroed, actions ended). This closes the PORT DEFECT that
+      Phase 6 recorded.
+  - Actions from a computer turn are marked `ComputerControlled`; a move
+    records its `From`/`To` cells.
+
+  Presentation:
+  - With `PaceComputerTurns` (on in MonoGame), each pass waits until the
+    queued presentation is shown, including the first pass after another
+    creature's actions. MonoGame buffers the first key pressed meanwhile
+    for the next CheckKeystroke. No menu is drawn during a computer turn.
+  - The row-24 "Move/Attack, Move Left = n" line is shown for each AI step
+    (lines 380-382).
+  - The screen session passes the party's facing, so fleeing computer
+    creatures run to the arena edge before AttemptFlee.
+  - `CombatComputerViewRules` covers ScrollView for AI movement
+    (gfxEnabled, SetCreatureFacing, and CombatMoveCreature's delta 2 and 3
+    scrolls) and for AI attacks and sweeps (combatai.pas:558-560). The
+    player's attacks no longer scroll the view.
+  - Alt-Q/Alt-A (combat.pas:288-298) put every combatant on quick fight
+    through TurnOnAuto and replay the same creature's turn under the
+    computer at once. Before, that creature's turn simply ended. Done/Auto
+    calls CombatAiControl without a second CreatureAction preparation.
+  - Manual sweeps are also tried after a confirmed ally attack that turned
+    the ally hostile. SOURCE DEFECT recorded in `CombatSweepRules` for a
+    defender not among the adjacent enemies.
+  - "Escape is blocked" and "Got Away" were already routed (Phase 3/6) for
+    both the AI and the player's Flee prompt.
+
+  Tests: `CombatAiKeystrokeServiceTests` (whole key × magic × creature
+  domain), `CombatAiTurnTests`, `CombatComputerViewRulesTests`, new
+  `CombatMoralePolicyTests` cases, the bottom-line case in
+  `CombatAttackMessageBuilderTests`, and the paced-turn and Alt-Q cases in
+  `CombatScreenSessionTests`.
+
+  Remaining:
+  - Alt-X (VictoryCheat, Phase 8).
+  - A key still waiting when a player's menu opens is dropped (PORT
+    DEFECT).
+  - No-weapon and launcher sweeps (PORT DEFECT; no no-weapon MakeAttack
+    profile).
+  - The stale `inRange` term of AI gfxEnabled.
+  - A reversing AI step is refused instead of taken (pre-existing).
+  - The order of item/spell/turn selection relative to fleeing.
+  - Condition 14 still runs on every pass.
+  - MonoGame key capture and pacing need User Acceptance.
+
+  Status: Partial.

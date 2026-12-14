@@ -142,6 +142,9 @@ public sealed class CombatEncounterCoordinatorTests
         var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy, 1);
         enemy.Character.Identity.SetNpc(129);
         enemy.Character.MaximumHitPoints = 10;
+        // combatai.pas:694-698: a failed check flees only when the
+        // fastest enemy (6) moves at most half as far as the creature.
+        enemy.Character.Progression.MovementBase = 24;
         enemy.InitiativeModifier = 5;
         enemy.SetPrimaryWeapon(new(2, 1, 4));
         var session = new CombatSession([player, enemy], new FixedRandom(1));
@@ -278,6 +281,8 @@ public sealed class CombatEncounterCoordinatorTests
         actor.Character.Identity.SetNpc(180);
         actor.Character.CurrentHitPoints = 0;
         actor.InitiativeModifier = 10;
+        // combatai.pas:694-698: fast enough to flee in panic.
+        actor.Character.Progression.MovementBase = 24;
         var target = CreateCombatant(
             2,
             new(10, 10),

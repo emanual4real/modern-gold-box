@@ -321,6 +321,37 @@ public sealed class CombatAttackMessageBuilderTests
     private static CombatAttackEvent Hit(byte damage) =>
         new(Draconian, Goldmoon, CombatAttackManner.Normal, Hit: true, ShownDamage: damage);
 
+    // combatai.pas:623-625 PrintBottomLine('Magic On') during a computer
+    // turn: charhlp.pas:965-971 shows row 24 for PauseOnly and leaves the
+    // side panel alone; "flees in panic" (line 90) then prints and pauses.
+    [Fact]
+    public void BottomLineEventHoldsRowTwentyFourForAPause()
+    {
+        var steps = Build(
+            new CombatBottomLineEvent("Magic On"),
+            new CombatCreatureMessageEvent(
+                Draconian,
+                "flees in panic",
+                Pause: true));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal("Magic On", steps[0].BottomLine);
+        Assert.Equal(0.3, steps[0].Seconds, 6);
+        Assert.Empty(steps[0].Lines!);
+        Assert.Null(steps[1].BottomLine);
+        Assert.Equal(
+            [
+                AttackerName,
+                new CombatPanelLine(
+                    23,
+                    11,
+                    CombatMessagePanel.LightGreen,
+                    "flees in panic"),
+            ],
+            steps[1].Lines);
+        Assert.Equal(0.3, steps[1].Seconds, 6);
+    }
+
     private static IReadOnlyList<CombatMessageStep> Build(params CombatEvent[] events) =>
         CombatAttackMessageBuilder.Build(
             events,

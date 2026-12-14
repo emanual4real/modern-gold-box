@@ -89,13 +89,15 @@ public sealed class CombatMoralePolicy
                 partyMovementModifier);
         }
 
+        // Lines 694-702: flee when at least twice as fast as the fastest
+        // enemy, else surrender with Intelligence above 5, else neither.
         var ownMovement =
             creature.CalculateMovementRate(partyMovementModifier) / 2;
         var outcome = fastestEnemyMovement <= ownMovement / 2
             ? CombatMoraleOutcome.Flees
             : creature.Character.Abilities[Ability.Intelligence].Current > 5
                 ? CombatMoraleOutcome.Surrenders
-                : CombatMoraleOutcome.Flees;
+                : CombatMoraleOutcome.Falters;
         return Complete(
             creature,
             outcome,
@@ -115,23 +117,16 @@ public sealed class CombatMoralePolicy
         int ownLoss = 0,
         ushort partyMovementModifier = 0)
     {
+        // combatai.pas:666: fleeing is cleared before every check, and set
+        // again by a turned creature (line 669) or a flight (line 696).
         creature.Fleeing = outcome == CombatMoraleOutcome.Flees;
-        if (outcome == CombatMoraleOutcome.Surrenders)
+        // A surrender (lines 699-701) needs the session's
+        // PutOutOfPlayWithStatus; CombatAiTurn applies it.
+        if (creature.Fleeing && !creature.Turned)
         {
-            // PORT DEFECT: combatai.pas:701 calls PutOutOfPlayWithStatus
-            // (Unconscious, 'Surrenders'), which also zeroes hit points,
-            // removes hit-point-zero effects when the actions end, and
-            // prints the message while the icon is drawn
-            // (CombatSession.PutOutOfPlayWithStatus records it as a
-            // CombatCreatureRemovedEvent). This policy has no session, so
-            // the surrender sets only the status and in-play flag and
-            // nothing presents it.
-            creature.Character.Status = CreatureStatus.Unconscious;
-            creature.Character.InPlay = false;
-        }
-
-        if (creature.Fleeing)
-        {
+            // Lines 697-698: a creature that flees in panic drops its bite
+            // hold and blood drain (effects 74 and 75). The turned path
+            // exits before this (line 671).
             while (creature.Character.RemoveEffect(
                        KnownEffectIds.RandomDispelMagic))
             {
@@ -140,8 +135,6 @@ public sealed class CombatMoralePolicy
                        KnownEffectIds.DragonSlayer))
             {
             }
-            creature.Movement =
-                creature.CalculateMovementRate(partyMovementModifier);
         }
 
         return new(

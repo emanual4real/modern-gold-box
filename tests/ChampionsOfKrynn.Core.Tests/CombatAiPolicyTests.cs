@@ -27,7 +27,7 @@ public sealed class CombatAiPolicyTests
 
         var decision = new CombatAiPolicy(
             new FixedRandom(1))
-            .Decide(session, actor, 100, 100);
+            .Decide(session, actor, 100);
 
         Assert.Equal(CombatAiIntent.Done, decision.Intent);
         Assert.False(onCenterRay.IsInPlay);
@@ -46,8 +46,7 @@ public sealed class CombatAiPolicyTests
             new FixedRandom(1)).Decide(
             session,
             actor,
-            hostileHitPointPercent: 100,
-            hostileMoraleBase: 100);
+            hostileHitPointPercent: 100);
 
         Assert.Equal(CombatAiIntent.MeleeAttack, decision.Intent);
         Assert.Equal(near.Character.Identity.Id, decision.Target);
@@ -60,7 +59,7 @@ public sealed class CombatAiPolicyTests
         var session = CreateSession(actor);
         actor.Fleeing = true;
 
-        var decision = new CombatAiPolicy().Decide(session, actor, 100, 100);
+        var decision = new CombatAiPolicy().Decide(session, actor, 100);
 
         Assert.Equal(CombatAiIntent.Flee, decision.Intent);
     }
@@ -83,7 +82,6 @@ public sealed class CombatAiPolicyTests
             new FixedRandom(2)).Decide(
             session,
             actor,
-            100,
             100);
 
         Assert.Equal(CombatAiIntent.Guard, decision.Intent);
@@ -108,8 +106,7 @@ public sealed class CombatAiPolicyTests
             new FixedRandom(2)).Decide(
             session,
             actor,
-            hostileHitPointPercent: 100,
-            hostileMoraleBase: 100);
+            hostileHitPointPercent: 100);
 
         Assert.Equal(CombatAiIntent.Guard, decision.Intent);
     }
@@ -121,7 +118,7 @@ public sealed class CombatAiPolicyTests
         actor.Character.AddEffect(new(KnownEffectIds.Helpless, 0, 1, 0));
         var session = CreateSession(actor);
 
-        var decision = new CombatAiPolicy().Decide(session, actor, 100, 100);
+        var decision = new CombatAiPolicy().Decide(session, actor, 100);
 
         Assert.Equal(CombatAiIntent.Done, decision.Intent);
     }
@@ -137,7 +134,6 @@ public sealed class CombatAiPolicyTests
         var decision = new CombatAiPolicy().Decide(
             session,
             actor,
-            100,
             100,
             availableSpell: new(15));
 
@@ -163,7 +159,7 @@ public sealed class CombatAiPolicyTests
 
         var decision = new CombatAiPolicy(
             new FixedRandom(7))
-            .Decide(session, actor, 100, 100);
+            .Decide(session, actor, 100);
 
         Assert.Equal(CombatAiIntent.CastSpell, decision.Intent);
         Assert.Equal(new SpellId(6), decision.Spell);
@@ -180,7 +176,6 @@ public sealed class CombatAiPolicyTests
         var decision = new CombatAiPolicy().Decide(
             session,
             actor,
-            100,
             100,
             canTurnUndead: true);
 
@@ -200,7 +195,6 @@ public sealed class CombatAiPolicyTests
         var decision = new CombatAiPolicy().Decide(
             session,
             actor,
-            100,
             100,
             canTurnUndead: true);
 
@@ -224,7 +218,6 @@ public sealed class CombatAiPolicyTests
             session,
             actor,
             100,
-            100,
             canTurnUndead: true);
 
         Assert.Equal(CombatAiIntent.TurnUndead, decision.Intent);
@@ -245,7 +238,6 @@ public sealed class CombatAiPolicyTests
         var decision = new CombatAiPolicy().Decide(
             session,
             actor,
-            100,
             100,
             canTurnUndead: true);
 

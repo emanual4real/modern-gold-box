@@ -19,6 +19,7 @@ public sealed class CombatMoveCommand
     {
         ArgumentNullException.ThrowIfNull(session);
         var mover = session.GetCombatant(moverId);
+        var origin = mover.Position;
         var opportunities = session.OpportunityAttackers(moverId, destination);
         if (!session.TryMove(moverId, destination))
         {
@@ -58,7 +59,11 @@ public sealed class CombatMoveCommand
                     allowCloudEffect: true);
         }
 
-        return new(true, attacks, terrainEffects);
+        return new(true, attacks, terrainEffects)
+        {
+            From = origin,
+            To = destination,
+        };
     }
 
     private void ResolveAttacks(

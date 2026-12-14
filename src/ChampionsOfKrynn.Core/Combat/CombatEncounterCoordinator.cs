@@ -8,6 +8,7 @@ namespace ChampionsOfKrynn.Core.Combat;
 public sealed class CombatEncounterCoordinator
 {
     private readonly CombatAiPolicy ai;
+    private readonly CombatMoralePolicy morale = new();
     private readonly CombatAiStepService aiSteps;
     private readonly CombatAiItemSelectionService itemSelection;
     private readonly CombatAiSpellDecisionService itemSpellDecision;
@@ -127,12 +128,31 @@ public sealed class CombatEncounterCoordinator
         CombatEncounterOptions? options = null,
         bool prepare = true)
     {
+        var turn = BeginTurn(session, options, prepare);
+        var actions = new List<CombatEncounterAction>();
+        while (turn.Next() is { } action)
+        {
+            actions.Add(action);
+        }
+        return actions;
+    }
+
+    /// <summary>
+    /// Starts the current creature's computer-controlled turn without
+    /// running it: each <see cref="CombatAiTurn.Next"/> runs one pass.
+    /// </summary>
+    public CombatAiTurn BeginTurn(
+        CombatSession session,
+        CombatEncounterOptions? options = null,
+        bool prepare = true)
+    {
         ArgumentNullException.ThrowIfNull(session);
         options ??= new();
         var current = session.Current ??
             throw new InvalidOperationException(
                 "The combat has no current combatant.");
-        return TakeTurn(
+        return new(
+            this,
             session,
             current,
             options,
@@ -141,10 +161,6 @@ public sealed class CombatEncounterCoordinator
             prepare);
     }
 
-    /// <summary>
-    /// One creature's turn under the computer: up to 20 policy passes while
-    /// it has initiative, stopping at a queued cast.
-    /// </summary>
     private List<CombatEncounterAction> TakeTurn(
         CombatSession session,
         CombatantState current,
@@ -152,43 +168,174 @@ public sealed class CombatEncounterCoordinator
         int hostileHitPointPercent,
         bool prepare)
     {
+        var turn = new CombatAiTurn(
+            this,
+            session,
+            current,
+            options,
+            hostileHitPointPercent,
+            prepare);
         var actions = new List<CombatEncounterAction>();
+        while (turn.Next() is { } action)
+        {
+            actions.Add(action);
+        }
+        return actions;
+    }
+
+    /// <summary>
+    /// One creature's turn under the computer (combat.pas:196-217
+    /// CreatureAction, then combatai.pas:67-113 CombatAiControl): the
+    /// turn's opening, then up to 20 policy passes while it has
+    /// initiative, stopping at a queued cast.
+    /// </summary>
+    internal IEnumerable<CombatEncounterAction> RunTurn(CombatAiTurn turn)
+    {
+        var session = turn.Session;
+        var current = turn.Creature;
         // combat.pas:208-210: panelDirty := 1 and CombatPrintCreatureInfo
         // as the creature's turn begins.
-        var turnStart = new CombatCreatureInfoEvent(
-            CombatCreatureInfoSnapshot.Capture(current));
+        IReadOnlyList<CombatEvent> leading =
+        [
+            new CombatCreatureInfoEvent(
+                CombatCreatureInfoSnapshot.Capture(current)),
+        ];
+        var first = true;
+        CombatEncounterAction Lead(CombatEncounterAction action)
+        {
+            action = action with { ComputerControlled = true };
+            if (!first)
+            {
+                return action;
+            }
+            first = false;
+            return action with
+            {
+                LeadingEvents = [.. leading, .. action.LeadingEvents],
+            };
+        }
+
+        if (turn.Prepare && !session.PrepareTurn(current).CanAct)
+        {
+            yield return Lead(EndActions(
+                    session,
+                    current,
+                    new(CombatAiIntent.Done))
+                .WithSessionEvents(session));
+            yield break;
+        }
+
+        if (Open(turn))
+        {
+            // combatai.pas:91-92: the turn ends after its opening.
+            var opening = session.TakeEvents();
+            if (opening.Count > 0)
+            {
+                leading = [.. leading, .. opening];
+                yield return Lead(new(
+                    session.Round,
+                    current.Character.Identity.Id,
+                    new(CombatAiIntent.Done)));
+            }
+            yield break;
+        }
+        leading = [.. leading, .. session.TakeEvents()];
+
         var navigation = new CombatAiNavigationState();
         for (var policyIteration = 1;
              policyIteration <= 20 &&
-             current.Initiative > 0;
+             current.Initiative > 0 &&
+             current.Initiative != CombatSession.TurnFinishedInitiative;
              policyIteration++)
         {
-            actions.Add(ExecuteTurn(
-                session,
-                current,
-                options,
-                hostileHitPointPercent,
-                navigation,
-                prepare: prepare && policyIteration == 1)
-                .WithSessionEvents(session));
+            var action = ExecuteTurn(
+                    turn,
+                    navigation,
+                    firstPass: policyIteration == 1)
+                .WithSessionEvents(session);
+            yield return Lead(action);
             if (current.QueuedSpell is not null)
             {
                 break;
             }
         }
 
-        if (current.Initiative > 0)
+        // combatai.pas:505-506: a creature returned to manual control
+        // (initiative TURN_FINISHED_INITIATIVE) stops without finishing
+        // the round.
+        if (current.Initiative > 0 &&
+            current.Initiative != CombatSession.TurnFinishedInitiative)
         {
             FinishAiTurn(current);
         }
-        if (actions.Count > 0)
+    }
+
+    /// <summary>
+    /// combatai.pas:72-92, CombatAiControl's opening: CheckKeystroke, the
+    /// approach pattern, CheckMorale (skipped once the key ended the
+    /// turn) and "flees in panic". Returns true when the turn is over.
+    /// </summary>
+    private bool Open(CombatAiTurn turn)
+    {
+        var session = turn.Session;
+        var current = turn.Creature;
+        var complete = turn.CheckKeystroke();
+        // Lines 73-74 clear the bottom line and message window; the
+        // presentation starts each action with them clear.
+        if (!current.IsInPlay)
         {
-            actions[0] = actions[0] with
-            {
-                LeadingEvents = [turnStart, .. actions[0].LeadingEvents],
-            };
+            // Lines 75-76.
+            current.EndActions();
+            complete = true;
         }
-        return actions;
+        CombatAiPolicy.RollStance(current, attack.Random);
+        if (!complete)
+        {
+            complete = CheckMorale(turn);
+        }
+        if (current.Fleeing && !current.Turned)
+        {
+            // Lines 89-90.
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                current.Character.Identity.Id,
+                "flees in panic",
+                Pause: true));
+        }
+        return complete;
+    }
+
+    /// <summary>
+    /// combatai.pas:659-702 CheckMorale. Returns true on surrender.
+    /// </summary>
+    private bool CheckMorale(CombatAiTurn turn)
+    {
+        var session = turn.Session;
+        var current = turn.Creature;
+        var result = morale.Check(
+            current,
+            turn.HostileHitPointPercent,
+            turn.Options.HostileMoraleBase,
+            GetFastestEnemyMovement(session, current),
+            session.PartyMovementModifier);
+        if (current.Turned)
+        {
+            // Line 670.
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                current.Character.Identity.Id,
+                "is forced to flee",
+                Pause: true));
+        }
+        if (result.Outcome != CombatMoraleOutcome.Surrenders)
+        {
+            return false;
+        }
+        // Lines 699-701.
+        session.PutOutOfPlayWithStatus(
+            current,
+            CreatureStatus.Unconscious,
+            "Surrenders");
+        current.EndActions();
+        return true;
     }
 
     public CombatEncounterAction ExecutePlayerSpell(
@@ -252,21 +399,14 @@ public sealed class CombatEncounterCoordinator
     }
 
     private CombatEncounterAction ExecuteTurn(
-        CombatSession session,
-        CombatantState actor,
-        CombatEncounterOptions options,
-        int hostileHitPointPercent,
+        CombatAiTurn turn,
         CombatAiNavigationState navigation,
-        bool prepare = true)
+        bool firstPass)
     {
-        if (prepare && !session.PrepareTurn(actor).CanAct)
-        {
-            return EndActions(
-                session,
-                actor,
-                new(CombatAiIntent.Done));
-        }
-
+        var session = turn.Session;
+        var actor = turn.Creature;
+        var options = turn.Options with { MagicEnabled = turn.MagicEnabled };
+        var hostileHitPointPercent = turn.HostileHitPointPercent;
         if (spell is not null &&
             itemUseAvailable &&
             itemSelection.Select(
@@ -302,7 +442,8 @@ public sealed class CombatEncounterCoordinator
                 Spell: effect);
         }
 
-        if (prepare &&
+        if (firstPass &&
+            turn.Prepare &&
             equipment is not null &&
             weapons is not null)
         {
@@ -334,12 +475,37 @@ public sealed class CombatEncounterCoordinator
             session,
             actor,
             hostileHitPointPercent,
-            options.HostileMoraleBase,
-            GetFastestEnemyMovement(session, actor),
             availableSpell: null,
             canTurnUndead:
                 options.AllowTurnUndead && turnUndead is not null,
             magicEnabled: options.MagicEnabled);
+        if (!turn.WeaponLoopChecked &&
+            decision.Intent is not (
+                CombatAiIntent.CastSpell or
+                CombatAiIntent.TurnUndead or
+                CombatAiIntent.UseItem))
+        {
+            // combatai.pas:104-105: CheckKeystroke after equipping, before
+            // the move/attack loop.
+            turn.WeaponLoopChecked = true;
+            if (turn.CheckKeystroke())
+            {
+                return new(
+                    session.Round,
+                    actor.Character.Identity.Id,
+                    new(CombatAiIntent.Done));
+            }
+        }
+        if (decision.Intent is CombatAiIntent.Move or CombatAiIntent.Flee &&
+            turn.CheckKeystroke())
+        {
+            // combatai.pas:384-385: AiMoveStep checks the keyboard first
+            // and returns without a step when Space took control.
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                new(CombatAiIntent.Done));
+        }
         if (actor.Side == CombatSide.Player &&
             decision.Intent is CombatAiIntent.MeleeAttack
                 or CombatAiIntent.RangedAttack

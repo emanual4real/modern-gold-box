@@ -6,7 +6,6 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CombatAiPolicy
 {
-    private readonly CombatMoralePolicy morale = new();
     private readonly CombatEffectConditionService conditions;
     private readonly CombatAiSpellSelectionService spellSelection;
     private readonly CombatAiSpellDecisionService spellDecision;
@@ -27,12 +26,39 @@ public sealed class CombatAiPolicy
         this.random = random;
     }
 
+    /// <summary>
+    /// combatai.pas:77-86 CombatAiControl: the approach pattern is kept
+    /// 3 turns in 4; when unset, above 4 (a sweep pattern) or on a 1d4 of
+    /// 1 it is rerolled: a 1d8 of 8 picks a sweep pattern (1d2 + 4),
+    /// otherwise 1d4.
+    /// </summary>
+    public static void RollStance(
+        CombatantState combatant,
+        IRandom random)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        ArgumentNullException.ThrowIfNull(random);
+        if (combatant.ArtificialIntelligenceStance == 0 ||
+            combatant.ArtificialIntelligenceStance > 4 ||
+            random.Next(1, 4) == 1)
+        {
+            var stance = random.Next(1, 8);
+            combatant.ArtificialIntelligenceStance =
+                stance == 8
+                    ? (byte)(random.Next(1, 2) + 4)
+                    : (byte)random.Next(1, 4);
+        }
+    }
+
+    /// <summary>
+    /// One pass of the computer's choice for a creature. The once-per-turn
+    /// CombatAiControl opening (keystroke, approach pattern, morale) is
+    /// <see cref="CombatAiTurn"/>'s.
+    /// </summary>
     public CombatAiDecision Decide(
         CombatSession session,
         CombatantState combatant,
         int hostileHitPointPercent,
-        int hostileMoraleBase,
-        int fastestEnemyMovement = 0,
         SpellId? availableSpell = null,
         bool canTurnUndead = false,
         bool magicEnabled = false)
@@ -71,33 +97,6 @@ public sealed class CombatAiPolicy
         if (combatant.Fleeing)
         {
             return new(CombatAiIntent.Flee);
-        }
-
-        if (combatant.ArtificialIntelligenceStance == 0 ||
-            combatant.ArtificialIntelligenceStance > 4 ||
-            random.Next(1, 4) == 1)
-        {
-            var stance = random.Next(1, 8);
-            combatant.ArtificialIntelligenceStance =
-                stance == 8
-                    ? (byte)(random.Next(1, 2) + 4)
-                    : (byte)random.Next(1, 4);
-        }
-
-        var moraleResult = morale.Check(
-            combatant,
-            hostileHitPointPercent,
-            hostileMoraleBase,
-            fastestEnemyMovement,
-            session.PartyMovementModifier);
-        if (moraleResult.Outcome == CombatMoraleOutcome.Flees)
-        {
-            return new(CombatAiIntent.Flee);
-        }
-
-        if (moraleResult.Outcome == CombatMoraleOutcome.Surrenders)
-        {
-            return new(CombatAiIntent.Surrender);
         }
 
         if (!combatant.IsInPlay || CombatActionPolicy.IsHelpless(combatant))

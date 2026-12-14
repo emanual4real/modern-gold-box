@@ -30,6 +30,9 @@ public sealed class InputEdgeTracker<T>
 
     public bool AnyPressed => pressed.Count > 0;
 
+    /// <summary>The inputs that went down on the last update.</summary>
+    public IReadOnlyCollection<T> Pressed => pressed;
+
     public bool IsPressed(T input) =>
         pressed.Contains(input);
 

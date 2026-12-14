@@ -858,6 +858,7 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
         screen.Activate();
         var before = screen.Actions.Count;
+        var current = screen.Current!.Character.Identity.Id;
 
         screen.EnablePartyQuickFight();
 
@@ -865,11 +866,73 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(1, ally.Runtime.QuickFight);
         // combat.pas:296-297: Delay(200) before the computer plays on.
         Assert.Equal(0.2, screen.PresentationHoldBefore(before), 6);
+        // Lines 289-290: roundIndex steps back and initiative becomes 20,
+        // so the creature whose menu it was acts at once, by computer.
+        Assert.Equal(current, screen.Actions[before].Actor);
+        Assert.True(screen.Actions[before].ComputerControlled);
         Assert.Contains(
             screen.Actions,
             action =>
                 action.Decision.Intent !=
                     CombatAiIntent.Done);
+    }
+
+    // combatai.pas:606-648: with computer turns paced, a turn waits until
+    // the presentation asks for each pass, shows no menu meanwhile, and a
+    // Space pressed during it returns every party character to manual
+    // control at its next CheckKeystroke; play then stops at a party
+    // character's menu.
+    [Fact]
+    public void PacedComputerTurnHandsThePartyBackOnSpace()
+    {
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        var ally = CreateCharacter(
+            2,
+            "Ally",
+            Race.Human,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([hero, ally]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20))
+        {
+            PaceComputerTurns = true,
+        };
+        screen.Activate();
+        var before = screen.Actions.Count;
+
+        screen.EnablePartyQuickFight();
+
+        Assert.True(screen.ComputerTurnWaiting);
+        Assert.Equal(before, screen.Actions.Count);
+        Assert.Empty(screen.Options);
+        screen.PressComputerTurnKey(CombatAiKey.ReturnToManual);
+        // Only the first waiting key is read.
+        screen.PressComputerTurnKey(CombatAiKey.ToggleMagic);
+        screen.AdvanceComputerTurn();
+        Assert.Equal(0, hero.Runtime.QuickFight);
+        Assert.Equal(0, ally.Runtime.QuickFight);
+        Assert.False(screen.MagicEnabled);
+        for (var pass = 0;
+             pass < 500 && screen.ComputerTurnWaiting;
+             pass++)
+        {
+            screen.AdvanceComputerTurn();
+        }
+
+        Assert.False(screen.ComputerTurnWaiting);
+        Assert.False(screen.Completed);
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.True(screen.Current!.IsPartyMember);
+        Assert.NotEmpty(screen.Options);
+        Assert.All(
+            screen.Actions.Skip(before),
+            action => Assert.True(action.ComputerControlled));
     }
 
     [Fact]

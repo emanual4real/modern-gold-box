@@ -195,6 +195,9 @@ public sealed class MonoGameCombat
         viewToast.Reset();
         characterViewConfirmation.SetText(string.Empty);
         this.topJunctions = topJunctions;
+        // Computer turns are shown one pass at a time so keys pressed
+        // during them reach CheckKeystroke (combatai.pas:606-648).
+        session.PaceComputerTurns = !automatic;
         session.Activate();
         this.automatic = automatic;
         automaticFrames = 0;
@@ -319,6 +322,16 @@ public sealed class MonoGameCombat
         // Every input path (the command menu, the character sheet's Use,
         // automatic play) can add actions, so look for them each frame.
         QueueNewActions();
+        var alternateHeld =
+            keyboard.IsKeyDown(Keys.LeftAlt) ||
+            keyboard.IsKeyDown(Keys.RightAlt);
+        if (session.ComputerTurnWaiting &&
+            ComputerTurnKey(alternateHeld) is { } computerKey)
+        {
+            // Keys typed while a computer turn is shown wait in the
+            // keyboard buffer for its next CheckKeystroke.
+            session.PressComputerTurnKey(computerKey);
+        }
         if (AdvancePresentation(gameTime.ElapsedGameTime.TotalSeconds))
         {
             // combat.pas:309-312: once a command that did not end the turn
@@ -329,6 +342,13 @@ public sealed class MonoGameCombat
         if (AdvanceBottomLine(gameTime.ElapsedGameTime.TotalSeconds))
         {
             livePanelKey = null;
+            return;
+        }
+        if (session.ComputerTurnWaiting)
+        {
+            // The pass shown is over: the computer takes its next one.
+            session.AdvanceComputerTurn();
+            ObserveActions();
             return;
         }
         UpdateLivePanel();
@@ -603,8 +623,14 @@ public sealed class MonoGameCombat
             DrawBattlefield(spriteBatch, screen);
         }
         DrawMessage(screen);
-        if (!session.Completed && session.Options.Count > 0)
+        if (!session.Completed &&
+            (session.Options.Count > 0 ||
+             bottomLine is not null ||
+             currentMessage?.BottomLine is not null ||
+             session.ComputerMoveLine is not null))
         {
+            // Row 24 also carries PrintBottomLine messages and a computer
+            // creature's move line while no menu is up.
             DrawOptions(screen);
         }
         if (spriteLoadError is { } error)
@@ -1209,7 +1235,8 @@ public sealed class MonoGameCombat
             // in LightGreen during a weapon aim.
             screen.Write(0, promptRow - 1, 10, 0, range);
         }
-        if ((bottomLine ?? currentMessage?.BottomLine) is { } line)
+        if ((bottomLine ?? currentMessage?.BottomLine ??
+                session.ComputerMoveLine) is { } line)
         {
             screen.Write(0, promptRow, 10, 0, Truncate(line, 40));
             return;
@@ -1782,6 +1809,40 @@ public sealed class MonoGameCombat
             CombatCreatureInfoSnapshot.Capture(creature)));
     }
 
+    /// <summary>
+    /// The first key pressed this frame as combatai.pas:612-645
+    /// CheckKeystroke tells it apart: Space, Alt-M (scan code 50) and
+    /// Alt-X (45). SOURCE DEFECT: the case ignores the extended-key prefix,
+    /// so an unprefixed '2' (character 50) toggles magic and '-' (45) tries
+    /// the cheat. A modifier pressed on its own puts nothing in the
+    /// keyboard buffer.
+    /// </summary>
+    private CombatAiKey? ComputerTurnKey(bool alternate)
+    {
+        if (input.IsPressed(Keys.Space))
+        {
+            return CombatAiKey.ReturnToManual;
+        }
+        if (alternate && input.IsPressed(Keys.M) ||
+            !alternate && input.IsPressed(Keys.D2))
+        {
+            return CombatAiKey.ToggleMagic;
+        }
+        if (alternate && input.IsPressed(Keys.X) ||
+            !alternate &&
+            (input.IsPressed(Keys.OemMinus) ||
+             input.IsPressed(Keys.Subtract)))
+        {
+            return CombatAiKey.VictoryCheat;
+        }
+        return input.Pressed.Any(key => key is not (
+                Keys.LeftAlt or Keys.RightAlt or
+                Keys.LeftShift or Keys.RightShift or
+                Keys.LeftControl or Keys.RightControl))
+            ? CombatAiKey.Other
+            : null;
+    }
+
     private void ObserveActions()
     {
         QueueNewActions();
@@ -2165,14 +2226,26 @@ public sealed class MonoGameCombat
             viewport.ScrollTo(actorCombatant.Position, 1);
             return;
         }
-        if (action.Decision.Intent == CombatAiIntent.Move)
+        if (action.ComputerControlled &&
+            action.Movement is { Moved: true, From: { } from, To: { } to })
         {
-            // combatai.pas:444-446: a move is drawn only while the mover is
-            // a party member or its icon is on screen (inRange is false
-            // whenever AiMoveAttack moves, lines 515-541); then
-            // CombatMoveCreature scrolls the view to it (cbtacts.pas:422-426).
-            // An off-screen enemy is brought into view once it attacks
-            // (lines 558-560).
+            // combatai.pas:443-455 AiMoveStep with SetCreatureFacing and
+            // CombatMoveCreature's scrolls (CombatComputerViewRules); a
+            // step that is not drawn leaves the view where it was.
+            if (!CombatComputerViewRules.ScrollForMove(
+                    viewport,
+                    from,
+                    to,
+                    NormalizeIconSize(actorCombatant),
+                    actorCombatant.Side == CombatSide.Player))
+            {
+                ClearActionCue();
+                animationRemaining = 0;
+                return;
+            }
+        }
+        else if (action.Decision.Intent == CombatAiIntent.Move)
+        {
             if (!actorCombatant.IsPartyMember &&
                 !viewport.CombatIconVisible(
                     actorCombatant.Position,
@@ -2191,38 +2264,27 @@ public sealed class MonoGameCombat
             (action.Decision.Intent == CombatAiIntent.Move
                 ? action.Actor
                 : null);
-        if ((action.Attack ?? action.Ranged?.Attack) is not null &&
+        var weaponAttack =
+            (action.Attack ?? action.Ranged?.Attack) is not null ||
+            action.Sweep is not null;
+        if (weaponAttack &&
+            action.ComputerControlled &&
             target is not null)
         {
-            // combatai.pas:558-560: an attack scrolls the view to the
-            // attacker, aimed one cell toward its target, whether or not it
-            // was on screen.
-            var (stepX, stepY) = CombatGeometry.DirectionToward(
-                    actorCombatant.Position,
-                    target.Position) switch
-                {
-                    CombatFacing.North => (0, -1),
-                    CombatFacing.NorthEast => (1, -1),
-                    CombatFacing.East => (1, 0),
-                    CombatFacing.SouthEast => (1, 1),
-                    CombatFacing.South => (0, 1),
-                    CombatFacing.SouthWest => (-1, 1),
-                    CombatFacing.West => (-1, 0),
-                    _ => (-1, -1),
-                };
-            viewport.ScrollTo(
-                new CombatPosition(
-                    Math.Clamp(
-                        actorCombatant.Position.X + stepX,
-                        0,
-                        CombatPosition.MaximumX),
-                    Math.Clamp(
-                        actorCombatant.Position.Y + stepY,
-                        0,
-                        CombatPosition.MaximumY)),
-                2);
+            // combatai.pas:558-560: the computer's attack (or sweep) scrolls
+            // the view to the attacker, aimed one cell toward its target,
+            // whether or not it was on screen. The player's attacks do not
+            // move the view: MoveMenu's bump attack has no ScrollView and
+            // ConfirmAttackTarget scrolls to the view's own centre
+            // (cbtacts.pas:1561).
+            CombatComputerViewRules.ScrollForAttack(
+                viewport,
+                actorCombatant.Position,
+                target.Position);
         }
-        else if (cue.Target is not null && target is not null)
+        else if (!weaponAttack &&
+                 cue.Target is not null &&
+                 target is not null)
         {
             viewport.ScrollTo(
                 target.Position,

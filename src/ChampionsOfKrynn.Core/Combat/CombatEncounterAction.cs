@@ -25,6 +25,14 @@ public sealed record CombatEncounterAction(
     public IReadOnlyList<CombatEvent> LeadingEvents { get; init; } = [];
 
     /// <summary>
+    /// The action was taken by combatai.pas CombatAiControl (quick fight
+    /// or a computer creature), not chosen from the player's menus. The
+    /// view follows such actions by the AI's rules (combatai.pas:558-560,
+    /// cbtacts.pas:416-428).
+    /// </summary>
+    public bool ComputerControlled { get; init; }
+
+    /// <summary>
     /// Session events recorded during the action that no command took into
     /// its own events (<see cref="CombatSession.TakeEvents"/>): a flee's
     /// "Got Away", and downs from spells, terrain and effects.

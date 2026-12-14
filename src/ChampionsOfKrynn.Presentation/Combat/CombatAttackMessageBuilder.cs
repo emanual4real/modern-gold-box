@@ -306,6 +306,20 @@ public static class CombatAttackMessageBuilder
                 case CombatMessageWindowClearedEvent:
                     panel.Clear();
                     break;
+
+                case CombatBottomLineEvent bottomLine:
+                    // charhlp.pas:965-971 PrintBottomLine: row 24 for
+                    // PauseOnly, the side panel left as it is.
+                    steps.Add(new(
+                        lastCreature ?? default,
+                        string.Empty,
+                        pause,
+                        Lines: panel.Snapshot(),
+                        SoundCommand: sound,
+                        AttackFrameActor: attackFrame,
+                        BottomLine: bottomLine.Text));
+                    sound = null;
+                    break;
             }
         }
         if (prints.Count > 0 && prints[^1].Step >= steps.Count)

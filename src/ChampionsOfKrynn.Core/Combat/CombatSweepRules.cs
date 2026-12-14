@@ -29,6 +29,10 @@ public static class CombatSweepRules
             target => ReferenceEquals(target, defender));
         if (defenderIndex < 0)
         {
+            // SOURCE DEFECT: cbtacts.pas:623-633 sets defenderPos only when
+            // the defender is among the adjacent enemies; for an ally the
+            // later swap (lines 637-640) reads an uninitialized index.
+            // The port does not sweep then, an inference.
             return [];
         }
 

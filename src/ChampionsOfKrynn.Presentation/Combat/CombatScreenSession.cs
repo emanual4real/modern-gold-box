@@ -41,6 +41,8 @@ public sealed class CombatScreenSession
     private CombatSession? combat;
     private CombatArenaState? arena;
     private CombatEncounterResult? result;
+    private CombatAiTurn? computerTurn;
+    private CombatAiKey pendingComputerTurnKey;
     private IReadOnlyList<CombatantState> combatants = [];
     private IReadOnlyList<CombatantState> targets = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
@@ -409,7 +411,10 @@ public sealed class CombatScreenSession
         "Press Enter to begin combat.";
 
     public IReadOnlyList<string> Options =>
-        Mode switch
+        // No menu while the computer plays a creature (combatai.pas).
+        computerTurn is not null
+            ? []
+            : Mode switch
         {
             CombatScreenMode.Commands => CommandOptions(),
             CombatScreenMode.View => [],
@@ -522,7 +527,9 @@ public sealed class CombatScreenSession
     /// (line 476) and "Attack Ally: " (cbtacts.pas CheckAttackAlly).
     /// </summary>
     public string? MenuQuery =>
-        Mode switch
+        computerTurn is not null
+            ? null
+            : Mode switch
         {
             CombatScreenMode.Move when Current is { } current =>
                 $"Move/Attack, Move Left = {current.Movement / 2} ",
@@ -616,17 +623,31 @@ public sealed class CombatScreenSession
         Status = "Party manual control restored.";
     }
 
+    /// <summary>
+    /// combat.pas:288-298 (Alt-Q / Alt-A): every creature on the combat
+    /// list goes to quick fight (TurnOnAuto, lines 605-611, which also
+    /// drops a target on its own side), and roundIndex is stepped back
+    /// with the creature's initiative set to TURN_FINISHED_INITIATIVE, so
+    /// the same creature takes its turn again at once, under the computer
+    /// (CreatureAction turns the 20 into 19, line 202).
+    /// </summary>
     public void EnablePartyQuickFight()
     {
-        foreach (var combatant in combatants.Where(
-                     candidate =>
-                         candidate.IsPartyMember))
+        var current = Current!;
+        current.Initiative = CombatSession.TurnFinishedInitiative;
+        foreach (var combatant in combatants)
         {
-            combatant.Character.Runtime.QuickFight = 1;
+            combat!.TurnOnAuto(combatant.Character.Identity.Id);
         }
-        // combat.pas:296-297: ClearBottomLine, Delay(200).
+        // Lines 296-297: ClearBottomLine, Delay(200).
         HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
-        EndPlayerTurn();
+        moveUndo = null;
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        if (!BeginComputerTurn(prepare: true))
+        {
+            ContinueUntilPlayer();
+        }
     }
 
     public void ToggleMagic()
@@ -1048,6 +1069,11 @@ public sealed class CombatScreenSession
 
     private void ContinueUntilPlayer()
     {
+        if (computerTurn is not null)
+        {
+            // A paced computer turn is still being shown.
+            return;
+        }
         while (combat!.IsActive)
         {
             var current = combat.Current;
@@ -1065,17 +1091,10 @@ public sealed class CombatScreenSession
                 current.Character.Runtime.QuickFight != 0 &&
                 !automatic)
             {
-                AddActions(
-                    coordinator!.RunCurrentTurn(
-                        combat,
-                        new(
-                            MaximumRounds: combat.RoundLimit,
-                            HostileMoraleBase:
-                                hostileMoraleBase,
-                            SurpriseMask:
-                                encounter.SurpriseMask,
-                            MagicEnabled: MagicEnabled)));
-                combat.AdvanceTurn();
+                if (BeginComputerTurn(prepare: true))
+                {
+                    return;
+                }
                 continue;
             }
 
@@ -1113,25 +1132,144 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
+                // PORT DEFECT: a key still waiting from a computer turn is
+                // dropped here; in the source the menu (MenuHorizontal)
+                // would read it as its first key.
+                pendingComputerTurnKey = CombatAiKey.None;
                 return;
             }
 
-            AddActions(
-                coordinator!.RunCurrentTurn(
-                    combat,
-                    new(
-                        MaximumRounds: combat.RoundLimit,
-                        HostileMoraleBase:
-                            hostileMoraleBase,
-                        SurpriseMask: encounter.SurpriseMask,
-                        MagicEnabled: MagicEnabled)));
-            combat.AdvanceTurn();
-            if (automatic)
+            if (BeginComputerTurn(prepare: true) || automatic)
             {
                 return;
             }
         }
     }
+
+    /// <summary>
+    /// Shows each pass of a computer turn before the next one runs, so a
+    /// key pressed while it is shown reaches CheckKeystroke
+    /// (combatai.pas:606-648) at the source's next check. Off, a computer
+    /// turn runs to its end at once and reads no keys.
+    /// </summary>
+    public bool PaceComputerTurns { get; set; }
+
+    /// <summary>
+    /// A computer turn has passes left to run
+    /// (<see cref="AdvanceComputerTurn"/>).
+    /// </summary>
+    public bool ComputerTurnWaiting => computerTurn is not null;
+
+    /// <summary>
+    /// A key pressed during a computer turn. Only the first one waiting is
+    /// read; CheckKeystroke discards the rest when it next runs
+    /// (combatai.pas:647).
+    /// </summary>
+    public void PressComputerTurnKey(CombatAiKey key)
+    {
+        if (computerTurn is not null &&
+            pendingComputerTurnKey == CombatAiKey.None)
+        {
+            pendingComputerTurnKey = key;
+        }
+    }
+
+    /// <summary>
+    /// Runs the waiting computer turn's next pass; when the turn is over,
+    /// play goes on to the next creature.
+    /// </summary>
+    public void AdvanceComputerTurn()
+    {
+        if (computerTurn is null || combat is null)
+        {
+            return;
+        }
+        if (StepComputerTurn())
+        {
+            return;
+        }
+        if (result is null)
+        {
+            ContinueUntilPlayer();
+        }
+    }
+
+    private CombatAiKey ReadComputerTurnKey()
+    {
+        var key = pendingComputerTurnKey;
+        pendingComputerTurnKey = CombatAiKey.None;
+        return key;
+    }
+
+    private CombatEncounterOptions ComputerTurnOptions() =>
+        new(
+            MaximumRounds: combat!.RoundLimit,
+            HostileMoraleBase: hostileMoraleBase,
+            SurpriseMask: encounter.SurpriseMask,
+            MagicEnabled: MagicEnabled,
+            // combatai.pas:397-404: a fleeing creature runs against the
+            // party's facing (GDVars.mapState.facing).
+            PartyFacing: overland
+                ? (byte)(overlandFacing ?? OverlandFacing.North)
+                : mapState is { } map
+                    ? (byte)map.Facing
+                    : null,
+            ReadKey: PaceComputerTurns ? ReadComputerTurnKey : null);
+
+    /// <summary>
+    /// Starts the current creature's computer turn. Returns true while it
+    /// waits to be shown (paced); false once it is over and the turn has
+    /// advanced.
+    /// </summary>
+    private bool BeginComputerTurn(bool prepare)
+    {
+        // A waiting key stays in the buffer until a CheckKeystroke reads
+        // it, even across a turn that ends before its first check.
+        ComputerMoveLine = null;
+        computerTurn = coordinator!.BeginTurn(
+            combat!,
+            ComputerTurnOptions(),
+            prepare);
+        // Paced, even the first pass waits until what is already queued
+        // (the previous creature's actions) has been shown.
+        return PaceComputerTurns || StepComputerTurn();
+    }
+
+    private bool StepComputerTurn()
+    {
+        var turn = computerTurn!;
+        var movementBefore = turn.Creature.Movement;
+        while (turn.Next(ComputerTurnOptions()) is { } action)
+        {
+            MagicEnabled = turn.MagicEnabled;
+            if (action.Decision.Intent is
+                    CombatAiIntent.Move or CombatAiIntent.Flee)
+            {
+                // combatai.pas:380-382 AiMoveStep: row 24 in LightGreen
+                // with the movement left before the step.
+                ComputerMoveLine =
+                    $"Move/Attack, Move Left = {movementBefore / 2} ";
+            }
+            AddAction(action);
+            if (PaceComputerTurns)
+            {
+                return true;
+            }
+            movementBefore = turn.Creature.Movement;
+        }
+        MagicEnabled = turn.MagicEnabled;
+        computerTurn = null;
+        ComputerMoveLine = null;
+        combat!.AdvanceTurn();
+        return false;
+    }
+
+    /// <summary>
+    /// The row-24 line a computer creature's movement step prints
+    /// (combatai.pas:380-382); CombatAiControl's ClearBottomLine (line 73)
+    /// removes it when the next computer turn starts.
+    /// </summary>
+    public string? ComputerMoveLine { get; private set; }
 
     private void FinishRound()
     {
@@ -1342,6 +1480,10 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
+                // PORT DEFECT: a key still waiting from a computer turn is
+                // dropped here; in the source the menu (MenuHorizontal)
+                // would read it as its first key.
+                pendingComputerTurnKey = CombatAiKey.None;
                 return;
             default:
                 throw new InvalidOperationException(
@@ -1561,17 +1703,14 @@ public sealed class CombatScreenSession
                 // combat.pas:569-571: ClearBottomLine, FlushKeys,
                 // Delay(200), then CombatAiControl.
                 HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
-                AddActions(
-                    coordinator!.RunCurrentTurn(
-                        combat,
-                        new(
-                            MaximumRounds: combat.RoundLimit,
-                            HostileMoraleBase:
-                                hostileMoraleBase,
-                            SurpriseMask:
-                                encounter.SurpriseMask,
-                            MagicEnabled: MagicEnabled)));
-                FinishPlayerActions();
+                // CombatAiControl directly: CreatureAction's preparation
+                // (combat.pas:196-212) has already run for this turn.
+                Mode = CombatScreenMode.Commands;
+                Selection = 0;
+                if (!BeginComputerTurn(prepare: false))
+                {
+                    ContinueUntilPlayer();
+                }
                 return;
             case "Speed":
                 Mode = CombatScreenMode.Speed;
@@ -1582,6 +1721,10 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
+                // PORT DEFECT: a key still waiting from a computer turn is
+                // dropped here; in the source the menu (MenuHorizontal)
+                // would read it as its first key.
+                pendingComputerTurnKey = CombatAiKey.None;
                 return;
             default:
                 throw new InvalidOperationException(
@@ -1689,8 +1832,18 @@ public sealed class CombatScreenSession
         var usedRangedAttack = current.PrimaryWeapon is
             { Ranged: true } rangedWeapon &&
             (distance > 1 || !rangedWeapon.Throwable);
+        // combat.pas:513-516 MeleeAttack and cbtacts.pas:1562-1564
+        // ConfirmAttackTarget try SweepAttack first, also after an attack
+        // on an ally is confirmed; CheckAttackAlly may have turned that
+        // ally hostile. An ally still on the attacker's side is not among
+        // the adjacent enemies, so it is not swept (see the SOURCE DEFECT
+        // in CombatSweepRules).
+        // PORT DEFECT: the source also tries the sweep for a launcher that
+        // cannot be thrown at distance 1 (ConfirmAttackTarget), and for a
+        // creature with no readied weapon; both need the melee profile
+        // MakeAttack uses with no weapon, which is not sourced here.
         if (!usedRangedAttack &&
-            !allowSameSide &&
+            target.Side != current.Side &&
             current.PrimaryWeapon is { } weapon)
         {
             var sweep = attack!.ExecuteSweep(
@@ -1711,7 +1864,7 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status =
-                    $"{current.Character.Identity.Name} sweeps attack.";
+                    $"{current.Character.Identity.Name} sweeps";
                 if (current.Initiative == 0)
                 {
                     FinishPlayerActions();
