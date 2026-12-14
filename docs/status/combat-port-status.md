@@ -28,7 +28,7 @@ and broad effect dispatch remain adapter or future-core concerns.
 | Target vetoes | `CombatEffectConditionService` / `CombatSession.CanTarget` | Implemented | Condition 1 checks Blink 37 then Invisibility 25 in source order; self-targeting bypasses eligibility/effect checks, zero-initiative Blink vetoes targeting, Detect Invisibility bypasses effect 25, and the source attacker-veto condition remains a no-op |
 | Movement | `CombatMoveCommand` | Implemented | Terrain cost, diagonal cost, opportunity and guard attack integration |
 | Basic attacks | `CombatAttackCommand` | Implemented | Natural rolls, source 60-minus-AC hit comparison (including zero adjusted THAC0), damage, status transitions, attack phases, and pre-resolution direction/flank/facing updates |
-| Sweep attacks | `CombatSweepRules` / `CombatAttackCommand` / `CombatEncounterCoordinator` / `CombatScreenSession` | Partial | Source-ordered adjacent enemy list and configured-weapon sweep execution before AI and manual (MoveMenu bump, Aim, confirmed hostile-turned ally) melee attacks; one attack per selected low-level target and action completion; "sweeps" and per-target attack lines presented; no-weapon/launcher profile sourcing (PORT DEFECT) and yell-target-specific ordering remain |
+| Sweep attacks | `CombatSweepRules` / `CombatAttackCommand` / `CombatEncounterCoordinator` / `CombatScreenSession` | Partial | Source-ordered adjacent enemy list and configured-weapon sweep execution before AI and manual (MoveMenu bump, Aim, confirmed hostile-turned ally) melee attacks; one attack per selected low-level target and action completion; "sweeps" and per-target attack lines presented; launcher and no-weapon sweeps use the current damage profile (a runtime profile with no damage rolls does not sweep, PORT DEFECT); yell-target-specific ordering remains |
 | Weapons | `CombatWeaponCatalog` / `CombatSession` / `EclCombatEventHandler` | Implemented, injected | Slot-zero readied-weapon profile lookup, source-aware round-start and explicit in-round ranged-rate/ammunition refresh, inventory fallback when runtime equipment is stale or uninitialized, and query-backed ranged ammunition; AI may swap through injected base-item and weapon catalogs |
 | Base-item weapon profiles | `CombatWeaponProfileFactory` / `CombatWeaponCatalog.FromBaseItems` | Implemented, injected | Small/large damage, ranged-only rate-of-fire selection with the source minimum of two, range, ranged/ammunition bits, class-mask item rows, and source backstab-capable IDs |
 | Large-target weapon damage | `CombatWeaponProfile` / `CombatAttackCommand` | Implemented | Icon-dimension selection, large dice/sides, and small-to-large modifier conversion |
@@ -158,7 +158,7 @@ test evidence rather than hidden in the status table.
 - Remaining autonomous AI adapters: scroll reliability, pure-missile
   re-equipping edge cases, effect-91 yell-target state, production
   `PartyFacing`/zone ownership, encounter setup, and ECL policy.
-- Manual player sweep interaction, original narration and full action sound coverage, no-weapon attack-profile sourcing,
+- Manual player sweep interaction, original narration and full action sound coverage, no-weapon attack-profile sourcing (PORT DEFECT: `CombatWeaponCatalog.Resolve` gives every unarmed creature one catalog-wide profile instead of its own current rolls/dice/modifier),
   and yell-target-specific ordering for sweep target lists.
 - Encounters requiring map/ECL setup, inventory ammunition selection, and
   production turn-undead tables.

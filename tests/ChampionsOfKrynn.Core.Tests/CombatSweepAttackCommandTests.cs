@@ -67,6 +67,102 @@ public sealed class CombatSweepAttackCommandTests
     }
 
     [Fact]
+    public void LauncherSweepUsesTheReadiedLauncherDamage()
+    {
+        // cbtacts.pas:648: each swept target takes MakeAttack with no weapon
+        // argument, so a readied launcher sweeps with its own damage
+        // (CalcWeaponDamage, cbtacts.pas:274-276); a maximum 1d6 roll is 6.
+        var (session, attacker, weak, other) = CreateSweep();
+        attacker.SetPrimaryWeapon(new(
+            2,
+            1,
+            6,
+            Range: 10,
+            Ranged: true,
+            ConsumesAmmunition: true));
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .ExecuteSweep(session, attacker, weak);
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            [weak, other],
+            result.Attacks.Select(attack => attack.Target));
+        Assert.Equal(4, weak.Character.CurrentHitPoints);
+        Assert.Equal(4, other.Character.CurrentHitPoints);
+        Assert.Equal(0, attacker.Initiative);
+    }
+
+    [Fact]
+    public void UnconfiguredWeaponSweepUsesTheCurrentDamageProfile()
+    {
+        // cbtacts.pas:274-276: curRolls[1] d curDice[1] + curMod[1];
+        // maximum rolls of 2d3 + 1 are 7.
+        var (session, attacker, weak, other) = CreateSweep();
+        attacker.Character.Runtime.SetCurrentProfile(1, 1, 2, 3, 1);
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .ExecuteSweep(session, attacker, weak);
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            [weak, other],
+            result.Attacks.Select(attack => attack.Target));
+        Assert.Equal(3, weak.Character.CurrentHitPoints);
+        Assert.Equal(3, other.Character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void UnconfiguredWeaponWithNoDamageRollsDoesNotSweep()
+    {
+        // PORT DEFECT: the source sweeps for curMod[1] alone; a profile with
+        // no rolls is not representable, so the port does not sweep.
+        var (session, attacker, weak, other) = CreateSweep();
+        attacker.Character.Runtime.SetCurrentProfile(1, 1, 0, 0, 1);
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .ExecuteSweep(session, attacker, weak);
+
+        Assert.Null(result);
+        Assert.Equal(10, weak.Character.CurrentHitPoints);
+        Assert.Equal(10, other.Character.CurrentHitPoints);
+    }
+
+    private static (
+        CombatSession Session,
+        CombatantState Attacker,
+        CombatantState Weak,
+        CombatantState Other) CreateSweep()
+    {
+        var attacker = Create(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            level: 3,
+            iconDimensions: 1);
+        attacker.InitiativeModifier = 10;
+        var weak = Create(
+            2,
+            new(2, 1),
+            CombatSide.Enemy,
+            level: 0,
+            iconDimensions: 1);
+        var other = Create(
+            3,
+            new(1, 2),
+            CombatSide.Enemy,
+            level: 0,
+            iconDimensions: 1);
+        var session = new CombatSession(
+            [attacker, weak, other],
+            new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        attacker.SweepBudget = 2;
+        return (session, attacker, weak, other);
+    }
+
+    [Fact]
     public void AdjacentEnemyListUsesGridOrderAndExcludesAlliesAndDistantTargets()
     {
         var attacker = Create(1, new(2, 2), CombatSide.Player, level: 3, iconDimensions: 1);

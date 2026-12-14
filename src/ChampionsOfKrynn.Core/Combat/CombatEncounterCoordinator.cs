@@ -580,21 +580,17 @@ public sealed class CombatEncounterCoordinator
         CombatAiDecision decision)
     {
         var target = session.GetCombatant(RequireTarget(decision));
-        if (actor.PrimaryWeapon is { } weapon)
+        // combatai.pas:563: SweepAttack is tried before every in-range
+        // attack, whatever is readied (cbtacts.pas:648 sweeps with no
+        // weapon argument).
+        var sweep = attack.ExecuteSweep(session, actor, target);
+        if (sweep is not null)
         {
-            var sweep = attack.ExecuteSweep(
-                session,
-                actor,
-                target,
-                weapon.ToAttackProfile(1));
-            if (sweep is not null)
-            {
-                return new(
-                    session.Round,
-                    actor.Character.Identity.Id,
-                    decision,
-                    Sweep: sweep);
-            }
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                Sweep: sweep);
         }
 
         var result = actor.PrimaryWeapon is null

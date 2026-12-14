@@ -106,6 +106,48 @@ public sealed class CombatAttackCommand
             allowSameSide: allowSameSide);
     }
 
+    /// <summary>
+    /// cbtacts.pas:608-652 SweepAttack with the attacker's own damage. Each
+    /// swept target takes MakeAttack(att, target, 0, nil) (line 648): no
+    /// launcher ammunition, so the damage is CalcWeaponDamage's current
+    /// profile (cbtacts.pas:272-278, curRolls/curDice/curMod[1]). That is
+    /// the readied primary weapon's profile, a launcher's included, or
+    /// with none configured the runtime current profile.
+    /// </summary>
+    public CombatSweepAttackResult? ExecuteSweep(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        var profile = attacker.PrimaryWeapon?.ToAttackProfile(1) ??
+            CurrentDamageProfile(attacker.Character);
+        if (profile is null)
+        {
+            // PORT DEFECT: a runtime current profile with no damage rolls
+            // or fewer than two sides is not a valid CombatAttackProfile;
+            // the source would still sweep, rolling curMod[1] (plus one
+            // per roll for a zero-sided die). The port does not sweep then.
+            return null;
+        }
+
+        return ExecuteSweep(session, attacker, defender, profile);
+    }
+
+    private static CombatAttackProfile? CurrentDamageProfile(
+        Character character)
+    {
+        var rolls = character.Runtime.CurrentRolls[1];
+        var dice = character.Runtime.CurrentDice[1];
+        return rolls == 0 || dice < 2
+            ? null
+            : new(
+                1,
+                rolls,
+                dice,
+                character.Runtime.CurrentModifiers[1]);
+    }
+
     public CombatSweepAttackResult? ExecuteSweep(
         CombatSession session,
         CombatantState attacker,

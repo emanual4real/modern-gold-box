@@ -39,6 +39,12 @@ public sealed class CombatWeaponCatalog
             return profile with { Plus = equipped.Plus };
         }
 
+        // PORT DEFECT: with nothing readied the source rolls the creature's
+        // own current profile (cbtacts.pas:272-278 CalcWeaponDamage,
+        // curRolls/curDice/curMod copied from the unarmed fields by
+        // RecalcStats), so a monster's natural attack keeps its dice; this
+        // one catalog-wide profile replaces it for every creature, in
+        // ordinary attacks and sweeps alike.
         return unarmed;
     }
 

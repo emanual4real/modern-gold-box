@@ -1986,21 +1986,17 @@ public sealed class CombatScreenSession
         // on an ally is confirmed; CheckAttackAlly may have turned that
         // ally hostile. An ally still on the attacker's side is not among
         // the adjacent enemies, so it is not swept (see the SOURCE DEFECT
-        // in CombatSweepRules).
-        // PORT DEFECT: the source also tries the sweep for a launcher that
-        // cannot be thrown at distance 1 (ConfirmAttackTarget), and for a
-        // creature with no readied weapon; both need the melee profile
-        // MakeAttack uses with no weapon, which is not sourced here.
-        if (!usedRangedAttack &&
-            target.Side != current.Side &&
-            current.PrimaryWeapon is { } weapon)
+        // in CombatSweepRules). ConfirmAttackTarget tries it whatever is
+        // readied, a launcher that cannot be thrown included, and with no
+        // weapon at all; SweepAttack itself exits unless the target is at
+        // distance 1 (cbtacts.pas:621-622).
+        if (distance == 1 &&
+            target.Side != current.Side)
         {
             var sweep = attack!.ExecuteSweep(
                 combat!,
                 current,
-                target,
-                weapon.ToAttackProfile(
-                    current.GetAttacksRemaining(1)));
+                target);
             if (sweep is not null)
             {
                 AddAction(new(

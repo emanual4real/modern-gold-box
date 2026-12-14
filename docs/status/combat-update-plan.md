@@ -417,8 +417,16 @@ Phases 5-7 can then proceed independently.
     `KeyReadByCheckKeystrokeIsNotHandedToTheMenu`,
     `ComputerTurnKeyIsBufferedOnlyDuringAComputerTurn`,
     `InputEdgeTrackerTests.InjectedInputIsPressedUntilTheNextUpdate`.
-  - No-weapon and launcher sweeps (PORT DEFECT; no no-weapon MakeAttack
-    profile).
+  - Done 2026-12-14: no-weapon and launcher sweeps. The swept MakeAttack
+    has no weapon argument (cbtacts.pas:648), so damage is CalcWeaponDamage's
+    current profile (cbtacts.pas:272-278): the readied weapon's profile, a
+    launcher's included, else the runtime current rolls/dice/modifier
+    (`CombatAttackCommand.ExecuteSweep(session, attacker, defender)`), used
+    by the AI and the screen. A runtime profile with no rolls or fewer than
+    two sides does not sweep (PORT DEFECT). Tests:
+    `LauncherSweepUsesTheReadiedLauncherDamage`,
+    `UnconfiguredWeaponSweepUsesTheCurrentDamageProfile`,
+    `UnconfiguredWeaponWithNoDamageRollsDoesNotSweep`.
   - The stale `inRange` term of AI gfxEnabled.
   - A reversing AI step is refused instead of taken (pre-existing).
   - The order of item/spell/turn selection relative to fleeing.
