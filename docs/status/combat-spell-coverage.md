@@ -49,8 +49,16 @@ The problems are described in "How a combat spell resolves" below.
       (2026-12-14). Fix: skip the check for AI casts, after confirming the
       player's combat spell menu filters by class on its own. Whether
       shipped monster records reach this is unverified.
-- [ ] Show a player's failed cast on the bottom line. Today the error goes
-      to `CombatScreenSession.Status`, which MonoGame never draws.
+- [x] Show a player's failed cast on the bottom line. Done in d75a26f8:
+      `CombatScreenSession.ReportFailedCast` queues the refusal from
+      `CastOnTargets` and `CastGroundTarget` for `TakeBottomLine`, which
+      `MonoGameCombat.AdvanceBottomLine` draws for PauseOnly
+      (charhlp.pas:965-971); `Status` keeps the text too. Test:
+      `CombatScreenSessionTests.RefusedPlayerCastPrintsOnBottomLine`.
+      The port-only "No spells are available to cast." and "The ground
+      target is out of range or line of sight." stay on `Status`: the
+      source prints nothing there (the Cast option needs a castable spell;
+      AimTargetMenu, cbtacts.pas:1517-1528, simply omits 'Target ').
 - [x] Fix `CombatScreenSession.SelectScrollSpell`: it reports "That is a
       camp-only spell." for any spell without a profile, including
       combat-legal ones.
