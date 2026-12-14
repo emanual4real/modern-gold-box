@@ -10,4 +10,9 @@ public enum CombatSoundCue
 
     /// <summary>soundIds[5]: no swing of the attack hit.</summary>
     Miss,
+
+    /// <summary>
+    /// soundIds[6]: a creature steps (cbtacts.pas:431 CombatMoveCreature).
+    /// </summary>
+    Step,
 }

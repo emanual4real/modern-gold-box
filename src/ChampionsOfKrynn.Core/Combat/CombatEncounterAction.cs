@@ -49,15 +49,16 @@ public sealed record CombatEncounterAction(
     public IReadOnlyList<CombatEvent> TrailingEvents { get; init; } = [];
 
     /// <summary>
-    /// The action's events in source order: attacks of opportunity and
-    /// guard attacks made during a move (in the order they resolved), then
+    /// The action's events in source order: a move's attacks of
+    /// opportunity, its step and step sound, and its guard attacks
+    /// (<see cref="CombatMoveResult.Events"/>), then
     /// a sweep, a melee attack, a ranged attack, turn undead or a spell's
     /// steps (<see cref="SpellEvents"/>), then the trailing session events.
     /// </summary>
     public IReadOnlyList<CombatEvent> Events =>
     [
         .. LeadingEvents,
-        .. Movement?.Attacks.SelectMany(attack => attack.Result.Events) ?? [],
+        .. Movement?.Events ?? [],
         .. Sweep?.Events ?? [],
         .. Attack?.Events ?? [],
         .. Ranged?.Attack.Events ?? [],

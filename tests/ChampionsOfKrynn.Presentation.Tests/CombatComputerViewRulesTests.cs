@@ -153,6 +153,43 @@ public sealed class CombatComputerViewRulesTests
         Assert.Equal((0, 0), (viewport.OriginX, viewport.OriginY));
     }
 
+    // The split for a step after attacks of opportunity: the facing part
+    // leaves the view alone for a mover wholly in view, and the step part
+    // then gives the same view as ScrollForMove (cbtacts.pas:418-420:
+    // delta 2 to column 13, then delta 3 to 14, origin 10).
+    [Fact]
+    public void FacingThenStepMatchesScrollForMove()
+    {
+        var viewport = Centred();
+
+        var drawn = CombatComputerViewRules.ScrollForFacing(
+            viewport,
+            new(13, 10),
+            iconSize: 1,
+            partySide: false);
+        Assert.True(drawn);
+        Assert.Equal((7, 7), (viewport.OriginX, viewport.OriginY));
+        CombatComputerViewRules.ScrollForStep(
+            viewport,
+            new(13, 10),
+            new(14, 10));
+
+        Assert.Equal((10, 7), (viewport.OriginX, viewport.OriginY));
+    }
+
+    [Fact]
+    public void FacingPartForAnEnemyOutOfViewIsNotDrawn()
+    {
+        var viewport = Centred();
+
+        Assert.False(CombatComputerViewRules.ScrollForFacing(
+            viewport,
+            new(20, 10),
+            iconSize: 1,
+            partySide: false));
+        Assert.Equal((7, 7), (viewport.OriginX, viewport.OriginY));
+    }
+
     private static CombatViewportState Centred()
     {
         var viewport = new CombatViewportState();

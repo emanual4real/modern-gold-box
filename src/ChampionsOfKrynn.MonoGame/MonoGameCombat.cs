@@ -46,6 +46,10 @@ public sealed class MonoGameCombat
     // the icon first), or until their PutOutOfPlayWithStatus message ends
     // (fxengine.pas:670).
     private readonly HashSet<CharacterId> heldIcons = [];
+    // Movers the rules have already stepped whose attacks of opportunity
+    // are still being shown: drawn on the cell they leave until their
+    // move step starts (combat.pas:484-488, cbtacts.pas:420-425).
+    private readonly Dictionary<CharacterId, DeferredStep> deferredSteps = [];
     // The terrain a party body covers, shown until its CreatureDowned step
     // ends: the corpse is drawn only after PauseOnly (cbtmap.pas:556-565).
     private readonly Dictionary<CharacterId, (CombatPosition Position, byte TerrainId)> heldTerrain = [];
@@ -232,6 +236,7 @@ public sealed class MonoGameCombat
         presentedRoundEventCount = 0;
         heldIcons.Clear();
         heldTerrain.Clear();
+        deferredSteps.Clear();
         pendingActions.Clear();
         heldAction = null;
         presentationHold = 0;
@@ -296,6 +301,7 @@ public sealed class MonoGameCombat
         presentedRoundEventCount = 0;
         heldIcons.Clear();
         heldTerrain.Clear();
+        deferredSteps.Clear();
         pendingActions.Clear();
         heldAction = null;
         presentationHold = 0;
@@ -750,19 +756,24 @@ public sealed class MonoGameCombat
                 continue;
             }
             var iconSize = NormalizeIconSize(combatant);
+            var drawnAt = deferredSteps.TryGetValue(
+                    combatant.Character.Identity.Id,
+                    out var deferred)
+                ? deferred.From
+                : combatant.Position;
             if (!viewport.CombatIconVisible(
-                    combatant.Position,
+                    drawnAt,
                     iconSize,
                     requireWholeIcon: false))
             {
                 continue;
             }
             var x =
-                combatant.Position.X - viewport.OriginX;
+                drawnAt.X - viewport.OriginX;
             var y =
-                combatant.Position.Y - viewport.OriginY;
+                drawnAt.Y - viewport.OriginY;
             var baseCell =
-                viewport.ToView(combatant.Position);
+                viewport.ToView(drawnAt);
             if (baseCell is { } visibleCell)
             {
                 cells[visibleCell.X, visibleCell.Y] =
@@ -1992,6 +2003,16 @@ public sealed class MonoGameCombat
     /// An action, or a round's end events, waiting to be shown after a
     /// hold of <paramref name="HoldBefore"/> seconds.
     /// </summary>
+    /// <summary>
+    /// A mover drawn on <paramref name="From"/> until its move step;
+    /// <paramref name="Drawn"/> is false for a computer step the view does
+    /// not follow (combatai.pas:443-445).
+    /// </summary>
+    private readonly record struct DeferredStep(
+        CombatPosition From,
+        bool ComputerControlled,
+        bool Drawn);
+
     private readonly record struct QueuedAction(
         CombatEncounterAction? Action,
         double HoldBefore,
@@ -2128,6 +2149,23 @@ public sealed class MonoGameCombat
                 viewport.OriginY);
             seconds = currentFlight.Seconds;
             ShowFlightView(currentFlight);
+        }
+        if (message.MoveStep is { } moveStep &&
+            deferredSteps.Remove(moveStep.Creature, out var step))
+        {
+            // cbtacts.pas:420-425 CombatMoveCreature after the attacks of
+            // opportunity: the icon leaves its cell and the view follows.
+            if (!step.ComputerControlled)
+            {
+                viewport.ScrollTo(moveStep.To, 1);
+            }
+            else if (step.Drawn)
+            {
+                CombatComputerViewRules.ScrollForStep(
+                    viewport,
+                    moveStep.From,
+                    moveStep.To);
+            }
         }
         // Keep a zero-delay step up for one display frame.
         messageRemaining = Math.Max(seconds, 1e-6);
@@ -2282,6 +2320,7 @@ public sealed class MonoGameCombat
         CombatantState? Find(CharacterId id) =>
             session.Combatants.FirstOrDefault(combatant =>
                 combatant.Character.Identity.Id == id);
+        var deferredStep = false;
         foreach (var step in CombatActionMessageBuilder.Build(
                      action,
                      id => Find(id)?.Character.Identity.Name,
@@ -2294,7 +2333,29 @@ public sealed class MonoGameCombat
                          actorCombatant.PrimaryWeapon,
                          direction)))
         {
+            deferredStep |= step.MoveStep is not null;
             pendingMessages.Enqueue(step);
+        }
+        if (deferredStep &&
+            action.Movement is { From: { } leaving })
+        {
+            // combat.pas:484-488 and combatai.pas:446-453: the attacks of
+            // opportunity are shown with the mover still on its cell; its
+            // step comes with the message step that carries it.
+            var drawn = !action.ComputerControlled ||
+                CombatComputerViewRules.ScrollForFacing(
+                    viewport,
+                    leaving,
+                    NormalizeIconSize(actorCombatant),
+                    actorCombatant.Side == CombatSide.Player,
+                    action.StaleInRange);
+            deferredSteps[action.Actor] = new(
+                leaving,
+                action.ComputerControlled,
+                drawn);
+            ClearActionCue();
+            animationRemaining = 0;
+            return;
         }
         if (action.Decision.Intent == CombatAiIntent.Move &&
             session.Mode == CombatScreenMode.Move &&

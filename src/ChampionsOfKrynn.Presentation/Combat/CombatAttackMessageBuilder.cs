@@ -42,6 +42,19 @@ public static class CombatAttackMessageBuilder
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(nameOf);
         ArgumentNullException.ThrowIfNull(isEnemy);
+        // The rules have already stepped a mover; until its step event, the
+        // steps before it see it on the cell it leaves.
+        var unmoved = new Dictionary<CharacterId, CombatPosition>();
+        foreach (var moveStep in events.OfType<CombatMoveStepEvent>())
+        {
+            unmoved.TryAdd(moveStep.Creature, moveStep.From);
+        }
+        if (positionOf is { } livePosition && unmoved.Count > 0)
+        {
+            positionOf = id => unmoved.TryGetValue(id, out var from)
+                ? from
+                : livePosition(id);
+        }
         var pause = CombatActionMessageBuilder.PauseSeconds(gameDelay);
         var panel = new CombatMessagePanel();
         var steps = new List<CombatMessageStep>();
@@ -64,7 +77,8 @@ public static class CombatAttackMessageBuilder
             CharacterId? downed = null,
             CharacterId? removed = null,
             bool effectAnimation = false,
-            bool damageAnimation = false)
+            bool damageAnimation = false,
+            CombatMoveStepEvent? moveStep = null)
         {
             steps.Add(new(
                 creature,
@@ -77,7 +91,8 @@ public static class CombatAttackMessageBuilder
                 DownedCreature: downed,
                 AttackFrameActor: attackFrame,
                 RemovedCreature: removed,
-                DamageAnimation: damageAnimation));
+                DamageAnimation: damageAnimation,
+                MoveStep: moveStep));
             sound = null;
             lastCreature = creature;
         }
@@ -250,6 +265,26 @@ public static class CombatAttackMessageBuilder
                 case CombatAttackFrameEndedEvent:
                     // Lines 955-958: back to the normal frame.
                     attackFrame = null;
+                    break;
+
+                case CombatMoveStepEvent moveStep:
+                    unmoved.Remove(moveStep.Creature);
+                    if (steps.Count > 0)
+                    {
+                        // cbtacts.pas:420-431 CombatMoveCreature after
+                        // AttacksOfOpportunity's lines: the icon moves to
+                        // the cell it enters, with soundIds[6], and stays
+                        // for one frame (no Delay).
+                        sound = KrynnSoundCommands.Step;
+                        Step(moveStep.Creature, 0, moveStep: moveStep);
+                    }
+                    // Otherwise nothing was shown before it, and the move's
+                    // cue steps the icon and plays the sound as the action
+                    // starts (MonoGameCombat PresentAction).
+                    break;
+
+                case CombatSoundEvent { Cue: CombatSoundCue.Step }:
+                    // Played with the step above, or by the move's cue.
                     break;
 
                 case CombatSoundEvent cue:

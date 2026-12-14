@@ -352,6 +352,63 @@ public sealed class CombatAttackMessageBuilderTests
         Assert.Equal(0.3, steps[1].Seconds, 6);
     }
 
+    [Fact]
+    public void MoveStepAddsNoPanelStepAndDoesNotLendItsSoundToTheGuardAttack()
+    {
+        // cbtacts.pas:431-432: soundIds[6] for the step, then
+        // GuardersAttack's MakeAttack with its own miss sound (line 861).
+        // The step is shown by the move's cue, so only the attack's line
+        // becomes a step, with the miss sound.
+        var steps = Build(
+            new CombatMoveStepEvent(Goldmoon, new(1, 1), new(2, 1)),
+            new CombatSoundEvent(CombatSoundCue.Step),
+            new CombatSoundEvent(CombatSoundCue.Miss),
+            new CombatAttackEvent(
+                Draconian,
+                Goldmoon,
+                CombatAttackManner.Normal,
+                Hit: false,
+                ShownDamage: 0));
+
+        var step = Assert.Single(steps);
+        Assert.Equal(KrynnSoundCommands.Miss, step.SoundCommand);
+    }
+
+    [Fact]
+    public void MoveStepAfterAnOpportunityAttackIsItsOwnStepWithTheStepSound()
+    {
+        // combat.pas:484-488: AttacksOfOpportunity's line, then
+        // CombatMoveCreature moves the icon with soundIds[6]
+        // (cbtacts.pas:420-431) and no Delay.
+        var move = new CombatMoveStepEvent(Goldmoon, new(1, 1), new(2, 1));
+        var steps = Build(
+            new CombatSoundEvent(CombatSoundCue.Miss),
+            new CombatAttackEvent(
+                Draconian,
+                Goldmoon,
+                CombatAttackManner.Normal,
+                Hit: false,
+                ShownDamage: 0),
+            move,
+            new CombatSoundEvent(CombatSoundCue.Step));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Null(steps[0].MoveStep);
+        Assert.Equal(KrynnSoundCommands.Miss, steps[0].SoundCommand);
+        Assert.Equal(move, steps[1].MoveStep);
+        Assert.Equal(KrynnSoundCommands.Step, steps[1].SoundCommand);
+        Assert.Equal(Goldmoon, steps[1].Creature);
+        Assert.Equal(0, steps[1].Seconds);
+    }
+
+    [Fact]
+    public void MoveStepAloneAddsNoPanelStep()
+    {
+        Assert.Empty(Build(
+            new CombatMoveStepEvent(Goldmoon, new(1, 1), new(2, 1)),
+            new CombatSoundEvent(CombatSoundCue.Step)));
+    }
+
     private static IReadOnlyList<CombatMessageStep> Build(params CombatEvent[] events) =>
         CombatAttackMessageBuilder.Build(
             events,

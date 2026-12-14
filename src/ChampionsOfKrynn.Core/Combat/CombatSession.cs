@@ -1127,6 +1127,24 @@ public sealed class CombatSession
     /// </summary>
     public bool TryMove(CharacterId id, CombatPosition destination)
     {
+        if (!CanMove(id, destination))
+        {
+            return false;
+        }
+        MoveCreature(Find(id), destination);
+        return true;
+    }
+
+    /// <summary>
+    /// The checks MoveMenu (combat.pas:465-482) and AiMoveStep make before
+    /// a step: the mover is in play and not helpless, the destination is
+    /// one cell away, and ProbeDirection over the shifted footprint finds
+    /// no other creature, no tile off the arena and no impassable terrain.
+    /// The movement left is not checked; MoveMenu refuses a step costing
+    /// more (lines 480-481) before calling the move.
+    /// </summary>
+    public bool CanMove(CharacterId id, CombatPosition destination)
+    {
         var combatant = Find(id);
         if (!combatant.IsInPlay || CombatActionPolicy.IsHelpless(combatant))
         {
@@ -1138,21 +1156,48 @@ public sealed class CombatSession
             return false;
         }
         var probe = ProbeDirection(combatant, direction);
-        if (probe.Occupant is not null ||
-            probe.MovementCost is not { } terrainCost)
+        return probe.Occupant is null && probe.MovementCost is not null;
+    }
+
+    /// <summary>
+    /// cbtacts.pas:391-430 CombatMoveCreature, rules part: the step's cost
+    /// (terrain cost × 2, or × 3 diagonally) comes off the movement left,
+    /// or the movement drops to 0 when it costs more (lines 407-414); the
+    /// creature moves one cell (lines 421-423) and its flank count and
+    /// spread are cleared (lines 426-427). Nothing is checked here: a
+    /// creature an attack of opportunity left helpless still steps, as in
+    /// the source; callers check the step with <see cref="CanMove"/> first.
+    /// </summary>
+    /// <exception cref="ArgumentException">The destination is not one
+    /// cell away.</exception>
+    public void MoveCreature(
+        CombatantState combatant,
+        CombatPosition destination)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        if (StepDirection(combatant.Position, destination) is not { } direction)
         {
-            return false;
+            throw new ArgumentException(
+                "A step must be to an adjacent cell.",
+                nameof(destination));
         }
-        var movementCost = (int?)checked(
+        // PORT DEFECT: lines 407-410 charge the terrain cost of the
+        // destination anchor cell (arena^.cells[ny, nx]); the port charges
+        // ProbeDirection's highest cost over the shifted footprint, which
+        // MoveMenu only uses to refuse the step (combat.pas:477-481). The
+        // two differ for a larger icon over mixed terrain and for a cloud
+        // or acid-pool anchor cell.
+        var terrainCost = ProbeDirection(combatant, direction).MovementCost ??
+            ImpassableMovementCost;
+        var movementCost = checked(
             terrainCost * ((direction & 1) == 0 ? 2 : 3));
 
         combatant.Movement = movementCost > combatant.Movement
             ? (byte)0
-            : checked((byte)(combatant.Movement - movementCost.Value));
+            : checked((byte)(combatant.Movement - movementCost));
         combatant.MoveTo(destination);
         combatant.FlankCount = 0;
         combatant.FlankSpread = 0;
-        return true;
     }
 
     /// <summary>

@@ -35,6 +35,32 @@ public static class CombatComputerViewRules
         bool partySide,
         bool staleInRange = false)
     {
+        if (!ScrollForFacing(
+                viewport,
+                from,
+                iconSize,
+                partySide,
+                staleInRange))
+        {
+            return false;
+        }
+        ScrollForStep(viewport, from, to);
+        return true;
+    }
+
+    /// <summary>
+    /// The part of <see cref="ScrollForMove"/> before the attacks of
+    /// opportunity (combatai.pas:443-448): whether the step is drawn, and
+    /// SetCreatureFacing's scroll to the creature, delta 3, unless its
+    /// whole icon is in view.
+    /// </summary>
+    public static bool ScrollForFacing(
+        CombatViewportState viewport,
+        CombatPosition from,
+        byte iconSize,
+        bool partySide,
+        bool staleInRange = false)
+    {
         ArgumentNullException.ThrowIfNull(viewport);
         if (!staleInRange &&
             !partySide &&
@@ -52,6 +78,21 @@ public static class CombatComputerViewRules
         {
             viewport.ScrollTo(from, 3);
         }
+        return true;
+    }
+
+    /// <summary>
+    /// The part of <see cref="ScrollForMove"/> in CombatMoveCreature, after
+    /// the attacks of opportunity (cbtacts.pas:416-425): to the cell left,
+    /// delta 2, when the cell entered is outside the view, then to the
+    /// cell entered, delta 3.
+    /// </summary>
+    public static void ScrollForStep(
+        CombatViewportState viewport,
+        CombatPosition from,
+        CombatPosition to)
+    {
+        ArgumentNullException.ThrowIfNull(viewport);
         if (!CombatViewportState.ViewCoordsValid(
                 to.X - viewport.OriginX,
                 to.Y - viewport.OriginY))
@@ -59,7 +100,6 @@ public static class CombatComputerViewRules
             viewport.ScrollTo(from, 2);
         }
         viewport.ScrollTo(to, 3);
-        return true;
     }
 
     /// <summary>

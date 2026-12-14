@@ -33,6 +33,10 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// lasts as long as its flight.</param>
 /// <param name="CreatureInfo">Side-panel prints made as the step starts
 /// (CombatPrintCreatureInfo), in order.</param>
+/// <param name="MoveStep">A step that comes after earlier steps of the
+/// same move (cbtacts.pas:391-431 CombatMoveCreature after
+/// AttacksOfOpportunity): until this step starts, the mover is drawn on
+/// the cell it leaves.</param>
 /// <param name="RemovedCreature">A creature put out of play
 /// (PutOutOfPlayWithStatus): the view centres on it as the step starts,
 /// its icon stays drawn through the step and is erased after it.</param>
@@ -50,4 +54,5 @@ public sealed record CombatMessageStep(
     CombatMissileFlight? Missile = null,
     IReadOnlyList<CombatCreatureInfoEvent>? CreatureInfo = null,
     CharacterId? RemovedCreature = null,
-    bool DamageAnimation = false);
+    bool DamageAnimation = false,
+    CombatMoveStepEvent? MoveStep = null);

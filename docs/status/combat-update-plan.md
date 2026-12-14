@@ -240,7 +240,15 @@ The full list is the "Spell profile checklist" in
       `AcidPoolThatDownsRecordsGoesDownBeforeCreatureDowned`,
       `RecordsNonWeaponDamageEventWithHandlerElementMask` and the updated
       `CombatCreatureDownedTests` explosion sequences.
-- [ ] Movement step events.
+- [x] Movement step events. 2026-12-14: `CombatMoveResult.Events`
+      records the attacks of opportunity, `CombatMoveStepEvent` with
+      `CombatSoundCue.Step` (soundIds[6], cbtacts.pas:420-431), then the
+      guard attacks (line 432); `CombatEncounterAction.Events` carries
+      them. `CombatMoveCommand` now resolves the attacks of opportunity
+      before the step, as combat.pas:484-488 and combatai.pas:448-453
+      do, so a mover they down stays on its starting cell, and a creature
+      with no movement left does not step. Covered by
+      `CombatMoveCommandTests`.
 - [ ] Events for the ranged Protection from Normal Missiles avoidance
       path.
 - [ ] Run the attack loop over every phase, as RollAttacks does.
@@ -253,8 +261,13 @@ The full list is the "Spell profile checklist" in
       (CastMessage) is still skipped (PORT DEFECT).
 
 ### Phase 4: timing
-- [ ] Show attacks of opportunity between the turn and
-      CombatMoveCreature, not before the move step.
+- [x] Show attacks of opportunity between the turn and
+      CombatMoveCreature, not before the move step. 2026-12-14: after
+      opportunity-attack lines the step is its own message step
+      (`CombatMessageStep.MoveStep`, step sound, no delay); MonoGame
+      draws the mover on the cell it leaves until then, and the AI view
+      scroll is split into `ScrollForFacing` and `ScrollForStep`.
+      Awaiting User Acceptance.
 - [ ] Start spell flights from the caster's cell at rule time.
 - [ ] Port the soundIds[8] command before the branch sound.
 - [ ] Draw the attack frame only when the icon is visible.
