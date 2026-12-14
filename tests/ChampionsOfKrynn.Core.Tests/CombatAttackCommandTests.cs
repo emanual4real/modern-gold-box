@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -335,9 +336,11 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
-    public void ProtectionFromNormalMissilesNullifiesRangedWeaponDamage()
+    public void ProtectionFromNormalMissilesDoesNotAvoidAdjacentAttack()
     {
-        // effhndlr.pas:1234-1237 nullifies a plus-zero damaging ranged weapon.
+        // effhndlr.pas:1209 AvoidMissile needs CalcDistance > 1, so a
+        // plus-zero weapon striking from an adjacent cell is not avoided
+        // and rolls no d100 (SequenceRandom would run out).
         var (session, attacker, defender) = CreateEncounter();
         defender.Character.AddEffect(
             new(KnownEffectIds.ProtectionFromNormalMissiles, 0, 0, 0));
@@ -358,8 +361,12 @@ public sealed class CombatAttackCommandTests
                 new CombatAttackProfile(1, 1, 8));
 
         Assert.Equal(1, result.AttacksAttempted);
-        Assert.Equal(0, result.DamageApplied);
-        Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(0, result.MissilesAvoided);
+        Assert.Equal(4, result.DamageApplied);
+        Assert.Equal(6, defender.Character.CurrentHitPoints);
+        Assert.DoesNotContain(
+            result.Events,
+            item => item is CombatCreatureMessageEvent);
     }
 
     [Fact]

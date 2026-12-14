@@ -306,6 +306,43 @@ public sealed class CombatAttackMessageBuilderTests
     }
 
     [Fact]
+    public void AvoidedMissilePausesOnAvoidsItThenPrintsTheZeroPointHit()
+    {
+        // cbtacts.pas:843-848: soundIds[3] (command 7) starts, then
+        // CalcWeaponDamage's condition 5 runs effhndlr.pas:1211
+        // PrintCreatureMessage(defender, 'Avoids it', 10, True): the name
+        // on row 10, the text from row 11, PauseOnly and clear
+        // (charhlp.pas:977-993). ProcessAttackResult then prints the hit
+        // with the zeroed currentDamage (lines 320-336), wrapped in the
+        // 23..38 window.
+        var steps = Build(
+            new CombatSoundEvent(CombatSoundCue.Hit),
+            new CombatCreatureMessageEvent(Goldmoon, "Avoids it", Pause: true),
+            Hit(0));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(KrynnSoundCommands.Hit, steps[0].SoundCommand);
+        Assert.Equal(0.3, steps[0].Seconds, 6);
+        Assert.Equal(
+            [
+                new CombatPanelLine(23, 10, CombatMessagePanel.LightCyan, "Goldmoon"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Avoids it"),
+            ],
+            steps[0].Lines);
+        Assert.Null(steps[1].SoundCommand);
+        Assert.Equal(0.3, steps[1].Seconds, 6);
+        Assert.Equal(
+            [
+                AttackerName,
+                AttacksText,
+                DefenderName,
+                new CombatPanelLine(23, 13, CombatMessagePanel.LightGreen, "Hitting for 0"),
+                new CombatPanelLine(23, 14, CombatMessagePanel.LightGreen, "points of damage"),
+            ],
+            steps[1].Lines);
+    }
+
+    [Fact]
     public void BottomLineHoldsForPauseOnly()
     {
         // charhlp.pas:965-971 PrintBottomLine: row 24, PauseOnly, clear.

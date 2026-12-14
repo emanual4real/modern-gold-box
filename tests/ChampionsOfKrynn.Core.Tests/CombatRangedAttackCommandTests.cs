@@ -70,10 +70,96 @@ public sealed class CombatRangedAttackCommandTests
             result.Attack.Events[1]);
     }
 
+    // cbtacts.pas:838-848 RollAttacks: the hit sound, then CalcWeaponDamage's
+    // condition-5 effects (line 279; fxengine.pas:392-395 fires effect 41),
+    // then ProcessAttackResult with the zeroed damage. effhndlr.pas:1206-1218
+    // AvoidMissile prints "Avoids it" at row 10 with the effect pause and
+    // sets gAttackRoll to -1; anyHit stays set, so no miss line follows.
+    // cbtacts.pas:925-927 still spends the arrow (attacksMade).
     [Fact]
-    public void PlusZeroDistantMissileIsAvoidedBeforeDamage()
+    public void PlusZeroDistantMissileIsAvoidedWithSourceEvents()
     {
-        // effhndlr.pas:1205-1218 avoids distant plus-zero missiles.
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(
+            2, 1, 6, Plus: 1, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.ProtectionFromNormalMissiles,
+            0,
+            1,
+            0));
+        var ammunition = CreateAmmunition(3);
+
+        // d20 attack roll 20, d6 damage 4, d100 100 (<= chance 100).
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 4, 100)))
+            .Execute(session, attacker, defender, ammunition);
+
+        var attackerId = attacker.Character.Identity.Id;
+        var defenderId = defender.Character.Identity.Id;
+        Assert.Equal(
+            new CombatEvent[]
+            {
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                new CombatCreatureMessageEvent(defenderId, "Avoids it", Pause: true),
+                new CombatAttackEvent(
+                    attackerId,
+                    defenderId,
+                    CombatAttackManner.Normal,
+                    Hit: true,
+                    ShownDamage: 0),
+            },
+            result.Attack.Events.Skip(2).SkipLast(1));
+        Assert.Equal(
+            new CombatAttackFrameEndedEvent(attackerId),
+            result.Attack.Events[^1]);
+        Assert.Equal(1, result.Attack.MissilesAvoided);
+        Assert.Equal(0, result.Attack.Hits);
+        Assert.False(result.Attack.Hit);
+        Assert.Equal(-1, result.Attack.AttackRoll);
+        Assert.Equal(0, result.Attack.DamageApplied);
+        Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(1, result.AmmunitionConsumed);
+        Assert.Equal(2, ammunition.Quantity);
+    }
+
+    // effhndlr.pas:1234-1238 tests the plus of FindDamagingWeapon's item
+    // (lines 1223-1232): the arrows, not the bow. A plus-one arrow is not
+    // avoided, so no d100 is rolled and the full damage lands.
+    [Fact]
+    public void MagicalAmmunitionIsNotAvoided()
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(
+            2, 1, 6, Plus: 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.ProtectionFromNormalMissiles,
+            0,
+            1,
+            0));
+        var ammunition = CreateAmmunition(3, plus: 1);
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 4)))
+            .Execute(session, attacker, defender, ammunition);
+
+        Assert.Equal(0, result.Attack.MissilesAvoided);
+        Assert.Equal(1, result.Attack.Hits);
+        Assert.DoesNotContain(
+            result.Attack.Events,
+            item => item is CombatCreatureMessageEvent);
+        Assert.Equal(
+            10 - result.Attack.DamageApplied,
+            defender.Character.CurrentHitPoints);
+        Assert.True(result.Attack.DamageApplied > 0);
+    }
+
+    // cbtacts.pas:838-858: CalcWeaponDamage, and so AvoidMissile, runs only
+    // for a hit; a miss rolls no d100 and prints the single miss line.
+    [Fact]
+    public void MissedMissileIsNotAvoided()
+    {
         var (session, attacker, defender) =
             CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
         attacker.SetPrimaryWeapon(new(2, 1, 6, Plus: 0, Range: 6, Ranged: true));
@@ -84,13 +170,22 @@ public sealed class CombatRangedAttackCommandTests
             0));
 
         var result = new CombatRangedAttackCommand(
-            new CombatAttackCommand(new FixedRandom(20)))
+            new CombatAttackCommand(new SequenceRandom(1)))
             .Execute(session, attacker, defender);
 
-        Assert.True(result.MissedViaAvoidance);
-        Assert.False(result.Attack.Hit);
-        Assert.Equal(0, result.Attack.DamageApplied);
-        Assert.Equal(10, defender.Character.CurrentHitPoints);
+        Assert.Equal(0, result.Attack.MissilesAvoided);
+        Assert.Equal(
+            new CombatEvent[]
+            {
+                new CombatSoundEvent(CombatSoundCue.Miss),
+                new CombatAttackEvent(
+                    attacker.Character.Identity.Id,
+                    defender.Character.Identity.Id,
+                    CombatAttackManner.Normal,
+                    Hit: false,
+                    ShownDamage: 0),
+            },
+            result.Attack.Events.Skip(2).SkipLast(1));
     }
 
     [Fact]
@@ -118,47 +213,6 @@ public sealed class CombatRangedAttackCommandTests
             new CombatRangedAttackCommand(
                 new CombatAttackCommand(new FixedRandom(20)))
                 .Execute(session, attacker, defender, ammunition));
-    }
-
-    [Theory]
-    [InlineData(1, 100, true)]
-    [InlineData(50, 50, true)]
-    [InlineData(51, 50, false)]
-    [InlineData(100, 99, false)]
-    public void AvoidMissileUsesD100Threshold(
-        int d100,
-        byte chance,
-        bool expected)
-    {
-        // effhndlr.pas:1205-1218: d100 <= chance avoids a distant missile.
-        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        attacker.SetPrimaryWeapon(new(2, 1, 6, Range: 4, Ranged: true));
-        var defender = CreateCombatant(2, new(3, 1), CombatSide.Enemy);
-
-        Assert.Equal(expected, CombatRangedAttackCommand.AvoidMissile(
-            attacker,
-            defender,
-            d100,
-            chance));
-    }
-
-    [Fact]
-    public void AvoidMissileRequiresReadiedWeaponAndDistanceAboveOne()
-    {
-        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player);
-        var close = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
-        Assert.False(CombatRangedAttackCommand.AvoidMissile(
-            attacker,
-            close,
-            1,
-            100));
-
-        attacker.SetPrimaryWeapon(new(2, 1, 6, Range: 4, Ranged: true));
-        Assert.False(CombatRangedAttackCommand.AvoidMissile(
-            attacker,
-            close,
-            1,
-            100));
     }
 
     [Theory]
@@ -222,7 +276,7 @@ public sealed class CombatRangedAttackCommandTests
             position,
             side == CombatSide.Player);
 
-    private static Item CreateAmmunition(byte quantity) =>
+    private static Item CreateAmmunition(byte quantity, sbyte plus = 0) =>
         new(
             new(1),
             "Synthetic arrows",
@@ -230,6 +284,7 @@ public sealed class CombatRangedAttackCommandTests
             new StandardItemData(0, new(0), 0))
         {
             Quantity = quantity,
+            Plus = plus,
         };
 
     private sealed class OpenArenaMap : ICombatArenaMap

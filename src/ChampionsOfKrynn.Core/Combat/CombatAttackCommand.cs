@@ -227,7 +227,8 @@ public sealed class CombatAttackCommand
         CombatAttackProfile profile,
         int armorClassPenalty,
         bool allowSameSide = false,
-        bool missile = true) =>
+        bool missile = true,
+        sbyte? damagingItemPlus = null) =>
         ExecuteInternal(
             session,
             attacker,
@@ -236,7 +237,8 @@ public sealed class CombatAttackCommand
             fromBehind: false,
             armorClassPenalty,
             allowSameSide: allowSameSide,
-            missile: missile);
+            missile: missile,
+            damagingItemPlus: damagingItemPlus);
 
     /// <summary>
     /// One MakeAttack call (cbtacts.pas:890-959): its swings' events
@@ -251,7 +253,8 @@ public sealed class CombatAttackCommand
         int armorClassPenalty,
         bool endActionsWhenSpent = true,
         bool allowSameSide = false,
-        bool missile = false) =>
+        bool missile = false,
+        sbyte? damagingItemPlus = null) =>
         WithAttackFrame(
             session,
             () => RollInternal(
@@ -262,7 +265,8 @@ public sealed class CombatAttackCommand
                 fromBehind,
                 armorClassPenalty,
                 endActionsWhenSpent,
-                allowSameSide),
+                allowSameSide,
+                damagingItemPlus),
             attacker,
             defender,
             missile);
@@ -328,7 +332,8 @@ public sealed class CombatAttackCommand
         bool fromBehind,
         int armorClassPenalty,
         bool endActionsWhenSpent,
-        bool allowSameSide)
+        bool allowSameSide,
+        sbyte? damagingItemPlus)
     {
         ArgumentNullException.ThrowIfNull(profile);
         profile.Validate();
@@ -355,6 +360,7 @@ public sealed class CombatAttackCommand
 
         var attacks = 0;
         var hits = 0;
+        var missilesAvoided = 0;
         var damageRolled = 0;
         var damageApplied = 0;
         var lastAttackRoll = 0;
@@ -481,7 +487,17 @@ public sealed class CombatAttackCommand
                 defender,
                 damage,
                 manner,
-                events);
+                events,
+                damagingItemPlus);
+            if (damageResult.MissileAvoided)
+            {
+                // effhndlr.pas:1213-1214 AvoidMissile: gAttackRoll := -1
+                // and Dec(hitsMade[1]); anyHit stays set (cbtacts.pas:845),
+                // so the swing still prints its 0-point hit, not a miss.
+                hits--;
+                missilesAvoided++;
+                lastAttackRoll = -1;
+            }
             if (damageResult.DisarmedItemId is { } itemId)
             {
                 disarmedItemId = itemId;
@@ -513,7 +529,8 @@ public sealed class CombatAttackCommand
             SpellInterrupted: spellInterrupted,
             WeaponDisarmed: weaponDisarmed,
             DisarmedItemId: disarmedItemId,
-            TargetParalyzed: targetParalyzed)
+            TargetParalyzed: targetParalyzed,
+            MissilesAvoided: missilesAvoided)
         {
             Events = events,
         };
@@ -842,6 +859,11 @@ public sealed class CombatAttackCommand
 
                 hits++;
                 damageRolled += damage;
+                // PORT DEFECT: AvoidMissile's Dec(hitsMade[1]) and
+                // gAttackRoll := -1 (effhndlr.pas:1213-1214) are not
+                // mirrored here, and this path prints its miss line from
+                // hits rather than anyHit. Avoidance needs distance > 1, so
+                // only multi-cell footprints could reach it.
                 var damageResult = ApplyDamage(
                     session,
                     attacker,
@@ -1144,26 +1166,33 @@ public sealed class CombatAttackCommand
         IReadOnlyList<EffectId> EffectsRemoved,
         SpellId? SpellInterrupted,
         bool TargetParalyzed,
-        ItemId? DisarmedItemId) ApplyDamage(
+        ItemId? DisarmedItemId,
+        bool MissileAvoided) ApplyDamage(
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,
         int damage,
         CombatAttackManner manner,
-        List<CombatEvent> events)
+        List<CombatEvent> events,
+        sbyte? damagingItemPlus = null)
     {
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
         {
             damage = 0;
         }
-        damage =
+        // cbtacts.pas:279 CalcWeaponDamage: the defender's condition-5
+        // effects follow the hit sound and precede ProcessAttackResult.
+        var defended =
             new CombatDefenderDamageEffectService(random)
                 .Apply(
                     session,
                     attacker,
                     defender,
-                    damage);
+                    damage,
+                    events,
+                    damagingItemPlus);
+        damage = defended.Damage;
         var outcome = ProcessAttackResult(
             session,
             attacker,
@@ -1190,7 +1219,8 @@ public sealed class CombatAttackCommand
             outcome.Damage.EffectsRemoved,
             outcome.Damage.SpellInterrupted,
             targetParalyzed,
-            outcome.Condition?.DisarmedItemId);
+            outcome.Condition?.DisarmedItemId,
+            defended.MissileAvoided);
     }
 
     /// <summary>

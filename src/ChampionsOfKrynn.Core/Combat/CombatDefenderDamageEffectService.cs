@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -15,16 +16,28 @@ public sealed class CombatDefenderDamageEffectService
             throw new ArgumentNullException(nameof(random));
     }
 
-    public int Apply(
+    /// <summary>
+    /// The defender's condition-5 effects on one hit's damage, in
+    /// fxengine.pas:392-395 order. <paramref name="damagingItemPlus"/> is
+    /// the plus of the item FindDamagingWeapon returns for the attacker
+    /// (effhndlr.pas:1223-1232): the fired or thrown ammunition, or the
+    /// readied weapon when there is none; null means the readied weapon.
+    /// Effect messages are appended to <paramref name="events"/>.
+    /// </summary>
+    public CombatDefenderDamageResult Apply(
         CombatSession session,
         CombatantState attacker,
         CombatantState defender,
-        int damage)
+        int damage,
+        ICollection<CombatEvent> events,
+        sbyte? damagingItemPlus = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(defender);
+        ArgumentNullException.ThrowIfNull(events);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        var missileAvoided = false;
         foreach (var effectId in
                  CombatEffectConditionService.GetEffectIds(5))
         {
@@ -48,10 +61,17 @@ public sealed class CombatDefenderDamageEffectService
                 }
             }
             else if (effectId ==
-                     KnownEffectIds.ProtectionFromNormalMissiles &&
-                attacker.PrimaryWeapon is { Ranged: true })
+                     KnownEffectIds.ProtectionFromNormalMissiles)
             {
-                damage = 0;
+                // effhndlr.pas:1234-1238 EffProtNormalMissiles: a plus-zero
+                // damaging item lets the defender avoid it at chance 100.
+                if (attacker.PrimaryWeapon is { } weapon &&
+                    (damagingItemPlus ?? weapon.Plus) == 0 &&
+                    AvoidMissile(attacker, defender, 100, events))
+                {
+                    damage = 0;
+                    missileAvoided = true;
+                }
             }
             else if (effectId == KnownEffectIds.HalfSlashPierce)
             {
@@ -91,7 +111,49 @@ public sealed class CombatDefenderDamageEffectService
             }
         }
 
-        return damage;
+        return new(damage, missileAvoided);
+    }
+
+    /// <summary>
+    /// effhndlr.pas:1206-1218 AvoidMissile: with a readied weapon
+    /// (equipped[0]) and the defender more than one cell away, a d100 at
+    /// most <paramref name="chance"/> prints "Avoids it" for the defender
+    /// at row 10 with the effect pause (CombatCreatureMessageEvent with
+    /// Pause) and zeroes the damage. The d100 is rolled only once both
+    /// earlier tests pass (Turbo Pascal short-circuit evaluation). The
+    /// source also sets gAttackRoll to -1 and decrements hitsMade[1];
+    /// the caller mirrors those in its attack result.
+    /// SOURCE DEFECT: hitsMade[1] is decremented even for a phase-2 hit;
+    /// hitsMade is never read after RollAttacks resets it, so nothing
+    /// observable follows.
+    /// PORT DEFECT: CalcDistance (charhlp.pas:1421-1436) takes the target
+    /// list's doubled distance from the attacker's footprint, ignoring
+    /// terrain; the port measures cell to cell, which matches only for
+    /// one-cell icons.
+    /// </summary>
+    public bool AvoidMissile(
+        CombatantState attacker,
+        CombatantState defender,
+        byte chance,
+        ICollection<CombatEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(defender);
+        ArgumentNullException.ThrowIfNull(events);
+        if (attacker.PrimaryWeapon is null ||
+            CombatGeometry.ChebyshevDistance(
+                attacker.Position,
+                defender.Position) <= 1 ||
+            random.Next(1, 100) > chance)
+        {
+            return false;
+        }
+
+        events.Add(new CombatCreatureMessageEvent(
+            defender.Character.Identity.Id,
+            "Avoids it",
+            Pause: true));
+        return true;
     }
 
     private bool TryMirrorImage(CombatantState defender)

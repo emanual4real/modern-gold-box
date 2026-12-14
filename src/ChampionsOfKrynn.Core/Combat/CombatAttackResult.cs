@@ -19,7 +19,8 @@ public sealed record CombatAttackResult(
     SpellId? SpellInterrupted = null,
     bool WeaponDisarmed = false,
     ItemId? DisarmedItemId = null,
-    bool TargetParalyzed = false)
+    bool TargetParalyzed = false,
+    int MissilesAvoided = 0)
 {
     /// <summary>
     /// The attack's observable steps in source order (sounds, attack and

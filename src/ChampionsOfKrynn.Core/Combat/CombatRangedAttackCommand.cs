@@ -1,5 +1,4 @@
 using ChampionsOfKrynn.Core.Items;
-using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -62,35 +61,6 @@ public sealed class CombatRangedAttackCommand
             throw new InvalidOperationException("No ranged attacks or ammunition remain.");
         }
 
-        var avoided = defender.Character.HasEffect(
-            KnownEffectIds.ProtectionFromNormalMissiles) &&
-            weapon.Plus == 0 &&
-            line.DoubledDistance > 2;
-        if (avoided)
-        {
-            var avoidedConsumed = ammunition is { Quantity: > 0 }
-                ? attackCount
-                : 0;
-            var avoidedRemoved = ammunition is not null &&
-                session.SpendRangedItem(attacker, ammunition, attackCount);
-            var missed = new CombatAttackResult(
-                false,
-                1,
-                0,
-                0,
-                defender.Character.Status,
-                defender.Overkill,
-                AttacksAttempted: attackCount,
-                Hits: 0);
-            return new(
-                missed,
-                line.DoubledDistance,
-                RangePenalty(line.DoubledDistance, weapon.Range),
-                avoidedConsumed,
-                MissedViaAvoidance: true,
-                ItemRemoved: avoidedRemoved);
-        }
-
         var profile = weapon.ToAttackProfile((byte)attackCount);
         var penalty = RangePenalty(line.DoubledDistance, weapon.Range);
         var result = attack.ExecuteRanged(
@@ -106,7 +76,11 @@ public sealed class CombatRangedAttackCommand
             // missile flies (lines 917-919).
             missile: ammunition is not null ||
                 weapon.ConsumesAmmunition ||
-                weapon.Throwable);
+                weapon.Throwable,
+            // effhndlr.pas:1223-1232 FindDamagingWeapon: the fired or
+            // thrown item, else the readied weapon, whose plus
+            // EffProtNormalMissiles tests (lines 1234-1238).
+            damagingItemPlus: ammunition?.Plus);
 
         // cbtacts.pas:925-947: MakeAttack spends the damaging item it was
         // given (FindDamagingRangedWeapon), whether arrows, quarrels or the
@@ -125,27 +99,6 @@ public sealed class CombatRangedAttackCommand
             penalty,
             consumed,
             ItemRemoved: removed);
-    }
-
-    public static bool AvoidMissile(
-        CombatantState attacker,
-        CombatantState defender,
-        int d100,
-        byte chance)
-    {
-        ArgumentNullException.ThrowIfNull(attacker);
-        ArgumentNullException.ThrowIfNull(defender);
-        ArgumentOutOfRangeException.ThrowIfNegative(d100);
-        if (attacker.PrimaryWeapon is null)
-        {
-            return false;
-        }
-
-        var doubledDistance = 2 * CombatGeometry.ChebyshevDistance(
-            attacker.Position,
-            defender.Position);
-        return doubledDistance > 2 &&
-            d100 <= chance;
     }
 
     public static int RangePenalty(int doubledDistance, byte range)
