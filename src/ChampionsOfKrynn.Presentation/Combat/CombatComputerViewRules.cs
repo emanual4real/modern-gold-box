@@ -10,8 +10,9 @@ public static class CombatComputerViewRules
 {
     /// <summary>
     /// One AI movement step. combatai.pas:443-445: the step is drawn
-    /// (gfxEnabled) for a party-side creature or one with any tile of its
-    /// icon in view before it moves. Then SetCreatureFacing
+    /// (gfxEnabled) while GDVars.inRange is True, for a party-side
+    /// creature, or for one with any tile of its icon in view before it
+    /// moves. Then SetCreatureFacing
     /// (cbtmap.pas:427-430) scrolls to it, delta 3, unless its whole icon
     /// is in view, and CombatMoveCreature for a quick-fight creature
     /// (cbtacts.pas:416-428) first scrolls to the cell it leaves, delta 2,
@@ -19,21 +20,24 @@ public static class CombatComputerViewRules
     /// enters, delta 3. Returns false when the step is not drawn and the
     /// view stays.
     /// </summary>
-    /// <remarks>
-    /// The source's gfxEnabled also holds while GDVars.inRange is left
-    /// True from an earlier pass of the move/attack loop (a fleeing
-    /// creature's steps, combatai.pas:499-502); that stale flag is not
-    /// modelled.
-    /// </remarks>
+    /// <param name="staleInRange">
+    /// GDVars.inRange as the step reads it: for a fleeing creature's steps
+    /// (combatai.pas:499-503) the value an earlier AiMoveAttack pass left
+    /// (<see cref="CombatEncounterAction.StaleInRange"/>); when True the
+    /// step is drawn wherever the creature is. False for an approach
+    /// step, whose pass cleared it (line 515).
+    /// </param>
     public static bool ScrollForMove(
         CombatViewportState viewport,
         CombatPosition from,
         CombatPosition to,
         byte iconSize,
-        bool partySide)
+        bool partySide,
+        bool staleInRange = false)
     {
         ArgumentNullException.ThrowIfNull(viewport);
-        if (!partySide &&
+        if (!staleInRange &&
+            !partySide &&
             !viewport.CombatIconVisible(
                 from,
                 iconSize,

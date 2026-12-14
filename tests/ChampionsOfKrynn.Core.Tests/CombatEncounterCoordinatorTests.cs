@@ -397,6 +397,113 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Equal(CreatureStatus.Running, actor.Character.Status);
     }
 
+    // combatai.pas:499-503 and 444: a fleeing creature's steps run before
+    // the pass clears GDVars.inRange (line 515), so they read the value
+    // the last AiMoveAttack pass left: here the party fighter's attack
+    // (lines 555-562 leave it True).
+    [Fact]
+    public void FleeStepReadsInRangeLeftByAnEarlierAttack()
+    {
+        var (session, fighter, fleer) = CreateAttackThenFleeScenario(
+            fighterAdjacent: true);
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        var result = coordinator.Run(
+            session,
+            new(
+                HostileHitPointPercent: 0,
+                HostileMoraleBase: 100,
+                MaximumRounds: 1,
+                PartyFacing: 1));
+
+        Assert.Contains(
+            result.Actions,
+            action =>
+                action.Actor == fighter.Character.Identity.Id &&
+                action.Decision.Intent == CombatAiIntent.MeleeAttack);
+        var steps = result.Actions
+            .Where(action =>
+                action.Actor == fleer.Character.Identity.Id &&
+                action.Movement is { Moved: true })
+            .ToList();
+        Assert.NotEmpty(steps);
+        Assert.All(steps, step => Assert.True(step.StaleInRange));
+    }
+
+    // combatai.pas:515 and 542: an approach step's pass clears inRange,
+    // and the flee steps after it read False. The fighter ends its turn
+    // still walking toward the enemy 30 cells away.
+    [Fact]
+    public void FleeStepReadsInRangeClearedByAnEarlierApproach()
+    {
+        var (session, fighter, fleer) = CreateAttackThenFleeScenario(
+            fighterAdjacent: false);
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        var result = coordinator.Run(
+            session,
+            new(
+                HostileHitPointPercent: 0,
+                HostileMoraleBase: 100,
+                MaximumRounds: 1,
+                PartyFacing: 1));
+
+        Assert.Contains(
+            result.Actions,
+            action =>
+                action.Actor == fighter.Character.Identity.Id &&
+                action.Decision.Intent == CombatAiIntent.Move);
+        var steps = result.Actions
+            .Where(action =>
+                action.Actor == fleer.Character.Identity.Id &&
+                action.Movement is { Moved: true })
+            .ToList();
+        Assert.NotEmpty(steps);
+        Assert.All(steps, step => Assert.False(step.StaleInRange));
+    }
+
+    // A party fighter (acting first) next to, or far from, a badly wounded
+    // enemy, and a panicked enemy (combatai.pas:694-698, as in
+    // FleeingAiUsesSourceFacingAndEscapesAtArenaEdge) in open ground.
+    private static (
+        CombatSession Session,
+        CombatantState Fighter,
+        CombatantState Fleer) CreateAttackThenFleeScenario(
+            bool fighterAdjacent)
+    {
+        var fighter = CreateCombatant(
+            1,
+            new(10, 10),
+            CombatSide.Player,
+            50);
+        fighter.InitiativeModifier = 10;
+        fighter.SetPrimaryWeapon(new(2, 1, 4));
+        var wounded = CreateCombatant(
+            2,
+            fighterAdjacent ? new(11, 10) : new(40, 10),
+            CombatSide.Enemy,
+            1);
+        // Keeps the enemies' hit-point percentage (and so group morale,
+        // combatai.pas:684-690) at 0.
+        wounded.Character.MaximumHitPoints = 100;
+        var fleer = CreateCombatant(
+            3,
+            fighterAdjacent ? new(5, 12) : new(0, 22),
+            CombatSide.Enemy,
+            1);
+        fleer.Character.Identity.SetNpc(180);
+        fleer.Character.CurrentHitPoints = 0;
+        fleer.InitiativeModifier = 1;
+        fleer.Character.Progression.MovementBase = 24;
+        var session = new CombatSession(
+            [fighter, wounded, fleer],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        return (session, fighter, fleer);
+    }
+
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,

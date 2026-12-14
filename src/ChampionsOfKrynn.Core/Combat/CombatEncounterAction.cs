@@ -33,6 +33,15 @@ public sealed record CombatEncounterAction(
     public bool ComputerControlled { get; init; }
 
     /// <summary>
+    /// For a fleeing computer creature's step (combatai.pas:499-503), the
+    /// GDVars.inRange value that AiMoveStep's gfxEnabled test reads
+    /// (line 444): the one left by an earlier AiMoveAttack pass
+    /// (<see cref="CombatSession.AiInRange"/>). False for every other
+    /// action, whose step follows the pass's own clear (line 515).
+    /// </summary>
+    public bool StaleInRange { get; init; }
+
+    /// <summary>
     /// Session events recorded during the action that no command took into
     /// its own events (<see cref="CombatSession.TakeEvents"/>): a flee's
     /// "Got Away", and downs from spells, terrain and effects.

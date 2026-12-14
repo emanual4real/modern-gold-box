@@ -506,6 +506,12 @@ public sealed class CombatEncounterCoordinator
         if (decision.Intent is CombatAiIntent.Move or CombatAiIntent.Flee &&
             turn.CheckKeystroke())
         {
+            if (decision.Intent == CombatAiIntent.Move)
+            {
+                // combatai.pas:515: the approach step's pass cleared
+                // inRange before AiMoveStep read the key (line 542).
+                session.AiInRange = false;
+            }
             // combatai.pas:384-385: AiMoveStep checks the keyboard first
             // and returns without a step when Space took control.
             return new(
@@ -527,6 +533,24 @@ public sealed class CombatEncounterCoordinator
                 actor,
                 new(CombatAiIntent.Done));
         }
+        // combatai.pas:515-569: an AiMoveAttack pass leaves inRange True
+        // when it attacks (a sweep included; for a ranged weapon line 569
+        // stores FindDamagingRangedWeapon, which found the weapon the
+        // attack uses) and False when it steps toward a target or
+        // finishes the round. A flee step (lines 499-503) runs before the
+        // pass's clear and keeps the earlier value; actions outside
+        // AiMoveAttack (items, spells, turn undead) do not touch it.
+        switch (decision.Intent)
+        {
+            case CombatAiIntent.MeleeAttack:
+            case CombatAiIntent.RangedAttack:
+                session.AiInRange = true;
+                break;
+            case CombatAiIntent.Move:
+            case CombatAiIntent.Guard:
+                session.AiInRange = false;
+                break;
+        }
         return decision.Intent switch
         {
             CombatAiIntent.Flee => options.PartyFacing is { } partyFacing
@@ -535,7 +559,10 @@ public sealed class CombatEncounterCoordinator
                     actor,
                     decision,
                     partyFacing,
-                    navigation)
+                    navigation) with
+                {
+                    StaleInRange = session.AiInRange,
+                }
                 : new(
                     session.Round,
                     actor.Character.Identity.Id,

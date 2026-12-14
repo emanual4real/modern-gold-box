@@ -2291,7 +2291,8 @@ public sealed class MonoGameCombat
                     from,
                     to,
                     NormalizeIconSize(actorCombatant),
-                    actorCombatant.Side == CombatSide.Player))
+                    actorCombatant.Side == CombatSide.Player,
+                    action.StaleInRange))
             {
                 ClearActionCue();
                 animationRemaining = 0;

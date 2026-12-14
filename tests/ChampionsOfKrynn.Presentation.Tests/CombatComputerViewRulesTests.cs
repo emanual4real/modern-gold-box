@@ -88,6 +88,26 @@ public sealed class CombatComputerViewRulesTests
         Assert.Equal((3, 7), (viewport.OriginX, viewport.OriginY));
     }
 
+    // Line 444: a fleeing enemy's step with GDVars.inRange left True by an
+    // earlier pass (lines 499-503) is drawn though no tile is in view;
+    // SetCreatureFacing scrolls to (20, 10) (centre 20, origin 17).
+    [Fact]
+    public void StaleInRangeDrawsAnEnemyStepOutOfView()
+    {
+        var viewport = Centred();
+
+        var drawn = CombatComputerViewRules.ScrollForMove(
+            viewport,
+            new(20, 10),
+            new(19, 10),
+            iconSize: 1,
+            partySide: false,
+            staleInRange: true);
+
+        Assert.True(drawn);
+        Assert.Equal((17, 7), (viewport.OriginX, viewport.OriginY));
+    }
+
     // combatai.pas:558-560: ScrollView(attacker, 2, DirTowardTarget) aims
     // one cell east of (13, 10): 14 lies outside the delta-2 box 8-12, so
     // the centre moves to 14 (origin 11).

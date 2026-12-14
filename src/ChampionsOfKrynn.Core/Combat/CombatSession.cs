@@ -139,6 +139,21 @@ public sealed class CombatSession
         RoundLimit = unchecked((byte)(roundNumber + 15));
     }
     public ushort PartyMovementModifier { get; }
+
+    /// <summary>
+    /// GDVars.inRange (gdvars.pas:625): the value the last pass of
+    /// combatai.pas AiMoveAttack left. Each pass clears it (line 515) and
+    /// sets it when it attacks (lines 535, 555, 569); a fleeing creature's
+    /// steps (lines 499-503) run before the pass clears it, so their
+    /// gfxEnabled test (line 444) reads the value an earlier pass left,
+    /// possibly another creature's.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: the source global keeps its value from one combat to
+    /// the next; each port combat starts with it False (the program-start
+    /// value).
+    /// </remarks>
+    public bool AiInRange { get; internal set; }
     public int Round { get; private set; }
     public bool IsActive { get; private set; }
     public bool HasArenaMap => arenaMap is not null;
