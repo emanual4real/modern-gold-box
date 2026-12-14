@@ -1404,6 +1404,80 @@ public sealed class CombatScreenSessionTests
             action => action.Movement is not null);
     }
 
+    // combat.pas:425-434 and 498-499: UndoMove restores the movement and
+    // MoveMenu's common tail then drops movement below 2 half-steps, as
+    // for Enter or Done.
+    [Fact]
+    public void EscapeUndoDropsMovementBelowTwoHalfSteps()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var actor = screen.Current!;
+        var start = actor.Position;
+        actor.Movement = 1;
+        SelectOption(screen, "Move");
+
+        screen.Cancel();
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Same(actor, screen.Current);
+        Assert.Equal(start, actor.Position);
+        Assert.Equal(0, actor.Movement);
+    }
+
+    // combat.pas:429 and cbtmap.pas:590-594: UndoMove checks the start
+    // cell with IsValidCreatureLoc(moving False). When another creature
+    // covers it, the creature is still put back there (lines 590-591)
+    // and done ends the turn through ManualControl (combat.pas:245-250).
+    [Fact]
+    public void EscapeUndoOntoACoveredStartCellEndsTheTurn()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var actor = screen.Current!;
+        actor.MoveTo(new(10, 10));
+        var others = screen.Combatants
+            .Where(combatant => combatant != actor)
+            .ToList();
+        foreach (var other in others)
+        {
+            other.MoveTo(new(20, 2));
+        }
+        actor.Movement = 12;
+        var round = screen.Round;
+        SelectOption(screen, "Move");
+        screen.MoveCurrent(1, 0);
+        Assert.Equal(new CombatPosition(11, 10), actor.Position);
+        others[0].MoveTo(new(10, 10));
+
+        screen.Cancel();
+
+        Assert.Equal(new CombatPosition(10, 10), actor.Position);
+        Assert.True(
+            screen.Round > round || !ReferenceEquals(actor, screen.Current),
+            "The actor's turn should have ended.");
+        Assert.DoesNotContain(
+            screen.Actions,
+            action => action.Actor == actor.Character.Identity.Id &&
+                action.Movement is not null);
+    }
+
     [Fact]
     public void MovingIntoAllyRequiresAttackConfirmation()
     {

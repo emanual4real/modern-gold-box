@@ -169,7 +169,7 @@ the mapping for those markers.
 ### Spell profiles (do step 0 first)
 The full list is the "Spell profile checklist" in
 `combat-spell-coverage.md`. Summary:
-- [ ] Step 0: failed casts show on the bottom line, and the AI
+- [x] Step 0: failed casts show on the bottom line, and the AI
       class-check throw (marked PORT DEFECT) is fixed. Done 2026-12-14: the
       AI skips spells without a profile, the scroll check is fixed, and the
       empty-handler spells have no-op profiles.
@@ -186,9 +186,10 @@ The full list is the "Spell profile checklist" in
 - [x] IsValidCreatureLoc moving=True branch: revived party member body
       cleanup and terrain write-back (cbtmap.pas:597-611). 2026-12-14:
       `CombatSession.TryRestoreToArena`.
-- [ ] IsValidCreatureLoc: set the arena position before probing another
-      cell.
-- [ ] IsValidCreatureLoc: `$7F` icon mask.
+- [x] IsValidCreatureLoc: set the arena position before probing another
+      cell. `CombatSession.TryRestoreToArena(combatant, position, moving)`.
+- [x] IsValidCreatureLoc: `$7F` icon mask (sizes 5-127 rejected, SOURCE
+      DEFECT).
 - [x] Condition 15 / EffGateInDeadAllies: terrain-23 check, and the
       repeated target and placement retry search. 2026-12-14:
       `CombatConditionFifteenTargetService.GateInDeadAllies`,
@@ -197,10 +198,17 @@ The full list is the "Spell profile checklist" in
       source's BuildArenaArrays call points. 2026-12-14: only after an
       IsValidCreatureLoc failure (line 594) or VictoryCheat (cbtacts.pas:1979)
       can the grid go stale; see the Phase 1 notes.
-- [ ] UndoMove / Dimension Door through `TryRestoreToArena(position)`:
-      the source moves the caster on success; on failure it leaves a stale
-      grid entry at the old cells, then drops the creature from the grid
-      while it stays in play.
+- [x] UndoMove through `TryRestoreToArena(position)`. 2026-12-14:
+      `CombatScreenSession.UndoMove` (combat.pas:425-434) checks the start
+      cell with moving=False, leaves through MoveMenu's common tail
+      (movement below 2 dropped, lines 498-499), and ends the turn when the
+      start cell is no longer valid. Covered by
+      `EscapeUndoDropsMovementBelowTwoHalfSteps` and
+      `EscapeUndoOntoACoveredStartCellEndsTheTurn`.
+- [ ] Dimension Door through `TryRestoreToArena(position)`: the source
+      moves the caster on success; on failure it leaves a stale grid entry
+      at the old cells, then drops the creature from the grid while it
+      stays in play. Needs the spell profile first.
 
 ### Phase 2: event stream
 - [ ] Spell events in the ordered stream: damage, "Goes Down", "is
@@ -289,10 +297,25 @@ The full list is the "Spell profile checklist" in
     are removed rather than zeroed (cell (0,0) only), live cloud/pool
     overlays still mask the written terrain, and a failed revive leaves
     the creature on the grid.
-  - IsValidCreatureLoc (cbtmap.pas:576-617): setting the arena position
-    before probing another cell (callers check only the current cell;
-    condition-15 gate-in does not go through it), and the $7F icon mask
-    (the port uses the placement $07 mask).
+  - Done 2026-12-14: IsValidCreatureLoc (cbtmap.pas:576-617) at another
+    cell. `TryRestoreToArena(combatant, position, moving)` sets the arena
+    position before the probe (lines 590-591) and leaves it set on
+    failure. The icon size uses the line 589 `$7F` mask; sizes 1-4 agree
+    with placement's `$07`, and sizes 5-127, which index past
+    iconDelta[1..4] in the source (SOURCE DEFECT), are rejected before any
+    state changes. Covered by `CombatRestoreToArenaTests`, including all
+    256 icon-dimension bytes.
+  - Done 2026-12-14: combat.pas:425-434 UndoMove goes through
+    `TryRestoreToArena` at the start cell with moving=False and shares
+    MoveMenu's exit tail (movement below 2 half-steps dropped). If the
+    start cell is no longer valid, the creature is still put back there
+    and its turn ends (line 429, ManualControl lines 245-250). PORT
+    DEFECT (shared with the revive callers): the source then drops the
+    creature from the grid at the next BuildArenaArrays while it stays
+    in play; the port keeps it on its start cells.
+  - Remaining: magic.pas:2142 SpellDimensionDoor is the only other
+    caller with another cell and is not ported. Condition-15 gate-in does
+    not go through `TryRestoreToArena`.
   - Condition 15 / EffGateInDeadAllies (effhndlr.pas:1646-1724): ported
     with the terrain-23 check and the full target/placement retry
     search (2026-12-14). Remaining: ReviveDeadCreature's recentering,
@@ -314,8 +337,8 @@ The full list is the "Spell profile checklist" in
       already 0, so this reduces to the existing PORT DEFECT in
       TryRestoreToArena. For combat.pas:429 UndoMove and
       magic.pas:2142 SpellDimensionDoor, the creature was on the grid.
-      Neither is routed through TryRestoreToArena yet; the port's UndoMove
-      sets the position directly.
+      UndoMove now goes through TryRestoreToArena, so its failure reduces
+      to the same PORT DEFECT; Dimension Door is not ported.
     - cbtacts.pas:1977-1979 VictoryCheat zeroes the enemies' size
       without a rebuild. The AI turn continues (combatai.pas:641-643
       ignores the result), so a grid read before combat ends would still

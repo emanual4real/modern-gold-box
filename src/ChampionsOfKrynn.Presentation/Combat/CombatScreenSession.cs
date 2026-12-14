@@ -2269,7 +2269,11 @@ public sealed class CombatScreenSession
         Status = $"MOVE/ATTACK  MOVE LEFT {current.Movement / 2}";
     }
 
-    private void FinishMove()
+    private void FinishMove() => FinishMove("Choose a combat action.");
+
+    // combat.pas:498-499: Escape, Enter and Done all leave MoveMenu through
+    // the same tail, which drops movement below 2 half-steps.
+    private void FinishMove(string status)
     {
         var current = Current!;
         if (current.Movement < 2)
@@ -2279,37 +2283,73 @@ public sealed class CombatScreenSession
         moveUndo = null;
         Mode = CombatScreenMode.Commands;
         Selection = 0;
-        Status = "Choose a combat action.";
+        Status = status;
         if (current.Movement == 0 && current.Initiative == 0)
         {
             FinishPlayerActions();
         }
     }
 
+    /// <summary>
+    /// combat.pas:425-434 UndoMove: restores the movement, puts the creature
+    /// back at the cell where the move began through IsValidCreatureLoc
+    /// (moving False), and restores the facing. MoveMenu then leaves
+    /// through its common tail (lines 498-499). When the start cell is no
+    /// longer valid, done is set (line 429) and ManualControl ends the
+    /// creature's turn (combat.pas:245-250).
+    /// </summary>
+    /// <remarks>
+    /// UpdateCombatMapTile and ScrollView (lines 428 and 430-431) only
+    /// redraw. Removing the recorded movement actions is port bookkeeping
+    /// for the action log; opportunity attacks and terrain effects taken
+    /// during the move stay, as in the source.
+    /// </remarks>
     private void UndoMove()
     {
         var snapshot = moveUndo;
         var current = Current;
-        if (snapshot is not null &&
-            current is not null &&
-            current.Character.Identity.Id == snapshot.Value.Actor)
+        if (snapshot is null ||
+            current is null ||
+            current.Character.Identity.Id != snapshot.Value.Actor)
         {
-            current.MoveTo(snapshot.Value.Position);
-            current.Facing = snapshot.Value.Facing;
-            current.Movement = snapshot.Value.Movement;
-            while (actions.Count > snapshot.Value.ActionCount)
-            {
-                actions.RemoveAt(actions.Count - 1);
-            }
-            Status = "Movement undone.";
-        }
-        else
-        {
+            moveUndo = null;
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
             Status = "Choose a combat action.";
+            return;
+        }
+        current.Movement = snapshot.Value.Movement;
+        var restored = combat!.TryRestoreToArena(
+            current,
+            snapshot.Value.Position,
+            moving: false);
+        current.Facing = snapshot.Value.Facing;
+        while (actions.Count > snapshot.Value.ActionCount)
+        {
+            actions.RemoveAt(actions.Count - 1);
+        }
+        if (restored)
+        {
+            FinishMove("Movement undone.");
+            return;
+        }
+        // Line 429: done := not IsValidCreatureLoc. The creature stays at
+        // the start cell (cbtmap.pas:590-591 already wrote it) and its turn
+        // ends with the movement it had.
+        // PORT DEFECT: cbtmap.pas:594 zeroes the icon size, so after the
+        // next BuildArenaArrays the source grid no longer holds the
+        // creature although it stays in play; the port's grid takes
+        // membership from in-play state and keeps it on its start cells
+        // (see CombatSession.TryRestoreToArena).
+        if (current.Movement < 2)
+        {
+            current.Movement = 0;
         }
         moveUndo = null;
         Mode = CombatScreenMode.Commands;
         Selection = 0;
+        Status = "Movement undone.";
+        FinishPlayerActions();
     }
 
     private static CombatFacing Facing(

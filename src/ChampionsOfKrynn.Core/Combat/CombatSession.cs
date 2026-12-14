@@ -1190,8 +1190,9 @@ public sealed class CombatSession
     /// <see cref="TryRestoreToArena(CombatantState, bool)"/>.
     /// </summary>
     /// <remarks>
-    /// combat.pas:429 UndoMove and magic.pas:2142 SpellDimensionDoor call
-    /// the routine with another cell; neither is routed through here yet.
+    /// combat.pas:429 UndoMove (CombatScreenSession.UndoMove) calls it with
+    /// the cell where the move began. magic.pas:2142 SpellDimensionDoor
+    /// also calls the routine with another cell but is not ported yet.
     /// </remarks>
     public bool TryRestoreToArena(
         CombatantState combatant,
