@@ -3,6 +3,9 @@ namespace ChampionsOfKrynn.Presentation.Audio;
 public static class KrynnSoundCommands
 {
     public const ushort DefaultSpell = 2;
+    // gdconsts.pas:463 damageSnd, played by PrintNameStringAnim for
+    // damage (charhlp.pas:1264-1265).
+    public const ushort Damage = 3;
     // gdconsts.pas soundIds[0], played by PrintNameStringAnim for an
     // effect (charhlp.pas:1262-1263).
     public const ushort EffectMessage = 4;

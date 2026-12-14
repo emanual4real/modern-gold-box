@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -49,6 +50,12 @@ public sealed class CombatSpellEffectDispatcher
         savingThrows = new(random);
     }
 
+    /// <summary>
+    /// Runs a completed cast's handler. The result's
+    /// <see cref="CombatSpellEffectResult.Events"/> holds the session's
+    /// undrained events, then the cast's own steps (line, facing, flight),
+    /// then everything the handler records, in source order.
+    /// </summary>
     public CombatSpellEffectResult Dispatch(
         CombatSession session,
         CombatSpellCastOutcome cast)
@@ -60,6 +67,19 @@ public sealed class CombatSpellEffectDispatcher
             throw new InvalidOperationException("Only completed casts can dispatch effects.");
         }
 
+        foreach (var presentation in cast.PresentationEvents ?? [])
+        {
+            session.RecordEvent(
+                new CombatSpellPresentationEvent(presentation));
+        }
+        var result = DispatchCast(session, cast);
+        return result with { Events = session.TakeEvents() };
+    }
+
+    private CombatSpellEffectResult DispatchCast(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
         var profile = catalog.Get(cast.Spell);
         if (profile.EmptySourceHandler)
         {
@@ -74,7 +94,9 @@ public sealed class CombatSpellEffectDispatcher
         {
             return WithPresentationEvents(
                 cast,
-                DispatchDimensionDoor(session, cast));
+                RecordMessages(
+                    session,
+                    DispatchDimensionDoor(session, cast)));
         }
         var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
             definition.Id == profile.Spell);
@@ -139,7 +161,7 @@ public sealed class CombatSpellEffectDispatcher
                         areaTargets));
             }
             var results = areaTargets.Select(
-                    targetId => Dispatch(
+                    targetId => DispatchCast(
                         session,
                         cast with
                         {
@@ -255,13 +277,29 @@ public sealed class CombatSpellEffectDispatcher
                 14 => KnownEffectIds.Friends,
                 _ => (EffectId?)null,
             };
+            // magic.pas:1276-1279 SpellEnlarge and 1293 SpellReduce print
+            // through PrintCreatureMessage(tgt, msg, 10, True).
             var targetMessage = cast.Spell.Value switch
             {
-                12 => applied ? "is stronger" : "is Unaffected",
+                12 => applied ? "is stronger" : "is unaffected",
                 13 => applied ? "has been reduced" : null,
                 14 => "is friendly",
                 _ => null,
             };
+            if (targetMessage is not null)
+            {
+                session.RecordEvent(cast.Spell.Value == 14
+                    ? new CombatSpellPresentationEvent(new(
+                        SpellPresentationEventKind.TargetMessage,
+                        cast.Caster,
+                        cast.Spell,
+                        cast.Target,
+                        Text: $"{target.Character.Identity.Name} {targetMessage}"))
+                    : new CombatCreatureMessageEvent(
+                        cast.Target,
+                        targetMessage,
+                        Pause: true));
+            }
             return WithPresentationEvents(
                 cast,
                 new(
@@ -286,6 +324,12 @@ public sealed class CombatSpellEffectDispatcher
         {
             // magic.pas:1935 and fxengine.pas:706-716: the Potion of Speed
             // first cures Slow ("is Cured") and then stops.
+            // RemoveEffectWithMessage prints through
+            // PrintCreatureMessage(cr, 'is Cured', 10, True) (line 712).
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                cast.Target,
+                "is Cured",
+                Pause: true));
             return WithPresentationEvents(
                 cast,
                 new(
@@ -369,6 +413,8 @@ public sealed class CombatSpellEffectDispatcher
             if (profile.GrantsSpiritualHammer &&
                 GrantSpiritualHammer(cast, application.Target) is { } gained)
             {
+                session.RecordEvent(
+                    new CombatSpellPresentationEvent(gained));
                 // magic.pas:1413: the handler runs on spellTargets[1]
                 // after ResolveSpell, so its message follows.
                 application = application with
@@ -464,7 +510,9 @@ public sealed class CombatSpellEffectDispatcher
         var result = profile.EffectKind switch
         {
             CombatSpellEffectKind.None => new(cast, save, 0, 0, null),
-            CombatSpellEffectKind.Heal => DispatchHealing(cast, target, save, rolled, profile),
+            CombatSpellEffectKind.Heal => RecordMessages(
+                session,
+                DispatchHealing(cast, target, save, rolled, profile)),
             CombatSpellEffectKind.Damage => DispatchDamage(
                 session,
                 cast,
@@ -740,6 +788,22 @@ public sealed class CombatSpellEffectDispatcher
             Roll(missileDice, 4) + missileDice));
     }
 
+    /// <summary>
+    /// Records a handler's target messages in the ordered stream after
+    /// the events its rules recorded.
+    /// </summary>
+    private static CombatSpellEffectResult RecordMessages(
+        CombatSession session,
+        CombatSpellEffectResult result)
+    {
+        foreach (var presentation in result.PresentationEvents ?? [])
+        {
+            session.RecordEvent(
+                new CombatSpellPresentationEvent(presentation));
+        }
+        return result;
+    }
+
     private static CombatSpellEffectResult WithPresentationEvents(
         CombatSpellCastOutcome cast,
         CombatSpellEffectResult result) =>
@@ -855,11 +919,20 @@ public sealed class CombatSpellEffectDispatcher
         var damage = save is { Saved: true } ?
             incoming.Damage / 2 :
             incoming.Damage;
-        var applied = CombatDamageService.Apply(
+        // fxengine.pas:974-1033 InflictNonWeaponDamage records the damage,
+        // lost-spell and down events.
+        var applied = CombatNonWeaponDamageService.Inflict(
+            session,
             incoming.Target,
-            damage);
-        session.ResolveHitPointZeroEffects(incoming.Target);
-        return new(cast, save, rolled, applied.Applied, null);
+            damage,
+            profile.ElementMask);
+        if (applied is null)
+        {
+            // Port guard kept from before the events: a target left out of
+            // play without damage is still resolved.
+            session.ResolveHitPointZeroEffects(incoming.Target);
+        }
+        return new(cast, save, rolled, applied?.Applied ?? 0, null);
     }
 
     private CombatSpellEffectResult DispatchEffect(

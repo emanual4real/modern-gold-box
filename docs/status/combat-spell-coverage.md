@@ -96,10 +96,14 @@ The problems are described in "How a combat spell resolves" below.
 
 ### Before groups B-D
 
-- [ ] Combat Phase 2 (spell events in the ordered stream) and Phase 3
-      (spell messages) in `combat-update-plan.md`. Without them, each
-      profile below would be written for `SpellPresentationEvent` and then
-      rewritten.
+- [x] Combat Phase 2 (spell events in the ordered stream) and Phase 3
+      (spell messages) in `combat-update-plan.md`. Done 2026-12-14: damage,
+      "lost a spell", "Goes Down", CreatureDowned, "is Unaffected" and
+      "is Cured" are ordered events on `CombatSpellEffectResult.Events`.
+      New profiles should record their messages there (as
+      `CombatCreatureMessageEvent`, or `CombatSpellPresentationEvent` for
+      PrintNameStringAnim effect text) and deal damage through
+      `CombatNonWeaponDamageService`.
 
 ### Step 2: group B (cure, remove, side-wide)
 

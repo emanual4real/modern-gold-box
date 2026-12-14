@@ -94,10 +94,12 @@ public sealed class CombatSession
     /// <summary>
     /// Events the session has recorded since the last call, in source
     /// order: CreatureDowned (<see cref="CombatCreatureDownedEvent"/>),
-    /// PutOutOfPlayWithStatus (<see cref="CombatCreatureRemovedEvent"/>)
-    /// and ProcessExplodingCreatures' "explodes." message. Commands drain
-    /// them into their own event lists where they happen; the coordinator
-    /// and EndRound attach what is left to the action or round.
+    /// PutOutOfPlayWithStatus (<see cref="CombatCreatureRemovedEvent"/>),
+    /// ProcessExplodingCreatures' "explodes." message, and the spell steps
+    /// <see cref="CombatNonWeaponDamageService"/> and the spell dispatcher
+    /// record. Commands drain them into their own event lists where they
+    /// happen; the coordinator and EndRound attach what is left to the
+    /// action or round.
     /// </summary>
     public IReadOnlyList<CombatEvent> TakeEvents()
     {
@@ -948,9 +950,23 @@ public sealed class CombatSession
     public CombatEffectConditionResult? ResolveHitPointZeroEffects(
         CombatantState combatant,
         CombatantState? attacker = null,
-        bool creatureDowned = true)
+        bool creatureDowned = true) =>
+        ResolveHitPointZeroEffects(
+            combatant,
+            attacker,
+            creatureDowned,
+            out _);
+
+    /// <inheritdoc cref="ResolveHitPointZeroEffects(CombatantState, CombatantState?, bool)"/>
+    /// <param name="downed">Whether CreatureDowned was recorded.</param>
+    public CombatEffectConditionResult? ResolveHitPointZeroEffects(
+        CombatantState combatant,
+        CombatantState? attacker,
+        bool creatureDowned,
+        out bool downed)
     {
         ArgumentNullException.ThrowIfNull(combatant);
+        downed = false;
         if (combatant.IsInPlay)
         {
             return null;
@@ -971,6 +987,7 @@ public sealed class CombatSession
             !iconRemoved.Contains(combatant.Character.Identity.Id))
         {
             CreatureDowned(combatant);
+            downed = true;
         }
         return result;
     }
@@ -1627,6 +1644,10 @@ public sealed class CombatSession
                     candidate.Position) <= 1))
             {
                 var damage = RollDamage(1, 6);
+                // PORT DEFECT: fxengine.pas:1129 deals this through
+                // InflictNonWeaponDamage; the port applies it directly, so
+                // the damage, 'lost a spell' and 'Goes Down' events
+                // (CombatNonWeaponDamageService) are not recorded.
                 CombatDamageService.Apply(nearby, damage);
                 ResolveHitPointZeroEffects(nearby);
             }
@@ -1845,6 +1866,10 @@ public sealed class CombatSession
         foreach (var nearby in neighbours.Where(candidate => candidate.IsInPlay))
         {
             var damage = RollDamage(3, 6);
+            // PORT DEFECT: effhndlr.pas:1371 deals this through
+            // InflictNonWeaponDamage; the port applies it directly, so the
+            // damage, 'lost a spell' and 'Goes Down' events
+            // (CombatNonWeaponDamageService) are not recorded.
             CombatDamageService.Apply(nearby, damage);
             ResolveHitPointZeroEffects(nearby);
 

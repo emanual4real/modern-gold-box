@@ -6,13 +6,12 @@ namespace ChampionsOfKrynn.Core.Combat;
 
 public sealed class CastOneSideService
 {
-    private readonly ResolveSpellService resolver;
+    private readonly IRandom random;
     private readonly CastOneSideTargetSelector selector = new();
 
     public CastOneSideService(IRandom random)
     {
-        ArgumentNullException.ThrowIfNull(random);
-        resolver = new(random);
+        this.random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
     public IReadOnlyList<ResolveSpellApplication> Apply(
@@ -55,7 +54,8 @@ public sealed class CastOneSideService
                     ? null
                     : target)
             .ToArray();
-        return resolver.Resolve(
+        // The session records each target's message in the ordered stream.
+        return new ResolveSpellService(random, session: session).Resolve(
                 caster,
                 spell,
                 targets,

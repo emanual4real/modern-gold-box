@@ -14,4 +14,12 @@ public sealed class DeveloperSettings
     /// do not use it yet.
     /// </summary>
     public bool Unlocked { get; init; }
+
+    /// <summary>
+    /// A testing aid, not source behavior: combat's presentation timers
+    /// (message steps, pauses, flashes, flights and bottom-line holds) run
+    /// this many times slower than the source's Delay and PauseOnly
+    /// timings. 1 keeps the source timing; allowed 1 to 20.
+    /// </summary>
+    public double CombatPresentationSlowdown { get; init; } = 1;
 }

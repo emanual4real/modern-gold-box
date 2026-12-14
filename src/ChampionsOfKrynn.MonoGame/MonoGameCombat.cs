@@ -151,6 +151,23 @@ public sealed class MonoGameCombat
         throw new InvalidOperationException(
             "Combat has not started.");
 
+    /// <summary>
+    /// A testing aid, not source behavior: presentation timers run this
+    /// many times slower (developer.combatPresentationSlowdown).
+    /// </summary>
+    public double PresentationSlowdown
+    {
+        get => presentationSlowdown;
+        init => presentationSlowdown = value is >= 1 and <= 20
+            ? value
+            : throw new ArgumentOutOfRangeException(
+                nameof(value),
+                value,
+                "The presentation slowdown must be from 1 to 20.");
+    }
+
+    private readonly double presentationSlowdown = 1;
+
     public byte GameDelay =>
         session?.GameDelay ??
         throw new InvalidOperationException(
@@ -345,14 +362,16 @@ public sealed class MonoGameCombat
             // key: if no check reads it, the command menu does.
             bufferedComputerTurnKey = (typed, alternateHeld);
         }
-        if (AdvancePresentation(gameTime.ElapsedGameTime.TotalSeconds))
+        var presentationSeconds =
+            gameTime.ElapsedGameTime.TotalSeconds / presentationSlowdown;
+        if (AdvancePresentation(presentationSeconds))
         {
             // combat.pas:309-312: once a command that did not end the turn
             // is done, the panel shows the creature again.
             livePanelKey = null;
             return;
         }
-        if (AdvanceBottomLine(gameTime.ElapsedGameTime.TotalSeconds))
+        if (AdvanceBottomLine(presentationSeconds))
         {
             livePanelKey = null;
             return;
@@ -1618,14 +1637,20 @@ public sealed class MonoGameCombat
     }
 
     /// <summary>
-    /// charhlp.pas:1257-1287 PrintNameStringAnim: icon slot 22 built into
-    /// four frames (BuildIconFacings, lines 1036-1042: half 0 straight and
-    /// mirrored, then half 1 mirrored and straight), each shown 70 ms over
-    /// the creature.
+    /// charhlp.pas:1257-1287 PrintNameStringAnim: icon slot 22 (an effect)
+    /// or 23 (damage) built into four frames (BuildIconFacings, lines
+    /// 1036-1042: half 0 straight and mirrored, then half 1 mirrored and
+    /// straight), each shown 70 ms over the creature. The effect flash
+    /// repeats gameDelay + 1 times; the damage flash plays once and the
+    /// creature is shown plain through the PauseOnly after it.
     /// </summary>
     private void DrawEffectFlash(SpriteBatch spriteBatch)
     {
-        if (currentMessage is not { EffectAnimation: true } message ||
+        if (currentMessage is not { } message ||
+            !(message.EffectAnimation ||
+                message.DamageAnimation &&
+                messageElapsed <
+                    4 * CombatActionMessageBuilder.EffectFrameSeconds) ||
             session?.Combatants.FirstOrDefault(
                 combatant =>
                     combatant.Character.Identity.Id ==
@@ -1637,7 +1662,10 @@ public sealed class MonoGameCombat
         }
         var frame = (int)(messageElapsed /
             CombatActionMessageBuilder.EffectFrameSeconds) % 4;
-        if (ProjectileTexture(CombatIconSlot.EffectFlash, frame < 2 ? (byte)0 : (byte)1)
+        var slot = message.DamageAnimation
+            ? CombatIconSlot.DamageFlash
+            : CombatIconSlot.EffectFlash;
+        if (ProjectileTexture(slot, frame < 2 ? (byte)0 : (byte)1)
             is not { } texture)
         {
             return;
@@ -2137,7 +2165,7 @@ public sealed class MonoGameCombat
             // creature whose icon is not wholly in view.
             viewport.ScrollTo(downed.Position, 3);
         }
-        if (message.EffectAnimation)
+        if (message.EffectAnimation || message.DamageAnimation)
         {
             // charhlp.pas:1266-1267 PrintNameStringAnim: scroll
             // to a creature whose icon is not wholly in view.
@@ -2153,8 +2181,13 @@ public sealed class MonoGameCombat
             {
                 viewport.ScrollTo(creature.Position, 3);
             }
-            soundCommand?.Invoke(
-                KrynnSoundCommands.EffectMessage);
+            if (message.EffectAnimation)
+            {
+                // Lines 1268-1271: soundIds[0] for an effect; the damage
+                // step carries damageSnd as its own sound.
+                soundCommand?.Invoke(
+                    KrynnSoundCommands.EffectMessage);
+            }
         }
     }
 

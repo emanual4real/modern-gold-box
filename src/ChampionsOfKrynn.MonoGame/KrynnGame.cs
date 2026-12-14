@@ -44,7 +44,8 @@ public sealed class KrynnGame : Game
         CampSession? loadedCamp = null,
         string? saveDirectory = null,
         Func<byte, DaxPicture>? campPictureLoader = null,
-        bool developerUnlocked = false)
+        bool developerUnlocked = false,
+        double combatPresentationSlowdown = 1)
     {
         this.developerUnlocked = developerUnlocked;
         this.gameFont = gameFont?.ToArray();
@@ -69,7 +70,10 @@ public sealed class KrynnGame : Game
             demoExplorationStart?.ItemCatalog,
             explorationStart?.CombatSprites ??
             demoExplorationStart?.CombatSprites);
-        combat = new(borderSymbols);
+        combat = new(borderSymbols)
+        {
+            PresentationSlowdown = combatPresentationSlowdown,
+        };
         shop = new(borderSymbols);
         postCombat = new(
             borderSymbols,

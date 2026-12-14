@@ -51,9 +51,8 @@ public sealed record CombatEncounterAction(
     /// <summary>
     /// The action's events in source order: attacks of opportunity and
     /// guard attacks made during a move (in the order they resolved), then
-    /// a sweep, a melee attack, a ranged attack or turn undead, then the
-    /// trailing session events. Spell messages are not events yet; their
-    /// downs trail the action.
+    /// a sweep, a melee attack, a ranged attack, turn undead or a spell's
+    /// steps (<see cref="SpellEvents"/>), then the trailing session events.
     /// </summary>
     public IReadOnlyList<CombatEvent> Events =>
     [
@@ -63,8 +62,15 @@ public sealed record CombatEncounterAction(
         .. Attack?.Events ?? [],
         .. Ranged?.Attack.Events ?? [],
         .. TurnUndead?.Events ?? [],
+        .. SpellEvents,
         .. TrailingEvents,
     ];
+
+    /// <summary>
+    /// The spell's events (<see cref="CombatSpellEffectResult.Events"/>),
+    /// the part of <see cref="Events"/> that follows "uses an item".
+    /// </summary>
+    public IReadOnlyList<CombatEvent> SpellEvents => Spell?.Events ?? [];
 
     /// <summary>
     /// The action with the session's undrained events appended to its

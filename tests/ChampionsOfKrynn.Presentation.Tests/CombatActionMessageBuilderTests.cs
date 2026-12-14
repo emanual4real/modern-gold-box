@@ -52,7 +52,9 @@ public sealed class CombatActionMessageBuilderTests
             step =>
             {
                 Assert.Equal(Drinker, step.Creature);
-                Assert.Equal("is Healed", step.Message);
+                Assert.Equal(
+                    ["Tanis", "is Healed"],
+                    step.Lines!.Select(line => line.Text));
                 Assert.Equal(4 * 4 * 0.07, step.Seconds, 6);
                 Assert.Equal(itemLine, step.ItemLine);
                 Assert.True(step.EffectAnimation);
@@ -85,10 +87,10 @@ public sealed class CombatActionMessageBuilderTests
     }
 
     [Fact]
-    public void SideApplicationMessagesFollowAndUnanimatedOnesOnlyPause()
+    public void CureMessagePausesWithoutTheFlash()
     {
-        // ResolveSpell's messages ride on its applications; "is Cured"
-        // (fxengine.pas:712) is a plain PrintCreatureMessage with a pause.
+        // "is Cured" (fxengine.pas:712) is a plain PrintCreatureMessage
+        // with a pause, carried in the spell's ordered events.
         var cast = new CombatSpellCastOutcome(
             new(57),
             Drinker,
@@ -104,16 +106,16 @@ public sealed class CombatActionMessageBuilderTests
                 null,
                 0,
                 1,
-                null,
-                PresentationEvents:
+                null)
+            {
+                Events =
                 [
-                    new(
-                        SpellPresentationEventKind.TargetMessage,
+                    new CombatCreatureMessageEvent(
                         Drinker,
-                        new(57),
-                        Drinker,
-                        Text: "Tanis is Cured"),
-                ]));
+                        "is Cured",
+                        Pause: true),
+                ],
+            });
 
         var step = Assert.Single(
             CombatActionMessageBuilder.Build(
@@ -121,7 +123,9 @@ public sealed class CombatActionMessageBuilderTests
                 _ => "Tanis",
                 gameDelay: 2));
 
-        Assert.Equal("is Cured", step.Message);
+        Assert.Equal(
+            ["Tanis", "is Cured"],
+            step.Lines!.Select(line => line.Text));
         Assert.Equal(0.2, step.Seconds, 6);
         Assert.False(step.EffectAnimation);
         Assert.Null(step.ItemLine);
@@ -292,5 +296,12 @@ public sealed class CombatActionMessageBuilderTests
                 10,
                 10,
                 null,
-                PresentationEvents: events));
+                PresentationEvents: events)
+            {
+                Events =
+                [
+                    .. events.Select(presentation =>
+                        new CombatSpellPresentationEvent(presentation)),
+                ],
+            });
 }

@@ -109,6 +109,18 @@ public sealed class MonoGameAppSettingsLoader
         {
             result.Add("--developer");
         }
+        var slowdown = settings.Developer?.CombatPresentationSlowdown ?? 1;
+        if (double.IsNaN(slowdown) || slowdown < 1 || slowdown > 20)
+        {
+            throw new InvalidDataException(
+                "developer.combatPresentationSlowdown must be from 1 to 20.");
+        }
+        if (slowdown != 1)
+        {
+            result.Add("--combat-presentation-slowdown");
+            result.Add(slowdown.ToString(
+                System.Globalization.CultureInfo.InvariantCulture));
+        }
         return result.ToArray();
     }
 

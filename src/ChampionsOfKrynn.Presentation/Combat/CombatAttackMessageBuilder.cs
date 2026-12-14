@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -9,8 +10,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// Turns an action's combat events into timed side-panel steps laid out
 /// as cbtacts.pas:299-362 ProcessAttackResult, fxengine.pas:245-262
 /// KillCreature, fxengine.pas:658-677 PutOutOfPlayWithStatus,
-/// cbtmap.pas:516-574 CreatureDowned and charhlp.pas:973-994
-/// PrintCreatureMessage print them.
+/// cbtmap.pas:516-574 CreatureDowned, fxengine.pas:974-1033
+/// InflictNonWeaponDamage and charhlp.pas:973-994 PrintCreatureMessage
+/// print them.
 /// </summary>
 public static class CombatAttackMessageBuilder
 {
@@ -26,13 +28,16 @@ public static class CombatAttackMessageBuilder
     /// flights.</param>
     /// <param name="missile">The ranged weapon's moving icon
     /// (AnimateMissile), for an attack frame event that flies one.</param>
+    /// <param name="itemLine">The item name shown after "Item:" on row
+    /// 23 during every step, while an item's spell resolves.</param>
     public static IReadOnlyList<CombatMessageStep> Build(
         IReadOnlyList<CombatEvent> events,
         Func<CharacterId, string?> nameOf,
         Func<CharacterId, bool> isEnemy,
         byte gameDelay,
         Func<CharacterId, CombatPosition?>? positionOf = null,
-        CombatMissilePresentation? missile = null)
+        CombatMissilePresentation? missile = null,
+        string? itemLine = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -45,6 +50,8 @@ public static class CombatAttackMessageBuilder
         CharacterId? attackFrame = null;
         // ProcessAttackResult's row after the attack text (line 336).
         var row = 14;
+        // GDVars.curRow: the last row a message window wrote.
+        var curRow = CombatMessagePanel.Top;
         // The creature a PauseOnly step names.
         CharacterId? lastCreature = null;
 
@@ -55,17 +62,22 @@ public static class CombatAttackMessageBuilder
             CharacterId creature,
             double seconds,
             CharacterId? downed = null,
-            CharacterId? removed = null)
+            CharacterId? removed = null,
+            bool effectAnimation = false,
+            bool damageAnimation = false)
         {
             steps.Add(new(
                 creature,
                 string.Empty,
                 seconds,
+                ItemLine: itemLine,
+                EffectAnimation: effectAnimation,
                 Lines: panel.Snapshot(),
                 SoundCommand: sound,
                 DownedCreature: downed,
                 AttackFrameActor: attackFrame,
-                RemovedCreature: removed));
+                RemovedCreature: removed,
+                DamageAnimation: damageAnimation));
             sound = null;
             lastCreature = creature;
         }
@@ -104,6 +116,7 @@ public static class CombatAttackMessageBuilder
                 frame.Attacker,
                 string.Empty,
                 0,
+                ItemLine: itemLine,
                 Lines: panel.Snapshot(),
                 SoundCommand: flight.SoundCommand,
                 Missile: new(
@@ -126,11 +139,80 @@ public static class CombatAttackMessageBuilder
                 {
                     case CombatGoesDownEvent down when down.Creature == creature:
                         return true;
-                    case CombatAttackEvent:
+                    case CombatNonWeaponGoesDownEvent down when down.Creature == creature:
+                        return true;
+                    case CombatAttackEvent or CombatNonWeaponDamageEvent:
                         return false;
                 }
             }
             return false;
+        }
+
+        // PORT DEFECT: CastMessage events are skipped, so an effect-74
+        // miscast (magic.pas:935-941) shows nothing in combat. The
+        // original's PrintCastSpellMsg (magic.pas:2606-2612) prints "Casts a
+        // Spell" on the panel and "Spell:" plus the name on row 23, ignoring
+        // the 'miscasts' text; CombatSpellCommand's "<name> miscasts
+        // <spell>" text does not match it either.
+        void SpellStep(SpellPresentationEvent presentation)
+        {
+            if (presentation.Kind ==
+                    SpellPresentationEventKind.ProjectileAnimation)
+            {
+                // magic.pas:964 (and 1147-1153 for each further target):
+                // CombatAnimateMovingIcon(..., 4, 30) with picture 18.
+                if (presentation.Origin is { } from &&
+                    presentation.Destination is { } to)
+                {
+                    steps.Add(new(
+                        presentation.Caster,
+                        string.Empty,
+                        0,
+                        ItemLine: itemLine,
+                        Lines: panel.Snapshot(),
+                        AttackFrameActor: attackFrame,
+                        Missile: new(
+                            from,
+                            to,
+                            CombatPresentationCueService.SpellMissilePicture,
+                            CombatPresentationCueService.SpellMissileFrameCount,
+                            CombatPresentationCueService.SpellMissilePace)));
+                }
+                return;
+            }
+            if (presentation.Kind !=
+                    SpellPresentationEventKind.TargetMessage ||
+                presentation.Target is not { } target ||
+                presentation.Text is not { } text)
+            {
+                return;
+            }
+            var name = Name(target);
+            var message = name.Length > 0 &&
+                text.StartsWith(name + " ", StringComparison.Ordinal)
+                    ? text[(name.Length + 1)..]
+                    : text;
+            // A taken effect's message goes through PrintNameStringAnim
+            // with the effect flash, then ClearMessageWindow
+            // (fxengine.pas:1051-1053); the handlers' other messages
+            // through PrintCreatureMessage's pause and clear.
+            curRow = panel.PrintCreatureMessage(
+                CombatMessagePanel.Top,
+                name,
+                Color(target, inPlay: true),
+                message);
+            if (presentation.EffectAnimation)
+            {
+                Step(
+                    target,
+                    CombatActionMessageBuilder.EffectSeconds(gameDelay),
+                    effectAnimation: true);
+            }
+            else
+            {
+                Step(target, pause);
+            }
+            panel.Clear();
         }
 
         // Side-panel prints, each attached to the step that follows it.
@@ -205,9 +287,10 @@ public static class CombatAttackMessageBuilder
                     break;
 
                 case CombatSpellLostEvent lost:
-                    // Lines 340-342: PrintCreatureMessage(defender,
-                    // 'lost a spell', 12, True) pauses and clears.
-                    panel.PrintCreatureMessage(
+                    // Lines 340-342 (and fxengine.pas:1008):
+                    // PrintCreatureMessage(defender, 'lost a spell', 12,
+                    // True) pauses and clears.
+                    curRow = panel.PrintCreatureMessage(
                         12,
                         Name(lost.Creature),
                         Color(lost.Creature, !GoesDownLater(index, lost.Creature)),
@@ -253,6 +336,42 @@ public static class CombatAttackMessageBuilder
                         Step(down.Creature, pause);
                     }
                     panel.Clear();
+                    break;
+
+                case CombatNonWeaponDamageEvent damage:
+                    // fxengine.pas:1003 PrintNameStringAnim(cr, 0, s)
+                    // (charhlp.pas:1257-1287): damageSnd, the message from
+                    // row 10 while the creature is in play, the damage
+                    // flash once, then PauseOnly. The text stays until
+                    // ClearMessageWindow.
+                    curRow = panel.PrintCreatureMessage(
+                        CombatMessagePanel.Top,
+                        Name(damage.Creature),
+                        Color(damage.Creature, inPlay: true),
+                        CombatNonWeaponDamageService.DamageText(
+                            damage.Damage,
+                            damage.ElementMask));
+                    sound = KrynnSoundCommands.Damage;
+                    Step(
+                        damage.Creature,
+                        CombatActionMessageBuilder.DamageSeconds(gameDelay),
+                        damageAnimation: true);
+                    break;
+
+                case CombatNonWeaponGoesDownEvent down:
+                    // fxengine.pas:1019: at curRow + 1 without a pause; the
+                    // CreatureDowned or PauseOnly event after it shows it.
+                    curRow = panel.PrintCreatureMessage(
+                        curRow + 1,
+                        Name(down.Creature),
+                        CombatMessagePanel.LightRed,
+                        CombatNonWeaponDamageService.GoesDownText(
+                            down.Status));
+                    lastCreature = down.Creature;
+                    break;
+
+                case CombatSpellPresentationEvent spell:
+                    SpellStep(spell.Presentation);
                     break;
 
                 case CombatCreatureMessageEvent message when message.Pause:
@@ -314,6 +433,7 @@ public static class CombatAttackMessageBuilder
                         lastCreature ?? default,
                         string.Empty,
                         pause,
+                        ItemLine: itemLine,
                         Lines: panel.Snapshot(),
                         SoundCommand: sound,
                         AttackFrameActor: attackFrame,
@@ -329,6 +449,7 @@ public static class CombatAttackMessageBuilder
                 prints[^1].Print.Info.Creature,
                 string.Empty,
                 0,
+                ItemLine: itemLine,
                 Lines: panel.Snapshot()));
         }
         foreach (var group in prints.GroupBy(print => print.Step))

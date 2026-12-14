@@ -16,6 +16,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// while an item is used.</param>
 /// <param name="EffectAnimation">Plays the icon-slot 22 flash over the
 /// creature (PrintNameStringAnim, lines 1245-1288).</param>
+/// <param name="DamageAnimation">Plays the icon-slot 23 damage flash over
+/// the creature once (PrintNameStringAnim with effect 0, charhlp.pas:
+/// 1260-1287), then holds for PauseOnly.</param>
 /// <param name="Lines">The whole message panel to draw instead of the
 /// name and message.</param>
 /// <param name="SoundCommand">A sound command started with the
@@ -46,4 +49,5 @@ public sealed record CombatMessageStep(
     CharacterId? AttackFrameActor = null,
     CombatMissileFlight? Missile = null,
     IReadOnlyList<CombatCreatureInfoEvent>? CreatureInfo = null,
-    CharacterId? RemovedCreature = null);
+    CharacterId? RemovedCreature = null,
+    bool DamageAnimation = false);

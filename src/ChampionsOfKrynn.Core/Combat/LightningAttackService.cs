@@ -44,6 +44,11 @@ public sealed class LightningAttackService
         var saved = saves.Roll(
             target.Character,
             saveType).Saved;
+        // PORT DEFECT: magic.pas:1823 deals this through
+        // InflictNonWeaponDamage(tgt, damage, 2, saved) with the handler's
+        // elementMask; the port applies it directly, without the
+        // CombatNonWeaponDamageService events. Not yet reachable: no
+        // combat profile runs this service.
         var applied = CombatDamageService.Apply(
             target,
             saved ? damage / 2 : damage);

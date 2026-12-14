@@ -215,8 +215,13 @@ The full list is the "Spell profile checklist" in
       on the grid at the rejected cell.
 
 ### Phase 2: event stream
-- [ ] Spell events in the ordered stream: damage, "Goes Down", "is
-      Cured", "is Unaffected". Spells still use `SpellPresentationEvent`.
+- [x] Spell events in the ordered stream: damage, "Goes Down", "is
+      Cured", "is Unaffected". Done 2026-12-14; see Changes already made.
+      Steps still described by `SpellPresentationEvent` ride in the
+      stream as `CombatSpellPresentationEvent`.
+- [ ] Route the effect and terrain InflictNonWeaponDamage callers
+      (explosions, immolate, zap, acid pool, LightningAttackAt) through
+      `CombatNonWeaponDamageService`; each is marked PORT DEFECT.
 - [ ] Movement step events.
 - [ ] Events for the ranged Protection from Normal Missiles avoidance
       path.
@@ -224,8 +229,10 @@ The full list is the "Spell profile checklist" in
 
 ### Phase 3: message panel
 - [ ] Skip the attack line for a GONE status (cbtacts.pas:334).
-- [ ] Move spell, flee and remaining effect messages from one-message
-      steps to Phase 2 events.
+- [ ] Move flee and remaining effect messages, "uses an item" and
+      "Begins Casting" from one-message steps to Phase 2 events. Spell
+      damage and target messages moved 2026-12-14; the cast line
+      (CastMessage) is still skipped (PORT DEFECT).
 
 ### Phase 4: timing
 - [ ] Show attacks of opportunity between the turn and
@@ -240,7 +247,8 @@ The full list is the "Spell profile checklist" in
 - [ ] Map DisplayCombatInterface.
 
 ### Phase 6: downed creatures
-- [ ] Interleave spell downs with the spell's damage messages.
+- [x] Interleave spell downs with the spell's damage messages
+      (2026-12-14, with the Phase 2 spell events).
 - [ ] The combat "dies from poison" caller.
 - [ ] Turn undead's per-target scroll.
 - [ ] The outside-combat CreatureDowned branch.
@@ -263,6 +271,12 @@ The full list is the "Spell profile checklist" in
       (group C). Tracked in the spell profile checklist in
       `combat-spell-coverage.md`.
 - [ ] VictoryCheat ScrollView / DisplayMapViewCentered recentring.
+- [ ] Track GDVars.currentEffectId for CheckSpellResistance
+      (fxengine.pas:355, 363, 1042; effhndlr.pas:712-714). The port
+      resists damage-only magical spells (Magic Missile) every time; the
+      source only does so while that stale global is nonzero. Marked
+      PORT DEFECT in `CombatIncomingDamageEffectService`. Deferred
+      2026-12-14 at the operator's request.
 
 ### Phase 9: verification
 - [ ] Propose combat User Acceptance entries (the operator edits
@@ -540,8 +554,8 @@ The full list is the "Spell profile checklist" in
   `CombatAttackMessageBuilderTests` now include fxengine.pas:258-259.
 
   Remaining:
-  - Spell downs trail all of a spell's steps, because spell damage
-    messages ('takes N points of damage', 'Goes Down') are not events yet.
+  - Done 2026-12-14: spell downs now follow their own damage messages
+    (Phase 2 spell events).
   - Surrender bypasses PutOutOfPlayWithStatus (PORT DEFECT in
     `CombatMoralePolicy`).
   - The combat 'dies from poison' caller.
@@ -807,3 +821,68 @@ The full list is the "Spell profile checklist" in
     casts through the loop end to end.
 
   Status: SelectCombatTargets stays Partial.
+
+- Phase 2/3, spell events in the ordered stream (2026-12-14).
+
+  Core:
+  - `CombatNonWeaponDamageService` ports the in-combat part of
+    fxengine.pas:974-1033 InflictNonWeaponDamage that follows the damage
+    reduction. It does nothing for zero damage or a creature out of play
+    (lines 989-990). Otherwise it records
+    `CombatNonWeaponDamageEvent` (the damage and elementMask), clears
+    castOk, and records `CombatSpellLostEvent` for a caster, whose spell
+    and actions end. For a creature now out of play it records
+    `CombatNonWeaponGoesDownEvent` (its status), then RemoveEffectsHp0,
+    condition 13, and CreatureDowned or `CombatPauseEvent`. It ends with
+    `CombatMessageWindowClearedEvent`. `DamageText` and `GoesDownText`
+    give the source strings; every elementMask is tested, and masks 0 and
+    8 read "from Magic".
+  - ResolveSpell (including Bless/Curse through `CastOneSideService`) and
+    the dispatcher's single and area damage use it.
+  - Per target, ResolveSpell records "is Unaffected" as a paused
+    `CombatCreatureMessageEvent`, after that target's damage events. It
+    records a taken effect's message as a `CombatSpellPresentationEvent`.
+  - The Potion of Speed's "is Cured", and Enlarge's and Reduce's
+    messages, are paused `CombatCreatureMessageEvent`s. Enlarge now
+    prints the source's lowercase 'is unaffected' (magic.pas:1279).
+  - `CombatSpellEffectDispatcher.Dispatch` records the cast's own steps
+    first, then collects the session's events into
+    `CombatSpellEffectResult.Events`. `CombatEncounterAction.Events`
+    places them after the other action events and before the trailing
+    ones. `PresentationEvents` is unchanged for the console and the cue
+    service.
+
+  Presentation:
+  - `CombatAttackMessageBuilder` lays out the new events:
+    - The damage line from row 10 with damageSnd (command 3) and one pass
+      of the slot-23 damage flash, then PauseOnly.
+    - "lost a spell" at row 12, and "Goes Down" at curRow + 1.
+    - Spell flights and target messages, in event order.
+  - `CombatActionMessageBuilder` reads spells only from the stream and
+    puts "uses an item" before the spell's events.
+  - MonoGame draws the damage flash for its four frames and scrolls to
+    the creature.
+
+  Tests: `CombatSpellEventStreamTests` and
+  `CombatSpellMessageBuilderTests`. In `CombatActionMessageBuilderTests`,
+  the potion and cure tests now build their actions from the stream.
+
+  Marked `PORT DEFECT`, still applying damage directly without the
+  events:
+  - the effect explosion (fxengine.pas:1129);
+  - the removal explosion (effhndlr.pas:1371);
+  - immolate (effhndlr.pas:1293);
+  - zap (effhndlr.pas:1466);
+  - LightningAttackAt (magic.pas:1823, not yet reachable);
+  - the existing acid pool note.
+
+  Also marked `PORT DEFECT`: `EffectCureService`'s lowercase "is cured".
+
+  Remaining:
+  - The other combat RemoveEffectWithMessage callers (Cure Blindness,
+    Cure Disease, Remove Curse, Haste/Slow) wait on their profiles.
+  - The cast line is still skipped.
+  - Damage-flash timing has no reference capture.
+
+  Status: InflictNonWeaponDamage, AddEffectWithMessage and
+  RemoveEffectWithMessage are Partial.

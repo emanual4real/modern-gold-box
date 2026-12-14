@@ -83,9 +83,9 @@ public sealed class CombatMessagePanel
     /// charhlp.pas:973-994 PrintCreatureMessage (combat): clears rows
     /// <paramref name="row"/>-21, prints the name on
     /// <paramref name="row"/> and the message in the window below it to
-    /// row 21.
+    /// row 21. Returns the cursor row the message leaves (curRow).
     /// </summary>
-    public void PrintCreatureMessage(
+    public int PrintCreatureMessage(
         int row,
         string name,
         byte nameColor,
@@ -93,7 +93,7 @@ public sealed class CombatMessagePanel
     {
         ClearFrom(row);
         WriteName(row, name, nameColor);
-        WriteWindow(row + 1, Bottom, message);
+        return WriteWindow(row + 1, Bottom, message);
     }
 
     private void Write(int row, byte color, string text)

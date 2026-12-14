@@ -37,6 +37,9 @@ public sealed class CombatAdjacencyEffectService
         }
 
         var damage = Roll(2, 6);
+        // PORT DEFECT: effhndlr.pas:1466 deals this through
+        // InflictNonWeaponDamage; the port applies it directly, without
+        // the CombatNonWeaponDamageService events.
         var result = CombatDamageService.Apply(
             target,
             damage);
@@ -63,6 +66,9 @@ public sealed class CombatAdjacencyEffectService
                          candidate.Position) <= 1))
         {
             var damage = Roll(1, 6);
+            // PORT DEFECT: effhndlr.pas:1293 deals this through
+            // InflictNonWeaponDamage; the port applies it directly,
+            // without the CombatNonWeaponDamageService events.
             var result = CombatDamageService.Apply(
                 nearby,
                 damage);

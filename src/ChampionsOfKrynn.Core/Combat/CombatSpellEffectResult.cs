@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -25,4 +26,16 @@ public sealed record CombatSpellEffectResult(
     CombatPosition? AcidPoolPosition = null,
     byte? AcidPoolDuration = null,
     IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null,
-    IReadOnlyList<ResolveSpellApplication>? SideApplications = null);
+    IReadOnlyList<ResolveSpellApplication>? SideApplications = null)
+{
+    /// <summary>
+    /// The cast's steps in source order, from the spell's flight through
+    /// each target's damage, "lost a spell", "Goes Down", CreatureDowned
+    /// and effect messages ("is Unaffected", "is Cured" and the effect's
+    /// own text). Steps still described by <see
+    /// cref="Magic.SpellPresentationEvent"/> are carried as <see
+    /// cref="CombatSpellPresentationEvent"/>; presentation reads this list
+    /// instead of <see cref="PresentationEvents"/>.
+    /// </summary>
+    public IReadOnlyList<CombatEvent> Events { get; init; } = [];
+}

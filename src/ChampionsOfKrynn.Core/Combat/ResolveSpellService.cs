@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -133,12 +134,26 @@ public sealed class ResolveSpellService
                     _ => damageAfterEffects,
                 }
                 : damageAfterEffects;
+            // magic.pas:869-870: InflictNonWeaponDamage, which in a session
+            // records the damage, lost-spell and down events in order.
             var appliedDamage = remainingDamage == 0
                 ? 0
-                : CombatDamageService.Apply(
-                    resolvedTarget,
-                    reducedDamage).Applied;
-            session?.ResolveHitPointZeroEffects(resolvedTarget);
+                : session is null
+                    ? CombatDamageService.Apply(
+                        resolvedTarget,
+                        reducedDamage).Applied
+                    : CombatNonWeaponDamageService.Inflict(
+                        session,
+                        resolvedTarget,
+                        reducedDamage,
+                        activeElementMask)?.Applied ?? 0;
+            if (session is not null &&
+                (remainingDamage == 0 || reducedDamage == 0))
+            {
+                // Port guard kept from before the events: a target left
+                // out of play by the effects above is still resolved.
+                session.ResolveHitPointZeroEffects(resolvedTarget);
+            }
             var duration = definition.Effect == 0
                 ? (ushort)0
                 : MagicSpellRules.CalculateSpellDuration(
@@ -172,7 +187,7 @@ public sealed class ResolveSpellService
             if (definition.Effect != 0 &&
                 (!effectApplied || targetMessage is not null))
             {
-                events.Add(new(
+                var message = new SpellPresentationEvent(
                     SpellPresentationEventKind.TargetMessage,
                     caster.Character.Identity.Id,
                     spell,
@@ -184,7 +199,16 @@ public sealed class ResolveSpellService
                     // effect's message goes through PrintNameStringAnim
                     // (the effect flash); "is Unaffected" through
                     // PrintCreatureMessage.
-                    EffectAnimation: effectApplied));
+                    EffectAnimation: effectApplied);
+                events.Add(message);
+                session?.RecordEvent(effectApplied
+                    ? new CombatSpellPresentationEvent(message)
+                    // Line 1045: PrintCreatureMessage(cr, 'is Unaffected',
+                    // 10, True) pauses and clears.
+                    : new CombatCreatureMessageEvent(
+                        resolvedTarget.Character.Identity.Id,
+                        "is Unaffected",
+                        Pause: true));
             }
 
             applications.Add(new(

@@ -25,6 +25,18 @@ var developerUnlocked = Array.Exists(
         argument,
         "--developer",
         StringComparison.OrdinalIgnoreCase));
+// A testing aid: combat presentation runs this many times slower.
+var combatPresentationSlowdown = double.Parse(
+    OptionValue("--combat-presentation-slowdown", "1"),
+    System.Globalization.CultureInfo.InvariantCulture);
+if (double.IsNaN(combatPresentationSlowdown) ||
+    combatPresentationSlowdown < 1 ||
+    combatPresentationSlowdown > 20)
+{
+    throw new ArgumentOutOfRangeException(
+        "--combat-presentation-slowdown",
+        "The combat presentation slowdown must be from 1 to 20.");
+}
 var saveDirectory = OptionValue(
     "--save-directory",
     string.Empty);
@@ -921,7 +933,8 @@ using var game = new KrynnGame(
     loadedCamp,
     saveDirectory,
     campPictureLoader,
-    developerUnlocked);
+    developerUnlocked,
+    combatPresentationSlowdown);
 game.Run();
 
 string OptionValue(string name, string defaultValue)
