@@ -97,7 +97,8 @@ public sealed class CombatAiTurn
             Session.Combatants,
             Creature,
             key,
-            MagicEnabled);
+            MagicEnabled,
+            Options.DeveloperUnlocked ? Session.VictoryCheat : null);
         MagicEnabled = result.MagicEnabled;
         if (result.BottomLine is { } line)
         {

@@ -2408,6 +2408,106 @@ public sealed class CombatScreenSessionTests
         screen.Activate();
     }
 
+    // combat.pas:300-305: without the developer password Alt-X prints
+    // 'That doesn't work' and the menu stays.
+    [Fact]
+    public void LockedVictoryCheatPrintsThatDoesntWork()
+    {
+        var screen = CheatScreen(developerUnlocked: false);
+
+        screen.TryVictoryCheat();
+
+        Assert.Equal("That doesn't work", screen.TakeBottomLine());
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Contains(
+            screen.Combatants,
+            combatant => !combatant.IsPartyMember && combatant.IsInPlay);
+    }
+
+    // cbtacts.pas:1963-1985 with the password, then combat.pas:395-397:
+    // the party alone asks 'Continue Battle:' with No highlighted
+    // (menucore.pas:747), and YesNoMenu ignores Escape (748-750).
+    [Fact]
+    public void VictoryCheatEndsTheRoundAtTheContinueBattlePrompt()
+    {
+        var clock = new GameClock(0, 9, 5, 23, 4, 1, 10);
+        var days = 0;
+        var screen = CheatScreen(
+            developerUnlocked: true,
+            clock,
+            () => days++);
+
+        screen.TryVictoryCheat();
+
+        Assert.Equal(
+            CombatScreenMode.ContinueBattleConfirmation,
+            screen.Mode);
+        Assert.Equal("Continue Battle:", screen.MenuQuery);
+        Assert.Equal(["Yes", "No"], screen.Options);
+        Assert.Equal("No", screen.Options[screen.Selection]);
+        Assert.All(
+            screen.Combatants.Where(combatant => !combatant.IsPartyMember),
+            enemy => Assert.Equal(
+                CreatureStatus.Dead,
+                enemy.Character.Status));
+        Assert.Contains(
+            screen.Actions.SelectMany(action => action.Events),
+            combatEvent => combatEvent ==
+                new CombatBottomLineEvent("The Gods intervene!"));
+        // combat.pas:373: the round's minute carried the hours into a new
+        // day, which redraws the clock ornaments (gametime.pas:174).
+        Assert.Equal(5, clock[GameClockUnit.Day]);
+        Assert.Equal(1, days);
+
+        screen.Cancel();
+        Assert.Equal(
+            CombatScreenMode.ContinueBattleConfirmation,
+            screen.Mode);
+
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.Complete, screen.Mode);
+        Assert.Equal(
+            CombatOutcome.PlayerVictory,
+            screen.Result!.Outcome.Outcome);
+    }
+
+    // combat.pas:396-397: Y clears done and the next round begins.
+    [Fact]
+    public void ContinuingTheBattleBeginsAnotherRound()
+    {
+        var screen = CheatScreen(developerUnlocked: true);
+        screen.TryVictoryCheat();
+        var round = screen.Round;
+
+        SelectOption(screen, "Yes");
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(screen.Result);
+        Assert.Equal(round + 1, screen.Round);
+    }
+
+    private static CombatScreenSession CheatScreen(
+        bool developerUnlocked,
+        GameClock? clock = null,
+        Action? newDay = null)
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            clock: clock,
+            clockHourCarried: newDay,
+            developerUnlocked: developerUnlocked);
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        return screen;
+    }
+
     private static void SelectOption(
         CombatScreenSession screen,
         string option)

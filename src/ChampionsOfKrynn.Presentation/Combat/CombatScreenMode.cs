@@ -9,6 +9,7 @@ public enum CombatScreenMode
     Move,
     FleeConfirmation,
     AllyAttackConfirmation,
+    ContinueBattleConfirmation,
     CastSpell,
     CastTarget,
     UseItem,

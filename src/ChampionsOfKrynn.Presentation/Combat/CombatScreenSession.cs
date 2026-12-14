@@ -60,6 +60,11 @@ public sealed class CombatScreenSession
     private CombatScreenMode pendingAllyReturnMode;
     private int targetSelection;
     private bool manualAimAllowsGround;
+    private readonly GameClock? clock;
+    private readonly Action? clockHourCarried;
+    private CombatRoundResult? pendingContinueRound;
+    private CombatSpellTargetSelection? spellPicks;
+    private CombatScreenMode spellPickMode;
     private readonly Dictionary<CharacterId, byte>
         combatPictureIds = [];
 
@@ -75,8 +80,14 @@ public sealed class CombatScreenSession
         byte hostileMoraleBase = 0,
         byte partyMovementModifier = 0,
         bool overland = false,
-        OverlandFacing? overlandFacing = null)
+        OverlandFacing? overlandFacing = null,
+        GameClock? clock = null,
+        Action? clockHourCarried = null,
+        bool developerUnlocked = false)
     {
+        this.clock = clock;
+        this.clockHourCarried = clockHourCarried;
+        DeveloperUnlocked = developerUnlocked;
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
         this.encounter =
@@ -421,7 +432,8 @@ public sealed class CombatScreenSession
             CombatScreenMode.Done => DoneOptions(),
             CombatScreenMode.Speed => SpeedOptions(),
             CombatScreenMode.FleeConfirmation or
-                CombatScreenMode.AllyAttackConfirmation =>
+                CombatScreenMode.AllyAttackConfirmation or
+                CombatScreenMode.ContinueBattleConfirmation =>
                 ["Yes", "No"],
             CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
@@ -535,6 +547,8 @@ public sealed class CombatScreenSession
                 $"Move/Attack, Move Left = {current.Movement / 2} ",
             CombatScreenMode.FleeConfirmation => "Flee:",
             CombatScreenMode.AllyAttackConfirmation => "Attack Ally: ",
+            CombatScreenMode.ContinueBattleConfirmation =>
+                "Continue Battle:",
             // cbtacts.pas:1535 AimTargetMenu.
             CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
@@ -563,6 +577,7 @@ public sealed class CombatScreenSession
             CombatScreenMode.Speed or
             CombatScreenMode.FleeConfirmation or
             CombatScreenMode.AllyAttackConfirmation or
+            CombatScreenMode.ContinueBattleConfirmation or
             CombatScreenMode.Target or
             CombatScreenMode.CastTarget or
             CombatScreenMode.UseTarget or
@@ -650,6 +665,41 @@ public sealed class CombatScreenSession
         }
     }
 
+    /// <summary>
+    /// The developer password was given (cbtacts.pas:1970); only then does
+    /// Alt-X's VictoryCheat run.
+    /// </summary>
+    public bool DeveloperUnlocked { get; }
+
+    /// <summary>
+    /// combat.pas:300-305 (Alt-X on the command menu): with the developer
+    /// password, VictoryCheat ('The Gods intervene!', every hostile Dead,
+    /// every creature's actions ended) and the menu is done; otherwise
+    /// 'That doesn't work' on the bottom line and the menu stays.
+    /// </summary>
+    public void TryVictoryCheat()
+    {
+        if (Mode != CombatScreenMode.Commands ||
+            computerTurn is not null ||
+            Current is not { } current)
+        {
+            return;
+        }
+        if (!DeveloperUnlocked)
+        {
+            bottomLines.Enqueue("That doesn't work");
+            return;
+        }
+        combat!.VictoryCheat();
+        AddAction(new(
+            combat.Round,
+            current.Character.Identity.Id,
+            new(CombatAiIntent.Done)));
+        moveUndo = null;
+        Selection = 0;
+        FinishPlayerActions();
+    }
+
     public void ToggleMagic()
     {
         MagicEnabled = !MagicEnabled;
@@ -704,6 +754,9 @@ public sealed class CombatScreenSession
                 return;
             case CombatScreenMode.AllyAttackConfirmation:
                 ConfirmAllyAttack(Selection == 0);
+                return;
+            case CombatScreenMode.ContinueBattleConfirmation:
+                ConfirmContinueBattle(Selection == 0);
                 return;
             case CombatScreenMode.Target:
                 ActivateAimCommand();
@@ -766,6 +819,11 @@ public sealed class CombatScreenSession
             UndoMove();
             return;
         }
+        if (Mode == CombatScreenMode.ContinueBattleConfirmation)
+        {
+            // menucore.pas:748-750: YesNoMenu repeats until Y or N.
+            return;
+        }
         if (Mode == CombatScreenMode.FleeConfirmation)
         {
             Mode = CombatScreenMode.Move;
@@ -786,6 +844,13 @@ public sealed class CombatScreenSession
         {
             // menucore.pas:269-273: Escape returns 0, as Exit does.
             ReturnToItemUseView();
+            return;
+        }
+        if (Mode is
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget &&
+            CancelSpellPicks())
+        {
             return;
         }
         if (Mode is
@@ -1025,7 +1090,12 @@ public sealed class CombatScreenSession
             roundLimit: 15,
             arenaMap: activeArena,
             partyMovementModifier:
-                partyMovementModifier);
+                partyMovementModifier,
+            // charhlp.pas FindDamagingRangedWeapon and RecalcAttacksLeft
+            // (cbtacts.pas:556-592) read the readied items for the ranged
+            // rate of fire and the ammunition cap.
+            readiedItemQuery: readiedItems,
+            clock: clock);
         // SOURCE DEFECT: duelFlag is never set nonzero in the source (see
         // EclEncounterState.Duel), so combat here is never a duel.
         combat.RecordStartingBodies();
@@ -1080,7 +1150,10 @@ public sealed class CombatScreenSession
             if (current is null)
             {
                 FinishRound();
-                if (result is not null)
+                // The battle ended, or 'Continue Battle:' waits for the
+                // player (combat.pas:395-397).
+                if (result is not null ||
+                    Mode == CombatScreenMode.ContinueBattleConfirmation)
                 {
                     return;
                 }
@@ -1214,7 +1287,8 @@ public sealed class CombatScreenSession
                 : mapState is { } map
                     ? (byte)map.Facing
                     : null,
-            ReadKey: PaceComputerTurns ? ReadComputerTurnKey : null);
+            ReadKey: PaceComputerTurns ? ReadComputerTurnKey : null,
+            DeveloperUnlocked: DeveloperUnlocked);
 
     /// <summary>
     /// Starts the current creature's computer turn. Returns true while it
@@ -1285,34 +1359,72 @@ public sealed class CombatScreenSession
             // member.
             bottomLines.Enqueue("Your Teammate is Dying");
         }
-        if (round.Complete)
+        if (round.ClockAdvance is { HourCarries: > 0 } advance)
         {
-            var outcome = combat.EndAndCleanup(round.Outcome);
-            result = new(
-                outcome,
-                actions.ToArray(),
-                rounds.ToArray());
-            Mode = CombatScreenMode.Complete;
-            Selection = 0;
-            ActionSelection = Math.Max(0, actions.Count - 1);
-            Status = $"Combat outcome: {outcome.Outcome}.";
+            // gametime.pas:174: ValidateClock redraws the clock ornaments
+            // each time the hours carry into a new day.
+            for (long carry = 0; carry < advance.HourCarries; carry++)
+            {
+                clockHourCarried?.Invoke();
+            }
+        }
+        // combat.pas:395-397: with the party alone on the field and no demo
+        // running, 'Continue Battle:' Y keeps the battle going, even past
+        // the round limit.
+        if (round.Complete &&
+            round.PlayerSurvivors > 0 &&
+            round.EnemySurvivors == 0 &&
+            !automatic)
+        {
+            pendingContinueRound = round;
+            Mode = CombatScreenMode.ContinueBattleConfirmation;
+            // menucore.pas:742-752 YesNoMenu highlights No.
+            Selection = YesNoDefault;
+            Status = "Continue Battle:";
             return;
         }
-
-        if (combat.Round >= combat.RoundLimit)
+        if (round.Complete)
         {
-            var outcome = combat.EndAndCleanup(
-                CombatOutcome.RoundLimit);
-            result = new(
-                outcome,
-                actions.ToArray(),
-                rounds.ToArray());
-            Mode = CombatScreenMode.Complete;
-            Status = "Round limit reached.";
+            CompleteCombat(round.Outcome);
             return;
         }
 
         BeginRound();
+    }
+
+    private void CompleteCombat(CombatOutcome roundOutcome)
+    {
+        var outcome = combat!.EndAndCleanup(roundOutcome);
+        result = new(
+            outcome,
+            actions.ToArray(),
+            rounds.ToArray());
+        Mode = CombatScreenMode.Complete;
+        Selection = 0;
+        ActionSelection = Math.Max(0, actions.Count - 1);
+        Status = $"Combat outcome: {outcome.Outcome}.";
+    }
+
+    /// <summary>
+    /// combat.pas:395-397 YesNoMenu('Continue Battle:'): Y clears done and
+    /// the next round begins; anything else ends the battle as it stood.
+    /// </summary>
+    private void ConfirmContinueBattle(bool continueBattle)
+    {
+        var round = pendingContinueRound ??
+            throw new InvalidOperationException(
+                "No battle is waiting to continue.");
+        pendingContinueRound = null;
+        if (!continueBattle)
+        {
+            CompleteCombat(round.Outcome);
+            return;
+        }
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        Status = "Choose a combat action.";
+        BeginRound();
+        ContinueUntilPlayer();
     }
 
     private void ActivateCommand(int command)
@@ -1477,6 +1589,10 @@ public sealed class CombatScreenSession
                 Status = AimStatus("Centered on");
                 return;
             case "Exit":
+                if (CancelSpellPicks())
+                {
+                    return;
+                }
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
@@ -1874,13 +1990,22 @@ public sealed class CombatScreenSession
         }
         if (usedRangedAttack)
         {
-            outcome = rangedAttack!.Execute(
+            var ranged = rangedAttack!.Execute(
                 combat!,
                 current,
                 target,
                 readiedItems?.FindDamagingRangedWeapon(
                     current.Character),
-                allowSameSide).Attack;
+                allowSameSide);
+            outcome = ranged.Attack;
+            // cbtacts.pas:946-948: the thrown weapon or the last arrow is
+            // gone; RecalcStats leaves nothing readied.
+            if (ranged.ItemRemoved && weapons is not null)
+            {
+                combat!.ConfigurePrimaryWeapon(
+                    current.Character.Identity.Id,
+                    weapons);
+            }
         }
         else
         {
@@ -2326,6 +2451,7 @@ public sealed class CombatScreenSession
             .Take(menu.Selection)
             .Count(member => !member.IsLabel);
         var entry = castMenuEntries[spellIndex];
+        spellPicks = null;
         selectedCast = new SpellCastSelection(
             entry.Spell,
             SpellCastSource.FromItem(castMenuScroll!));
@@ -2570,6 +2696,7 @@ public sealed class CombatScreenSession
 
     private void BeginItemSpellTargeting()
     {
+        spellPicks = null;
         if (UsesGroundTarget(selectedCast.Spell))
         {
             BeginManualGroundTarget(
@@ -2590,7 +2717,101 @@ public sealed class CombatScreenSession
         Status = "Choose an item target.";
     }
 
+    /// <summary>
+    /// cbtacts.pas:1114-1248 SelectCombatTargets for the player: a spell of
+    /// area type 5, or with more than one separate pick, reopens the aim
+    /// menu after each pick until the picks are complete or the player
+    /// leaves the menu; a refused pick prints 'Already been targeted' or
+    /// 'Cannot target yourself' on the bottom line.
+    /// </summary>
     private void CastTarget(CombatantState target)
+    {
+        var current = Current!;
+        var selection = selectedCast!;
+        if (spellPicks is null &&
+            KnownSpellDefinitions.All.FirstOrDefault(
+                definition => definition.Id == selection.Spell) is
+            { } definition &&
+            CombatSpellTargetSelection.UsesPicks(definition) &&
+            CombatSpellTargetSelection.SeparatePickCount(definition) != 1)
+        {
+            var usedItem = selection.Source.Kind ==
+                SpellCastSourceKind.Item;
+            spellPicks = CombatSpellTargetSelection.Begin(
+                definition,
+                current,
+                computer: false,
+                random,
+                definition.Id.Value == 79
+                    ? CasterLevelRules.Calculate(
+                        current.Character,
+                        definition,
+                        usedItem: usedItem)
+                    : 0);
+            spellPickMode = usedItem
+                ? CombatScreenMode.UseTarget
+                : CombatScreenMode.CastTarget;
+        }
+        if (spellPicks is { } picks)
+        {
+            switch (picks.Offer(target))
+            {
+                case CombatSpellPickResult.AlreadyTargeted:
+                    bottomLines.Enqueue("Already been targeted");
+                    break;
+                case CombatSpellPickResult.CannotTargetSelf:
+                    bottomLines.Enqueue("Cannot target yourself");
+                    break;
+            }
+            if (!picks.Complete)
+            {
+                // The aim menu opens again for the next pick.
+                targets = combat!.Combatants
+                    .Where(candidate => candidate.IsInPlay)
+                    .ToArray();
+                Mode = spellPickMode;
+                Selection = 0;
+                Status = "Choose the next spell target.";
+                return;
+            }
+            FinishSpellPicks();
+            return;
+        }
+        CastOnTargets(target, null);
+    }
+
+    /// <summary>
+    /// Leaving the aim menu during the picks is SelectSpellTarget
+    /// returning False (lines 1178 and 1240): the cast goes ahead with the
+    /// picks made, or, for the separate picks with none, is not cast.
+    /// </summary>
+    /// <returns>False when no picks were under way.</returns>
+    private bool CancelSpellPicks()
+    {
+        if (spellPicks is not { } picks)
+        {
+            return false;
+        }
+        picks.Cancel();
+        if (!picks.Cast)
+        {
+            spellPicks = null;
+            return false;
+        }
+        FinishSpellPicks();
+        return true;
+    }
+
+    private void FinishSpellPicks()
+    {
+        var picks = spellPicks!;
+        spellPicks = null;
+        CastOnTargets(picks.AimTarget, picks.Targets);
+    }
+
+    private void CastOnTargets(
+        CombatantState target,
+        IReadOnlyList<CombatantState>? picks)
     {
         var current = Current!;
         var selection = selectedCast!;
@@ -2603,7 +2824,8 @@ public sealed class CombatScreenSession
                 current,
                 target,
                 selection.Spell,
-                selection.Source);
+                selection.Source,
+                picks);
             AddAction(WithCasterPrint(outcome, casterPrint));
             if (selection.Source.Kind ==
                 SpellCastSourceKind.Item)

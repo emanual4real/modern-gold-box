@@ -174,7 +174,11 @@ public sealed class MonoGameCombat
         bool overland = false,
         OverlandFacing overlandFacing = OverlandFacing.North,
         (int First, int Second, int Third) topJunctions =
-            default)
+            default,
+        GameClock? clock = null,
+        Func<(int First, int Second, int Third)>? advanceTopJunctions =
+            null,
+        bool developerUnlocked = false)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         session = new(
@@ -189,7 +193,12 @@ public sealed class MonoGameCombat
             hostileMoraleBase,
             partyMovementModifier,
             overland,
-            overlandFacing);
+            overlandFacing,
+            clock,
+            advanceTopJunctions is null
+                ? null
+                : () => this.topJunctions = advanceTopJunctions(),
+            developerUnlocked);
         activeWilderness = overland;
         baseItems = itemCatalog;
         viewToast.Reset();
@@ -383,6 +392,13 @@ public sealed class MonoGameCombat
                      input.IsPressed(Keys.M))
             {
                 session.ToggleMagic();
+            }
+            else if (alternate &&
+                     input.IsPressed(Keys.X))
+            {
+                // combat.pas:300-305.
+                session.TryVictoryCheat();
+                ObserveActions();
             }
             else if (input.IsPressed(Keys.Space))
             {

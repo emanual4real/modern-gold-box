@@ -103,6 +103,10 @@ public sealed class MonoGameExploration
         session?.CombatGameDelay ?? 0;
     public (int First, int Second, int Third) TopJunctions =>
         session?.TopJunctions ?? (0, 0, 0);
+    /// <summary>The game clock combat advances (combat.pas:373).</summary>
+    public GameClock? Clock => session?.Clock;
+    public (int First, int Second, int Third) AdvanceTopJunctions() =>
+        session?.AdvanceTopJunctions() ?? (0, 0, 0);
     public byte CombatMorale =>
         (byte)Math.Min(
             session?.CombatMorale ?? 0,

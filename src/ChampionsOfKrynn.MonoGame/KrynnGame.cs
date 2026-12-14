@@ -372,7 +372,9 @@ public sealed class KrynnGame : Game
                     exploration.CombatMovementModifier,
                     exploration.CombatOverland,
                     exploration.CombatOverlandFacing,
-                    exploration.TopJunctions);
+                    exploration.TopJunctions,
+                    exploration.Clock,
+                    exploration.AdvanceTopJunctions);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.WildernessCombatTiles,

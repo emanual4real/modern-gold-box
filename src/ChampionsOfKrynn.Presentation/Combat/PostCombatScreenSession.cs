@@ -84,6 +84,15 @@ public sealed class PostCombatScreenSession
                 loot,
                 pendingTreasure);
         }
+        // cbtacts.pas:930-946 thrown copies stay in the treasure list unless
+        // the party fled or was destroyed (postcbt.pas:660-683).
+        if (!Resolution.PartyDestroyed &&
+            !Resolution.PartyFled)
+        {
+            loot = PostCombatLoot.AppendThrown(
+                loot,
+                combat.Outcome.ThrownTreasure);
+        }
         ExperienceShare =
             PostCombatExperienceCalculator.CalculateCombatShare(
                 party,
@@ -91,7 +100,7 @@ public sealed class PostCombatScreenSession
                 combatants,
                 duel,
                 loot.Money,
-                loot.Items) ?? 0;
+                loot.ExperienceItems) ?? 0;
         ExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
@@ -99,7 +108,7 @@ public sealed class PostCombatScreenSession
                 combatants,
                 duel,
                 loot.Money,
-                loot.Items,
+                loot.ExperienceItems,
                 withholdExperience);
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(

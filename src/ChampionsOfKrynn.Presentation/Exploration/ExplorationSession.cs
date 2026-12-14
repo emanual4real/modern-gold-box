@@ -54,6 +54,16 @@ public sealed class ExplorationSession
     public (int First, int Second, int Third) TopJunctions =>
         worldState?.TopJunctions ?? (0, 0, 0);
 
+    /// <summary>
+    /// gametime.pas:174 ClockDisplay when the hours carry into a day: the top-border
+    /// ornaments step on (the zone words camp time also steps).
+    /// </summary>
+    public (int First, int Second, int Third) AdvanceTopJunctions()
+    {
+        worldState?.AdvanceTopJunctions();
+        return TopJunctions;
+    }
+
     public ushort CombatMorale =>
         worldState?.EncounterMorale ?? 0;
 

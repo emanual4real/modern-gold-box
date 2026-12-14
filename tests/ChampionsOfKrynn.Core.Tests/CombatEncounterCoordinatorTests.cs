@@ -231,6 +231,90 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void AiHoldPersonDeviceMakesSeparatePicks()
+    {
+        var actor = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            100);
+        var target = CreateCombatant(
+            2,
+            new(3, 1),
+            CombatSide.Enemy,
+            100);
+        var second = CreateCombatant(
+            3,
+            new(4, 1),
+            CombatSide.Enemy,
+            100);
+        var item = new Item(
+            new(10),
+            "Magic Device",
+            new(1),
+            new StandardItemData(1, new(23), 0))
+        {
+            Equipped = true,
+        };
+        actor.Character.AddItem(item);
+        var baseItems = new BaseItemCatalog(
+        [
+            new(
+                new(1),
+                new(
+                    9,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0xff,
+                    0)),
+        ]);
+        var session = new CombatSession(
+            [actor, target, second],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(7)),
+            // Synthetic profile, cast at once: the production catalog has
+            // none for 23 (SpellHoldPerson is not ported).
+            new CombatSpellCatalog([
+                new(
+                    new(23),
+                    0,
+                    6,
+                    EffectMessage: "is held",
+                    TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            ]),
+            baseItems: baseItems);
+
+        var result = coordinator.Run(session, new(MaximumRounds: 1));
+
+        var action = Assert.Single(
+            result.Actions,
+            candidate =>
+                candidate.Actor == actor.Character.Identity.Id &&
+                candidate.Decision.Intent == CombatAiIntent.UseItem);
+        // cbtacts.pas:1216-1241: Hold Person takes (6 and 3) + 1 = 3
+        // picks; the computer's later picks are AcquireTarget's, a repeat
+        // using a pick up (line 1236), so both enemies are targets, once.
+        Assert.Equal(new SpellId(23), action.Decision.Spell);
+        var cast = action.Spell!.Cast;
+        Assert.NotNull(cast.AreaTargets);
+        Assert.Equal(
+            [target.Character.Identity.Id, second.Character.Identity.Id],
+            cast.AreaTargets!.OrderBy(picked => picked.Value));
+    }
+
+    [Fact]
     public void PlayerAiBandagesDyingTeammateBeforeMoveAttack()
     {
         var actor = CreateCombatant(

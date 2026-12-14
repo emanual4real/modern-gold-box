@@ -211,6 +211,7 @@ public sealed class CombatAttackCommand
         bool allowSameSide = false,
         bool missile = false) =>
         WithAttackFrame(
+            session,
             () => RollInternal(
                 session,
                 attacker,
@@ -227,9 +228,13 @@ public sealed class CombatAttackCommand
     /// <summary>
     /// cbtacts.pas:898 and 911: panelDirty := 1 and CombatPrintCreatureInfo
     /// for the attacker, read before the swings; then the attack frame
-    /// (910-914), the swings, and the normal frame (955-958).
+    /// (910-914), the swings, and the normal frame (955-958). Line 899
+    /// also moves the round limit to 15 rounds past the current one; it is
+    /// applied once the attack has passed the port's argument checks, which
+    /// is the same state since the round number cannot change meanwhile.
     /// </summary>
     private static CombatAttackResult WithAttackFrame(
+        CombatSession session,
         Func<CombatAttackResult> roll,
         CombatantState attacker,
         CombatantState defender,
@@ -243,6 +248,7 @@ public sealed class CombatAttackCommand
             missile,
             PrimaryMissileType(attacker));
         var result = roll();
+        session.ExtendRoundLimit();
         return result with
         {
             Events =
@@ -572,6 +578,8 @@ public sealed class CombatAttackCommand
         ValidateAttack(session, attacker, defender);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(damage, byte.MaxValue);
+        // cbtacts.pas:899 MakeAttack.
+        session.ExtendRoundLimit();
         RemoveInvisibility(attacker.Character);
         var roll = random.Next(1, 20);
         roll = CombatEffectConditionService
@@ -675,6 +683,7 @@ public sealed class CombatAttackCommand
         CombatantState defender,
         bool fromBehind) =>
         WithAttackFrame(
+            session,
             () => RollFreeAttack(session, attacker, defender, fromBehind),
             attacker,
             defender,

@@ -463,6 +463,100 @@ public sealed class CombatSpellCommandTests
         Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
     }
 
+    // cbtacts.pas:1216-1247: the separate picks are the spell's targets in
+    // pick order, aimed at the last pick (lines 1228-1229).
+    [Fact]
+    public void PickedTargetsBecomeTheCastsTargetsInOrder()
+    {
+        var (session, caster, first) = CreateEncounter();
+        var second = CreateCombatant(3, new(3, 1), CombatSide.Enemy);
+        session = Restart(caster, first, second);
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            3);
+        caster.Character.Spells.SetMemorized(0, new(15));
+
+        var result = CreateCommand(new(new(15), 0, 1)).Begin(
+            session,
+            caster,
+            first,
+            new(15),
+            pickedTargets: [second, first]);
+
+        Assert.True(result.Completed);
+        Assert.Equal(
+            [second.Character.Identity.Id, first.Character.Identity.Id],
+            result.AreaTargets);
+        Assert.Equal(first.Position, result.PresentationEvents![2].Destination);
+    }
+
+    // A delayed cast keeps its picks until it completes.
+    [Fact]
+    public void DelayedCastKeepsItsPicks()
+    {
+        var (session, caster, first) = CreateEncounter();
+        var second = CreateCombatant(3, new(3, 1), CombatSide.Enemy);
+        session = Restart(caster, first, second);
+        caster.Initiative = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            3);
+        caster.Character.Spells.SetMemorized(0, new(15));
+        var command = CreateCommand(new(new(15), 9, 1));
+
+        var begun = command.Begin(
+            session,
+            caster,
+            second,
+            new(15),
+            pickedTargets: [first, second]);
+        Assert.True(begun.Delayed);
+        Assert.Equal(
+            [first.Character.Identity.Id, second.Character.Identity.Id],
+            caster.QueuedSpellAreaTargets);
+
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        var completed = command.Complete(session, caster);
+        Assert.Equal(
+            [first.Character.Identity.Id, second.Character.Identity.Id],
+            completed.AreaTargets);
+    }
+
+    // Type 5 casts with no pick (line 1124): an empty target list.
+    [Fact]
+    public void EmptyPickListCastsOnNothing()
+    {
+        var (session, caster, _) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            3);
+        caster.Character.Spells.SetMemorized(0, new(15));
+
+        var result = CreateCommand(new(new(15), 0, 1)).Begin(
+            session,
+            caster,
+            caster,
+            new(15),
+            pickedTargets: []);
+
+        Assert.True(result.Completed);
+        Assert.Empty(result.AreaTargets!);
+    }
+
+    private static CombatSession Restart(params CombatantState[] combatants)
+    {
+        var session = new CombatSession(
+            combatants,
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        return session;
+    }
+
     private static CombatSpellCommand CreateCommand(
         CombatSpellProfile profile,
         IRandom? random = null) =>

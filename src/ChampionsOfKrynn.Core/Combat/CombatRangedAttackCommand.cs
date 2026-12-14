@@ -68,16 +68,11 @@ public sealed class CombatRangedAttackCommand
             line.DoubledDistance > 2;
         if (avoided)
         {
-            var avoidedConsumed = weapon.ConsumesAmmunition
+            var avoidedConsumed = ammunition is { Quantity: > 0 }
                 ? attackCount
                 : 0;
-            if (avoidedConsumed > 0 &&
-                (ammunition is null || !ammunition.Consume(avoidedConsumed)))
-            {
-                throw new InvalidOperationException(
-                    "Ranged attack ammunition could not be consumed.");
-            }
-
+            var avoidedRemoved = ammunition is not null &&
+                session.SpendRangedItem(attacker, ammunition, attackCount);
             var missed = new CombatAttackResult(
                 false,
                 1,
@@ -92,7 +87,8 @@ public sealed class CombatRangedAttackCommand
                 line.DoubledDistance,
                 RangePenalty(line.DoubledDistance, weapon.Range),
                 avoidedConsumed,
-                MissedViaAvoidance: true);
+                MissedViaAvoidance: true,
+                ItemRemoved: avoidedRemoved);
         }
 
         var profile = weapon.ToAttackProfile((byte)attackCount);
@@ -112,14 +108,23 @@ public sealed class CombatRangedAttackCommand
                 weapon.ConsumesAmmunition ||
                 weapon.Throwable);
 
-        var consumed = weapon.ConsumesAmmunition ? result.AttacksAttempted : 0;
-        if (consumed > 0 &&
-            (ammunition is null || !ammunition.Consume(consumed)))
-        {
-            throw new InvalidOperationException("Ranged attack ammunition could not be consumed.");
-        }
-
-        return new(result, line.DoubledDistance, penalty, consumed);
+        // cbtacts.pas:925-947: MakeAttack spends the damaging item it was
+        // given (FindDamagingRangedWeapon), whether arrows, quarrels or the
+        // thrown weapon itself; a sling ($0A) passes none.
+        var consumed = ammunition is { Quantity: > 0 }
+            ? result.AttacksAttempted
+            : 0;
+        var removed = ammunition is not null &&
+            session.SpendRangedItem(
+                attacker,
+                ammunition,
+                result.AttacksAttempted);
+        return new(
+            result,
+            line.DoubledDistance,
+            penalty,
+            consumed,
+            ItemRemoved: removed);
     }
 
     public static bool AvoidMissile(

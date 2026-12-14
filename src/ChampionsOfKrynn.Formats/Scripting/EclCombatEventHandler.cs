@@ -139,6 +139,10 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             random,
             roundLimit,
             arena,
+            // cbtacts.pas:248 CalcCreatureMovement adds the zone's
+            // modPartyMove word to the party's movement.
+            partyMovementModifier: session.Memory.ReadWord(
+                KrynnZone1Registers.PartyMovementModifier),
             readiedItemQuery: readiedItemQuery);
         LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
@@ -149,7 +153,9 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         LastEncounter = coordinator.Run(
             combat,
             new(
-                MaximumRounds: roundLimit,
+                // The session's own round limit ends the battle; attacks
+                // move it on (cbtacts.pas:899).
+                MaximumRounds: int.MaxValue,
                 SurpriseMask: encounter.SurpriseMask));
         var reviveZone = session.Memory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
         var resolution = PostCombatResolver.Resolve(
@@ -172,6 +178,14 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                     pending.Money,
                     pending.Items));
         }
+        if (!resolution.PartyDestroyed &&
+            !resolution.PartyFled)
+        {
+            // cbtacts.pas:930-946; postcbt.pas:660-683.
+            LastLoot = PostCombatLoot.AppendThrown(
+                LastLoot,
+                LastEncounter.Outcome.ThrownTreasure);
+        }
         LastExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
@@ -179,7 +193,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 combatants,
                 encounter.Duel,
                 LastLoot.Money,
-                LastLoot.Items,
+                LastLoot.ExperienceItems,
                 withholdExperience);
         var cleanup = PostCombatResolver.CompleteCreatureCleanup(
             party, combatants, resolution, encounter.Duel, reviveZone);

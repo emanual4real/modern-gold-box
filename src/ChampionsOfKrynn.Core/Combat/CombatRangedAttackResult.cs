@@ -5,4 +5,5 @@ public sealed record CombatRangedAttackResult(
     int DoubledDistance,
     int RangePenalty,
     int AmmunitionConsumed,
-    bool MissedViaAvoidance = false);
+    bool MissedViaAvoidance = false,
+    bool ItemRemoved = false);

@@ -13,7 +13,8 @@ public static class CombatAiKeystrokeService
         IReadOnlyList<CombatantState> combatants,
         CombatantState current,
         CombatAiKey key,
-        bool magicEnabled)
+        bool magicEnabled,
+        Action? victoryCheat = null)
     {
         ArgumentNullException.ThrowIfNull(combatants);
         ArgumentNullException.ThrowIfNull(current);
@@ -60,8 +61,9 @@ public static class CombatAiKeystrokeService
 
             case CombatAiKey.VictoryCheat:
                 // Lines 641-643: CbtActs.VictoryCheat with its result
-                // ignored. PORT DEFECT: VictoryCheat is not ported (plan
-                // Phase 8), so the key does nothing here.
+                // ignored. The cheat runs only when the developer password
+                // was given (cbtacts.pas:1970); the caller passes it then.
+                victoryCheat?.Invoke();
                 return new(false, magicEnabled);
 
             default:

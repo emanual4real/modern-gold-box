@@ -26,7 +26,8 @@ public sealed class CombatSpellCommand
         CombatantState caster,
         CombatantState target,
         SpellId spell,
-        SpellCastSource? source = null)
+        SpellCastSource? source = null,
+        IReadOnlyList<CombatantState>? pickedTargets = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -116,6 +117,33 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("The spell target is unavailable.");
         }
 
+        // cbtacts.pas:1114-1248 SelectCombatTargets: a spell taking several
+        // picks (CombatSpellTargetSelection) casts on all of them in pick
+        // order, aimed at target (the last pick, or the caster's cell).
+        IReadOnlyList<CharacterId>? areaTargets = null;
+        if (pickedTargets is not null)
+        {
+            foreach (var picked in pickedTargets)
+            {
+                if (!session.WalkLine(
+                        caster.Character.Identity.Id,
+                        picked.Position,
+                        spellRange).Reached ||
+                    !session.CanTarget(
+                        caster.Character.Identity.Id,
+                        picked.Character.Identity.Id,
+                        allowSameSide: true,
+                        allowDownedBody: true))
+                {
+                    throw new InvalidOperationException(
+                        "A picked spell target is unavailable.");
+                }
+            }
+            areaTargets = pickedTargets
+                .Select(picked => picked.Character.Identity.Id)
+                .ToArray();
+        }
+
         while (caster.Character.RemoveEffect(
                    KnownEffectIds.Invisibility))
         {
@@ -137,12 +165,14 @@ public sealed class CombatSpellCommand
                 ForSource(
                     CreatePresentationEvents(caster, target, spell),
                     source),
-                source);
+                source,
+                AreaTargets: areaTargets);
         }
 
         caster.QueuedSpell = spell;
         caster.QueuedSpellSource = source;
         ClearQueuedGroundTarget(caster);
+        caster.QueuedSpellAreaTargets = areaTargets;
         caster.Target = target.Character.Identity.Id;
         caster.Initiative = Math.Max(1, caster.Initiative - profile.InitiativeDelay);
         session.ReorderCurrentAfterCastDelay();
@@ -152,7 +182,8 @@ public sealed class CombatSpellCommand
             target.Character.Identity.Id,
             true,
             false,
-            Source: source);
+            Source: source,
+            AreaTargets: areaTargets);
     }
 
     public CombatSpellCastOutcome BeginAtPosition(

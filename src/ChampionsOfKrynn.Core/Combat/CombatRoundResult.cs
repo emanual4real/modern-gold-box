@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
+using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -21,4 +22,12 @@ public sealed record CombatRoundResult(
     /// last action.
     /// </summary>
     public IReadOnlyList<CombatEvent> Events { get; init; } = [];
+
+    /// <summary>
+    /// The carries of the minute EndOfRound adds to the game clock
+    /// (combat.pas:373), or null when the session keeps no clock. A carry
+    /// out of the hours into a new day redraws the clock ornaments
+    /// (gametime.pas:174).
+    /// </summary>
+    public GameClockAdvance? ClockAdvance { get; init; }
 }

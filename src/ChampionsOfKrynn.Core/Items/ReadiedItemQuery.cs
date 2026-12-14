@@ -12,6 +12,8 @@ public sealed class ReadiedItemQuery
             throw new ArgumentNullException(nameof(baseItems));
     }
 
+    public BaseItemCatalog BaseItems => baseItems;
+
     public bool HasRangedWeapon(Character character) =>
         FindDefinition(GetReadied(character, 0), out var definition) &&
         definition.Range > 1;

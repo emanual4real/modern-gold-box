@@ -35,6 +35,10 @@ public sealed class CombatSession
     private readonly HashSet<CharacterId> iconRemoved = [];
     private readonly List<CombatEvent> pendingEvents = [];
     private readonly Dictionary<CharacterId, List<Item>> disarmedWeapons = [];
+    // cbtacts.pas:930-946: copies of thrown weapons that ran out, in the
+    // order they were thrown (the tail of GDVars.treasureItems).
+    private readonly List<Item> thrownTreasure = [];
+    private readonly GameClock? clock;
     private int currentIndex;
 
     public CombatSession(
@@ -44,8 +48,10 @@ public sealed class CombatSession
         ICombatArenaMap? arenaMap = null,
         ushort partyMovementModifier = 0,
         ReadiedItemQuery? readiedItemQuery = null,
-        CombatTerrainState? terrain = null)
+        CombatTerrainState? terrain = null,
+        GameClock? clock = null)
     {
+        this.clock = clock;
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         damageDice = new(this.random);
@@ -103,7 +109,35 @@ public sealed class CombatSession
         pendingEvents.Clear();
         return taken;
     }
-    public byte RoundLimit { get; }
+    /// <summary>
+    /// GDVars.roundLimit: 15 at the start (combatst.pas:835), moved to 15
+    /// rounds past the current one by every attack (cbtacts.pas:899,
+    /// <see cref="ExtendRoundLimit"/>).
+    /// </summary>
+    public byte RoundLimit { get; private set; }
+
+    /// <summary>
+    /// Copies of thrown weapons used up in this combat (cbtacts.pas:930-946),
+    /// in throw order. They join the treasure after combat unless the party
+    /// fled or was destroyed (postcbt.pas:660-683).
+    /// </summary>
+    public IReadOnlyList<Item> ThrownTreasure => thrownTreasure;
+
+    /// <summary>
+    /// cbtacts.pas:899 MakeAttack: roundLimit := roundNumber + 15, both
+    /// Bytes. The source's roundNumber counts completed rounds, so during
+    /// a round it is <see cref="Round"/> - 1.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: the Byte sum wraps once roundNumber passes 240, so an
+    /// attack in round 242 or later sets a limit below the round number and
+    /// the battle ends at that round's end.
+    /// </remarks>
+    public void ExtendRoundLimit()
+    {
+        var roundNumber = unchecked((byte)Math.Max(0, Round - 1));
+        RoundLimit = unchecked((byte)(roundNumber + 15));
+    }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
     public bool IsActive { get; private set; }
@@ -408,11 +442,8 @@ public sealed class CombatSession
     public IReadOnlyList<CombatantState> BeginRound(byte surpriseMask = 0)
     {
         EnsureActive();
-        if (Round >= RoundLimit)
-        {
-            throw new InvalidOperationException("The combat round limit has been reached.");
-        }
-
+        // No round-limit guard: combat.pas:394-397 lets the player continue
+        // a battle that has reached its round limit ('Continue Battle:').
         Round++;
         order.Clear();
         foreach (var combatant in combatants)
@@ -527,16 +558,14 @@ public sealed class CombatSession
                 "The round cannot end before all combatants have acted.");
         }
 
+        // combat.pas:373 GameTime.AdvanceTime(1, 1): one minute on the
+        // clock, then TimeOutEffects (gametime.pas:195-211) ages every
+        // creature's effects by that minute, in combat-list order, before
+        // any creature's round-end triggers run.
+        var clockAdvance = AdvanceClockOneMinute();
         var expiredEffects = new List<AgedEffect>();
-        var terrainEffects = new List<CombatTerrainEffectResult>();
-        var conditionEffects = new List<CombatEffectConditionResult>();
-        var terrainEffectService =
-            new CombatTerrainEffectService(random);
-        var conditionService =
-            new CombatEffectConditionService(random);
         foreach (var combatant in combatants)
         {
-            combatant.EndRound();
             var expired = combatant.Character.AdvanceEffects(1, effect =>
             {
                 var outerLayerHandled =
@@ -549,17 +578,30 @@ public sealed class CombatSession
                     outerLayerHandled);
             });
             expiredEffects.AddRange(expired);
-            terrainEffects.Add(
-                terrainEffectService.Resolve(
-                    this,
-                    combatant,
-                    allowCloudEffect: false));
+        }
+
+        var terrainEffects = new List<CombatTerrainEffectResult>();
+        var conditionEffects = new List<CombatEffectConditionResult>();
+        var terrainEffectService =
+            new CombatTerrainEffectService(random);
+        var conditionService =
+            new CombatEffectConditionService(random);
+        // combat.pas:377-388: for each creature, its condition-19 effects,
+        // then ConsiderTerrainEffects(creature, 0), then the dying bleed.
+        foreach (var combatant in combatants)
+        {
             conditionEffects.Add(
                 conditionService.Dispatch(
                     this,
                     combatant,
                     19));
             QueueFeeblemindedExplosion(combatant);
+            terrainEffects.Add(
+                terrainEffectService.Resolve(
+                    this,
+                    combatant,
+                    allowCloudEffect: false));
+            combatant.EndRound();
         }
         ProcessExplosionQueue();
 
@@ -586,11 +628,131 @@ public sealed class CombatSession
                 combatants,
                 applyBandage: false))
         {
+            ClockAdvance = clockAdvance,
             // Downs from round-end effects, terrain and explosions
             // (combat.pas:120-127), and any left by earlier actions.
             Events = TakeEvents(),
         };
     }
+
+    /// <summary>
+    /// gametime.pas:195-211 AdvanceTime(1, 1) as EndOfRound calls it: the
+    /// zone clock gains a minute; ValidateClock (lines 164-182) ages every
+    /// creature on the combat list at a year carry and redraws the clock
+    /// ornaments when the hours carry into a day (line 174, reported in the
+    /// round result as an hour carry). No clock
+    /// is kept when the session has none.
+    /// </summary>
+    private GameClockAdvance? AdvanceClockOneMinute()
+    {
+        if (clock is null)
+        {
+            return null;
+        }
+        var advance = clock.Advance(GameClockUnit.Minute, 1);
+        if (advance.YearBoundaryCrossings > 0)
+        {
+            foreach (var combatant in combatants)
+            {
+                combatant.Character.Identity.Age = checked(
+                    (ushort)(combatant.Character.Identity.Age +
+                        advance.YearBoundaryCrossings));
+            }
+        }
+        return advance;
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1963-1985 VictoryCheat, once the caller has found the
+    /// developer password (line 1970): prints 'The Gods intervene!', takes
+    /// every hostile out of play as Dead with its icon off the arena (no
+    /// CreatureDowned, so no skull and no body), and ends every creature's
+    /// actions. The source does not zero the hostiles' hit points.
+    /// </summary>
+    public void VictoryCheat()
+    {
+        EnsureActive();
+        pendingEvents.Add(new CombatBottomLineEvent("The Gods intervene!"));
+        foreach (var combatant in combatants)
+        {
+            if (combatant.Side == CombatSide.Enemy)
+            {
+                combatant.Character.InPlay = false;
+                combatant.Character.Status = CreatureStatus.Dead;
+                iconRemoved.Add(combatant.Character.Identity.Id);
+            }
+            combatant.EndActions();
+        }
+    }
+
+    /// <summary>
+    /// cbtacts.pas:925-947, the end of MakeAttack for a ranged attack that
+    /// found a damaging item (the thrown weapon itself, or the readied
+    /// arrows or quarrels). Unless the attacker's readied weapon is a hoopak:
+    /// a stack (quantity above 0) loses the attacks made in phase 1; an item
+    /// left at quantity 0 is removed from the attacker, and when the readied
+    /// weapon is throwable and the item's effect is not 23, a copy, no longer
+    /// readied, first joins the thrown treasure. RecalcStats follows.
+    /// </summary>
+    /// <returns>True when the item left the attacker's inventory.</returns>
+    /// <remarks>
+    /// SOURCE DEFECT: the decrement is a Byte Dec with no floor, so a stack
+    /// smaller than the attacks made wraps. RecalcAttacksLeft caps the
+    /// attacks by the stack first (cbtacts.pas:579-588), so only a stack of
+    /// 1 with more than one attack made can reach this; the port wraps too.
+    /// A single item of quantity 0 is used up by any throw.
+    /// </remarks>
+    public bool SpendRangedItem(
+        CombatantState attacker,
+        Item item,
+        int phaseOneAttacksMade)
+    {
+        ArgumentNullException.ThrowIfNull(attacker);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentOutOfRangeException.ThrowIfNegative(phaseOneAttacksMade);
+        if (IsReadiedHoopak(attacker))
+        {
+            return false;
+        }
+        if (item.Quantity > 0)
+        {
+            item.SetQuantity(unchecked((byte)(
+                item.Quantity - phaseOneAttacksMade)));
+        }
+        var removed = false;
+        if (item.Quantity == 0)
+        {
+            var effect = item.Variant is StandardItemData standard
+                ? standard.Effect.Value
+                : 0;
+            if (HasThrowableWeapon(attacker) && effect != 23)
+            {
+                thrownTreasure.Add(item.Copy(
+                    item.Id,
+                    item.Quantity,
+                    equipped: false));
+            }
+            removed = attacker.Character.RemoveItem(item.Id);
+        }
+        if (readiedItemQuery is not null)
+        {
+            new EquipmentRecalculationService(readiedItemQuery.BaseItems)
+                .Recalculate(attacker.Character);
+        }
+        return removed;
+    }
+
+    /// <summary>charhlp.pas:1617-1624 HasReadiedHoopak.</summary>
+    private bool IsReadiedHoopak(CombatantState combatant) =>
+        readiedItemQuery is not null
+            ? readiedItemQuery.HasReadiedHoopak(combatant.Character)
+            : combatant.PrimaryWeapon?.ItemType == KnownItemTypes.Hoopak;
+
+    /// <summary>charhlp.pas:1626-1634 HasThrowableWeapon.</summary>
+    private bool HasThrowableWeapon(CombatantState combatant) =>
+        readiedItemQuery is not null
+            ? readiedItemQuery.HasThrowableWeapon(combatant.Character)
+            : combatant.PrimaryWeapon is { Range: > 1, Throwable: true };
 
     /// <summary>
     /// cbtacts.pas:1646-1653 (ManualAimCursor): a cell holding no creature
@@ -1134,7 +1296,10 @@ public sealed class CombatSession
             Round,
             CountInPlay(CombatSide.Player),
             CountInPlay(CombatSide.Enemy),
-            effectsRemoved);
+            effectsRemoved)
+        {
+            ThrownTreasure = thrownTreasure.ToArray(),
+        };
         End();
         return result;
     }

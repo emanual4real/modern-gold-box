@@ -343,7 +343,8 @@ public sealed class CombatEncounterCoordinator
         CombatantState caster,
         CombatantState target,
         SpellId spell,
-        SpellCastSource? source = null)
+        SpellCastSource? source = null,
+        IReadOnlyList<CombatantState>? pickedTargets = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -358,8 +359,14 @@ public sealed class CombatEncounterCoordinator
                 target.Character.Identity.Id,
                 spell,
                 source?.Item),
-            source);
+            source,
+            pickedTargets ?? NoComputerPicks);
     }
+
+    // The player's picks were made in the aim menu; an empty marker keeps
+    // the computer's pick loop out of a player's single-pick cast.
+    private static readonly IReadOnlyList<CombatantState> NoComputerPicks =
+        Array.Empty<CombatantState>();
 
     public CombatEncounterAction ExecutePlayerSpellAt(
         CombatSession session,
@@ -611,6 +618,14 @@ public sealed class CombatEncounterCoordinator
             actor,
             target,
             ammunition(actor));
+        // cbtacts.pas:946-948: RemoveItem and RecalcStats leave nothing
+        // readied, so later attacks use the resolved weapon.
+        if (result.ItemRemoved && weapons is not null)
+        {
+            session.ConfigurePrimaryWeapon(
+                actor.Character.Identity.Id,
+                weapons);
+        }
         return new(
             session.Round,
             actor.Character.Identity.Id,
@@ -622,7 +637,8 @@ public sealed class CombatEncounterCoordinator
         CombatSession session,
         CombatantState actor,
         CombatAiDecision decision,
-        SpellCastSource? source = null)
+        SpellCastSource? source = null,
+        IReadOnlyList<CombatantState>? pickedTargets = null)
     {
         if (spell is null || spellEffects is null)
         {
@@ -630,14 +646,31 @@ public sealed class CombatEncounterCoordinator
         }
 
         var target = session.GetCombatant(RequireTarget(decision));
+        var spellId = decision.Spell ??
+            throw new InvalidOperationException(
+                "The spell decision requires an ID.");
+        if (ReferenceEquals(pickedTargets, NoComputerPicks))
+        {
+            pickedTargets = null;
+        }
+        else if (pickedTargets is null &&
+                 SelectComputerPicks(
+                     session,
+                     actor,
+                     target,
+                     spellId,
+                     source) is { } computerPicks)
+        {
+            pickedTargets = computerPicks.Targets;
+            target = computerPicks.AimTarget;
+        }
         var spellResult = spell.Begin(
             session,
             actor,
             target,
-            decision.Spell ??
-                throw new InvalidOperationException(
-                    "The spell decision requires an ID."),
-            source);
+            spellId,
+            source,
+            pickedTargets);
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects.Dispatch(session, spellResult)
             : null;
@@ -647,6 +680,118 @@ public sealed class CombatEncounterCoordinator
             decision,
             Spell: effect,
             CastDelayed: spellResult.Delayed);
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1114-1248 SelectCombatTargets for a computer caster of
+    /// a spell that takes several picks (area type 5, or (area and 3) + 1
+    /// above 1). The AI's chosen target stands for the first
+    /// SelectSpellTarget; each later pick is SelectSpellTarget's computer
+    /// branch (lines 1074-1098): the caster for a non-offensive spell,
+    /// else AcquireTarget(range, relaxed 0, forceNew 1), refused when the
+    /// pick is helpless and the spell's effect is in helplessFx
+    /// (gdconsts.pas:561-562: 51, 52, 53, 31). Returns null for a spell
+    /// that takes one pick.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: the source makes every pick, the first included, when
+    /// the spell resolves (magic.pas:946, after any casting delay); the
+    /// port picks when the cast begins and keeps the AI's chosen target as
+    /// the first pick.
+    /// </remarks>
+    private CombatSpellTargetSelection? SelectComputerPicks(
+        CombatSession session,
+        CombatantState actor,
+        CombatantState firstPick,
+        SpellId spellId,
+        SpellCastSource? source)
+    {
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spellId);
+        if (definition is null ||
+            !CombatSpellTargetSelection.UsesPicks(definition) ||
+            CombatSpellTargetSelection.SeparatePickCount(definition) == 1)
+        {
+            return null;
+        }
+        var usedItem = source?.Kind == SpellCastSourceKind.Item;
+        var selection = CombatSpellTargetSelection.Begin(
+            definition,
+            actor,
+            computer: true,
+            attack.Random,
+            definition.Id.Value == 79
+                ? CasterLevelRules.Calculate(
+                    actor.Character,
+                    definition,
+                    usedItem: usedItem)
+                : 0);
+        var range = MagicSpellRules.CalculateSpellRange(
+            actor.Character,
+            definition,
+            castByItem: usedItem);
+        var acquisition = new CombatTargetAcquisitionService(attack.Random);
+        var pick = firstPick;
+        while (!selection.Complete)
+        {
+            if (pick is null)
+            {
+                selection.Cancel();
+                break;
+            }
+            selection.Offer(pick);
+            if (selection.Complete)
+            {
+                break;
+            }
+            pick = ComputerSpellPick(
+                session,
+                actor,
+                definition,
+                range,
+                acquisition);
+        }
+        return selection;
+    }
+
+    /// <summary>cbtacts.pas:1074-1098, SelectSpellTarget's computer branch
+    /// for a spell other than Cure Light Wounds.</summary>
+    private static CombatantState? ComputerSpellPick(
+        CombatSession session,
+        CombatantState actor,
+        SpellDefinition definition,
+        int range,
+        CombatTargetAcquisitionService acquisition)
+    {
+        if (definition.Offensive == 0)
+        {
+            return actor;
+        }
+        if (!acquisition.Acquire(
+                session,
+                actor,
+                range,
+                relaxed: false,
+                forceNew: true) ||
+            actor.Target is not { } targetId)
+        {
+            return null;
+        }
+        var candidate = session.GetCombatant(targetId);
+        // Port guard: CombatSpellCommand.Begin checks each pick's line of
+        // sight, which AcquireTarget's range scan does not; a pick it would
+        // refuse ends the picks as a failed SelectSpellTarget does.
+        if (!session.WalkLine(
+                actor.Character.Identity.Id,
+                candidate.Position,
+                range).Reached)
+        {
+            return null;
+        }
+        return CombatActionPolicy.IsHelpless(candidate) &&
+            definition.Effect is 51 or 52 or 53 or 31
+                ? null
+                : candidate;
     }
 
     private CombatEncounterAction ExecuteItem(
@@ -660,12 +805,20 @@ public sealed class CombatEncounterCoordinator
                 selection.Spell) ??
             throw new InvalidOperationException(
                 "The selected item spell has no available target.");
-        var spellResult = spell!.Begin(
+        var itemSource = SpellCastSource.FromItem(selection.Item);
+        var picks = SelectComputerPicks(
             session,
             actor,
             target,
             selection.Spell,
-            SpellCastSource.FromItem(selection.Item));
+            itemSource);
+        var spellResult = spell!.Begin(
+            session,
+            actor,
+            picks?.AimTarget ?? target,
+            selection.Spell,
+            itemSource,
+            picks?.Targets);
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects!.Dispatch(session, spellResult)
             : null;

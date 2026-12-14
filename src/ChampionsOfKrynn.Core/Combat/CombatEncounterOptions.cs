@@ -3,6 +3,9 @@ namespace ChampionsOfKrynn.Core.Combat;
 /// <param name="ReadKey">combatai.pas:606-648 CheckKeystroke's input: the
 /// first key waiting, if any, with the rest of the buffer discarded
 /// (GameIo.FlushKeys). Null reads no key.</param>
+/// <param name="DeveloperUnlocked">The second command-line parameter
+/// matched the developer password (GDVars.cmpStr, modeinit.pas:10), which
+/// cbtacts.pas:1970 VictoryCheat requires. Off by default.</param>
 public sealed record CombatEncounterOptions(
     int HostileHitPointPercent = 100,
     int HostileMoraleBase = 0,
@@ -12,4 +15,5 @@ public sealed record CombatEncounterOptions(
     bool AntiMagic = false,
     bool MagicEnabled = false,
     byte? PartyFacing = null,
-    Func<CombatAiKey>? ReadKey = null);
+    Func<CombatAiKey>? ReadKey = null,
+    bool DeveloperUnlocked = false);
