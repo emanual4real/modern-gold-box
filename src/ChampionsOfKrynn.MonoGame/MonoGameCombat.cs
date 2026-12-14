@@ -55,6 +55,7 @@ public sealed class MonoGameCombat
     private CombatMovingIconPlan? currentFlight;
     private readonly CombatCreatureInfoPanel infoPanel = new();
     private object? livePanelKey;
+    private (Keys Key, bool Alternate)? bufferedComputerTurnKey;
     private (int First, int Second, int Third) topJunctions;
 
     public MonoGameCombat(DaxPicture? borderSymbols = null)
@@ -335,11 +336,14 @@ public sealed class MonoGameCombat
             keyboard.IsKeyDown(Keys.LeftAlt) ||
             keyboard.IsKeyDown(Keys.RightAlt);
         if (session.ComputerTurnWaiting &&
-            ComputerTurnKey(alternateHeld) is { } computerKey)
+            FirstBufferedKey() is { } typed &&
+            session.PressComputerTurnKey(
+                ComputerTurnKey(typed, alternateHeld)))
         {
             // Keys typed while a computer turn is shown wait in the
-            // keyboard buffer for its next CheckKeystroke.
-            session.PressComputerTurnKey(computerKey);
+            // keyboard buffer for its next CheckKeystroke. Keep the raw
+            // key: if no check reads it, the command menu does.
+            bufferedComputerTurnKey = (typed, alternateHeld);
         }
         if (AdvancePresentation(gameTime.ElapsedGameTime.TotalSeconds))
         {
@@ -379,6 +383,16 @@ public sealed class MonoGameCombat
         var alternate =
             keyboard.IsKeyDown(Keys.LeftAlt) ||
             keyboard.IsKeyDown(Keys.RightAlt);
+        if (session.Mode == CombatScreenMode.Commands &&
+            session.TakeMenuKey() != CombatAiKey.None &&
+            bufferedComputerTurnKey is { } waiting)
+        {
+            // combat.pas:354: MenuHorizontal reads the key still waiting
+            // from the computer turn as its first key.
+            bufferedComputerTurnKey = null;
+            input.Inject(waiting.Key);
+            alternate |= waiting.Alternate;
+        }
         if (session.Mode == CombatScreenMode.Commands)
         {
             if (alternate &&
@@ -1826,37 +1840,61 @@ public sealed class MonoGameCombat
     }
 
     /// <summary>
-    /// The first key pressed this frame as combatai.pas:612-645
-    /// CheckKeystroke tells it apart: Space, Alt-M (scan code 50) and
+    /// A buffered key as combatai.pas:612-645 CheckKeystroke tells it
+    /// apart: Space, Alt-M (scan code 50) and
     /// Alt-X (45). SOURCE DEFECT: the case ignores the extended-key prefix,
     /// so an unprefixed '2' (character 50) toggles magic and '-' (45) tries
     /// the cheat. A modifier pressed on its own puts nothing in the
     /// keyboard buffer.
     /// </summary>
-    private CombatAiKey? ComputerTurnKey(bool alternate)
+    private static CombatAiKey ComputerTurnKey(
+        Keys key,
+        bool alternate) =>
+        key switch
+        {
+            Keys.Space => CombatAiKey.ReturnToManual,
+            Keys.M when alternate => CombatAiKey.ToggleMagic,
+            Keys.D2 when !alternate => CombatAiKey.ToggleMagic,
+            Keys.X when alternate => CombatAiKey.VictoryCheat,
+            Keys.OemMinus or Keys.Subtract when !alternate =>
+                CombatAiKey.VictoryCheat,
+            _ => CombatAiKey.Other,
+        };
+
+    /// <summary>
+    /// The key that reaches the keyboard buffer first this frame. Keys
+    /// CheckKeystroke tells apart come first, in the order the case tests
+    /// them; a modifier pressed on its own puts nothing in the buffer.
+    /// </summary>
+    private Keys? FirstBufferedKey()
     {
-        if (input.IsPressed(Keys.Space))
+        Keys[] distinguished =
+        [
+            Keys.Space,
+            Keys.M,
+            Keys.D2,
+            Keys.X,
+            Keys.OemMinus,
+            Keys.Subtract,
+        ];
+        foreach (var key in distinguished)
         {
-            return CombatAiKey.ReturnToManual;
+            if (input.IsPressed(key))
+            {
+                return key;
+            }
         }
-        if (alternate && input.IsPressed(Keys.M) ||
-            !alternate && input.IsPressed(Keys.D2))
+        foreach (var key in input.Pressed)
         {
-            return CombatAiKey.ToggleMagic;
+            if (key is not (
+                    Keys.LeftAlt or Keys.RightAlt or
+                    Keys.LeftShift or Keys.RightShift or
+                    Keys.LeftControl or Keys.RightControl))
+            {
+                return key;
+            }
         }
-        if (alternate && input.IsPressed(Keys.X) ||
-            !alternate &&
-            (input.IsPressed(Keys.OemMinus) ||
-             input.IsPressed(Keys.Subtract)))
-        {
-            return CombatAiKey.VictoryCheat;
-        }
-        return input.Pressed.Any(key => key is not (
-                Keys.LeftAlt or Keys.RightAlt or
-                Keys.LeftShift or Keys.RightShift or
-                Keys.LeftControl or Keys.RightControl))
-            ? CombatAiKey.Other
-            : null;
+        return null;
     }
 
     private void ObserveActions()

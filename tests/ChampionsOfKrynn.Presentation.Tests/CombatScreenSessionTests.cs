@@ -935,6 +935,114 @@ public sealed class CombatScreenSessionTests
             action => Assert.True(action.ComputerControlled));
     }
 
+    // combatai.pas:647: only CheckKeystroke flushes the keyboard buffer.
+    // A key pressed after a computer turn's last check is still waiting
+    // when the party character's menu opens, and MenuHorizontal
+    // (combat.pas:354) reads it as its first key; it is not applied as a
+    // CheckKeystroke key (Alt-M does not toggle magic here).
+    [Fact]
+    public void KeyAfterTheLastComputerCheckIsHandedToTheMenu()
+    {
+        // The scenario is deterministic: count its waits, then press the
+        // key at the last one, after every check has been made.
+        var waits = RunPacedTurnsToMenu(pressAtWait: null).Waits;
+        Assert.True(waits > 2);
+
+        var (_, screen, magicBefore) = RunPacedTurnsToMenu(waits - 1);
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Equal(magicBefore, screen.MagicEnabled);
+        Assert.Equal(CombatAiKey.ToggleMagic, screen.TakeMenuKey());
+        Assert.Equal(CombatAiKey.None, screen.TakeMenuKey());
+    }
+
+    // combatai.pas:612-647: a key read by CheckKeystroke is flushed and
+    // never reaches the menu.
+    [Fact]
+    public void KeyReadByCheckKeystrokeIsNotHandedToTheMenu()
+    {
+        var (_, screen, magicBefore) = RunPacedTurnsToMenu(pressAtWait: 1);
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.NotEqual(magicBefore, screen.MagicEnabled);
+        Assert.Equal(CombatAiKey.None, screen.TakeMenuKey());
+    }
+
+    [Fact]
+    public void ComputerTurnKeyIsBufferedOnlyDuringAComputerTurn()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20))
+        {
+            PaceComputerTurns = true,
+        };
+        screen.Activate();
+
+        Assert.False(screen.ComputerTurnWaiting);
+        Assert.False(screen.PressComputerTurnKey(CombatAiKey.Other));
+        screen.EnablePartyQuickFight();
+        Assert.True(screen.ComputerTurnWaiting);
+        Assert.False(screen.PressComputerTurnKey(CombatAiKey.None));
+        Assert.True(screen.PressComputerTurnKey(CombatAiKey.Other));
+        // Only the first waiting key is read.
+        Assert.False(screen.PressComputerTurnKey(CombatAiKey.Other));
+    }
+
+    // Alt-Q puts the hero on quick fight; its paced computer turns run
+    // until Space (pressed at the first wait) hands it back; the enemy's
+    // paced turns follow until the hero's menu opens. Alt-M is pressed at
+    // wait pressAtWait (after the first), if given.
+    private static (int Waits, CombatScreenSession Screen, bool MagicBefore)
+        RunPacedTurnsToMenu(int? pressAtWait)
+    {
+        var hero = CreateCharacter(
+            1,
+            "Hero",
+            Race.Human,
+            20);
+        var screen = new CombatScreenSession(
+            new Party([hero]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20))
+        {
+            PaceComputerTurns = true,
+        };
+        screen.Activate();
+        var magicBefore = screen.MagicEnabled;
+        screen.EnablePartyQuickFight();
+        var waits = 0;
+        while (screen.ComputerTurnWaiting)
+        {
+            Assert.True(waits < 500);
+            if (waits == 0)
+            {
+                Assert.True(
+                    screen.PressComputerTurnKey(CombatAiKey.ReturnToManual));
+                screen.AdvanceComputerTurn();
+                // Space was read; the buffer is empty again.
+            }
+            else
+            {
+                if (waits == pressAtWait)
+                {
+                    Assert.True(
+                        screen.PressComputerTurnKey(CombatAiKey.ToggleMagic));
+                }
+                screen.AdvanceComputerTurn();
+            }
+            waits++;
+        }
+        return (waits, screen, magicBefore);
+    }
+
     [Fact]
     public void MagicToggleControlsAiMagic()
     {

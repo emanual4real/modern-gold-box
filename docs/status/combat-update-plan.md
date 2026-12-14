@@ -409,8 +409,14 @@ Phases 5-7 can then proceed independently.
 
   Remaining:
   - Alt-X (VictoryCheat, Phase 8).
-  - A key still waiting when a player's menu opens is dropped (PORT
-    DEFECT).
+  - Done 2026-12-14: a key still waiting when a player's menu opens is
+    now read by the menu (combat.pas:354) instead of dropped
+    (`CombatScreenSession.TakeMenuKey`, replayed by `MonoGameCombat`).
+    Only the first key since the last check is kept (PORT DEFECT).
+    Tests: `KeyAfterTheLastComputerCheckIsHandedToTheMenu`,
+    `KeyReadByCheckKeystrokeIsNotHandedToTheMenu`,
+    `ComputerTurnKeyIsBufferedOnlyDuringAComputerTurn`,
+    `InputEdgeTrackerTests.InjectedInputIsPressedUntilTheNextUpdate`.
   - No-weapon and launcher sweeps (PORT DEFECT; no no-weapon MakeAttack
     profile).
   - The stale `inRange` term of AI gfxEnabled.

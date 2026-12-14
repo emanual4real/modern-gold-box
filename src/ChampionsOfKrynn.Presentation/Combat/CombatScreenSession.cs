@@ -43,6 +43,7 @@ public sealed class CombatScreenSession
     private CombatEncounterResult? result;
     private CombatAiTurn? computerTurn;
     private CombatAiKey pendingComputerTurnKey;
+    private CombatAiKey menuKey;
     private IReadOnlyList<CombatantState> combatants = [];
     private IReadOnlyList<CombatantState> targets = [];
     private IReadOnlyList<SpellCastSelection> castEntries = [];
@@ -1205,10 +1206,7 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
-                // PORT DEFECT: a key still waiting from a computer turn is
-                // dropped here; in the source the menu (MenuHorizontal)
-                // would read it as its first key.
-                pendingComputerTurnKey = CombatAiKey.None;
+                HandWaitingKeyToMenu();
                 return;
             }
 
@@ -1236,15 +1234,49 @@ public sealed class CombatScreenSession
     /// <summary>
     /// A key pressed during a computer turn. Only the first one waiting is
     /// read; CheckKeystroke discards the rest when it next runs
-    /// (combatai.pas:647).
+    /// (combatai.pas:647). Returns true when the key was buffered, so the
+    /// caller can keep the raw key in case the command menu reads it
+    /// instead (<see cref="TakeMenuKey"/>).
     /// </summary>
-    public void PressComputerTurnKey(CombatAiKey key)
+    public bool PressComputerTurnKey(CombatAiKey key)
     {
-        if (computerTurn is not null &&
-            pendingComputerTurnKey == CombatAiKey.None)
+        if (computerTurn is null ||
+            key == CombatAiKey.None ||
+            pendingComputerTurnKey != CombatAiKey.None)
         {
-            pendingComputerTurnKey = key;
+            return false;
         }
+        pendingComputerTurnKey = key;
+        return true;
+    }
+
+    /// <summary>
+    /// The key still waiting from a computer turn when the command menu
+    /// opened, or <see cref="CombatAiKey.None"/>. Only CheckKeystroke
+    /// flushes the keyboard buffer (combatai.pas:647), so a key pressed
+    /// after a turn's last check stays there and MenuHorizontal
+    /// (combat.pas:354) reads it as its first key. The caller replays the
+    /// raw key it kept from <see cref="PressComputerTurnKey"/>. Reading
+    /// it clears it.
+    /// </summary>
+    public CombatAiKey TakeMenuKey()
+    {
+        var key = menuKey;
+        menuKey = CombatAiKey.None;
+        return key;
+    }
+
+    private void HandWaitingKeyToMenu()
+    {
+        if (pendingComputerTurnKey == CombatAiKey.None)
+        {
+            return;
+        }
+        // PORT DEFECT: the port buffers only the first key typed since the
+        // last CheckKeystroke; any later keys still in the source's BIOS
+        // buffer would also reach the menu, but are dropped here.
+        menuKey = pendingComputerTurnKey;
+        pendingComputerTurnKey = CombatAiKey.None;
     }
 
     /// <summary>
@@ -1298,7 +1330,14 @@ public sealed class CombatScreenSession
     private bool BeginComputerTurn(bool prepare)
     {
         // A waiting key stays in the buffer until a CheckKeystroke reads
-        // it, even across a turn that ends before its first check.
+        // it, even across a turn that ends before its first check. One
+        // handed to a menu that never read it goes back to the buffer.
+        if (menuKey != CombatAiKey.None &&
+            pendingComputerTurnKey == CombatAiKey.None)
+        {
+            pendingComputerTurnKey = menuKey;
+        }
+        menuKey = CombatAiKey.None;
         ComputerMoveLine = null;
         computerTurn = coordinator!.BeginTurn(
             combat!,
@@ -1596,10 +1635,7 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
-                // PORT DEFECT: a key still waiting from a computer turn is
-                // dropped here; in the source the menu (MenuHorizontal)
-                // would read it as its first key.
-                pendingComputerTurnKey = CombatAiKey.None;
+                HandWaitingKeyToMenu();
                 return;
             default:
                 throw new InvalidOperationException(
@@ -1837,10 +1873,7 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
-                // PORT DEFECT: a key still waiting from a computer turn is
-                // dropped here; in the source the menu (MenuHorizontal)
-                // would read it as its first key.
-                pendingComputerTurnKey = CombatAiKey.None;
+                HandWaitingKeyToMenu();
                 return;
             default:
                 throw new InvalidOperationException(
