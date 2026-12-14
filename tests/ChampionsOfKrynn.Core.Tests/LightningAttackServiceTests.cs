@@ -1,11 +1,15 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class LightningAttackServiceTests
 {
+    // magic.pas:1919 SpellLightningBolt: GDVars.elementMask := $0C.
+    private const byte LightningBoltElementMask = 0x0C;
+
     [Fact]
     public void HitsTargetAndHalvesDamageOnSave()
     {
@@ -22,6 +26,7 @@ public sealed class LightningAttackServiceTests
             target.Position,
             20,
             4,
+            LightningBoltElementMask,
             null,
             previouslyBlocked: false,
             view3d: false);
@@ -29,6 +34,40 @@ public sealed class LightningAttackServiceTests
         Assert.Same(target, result.Target);
         Assert.Equal(10, result.Damage);
         Assert.Equal(0, target.Character.CurrentHitPoints);
+    }
+
+    // magic.pas:1823 InflictNonWeaponDamage(tgt, damage, 2, saved) with
+    // the handler's elementMask: a saved bolt records the halved damage
+    // from Electricity (fxengine.pas:983, 991-1003) and the clear (1031).
+    [Fact]
+    public void RecordsNonWeaponDamageEventWithHandlerElementMask()
+    {
+        var target = Combatant(2, 20, 20);
+        target.Character.SavingThrows.Set(4, 1);
+        var session = new CombatSession(
+            [target],
+            new MaximumRandom());
+        session.TakeEvents();
+
+        new LightningAttackService(new FixedRandom(20)).AttackAt(
+            session,
+            target.Position,
+            20,
+            4,
+            LightningBoltElementMask,
+            null,
+            previouslyBlocked: false,
+            view3d: false);
+
+        Assert.Equal(
+            [
+                new CombatNonWeaponDamageEvent(
+                    target.Character.Identity.Id,
+                    10,
+                    LightningBoltElementMask),
+                new CombatMessageWindowClearedEvent(),
+            ],
+            session.TakeEvents());
     }
 
     [Fact]
@@ -46,6 +85,7 @@ public sealed class LightningAttackServiceTests
                     target.Position,
                     20,
                     4,
+                    LightningBoltElementMask,
                     target.Character.Identity.Id,
                     previouslyBlocked: false,
                     view3d: false);

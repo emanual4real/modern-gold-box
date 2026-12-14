@@ -667,11 +667,8 @@ public sealed class CombatSession
                     this,
                     combatant,
                     19));
-            // PORT DEFECT: ConsiderTerrainEffects deals the acid pool's
-            // 1d6 through InflictNonWeaponDamage (fxengine.pas:542-543,
-            // 974-1028); the port applies it directly, without conditions
-            // 6 and 20, the 'takes N points of damage' and 'Goes Down'
-            // messages, or the lost-spell rule.
+            // ConsiderTerrainEffects deals the acid pool's 1d6 through
+            // CombatNonWeaponDamageService (fxengine.pas:542-543).
             terrainEffects.Add(
                 terrainEffectService.Resolve(
                     this,
@@ -1644,12 +1641,15 @@ public sealed class CombatSession
                     candidate.Position) <= 1))
             {
                 var damage = RollDamage(1, 6);
-                // PORT DEFECT: fxengine.pas:1129 deals this through
-                // InflictNonWeaponDamage; the port applies it directly, so
-                // the damage, 'lost a spell' and 'Goes Down' events
-                // (CombatNonWeaponDamageService) are not recorded.
-                CombatDamageService.Apply(nearby, damage);
-                ResolveHitPointZeroEffects(nearby);
+                // fxengine.pas:1129: InflictNonWeaponDamage(nearby, 1d6, 0,
+                // False) with the elementMask of 0 set at line 1115.
+                // PORT DEFECT: the source runs conditions 6 and 20 on the
+                // neighbour first (fxengine.pas:978-986); the port does not.
+                CombatNonWeaponDamageService.Inflict(
+                    this,
+                    nearby,
+                    damage,
+                    elementMask: 0);
             }
 
             exploded.Character.Status = CreatureStatus.Dead;
@@ -1866,12 +1866,18 @@ public sealed class CombatSession
         foreach (var nearby in neighbours.Where(candidate => candidate.IsInPlay))
         {
             var damage = RollDamage(3, 6);
-            // PORT DEFECT: effhndlr.pas:1371 deals this through
-            // InflictNonWeaponDamage; the port applies it directly, so the
-            // damage, 'lost a spell' and 'Goes Down' events
-            // (CombatNonWeaponDamageService) are not recorded.
-            CombatDamageService.Apply(nearby, damage);
-            ResolveHitPointZeroEffects(nearby);
+            // effhndlr.pas:1371: InflictNonWeaponDamage(nearby, 3d6, 0,
+            // False).
+            // PORT DEFECT: the source runs conditions 6 and 20 on the
+            // neighbour first (fxengine.pas:978-986) and words the damage
+            // with whatever GDVars.elementMask the last writer left; the
+            // port skips the conditions and uses mask 0, the value
+            // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
+            CombatNonWeaponDamageService.Inflict(
+                this,
+                nearby,
+                damage,
+                elementMask: 0);
 
             var savingThrow = new SavingThrowService(random).Roll(
                 nearby.Character,

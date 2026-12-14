@@ -19,6 +19,7 @@ public sealed class LightningPathService
         byte boltLength,
         byte damage,
         int saveType,
+        byte elementMask,
         bool bounce,
         bool view3d)
     {
@@ -93,6 +94,7 @@ public sealed class LightningPathService
                     position,
                     damage,
                     saveType,
+                    elementMask,
                     previousCreature,
                     blocked,
                     view3d);

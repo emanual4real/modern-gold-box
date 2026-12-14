@@ -87,10 +87,18 @@ public sealed class CombatTerrainEffectService
         if (inAcidPool)
         {
             damageRolled = random.Next(1, 6);
-            damageApplied = CombatDamageService
-                .Apply(combatant, damageRolled)
-                .Applied;
-            session.ResolveHitPointZeroEffects(combatant);
+            // fxengine.pas:542-543: InflictNonWeaponDamage(cr, 1d6, 0,
+            // False).
+            // PORT DEFECT: the source runs conditions 6 and 20 on the
+            // creature first (fxengine.pas:978-986) and words the damage
+            // with whatever GDVars.elementMask the last writer left; the
+            // port skips the conditions and uses mask 0, the value
+            // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
+            damageApplied = CombatNonWeaponDamageService.Inflict(
+                session,
+                combatant,
+                damageRolled,
+                elementMask: 0)?.Applied ?? 0;
         }
 
         return new(

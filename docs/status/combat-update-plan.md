@@ -219,9 +219,27 @@ The full list is the "Spell profile checklist" in
       Cured", "is Unaffected". Done 2026-12-14; see Changes already made.
       Steps still described by `SpellPresentationEvent` ride in the
       stream as `CombatSpellPresentationEvent`.
-- [ ] Route the effect and terrain InflictNonWeaponDamage callers
+- [x] Route the effect and terrain InflictNonWeaponDamage callers
       (explosions, immolate, zap, acid pool, LightningAttackAt) through
-      `CombatNonWeaponDamageService`; each is marked PORT DEFECT.
+      `CombatNonWeaponDamageService`. 2026-12-14: the queued explosion
+      (fxengine.pas:1129, mask 0 from line 1115), removal explosion
+      (effhndlr.pas:1371), immolate (effhndlr.pas:1293, after
+      'immolates' at line 1287), zap (effhndlr.pas:1466, after 'gets
+      zapped!' at line 1465), the acid pool (fxengine.pas:542-543) and
+      `LightningAttackService.AttackAt` (magic.pas:1823, now taking the
+      handler's element mask) record the damage, lost-spell, "Goes Down"
+      and clear events. `Inflict` takes the condition-13 attacker
+      (GDVars.curChar) so immolate and zap keep the disarm handler's
+      attacker. Remaining PORT DEFECT at each site: conditions 6 and 20
+      (fxengine.pas:978-986) are not run for these non-spell callers, and
+      all but the queued explosion use mask 0 where the source reads the
+      GDVars.elementMask the last writer left. The removal explosion's
+      'is stunned' line (effhndlr.pas:1373) is still not recorded.
+      Covered by `CombatAdjacencyEffectServiceTests`,
+      `AcidPoolRecordsNonWeaponDamageEvents`,
+      `AcidPoolThatDownsRecordsGoesDownBeforeCreatureDowned`,
+      `RecordsNonWeaponDamageEventWithHandlerElementMask` and the updated
+      `CombatCreatureDownedTests` explosion sequences.
 - [ ] Movement step events.
 - [ ] Events for the ranged Protection from Normal Missiles avoidance
       path.

@@ -240,13 +240,18 @@ public sealed class CombatCreatureDownedTests
         Assert.Equal(
             [
                 new CombatCreatureMessageEvent(First, "explodes.", Pause: true),
+                // Line 1129 InflictNonWeaponDamage with the elementMask of
+                // 0 from line 1115 (fxengine.pas:991-1004, 1031).
+                new CombatNonWeaponDamageEvent(Second, 1, 0),
+                new CombatMessageWindowClearedEvent(),
                 new CombatCreatureDownedEvent(First),
             ],
             round.Events);
     }
 
     // effhndlr.pas:1365-1371: KillCreature(Gone, 'explodes!') before the
-    // neighbours' 3d6; a neighbour killed by it goes down after.
+    // neighbours' 3d6 through InflictNonWeaponDamage; a neighbour downed by
+    // it goes down after.
     [Fact]
     public void EndRoundRecordsRemovalExplosionKillThenNeighbourDown()
     {
@@ -269,7 +274,14 @@ public sealed class CombatCreatureDownedTests
                 new CombatCreatureDownedEvent(First),
                 new CombatPauseEvent(),
                 new CombatMessageWindowClearedEvent(),
+                // Line 1371 InflictNonWeaponDamage: the damage line, then
+                // "Goes Down" and CreatureDowned (fxengine.pas:991-1031).
+                new CombatNonWeaponDamageEvent(Second, 3, 0),
+                new CombatNonWeaponGoesDownEvent(
+                    Second,
+                    CreatureStatus.Unconscious),
                 new CombatCreatureDownedEvent(Second),
+                new CombatMessageWindowClearedEvent(),
             ],
             round.Events);
         Assert.Equal(CreatureStatus.Gone, owner.Character.Status);

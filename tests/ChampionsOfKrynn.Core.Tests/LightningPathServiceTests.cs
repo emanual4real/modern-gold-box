@@ -34,6 +34,7 @@ public sealed class LightningPathServiceTests
                     3,
                     20,
                     4,
+                    elementMask: 0x0C,
                     bounce: false,
                     view3d: true);
 

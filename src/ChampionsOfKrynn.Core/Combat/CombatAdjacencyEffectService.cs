@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -36,18 +37,29 @@ public sealed class CombatAdjacencyEffectService
             return (null, 0);
         }
 
+        // effhndlr.pas:1465: 'gets zapped!' with the pause.
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            target.Character.Identity.Id,
+            "gets zapped!",
+            Pause: true));
         var damage = Roll(2, 6);
-        // PORT DEFECT: effhndlr.pas:1466 deals this through
-        // InflictNonWeaponDamage; the port applies it directly, without
-        // the CombatNonWeaponDamageService events.
-        var result = CombatDamageService.Apply(
+        // effhndlr.pas:1466: InflictNonWeaponDamage(target, 2d6, 0, False).
+        // PORT DEFECT: the source runs conditions 6 and 20 on the target
+        // first (fxengine.pas:978-986) and words the damage with whatever
+        // GDVars.elementMask the last writer left; the port skips the
+        // conditions and uses mask 0, the value cbtacts.pas:286,
+        // magic.pas:873 and fxengine.pas:1115 leave.
+        var result = CombatNonWeaponDamageService.Inflict(
+            session,
             target,
-            damage);
-        session.ResolveHitPointZeroEffects(target, emitter);
+            damage,
+            elementMask: 0,
+            attacker: emitter);
+        // Line 1467: EndActions on the emitter.
         emitter.EndActions();
         return (
             target.Character.Identity.Id,
-            result.Applied);
+            result?.Applied ?? 0);
     }
 
     public IReadOnlyDictionary<CharacterId, int> ApplyImmolate(
@@ -58,23 +70,39 @@ public sealed class CombatAdjacencyEffectService
         ArgumentNullException.ThrowIfNull(emitter);
         var damageById =
             new Dictionary<CharacterId, int>();
-        foreach (var nearby in session.Combatants.Where(candidate =>
-                     candidate.IsInPlay &&
-                     !ReferenceEquals(candidate, emitter) &&
-                     CombatGeometry.ChebyshevDistance(
-                         emitter.Position,
-                         candidate.Position) <= 1))
+        // effhndlr.pas:1287: 'immolates' with the pause, before the
+        // neighbours are hit.
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            emitter.Character.Identity.Id,
+            "immolates",
+            Pause: true));
+        // Lines 1284-1286: the neighbour list is built before any damage.
+        var neighbours = session.Combatants.Where(candidate =>
+                candidate.IsInPlay &&
+                !ReferenceEquals(candidate, emitter) &&
+                CombatGeometry.ChebyshevDistance(
+                    emitter.Position,
+                    candidate.Position) <= 1)
+            .ToArray();
+        // Line 1292: each listed creature still in play.
+        foreach (var nearby in neighbours.Where(candidate =>
+                     candidate.IsInPlay))
         {
             var damage = Roll(1, 6);
-            // PORT DEFECT: effhndlr.pas:1293 deals this through
-            // InflictNonWeaponDamage; the port applies it directly,
-            // without the CombatNonWeaponDamageService events.
-            var result = CombatDamageService.Apply(
+            // Line 1293: InflictNonWeaponDamage(nearby, 1d6, 0, False).
+            // PORT DEFECT: the source runs conditions 6 and 20 on the
+            // target first (fxengine.pas:978-986) and words the damage
+            // with whatever GDVars.elementMask the last writer left; the
+            // port skips the conditions and uses mask 0, the value
+            // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
+            var result = CombatNonWeaponDamageService.Inflict(
+                session,
                 nearby,
-                damage);
-            session.ResolveHitPointZeroEffects(nearby, emitter);
+                damage,
+                elementMask: 0,
+                attacker: emitter);
             damageById[nearby.Character.Identity.Id] =
-                result.Applied;
+                result?.Applied ?? 0;
         }
         return damageById;
     }

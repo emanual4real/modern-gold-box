@@ -34,12 +34,18 @@ public static class CombatNonWeaponDamageService
     /// <item><see cref="CombatMessageWindowClearedEvent"/> (line 1031).</item>
     /// </list>
     /// </summary>
+    /// <param name="attacker">
+    /// The creature condition 13 treats as the attacker: the source's
+    /// GDVars.curChar, read by the disarm handler (effhndlr.pas:1476-1479);
+    /// null where the port's caller has none.
+    /// </param>
     /// <returns>The damage result, or null when nothing was dealt.</returns>
     public static CombatDamageResult? Inflict(
         CombatSession session,
         CombatantState target,
         int damage,
-        byte elementMask)
+        byte elementMask,
+        CombatantState? attacker = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(target);
@@ -73,7 +79,7 @@ public static class CombatNonWeaponDamageService
                 target.Character.Status));
             session.ResolveHitPointZeroEffects(
                 target,
-                attacker: null,
+                attacker,
                 creatureDowned: true,
                 out var downed);
             if (!downed)

@@ -20,6 +20,7 @@ public sealed class LightningAttackService
         CombatPosition position,
         byte damage,
         int saveType,
+        byte elementMask,
         CharacterId? excluded,
         bool previouslyBlocked,
         bool view3d)
@@ -44,18 +45,21 @@ public sealed class LightningAttackService
         var saved = saves.Roll(
             target.Character,
             saveType).Saved;
-        // PORT DEFECT: magic.pas:1823 deals this through
-        // InflictNonWeaponDamage(tgt, damage, 2, saved) with the handler's
-        // elementMask; the port applies it directly, without the
-        // CombatNonWeaponDamageService events. Not yet reachable: no
-        // combat profile runs this service.
-        var applied = CombatDamageService.Apply(
+        // magic.pas:1823: InflictNonWeaponDamage(tgt, damage, 2, saved),
+        // with the elementMask the handler set (magic.pas:1919, 1968,
+        // 2452); save reduction 2 halves the damage (fxengine.pas:983).
+        // PORT DEFECT: the source runs condition 6, and condition 20 on a
+        // failed save, before the reduction (fxengine.pas:978-986); the
+        // port does not. Not yet reachable: no combat profile runs this
+        // service.
+        var applied = CombatNonWeaponDamageService.Inflict(
+            session,
             target,
-            saved ? damage / 2 : damage);
-        session.ResolveHitPointZeroEffects(target);
+            saved ? damage / 2 : damage,
+            elementMask);
         return new(
             blocked,
             target,
-            applied.Applied);
+            applied?.Applied ?? 0);
     }
 }
