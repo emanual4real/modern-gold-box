@@ -129,7 +129,10 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
 - Zone modifiers for movement/flee (`HighestEnemyMovement`, `AttemptFlee`)
   (done 2026-12-14; see Changes already made).
 - Spell multi-target selection limits (`SelectCombatTargets`,
-  "Already been targeted", "Cannot target yourself").
+  "Already been targeted", "Cannot target yourself") (Partial 2026-12-14:
+  type 5 and separate picks for player and computer; type-15 fallback,
+  resolution-time picking and the aim range check remain; see the mapping
+  row).
 - `VictoryCheat` (Partial 2026-12-14: ported, unlocked by
   `developer.unlocked` in appsettings.json or `--developer`; the source
   ScrollView/DisplayMapViewCentered recentring is not reproduced).
@@ -559,3 +562,30 @@ Phases 5-7 can then proceed independently.
 
   Status: HighestEnemyMovement Implemented; AttemptFlee, CheckMorale
   and CalcCreatureMovement stay Partial.
+
+- Phase 8, spell multi-target selection (2026-12-14).
+  `CombatSpellTargetSelection` (from the Phase 8 WIP) ports
+  cbtacts.pas:1114-1248 SelectCombatTargets for area type 5 and the
+  separate (area and 3) + 1 picks; the screen and the AI coordinator drive
+  it.
+  - Fixed: leaving the aim menu before the first pick of a type-5 spell
+    returned to the command menu. The source sets cast True (line 1124)
+    and only clears it for the separate picks (line 1244), so the spell
+    is cast and spent on no target. Ported as a `SOURCE DEFECT`
+    (`CombatScreenSession.CancelSpellPicks`).
+  - Tests: `CombatScreenSessionTests`
+    (HoldPersonTakesSeparatePicksAndRefusesRepeatsAndTheCaster,
+    HoldPersonWithNoPickIsNotCast,
+    WeightedSpellLeftBeforeAnyPickIsSpentOnNoTarget,
+    ItemSpellCastsOnEverySeparatePickInOrder), plus the existing
+    `CombatSpellTargetSelectionTests` and `CombatEncounterCoordinatorTests`.
+  - Marked `PORT DEFECT`: the player's spell aim list has no
+    CalcSpellRange check (AimTargetMenu, lines 1508-1527), so an
+    out-of-range pick is accepted and the whole cast is then refused.
+  - Remaining: type 15's no-creature fallback (lines 1180-1193); picks
+    are made when the cast begins, not when it resolves (magic.pas:946);
+    Faerie Fire 79, Charm Monsters 81, Hold Person 23/49 and Hold
+    Monsters 94 have no production combat profile, so only item spell 63
+    casts through the loop end to end.
+
+  Status: SelectCombatTargets stays Partial.

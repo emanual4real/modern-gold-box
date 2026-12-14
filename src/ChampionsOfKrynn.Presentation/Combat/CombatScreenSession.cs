@@ -1668,6 +1668,11 @@ public sealed class CombatScreenSession
         }
         if (Mode != CombatScreenMode.Target)
         {
+            // PORT DEFECT: AimTargetMenu offers Target only within
+            // CalcSpellRange (cbtacts.pas:1508-1527); here an out-of-range
+            // spell pick is accepted, and with several picks
+            // (SelectCombatTargets) the whole cast is then refused by
+            // CombatSpellCommand and the picks made are lost.
             return true;
         }
         return AimDistance(target.Position) <=
@@ -2506,6 +2511,7 @@ public sealed class CombatScreenSession
         // The menu is kept: a ground aim's Exit returns to this list
         // (ExitManualTarget).
         var entry = castMenuEntries[spellIndex];
+        spellPicks = null;
         selectedCast = new SpellCastSelection(
             entry.Spell,
             SpellCastSource.Memorized);
@@ -2755,32 +2761,7 @@ public sealed class CombatScreenSession
     /// </summary>
     private void CastTarget(CombatantState target)
     {
-        var current = Current!;
-        var selection = selectedCast!;
-        if (spellPicks is null &&
-            KnownSpellDefinitions.All.FirstOrDefault(
-                definition => definition.Id == selection.Spell) is
-            { } definition &&
-            CombatSpellTargetSelection.UsesPicks(definition) &&
-            CombatSpellTargetSelection.SeparatePickCount(definition) != 1)
-        {
-            var usedItem = selection.Source.Kind ==
-                SpellCastSourceKind.Item;
-            spellPicks = CombatSpellTargetSelection.Begin(
-                definition,
-                current,
-                computer: false,
-                random,
-                definition.Id.Value == 79
-                    ? CasterLevelRules.Calculate(
-                        current.Character,
-                        definition,
-                        usedItem: usedItem)
-                    : 0);
-            spellPickMode = usedItem
-                ? CombatScreenMode.UseTarget
-                : CombatScreenMode.CastTarget;
-        }
+        spellPicks ??= BeginSpellPicks();
         if (spellPicks is { } picks)
         {
             switch (picks.Offer(target))
@@ -2817,6 +2798,18 @@ public sealed class CombatScreenSession
     /// <returns>False when no picks were under way.</returns>
     private bool CancelSpellPicks()
     {
+        // Lines 1137-1145: type 5 rolls its budget before the first
+        // SelectSpellTarget, so leaving the aim menu before any pick still
+        // ends the loop with cast True (line 1124).
+        // SOURCE DEFECT: the weighted spell (Faerie Fire 79, Charm
+        // Monsters 81) is then spent on no target; the separate picks
+        // refuse such a cast (line 1244).
+        if (spellPicks is null &&
+            Mode is CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget)
+        {
+            spellPicks = BeginSpellPicks();
+        }
         if (spellPicks is not { } picks)
         {
             return false;
@@ -2829,6 +2822,42 @@ public sealed class CombatScreenSession
         }
         FinishSpellPicks();
         return true;
+    }
+
+    /// <summary>
+    /// Starts SelectCombatTargets' pick loop for the selected spell when
+    /// its area takes several picks: type 5, or (area and 3) + 1 above 1.
+    /// A spell with one separate pick keeps the plain single cast, which
+    /// the loop would reduce to.
+    /// </summary>
+    private CombatSpellTargetSelection? BeginSpellPicks()
+    {
+        if (selectedCast is not { } selection ||
+            Current is not { } current ||
+            KnownSpellDefinitions.All.FirstOrDefault(
+                definition => definition.Id == selection.Spell) is
+            not { } definition ||
+            !CombatSpellTargetSelection.UsesPicks(definition) ||
+            CombatSpellTargetSelection.SeparatePickCount(definition) == 1)
+        {
+            return null;
+        }
+        var usedItem = selection.Source.Kind ==
+            SpellCastSourceKind.Item;
+        spellPickMode = usedItem
+            ? CombatScreenMode.UseTarget
+            : CombatScreenMode.CastTarget;
+        return CombatSpellTargetSelection.Begin(
+            definition,
+            current,
+            computer: false,
+            random,
+            definition.Id.Value == 79
+                ? CasterLevelRules.Calculate(
+                    current.Character,
+                    definition,
+                    usedItem: usedItem)
+                : 0);
     }
 
     private void FinishSpellPicks()

@@ -1739,6 +1739,210 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void HoldPersonTakesSeparatePicksAndRefusesRepeatsAndTheCaster()
+    {
+        // cbtacts.pas:1216-1241 SelectCombatTargets: Hold Person (23,
+        // area 6) takes (6 and 3) + 1 = 3 picks; a repeat prints 'Already
+        // been targeted' (line 1235) and the caster 'Cannot target
+        // yourself' (lines 1222-1224, 1233), neither using a pick; leaving
+        // the aim menu ends the picks (line 1240) and casts on the picks
+        // made (line 1244).
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(23));
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 2, 3);
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var caster = screen.Current!;
+        var enemies = screen.Combatants
+            .Where(combatant => !combatant.IsPartyMember)
+            .ToArray();
+        Assert.Equal(2, enemies.Length);
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+
+        PickSpellTarget(screen, enemies[0]);
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        Assert.Null(screen.TakeBottomLine());
+
+        PickSpellTarget(screen, enemies[0]);
+        Assert.Equal("Already been targeted", screen.TakeBottomLine());
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+
+        PickSpellTarget(screen, caster);
+        Assert.Equal("Cannot target yourself", screen.TakeBottomLine());
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+
+        PickSpellTarget(screen, enemies[1]);
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        // Two of the three picks are kept; the refusals used none.
+        Assert.Equal(
+            "Choose the next spell target.",
+            screen.Status);
+    }
+
+    [Fact]
+    public void HoldPersonWithNoPickIsNotCast()
+    {
+        // cbtacts.pas:1243-1244: no separate pick leaves cast False; a
+        // refused pick of the caster is not a pick.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(23));
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var caster = screen.Current!;
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        PickSpellTarget(screen, caster);
+        Assert.Equal("Cannot target yourself", screen.TakeBottomLine());
+
+        SelectOption(screen, "Exit");
+
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.Null(caster.QueuedSpell);
+        Assert.Contains(
+            cleric.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(23));
+    }
+
+    [Fact]
+    public void WeightedSpellLeftBeforeAnyPickIsSpentOnNoTarget()
+    {
+        // SOURCE DEFECT (cbtacts.pas:1124, 1137-1179): type 5 (Faerie
+        // Fire 79, area 5) sets cast True and never clears it, so leaving
+        // the aim menu before the first pick still spends the spell, with
+        // no target.
+        // Faerie Fire is cast class 1, cast by a ranger above level 6
+        // (MagicSpellRules.ClassCanCastSpell).
+        var ranger = CreateCharacter(
+            1,
+            "Ranger",
+            Race.Human,
+            20,
+            CharacterClass.Ranger);
+        ranger.Abilities[Ability.Wisdom] = new(18, 18);
+        ranger.Progression.SetClassLevel(4, 9);
+        ranger.Spells.SetMemorized(0, new(79));
+        var screen = new CombatScreenSession(
+            new Party([ranger]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var caster = screen.Current!;
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+
+        SelectOption(screen, "Exit");
+
+        // The loop ends with cast True, so the screen casts instead of
+        // returning to the command menu. The production catalog has no
+        // profile for 79 yet (SpellFaerieFire is Partial), so the cast is
+        // refused there.
+        Assert.Equal(
+            "Combat spell profile 79 is unavailable.",
+            screen.Status);
+        Assert.Null(screen.Current!.QueuedSpell);
+    }
+
+    [Fact]
+    public void ItemSpellCastsOnEverySeparatePickInOrder()
+    {
+        // cbtacts.pas:1216-1247: Dust of Disappearance (63, area 7) takes
+        // (7 and 3) + 1 = 4 picks; the caster is accepted (only 23 and 49
+        // refuse it, lines 1222-1224); leaving the aim menu casts on the
+        // picks made, in order. spellTbl[63] castTime 0 casts at once.
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.AddItem(new(
+            new(21),
+            "Dust",
+            new(2),
+            new StandardItemData(1, new(63), 0))
+        {
+            Equipped = true,
+        });
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 2, 3);
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+
+        screen.Activate();
+        var caster = screen.Current!;
+        var enemies = screen.Combatants
+            .Where(combatant => !combatant.IsPartyMember)
+            .ToArray();
+        // spellTbl[63] range 0 with a nonzero area is 1 (magic.pas
+        // CalcSpellRange): the second pick stands beside the caster.
+        var beside = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }
+            .Select(step => new CombatPosition(
+                caster.Position.X + step.Item1,
+                caster.Position.Y + step.Item2))
+            .First(cell => screen.Combatants.All(
+                combatant => combatant.Position != cell));
+        enemies[1].MoveTo(beside);
+        SelectOption(screen, "Use");
+        ChooseItemAction(screen, 0, "Use");
+        Assert.Equal(CombatScreenMode.UseTarget, screen.Mode);
+
+        PickSpellTarget(screen, caster);
+        Assert.Null(screen.TakeBottomLine());
+        PickSpellTarget(screen, enemies[1]);
+        PickSpellTarget(screen, caster);
+        Assert.Equal("Cannot target yourself", screen.TakeBottomLine());
+        PickSpellTarget(screen, enemies[1]);
+        Assert.Equal("Already been targeted", screen.TakeBottomLine());
+        Assert.Equal(CombatScreenMode.UseTarget, screen.Mode);
+
+        SelectOption(screen, "Exit");
+
+        var action = Assert.Single(
+            screen.Actions,
+            candidate => candidate.Spell is not null);
+        Assert.Equal(
+            [caster.Character.Identity.Id, enemies[1].Character.Identity.Id],
+            action.Spell!.Cast.AreaTargets);
+        // The aim cell is the last pick's (lines 1228-1229, 1245-1246).
+        Assert.Equal(
+            enemies[1].Character.Identity.Id,
+            action.Spell.Cast.Target);
+    }
+
+    [Fact]
     public void ManualSpellAimRejectsOutOfRangeCreature()
     {
         // magic.pas:794-805 supplies range; cbtacts.pas:1596-1684 walks
@@ -2660,6 +2864,20 @@ public sealed class CombatScreenSessionTests
             $"Option '{option}' was not present.");
         screen.MoveSelection(index - screen.Selection);
         screen.Activate();
+    }
+
+    private static void PickSpellTarget(
+        CombatScreenSession screen,
+        CombatantState target)
+    {
+        for (var step = 0;
+             !ReferenceEquals(screen.FocusedCombatant, target);
+             step++)
+        {
+            Assert.True(step < 32, "The target was not offered.");
+            SelectOption(screen, "Next");
+        }
+        SelectOption(screen, "Target");
     }
 
     private static BaseItemCatalog CreateWandCatalog() =>
