@@ -1634,6 +1634,8 @@ public sealed class CombatSessionTests
             random,
             roundLimit: 15);
         session.Start();
+        // Condition 13 queues it when it goes down (effhndlr.pas:1508-1515).
+        session.ResolveHitPointZeroEffects(exploded);
         session.BeginRound();
         session.EndCurrentTurn();
         session.AdvanceTurn();
@@ -1684,10 +1686,12 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void EndRoundQueuesOutOfPlayFeeblemindedCreatureAndRemovesEffect()
+    public void EndRoundDoesNotQueueAnOutOfPlayFeeblemindedCreature()
     {
-        // effhndlr.pas:1508-1515 sets status Exploded, appends to the
-        // explosion queue, and removes effect 68.
+        // combat.pas:366-389 EndOfRound fires condition 19 and terrain
+        // effects only; Feebleminded (68) is queued by condition 13
+        // (fxengine.pas:437-438) when a creature goes down, not at the
+        // round's end.
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Character.Status = CreatureStatus.Dead;
         combatant.Character.InPlay = false;
@@ -1705,12 +1709,13 @@ public sealed class CombatSessionTests
         session.EndCurrentTurn();
         session.AdvanceTurn();
 
-        session.EndRound();
+        var round = session.EndRound();
 
         Assert.Equal(CreatureStatus.Dead, combatant.Character.Status);
         Assert.Empty(session.ExplosionQueue);
-        Assert.False(combatant.Character.HasEffect(
+        Assert.True(combatant.Character.HasEffect(
             KnownEffectIds.Feebleminded));
+        Assert.Empty(round.Events);
     }
 
     [Fact]

@@ -122,7 +122,8 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
 
 ### Phase 8: Remaining rule gaps (from the mapping)
 
-- EndOfRound: game-time advancement and condition-19/terrain triggers.
+- EndOfRound: game-time advancement and condition-19/terrain triggers
+  (Partial 2026-12-14; see Changes already made).
 - Thrown-weapon copies into `treasureItems` (cbtacts.pas MakeAttack).
 - Zone modifiers for movement/flee (`HighestEnemyMovement`, `AttemptFlee`).
 - Spell multi-target selection limits (`SelectCombatTargets`,
@@ -445,5 +446,50 @@ Phases 5-7 can then proceed independently.
     `FleeingPartyCreatureBandagesBeforeRunning`.
   - Condition 14 still runs on every pass.
   - MonoGame key capture and pacing need User Acceptance.
+
+  Status: Partial.
+- Phase 8, EndOfRound (2026-12-14). combat.pas:366-389 now runs in
+  source order in `CombatSession.EndRound`.
+
+  Core:
+  - Game time: AdvanceTime(1, 1) adds a minute, then TimeOutEffects
+    ages every creature through `Character.TimeOutEffects` (renamed from
+    `AdvanceCampEffects`, now shared with camp). The walk is head-first,
+    and a run-out effect's handler is called while it is still listed and
+    only when it was added with onRemove (fxengine.pas:285-286). The
+    second-effect head revisit (gametime.pas:139-141) is kept as a SOURCE
+    DEFECT. The previous combat aging walked tail-first, removed each
+    effect before its handler and ran the cloud, acid, effect-60 and
+    regeneration hooks whatever their onRemove; it has been deleted.
+  - The walk now applies RemoveEffect's ability recalculation for
+    effects 14, 12 and 38 after unlinking (fxengine.pas:297-300). Camp
+    skipped it too.
+  - UpdateHostileHpPercent is session state
+    (`CombatSession.HostileHitPointPercent`), sampled at `Start`
+    (combatst.pas:863) and in EndRound after the aging (line 375).
+    Computer turns read it; before, every turn recomputed it from live
+    hit points.
+  - Condition 19 (effects 23, 56 and 11), ConsiderTerrainEffects(b = 0)
+    and the dying bleed run per creature. The port's extra end-of-round
+    Feebleminded scan was removed: only condition 13 queues an explosion.
+  - SOURCE DEFECT (inferred): TransformOnDeath adds effect 60 without
+    onRemove (effhndlr.pas:1045), so the animated corpse's timer runs out
+    without exploding.
+
+  Tests: `CombatEndOfRoundTests` (aging order, head revisit, tail stop,
+  onRemove gate, Friends recalculation, hostile percentage start, carry,
+  in-round wound and post-aging sample). Updated the Feebleminded tests
+  in `CombatSessionTests` and `CombatCreatureDownedTests` to queue
+  through condition 13, and two `CombatAiTurnTests` morale cases to
+  wound the hostile before the start-of-combat sample.
+
+  Remaining:
+  - PORT DEFECT: acid-pool damage bypasses InflictNonWeaponDamage
+    (conditions 6 and 20, damage and Goes Down messages, lost spell).
+  - PORT DEFECT: the explosion queue is processed at round end, not
+    after each creature's action (combat.pas:126).
+  - ScrollView (line 391) is not modeled.
+  - The screen session carries 0 into each combat as the previous
+    hostile percentage (seen only with no hostile maximum HP).
 
   Status: Partial.

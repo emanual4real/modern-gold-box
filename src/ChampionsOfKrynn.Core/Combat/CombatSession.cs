@@ -155,6 +155,15 @@ public sealed class CombatSession
     /// </remarks>
     public bool AiInRange { get; internal set; }
     public int Round { get; private set; }
+
+    /// <summary>
+    /// GDVars.hostileHpPct, read by the computer's morale and movement
+    /// checks (combatai.pas:390 and 687). The source samples it only when
+    /// combat starts (combatst.pas:863) and at each round's end
+    /// (combat.pas:375), so a turn reads the value of the last round's end,
+    /// not the hostiles' current hit points.
+    /// </summary>
+    public byte HostileHitPointPercent { get; private set; }
     public bool IsActive { get; private set; }
     public bool HasArenaMap => arenaMap is not null;
     public CombatantState? Current =>
@@ -420,7 +429,12 @@ public sealed class CombatSession
         }
     }
 
-    public void Start()
+    /// <param name="carriedHostileHitPointPercent">
+    /// GDVars.hostileHpPct as the previous combat left it: the value kept
+    /// when no hostile has maximum hit points
+    /// (<see cref="HostileHitPointPercent"/>).
+    /// </param>
+    public void Start(byte carriedHostileHitPointPercent = 0)
     {
         if (IsActive)
         {
@@ -438,6 +452,10 @@ public sealed class CombatSession
         {
             conditionService.Dispatch(this, combatant, 8);
         }
+        // combatst.pas:863: sampled once the start-of-combat triggers
+        // (lines 857-862) have run.
+        HostileHitPointPercent = carriedHostileHitPointPercent;
+        UpdateHostileHitPointPercent();
         foreach (var combatant in combatants)
         {
             conditionService.Dispatch(this, combatant, 24);
@@ -574,26 +592,22 @@ public sealed class CombatSession
         }
 
         // combat.pas:373 GameTime.AdvanceTime(1, 1): one minute on the
-        // clock, then TimeOutEffects (gametime.pas:195-211) ages every
+        // clock, then TimeOutEffects (gametime.pas:210) ages every
         // creature's effects by that minute, in combat-list order, before
-        // any creature's round-end triggers run.
+        // any creature's round-end triggers run. Outside camp every
+        // creature is aged (gametime.pas:99-100) in a single step of one.
         var clockAdvance = AdvanceClockOneMinute();
         var expiredEffects = new List<AgedEffect>();
         foreach (var combatant in combatants)
         {
-            var expired = combatant.Character.AdvanceEffects(1, effect =>
-            {
-                var outerLayerHandled =
-                    ProcessExpiredTerrainEffect(effect);
-                outerLayerHandled |=
-                    ProcessExpiredRegeneration(combatant, effect);
-                return CombatEffectLifecycleService.ApplyExpired(
-                    combatant,
-                    effect,
-                    outerLayerHandled);
-            });
-            expiredEffects.AddRange(expired);
+            expiredEffects.AddRange(combatant.Character.TimeOutEffects(
+                1,
+                effect => ExpireEffect(combatant, effect),
+                out _));
         }
+        // combat.pas:374 Inc(roundNumber) is BeginRound's Round++; then
+        // line 375 refigures the hostiles' hit-point percentage.
+        UpdateHostileHitPointPercent();
 
         var terrainEffects = new List<CombatTerrainEffectResult>();
         var conditionEffects = new List<CombatEffectConditionResult>();
@@ -601,8 +615,9 @@ public sealed class CombatSession
             new CombatTerrainEffectService(random);
         var conditionService =
             new CombatEffectConditionService(random);
-        // combat.pas:377-388: for each creature, its condition-19 effects,
-        // then ConsiderTerrainEffects(creature, 0), then the dying bleed.
+        // combat.pas:377-388: for each creature, its condition-19 effects
+        // (fxengine.pas:462-463: effects 23, 56 and 11), then
+        // ConsiderTerrainEffects(creature, 0), then the dying bleed.
         foreach (var combatant in combatants)
         {
             conditionEffects.Add(
@@ -610,7 +625,11 @@ public sealed class CombatSession
                     this,
                     combatant,
                     19));
-            QueueFeeblemindedExplosion(combatant);
+            // PORT DEFECT: ConsiderTerrainEffects deals the acid pool's
+            // 1d6 through InflictNonWeaponDamage (fxengine.pas:542-543,
+            // 974-1028); the port applies it directly, without conditions
+            // 6 and 20, the 'takes N points of damage' and 'Goes Down'
+            // messages, or the lost-spell rule.
             terrainEffects.Add(
                 terrainEffectService.Resolve(
                     this,
@@ -618,6 +637,12 @@ public sealed class CombatSession
                     allowCloudEffect: false));
             combatant.EndRound();
         }
+        // PORT DEFECT: EndOfRound does not process the explosion queue; the
+        // source runs ProcessExplodingCreatures after every creature's
+        // action (combat.pas:126), so a creature queued here explodes after
+        // the first action of the next round, or never when the battle
+        // ends. The port has no per-action call yet and processes the
+        // queue here instead.
         ProcessExplosionQueue();
 
         var players = CountInPlay(CombatSide.Player);
@@ -648,6 +673,42 @@ public sealed class CombatSession
             // (combat.pas:120-127), and any left by earlier actions.
             Events = TakeEvents(),
         };
+    }
+
+    /// <summary>
+    /// One effect running out in TimeOutEffects: RemoveEffect calls its
+    /// handler only when the effect was added with onRemove set
+    /// (fxengine.pas:285-286), while the effect is still on the list.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT (inferred): EffTransformOnDeath adds effect 60 with
+    /// onRemove False (effhndlr.pas:1045), so an animated corpse's three
+    /// minutes run out without the explosion its removal handler causes.
+    /// </remarks>
+    private AgedEffect ExpireEffect(
+        CombatantState combatant,
+        AgedEffect effect)
+    {
+        if (effect.OnRemove == 0)
+        {
+            return effect;
+        }
+        var outerLayerHandled = ProcessExpiredTerrainEffect(effect);
+        outerLayerHandled |= ProcessExpiredRegeneration(combatant, effect);
+        return CombatEffectLifecycleService.ApplyExpired(
+            combatant,
+            effect,
+            outerLayerHandled);
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1415-1434 UpdateHostileHpPercent into
+    /// <see cref="HostileHitPointPercent"/>, a Byte.
+    /// </summary>
+    private void UpdateHostileHitPointPercent()
+    {
+        HostileHitPointPercent = unchecked((byte)
+            CalculateHostileHitPointPercent(HostileHitPointPercent));
     }
 
     /// <summary>

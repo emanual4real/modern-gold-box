@@ -165,9 +165,13 @@ public sealed class CombatAiTurnTests
     [Fact]
     public void FailedMoraleFleesInPanic()
     {
-        var (session, _, enemy) = Create(enemyX: 10, enemyFirst: true);
+        // combatst.pas:863: the hostile percentage the turn reads is the one
+        // sampled at the start, so the wound is taken before it.
+        var (session, _, enemy) = Create(
+            enemyX: 10,
+            enemyFirst: true,
+            enemyHitPoints: 5);
         enemy.Character.Identity.SetNpc(0x80);
-        enemy.Character.CurrentHitPoints = 5;
         enemy.Character.Progression.MovementBase = 24;
 
         var first = new CombatEncounterCoordinator(
@@ -189,9 +193,13 @@ public sealed class CombatAiTurnTests
     [Fact]
     public void SlowIntelligentCreatureSurrenders()
     {
-        var (session, _, enemy) = Create(enemyX: 10, enemyFirst: true);
+        // combatst.pas:863: the hostile percentage the turn reads is the one
+        // sampled at the start, so the wound is taken before it.
+        var (session, _, enemy) = Create(
+            enemyX: 10,
+            enemyFirst: true,
+            enemyHitPoints: 5);
         enemy.Character.Identity.SetNpc(0x80);
-        enemy.Character.CurrentHitPoints = 5;
         enemy.Character.Abilities[Ability.Intelligence] = new(10, 10);
         var turn = new CombatEncounterCoordinator(
                 new CombatAttackCommand(new FixedRandom(1)))
@@ -303,7 +311,10 @@ public sealed class CombatAiTurnTests
     }
 
     private static (CombatSession Session, CombatantState Player, CombatantState Enemy)
-        Create(int enemyX, bool enemyFirst = false)
+        Create(
+            int enemyX,
+            bool enemyFirst = false,
+            byte? enemyHitPoints = null)
     {
         var player = CreateCombatant(1, new(1, 1), CombatSide.Player);
         player.Character.Runtime.QuickFight = 1;
@@ -311,6 +322,10 @@ public sealed class CombatAiTurnTests
         enemy.Character.Identity.SetNpc(0xB2);
         enemy.Character.Runtime.QuickFight = 1;
         (enemyFirst ? enemy : player).InitiativeModifier = 10;
+        if (enemyHitPoints is { } hitPoints)
+        {
+            enemy.Character.CurrentHitPoints = hitPoints;
+        }
         var session = new CombatSession(
             [player, enemy],
             new FixedRandom(1),

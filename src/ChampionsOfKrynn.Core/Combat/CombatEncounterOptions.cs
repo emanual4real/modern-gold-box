@@ -1,5 +1,11 @@
 namespace ChampionsOfKrynn.Core.Combat;
 
+/// <param name="HostileHitPointPercent">GDVars.hostileHpPct carried into
+/// <see cref="CombatEncounterCoordinator.Run"/>'s combat; the session keeps
+/// it only when no hostile has maximum hit points
+/// (<see cref="CombatSession.Start"/>). Turns read
+/// <see cref="CombatSession.HostileHitPointPercent"/>.</param>
+
 /// <param name="ReadKey">combatai.pas:606-648 CheckKeystroke's input: the
 /// first key waiting, if any, with the rest of the buffer discarded
 /// (GameIo.FlushKeys). Null reads no key.</param>

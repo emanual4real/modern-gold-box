@@ -17,13 +17,11 @@ public sealed class CombatAiTurn
         CombatSession session,
         CombatantState creature,
         CombatEncounterOptions options,
-        int hostileHitPointPercent,
         bool prepare)
     {
         Session = session;
         Creature = creature;
         Options = options;
-        HostileHitPointPercent = hostileHitPointPercent;
         Prepare = prepare;
         MagicEnabled = options.MagicEnabled;
         steps = coordinator.RunTurn(this).GetEnumerator();
@@ -49,7 +47,11 @@ public sealed class CombatAiTurn
 
     internal CombatEncounterOptions Options { get; private set; }
 
-    internal int HostileHitPointPercent { get; }
+    /// <summary>
+    /// GDVars.hostileHpPct as the last round's end left it
+    /// (<see cref="CombatSession.HostileHitPointPercent"/>).
+    /// </summary>
+    internal int HostileHitPointPercent => Session.HostileHitPointPercent;
 
     internal bool Prepare { get; }
 

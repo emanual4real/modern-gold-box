@@ -84,9 +84,7 @@ public sealed class CombatEncounterCoordinator
         }
         var actions = new List<CombatEncounterAction>();
         var rounds = new List<CombatRoundResult>();
-        session.Start();
-        var hostileHitPointPercent = session.CalculateHostileHitPointPercent(
-            options.HostileHitPointPercent);
+        session.Start(checked((byte)options.HostileHitPointPercent));
         CombatRoundResult? finalRound = null;
         while (session.Round < options.MaximumRounds)
         {
@@ -98,13 +96,10 @@ public sealed class CombatEncounterCoordinator
                     session,
                     current,
                     options,
-                    hostileHitPointPercent,
                     prepare: true));
                 session.AdvanceTurn();
             }
 
-            hostileHitPointPercent = session.CalculateHostileHitPointPercent(
-                hostileHitPointPercent);
             finalRound = session.EndRound();
             rounds.Add(finalRound);
             if (finalRound.Complete)
@@ -158,8 +153,6 @@ public sealed class CombatEncounterCoordinator
             session,
             current,
             options,
-            session.CalculateHostileHitPointPercent(
-                options.HostileHitPointPercent),
             prepare);
     }
 
@@ -167,7 +160,6 @@ public sealed class CombatEncounterCoordinator
         CombatSession session,
         CombatantState current,
         CombatEncounterOptions options,
-        int hostileHitPointPercent,
         bool prepare)
     {
         var turn = new CombatAiTurn(
@@ -175,7 +167,6 @@ public sealed class CombatEncounterCoordinator
             session,
             current,
             options,
-            hostileHitPointPercent,
             prepare);
         var actions = new List<CombatEncounterAction>();
         while (turn.Next() is { } action)

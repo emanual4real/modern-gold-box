@@ -255,7 +255,23 @@ public sealed class Character
         return true;
     }
 
-    internal IReadOnlyList<AgedEffect> AdvanceCampEffects(
+    /// <summary>
+    /// The per-creature walk of gametime.pas:85-159 TimeOutEffects for one
+    /// step: from the head to the tail found at the start, a permanent
+    /// effect (duration 0) is skipped, a longer one loses the step, and one
+    /// that runs out is passed to <paramref name="onExpire"/> while it is
+    /// still on the list (RemoveEffect calls the handler before unlinking,
+    /// fxengine.pas:285-294) and is then removed. Effects added by a
+    /// handler are past the tail and are not aged in this step.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: when the second effect runs out, the walk resumes at
+    /// the head (lines 140-141), which loses the step again.
+    /// </remarks>
+    /// <param name="hasTimedEffects">
+    /// The source's effFlags entry: whether a timed effect remains.
+    /// </param>
+    internal IReadOnlyList<AgedEffect> TimeOutEffects(
         int minutes,
         Func<AgedEffect, AgedEffect> onExpire,
         out bool hasTimedEffects)
@@ -302,6 +318,7 @@ public sealed class Character
                 if (index < 0)
                     throw new InvalidOperationException("An effect handler removed the effect currently being aged.");
                 effects.RemoveAt(index);
+                RecalculateAfterRemoval(effect.Id);
                 expired.Add(result);
                 // TimeOutEffects revisits the head when the second node expires.
                 var restart = effects.Count > 0 && ReferenceEquals(previous, effects[0]);
@@ -318,50 +335,6 @@ public sealed class Character
             }
         }
 
-        return expired;
-    }
-
-    public IReadOnlyList<AgedEffect> AdvanceEffects(int minutes)
-    {
-        return AdvanceEffects(minutes, static expired => expired);
-    }
-
-    public IReadOnlyList<AgedEffect> AdvanceEffects(
-        int minutes,
-        Func<AgedEffect, AgedEffect> onExpire)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(minutes);
-        ArgumentNullException.ThrowIfNull(onExpire);
-        var expired = new List<AgedEffect>();
-        for (var index = effects.Count - 1; index >= 0; index--)
-        {
-            var effect = effects[index];
-            if (effect.Duration == 0)
-            {
-                continue;
-            }
-
-            if (effect.Duration <= minutes)
-            {
-                var aged = new AgedEffect(
-                    Identity.Id,
-                    effect.Id,
-                    effect.Strength,
-                    effect.OnRemove);
-                effects.RemoveAt(index);
-                var result = onExpire(aged);
-                expired.Add(result);
-            }
-            else
-            {
-                effects[index] = effect with
-                {
-                    Duration = checked((ushort)(effect.Duration - minutes)),
-                };
-            }
-        }
-
-        expired.Reverse();
         return expired;
     }
 
@@ -394,7 +367,24 @@ public sealed class Character
         }
 
         effects.Remove(selected);
+        RecalculateAfterRemoval(id);
 
+        return new(
+            true,
+            selected,
+            handlerApplied,
+            selected.OnRemove != 0 &&
+            (!handlerApplied ||
+             EffectHandlerDispatcher.RemovalNeedsOuterLayer(id)));
+    }
+
+    /// <summary>
+    /// fxengine.pas:297-300, the end of RemoveEffect once the node is
+    /// unlinked: effect 14 recalculates Charisma, effects 12 and 38
+    /// Strength.
+    /// </summary>
+    private void RecalculateAfterRemoval(EffectId id)
+    {
         if (id == KnownEffectIds.Friends)
         {
             new AbilityRecalculationService()
@@ -406,14 +396,6 @@ public sealed class Character
             new AbilityRecalculationService()
                 .Recalculate(this, Ability.Strength);
         }
-
-        return new(
-            true,
-            selected,
-            handlerApplied,
-            selected.OnRemove != 0 &&
-            (!handlerApplied ||
-             EffectHandlerDispatcher.RemovalNeedsOuterLayer(id)));
     }
 
     public bool CallEffectHandler(

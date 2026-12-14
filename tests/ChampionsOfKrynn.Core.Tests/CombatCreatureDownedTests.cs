@@ -232,6 +232,8 @@ public sealed class CombatCreatureDownedTests
         nearby.Character.MaximumHitPoints = 30;
         nearby.Character.CurrentHitPoints = 30;
         var session = CreateSession(exploded, nearby);
+        // Condition 13 queues it when it goes down (effhndlr.pas:1508-1515).
+        session.ResolveHitPointZeroEffects(exploded);
 
         var round = EndFirstRound(session);
 

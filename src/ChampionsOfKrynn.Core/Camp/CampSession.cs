@@ -226,7 +226,7 @@ public sealed class CampSession
 
     private IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step, out bool hasTimedEffects)
     {
-        return member.AdvanceCampEffects(step, expired =>
+        return member.TimeOutEffects(step, expired =>
         {
             if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
             {
