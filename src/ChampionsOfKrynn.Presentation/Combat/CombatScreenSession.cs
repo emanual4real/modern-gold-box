@@ -2489,8 +2489,7 @@ public sealed class CombatScreenSession
         selectedCast = new SpellCastSelection(
             entry.Spell,
             SpellCastSource.FromItem(castMenuScroll!));
-        if (!spellCatalog.TryGet(entry.Spell, out var profile) ||
-            !profile.CombatAllowed)
+        if (!IsCombatLegal(entry.Spell))
         {
             // PORT DEVIATION: UseItem never checks combatOk, so the
             // source would dispatch a camp-only scroll spell in combat;
@@ -2499,6 +2498,9 @@ public sealed class CombatScreenSession
             bottomLines.Enqueue("That is a camp-only spell.");
             return;
         }
+        // A combat-legal spell (combatOk 1 or 2) goes to targeting even
+        // when the port has no combat profile for it yet; the cast's
+        // refusal then reaches the bottom line through ReportFailedCast.
         BeginItemSpellTargeting();
     }
 
@@ -2602,12 +2604,30 @@ public sealed class CombatScreenSession
                     }));
         }
         return selections
-            .Where(entry =>
-                spellCatalog.TryGet(
-                    entry.Spell,
-                    out var profile) &&
-                profile.CombatAllowed)
+            .Where(entry => IsCombatLegal(entry.Spell))
             .ToArray();
+    }
+
+    /// <summary>
+    /// Whether an item or scroll spell may be used in combat. spellTbl's
+    /// combatOk decides it (0 is camp-only; cbtacts.pas:1271-1275 applies
+    /// the same test to memorized casts), and a profile marked
+    /// CombatAllowed false is refused too. A combat-legal spell the port
+    /// has no combat profile for is still offered: its cast is refused
+    /// and the reason reaches the bottom line (ReportFailedCast). A spell
+    /// with no spellTbl entry is offered only when it has a profile.
+    /// </summary>
+    private bool IsCombatLegal(SpellId spell)
+    {
+        var hasProfile = spellCatalog.TryGet(spell, out var profile);
+        if (hasProfile && !profile.CombatAllowed)
+        {
+            return false;
+        }
+        return KnownSpellDefinitions.All.FirstOrDefault(
+                definition => definition.Id == spell) is { } definition
+            ? definition.CombatOk != 0
+            : hasProfile;
     }
 
     /// <summary>
@@ -2910,7 +2930,7 @@ public sealed class CombatScreenSession
         }
         catch (InvalidOperationException exception)
         {
-            Status = exception.Message;
+            ReportFailedCast(exception);
         }
     }
 
@@ -2951,8 +2971,21 @@ public sealed class CombatScreenSession
         }
         catch (InvalidOperationException exception)
         {
-            Status = exception.Message;
+            ReportFailedCast(exception);
         }
+    }
+
+    /// <summary>
+    /// A player cast the port refuses (a guard in CombatSpellCommand or
+    /// the coordinator) prints its reason on the bottom line, as the
+    /// original's refusals do (charhlp.pas:965-971 PrintBottomLine), and
+    /// leaves the cast menus as they were. Status keeps the text for
+    /// shells that show it.
+    /// </summary>
+    private void ReportFailedCast(InvalidOperationException exception)
+    {
+        Status = exception.Message;
+        bottomLines.Enqueue(exception.Message);
     }
 
     private void EndPlayerTurn()

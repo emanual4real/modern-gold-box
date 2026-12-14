@@ -51,7 +51,7 @@ The problems are described in "How a combat spell resolves" below.
       shipped monster records reach this is unverified.
 - [ ] Show a player's failed cast on the bottom line. Today the error goes
       to `CombatScreenSession.Status`, which MonoGame never draws.
-- [ ] Fix `CombatScreenSession.SelectScrollSpell`: it reports "That is a
+- [x] Fix `CombatScreenSession.SelectScrollSpell`: it reports "That is a
       camp-only spell." for any spell without a profile, including
       combat-legal ones.
 - [ ] No-op profiles that cast and spend the spell, each with a

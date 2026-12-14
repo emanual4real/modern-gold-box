@@ -1795,6 +1795,49 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void RefusedPlayerCastPrintsOnBottomLine()
+    {
+        // A cast the port refuses must reach the player: the reason goes
+        // to the bottom line (charhlp.pas:965-971 PrintBottomLine), which
+        // the MonoGame shell draws, not only to Status. Cause Light
+        // Wounds is a touch spell, so an enemy beyond reach is refused
+        // and the spell stays memorized.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(4));
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var enemy = screen.Combatants.Single(
+            combatant => !combatant.IsPartyMember);
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        PickSpellTarget(screen, enemy);
+
+        Assert.Equal(
+            "The spell target is out of range or line of sight.",
+            screen.TakeBottomLine());
+        Assert.Null(screen.TakeBottomLine());
+        Assert.Contains(
+            cleric.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(4));
+        Assert.DoesNotContain(
+            screen.Actions,
+            action => action.Spell is not null);
+    }
+
+    [Fact]
     public void HoldPersonWithNoPickIsNotCast()
     {
         // cbtacts.pas:1243-1244: no separate pick leaves cast False; a
@@ -2167,6 +2210,70 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void ScrollSpellWithoutCombatProfileIsNotCalledCampOnly()
+    {
+        // Remove Curse (43) has combatOk 2 in spellTbl
+        // (gdconsts.pas spell table; KnownSpellDefinitions), so it is not
+        // a camp-only spell even though the port has no combat profile
+        // for it: picking it goes to item targeting, not the camp-only
+        // note.
+        Assert.False(
+            SourceCombatSpellCatalog.Create().TryGet(new(43), out _));
+        Assert.Equal(
+            2,
+            KnownSpellDefinitions.All.Single(
+                definition => definition.Id == new SpellId(43)).CombatOk);
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 5);
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(43), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        cleric.AddItem(scroll);
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        SelectOption(screen, "Use");
+        ChooseItemAction(screen, 0, "Use");
+        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
+
+        Assert.True(screen.ActivateHotkey('C'));
+
+        Assert.Equal(CombatScreenMode.UseTarget, screen.Mode);
+        Assert.Null(screen.TakeBottomLine());
+
+        // With no combat handler the cast is refused: the reason reaches
+        // the bottom line and the scroll is neither used nor consumed.
+        PickSpellTarget(screen, screen.Current!);
+        Assert.Equal(
+            "Combat spell profile 43 is unavailable.",
+            screen.TakeBottomLine());
+        Assert.Contains(scroll, cleric.Inventory);
+        Assert.Equal(
+            new SpellId(43),
+            Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
+        Assert.DoesNotContain(
+            screen.Actions,
+            action => action.Spell is not null);
+    }
+
+    [Fact]
     public void UnidentifiedScrollUseListsNothingAndStaysOnItems()
     {
         // magic.pas:AddScrollSpells lines 686-688: a scroll still
@@ -2358,6 +2465,48 @@ public sealed class CombatScreenSessionTests
         screen.Type('E');
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         Assert.Null(screen.CharacterView);
+    }
+
+    [Fact]
+    public void ItemSpellWithoutCombatProfileIsStillOffered()
+    {
+        // viewchar.pas:772 UseItem casts the item's effect and $7F. Remove
+        // Curse (43) has combatOk 2 in spellTbl (KnownSpellDefinitions),
+        // so the item is usable in combat although the port has no combat
+        // profile for the spell: Use goes to item targeting instead of
+        // 'That item cannot be used now.'
+        Assert.False(
+            SourceCombatSpellCatalog.Create().TryGet(new(43), out _));
+        Assert.Equal(
+            2,
+            KnownSpellDefinitions.All.Single(
+                definition => definition.Id == new SpellId(43)).CombatOk);
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.AddItem(new(
+            new(21),
+            "Charm",
+            new(2),
+            new StandardItemData(1, new(43), 0))
+        {
+            Equipped = true,
+        });
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+        screen.Activate();
+        SelectOption(screen, "Use");
+
+        ChooseItemAction(screen, 0, "Use");
+
+        Assert.Equal(CombatScreenMode.UseTarget, screen.Mode);
+        Assert.Null(screen.TakeBottomLine());
     }
 
     [Fact]

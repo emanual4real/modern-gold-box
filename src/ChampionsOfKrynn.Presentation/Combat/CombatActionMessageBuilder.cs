@@ -179,6 +179,12 @@ public static class CombatActionMessageBuilder
             Lines: [],
             BottomLine: text);
 
+    // PORT DEFECT: CastMessage events are filtered out, so an effect-74
+    // miscast (magic.pas:935-941) shows nothing in combat. The original's
+    // PrintCastSpellMsg (magic.pas:2606-2612) prints "Casts a Spell" on
+    // the panel and "Spell:" plus the name on row 23, ignoring the
+    // 'miscasts' text; CombatSpellCommand's "<name> miscasts <spell>" text
+    // does not match it either.
     private static IEnumerable<SpellPresentationEvent> SpellSteps(
         CombatSpellEffectResult spell) =>
         (spell.PresentationEvents ?? [])
