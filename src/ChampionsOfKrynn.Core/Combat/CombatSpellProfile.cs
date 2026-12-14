@@ -30,7 +30,8 @@ public sealed record CombatSpellProfile(
     CombatSpellStrengthMode StrengthMode =
         CombatSpellStrengthMode.CasterLevel,
     bool GrantsSpiritualHammer = false,
-    bool EmptySourceHandler = false)
+    bool EmptySourceHandler = false,
+    bool TeleportsCaster = false)
 {
     public int InitiativeDelay => CastTime / 3;
 }

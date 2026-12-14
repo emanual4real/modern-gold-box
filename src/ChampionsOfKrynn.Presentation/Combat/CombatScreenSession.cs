@@ -3249,6 +3249,16 @@ public sealed class CombatScreenSession
         {
                 return false;
         }
+        // cbtacts.pas:1070: Dimension Door passes attackGate 0, so
+        // ManualAimCursor (lines 1662-1664) rejects a cell holding a
+        // creature or a downed body (lines 1644-1652).
+        // PORT DEFECT: for the other ground spells the same lines also
+        // reject a creature CanTarget refuses; that check is not ported.
+        if (selection.Spell.Value == 83 &&
+                ManualCursorCreature is not null)
+        {
+                return false;
+        }
         var range = MagicSpellRules.CalculateSpellRange(
                 current.Character,
                 definition,

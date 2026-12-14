@@ -2142,6 +2142,63 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void DimensionDoorAimRejectsCreatureCellsAndMovesTheCaster()
+    {
+        // cbtacts.pas:1070: spell 83 passes attackGate 0, so
+        // ManualAimCursor (lines 1662-1664) rejects a cell holding a
+        // creature; a bare cell is valid (area 8, lines 1201-1210), and
+        // magic.pas:2142 moves the caster there.
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(18, 18);
+        mage.Progression.SetClassLevel(5, 7);
+        mage.Spells.SetMemorized(0, new(83));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        SelectOption(screen, "Cast");
+        screen.Activate();
+
+        Assert.Equal(
+            CombatScreenMode.ManualTarget,
+            screen.Mode);
+        // The cursor starts on the caster's own cell.
+        Assert.False(screen.ManualAimValid);
+        var enemy = screen.Combatants.First(
+            combatant => !combatant.IsPartyMember);
+        var caster = screen.Combatants[0];
+        screen.MoveManualTarget(
+            enemy.Position.X - caster.Position.X,
+            enemy.Position.Y - caster.Position.Y);
+        Assert.False(screen.ManualAimValid);
+
+        var destination = new CombatPosition(
+            caster.Position.X,
+            caster.Position.Y + 2);
+        screen.MoveManualTarget(
+            destination.X - enemy.Position.X,
+            destination.Y - enemy.Position.Y);
+        Assert.True(screen.ManualAimValid);
+        screen.Activate();
+
+        Assert.Equal(destination, caster.Position);
+        var action = Assert.Single(
+            screen.Actions,
+            candidate => candidate.Spell is not null);
+        Assert.Contains(
+            action.Spell!.PresentationEvents!,
+            presentation => presentation.Text == "Mage teleports");
+    }
+
+    [Fact]
     public void PlayerCanUseScrollSpellAsItemSource()
     {
         var mage = CreateCharacter(

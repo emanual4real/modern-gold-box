@@ -218,6 +218,7 @@ public static class SourceCombatSpellCatalog
                 EffectMessage: "is friendly"),
             .. ResolveSpellProfiles(),
             .. EmptyHandlerProfiles(),
+            DimensionDoorProfile(),
         ]);
 
     /// <summary>
@@ -350,6 +351,20 @@ public static class SourceCombatSpellCatalog
         // 98) has an empty body.
         EmptyHandler(98, 0, 3),
     ];
+
+    /// <summary>
+    /// magic.pas:2128-2145 SpellDimensionDoor (spellDispatch 83,
+    /// magic.pas:2711). Cast time 1 and range base 0 are the spellTbl
+    /// values (KnownSpellDefinitions); the cast range is 3 per level
+    /// (CalculateSpellRange). Area 8 makes SelectCombatTargets
+    /// (cbtacts.pas:1201-1210) aim at a ground cell.
+    /// </summary>
+    private static CombatSpellProfile DimensionDoorProfile() =>
+        new(
+            new(83),
+            1,
+            0,
+            TeleportsCaster: true);
 
     private static CombatSpellProfile EmptyHandler(
         byte spell,

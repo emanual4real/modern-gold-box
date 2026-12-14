@@ -205,10 +205,14 @@ The full list is the "Spell profile checklist" in
       start cell is no longer valid. Covered by
       `EscapeUndoDropsMovementBelowTwoHalfSteps` and
       `EscapeUndoOntoACoveredStartCellEndsTheTurn`.
-- [ ] Dimension Door through `TryRestoreToArena(position)`: the source
+- [x] Dimension Door through `TryRestoreToArena(position)`: the source
       moves the caster on success; on failure it leaves a stale grid entry
       at the old cells, then drops the creature from the grid while it
-      stays in play. Needs the spell profile first.
+      stays in play. 2026-12-14:
+      `CombatSpellEffectDispatcher.DispatchDimensionDoor` calls it with
+      the ground cell and moving=False (`DimensionDoorSpellTests`). The
+      failure case reduces to the existing PORT DEFECT: the caster stays
+      on the grid at the rejected cell.
 
 ### Phase 2: event stream
 - [ ] Spell events in the ordered stream: damage, "Goes Down", "is
@@ -313,9 +317,11 @@ The full list is the "Spell profile checklist" in
     DEFECT (shared with the revive callers): the source then drops the
     creature from the grid at the next BuildArenaArrays while it stays
     in play; the port keeps it on its start cells.
-  - Remaining: magic.pas:2142 SpellDimensionDoor is the only other
-    caller with another cell and is not ported. Condition-15 gate-in does
-    not go through `TryRestoreToArena`.
+  - Done 2026-12-14: magic.pas:2142 SpellDimensionDoor goes through
+    `TryRestoreToArena` at the spell's ground cell with moving=False
+    (`CombatSpellEffectDispatcher.DispatchDimensionDoor`).
+  - Remaining: condition-15 gate-in does not go through
+    `TryRestoreToArena`.
   - Condition 15 / EffGateInDeadAllies (effhndlr.pas:1646-1724): ported
     with the terrain-23 check and the full target/placement retry
     search (2026-12-14). Remaining: ReviveDeadCreature's recentering,
@@ -337,8 +343,8 @@ The full list is the "Spell profile checklist" in
       already 0, so this reduces to the existing PORT DEFECT in
       TryRestoreToArena. For combat.pas:429 UndoMove and
       magic.pas:2142 SpellDimensionDoor, the creature was on the grid.
-      UndoMove now goes through TryRestoreToArena, so its failure reduces
-      to the same PORT DEFECT; Dimension Door is not ported.
+      UndoMove and Dimension Door now go through TryRestoreToArena, so
+      their failures reduce to the same PORT DEFECT.
     - cbtacts.pas:1977-1979 VictoryCheat zeroes the enemies' size
       without a rebuild. The AI turn continues (combatai.pas:641-643
       ignores the result), so a grid read before combat ends would still

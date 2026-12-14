@@ -70,6 +70,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 new(cast, null, 0, 0, null));
         }
+        if (profile.TeleportsCaster)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchDimensionDoor(session, cast));
+        }
         var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
             definition.Id == profile.Spell);
         if (profile.TargetMode == CombatSpellTargetMode.OneSide)
@@ -676,6 +682,54 @@ public sealed class CombatSpellEffectDispatcher
                 cast.Spell,
                 target.Character.Identity.Id,
                 Text: $"{target.Character.Identity.Name} Gains an item");
+    }
+
+    /// <summary>
+    /// magic.pas:2128-2145 SpellDimensionDoor: line 2142 calls
+    /// IsValidCreatureLoc(caster, targetX, targetY, False)
+    /// (CombatSession.TryRestoreToArena with moving False), so on success
+    /// the caster moves to the target cell; line 2144 then prints
+    /// 'teleports' through PrintCreatureMessage (no effect flash). Lines
+    /// 2141 and 2143 only redraw the old cell and scroll the view. No
+    /// target, save, roll or Minor Globe check is involved.
+    /// </summary>
+    /// <remarks>
+    /// The target cell is cbtacts.pas:1201-1210's ground pick
+    /// (cast.TargetPosition). Without one, as for a computer caster, it is
+    /// the cell of the creature SelectSpellTarget chose (cbtacts.pas:1094-
+    /// 1107), so the probe meets that creature and fails.
+    /// </remarks>
+    private static CombatSpellEffectResult DispatchDimensionDoor(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var destination = cast.TargetPosition ??
+            session.GetCombatant(cast.Target).Position;
+        // SOURCE DEFECT: line 2142's locOk is never checked, so a rejected
+        // cell still prints 'teleports'. The caster's position stays at
+        // that cell (cbtmap.pas:590-591).
+        // PORT DEFECT: on failure cbtmap.pas:594 zeroes the icon size, so
+        // the next BuildArenaArrays leaves the caster in play but off the
+        // grid; the port keeps it on the grid at the rejected cell (see
+        // CombatSession.TryRestoreToArena), where it can share cells with
+        // the creature that blocked it.
+        _ = session.TryRestoreToArena(caster, destination, moving: false);
+        return new(
+            cast,
+            null,
+            0,
+            0,
+            null,
+            PresentationEvents:
+            [
+                new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    cast.Caster,
+                    Text: $"{caster.Character.Identity.Name} teleports"),
+            ]);
     }
 
     private byte RollMagicMissiles(int casterLevel)

@@ -12,7 +12,7 @@ goes through `CampSpellHandlerDispatcher` and is not covered here.
 | A: one effect plus a message (**done** 2026-12-13) | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Production combat profiles added; see the group A section for what remains. |
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
 | C: several targets with special rules | Sleep, Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
-| D: area and cloud | Fireball, Stinking Cloud | |
+| D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the note after the empty-handler table. |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
 ## Spell profile checklist
@@ -131,9 +131,14 @@ or earlier if the step 0 AI stub hides problems in acceptance testing.
 
 - [ ] 47 Fireball and 64 wand Fireball
 - [ ] 34 Stinking Cloud
-- [ ] 83 Dimension Door, through
+- [x] 83 Dimension Door, through
       `CombatSession.TryRestoreToArena(combatant, position, moving: false)`
-      (moves the caster; see the note after the empty-handler table)
+      (moves the caster; see the note after the empty-handler table).
+      2026-12-14: `SourceCombatSpellCatalog.DimensionDoorProfile`
+      (`TeleportsCaster`), `CombatSpellEffectDispatcher.DispatchDimensionDoor`,
+      and the attackGate 0 aim check in `CombatScreenSession`
+      (`DimensionDoorSpellTests`,
+      `DimensionDoorAimRejectsCreatureCellsAndMovesTheCaster`).
 
 ### Step 5: finish incomplete profiles
 
@@ -249,10 +254,26 @@ cbtmap.pas:590-591 write the target cell into the caster's position before
 the check, so on success the caster moves (the grid is rebuilt at line 613).
 SOURCE DEFECT: `locOk` is never checked. On failure the caster stays in play,
 positioned at the rejected cell, with icon size 0; it drops off the creature
-grid at the next rebuild, and "teleports" is printed anyway. Its combat
-profile should route through
-`CombatSession.TryRestoreToArena(combatant, position, moving: false)`.
-Corrected 2026-12-14; an earlier note said the caster never moves.
+grid at the next rebuild, and "teleports" is printed anyway. Corrected
+2026-12-14; an earlier note said the caster never moves.
+
+Ported 2026-12-14 (static source reading, focused tests, no runtime
+comparison). The profile (cast time 1, range base 0, `TeleportsCaster`)
+routes through
+`CombatSession.TryRestoreToArena(combatant, position, moving: false)` at the
+ground cell, then emits "<name> teleports" whatever the result. The player's
+manual aim rejects a cell with a creature or downed body, because
+cbtacts.pas:1070 passes attackGate 0 for spell 83 (ManualAimCursor lines
+1662-1664). A computer caster aims at its chosen creature's cell
+(cbtacts.pas:1094-1107), so its cast always fails the probe. Remaining:
+- PORT DEFECT: after a failure the port keeps the caster on the grid at
+  the rejected cell, possibly sharing cells with the blocker; the source
+  takes it off the grid at the next BuildArenaArrays.
+- The source's target-list 'T' (AimTargetMenu ignores attackGate) can still
+  aim spell 83 at a creature; the port offers only the manual cursor for
+  ground spells, so that path is not reachable.
+- Line 2141's old-cell redraw and line 2143's ScrollView are presentation
+  only and are not modelled.
 
 ## Combat-legal spells with no combat profile (cannot be cast)
 
@@ -374,7 +395,6 @@ Remaining:
 |---|---|---|
 | 47 Fireball, 64 wand Fireball | 1 | `SpellFireball` (radius-2 target list, level d6 or (1d3*2+1) d6) |
 | 34 Stinking Cloud | 1 | `SpellStinkingCloud` (cloud nodes) |
-| 83 Dimension Door | 1 | `SpellDimensionDoor` (moves the caster; source defect: result unchecked) |
 
 ## In the catalog but still Partial
 

@@ -1192,7 +1192,8 @@ public sealed class CombatSession
     /// <remarks>
     /// combat.pas:429 UndoMove (CombatScreenSession.UndoMove) calls it with
     /// the cell where the move began. magic.pas:2142 SpellDimensionDoor
-    /// also calls the routine with another cell but is not ported yet.
+    /// (CombatSpellEffectDispatcher.DispatchDimensionDoor) calls it with
+    /// the spell's target cell.
     /// </remarks>
     public bool TryRestoreToArena(
         CombatantState combatant,
