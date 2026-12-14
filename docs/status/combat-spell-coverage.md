@@ -38,17 +38,23 @@ The problems are described in "How a combat spell resolves" below.
       `CombatEncounterCoordinatorTests.AiDoesNotCastMemorizedSpellWithoutCombatProfile`,
       `AiDoesNotUseItemWhoseSpellHasNoCombatProfile`. Without the check,
       both coordinator tests throw "Combat spell profile 21 is unavailable."
-- [ ] The AI can still throw on a memorized spell outside the caster's
-      class: `CombatSpellCommand.Begin` refuses it ("This character cannot
-      cast that spell in combat.", `MagicSpellRules.ClassCanCastSpell`),
-      but the source checks the class only when it builds the player's
-      menu (magic.pas:733-741 GenerateSpellList). The AI path
-      (combatai.pas:294 -> cbtacts.pas:1252 CastSpellCombat ->
-      magic.pas:907 CastSpell) never checks it, so the original casts the
-      spell. Marked `// PORT DEFECT:` in `CombatSpellCommand.Begin`
-      (2026-12-14). Fix: skip the check for AI casts, after confirming the
-      player's combat spell menu filters by class on its own. Whether
-      shipped monster records reach this is unverified.
+- [x] Let the AI cast a memorized spell outside the caster's class.
+      Done 2026-12-14: `CombatSpellCommand.Begin` takes `computerCaster`,
+      which `CombatEncounterCoordinator` sets only on the AI's
+      `CombatAiIntent.CastSpell` route, and then skips
+      `MagicSpellRules.ClassCanCastSpell`. The source checks the class only
+      when it builds the player's menu (magic.pas:733-737
+      GenerateSpellList, reached through cbtacts.pas:1269-1270 SpellMenu
+      when spell = 0); the AI gathers every memorized spell
+      (combatai.pas:266-272) and casts through combatai.pas:294 ->
+      cbtacts.pas:1252 CastSpellCombat -> magic.pas:907 CastSpell, which
+      never checks it. The player's combat menu filters by class on its own
+      (`SpellMenuListBuilder` Memorized mode and `SpellCastSelectionBuilder`,
+      both `inCombat: true`), so the check stays as a port guard for player
+      casts and `BeginAtPosition`. Test:
+      `CombatSpellCommandTests.ComputerCasterSkipsTheClassCheckForAMemorizedSpell`.
+      Still unverified: whether shipped monster records memorize a spell
+      their class cannot cast.
 - [x] Show a player's failed cast on the bottom line. Done in d75a26f8:
       `CombatScreenSession.ReportFailedCast` queues the refusal from
       `CastOnTargets` and `CastGroundTarget` for `TakeBottomLine`, which

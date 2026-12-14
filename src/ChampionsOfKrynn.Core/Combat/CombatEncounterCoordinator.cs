@@ -603,7 +603,8 @@ public sealed class CombatEncounterCoordinator
             CombatAiIntent.CastSpell => ExecuteSpell(
                 session,
                 actor,
-                decision),
+                decision,
+                computerCaster: true),
             CombatAiIntent.Move => ExecuteMove(
                 session,
                 actor,
@@ -677,7 +678,8 @@ public sealed class CombatEncounterCoordinator
         CombatantState actor,
         CombatAiDecision decision,
         SpellCastSource? source = null,
-        IReadOnlyList<CombatantState>? pickedTargets = null)
+        IReadOnlyList<CombatantState>? pickedTargets = null,
+        bool computerCaster = false)
     {
         if (spell is null || spellEffects is null)
         {
@@ -709,7 +711,8 @@ public sealed class CombatEncounterCoordinator
             target,
             spellId,
             source,
-            pickedTargets);
+            pickedTargets,
+            computerCaster);
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects.Dispatch(session, spellResult)
             : null;

@@ -201,6 +201,44 @@ public sealed class CombatSpellCommandTests
         Assert.NotNull(caster.Character.Spells.Memorized[0]);
     }
 
+    /// <summary>
+    /// combatai.pas:266-272 gathers every memorized spell and line 294
+    /// calls CastSpellCombat(chosenItem, 1), which skips SpellMenu's
+    /// GenerateSpellList class filter (magic.pas:733-737) and calls
+    /// magic.pas:907 CastSpell, which never checks ClassCanCastSpell.
+    /// </summary>
+    [Fact]
+    public void ComputerCasterSkipsTheClassCheckForAMemorizedSpell()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        caster.Character.Runtime.SetEquipped(
+            2,
+            new(
+                new(10),
+                "Armor",
+                new(1),
+                new StandardItemData(0, new(0), 0)));
+        caster.Character.Spells.SetMemorized(0, new(9));
+        Assert.False(MagicSpellRules.ClassCanCastSpell(
+            caster.Character,
+            new(9),
+            inCombat: true));
+
+        var outcome = CreateCommand(new(new(9), 0, 6)).Begin(
+            session,
+            caster,
+            target,
+            new(9),
+            computerCaster: true);
+
+        Assert.True(outcome.Succeeded);
+        Assert.True(outcome.Completed);
+        Assert.Equal(new SpellId(9), outcome.Spell);
+    }
+
     [Fact]
     public void DelayedCastQueuesReordersAndCompletesLater()
     {
