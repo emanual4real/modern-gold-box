@@ -8,7 +8,7 @@ goes through `CampSpellHandlerDispatcher` and is not covered here.
 
 | Group | Spells | Notes |
 |---|---|---|
-| Original does nothing (**source defects**, recorded 2026-12-13) | Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release. Dimension Door just prints "teleports" and never moves the caster. All are marked SOURCE DEFECT in `pascal-routine-mapping.csv`; they still need no-op combat profiles so they are cast and spent. |
+| Original does nothing (**source defects**, recorded 2026-12-13) | Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release. All are marked SOURCE DEFECT in `pascal-routine-mapping.csv`; they still need no-op combat profiles so they are cast and spent. |
 | A: one effect plus a message (**done** 2026-12-13) | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Production combat profiles added; see the group A section for what remains. |
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
 | C: several targets with special rules | Sleep, Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
@@ -124,10 +124,16 @@ Evidence that the shipped game has these empty handlers (2026-12-13):
 | 36, 90 Animate Dead | `SpellAnimateDead` | magic.pas:1556-1558 |
 | 56 Restoration | `SpellRestoration` | magic.pas:1929-1931 |
 
-`SpellDimensionDoor` (83, magic.pas:2128-2145) is also marked a source
-defect: it clears the caster's map tile and computes `locOk` from
-`IsValidCreatureLoc`, but never moves the caster or uses `locOk`; it scrolls
-the view and prints "teleports". Its combat profile must keep that message.
+`SpellDimensionDoor` (83, magic.pas:2128-2145) is not a no-op. Line 2142
+calls `IsValidCreatureLoc(caster, targetX, targetY, False)`, and
+cbtmap.pas:590-591 write the target cell into the caster's position before
+the check, so on success the caster moves (the grid is rebuilt at line 613).
+SOURCE DEFECT: `locOk` is never checked. On failure the caster stays in play,
+positioned at the rejected cell, with icon size 0; it drops off the creature
+grid at the next rebuild, and "teleports" is printed anyway. Its combat
+profile should route through
+`CombatSession.TryRestoreToArena(combatant, position, moving: false)`.
+Corrected 2026-12-14; an earlier note said the caster never moves.
 
 ## Combat-legal spells with no combat profile (cannot be cast)
 
@@ -249,7 +255,7 @@ Remaining:
 |---|---|---|
 | 47 Fireball, 64 wand Fireball | 1 | `SpellFireball` (radius-2 target list, level d6 or (1d3*2+1) d6) |
 | 34 Stinking Cloud | 1 | `SpellStinkingCloud` (cloud nodes) |
-| 83 Dimension Door | 1 | `SpellDimensionDoor` (source defect, message only) |
+| 83 Dimension Door | 1 | `SpellDimensionDoor` (moves the caster; source defect: result unchecked) |
 
 ## In the catalog but still Partial
 

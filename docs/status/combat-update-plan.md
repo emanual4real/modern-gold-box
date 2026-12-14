@@ -175,8 +175,14 @@ the mapping for those markers.
       repeated target and placement retry search. 2026-12-14:
       `CombatConditionFifteenTargetService.GateInDeadAllies`,
       `CombatGateInDeadAlliesTests`.
-- [ ] Check whether rebuilding the grid on each query can differ from the
-      source's BuildArenaArrays call points.
+- [x] Check whether rebuilding the grid on each query can differ from the
+      source's BuildArenaArrays call points. 2026-12-14: only after an
+      IsValidCreatureLoc failure (line 594) or VictoryCheat (cbtacts.pas:1979)
+      can the grid go stale; see the Phase 1 notes.
+- [ ] UndoMove / Dimension Door through `TryRestoreToArena(position)`:
+      the source moves the caster on success; on failure it leaves a stale
+      grid entry at the old cells, then drops the creature from the grid
+      while it stays in play.
 
 ### Phase 2: event stream
 - [ ] Spell events in the ordered stream: damage, "Goes Down", "is
@@ -273,9 +279,44 @@ the mapping for those markers.
     "gates in" message and CountTeams; the source's off-arena hang and
     nil reads are labelled SOURCE DEFECT and skipped or ended.
   - The grid is rebuilt for each query instead of at each source
-    BuildArenaArrays call, so it can differ wherever the source reads
-    a grid that has gone stale since the last rebuild. No such case has
-    been checked.
+    BuildArenaArrays call. Checked 2026-12-14 (static source reading, no
+    runtime capture). BuildArenaArrays runs at combatst.pas:738 and 792
+    (placement), cbtacts.pas:426 (each move step), cbtmap.pas:567
+    (CreatureDowned), cbtmap.pas:613 (IsValidCreatureLoc success) and
+    fxengine.pas:673 (PutOutOfPlayWithStatus). Every arenaLoc
+    x/y/size write is followed by one of these before a grid read, with
+    two exceptions:
+    - cbtmap.pas:594 (IsValidCreatureLoc failure) zeroes size after
+      lines 590-591 have already moved x/y, and does not rebuild. Until
+      the next rebuild, the grid still shows the creature at its old
+      cells. After that rebuild it is not on the grid at all, though it
+      stays in play. For the revive callers (fxengine.pas:1088) size was
+      already 0, so this reduces to the existing PORT DEFECT in
+      TryRestoreToArena. For combat.pas:429 UndoMove and
+      magic.pas:2142 SpellDimensionDoor, the creature was on the grid.
+      Neither is routed through TryRestoreToArena yet; the port's UndoMove
+      sets the position directly.
+    - cbtacts.pas:1977-1979 VictoryCheat zeroes the enemies' size
+      without a rebuild. The AI turn continues (combatai.pas:641-643
+      ignores the result), so a grid read before combat ends would still
+      see the dead enemies. No such read has been traced; not verified.
+    - Not a timing difference: from charhlp.pas:1331 (inPlay := 0) to
+      CreatureDowned (cbtacts.pas:358-360, fxengine.pas:1022-1026), the
+      source grid still holds the downed creature, but the port does not.
+      Only the HP-zero handlers run in that window. Revive-as-mad and
+      transform probe through ProbeDirection, which skips the creature's
+      own slot (cbtmap.pas:496-497). Explode-on-removal and
+      ProcessExplodingCreatures list neighbours with
+      Pathing.BuildTargetList, which reads arenaLoc.size directly
+      (pathing.pas:273), not the grid. So nothing observable differs.
+    - Out of combat scope: SpellSlowPoison and SpellNeutralizePoison set
+      inPlay := 1 without restoring size (magic.pas:1384, 2021). They are
+      CombatOk 0, so this cannot happen in combat.
+    - Corrected 2026-12-14: the magic,SpellDimensionDoor mapping row
+      said the caster is never moved. IsValidCreatureLoc writes
+      arenaLoc.x/y (lines 590-591) and rebuilds the grid on success
+      (line 613), so the caster moves. The SOURCE DEFECT is that locOk is
+      never checked.
 
   Status: Partial.
 - 2026-12-13, Phase 2 (Partial, weapon attacks): `ChampionsOfKrynn.Core.Combat.Events`
