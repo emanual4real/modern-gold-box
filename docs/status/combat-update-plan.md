@@ -171,8 +171,10 @@ the mapping for those markers.
 - [ ] IsValidCreatureLoc: set the arena position before probing another
       cell.
 - [ ] IsValidCreatureLoc: `$7F` icon mask.
-- [ ] Condition 15 / EffGateInDeadAllies: terrain-23 check, and the
-      repeated target and placement retry search.
+- [x] Condition 15 / EffGateInDeadAllies: terrain-23 check, and the
+      repeated target and placement retry search. 2026-12-14:
+      `CombatConditionFifteenTargetService.GateInDeadAllies`,
+      `CombatGateInDeadAlliesTests`.
 - [ ] Check whether rebuilding the grid on each query can differ from the
       source's BuildArenaArrays call points.
 
@@ -265,8 +267,11 @@ the mapping for those markers.
     before probing another cell (callers check only the current cell;
     condition-15 gate-in does not go through it), and the $7F icon mask
     (the port uses the placement $07 mask).
-  - Condition 15 / EffGateInDeadAllies: the arena terrain-23 check and
-    the repeated target and placement retry search.
+  - Condition 15 / EffGateInDeadAllies (effhndlr.pas:1646-1724): ported
+    with the terrain-23 check and the full target/placement retry
+    search (2026-12-14). Remaining: ReviveDeadCreature's recentering,
+    "gates in" message and CountTeams; the source's off-arena hang and
+    nil reads are labelled SOURCE DEFECT and skipped or ended.
   - The grid is rebuilt for each query instead of at each source
     BuildArenaArrays call, so it can differ wherever the source reads
     a grid that has gone stale since the last rebuild. No such case has

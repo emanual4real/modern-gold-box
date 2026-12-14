@@ -1319,15 +1319,20 @@ public sealed class CombatSpellEffectDispatcherTests
     [Fact]
     public void GateInDeadAlliesRevivesRemovedEnemyUnderHalfHitPoints()
     {
-        // effhndlr.pas:1646-1724 gates in the first removed
-        // allied creature beside an opposing target below half HP.
+        // effhndlr.pas:1646-1724: below half HP the first removed
+        // creature in list order (the caster, at index 0) is gated in
+        // around the first creature of the other side, which is itself
+        // at (1,1); direction 0 (gdconsts.pas:482-486) gives (1,0), an
+        // empty terrain-23 cell (line 1697).
         var profile = new CombatSpellProfile(
             new(76),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
             Effect: KnownEffectIds.GateInDeadAllies);
-        var (session, outcome) = CreateCast(profile);
+        var (session, outcome) = CreateCast(
+            profile,
+            arenaMap: new CombatArenaState());
         var creature = session.GetCombatant(outcome.Target);
         var removed = session.GetCombatant(outcome.Caster);
         creature.Character.CurrentHitPoints = 5;
@@ -1351,7 +1356,7 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(CreatureStatus.Okay, removed.Character.Status);
         Assert.True(removed.Character.InPlay);
         Assert.Equal(20, removed.Character.CurrentHitPoints);
-        Assert.Equal(new CombatPosition(3, 1), removed.Position);
+        Assert.Equal(new CombatPosition(1, 0), removed.Position);
         Assert.False(creature.Character.HasEffect(
             KnownEffectIds.GateInDeadAllies));
     }
@@ -1560,7 +1565,8 @@ public sealed class CombatSpellEffectDispatcherTests
 
     private static (CombatSession, CombatSpellCastOutcome) CreateCast(
         CombatSpellProfile profile,
-        Race targetRace = Race.Human)
+        Race targetRace = Race.Human,
+        ICombatArenaMap? arenaMap = null)
     {
         var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
         var target = CreateCombatant(
@@ -1573,7 +1579,7 @@ public sealed class CombatSpellEffectDispatcherTests
         var session = new CombatSession(
             [caster, target],
             new FixedRandom(1),
-            arenaMap: new OpenArena());
+            arenaMap: arenaMap ?? new OpenArena());
         session.Start();
         session.BeginRound();
         var calculatedRange = KnownSpellDefinitions.All

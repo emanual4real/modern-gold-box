@@ -66,6 +66,23 @@ public sealed class CombatConditionFifteenTargetService
         return affected;
     }
 
+    /// <summary>
+    /// effhndlr.pas:1646-1724 EffGateInDeadAllies. Below half its maximum
+    /// hit points (line 1661), the creature gates in the run of removed
+    /// creatures that starts at the first removed one in combat-list order
+    /// (lines 1668-1669, 1704-1706). Each goes to an empty terrain-23 cell
+    /// (line 1697) found around, in turn, each creature of the run of the
+    /// other side that starts at the first one in list order (lines
+    /// 1666-1667, 1677-1682), and finally around the creature itself
+    /// (lines 1674, 1680); the 8 directions are tried clockwise from north
+    /// (gdconsts.pas:482-486). Effect 76 is removed whatever was gated in
+    /// (line 1721).
+    /// </summary>
+    /// <returns>The creatures ReviveDeadCreature restored, in order.</returns>
+    /// <remarks>
+    /// Not ported: ReviveDeadCreature's view recentering, "gates in"
+    /// message and CountTeams (fxengine.pas:1093-1100).
+    /// </remarks>
     public IReadOnlyList<CharacterId> GateInDeadAllies(
         CombatSession session,
         CombatantState creature)
@@ -78,67 +95,191 @@ public sealed class CombatConditionFifteenTargetService
             return [];
         }
 
+        var list = session.Combatants;
+        // Lines 1666-1669: target is the first creature of the other side
+        // and walk the first removed creature; -1 stands for nil.
+        var targetIndex = IndexOf(list, 0, candidate =>
+            candidate.Side != creature.Side);
+        var walkIndex = IndexOf(list, 0, candidate =>
+            candidate.Character.Status == CreatureStatus.Removed);
+        var target = targetIndex < 0 ? null : list[targetIndex];
+        var done = false;
+        var direction = 0;
         var gated = new List<CharacterId>();
-        foreach (var candidate in session.Combatants
-            .Where(candidate =>
-                candidate.Side != creature.Side &&
-                !candidate.IsInPlay &&
-                candidate.Character.Status ==
-                    CreatureStatus.Removed))
+        do
         {
-            var position = FindGatePlacement(
-                session,
-                creature.Position);
-            if (position is null)
+            if (direction > 7)
             {
+                // Lines 1672-1684: the next target, or the creature itself
+                // once the run of the other side ends.
+                if (target is null)
+                {
+                    target = creature;
+                    done = true;
+                }
+                else
+                {
+                    targetIndex++;
+                    if (targetIndex >= list.Count)
+                    {
+                        // SOURCE DEFECT: line 1678 reads target^.hostile
+                        // through nil when the last creature of the list
+                        // was a target. What follows depends on the bytes
+                        // at 0000:0000: done with the creature as the
+                        // target, or one search round around the cell
+                        // CombatCellX/Y(nil) reads before that. The port
+                        // takes the first.
+                        target = creature;
+                        done = true;
+                    }
+                    else
+                    {
+                        target = list[targetIndex];
+                        if (target.Side == creature.Side)
+                        {
+                            done = true;
+                            target = creature;
+                        }
+                    }
+                }
+                direction = 0;
+            }
+
+            if (walkIndex < 0 || walkIndex >= list.Count)
+            {
+                done = true;
                 continue;
             }
 
-            candidate.Character.Status =
-                CreatureStatus.Okay;
-            candidate.Character.InPlay = true;
-            session.RestoreArenaIcon(candidate);
-            candidate.Character.CurrentHitPoints =
-                candidate.Character.MaximumHitPoints;
-            candidate.MoveTo(position.Value);
-            gated.Add(candidate.Character.Identity.Id);
-            creature.Character.RemoveEffect(
-                KnownEffectIds.GateInDeadAllies);
-            break;
-        }
+            if (target is null)
+            {
+                // SOURCE DEFECT: with no creature of the other side, lines
+                // 1689-1690 search around CombatCellX/Y(nil), a cell read
+                // from whatever slot the nil record gives. The port skips
+                // that round; the next one searches around the creature.
+                direction = 8;
+                continue;
+            }
 
+            var revived = false;
+            do
+            {
+                var x = target.Position.X +
+                    DirectionDeltaX[direction];
+                var y = target.Position.Y +
+                    DirectionDeltaY[direction];
+                if (x is < 0 or > 49 || y is < 0 or > 24)
+                {
+                    // SOURCE DEFECT: Inc(dir) (line 1710) is inside the
+                    // on-arena test (line 1695), so a direction off the
+                    // arena is tried again forever and the game hangs. The
+                    // port goes on to the next direction.
+                    direction++;
+                    continue;
+                }
+
+                var contents = session.GetArenaContents(x, y);
+                if (contents.TerrainId is not { } terrainId)
+                {
+                    throw new InvalidOperationException(
+                        "Gate-in needs the arena's raw terrain IDs " +
+                        "(effhndlr.pas:1697), and the arena map does " +
+                        "not model them.");
+                }
+                if (contents.Occupant is null &&
+                    terrainId == GateTerrainId)
+                {
+                    if (walkIndex >= list.Count)
+                    {
+                        // SOURCE DEFECT: after a failed revive of the last
+                        // creature in the list, walk is nil but the search
+                        // goes on (line 1711), and the next empty terrain-23
+                        // cell writes arenaLoc[CombatSlot(nil)] (lines
+                        // 1698-1701). The port stops here.
+                        break;
+                    }
+
+                    // SOURCE DEFECT: walk is not checked for REMOVED again.
+                    // After a failed revive the next creature in the list
+                    // is tried at the next cell even when it is not
+                    // removed, so a living or dead creature can be moved
+                    // there and set to Okay at full hit points.
+                    var walk = list[walkIndex];
+                    var position = new CombatPosition(x, y);
+                    if (ReviveDeadCreature(session, walk, position))
+                    {
+                        revived = true;
+                        gated.Add(walk.Character.Identity.Id);
+                    }
+                    walkIndex++;
+                    if (walkIndex >= list.Count ||
+                        list[walkIndex].Character.Status !=
+                            CreatureStatus.Removed)
+                    {
+                        done = true;
+                    }
+                }
+                direction++;
+            }
+            while (!revived && direction <= 7);
+        }
+        while (!done && !ReferenceEquals(target, creature));
+
+        creature.Character.RemoveEffect(
+            KnownEffectIds.GateInDeadAllies);
         return gated;
     }
 
-    private static CombatPosition? FindGatePlacement(
+    /// <summary>
+    /// fxengine.pas:1084-1104 ReviveDeadCreature with the creature's full
+    /// hit points, after lines 1698-1701 place it at
+    /// <paramref name="position"/>. IsValidCreatureLoc (moving True) moves
+    /// the creature there even when the cell does not fit it.
+    /// </summary>
+    /// <remarks>
+    /// Line 1699 sets the arena size from iconDimensions and $07, and
+    /// IsValidCreatureLoc then from iconDimensions and $7F
+    /// (cbtmap.pas:589); <see cref="CombatSession.TryRestoreToArena(
+    /// CombatantState, CombatPosition, bool)"/> applies the second.
+    /// </remarks>
+    private static bool ReviveDeadCreature(
         CombatSession session,
-        CombatPosition origin)
+        CombatantState walk,
+        CombatPosition position)
     {
-        var offsets = new[]
+        if (!session.TryRestoreToArena(walk, position, moving: true))
         {
-            (1, 0), (1, 1), (0, 1), (-1, 1),
-            (-1, 0), (-1, -1), (0, -1), (1, -1),
-        };
-        foreach (var (dx, dy) in offsets)
-        {
-            var x = origin.X + dx;
-            var y = origin.Y + dy;
-            if (x is < 0 or > 49 ||
-                y is < 0 or > 24)
-            {
-                continue;
-            }
-            var position = new CombatPosition(x, y);
-            // effhndlr.pas:1696 GetArenaContents: an occupied cell is
-            // skipped. Not yet ported: the source also requires terrain
-            // 23 (line 1697), which the arena map interface does not
-            // expose.
-            if (session.IsOccupied(position))
-            {
-                continue;
-            }
-            return position;
+            return false;
         }
-        return null;
+        walk.Character.Status = CreatureStatus.Okay;
+        walk.Character.InPlay = true;
+        walk.Character.CurrentHitPoints =
+            walk.Character.MaximumHitPoints;
+        return true;
     }
+
+    private static int IndexOf(
+        IReadOnlyList<CombatantState> list,
+        int start,
+        Func<CombatantState, bool> predicate)
+    {
+        for (var index = start; index < list.Count; index++)
+        {
+            if (predicate(list[index]))
+            {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    // effhndlr.pas:1697: the plain floor terrain index.
+    private const byte GateTerrainId = 23;
+
+    // gdconsts.pas:482-486 dirDeltaX/dirDeltaY, directions 0-7.
+    private static readonly int[] DirectionDeltaX =
+        [0, 1, 1, 1, 0, -1, -1, -1];
+
+    private static readonly int[] DirectionDeltaY =
+        [-1, -1, 0, 1, 1, 1, 0, -1];
 }
