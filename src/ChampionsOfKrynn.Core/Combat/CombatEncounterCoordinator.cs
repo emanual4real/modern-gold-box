@@ -10,6 +10,7 @@ public sealed class CombatEncounterCoordinator
     private readonly CombatAiPolicy ai;
     private readonly CombatMoralePolicy morale = new();
     private readonly CombatAiStepService aiSteps;
+    private readonly CombatTargetAcquisitionService targetAcquisition;
     private readonly CombatAiItemSelectionService itemSelection;
     private readonly CombatAiSpellDecisionService itemSpellDecision;
     private readonly bool itemUseAvailable;
@@ -41,6 +42,7 @@ public sealed class CombatEncounterCoordinator
         }
         ai = new(attack.Random);
         aiSteps = new(attack.Random);
+        targetAcquisition = new(attack.Random);
         itemSelection = new(attack.Random);
         itemSpellDecision = new(attack.Random);
         this.spells = spells;
@@ -241,7 +243,9 @@ public sealed class CombatEncounterCoordinator
         }
         leading = [.. leading, .. session.TakeEvents()];
 
-        var navigation = new CombatAiNavigationState();
+        var navigation = new CombatAiNavigation(
+            targetAcquisition,
+            FinishAiTurn);
         for (var policyIteration = 1;
              policyIteration <= 20 &&
              current.Initiative > 0 &&
@@ -407,7 +411,7 @@ public sealed class CombatEncounterCoordinator
 
     private CombatEncounterAction ExecuteTurn(
         CombatAiTurn turn,
-        CombatAiNavigationState navigation,
+        CombatAiNavigation navigation,
         bool firstPass)
     {
         var session = turn.Session;
@@ -860,7 +864,7 @@ public sealed class CombatEncounterCoordinator
         CombatSession session,
         CombatantState actor,
         CombatAiDecision decision,
-        CombatAiNavigationState navigation)
+        CombatAiNavigation navigation)
     {
         var target = session.GetCombatant(RequireTarget(decision));
         var direction =
@@ -881,42 +885,7 @@ public sealed class CombatEncounterCoordinator
                 break;
             }
         }
-        if (step?.Destination is not { } destination)
-        {
-            RegisterStuck(actor, navigation);
-            return new(
-                session.Round,
-                actor.Character.Identity.Id,
-                decision,
-                Movement: new(false, []));
-        }
-        if (navigation.LastMoveDirection != 8 &&
-            navigation.LastMoveDirection ==
-                (step.Direction + 4) % 8)
-        {
-            RegisterStuck(actor, navigation);
-            return new(
-                session.Round,
-                actor.Character.Identity.Id,
-                decision,
-                Movement: new(false, []));
-        }
-
-        navigation.LastMoveDirection = step.Direction;
-        var result = move.Execute(
-            session,
-            actor.Character.Identity.Id,
-            destination);
-        if (!result.Moved)
-        {
-            actor.TryGuard();
-        }
-
-        return new(
-            session.Round,
-            actor.Character.Identity.Id,
-            decision,
-            Movement: result);
+        return TakeStep(session, actor, decision, step, navigation);
     }
 
     private CombatEncounterAction ExecuteFleeStep(
@@ -924,8 +893,20 @@ public sealed class CombatEncounterCoordinator
         CombatantState actor,
         CombatAiDecision decision,
         byte partyFacing,
-        CombatAiNavigationState navigation)
+        CombatAiNavigation navigation)
     {
+        if (actor.Movement / 2 == 0)
+        {
+            // combatai.pas:386 and 458-459: AiMoveStep finishes the round
+            // when less than a whole step of movement is left. The
+            // approach step's gate is CombatAiPolicy's Movement / 2 test.
+            FinishAiTurn(actor);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                Movement: new(false, []));
+        }
         actor.ArtificialIntelligenceStance =
             (byte)attack.Random.Next(1, 2);
         var direction = unchecked((byte)(
@@ -958,20 +939,25 @@ public sealed class CombatEncounterCoordinator
                 break;
             }
         }
-        if (step?.Destination is not { } destination)
+        return TakeStep(session, actor, decision, step, navigation);
+    }
+
+    /// <summary>
+    /// combatai.pas:421-457: the stuck handling settles the step
+    /// (<see cref="CombatAiNavigation.Resolve"/>); a step back the way the
+    /// creature came is counted as stuck but still taken unless that
+    /// completes the action.
+    /// </summary>
+    private CombatEncounterAction TakeStep(
+        CombatSession session,
+        CombatantState actor,
+        CombatAiDecision decision,
+        CombatAiStepResult? step,
+        CombatAiNavigation navigation)
+    {
+        if (!navigation.Resolve(session, actor, step) ||
+            step?.Destination is not { } destination)
         {
-            RegisterStuck(actor, navigation);
-            return new(
-                session.Round,
-                actor.Character.Identity.Id,
-                decision,
-                Movement: new(false, []));
-        }
-        if (navigation.LastMoveDirection != 8 &&
-            navigation.LastMoveDirection ==
-                (step.Direction + 4) % 8)
-        {
-            RegisterStuck(actor, navigation);
             return new(
                 session.Round,
                 actor.Character.Identity.Id,
@@ -979,7 +965,6 @@ public sealed class CombatEncounterCoordinator
                 Movement: new(false, []));
         }
 
-        navigation.LastMoveDirection = step.Direction;
         var result = move.Execute(
             session,
             actor.Character.Identity.Id,
@@ -988,28 +973,12 @@ public sealed class CombatEncounterCoordinator
         {
             actor.TryGuard();
         }
+
         return new(
             session.Round,
             actor.Character.Identity.Id,
             decision,
             Movement: result);
-    }
-
-    private static void RegisterStuck(
-        CombatantState actor,
-        CombatAiNavigationState navigation)
-    {
-        navigation.StuckCount++;
-        actor.ArtificialIntelligenceStance =
-            (byte)(actor.ArtificialIntelligenceStance % 6 + 1);
-        if (navigation.StuckCount > 1)
-        {
-            actor.Target = null;
-        }
-        if (navigation.StuckCount > 2)
-        {
-            actor.EndActions();
-        }
     }
 
     private CombatEncounterAction ExecuteTurnUndead(
@@ -1085,11 +1054,4 @@ public sealed class CombatEncounterCoordinator
                     session.PartyMovementModifier) / 2)
             .DefaultIfEmpty()
             .Max();
-
-    private sealed class CombatAiNavigationState
-    {
-        public byte LastMoveDirection { get; set; } = 8;
-
-        public byte StuckCount { get; set; }
-    }
 }

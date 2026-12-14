@@ -397,6 +397,70 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Equal(CreatureStatus.Running, actor.Character.Status);
     }
 
+    // combatai.pas:386 and 458-459: AiMoveStep needs movement div 2 > 0 and
+    // otherwise finishes the round. A creature panicking at movement base 2
+    // (round movement 4) against a party at base 1 (combatai.pas:694-698,
+    // as in FleeingAiUsesSourceFacingAndEscapesAtArenaEdge) takes one
+    // cardinal step (cost 2 < 4). With 2 left no step passes AiCanStep's
+    // cost < movement test, so the next three steps are stuck (attempt 6,
+    // lines 424-433); the third sets movement to 0. The burn loop (lines
+    // 499-501) then stops, and the next step finishes the round instead of
+    // counting a fourth stuck step.
+    [Fact]
+    public void FleeingAiStopsWhenItsMovementIsSpent()
+    {
+        var fleer = CreateCombatant(
+            1,
+            new(20, 10),
+            CombatSide.Enemy,
+            1);
+        fleer.Character.Identity.SetNpc(180);
+        fleer.Character.CurrentHitPoints = 0;
+        fleer.InitiativeModifier = 10;
+        fleer.Character.Progression.MovementBase = 2;
+        var party = CreateCombatant(
+            2,
+            new(40, 20),
+            CombatSide.Player,
+            10);
+        party.Character.Progression.MovementBase = 1;
+        var session = new CombatSession(
+            [fleer, party],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)));
+
+        var result = coordinator.Run(
+            session,
+            new(
+                HostileHitPointPercent: 0,
+                HostileMoraleBase: 100,
+                MaximumRounds: 1,
+                PartyFacing: 1));
+
+        var fleerActions = result.Actions
+            .Where(action =>
+                action.Actor == fleer.Character.Identity.Id)
+            .ToList();
+        Assert.All(
+            fleerActions,
+            action => Assert.Equal(
+                CombatAiIntent.Flee,
+                action.Decision.Intent));
+        // One step, three stuck steps, and the finishing step.
+        Assert.Equal(5, fleerActions.Count);
+        // Party facing 1 gives direction 1 - (3 mod 4) div 2 = 0 (line 400).
+        Assert.Equal(
+            new CombatPosition(20, 9),
+            fleerActions[0].Movement!.To);
+        Assert.All(
+            fleerActions.Skip(1),
+            action => Assert.False(action.Movement!.Moved));
+        Assert.Equal(0, fleer.Movement);
+        Assert.Equal(0, fleer.Initiative);
+    }
+
     // combatai.pas:499-503 and 444: a fleeing creature's steps run before
     // the pass clears GDVars.inRange (line 515), so they read the value
     // the last AiMoveAttack pass left: here the party fighter's attack
