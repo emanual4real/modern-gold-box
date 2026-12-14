@@ -97,6 +97,7 @@ public sealed class CombatConditionFifteenTargetService
             candidate.Character.Status =
                 CreatureStatus.Okay;
             candidate.Character.InPlay = true;
+            session.RestoreArenaIcon(candidate);
             candidate.Character.CurrentHitPoints =
                 candidate.Character.MaximumHitPoints;
             candidate.MoveTo(position.Value);

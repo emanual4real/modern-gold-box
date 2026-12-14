@@ -157,7 +157,7 @@ public sealed class CombatScreenSession
         var result = flee!.Execute(
             combat!,
             current);
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.Flee),
@@ -193,6 +193,33 @@ public sealed class CombatScreenSession
     public IReadOnlyList<CombatantState> Combatants => combatants;
 
     public IReadOnlyList<CombatEncounterAction> Actions => actions;
+
+    /// <summary>
+    /// Round-end events (CreatureDowned, "explodes.") with the number of
+    /// actions recorded before them, for presentation in order.
+    /// </summary>
+    public IReadOnlyList<CombatRoundEvents> RoundEvents => roundEvents;
+
+    private readonly List<CombatRoundEvents> roundEvents = [];
+
+    /// <summary>
+    /// Records an action with the session events no command took
+    /// (<see cref="CombatEncounterAction.WithSessionEvents"/>).
+    /// </summary>
+    private void AddAction(CombatEncounterAction action) =>
+        actions.Add(combat is { } session
+            ? action.WithSessionEvents(session)
+            : action);
+
+    private void AddActions(IEnumerable<CombatEncounterAction> added)
+    {
+        var before = actions.Count;
+        actions.AddRange(added);
+        if (actions.Count > before && combat is { } session)
+        {
+            actions[^1] = actions[^1].WithSessionEvents(session);
+        }
+    }
 
     private readonly Dictionary<int, double> presentationHolds = [];
 
@@ -272,6 +299,37 @@ public sealed class CombatScreenSession
                 CombatTerrainKind.Corpse => 31,
                 _ => arena.GetTerrainId(position),
             };
+    }
+
+    /// <summary>
+    /// The terrain under the creature's latest body (cbtmap.pas:556
+    /// downedCreatures[].terrain) as a terrain id, or null when it has
+    /// none. A repeated body records the corpse it lies on (the
+    /// duplicate-check SOURCE DEFECT on CombatSession.CreatureDowned), so
+    /// the latest body over other terrain is preferred.
+    /// </summary>
+    public (CombatPosition Position, byte TerrainId)? BodyTerrainIdAt(
+        CharacterId creature)
+    {
+        var bodies = combat?.DownedBodies
+            .Where(candidate => candidate.Creature == creature)
+            .ToArray() ?? [];
+        if (arena is null ||
+            (bodies.LastOrDefault(candidate =>
+                 candidate.UnderlyingTerrain != CombatTerrainKind.Corpse) ??
+             bodies.LastOrDefault()) is not { } body)
+        {
+            return null;
+        }
+        return (
+            body.Position,
+            body.UnderlyingTerrain switch
+            {
+                CombatTerrainKind.AcidPool => 29,
+                CombatTerrainKind.StinkingCloud => 30,
+                CombatTerrainKind.Corpse => 31,
+                _ => arena.GetTerrainId(body.Position),
+            });
     }
 
     public int Selection { get; private set; }
@@ -1007,7 +1065,7 @@ public sealed class CombatScreenSession
                 current.Character.Runtime.QuickFight != 0 &&
                 !automatic)
             {
-                actions.AddRange(
+                AddActions(
                     coordinator!.RunCurrentTurn(
                         combat,
                         new(
@@ -1025,7 +1083,7 @@ public sealed class CombatScreenSession
             {
                 if (current.QueuedSpell is not null)
                 {
-                    actions.AddRange(
+                    AddActions(
                         coordinator!.RunCurrentTurn(
                             combat,
                             new(
@@ -1044,7 +1102,7 @@ public sealed class CombatScreenSession
                 if (!preparation.CanAct)
                 {
                     current.EndActions();
-                    actions.Add(new(
+                    AddAction(new(
                         combat!.Round,
                         current.Character.Identity.Id,
                         new(CombatAiIntent.Done)));
@@ -1058,7 +1116,7 @@ public sealed class CombatScreenSession
                 return;
             }
 
-            actions.AddRange(
+            AddActions(
                 coordinator!.RunCurrentTurn(
                     combat,
                     new(
@@ -1079,6 +1137,10 @@ public sealed class CombatScreenSession
     {
         var round = combat!.EndRound();
         rounds.Add(round);
+        if (round.Events.Count > 0)
+        {
+            roundEvents.Add(new(actions.Count, round.Events));
+        }
         if (round.DyingPartyMember is { Found: true })
         {
             // combat.pas:388-389: BandageDying(False) finds a dying party
@@ -1499,7 +1561,7 @@ public sealed class CombatScreenSession
                 // combat.pas:569-571: ClearBottomLine, FlushKeys,
                 // Delay(200), then CombatAiControl.
                 HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
-                actions.AddRange(
+                AddActions(
                     coordinator!.RunCurrentTurn(
                         combat,
                         new(
@@ -1560,7 +1622,7 @@ public sealed class CombatScreenSession
         var current = Current!;
         var result = new CombatTurnUndeadCommand(random)
             .Execute(combat!, current);
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.TurnUndead),
@@ -1601,7 +1663,7 @@ public sealed class CombatScreenSession
                 current.Character.Identity.Id;
         }
         yellTarget = current.Character.Identity.Id;
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.Yell),
@@ -1639,7 +1701,7 @@ public sealed class CombatScreenSession
                     current.GetAttacksRemaining(1)));
             if (sweep is not null)
             {
-                actions.Add(new(
+                AddAction(new(
                     combat!.Round,
                     current.Character.Identity.Id,
                     new(
@@ -1675,7 +1737,7 @@ public sealed class CombatScreenSession
                 target,
                 allowSameSide);
         }
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(
@@ -1858,7 +1920,7 @@ public sealed class CombatScreenSession
             combat!,
             current.Character.Identity.Id,
             destination);
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.Move),
@@ -1961,7 +2023,7 @@ public sealed class CombatScreenSession
             Status = "Guard is unavailable.";
             return;
         }
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.Guard)));
@@ -2389,7 +2451,7 @@ public sealed class CombatScreenSession
                 target,
                 selection.Spell,
                 selection.Source);
-            actions.Add(WithCasterPrint(outcome, casterPrint));
+            AddAction(WithCasterPrint(outcome, casterPrint));
             if (selection.Source.Kind ==
                 SpellCastSourceKind.Item)
             {
@@ -2434,7 +2496,7 @@ public sealed class CombatScreenSession
                     manualAimPosition,
                     selection.Spell,
                     selection.Source);
-            actions.Add(WithCasterPrint(outcome, casterPrint));
+            AddAction(WithCasterPrint(outcome, casterPrint));
             Status =
                 $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"} at {manualAimPosition.X},{manualAimPosition.Y}.";
             Mode = CombatScreenMode.Commands;
@@ -2464,7 +2526,7 @@ public sealed class CombatScreenSession
     {
         var current = Current!;
         current.EndActions();
-        actions.Add(new(
+        AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.Done)));

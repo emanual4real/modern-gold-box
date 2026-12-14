@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -31,6 +32,48 @@ public sealed class CombatTurnUndeadCommandTests
         Assert.Equal(CreatureStatus.Running, second.Character.Status);
         Assert.Equal(1, cleric.TurnUses);
         Assert.Equal(0, cleric.Initiative);
+    }
+
+    // cbtacts.pas:690-733: "turns undead..." and PauseOnly; for each
+    // creature affected, its side-panel print, then "Is destroyed" with
+    // CreatureDowned while still in play (713-714) or PutOutOfPlayWithStatus
+    // 'is turned' (711), and ClearMessageWindow (725); a final clear (733).
+    [Fact]
+    public void RecordsTurnUndeadEventsInSourceOrder()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.InitiativeModifier = 5;
+        cleric.Character.Progression.SetClassLevel(0, 5);
+        var first = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        first.UndeadLevel = 3;
+        var second = CreateCombatant(3, new(3, 1), CombatSide.Enemy);
+        second.UndeadLevel = 2;
+        var session = CreateSession(cleric, first, second);
+        CharacterId Id(CombatantState combatant) =>
+            combatant.Character.Identity.Id;
+
+        var result = new CombatTurnUndeadCommand(
+            new SequenceRandom(2, 15),
+            new FixedTurnTable(level => level == 3 ? (sbyte)-1 : (sbyte)10))
+            .Execute(session, cleric, 5);
+
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(Id(cleric), "turns undead..."),
+                new CombatPauseEvent(),
+                new CombatCreatureMessageEvent(Id(first), "Is destroyed"),
+                new CombatCreatureDownedEvent(Id(first)),
+                new CombatMessageWindowClearedEvent(),
+                new CombatCreatureRemovedEvent(Id(second), "is turned"),
+                new CombatMessageWindowClearedEvent(),
+                new CombatMessageWindowClearedEvent(),
+            ],
+            result.Events.Where(item => item is not CombatCreatureInfoEvent));
+        Assert.Equal(
+            [Id(first), Id(second)],
+            result.Events.OfType<CombatCreatureInfoEvent>()
+                .Select(print => print.Info.Creature));
+        Assert.Empty(session.TakeEvents());
     }
 
     [Fact]

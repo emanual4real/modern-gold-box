@@ -11,7 +11,15 @@ public static class CombatIconSlot
     public const byte SpellProjectile = 18;
     public const byte EffectFlash = 22;
     public const byte DamageFlash = 23;
-    public const byte Downed = 25;
+    /// <summary>
+    /// cbtmap.pas:145 DOWNED_ANIMATION: the skull (COMSPR 11 and 139).
+    /// </summary>
+    public const byte Downed = 24;
+
+    /// <summary>
+    /// The combat cursor (cbtmap.pas:204 DrawCursorCell; COMSPR 25).
+    /// </summary>
+    public const byte Cursor = 25;
 
     public static byte ComsprPicture(byte slot) =>
         slot switch

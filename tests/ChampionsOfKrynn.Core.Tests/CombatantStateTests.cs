@@ -150,6 +150,9 @@ public sealed class CombatantStateTests
     public void ShieldRaisesFrontArmorClassToSourceMinimum()
     {
         // effhndlr.pas:892-896 sets acCur[0] to at least 57.
+        // PORT DEFECT: this expectation applies the stored floor to the
+        // decoded armor class; the source behavior is armor class 3 or
+        // better (CombatantState.FrontArmorClass).
         var combatant = CreateCombatant(1, CombatSide.Player, 12);
         combatant.Character.Runtime.FrontArmorClass = 40;
         combatant.Character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));

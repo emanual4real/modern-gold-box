@@ -118,6 +118,14 @@ public sealed class CombatMoralePolicy
         creature.Fleeing = outcome == CombatMoraleOutcome.Flees;
         if (outcome == CombatMoraleOutcome.Surrenders)
         {
+            // PORT DEFECT: combatai.pas:701 calls PutOutOfPlayWithStatus
+            // (Unconscious, 'Surrenders'), which also zeroes hit points,
+            // removes hit-point-zero effects when the actions end, and
+            // prints the message while the icon is drawn
+            // (CombatSession.PutOutOfPlayWithStatus records it as a
+            // CombatCreatureRemovedEvent). This policy has no session, so
+            // the surrender sets only the status and in-play flag and
+            // nothing presents it.
             creature.Character.Status = CreatureStatus.Unconscious;
             creature.Character.InPlay = false;
         }

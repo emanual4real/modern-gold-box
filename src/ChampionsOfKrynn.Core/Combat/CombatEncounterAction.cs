@@ -25,10 +25,18 @@ public sealed record CombatEncounterAction(
     public IReadOnlyList<CombatEvent> LeadingEvents { get; init; } = [];
 
     /// <summary>
-    /// The action's weapon-attack events in source order: attacks of
-    /// opportunity and guard attacks made during a move (in the order
-    /// they resolved), then a sweep, a melee attack or a ranged attack.
-    /// Spells, turning, fleeing and effects do not record events yet.
+    /// Session events recorded during the action that no command took into
+    /// its own events (<see cref="CombatSession.TakeEvents"/>): a flee's
+    /// "Got Away", and downs from spells, terrain and effects.
+    /// </summary>
+    public IReadOnlyList<CombatEvent> TrailingEvents { get; init; } = [];
+
+    /// <summary>
+    /// The action's events in source order: attacks of opportunity and
+    /// guard attacks made during a move (in the order they resolved), then
+    /// a sweep, a melee attack, a ranged attack or turn undead, then the
+    /// trailing session events. Spell messages are not events yet; their
+    /// downs trail the action.
     /// </summary>
     public IReadOnlyList<CombatEvent> Events =>
     [
@@ -37,5 +45,20 @@ public sealed record CombatEncounterAction(
         .. Sweep?.Events ?? [],
         .. Attack?.Events ?? [],
         .. Ranged?.Attack.Events ?? [],
+        .. TurnUndead?.Events ?? [],
+        .. TrailingEvents,
     ];
+
+    /// <summary>
+    /// The action with the session's undrained events appended to its
+    /// trailing events.
+    /// </summary>
+    public CombatEncounterAction WithSessionEvents(CombatSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var events = session.TakeEvents();
+        return events.Count == 0
+            ? this
+            : this with { TrailingEvents = [.. TrailingEvents, .. events] };
+    }
 }

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -13,4 +14,11 @@ public sealed record CombatRoundResult(
     BandageDyingResult? DyingPartyMember = null)
 {
     public bool Complete => Outcome != CombatOutcome.Continuing;
+
+    /// <summary>
+    /// Events recorded during the round's end processing (CreatureDowned,
+    /// "explodes."), in source order, for presentation after the round's
+    /// last action.
+    /// </summary>
+    public IReadOnlyList<CombatEvent> Events { get; init; } = [];
 }

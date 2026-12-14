@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -110,17 +111,19 @@ public sealed class CombatPostHitEffectService
             return false;
         }
 
+        // effhndlr.pas:1421-1426: "is Poisoned" stays on the panel through
+        // PauseOnly; then the poison and KillCreature(Dead, 'is killed').
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            defender.Character.Identity.Id,
+            "is Poisoned"));
+        session.RecordEvent(new CombatPauseEvent());
         defender.Character.AddEffect(new(
             KnownEffectIds.Poisoned,
             0,
             1,
             0));
-        defender.Character.Status = CreatureStatus.Dead;
-        defender.Character.CurrentHitPoints = 0;
-        defender.Character.InPlay = false;
-        defender.Initiative = 0;
+        session.KillCreature(defender, CreatureStatus.Dead, "is killed");
         defender.EndActions();
-        session.ResolveHitPointZeroEffects(defender);
         return false;
     }
 }

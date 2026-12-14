@@ -193,7 +193,9 @@ public sealed class CombatAttackMessageBuilderTests
         // flag, CreatureDowned, then PauseOnly and ClearMessageWindow.
         var steps = Build(
             new CombatCreatureMessageEvent(Goldmoon, "is disrupted"),
-            new CombatCreatureDownedEvent(Goldmoon));
+            new CombatCreatureDownedEvent(Goldmoon),
+            new CombatPauseEvent(),
+            new CombatMessageWindowClearedEvent());
 
         Assert.Equal(2, steps.Count);
         Assert.Equal(Goldmoon, steps[0].DownedCreature);
@@ -208,6 +210,83 @@ public sealed class CombatAttackMessageBuilderTests
         Assert.Null(steps[1].SoundCommand);
         Assert.Equal(0.3, steps[1].Seconds, 6);
         Assert.Equal(steps[0].Lines, steps[1].Lines);
+    }
+
+    [Fact]
+    public void RemovedCreaturePrintsPausesAndClears()
+    {
+        // fxengine.pas:664-673 PutOutOfPlayWithStatus: PrintCreatureMessage
+        // with the effect flag while the icon is drawn (name in its in-play
+        // colour), PauseOnly and ClearMessageWindow, then the icon goes.
+        var steps = Build(
+            new CombatCreatureRemovedEvent(Draconian, "Got Away"),
+            new CombatPauseEvent());
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(Draconian, steps[0].RemovedCreature);
+        Assert.Null(steps[0].DownedCreature);
+        Assert.Null(steps[0].SoundCommand);
+        Assert.Equal(0.3, steps[0].Seconds, 6);
+        Assert.Equal(
+            [
+                AttackerName,
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Got Away"),
+            ],
+            steps[0].Lines);
+        Assert.Empty(steps[1].Lines!);
+    }
+
+    [Fact]
+    public void TurnUndeadShowsTheMessageThenEachDestroyedSkull()
+    {
+        // cbtacts.pas:690-692: "turns undead..." through PauseOnly;
+        // 713-714: "Is destroyed" stays up through CreatureDowned's flash
+        // and pause; 725: ClearMessageWindow with no further pause.
+        var steps = Build(
+            new CombatCreatureMessageEvent(Goldmoon, "turns undead..."),
+            new CombatPauseEvent(),
+            new CombatCreatureMessageEvent(Draconian, "Is destroyed"),
+            new CombatCreatureDownedEvent(Draconian),
+            new CombatMessageWindowClearedEvent(),
+            new CombatMessageWindowClearedEvent());
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(Goldmoon, steps[0].Creature);
+        Assert.Equal(0.3, steps[0].Seconds, 6);
+        Assert.Equal(
+            [
+                new CombatPanelLine(23, 10, CombatMessagePanel.LightCyan, "Goldmoon"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "turns undead..."),
+            ],
+            steps[0].Lines);
+        Assert.Equal(Draconian, steps[1].DownedCreature);
+        Assert.Equal(KrynnSoundCommands.CreatureDowned, steps[1].SoundCommand);
+        // 9 x 10 ms, then PauseOnly.
+        Assert.Equal(0.39, steps[1].Seconds, 6);
+        Assert.Equal(
+            [
+                AttackerName,
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Is destroyed"),
+            ],
+            steps[1].Lines);
+    }
+
+    [Fact]
+    public void DownedAfterAPendingSoundKeepsBothSounds()
+    {
+        // A sound started just before CreatureDowned (here the hit sound
+        // of a swing that kills through a disruption) plays first, then
+        // soundIds[1] with the flash (cbtmap.pas:542).
+        var steps = Build(
+            new CombatSoundEvent(CombatSoundCue.Hit),
+            new CombatCreatureDownedEvent(Goldmoon));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(KrynnSoundCommands.Hit, steps[0].SoundCommand);
+        Assert.Equal(0, steps[0].Seconds);
+        Assert.Null(steps[0].DownedCreature);
+        Assert.Equal(KrynnSoundCommands.CreatureDowned, steps[1].SoundCommand);
+        Assert.Equal(Goldmoon, steps[1].DownedCreature);
     }
 
     [Fact]

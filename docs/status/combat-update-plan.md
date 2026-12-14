@@ -23,7 +23,7 @@ up in play:
 | Creature grid not ported | `BuildArenaArrays` / `GetArenaContents` / `ProbeDirection` / `IsValidCreatureLoc` answer occupancy from one grid of in-play icon footprints | **Not started**; occupancy is re-derived in at least 10 Core/Presentation files, inconsistently (dead creatures blocked movement until 2026-12-13) | Mapping rows for `cbtmap`; grep of `IsInPlay &&` / `.Position ==` |
 | Creature info panel approximated | `CombatPrintCreatureInfo` (charhlp.pas) prints name, Hitpoints via PrintHitPoints, AC via PrintArmorClass, the readied-weapon name via PrintItemString, then the status name, "(Helpless)" or "(Casting)" | Inline drawing in `MonoGameCombat` (lines ~768-826): raw weapon name or invented "Unarmed", no status line, own HP colour rule | Mapping rows `PrintHitPoints`, `PrintArmorClass`, `CombatPrintCreatureInfo` are **Not started** |
 | Most bottom-line messages missing | `PrintBottomLine` callers: "Not with that weapon", "Escape is blocked", "Already been targeted", "Cannot target yourself", "Camp Only Spell", "The Gods intervene!", "Your Teammate is Dying", "Magic On/Off", "That doesn't work", "Nothing Happens..." | Only "can't go there" is routed | Mapping row `charhlp.PrintBottomLine` |
-| Downed creature presentation incomplete | CreatureDowned keeps the icon under the skull until after the pause, then clears it and calls ScrollView; also called from fxengine.pas:257, 1026, 1135 and turn undead (cbtacts.pas:714) | Skull timing fixed 2026-12-13 for the main target of a weapon attack only | MonoGameCombat `pendingDownedCreature` |
+| Downed creature presentation incomplete | CreatureDowned erases the icon into the view buffer before the first flushed skull frame (cbtmap.pas:541), keeps the last skull frame through the pause, then redraws the cell (a corpse for the party) and calls ScrollView; also called from fxengine.pas:257, 1026, 1135 and turn undead (cbtacts.pas:714) | Skull timing fixed 2026-12-13 for the main target of a weapon attack only | MonoGameCombat `pendingDownedCreature` |
 | Only some AI-turn and effect messages | combatai.pas "flees in panic", "is forced to flee"; cbtacts.pas "sweeps", "turns undead...", "Is destroyed"; fxengine.pas "is Cured", "is Unaffected", "explodes.", effect messages | Not emitted, apart from the spell, item and yell steps above | grep of PrintCreatureMessage callers |
 
 Bottom line: combat needs a presentation pass driven by an ordered event
@@ -280,3 +280,71 @@ Phases 5-7 can then proceed independently.
     renderer-owned and unmapped to Phase 5.
 
   Status: Partial.
+- Phase 6, downed and removed creatures (2026-12-13).
+
+  Correction to the plan text: CreatureDowned does not draw the skull over
+  the still-drawn icon. `UpdateCombatMapTile` (cbtmap.pas:541) writes the
+  terrain into the view buffer before the first `FlushView`, so the skull is
+  shown over the pre-corpse terrain. What the source does keep is the icon
+  through the messages before CreatureDowned, which the port had lost
+  because the rules run ahead of presentation.
+
+  Core:
+  - `CombatSession.CreatureDowned` ports the rules half of cbtmap.pas:516-574
+    and records a `CombatCreatureDownedEvent` for every source caller:
+    ProcessAttackResult, KillCreature, InflictNonWeaponDamage paths
+    (through `ResolveHitPointZeroEffects`), ProcessExplodingCreatures and
+    turn undead's destroy branch (now called, while the target is still
+    in play, cbtacts.pas:713-714).
+  - `CombatSession.KillCreature` is shared by disruption, the poison kill
+    ('is Poisoned', PauseOnly, 'is killed'; effhndlr.pas:1421-1426) and
+    the effect-60 removal explosion ('explodes!', effhndlr.pas:1365), with
+    explicit `CombatPauseEvent` / `CombatMessageWindowClearedEvent`.
+  - `PutOutOfPlayWithStatus` takes the message and records a
+    `CombatCreatureRemovedEvent` ('Got Away', 'is turned').
+  - `ProcessExplosionQueue` records 'explodes.' with the pause.
+  - Session events are drained into the command's own events where they
+    happen (attacks, turn undead); the coordinator and screen session
+    attach the rest to the action (`TrailingEvents`), and `EndRound` to
+    `CombatRoundResult.Events`.
+  - `CombatTurnResult.Events` records 'turns undead...', each target's
+    side-panel print, the destroy/turn messages and the clears.
+  - SOURCE DEFECT: the already-downed check reads an uninitialized index
+    (cbtmap.pas:533-536). The port treats it as never matching, which is an
+    inference. A second CreatureDowned (KillCreature on a Dying party
+    member) flashes again and records a second body over the corpse.
+    Another SOURCE DEFECT: `downedCount` has no bound against the
+    eight-entry array.
+  - Port guard: `ResolveHitPointZeroEffects` skips creatures already off
+    the arena until `RestoreArenaIcon` (revive, transform, condition-15
+    gate).
+
+  Presentation:
+  - Skull slot fixed: slot 24 (COMSPR 11), not 25 (the cursor).
+  - The skull is drawn on each footprint tile in view.
+  - Icons of creatures with pending downed/removed events stay drawn until
+    the skull step starts or the removal message ends. Exploded icons are
+    drawn (cbtmap.pas:398).
+  - A party body's pre-corpse terrain shows until the skull step ends.
+  - Removal steps centre the view (delta 3).
+  - Round-end events play after the round's last action.
+
+  Tests: `CombatCreatureDownedTests`, plus new cases in
+  `CombatTurnUndeadCommandTests`, `CombatFleeCommandTests`,
+  `CombatAttackMessageBuilderTests` and `CombatActionMessageBuilderTests`.
+  The KillCreature expectations in `CombatAttackEventTests` and
+  `CombatAttackMessageBuilderTests` now include fxengine.pas:258-259.
+
+  Remaining:
+  - Spell downs trail all of a spell's steps, because spell damage
+    messages ('takes N points of damage', 'Goes Down') are not events yet.
+  - Surrender bypasses PutOutOfPlayWithStatus (PORT DEFECT in
+    `CombatMoralePolicy`).
+  - The combat 'dies from poison' caller.
+  - Turn undead's per-target scroll.
+  - The outside-combat CreatureDowned branch.
+  - `MonoGameCombat` icon holding, terrain hold and round-event ordering
+    have no unit tests and need User Acceptance.
+
+  Status: Partial.
+

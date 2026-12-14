@@ -212,7 +212,10 @@ public sealed class CombatAttackEventTests
             MakeAttack(
                 new CombatSoundEvent(CombatSoundCue.Hit),
                 new CombatCreatureMessageEvent(DefenderId, "is disrupted"),
-                new CombatCreatureDownedEvent(DefenderId)),
+                new CombatCreatureDownedEvent(DefenderId),
+                // fxengine.pas:258-259.
+                new CombatPauseEvent(),
+                new CombatMessageWindowClearedEvent()),
             Shown(result));
     }
 

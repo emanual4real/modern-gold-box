@@ -81,6 +81,9 @@ public sealed class CombatAttackCommand
         adjustedRoll += effects.GetModifier(
             defender.Character,
             EffectModifierKind.AttackRoll);
+        // PORT DEFECT: FrontArmorClass is decoded (60 - acCur[0]), but it
+        // is compared here as the stored acCur[0]; RollHits converts with
+        // 60 - armorClass. As written these rolls hit far too often.
         return adjustedRoll >= 0 &&
             adjustedRoll + sixtyMinusThac0 >
             defender.FrontArmorClass;
@@ -413,13 +416,12 @@ public sealed class CombatAttackCommand
                 // effhndlr.pas:2086-2093 EffDisruption: KillCreature with
                 // Gone and "is disrupted"; RollAttacks then skips
                 // ProcessAttackResult for the out-of-play defender.
-                KillCreature(
-                    session,
+                session.KillCreature(
                     defender,
                     CreatureStatus.Gone,
                     "is disrupted",
-                    events,
                     attacker);
+                events.AddRange(session.TakeEvents());
                 continue;
             }
 
@@ -532,49 +534,6 @@ public sealed class CombatAttackCommand
         {
             Events = events,
         };
-    }
-
-    /// <summary>
-    /// fxengine.pas:245-262 KillCreature: the message, then, unless the
-    /// creature is already Stoned, Dead or Gone, the status, out of play,
-    /// zero hit points, hit-point-zero removals and condition 13, and
-    /// CreatureDowned while still out of play and not Exploded.
-    /// </summary>
-    private static void KillCreature(
-        CombatSession session,
-        CombatantState creature,
-        CreatureStatus status,
-        string message,
-        List<CombatEvent> events,
-        CombatantState? attacker)
-    {
-        events.Add(new CombatCreatureMessageEvent(
-            creature.Character.Identity.Id,
-            message));
-        if (creature.Character.Status is
-            CreatureStatus.Stoned or
-            CreatureStatus.Dead or
-            CreatureStatus.Gone)
-        {
-            return;
-        }
-        creature.Character.Status = status;
-        creature.Character.InPlay = false;
-        creature.Character.CurrentHitPoints = 0;
-        session.ResolveHitPointZeroEffects(creature, attacker);
-        AddDowned(creature, events);
-    }
-
-    private static void AddDowned(
-        CombatantState creature,
-        List<CombatEvent> events)
-    {
-        if (!creature.IsInPlay &&
-            creature.Character.Status != CreatureStatus.Exploded)
-        {
-            events.Add(new CombatCreatureDownedEvent(
-                creature.Character.Identity.Id));
-        }
     }
 
     private static void AddMiss(
@@ -1228,10 +1187,12 @@ public sealed class CombatAttackCommand
         events.Add(new CombatGoesDownEvent(
             defender.Character.Identity.Id,
             defender.Character.Status));
+        // Lines 356-360: condition 13 and CreatureDowned, with any downs
+        // the condition's effects cause first.
         var condition = session.ResolveHitPointZeroEffects(
             defender,
             attacker);
-        AddDowned(defender, events);
+        events.AddRange(session.TakeEvents());
         return (result, condition);
     }
 

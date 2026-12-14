@@ -75,6 +75,8 @@ public sealed class CombatHitPointZeroEffectService
         {
             return;
         }
+        // IsValidCreatureLoc set the icon size again.
+        session.RestoreArenaIcon(target);
         target.Character.CurrentHitPoints = 20;
         target.Character.AddEffect(new(
             KnownEffectIds.Animated,
@@ -118,6 +120,8 @@ public sealed class CombatHitPointZeroEffectService
         {
             return;
         }
+        // IsValidCreatureLoc set the icon size again.
+        session.RestoreArenaIcon(target);
         target.Character.CurrentHitPoints = 20;
         target.Character.AddEffect(new(
             KnownEffectIds.CancelDamage,

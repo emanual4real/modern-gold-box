@@ -169,7 +169,8 @@ public sealed class CombatEncounterCoordinator
                 options,
                 hostileHitPointPercent,
                 navigation,
-                prepare: prepare && policyIteration == 1));
+                prepare: prepare && policyIteration == 1)
+                .WithSessionEvents(session));
             if (current.QueuedSpell is not null)
             {
                 break;

@@ -39,9 +39,11 @@ public sealed class CombatFleeCommand
             enemyMovement == creatureMovement && random.Next(1, 2) == 1;
         if (escaped)
         {
+            // cbtacts.pas:550.
             if (session.PutOutOfPlayWithStatus(
                     combatant,
-                    CreatureStatus.Running))
+                    CreatureStatus.Running,
+                    "Got Away"))
             {
                 combatant.Fleeing = true;
             }

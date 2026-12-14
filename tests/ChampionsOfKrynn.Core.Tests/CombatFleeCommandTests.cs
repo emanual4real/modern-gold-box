@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -23,6 +24,36 @@ public sealed class CombatFleeCommandTests
         Assert.False(mover.IsInPlay);
         Assert.Equal(0, mover.Movement);
         Assert.True(mover.CanCast);
+    }
+
+    // cbtacts.pas:550: PutOutOfPlayWithStatus(creature, RUNNING, 'Got Away').
+    [Fact]
+    public void EscapeRecordsGotAway()
+    {
+        var mover = CreateCombatant(1, CombatSide.Player, 24);
+        mover.InitiativeModifier = 5;
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 12);
+        var session = CreateSession(mover, enemy);
+
+        new CombatFleeCommand(new FixedRandom(2)).Execute(session, mover);
+
+        Assert.Equal(
+            [new CombatCreatureRemovedEvent(mover.Character.Identity.Id, "Got Away")],
+            session.TakeEvents());
+    }
+
+    // cbtacts.pas:552: a blocked escape removes nothing.
+    [Fact]
+    public void BlockedEscapeRecordsNoRemoval()
+    {
+        var mover = CreateCombatant(1, CombatSide.Player, 12);
+        mover.InitiativeModifier = 5;
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 24);
+        var session = CreateSession(mover, enemy);
+
+        new CombatFleeCommand(new FixedRandom(1)).Execute(session, mover);
+
+        Assert.Empty(session.TakeEvents());
     }
 
     [Fact]

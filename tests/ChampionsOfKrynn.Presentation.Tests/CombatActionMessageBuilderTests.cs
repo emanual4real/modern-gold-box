@@ -254,6 +254,12 @@ public sealed class CombatActionMessageBuilderTests
         Assert.Equal(25, CombatIconSlot.ComsprPicture(25));
         Assert.Equal(9, CombatIconSlot.ComsprPicture(
             CombatIconSlot.EffectFlash));
+        // cbtmap.pas:145 DOWNED_ANIMATION = 24 (COMSPR 11); slot 25 is the
+        // cursor (cbtmap.pas:204).
+        Assert.Equal(11, CombatIconSlot.ComsprPicture(
+            CombatIconSlot.Downed));
+        Assert.Equal(25, CombatIconSlot.ComsprPicture(
+            CombatIconSlot.Cursor));
         Assert.Throws<ArgumentOutOfRangeException>(
             () => CombatIconSlot.ComsprPicture(12));
         Assert.Throws<ArgumentOutOfRangeException>(

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Presentation.Combat;
@@ -39,6 +40,15 @@ public sealed class MonoGameCombat
     private bool automatic;
     private Action<ushort>? soundCommand;
     private int presentedActionCount;
+    private int presentedRoundEventCount;
+    // Creatures out of play in the rules whose icon the presentation still
+    // draws: until their CreatureDowned step starts (cbtmap.pas:541 erases
+    // the icon first), or until their PutOutOfPlayWithStatus message ends
+    // (fxengine.pas:670).
+    private readonly HashSet<CharacterId> heldIcons = [];
+    // The terrain a party body covers, shown until its CreatureDowned step
+    // ends: the corpse is drawn only after PauseOnly (cbtmap.pas:556-565).
+    private readonly Dictionary<CharacterId, (CombatPosition Position, byte TerrainId)> heldTerrain = [];
     private double animationRemaining;
     private CharacterId? animationTarget;
     private bool targetDowned;
@@ -189,6 +199,9 @@ public sealed class MonoGameCombat
         this.automatic = automatic;
         automaticFrames = 0;
         presentedActionCount = 0;
+        presentedRoundEventCount = 0;
+        heldIcons.Clear();
+        heldTerrain.Clear();
         pendingActions.Clear();
         heldAction = null;
         presentationHold = 0;
@@ -250,6 +263,9 @@ public sealed class MonoGameCombat
         automatic = false;
         automaticFrames = 0;
         presentedActionCount = 0;
+        presentedRoundEventCount = 0;
+        heldIcons.Clear();
+        heldTerrain.Clear();
         pendingActions.Clear();
         heldAction = null;
         presentationHold = 0;
@@ -648,10 +664,13 @@ public sealed class MonoGameCombat
         }
         foreach (var combatant in session.Combatants)
         {
-            // cbtmap.pas:566 CreatureDowned (and combatst.pas:776)
-            // zero a downed creature's icon size, so only its corpse
-            // terrain shows; nothing of it is drawn here.
-            if (!combatant.Character.InPlay)
+            // cbtmap.pas:566 CreatureDowned, fxengine.pas:672
+            // PutOutOfPlayWithStatus (and combatst.pas:776) zero the icon
+            // size; ScrollView draws in-play and Exploded icons
+            // (cbtmap.pas:398). The rules run ahead of the presentation,
+            // so an icon stays until its downed or removed step erases it.
+            if (!CombatCreatureGrid.OccupiesArena(combatant) &&
+                !heldIcons.Contains(combatant.Character.Identity.Id))
             {
                 continue;
             }
@@ -772,7 +791,11 @@ public sealed class MonoGameCombat
         out Rectangle source,
         out char fallback)
     {
-        if (session?.TerrainIdAt(position) is not { } terrainId)
+        var heldTerrainId = heldTerrain.Values
+            .Where(held => held.Position == position)
+            .Select(held => (byte?)held.TerrainId)
+            .FirstOrDefault();
+        if ((heldTerrainId ?? session?.TerrainIdAt(position)) is not { } terrainId)
         {
             atlas = null!;
             source = default;
@@ -1436,6 +1459,11 @@ public sealed class MonoGameCombat
         return plan.Frames.Count > 0 ? plan.Frames[^1] : null;
     }
 
+    /// <summary>
+    /// cbtmap.pas:544-554 CreatureDowned: iconAnims[DOWNED_ANIMATION,
+    /// frame mod 2] blitted on each of the icon's footprint tiles that lies
+    /// in the view, over the terrain the erased icon left.
+    /// </summary>
     private void DrawDownedAnimation(
         SpriteBatch spriteBatch,
         int displayWidth,
@@ -1448,32 +1476,30 @@ public sealed class MonoGameCombat
                     targetId)
                 is not { } target ||
             ProjectileTexture(
-                25,
+                CombatIconSlot.Downed,
                 CombatDownedAnimation.Frame(messageElapsed))
                 is not { } texture)
         {
             return;
         }
-        if (DisplayCellCenter(
-                target.Position,
-                displayWidth,
-                displayHeight) is not { } center)
+        foreach (var tile in CombatCreatureGrid.GetFootprint(
+                     target,
+                     target.Position))
         {
-            return;
+            if (!CombatCreatureGrid.IsOnArena(tile.X, tile.Y) ||
+                viewport.ToView(new(tile.X, tile.Y)) is not { } view)
+            {
+                continue;
+            }
+            spriteBatch.Draw(
+                texture,
+                new Rectangle(
+                    (1 + view.X * 3) * MonoGameTextScreen.CharacterWidth,
+                    (1 + view.Y * 3) * MonoGameTextScreen.CharacterHeight,
+                    texture.Width,
+                    texture.Height),
+                Color.White);
         }
-        var size = Math.Max(
-            12,
-            Math.Min(
-                texture.Width,
-                MonoGameTextScreen.CharacterWidth * 3));
-        spriteBatch.Draw(
-            texture,
-            new Rectangle(
-                (int)center.X - size / 2,
-                (int)center.Y - size / 2,
-                size,
-                size),
-            Color.White);
     }
 
     /// <summary>
@@ -1768,9 +1794,23 @@ public sealed class MonoGameCombat
         {
             return;
         }
-        while (presentedActionCount < session.Actions.Count)
+        while (true)
         {
+            // A round's end events follow the round's last action.
+            while (presentedRoundEventCount < session.RoundEvents.Count &&
+                   session.RoundEvents[presentedRoundEventCount].ActionCount <=
+                       presentedActionCount)
+            {
+                var block = session.RoundEvents[presentedRoundEventCount++];
+                HoldIcons(block.Events);
+                pendingActions.Enqueue(new(null, 0, block.Events));
+            }
+            if (presentedActionCount >= session.Actions.Count)
+            {
+                break;
+            }
             var index = presentedActionCount++;
+            HoldIcons(session.Actions[index].Events);
             pendingActions.Enqueue(new(
                 session.Actions[index],
                 session.PresentationHoldBefore(index)));
@@ -1778,12 +1818,41 @@ public sealed class MonoGameCombat
     }
 
     /// <summary>
-    /// An action waiting to be shown, after a hold of
-    /// <paramref name="HoldBefore"/> seconds.
+    /// Keeps the icons (and a party body's terrain) of creatures the events
+    /// take off the arena until their steps are shown.
+    /// </summary>
+    private void HoldIcons(IReadOnlyList<CombatEvent> events)
+    {
+        foreach (var combatEvent in events)
+        {
+            var id = combatEvent switch
+            {
+                CombatCreatureDownedEvent downed => downed.Creature,
+                CombatCreatureRemovedEvent removed => removed.Creature,
+                _ => (CharacterId?)null,
+            };
+            if (id is not { } creature)
+            {
+                continue;
+            }
+            heldIcons.Add(creature);
+            if (combatEvent is CombatCreatureDownedEvent &&
+                !heldTerrain.ContainsKey(creature) &&
+                session?.BodyTerrainIdAt(creature) is { } body)
+            {
+                heldTerrain[creature] = body;
+            }
+        }
+    }
+
+    /// <summary>
+    /// An action, or a round's end events, waiting to be shown after a
+    /// hold of <paramref name="HoldBefore"/> seconds.
     /// </summary>
     private readonly record struct QueuedAction(
-        CombatEncounterAction Action,
-        double HoldBefore);
+        CombatEncounterAction? Action,
+        double HoldBefore,
+        IReadOnlyList<CombatEvent>? Events = null);
 
     /// <summary>
     /// Plays the queued actions one at a time: each action's cue, then its
@@ -1832,6 +1901,16 @@ public sealed class MonoGameCombat
                     finished.FinalOriginY);
                 currentFlight = null;
             }
+            if (currentMessage.DownedCreature is { } downedId)
+            {
+                // cbtmap.pas:565: the cell is redrawn with its corpse.
+                heldTerrain.Remove(downedId);
+            }
+            if (currentMessage.RemovedCreature is { } removedId)
+            {
+                // fxengine.pas:670-671: the icon is erased.
+                heldIcons.Remove(removedId);
+            }
             currentMessage = null;
         }
         while (true)
@@ -1853,6 +1932,11 @@ public sealed class MonoGameCombat
                 if (!pendingActions.TryDequeue(out var queued))
                 {
                     return false;
+                }
+                if (queued.Action is null)
+                {
+                    PresentEvents(queued.Events ?? []);
+                    continue;
                 }
                 if (queued.HoldBefore > 0)
                 {
@@ -1907,6 +1991,21 @@ public sealed class MonoGameCombat
         if (message.SoundCommand is { } stepSound)
         {
             soundCommand?.Invoke(stepSound);
+        }
+        if (message.DownedCreature is { } erasedId)
+        {
+            // cbtmap.pas:541: the icon is erased before the flash.
+            heldIcons.Remove(erasedId);
+        }
+        if (message.RemovedCreature is { } removedId &&
+            session?.Combatants.FirstOrDefault(
+                combatant =>
+                    combatant.Character.Identity.Id ==
+                    removedId) is { } removedCombatant &&
+            viewport.Initialized)
+        {
+            // fxengine.pas:664 DisplayMapViewCentered(cr, 3, False).
+            viewport.ScrollTo(removedCombatant.Position, 3);
         }
         if (message.DownedCreature is { } downedId &&
             session?.Combatants.FirstOrDefault(
@@ -1987,6 +2086,27 @@ public sealed class MonoGameCombat
     {
         animationTarget = null;
         targetDowned = false;
+    }
+
+    /// <summary>
+    /// A round's end events, such as a creature downed by its terrain or
+    /// effects, or an explosion (combat.pas:120-127).
+    /// </summary>
+    private void PresentEvents(IReadOnlyList<CombatEvent> events)
+    {
+        var session = this.session!;
+        CombatantState? Find(CharacterId id) =>
+            session.Combatants.FirstOrDefault(combatant =>
+                combatant.Character.Identity.Id == id);
+        foreach (var step in CombatAttackMessageBuilder.Build(
+                     events,
+                     id => Find(id)?.Character.Identity.Name,
+                     id => Find(id)?.Side == CombatSide.Enemy,
+                     session.GameDelay,
+                     id => Find(id)?.Position))
+        {
+            pendingMessages.Enqueue(step);
+        }
     }
 
     private void PresentAction(CombatEncounterAction action)

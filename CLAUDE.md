@@ -134,10 +134,14 @@ code.
 The first recommended slice is deterministic character/item records and the
 `camp.pas` behavior in `ChampionsOfKrynn.Formats` and `ChampionsOfKrynn.Core`,
 before building a renderer.
-Preserve and label known original defects during compatibility passes rather
+
+- Preserve and label known original defects during compatibility passes rather
 than silently correcting them. Add a `// SOURCE DEFECT:` comment at the exact
 compatibility code or test so the preserved defect is searchable later. An
 intentional correction should be separately documented or configurable.
+- Any incidental bugs found in the c# code that aren't fixed by the current request should be marked.
+Add a `// PORT DEFECT:` comment at the exact
+compatibility code or test so the preserved defect is searchable later.
 
 ## Parsers and editors
 

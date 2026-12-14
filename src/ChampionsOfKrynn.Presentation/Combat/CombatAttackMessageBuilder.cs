@@ -8,7 +8,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// <summary>
 /// Turns an action's combat events into timed side-panel steps laid out
 /// as cbtacts.pas:299-362 ProcessAttackResult, fxengine.pas:245-262
-/// KillCreature and charhlp.pas:973-994 PrintCreatureMessage print them.
+/// KillCreature, fxengine.pas:658-677 PutOutOfPlayWithStatus,
+/// cbtmap.pas:516-574 CreatureDowned and charhlp.pas:973-994
+/// PrintCreatureMessage print them.
 /// </summary>
 public static class CombatAttackMessageBuilder
 {
@@ -43,11 +45,17 @@ public static class CombatAttackMessageBuilder
         CharacterId? attackFrame = null;
         // ProcessAttackResult's row after the attack text (line 336).
         var row = 14;
+        // The creature a PauseOnly step names.
+        CharacterId? lastCreature = null;
 
         string Name(CharacterId id) => nameOf(id) ?? string.Empty;
         byte Color(CharacterId id, bool inPlay) =>
             CombatMessagePanel.NameColor(inPlay, isEnemy(id));
-        void Step(CharacterId creature, double seconds, CharacterId? downed = null)
+        void Step(
+            CharacterId creature,
+            double seconds,
+            CharacterId? downed = null,
+            CharacterId? removed = null)
         {
             steps.Add(new(
                 creature,
@@ -56,8 +64,25 @@ public static class CombatAttackMessageBuilder
                 Lines: panel.Snapshot(),
                 SoundCommand: sound,
                 DownedCreature: downed,
-                AttackFrameActor: attackFrame));
+                AttackFrameActor: attackFrame,
+                RemovedCreature: removed));
             sound = null;
+            lastCreature = creature;
+        }
+        void Downed(CharacterId creature)
+        {
+            if (sound is not null)
+            {
+                // A sound started before CreatureDowned keeps its own
+                // start; CreatureDowned's sound follows at once.
+                Step(creature, 0);
+            }
+            // cbtmap.pas:542-564: soundIds[1], the skull flash, PauseOnly.
+            sound = KrynnSoundCommands.CreatureDowned;
+            Step(
+                creature,
+                CombatDownedAnimation.Seconds(gameDelay),
+                creature);
         }
         byte FlightDirection(CombatAttackFrameEvent frame) =>
             positionOf?.Invoke(frame.Attacker) is { } from &&
@@ -219,11 +244,7 @@ public static class CombatAttackMessageBuilder
                     {
                         // Lines 358-359: CreatureDowned's sound, skull
                         // flash and PauseOnly.
-                        sound = KrynnSoundCommands.CreatureDowned;
-                        Step(
-                            down.Creature,
-                            CombatDownedAnimation.Seconds(gameDelay),
-                            down.Creature);
+                        Downed(down.Creature);
                         index++;
                     }
                     else
@@ -247,43 +268,43 @@ public static class CombatAttackMessageBuilder
                     break;
 
                 case CombatCreatureMessageEvent message:
-                    // fxengine.pas:245-262 KillCreature: the message while
-                    // the creature is still in play, CreatureDowned, then
-                    // PauseOnly and ClearMessageWindow.
+                    // A message without the effect flag stays on the panel
+                    // until a later pause shows it: KillCreature's message
+                    // with CreatureDowned and PauseOnly after it
+                    // (fxengine.pas:247-258), or "turns undead..."
+                    // (cbtacts.pas:690-692).
                     panel.PrintCreatureMessage(
                         CombatMessagePanel.Top,
                         Name(message.Creature),
                         Color(message.Creature, inPlay: true),
                         message.Text);
-                    if (DownedNext(index, message.Creature))
-                    {
-                        if (sound is { } before)
-                        {
-                            steps.Add(new(
-                                message.Creature,
-                                string.Empty,
-                                0,
-                                Lines: panel.Snapshot(),
-                                SoundCommand: before,
-                                AttackFrameActor: attackFrame));
-                        }
-                        sound = KrynnSoundCommands.CreatureDowned;
-                        Step(
-                            message.Creature,
-                            CombatDownedAnimation.Seconds(gameDelay),
-                            message.Creature);
-                        index++;
-                    }
-                    Step(message.Creature, pause);
-                    panel.Clear();
+                    lastCreature = message.Creature;
                     break;
 
                 case CombatCreatureDownedEvent downed:
-                    sound = KrynnSoundCommands.CreatureDowned;
-                    Step(
-                        downed.Creature,
-                        CombatDownedAnimation.Seconds(gameDelay),
-                        downed.Creature);
+                    Downed(downed.Creature);
+                    break;
+
+                case CombatCreatureRemovedEvent removed:
+                    // fxengine.pas:664-665: the message, drawn while the
+                    // creature is still in play, with PrintCreatureMessage's
+                    // pause and clear; the icon goes after it (670-673).
+                    panel.PrintCreatureMessage(
+                        CombatMessagePanel.Top,
+                        Name(removed.Creature),
+                        Color(removed.Creature, inPlay: true),
+                        removed.Text);
+                    Step(removed.Creature, pause, removed: removed.Creature);
+                    panel.Clear();
+                    break;
+
+                case CombatPauseEvent:
+                    // textrend.pas:514-517 PauseOnly.
+                    Step(lastCreature ?? default, pause);
+                    break;
+
+                case CombatMessageWindowClearedEvent:
+                    panel.Clear();
                     break;
             }
         }

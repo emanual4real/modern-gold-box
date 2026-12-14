@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -28,6 +29,11 @@ public sealed class CombatSession
     private readonly EffectModifierService effectModifiers = new();
     private readonly List<CharacterId> explosionQueue = [];
     private readonly List<CombatDownedBody> downedBodies = [];
+    // Creatures whose icon CreatureDowned or PutOutOfPlayWithStatus has
+    // taken off the arena (the source's arenaLoc.size := 0) and that have
+    // not been returned to it since.
+    private readonly HashSet<CharacterId> iconRemoved = [];
+    private readonly List<CombatEvent> pendingEvents = [];
     private readonly Dictionary<CharacterId, List<Item>> disarmedWeapons = [];
     private int currentIndex;
 
@@ -78,6 +84,25 @@ public sealed class CombatSession
     public bool IsExplosionBusy { get; private set; }
     public byte ExplosionCount => checked((byte)explosionQueue.Count);
     public IReadOnlyList<CombatDownedBody> DownedBodies => downedBodies;
+
+    /// <summary>
+    /// Events the session has recorded since the last call, in source
+    /// order: CreatureDowned (<see cref="CombatCreatureDownedEvent"/>),
+    /// PutOutOfPlayWithStatus (<see cref="CombatCreatureRemovedEvent"/>)
+    /// and ProcessExplodingCreatures' "explodes." message. Commands drain
+    /// them into their own event lists where they happen; the coordinator
+    /// and EndRound attach what is left to the action or round.
+    /// </summary>
+    public IReadOnlyList<CombatEvent> TakeEvents()
+    {
+        if (pendingEvents.Count == 0)
+        {
+            return [];
+        }
+        var taken = pendingEvents.ToArray();
+        pendingEvents.Clear();
+        return taken;
+    }
     public byte RoundLimit { get; }
     public ushort PartyMovementModifier { get; }
     public int Round { get; private set; }
@@ -339,7 +364,10 @@ public sealed class CombatSession
         foreach (var combatant in combatants.Where(
                      candidate => !candidate.IsInPlay))
         {
-            RecordDownedCreature(combatant);
+            if (combatant.IsPartyMember)
+            {
+                RecordBody(combatant);
+            }
         }
     }
 
@@ -364,6 +392,13 @@ public sealed class CombatSession
         foreach (var combatant in combatants)
         {
             conditionService.Dispatch(this, combatant, 24);
+        }
+        // combatst.pas:776 and 790: a creature placed out of play has no
+        // icon on the arena.
+        foreach (var combatant in combatants.Where(
+                     candidate => !candidate.IsInPlay))
+        {
+            iconRemoved.Add(combatant.Character.Identity.Id);
         }
 
         IsActive = true;
@@ -549,7 +584,12 @@ public sealed class CombatSession
             conditionEffects,
             BandageDyingService.Process(
                 combatants,
-                applyBandage: false));
+                applyBandage: false))
+        {
+            // Downs from round-end effects, terrain and explosions
+            // (combat.pas:120-127), and any left by earlier actions.
+            Events = TakeEvents(),
+        };
     }
 
     /// <summary>
@@ -612,9 +652,25 @@ public sealed class CombatSession
             actorState.Character);
     }
 
+    /// <summary>
+    /// fxengine.pas RemoveEffectsHp0 and TriggerEffectsWithCondition(13),
+    /// then, while the creature is still out of play and not Exploded,
+    /// CreatureDowned, as ProcessAttackResult (cbtacts.pas:356-361) and
+    /// InflictNonWeaponDamage (fxengine.pas:1022-1027) run them. Pass
+    /// <paramref name="creatureDowned"/> false for a caller that runs
+    /// CreatureDowned itself (KillCreature).
+    /// </summary>
+    /// <remarks>
+    /// The source's callers reach this only for a creature that has just
+    /// left play. Port callers may resolve a creature again after it is
+    /// already down, so CreatureDowned is skipped while the creature's icon
+    /// is already off the arena; a creature returned to the arena
+    /// (<see cref="RestoreArenaIcon"/>) can go down again.
+    /// </remarks>
     public CombatEffectConditionResult? ResolveHitPointZeroEffects(
         CombatantState combatant,
-        CombatantState? attacker = null)
+        CombatantState? attacker = null,
+        bool creatureDowned = true)
     {
         ArgumentNullException.ThrowIfNull(combatant);
         if (combatant.IsInPlay)
@@ -631,17 +687,27 @@ public sealed class CombatSession
             combatant,
             13,
             attacker);
-        if (!combatant.IsInPlay &&
-            combatant.Character.Status != CreatureStatus.Exploded)
+        if (creatureDowned &&
+            !combatant.IsInPlay &&
+            combatant.Character.Status != CreatureStatus.Exploded &&
+            !iconRemoved.Contains(combatant.Character.Identity.Id))
         {
-            RecordDownedCreature(combatant);
+            CreatureDowned(combatant);
         }
         return result;
     }
 
+    /// <summary>
+    /// fxengine.pas:658-677 PutOutOfPlayWithStatus: an in-play creature
+    /// prints <paramref name="message"/> (a
+    /// <see cref="CombatCreatureRemovedEvent"/>), leaves play with the
+    /// status (hit points zeroed unless Running), loses its icon, and,
+    /// when its actions end, its hit-point-zero effects.
+    /// </summary>
     public bool PutOutOfPlayWithStatus(
         CombatantState combatant,
-        CreatureStatus status)
+        CreatureStatus status,
+        string message = "")
     {
         ArgumentNullException.ThrowIfNull(combatant);
         if (!ReferenceEquals(Find(combatant.Character.Identity.Id), combatant) ||
@@ -650,12 +716,19 @@ public sealed class CombatSession
             return false;
         }
 
+        ArgumentNullException.ThrowIfNull(message);
+        // Lines 664-665: the message prints while the icon is drawn.
+        pendingEvents.Add(new CombatCreatureRemovedEvent(
+            combatant.Character.Identity.Id,
+            message));
         combatant.Character.InPlay = false;
         combatant.Character.Status = status;
         if (status != CreatureStatus.Running)
         {
             combatant.Character.CurrentHitPoints = 0;
         }
+        // Lines 670-673: the icon is erased and leaves the arena.
+        iconRemoved.Add(combatant.Character.Identity.Id);
         if (combatant.EndActions())
         {
             combatant.Character.RemoveHitPointZeroEffects(effect =>
@@ -1136,6 +1209,11 @@ public sealed class CombatSession
             {
                 continue;
             }
+            // fxengine.pas:1123: PrintCreatureMessage with the pause.
+            pendingEvents.Add(new CombatCreatureMessageEvent(
+                explosionId,
+                "explodes.",
+                Pause: true));
 
             foreach (var nearby in combatants.Where(candidate =>
                 candidate.IsInPlay &&
@@ -1156,7 +1234,8 @@ public sealed class CombatSession
             exploded.Target = null;
             exploded.MadeAttack = false;
             exploded.EndActions();
-            RecordDownedCreature(exploded);
+            // fxengine.pas:1135: CreatureDowned for every queued creature.
+            CreatureDowned(exploded);
         }
         explosionQueue.Clear();
         IsExplosionBusy = false;
@@ -1348,17 +1427,19 @@ public sealed class CombatSession
     private void ProcessRemovalExplosion(CharacterId ownerId)
     {
         var owner = Find(ownerId);
-        owner.Character.Status = CreatureStatus.Gone;
-        owner.Character.InPlay = false;
-        owner.Character.CurrentHitPoints = 0;
+        // effhndlr.pas:1359-1365: the neighbours are listed first, then
+        // KillCreature(Gone, 'explodes!').
+        var neighbours = combatants.Where(candidate =>
+            candidate.IsInPlay &&
+            !ReferenceEquals(candidate, owner) &&
+            CombatGeometry.ChebyshevDistance(owner.Position, candidate.Position) <= 1)
+            .ToArray();
+        KillCreature(owner, CreatureStatus.Gone, "explodes!");
         owner.Target = null;
         owner.MadeAttack = false;
         owner.EndActions();
 
-        foreach (var nearby in combatants.Where(candidate =>
-            candidate.IsInPlay &&
-            !ReferenceEquals(candidate, owner) &&
-            CombatGeometry.ChebyshevDistance(owner.Position, candidate.Position) <= 1))
+        foreach (var nearby in neighbours.Where(candidate => candidate.IsInPlay))
         {
             var damage = RollDamage(3, 6);
             CombatDamageService.Apply(nearby, damage);
@@ -1391,29 +1472,124 @@ public sealed class CombatSession
             .ToArray();
     }
 
-    private void RecordDownedCreature(CombatantState combatant)
+    /// <summary>
+    /// fxengine.pas:245-262 KillCreature in combat: the message (no pause),
+    /// then, unless the creature is already Stoned, Dead or Gone, the
+    /// status, out of play, zero hit points, hit-point-zero removals and
+    /// condition 13, CreatureDowned while still out of play and not
+    /// Exploded, PauseOnly and ClearMessageWindow. A Dying or Unconscious
+    /// creature passes the guard and is downed again (see the SOURCE
+    /// DEFECT on <see cref="CreatureDowned"/>). Callers: disruption
+    /// (effhndlr.pas:2093), poison (1426), effect-60 removal (1365).
+    /// </summary>
+    public void KillCreature(
+        CombatantState creature,
+        CreatureStatus status,
+        string message,
+        CombatantState? attacker = null)
     {
-        if (!combatant.IsPartyMember ||
-            downedBodies.Any(body =>
-                body.Creature == combatant.Character.Identity.Id))
+        ArgumentNullException.ThrowIfNull(creature);
+        ArgumentNullException.ThrowIfNull(message);
+        pendingEvents.Add(new CombatCreatureMessageEvent(
+            creature.Character.Identity.Id,
+            message));
+        if (creature.Character.Status is
+            CreatureStatus.Stoned or
+            CreatureStatus.Dead or
+            CreatureStatus.Gone)
         {
-            combatant.Initiative = 0;
-            combatant.Movement = 0;
-            combatant.QueuedSpell = null;
-            combatant.Guarding = false;
             return;
         }
+        creature.Character.Status = status;
+        creature.Character.InPlay = false;
+        creature.Character.CurrentHitPoints = 0;
+        ResolveHitPointZeroEffects(
+            creature,
+            attacker,
+            creatureDowned: false);
+        if (!creature.IsInPlay &&
+            creature.Character.Status != CreatureStatus.Exploded)
+        {
+            CreatureDowned(creature);
+        }
+        pendingEvents.Add(new CombatPauseEvent());
+        pendingEvents.Add(new CombatMessageWindowClearedEvent());
+    }
 
-        var underlying = terrain.MarkCorpse(combatant.Position);
-        downedBodies.Add(new(
-            combatant.Character.Identity.Id,
-            combatant.Position,
-            underlying));
+    /// <summary>
+    /// Records a message the rules print outside an event-recording
+    /// command, in order with the session's other events.
+    /// </summary>
+    internal void RecordEvent(CombatEvent combatEvent)
+    {
+        ArgumentNullException.ThrowIfNull(combatEvent);
+        pendingEvents.Add(combatEvent);
+    }
+
+    /// <summary>
+    /// cbtmap.pas:516-574 CreatureDowned in combat: records a
+    /// <see cref="CombatCreatureDownedEvent"/> (the scroll, skull flash and
+    /// pause are presentation), records a party member's body and marks its
+    /// cell as a corpse unless a stinking cloud covers it (lines 556-563),
+    /// takes the icon off the arena (lines 565-567) and clears initiative,
+    /// movement, the queued spell and guarding (lines 569-572).
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: lines 533-536 mean to leave at once when the creature
+    /// already has a body, but test downedCreatures[animationFrame] eight
+    /// times with animationFrame not yet set, so the check finds the body
+    /// only when that uninitialized index happens to hold it. The port takes
+    /// the check as never finding it (an inference: the stack value cannot
+    /// be reproduced). A second CreatureDowned for a party member, such as
+    /// KillCreature on a Dying one (fxengine.pas:247-257), therefore flashes
+    /// the skull again and records a second body whose terrain is the
+    /// corpse; IsValidCreatureLoc skips corpse terrain when it restores a
+    /// cell (cbtmap.pas:600-602).
+    /// </remarks>
+    public void CreatureDowned(CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        pendingEvents.Add(new CombatCreatureDownedEvent(
+            combatant.Character.Identity.Id));
+        if (combatant.IsPartyMember)
+        {
+            RecordBody(combatant);
+        }
+        iconRemoved.Add(combatant.Character.Identity.Id);
         combatant.Initiative = 0;
         combatant.Movement = 0;
         combatant.QueuedSpell = null;
         combatant.QueuedSpellSource = null;
         combatant.Guarding = false;
+    }
+
+    /// <summary>
+    /// cbtmap.pas:579-613 IsValidCreatureLoc sets a revived creature's icon
+    /// size again: it can be downed or put out of play once more.
+    /// </summary>
+    public void RestoreArenaIcon(CombatantState combatant)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        iconRemoved.Remove(combatant.Character.Identity.Id);
+    }
+
+    /// <summary>
+    /// cbtmap.pas:556-563 and combatst.pas:780-785: a body entry with the
+    /// terrain under it, and corpse terrain on the cell.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: downedCreatures holds eight entries
+    /// (gdvars.pas:370) and downedCount is incremented without a bound, so
+    /// a ninth entry (possible through the duplicate-check defect above)
+    /// writes past the array. The port keeps every entry.
+    /// </remarks>
+    private void RecordBody(CombatantState combatant)
+    {
+        var underlying = terrain.MarkCorpse(combatant.Position);
+        downedBodies.Add(new(
+            combatant.Character.Identity.Id,
+            combatant.Position,
+            underlying));
     }
 
     private void EnsureActive()
