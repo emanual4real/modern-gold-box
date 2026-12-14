@@ -113,6 +113,40 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
     }
 
+    // cbtacts.pas:246-248 CalcCreatureMovement: the zone's modPartyMove
+    // (handed over from the exploration world state) adds to the party's
+    // movement only: 12 + 6 = 18 squares, 36 half-steps; the monster's 12
+    // stays 24 half-steps.
+    [Fact]
+    public void ZoneMovementModifierReachesThePartysRoundMovement()
+    {
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            partyMovementModifier: 6);
+
+        screen.Activate();
+
+        Assert.Equal(
+            36,
+            screen.Combatants
+                .Single(combatant => combatant.Side == CombatSide.Player)
+                .Movement);
+        Assert.Contains(
+            screen.Combatants,
+            combatant => combatant.Side == CombatSide.Enemy);
+        Assert.All(
+            screen.Combatants.Where(combatant =>
+                combatant.Side == CombatSide.Enemy),
+            combatant => Assert.Equal(24, combatant.Movement));
+    }
+
     [Fact]
     public void SpeedMenuAdjustsCombatPacingWithinSourceBounds()
     {

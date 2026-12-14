@@ -122,9 +122,99 @@ public sealed class CombatFleeCommandTests
         Assert.Equal(18, result.EnemyMovement);
     }
 
-    private static CombatSession CreateSession(params CombatantState[] combatants)
+    // cbtacts.pas:541 and 246-248: the fleeing party member's movement
+    // adds the zone's modPartyMove: 12 + 7 = 19 outruns an enemy of 18.
+    [Fact]
+    public void ZoneModifierSpeedsAFleeingPartyMember()
     {
-        var session = new CombatSession(combatants, new FixedRandom(1));
+        var mover = CreateCombatant(1, CombatSide.Player, 12);
+        mover.InitiativeModifier = 5;
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 18);
+        var session = CreateSession(7, mover, enemy);
+
+        var result = new CombatFleeCommand(new FixedRandom(2))
+            .Execute(session, mover);
+
+        Assert.True(result.Escaped);
+        Assert.Equal(19, result.CreatureMovement);
+        Assert.Equal(18, result.EnemyMovement);
+    }
+
+    // cbtacts.pas:542 HighestEnemyMovement (lines 1436-1453) uses
+    // CalcCreatureMovement, so pursuing party members add modPartyMove:
+    // 12 + 7 = 19 blocks an enemy of 18, and the enemy's own movement
+    // ignores it.
+    [Fact]
+    public void ZoneModifierSpeedsPursuingPartyMembers()
+    {
+        var player = CreateCombatant(1, CombatSide.Player, 12);
+        var mover = CreateCombatant(2, CombatSide.Enemy, 18);
+        mover.InitiativeModifier = 5;
+        var session = CreateSession(7, player, mover);
+
+        var result = new CombatFleeCommand(new FixedRandom(2))
+            .Execute(session, mover);
+
+        Assert.False(result.Escaped);
+        Assert.Equal(18, result.CreatureMovement);
+        Assert.Equal(19, result.EnemyMovement);
+    }
+
+    // cbtacts.pas:1436-1453: the highest in-play enemy wins, each with the
+    // zone modifier: 6 + 7 = 13 and 10 + 7 = 17; the out-of-play 24 is
+    // skipped.
+    [Fact]
+    public void HighestEnemyMovementTakesTheFastestInPlayEnemy()
+    {
+        var slow = CreateCombatant(1, CombatSide.Player, 6);
+        var fast = CreateCombatant(2, CombatSide.Player, 10);
+        var gone = CreateCombatant(3, CombatSide.Player, 24);
+        var mover = CreateCombatant(4, CombatSide.Enemy, 17);
+        mover.InitiativeModifier = 5;
+        var session = CreateSession(7, slow, fast, gone, mover);
+        gone.Character.InPlay = false;
+
+        var result = new CombatFleeCommand(new FixedRandom(1))
+            .Execute(session, mover);
+
+        // A tie at 17 takes RollDice(1, 2) = 1 (line 546).
+        Assert.True(result.Escaped);
+        Assert.Equal(17, result.EnemyMovement);
+    }
+
+    // cbtacts.pas:246-250: the Word sum is assigned to a Byte, then a
+    // movement outside 1..96 becomes 1. 12 + 85 = 97 leaves the party
+    // member at 1, blocked by an enemy of 6; 12 + 0xFFF8 wraps to 4.
+    [Theory]
+    [InlineData((ushort)85, 1)]
+    [InlineData((ushort)0xFFF8, 4)]
+    public void ZoneModifierUsesTheSourceByteAssignment(
+        ushort modifier,
+        int expectedMovement)
+    {
+        var mover = CreateCombatant(1, CombatSide.Player, 12);
+        mover.InitiativeModifier = 5;
+        var enemy = CreateCombatant(2, CombatSide.Enemy, 6);
+        var session = CreateSession(modifier, mover, enemy);
+
+        var result = new CombatFleeCommand(new FixedRandom(2))
+            .Execute(session, mover);
+
+        Assert.False(result.Escaped);
+        Assert.Equal(expectedMovement, result.CreatureMovement);
+    }
+
+    private static CombatSession CreateSession(params CombatantState[] combatants) =>
+        CreateSession(0, combatants);
+
+    private static CombatSession CreateSession(
+        ushort partyMovementModifier,
+        params CombatantState[] combatants)
+    {
+        var session = new CombatSession(
+            combatants,
+            new FixedRandom(1),
+            partyMovementModifier: partyMovementModifier);
         session.Start();
         session.BeginRound();
         return session;

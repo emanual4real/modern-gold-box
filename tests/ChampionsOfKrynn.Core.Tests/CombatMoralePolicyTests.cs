@@ -51,7 +51,8 @@ public sealed class CombatMoralePolicyTests
         combatant.Character.AddEffect(
             new(KnownEffectIds.DragonSlayer, 0, 1, 0));
 
-        // Own movement 12, half of it 6: an enemy of 3 is slow enough.
+        // Line 694: HighestEnemyMovement (3) <= CalcCreatureMovement div 2
+        // (12).
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 3);
 
         Assert.Equal(CombatMoraleOutcome.Flees, result.Outcome);
@@ -63,8 +64,8 @@ public sealed class CombatMoralePolicyTests
         Assert.Equal(3, combatant.Movement);
     }
 
-    // combatai.pas:695-702: a failed check with an enemy faster than half
-    // its movement neither flees nor, at Intelligence 5 or less,
+    // combatai.pas:694-702: a failed check with an enemy faster than its
+    // own movement neither flees nor, at Intelligence 5 or less,
     // surrenders; fleeing stays cleared (line 666).
     [Theory]
     [InlineData(0)]
@@ -76,8 +77,8 @@ public sealed class CombatMoralePolicyTests
         combatant.Character.Abilities[Ability.Intelligence] =
             new(intelligence, intelligence);
 
-        // Own movement 12, half of it 6: an enemy of 7 is too fast.
-        var result = new CombatMoralePolicy().Check(combatant, 0, 0, 7);
+        // Line 694: an enemy of 13 is faster than its own 12.
+        var result = new CombatMoralePolicy().Check(combatant, 0, 0, 13);
 
         Assert.Equal(CombatMoraleOutcome.Falters, result.Outcome);
         Assert.False(combatant.Fleeing);
@@ -135,7 +136,7 @@ public sealed class CombatMoralePolicyTests
 
         var result = new CombatMoralePolicy().Check(combatant, 0, 0, 100);
 
-        // combatai.pas:694-702: too slow to flee (6 / 2 < 100) and not
+        // combatai.pas:694-702: too slow to flee (12 < 100) and not
         // intelligent enough to surrender.
         Assert.Equal(CombatMoraleOutcome.Falters, result.Outcome);
         Assert.Equal(5, result.Morale);
@@ -155,6 +156,61 @@ public sealed class CombatMoralePolicyTests
         Assert.Equal(CombatMoraleOutcome.Surrenders, result.Outcome);
         Assert.False(combatant.Fleeing);
         Assert.True(combatant.IsInPlay);
+    }
+
+    // combatai.pas:693-694: the creature flees exactly when
+    // HighestEnemyMovement <= CalcCreatureMovement div 2. Own movement 12
+    // (cbtacts.pas:246-255: 12 * 2 half-steps, div 2); the whole boundary
+    // around it.
+    [Theory]
+    [InlineData(0, CombatMoraleOutcome.Flees)]
+    [InlineData(11, CombatMoraleOutcome.Flees)]
+    [InlineData(12, CombatMoraleOutcome.Flees)]
+    [InlineData(13, CombatMoraleOutcome.Falters)]
+    [InlineData(24, CombatMoraleOutcome.Falters)]
+    public void FleesWhenNoEnemyIsFaster(
+        int fastestEnemy,
+        CombatMoraleOutcome expected)
+    {
+        var combatant = CreateCombatant(npc: 128);
+
+        var result = new CombatMoralePolicy().Check(
+            combatant, 0, 0, fastestEnemy);
+
+        Assert.Equal(expected, result.Outcome);
+    }
+
+    // cbtacts.pas:246-248: only the party side adds the zone's
+    // modPartyMove, so an enemy creature's own movement ignores it.
+    [Fact]
+    public void ZoneModifierDoesNotSpeedAnEnemyCreature()
+    {
+        var combatant = CreateCombatant(npc: 128);
+
+        var result = new CombatMoralePolicy().Check(
+            combatant, 0, 0, 13, partyMovementModifier: 6);
+
+        Assert.Equal(CombatMoraleOutcome.Falters, result.Outcome);
+    }
+
+    // cbtacts.pas:246-248 with combatai.pas:666-694: a party-side
+    // creature with an NPC morale byte skips the group check
+    // (line 690) and adds modPartyMove: 12 + 6 = 18 against an enemy of 18
+    // flees, against 19 falters.
+    [Theory]
+    [InlineData(18, CombatMoraleOutcome.Flees)]
+    [InlineData(19, CombatMoraleOutcome.Falters)]
+    public void ZoneModifierSpeedsAPartySideCreature(
+        int fastestEnemy,
+        CombatMoraleOutcome expected)
+    {
+        var combatant = CreateCombatant(npc: 128);
+        combatant.SetSide(CombatSide.Player);
+
+        var result = new CombatMoralePolicy().Check(
+            combatant, 0, 0, fastestEnemy, partyMovementModifier: 6);
+
+        Assert.Equal(expected, result.Outcome);
     }
 
     private static CombatantState CreateCombatant(byte npc = 128)

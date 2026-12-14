@@ -189,7 +189,8 @@ public sealed class CombatAiTurnTests
     }
 
     // Lines 699-701 and 91-92: an intelligent creature too slow to flee
-    // surrenders through PutOutOfPlayWithStatus and its turn ends.
+    // (line 694: the player's 12 exceeds its 11) surrenders through
+    // PutOutOfPlayWithStatus and its turn ends.
     [Fact]
     public void SlowIntelligentCreatureSurrenders()
     {
@@ -199,6 +200,7 @@ public sealed class CombatAiTurnTests
             enemyX: 10,
             enemyFirst: true,
             enemyHitPoints: 5);
+        enemy.Character.Progression.MovementBase = 11;
         enemy.Character.Identity.SetNpc(0x80);
         enemy.Character.Abilities[Ability.Intelligence] = new(10, 10);
         var turn = new CombatEncounterCoordinator(

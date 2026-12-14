@@ -89,11 +89,15 @@ public sealed class CombatMoralePolicy
                 partyMovementModifier);
         }
 
-        // Lines 694-702: flee when at least twice as fast as the fastest
-        // enemy, else surrender with Intelligence above 5, else neither.
+        // Lines 693-702: flee when no enemy is faster. HighestEnemyMovement
+        // and CalcCreatureMovement div 2 are both whole squares, each
+        // including the zone's modPartyMove for the party side
+        // (cbtacts.pas:248). The routine's doc comment (lines 655-656) says
+        // "at least twice as fast"; the code compares once. Otherwise
+        // surrender with Intelligence above 5, else neither.
         var ownMovement =
             creature.CalculateMovementRate(partyMovementModifier) / 2;
-        var outcome = fastestEnemyMovement <= ownMovement / 2
+        var outcome = fastestEnemyMovement <= ownMovement
             ? CombatMoraleOutcome.Flees
             : creature.Character.Abilities[Ability.Intelligence].Current > 5
                 ? CombatMoraleOutcome.Surrenders

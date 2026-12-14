@@ -126,7 +126,8 @@ icon, clear and ScrollView after. Include the source duplicate-check defect
   (Partial 2026-12-14; see Changes already made).
 - Thrown-weapon copies into `treasureItems` (cbtacts.pas MakeAttack)
   (done 2026-12-14; see Changes already made).
-- Zone modifiers for movement/flee (`HighestEnemyMovement`, `AttemptFlee`).
+- Zone modifiers for movement/flee (`HighestEnemyMovement`, `AttemptFlee`)
+  (done 2026-12-14; see Changes already made).
 - Spell multi-target selection limits (`SelectCombatTargets`,
   "Already been targeted", "Cannot target yourself").
 - `VictoryCheat` (decide port or Not applicable).
@@ -522,3 +523,36 @@ Phases 5-7 can then proceed independently.
     redraws.
 
   Status: MakeAttack stays Partial (facing guards only).
+
+- Phase 8, zone movement modifier for movement and flee (2026-12-14).
+  The zone modifier is zone1 `modPartyMove` (0x6E4), added to the
+  party side's movement in CalcCreatureMovement (cbtacts.pas:246-250),
+  which AttemptFlee (lines 531-553), HighestEnemyMovement
+  (lines 1436-1453) and CheckMorale (combatai.pas:693-694) all use.
+  - The plumbing was already in place: the ECL path reads the word from
+    GBVM memory, the MonoGame path reads `KrynnWorldState` through
+    `ExplorationSession.CombatMovementModifier`, and both reset it after
+    combat (postcbt.pas:696). It had no tests; added them.
+  - Fixed: `CombatMoralePolicy` halved its own movement twice, so a
+    failed check fled only when the creature was twice as fast as every
+    enemy. The source compares HighestEnemyMovement with
+    CalcCreatureMovement div 2, both in squares, so it flees when no
+    enemy is faster. The routine's own doc comment ("at least twice as
+    fast", combatai.pas:655) disagrees with its code; the code governs.
+    `CombatAiTurnTests.SlowIntelligentCreatureSurrenders` relied on the
+    old halving and now makes the creature slower than the player.
+  - Tests: `CombatFleeCommandTests` (ZoneModifierSpeedsAFleeingPartyMember,
+    ZoneModifierSpeedsPursuingPartyMembers,
+    HighestEnemyMovementTakesTheFastestInPlayEnemy,
+    ZoneModifierUsesTheSourceByteAssignment), `CombatMoralePolicyTests`
+    (FleesWhenNoEnemyIsFaster, ZoneModifierDoesNotSpeedAnEnemyCreature,
+    ZoneModifierSpeedsAPartySideCreature), `CombatScreenSessionTests`
+    (ZoneMovementModifierReachesThePartysRoundMovement).
+
+  Remaining:
+  - AttemptFlee's CountTargets(creature, 255) is modeled as "any in-play
+    opposing creature" rather than through BuildTargetList.
+  - Reference comparison.
+
+  Status: HighestEnemyMovement Implemented; AttemptFlee, CheckMorale
+  and CalcCreatureMovement stay Partial.
