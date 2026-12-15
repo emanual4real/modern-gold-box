@@ -6,7 +6,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 
 | Group | Spells | Notes |
 |---|---|---|
-| B: cure and side-wide | Fire Shield, Giant Strength | Cure Blindness, Remove Curse, Dispel Magic, Haste and Slow **done** 2026-12-15 |
+| B: cure and side-wide | Giant Strength | Cure Blindness, Remove Curse, Dispel Magic, Haste and Slow, Fire Shield **done** 2026-12-15 |
 | D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | (none) | Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles and Ice Storm **done** 2026-12-15 |
 
@@ -23,10 +23,10 @@ Dust of Disappearance and the Silence no-creature fallback are done
 
 ### Step 2: group B (cure, remove, side-wide)
 
-37 Cure Blindness, 43, 89, 104 Remove Curse, 41, 46 Dispel Magic and
-48 Haste and 55 Slow are done (2026-12-15); see the completed doc.
+37 Cure Blindness, 43, 89, 104 Remove Curse, 41, 46 Dispel Magic,
+48 Haste and 55 Slow, and 85 Fire Shield are done (2026-12-15); see the
+completed doc.
 
-- [ ] 85 Fire Shield (Hot/Cold menu, AI coin flip)
 - [ ] 59 Giant Strength (item)
 
 ### Step 3: group C (several targets, special rules), one at a time
@@ -85,10 +85,28 @@ Remaining:
   delay (shared PORT DEFECT; cast time 3).
 - The round-rate path (`RateEffectService`) marks Haste's $10 bit and ages
   the creature without the 'ages' message.
-- Fire Shield (85), the next item, will need the AI's self-target aim:
-  with a synthetic profile the AI aimed 85 at an enemy out of range 0
-  (`CombatSpellCommand.Begin` threw). Found while moving the "no profile"
-  tests off Slow.
+- Static source reading and unit tests only; no runtime comparison.
+
+## Fire Shield leftovers
+
+- PORT DEFECT: the combat flame menu starts on Hot; the source's
+  highlight is the shared `horizontalChoice`, left by whatever menu ran
+  last (menucore.pas MenuHorizontal).
+- PORT DEFECT: a caster with quickfight 0 that reaches the handler with no
+  answer flips the coin. Only the all-computer demo shell
+  (`CombatScreenSession` with `automatic`) gets there; the source would
+  show the menu (magic.pas:2182).
+- PORT DEFECT (combat.pas:238-242): only a queued Fire Shield resolves
+  through `CompleteQueuedPlayerSpell`. Every other queued spell of a
+  manual creature still resolves through `RunCurrentTurn`, which runs
+  the computer turn's opening and SelectItemToUse first.
+- Camp: no 'Abort spell?' prompt (Escape leaves the flame menu and keeps
+  the spell), and the camp runs the effects' add handlers.
+- The area-0 aim change in `CombatSpellCommand.Begin` and the delayed AI
+  cast fix apply to every spell. Only Fire Shield was checked end to end;
+  other area-0 spells (Mirror Image, Blink, Prayer, Strength, Spiritual
+  Hammer, Snake Charm, Minor Globe) and delayed AI casts in general have
+  not been checked in play.
 - Static source reading and unit tests only; no runtime comparison.
 
 ## Minor Globe pre-check on Enlarge and Reduce
@@ -205,11 +223,10 @@ Remaining:
 - Effect 51's later behavior (EffHelpless each turn, effhndlr.pas:2172)
   is not re-verified here; the cast adds it with duration 0 and runs no
   handler.
-- The port's cast still needs a target (`CombatSpellCommand.Begin` walks
-  a line to it and checks range); the source takes the caster for area
-  240 with no pick (cbtacts.pas:1131-1136). Aiming at the caster matches
-  the source; whether every UI and AI path offers that for spell 27 has
-  not been checked.
+- Since 2026-12-15 `CombatSpellCommand.Begin` aims every area-0 cast
+  (area 240 and $F is 0) at the caster, whatever creature the UI or AI
+  passed, as the source does with no pick (cbtacts.pas:1131-1135). Snake
+  Charm itself has not been checked in play since that change.
 - Static source reading and unit tests only; no runtime comparison. The
   AI's use of Snake Charm (aiPriority 0, offensive 1) has not been
   checked in play.
@@ -328,7 +345,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 85 Fire Shield | 2 | `SpellFireShield` (Hot/Cold menu or AI coin flip) |
 | 59 Giant Strength (item) | – | `SpellGiantStrength` |
 
 ### D. Area, ground and cloud spells

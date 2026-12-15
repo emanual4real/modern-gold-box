@@ -76,6 +76,14 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("That is a camp-only spell.");
         }
 
+        // cbtacts.pas:1131-1135 SelectCombatTargets: an area (and $F) of 0
+        // makes curChar the only target, with no pick, whatever creature
+        // the caller aimed at (the AI passes its locked enemy).
+        if (TargetsCaster(spell))
+        {
+            target = caster;
+        }
+
         // PORT DEFECT: the effect-74 miscast roll (magic.pas:935-941) runs
         // in CastSpell, which a delayed cast reaches only when it resolves
         // (cbtacts.pas:1284-1300). The port rolls here when the cast
@@ -214,7 +222,14 @@ public sealed class CombatSpellCommand
         caster.QueuedSpellSource = source;
         ClearQueuedGroundTarget(caster);
         caster.QueuedSpellAreaTargets = areaTargets;
-        caster.Target = target.Character.Identity.Id;
+        // cbtacts.pas:1291 keeps only spellCast; a caster-only spell's
+        // target comes from SelectCombatTargets when it resolves
+        // (cbtacts.pas:1131-1135), so the combat target (the AI's enemy
+        // lock) is left as it is.
+        if (!TargetsCaster(spell))
+        {
+            caster.Target = target.Character.Identity.Id;
+        }
         caster.Initiative = Math.Max(1, caster.Initiative - profile.InitiativeDelay);
         session.ReorderCurrentAfterCastDelay();
         return new(
@@ -405,16 +420,22 @@ public sealed class CombatSpellCommand
 
     public CombatSpellCastOutcome Complete(
         CombatSession session,
-        CombatantState caster)
+        CombatantState caster,
+        FireShieldChoice? fireShieldChoice = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
         if (!ReferenceEquals(session.Current, caster) ||
-            caster.QueuedSpell is not { } spell ||
-            caster.Target is not { } target)
+            caster.QueuedSpell is not { } spell)
         {
             throw new InvalidOperationException("The combatant has no pending spell to complete.");
         }
+        // cbtacts.pas:1131-1135: a caster-only spell targets curChar.
+        var target = TargetsCaster(spell)
+            ? caster.Character.Identity.Id
+            : caster.Target ??
+                throw new InvalidOperationException(
+                    "The combatant has no pending spell to complete.");
 
         var source = caster.QueuedSpellSource ??
             SpellCastSource.Memorized;
@@ -447,8 +468,18 @@ public sealed class CombatSpellCommand
                 source),
             source,
             TargetPosition: targetPosition,
-            AreaTargets: areaTargets);
+            AreaTargets: areaTargets,
+            FireShieldChoice: fireShieldChoice);
     }
+
+    /// <summary>
+    /// cbtacts.pas:1131-1135: spellTbl's area (and $F) is 0, so
+    /// SelectCombatTargets takes curChar as the only target.
+    /// </summary>
+    private static bool TargetsCaster(SpellId spell) =>
+        KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell) is { Area: var area } &&
+        (area & 0x0F) == 0;
 
     public CombatSpellCastOutcome ResolveCanceledTarget(
         CombatantState caster,

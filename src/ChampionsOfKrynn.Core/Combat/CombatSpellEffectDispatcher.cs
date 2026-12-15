@@ -217,6 +217,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchHasteSlow(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.FireShield)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchFireShield(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -1211,6 +1217,65 @@ public sealed class CombatSpellEffectDispatcher
                 .. agesMessages,
             ],
             SideApplications: resolved.Applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2171-2202 SpellFireShield on curChar, the caster
+    /// (spellTargets is not read). Line 2179: a caster with quickfight set
+    /// rolls RollDice(1, 10), above 5 being 'H'; any other caster answers
+    /// MenuHorizontal('flame type: ', 'Hot Cold'), and any other key asks
+    /// 'Abort spell? ' (lines 2197-2199), whose Y ends the handler with no
+    /// effect. The presentation runs those menus and passes the answer in
+    /// <see cref="CombatSpellCastOutcome.FireShieldChoice"/>.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: a caster with quickfight 0 and no answer (only the
+    /// all-computer demo shell reaches this) flips the coin as a
+    /// quick-fight caster would; the source shows it the menu
+    /// (magic.pas:2182).
+    /// </remarks>
+    private CombatSpellEffectResult DispatchFireShield(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var choice = cast.FireShieldChoice ??
+            (random.Next(1, 10) > 5
+                ? FireShieldChoice.Hot
+                : FireShieldChoice.Cold);
+        if (choice == FireShieldChoice.Abort)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        var applications = new CombatSpellEffectApplicationService(
+                random,
+                session)
+            .ApplyFireShield(
+                caster,
+                cast.Spell,
+                hot: choice == FireShieldChoice.Hot,
+                usedItem: cast.Source?.Kind == SpellCastSourceKind.Item)
+            .Select(application => new ResolveSpellApplication(
+                application.Target,
+                application.Saved,
+                AttackHit: true,
+                DamageApplied: 0,
+                application.Applied,
+                application.Effect,
+                application.Duration,
+                application.Strength,
+                application.PresentationEvents ?? []))
+            .ToArray();
+        return new(
+            cast,
+            null,
+            0,
+            applications.Count(application => application.EffectApplied),
+            applications
+                .Where(application => application.EffectApplied)
+                .Select(application => (EffectId?)application.Effect)
+                .FirstOrDefault(),
+            SideApplications: applications);
     }
 
     /// <summary>c_terr.pas:10 TERRAIN_STINKING_CLOUD.</summary>

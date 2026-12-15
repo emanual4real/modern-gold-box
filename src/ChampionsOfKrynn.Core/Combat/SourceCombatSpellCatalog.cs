@@ -310,7 +310,22 @@ public static class SourceCombatSpellCatalog
             StinkingCloudProfile(),
             .. DispelMagicProfiles(),
             .. HasteSlowProfiles(),
+            FireShieldProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2171-2202 SpellFireShield (spellDispatch 85, magic.pas:
+    /// 2713). spellTbl[85] (gdconsts.pas:858-860): cast time 4, range 0,
+    /// area 0 (the caster, cbtacts.pas:1131-1135), duration 2 plus 1 a
+    /// level, no save, effect 0 (the handler names 50, 54 and 112),
+    /// combatOk 2.
+    /// </summary>
+    private static CombatSpellProfile FireShieldProfile() =>
+        new(
+            new(85),
+            4,
+            0,
+            TargetMode: CombatSpellTargetMode.FireShield);
 
     /// <summary>
     /// magic.pas:1771-1791 HasteSlowLogic through SpellHaste and SpellSlow

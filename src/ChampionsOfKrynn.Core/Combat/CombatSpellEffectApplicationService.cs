@@ -415,6 +415,69 @@ public sealed class CombatSpellEffectApplicationService
     }
 
     /// <summary>
+    /// magic.pas:2184-2196 SpellFireShield's two AddEffectWithMessage
+    /// calls on curChar (fxengine.pas:1035-1055): Hot adds effect 50 with
+    /// 'is protected' then 112 with no message; Cold adds 54 then 112, both
+    /// with no message. Each is strength 0, onRemove 0, saveNegates 0,
+    /// saved 0, and draws its own CalcSpellDuration(85) before its own
+    /// condition 9 (magic resistance, reflection, immunities, Minor Globe),
+    /// which can print 'is Unaffected' for either.
+    /// </summary>
+    public IReadOnlyList<CombatSpellEffectApplication> ApplyFireShield(
+        CombatantState caster,
+        SpellId spell,
+        bool hot,
+        bool usedItem = false)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
+            candidate.Id == spell) ??
+            throw new ArgumentException(
+                $"Spell {spell.Value} has no source definition.",
+                nameof(spell));
+        // Condition 9's magic resistance reads GetCasterLevel
+        // (CheckSpellResistance, fxengine.pas:348-365).
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            definition,
+            usedItem: usedItem));
+        (EffectId Effect, string? Message)[] steps = hot
+            ? [(KnownEffectIds.FireVulnerable, "is protected"),
+               (KnownEffectIds.ZapAttacker, null)]
+            : [(KnownEffectIds.ColdVulnerable, null),
+               (KnownEffectIds.ZapAttacker, null)];
+        var applications = new List<CombatSpellEffectApplication>();
+        foreach (var (effect, message) in steps)
+        {
+            // CalcSpellDuration(85) is an argument, so it is drawn before
+            // condition 9 (durBase 2 plus 1 a level, magic.pas:826).
+            var duration = MagicSpellRules.CalculateSpellDuration(
+                caster.Character,
+                definition,
+                random,
+                inCombat: true,
+                usedItem: usedItem);
+            applications.Add(AddEffectWithMessage(
+                caster,
+                spell,
+                definition,
+                caster,
+                effect,
+                effectStrength: 0,
+                casterLevel,
+                saved: false,
+                saveNegates: false,
+                duration,
+                message,
+                // fxengine.pas:637-655 AddEffect runs no handler.
+                callHandlerOnAdd: false,
+                [],
+                namedEffect: true));
+        }
+        return applications;
+    }
+
+    /// <summary>
     /// fxengine.pas:1035-1055 AddEffectWithMessage.
     /// </summary>
     private CombatSpellEffectApplication AddEffectWithMessage(
@@ -431,10 +494,14 @@ public sealed class CombatSpellEffectApplicationService
         string? targetMessage,
         bool callHandlerOnAdd,
         List<SpellPresentationEvent> presentationEvents,
-        byte onRemove = 0)
+        byte onRemove = 0,
+        bool namedEffect = false)
     {
         var applied = false;
-        if (definition.Effect != 0)
+        // A handler that names its effect itself (namedEffect) passes it
+        // whatever spellTbl's effect is; SpellFireShield's spellTbl effect
+        // is 0 (gdconsts.pas:859-860).
+        if (namedEffect || definition.Effect != 0)
         {
             // fxengine.pas:1042-1044: condition 9 (magic resistance,
             // reflection, immunities, Minor Globe) runs before the

@@ -148,4 +148,13 @@ public enum CombatSpellTargetMode
     /// through ResolveSpell, then condition 18 (EffHasted, EffSlow).
     /// </summary>
     HasteSlow,
+
+    /// <summary>
+    /// magic.pas:2171-2202 SpellFireShield on the caster (area 0): Hot adds
+    /// effect 50 with "is protected" then 112, Cold adds 54 then 112, each
+    /// through AddEffectWithMessage with its own CalcSpellDuration(85). A
+    /// quick-fight caster rolls 1d10 (above 5 is Hot); any other caster
+    /// answers the 'flame type: ' menu or aborts.
+    /// </summary>
+    FireShield,
 }

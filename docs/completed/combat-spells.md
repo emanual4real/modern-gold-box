@@ -378,6 +378,66 @@ result count is still the Haste effects added, not the cures. Tests:
 `HasteConditionNineLeavesTargetUnaffected` (Minor Globe and magic
 resistance).
 
+## Fire Shield (85)
+
+Done 2026-12-15 (static source reading and focused tests, no runtime
+comparison).
+
+- magic.pas:2171-2202 SpellFireShield, spellDispatch 85 (magic.pas:2713).
+  spellTbl[85] (gdconsts.pas:858-860): cast time 4 (one initiative of
+  delay), range 0, area 0, duration 2 plus 1 a level, no save, effect 0,
+  combatOk 2.
+- Area 0: SelectCombatTargets makes curChar the only target
+  (cbtacts.pas:1131-1135). `CombatSpellCommand.Begin` now aims every
+  area-0 spell at the caster, whatever creature the caller passes. The AI
+  passes its locked enemy, so before this a range-0 cast such as 85 was
+  refused as out of range. A delayed area-0 cast no longer overwrites the
+  caster's combat target (line 1291 keeps only `spellCast`), and
+  `Complete` resolves it on the caster.
+- Lines 2179-2180: a caster with `quickfight` set rolls 1d10; above 5 is
+  Hot. Otherwise MenuHorizontal('flame type: ', 'Hot Cold'); any other key
+  (Escape) asks 'Abort spell? ' Yes No. Y ends the handler with no effect
+  (the spell was already removed, magic.pas:969). Anything else repeats
+  the flame menu (lines 2197-2201).
+- Lines 2184-2196: Hot adds effect 50 with 'is protected', then 112; Cold
+  adds 54, then 112, with no message. Each AddEffectWithMessage draws its
+  own CalcSpellDuration(85) before its own condition 9, at strength 0 and
+  onRemove 0, and runs no add handler.
+- Port: `CombatSpellTargetMode.FireShield`,
+  `CombatSpellEffectDispatcher.DispatchFireShield`,
+  `CombatSpellEffectApplicationService.ApplyFireShield` (its
+  AddEffectWithMessage takes a named effect, since spellTbl's effect is 0),
+  and `FireShieldChoice` (Hot, Cold, Abort) on
+  `CombatSpellCastOutcome`.
+- Player path: when a manual party member's queued 85 comes back,
+  `CombatScreenSession` stops in `CombatScreenMode.FireShieldFlame`
+  (query 'flame type: ') and `FireShieldAbort` ('Abort spell? '). The
+  answer goes to `CombatEncounterCoordinator.CompleteQueuedPlayerSpell`,
+  which completes and dispatches the cast as ManualControl does
+  (combat.pas:238-242). The highlight carries between the two menus, as
+  the shared `horizontalChoice` does.
+- AI path fix (affects every delayed computer cast): the coordinator ran
+  `FinishAiTurn` after a turn that began a delayed cast. Its guard or
+  `EndActions` cleared the queued spell, so the spell was never resolved
+  and the AI began it again next round. The source ends that turn with
+  `actionComplete := True` and no FinishRound (combatai.pas:101-102), and
+  resolves `spellCast` when the turn comes back (lines 95-98). The port
+  now skips `FinishAiTurn` while a spell is queued.
+- Test moves: the two `CombatScreenSessionTests` "no profile" tests now
+  use Giant Strength (59, combatOk 2, area 0, still without a profile).
+
+PORT DEFECTs kept: the flame menu starts on Hot, not on the last
+`horizontalChoice`. A quick-fight-0 caster that reaches the handler with
+no answer (only the all-computer demo shell does) flips the coin instead
+of seeing the menu.
+
+Tests: `CombatFireShieldTests` (profile; Hot and Cold effects, durations
+and message; abort; the quick-fight coin at 6 and 5; timed copies
+replaced; an area-0 cast aimed at an enemy resolving on the caster with
+the enemy lock kept), `CombatScreenSessionTests.QueuedFireShieldAsksFlameTypeWhenItResolves`,
+`FireShieldAbortLosesTheSpellWithNoEffect`,
+`CombatEncounterCoordinatorTests.AiCastsFireShieldOnItselfAndFlipsTheCoin`.
+
 ## Dispel Magic (41, 46)
 
 Done 2026-12-15 (static source reading and focused tests, no runtime

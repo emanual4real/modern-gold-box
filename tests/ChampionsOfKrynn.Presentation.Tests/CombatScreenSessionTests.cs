@@ -2441,18 +2441,18 @@ public sealed class CombatScreenSessionTests
     [Fact]
     public void ScrollSpellWithoutCombatProfileIsNotCalledCampOnly()
     {
-        // Fire Shield (85) has combatOk 2 in spellTbl
-        // (gdconsts.pas spell table; KnownSpellDefinitions), so it is not
-        // a camp-only spell even though the port has no combat profile
-        // for it: picking it casts on the caster at once (area 0, no
-        // targeting) and is refused for the missing profile, not with the
-        // camp-only note.
+        // Giant Strength (59) has combatOk 2 in spellTbl
+        // (KnownSpellDefinitions), so it is not a camp-only spell even
+        // though the port has no combat profile for it: picking it casts
+        // on the caster at once (area 0, no targeting) and is refused for
+        // the missing profile, not with the camp-only note. (Fire Shield,
+        // 85, had this role until it got its profile.)
         Assert.False(
-            SourceCombatSpellCatalog.Create().TryGet(new(85), out _));
+            SourceCombatSpellCatalog.Create().TryGet(new(59), out _));
         Assert.Equal(
             2,
             KnownSpellDefinitions.All.Single(
-                definition => definition.Id == new SpellId(85)).CombatOk);
+                definition => definition.Id == new SpellId(59)).CombatOk);
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -2465,7 +2465,7 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(85), false),
+                new(new(59), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2488,15 +2488,108 @@ public sealed class CombatScreenSessionTests
         // With no combat handler the cast is refused: the reason reaches
         // the bottom line and the scroll is neither used nor consumed.
         Assert.Equal(
-            "Combat spell profile 85 is unavailable.",
+            "Combat spell profile 59 is unavailable.",
             screen.TakeBottomLine());
         Assert.Contains(scroll, cleric.Inventory);
         Assert.Equal(
-            new SpellId(85),
+            new SpellId(59),
             Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
         Assert.DoesNotContain(
             screen.Actions,
             action => action.Spell is not null);
+    }
+
+    [Fact]
+    public void QueuedFireShieldAsksFlameTypeWhenItResolves()
+    {
+        // cbtacts.pas:1284-1300: Fire Shield (cast time 4) "Begins
+        // Casting". combat.pas:238-242 ManualControl resolves it on the
+        // caster's next turn, and SpellFireShield asks 'flame type: '
+        // (magic.pas:2182). Escape asks 'Abort spell? ' (line 2197); N
+        // repeats the flame menu (lines 2198-2201); C then adds effects 54
+        // and 112 to the caster (lines 2191-2196).
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(18, 18);
+        mage.Progression.SetClassLevel(5, 7);
+        mage.Spells.SetMemorized(0, new(85));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(1));
+        screen.Activate();
+        var caster = screen.Current!;
+
+        SelectOption(screen, "Cast");
+        screen.Activate();
+
+        Assert.Equal(CombatScreenMode.FireShieldFlame, screen.Mode);
+        Assert.Same(caster, screen.Current);
+        Assert.Equal(new SpellId(85), caster.QueuedSpell);
+        Assert.Equal("flame type: ", screen.MenuQuery);
+        Assert.Equal(["Hot", "Cold"], screen.Options);
+        Assert.Empty(mage.Effects);
+
+        screen.Cancel();
+        Assert.Equal(CombatScreenMode.FireShieldAbort, screen.Mode);
+        Assert.Equal("Abort spell? ", screen.MenuQuery);
+        Assert.Equal(["Yes", "No"], screen.Options);
+
+        Assert.True(screen.ActivateHotkey('N'));
+        Assert.Equal(CombatScreenMode.FireShieldFlame, screen.Mode);
+
+        Assert.True(screen.ActivateHotkey('C'));
+
+        Assert.Equal(
+            [54, 112],
+            mage.Effects.Select(effect => (int)effect.Id.Value));
+        Assert.Null(caster.QueuedSpell);
+        Assert.DoesNotContain(
+            mage.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(85));
+        Assert.Contains(
+            screen.Actions,
+            action => action.Spell?.Cast.FireShieldChoice ==
+                FireShieldChoice.Cold);
+    }
+
+    [Fact]
+    public void FireShieldAbortLosesTheSpellWithNoEffect()
+    {
+        // magic.pas:2197-2199: Y to 'Abort spell? ' ends the handler. The
+        // spell was already removed (magic.pas:969).
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(18, 18);
+        mage.Progression.SetClassLevel(5, 7);
+        mage.Spells.SetMemorized(0, new(85));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(1));
+        screen.Activate();
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.FireShieldFlame, screen.Mode);
+
+        screen.Cancel();
+        Assert.True(screen.ActivateHotkey('Y'));
+
+        Assert.Empty(mage.Effects);
+        Assert.DoesNotContain(
+            mage.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(85));
+        Assert.NotEqual(CombatScreenMode.FireShieldFlame, screen.Mode);
     }
 
     [Fact]
@@ -2696,18 +2789,18 @@ public sealed class CombatScreenSessionTests
     [Fact]
     public void ItemSpellWithoutCombatProfileIsStillOffered()
     {
-        // viewchar.pas:772 UseItem casts the item's effect and $7F. Fire
-        // Shield (85) has combatOk 2 in spellTbl (KnownSpellDefinitions),
+        // viewchar.pas:772 UseItem casts the item's effect and $7F. Giant
+        // Strength (59) has combatOk 2 in spellTbl (KnownSpellDefinitions),
         // so the item is usable in combat although the port has no combat
         // profile for the spell: Use casts it on the user at once (area 0)
         // and is refused for the missing profile instead of with 'That
         // item cannot be used now.'
         Assert.False(
-            SourceCombatSpellCatalog.Create().TryGet(new(85), out _));
+            SourceCombatSpellCatalog.Create().TryGet(new(59), out _));
         Assert.Equal(
             2,
             KnownSpellDefinitions.All.Single(
-                definition => definition.Id == new SpellId(85)).CombatOk);
+                definition => definition.Id == new SpellId(59)).CombatOk);
         var fighter = CreateCharacter(
             1,
             "Fighter",
@@ -2717,7 +2810,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Charm",
             new(2),
-            new StandardItemData(1, new(85), 0))
+            new StandardItemData(1, new(59), 0))
         {
             Equipped = true,
         });
@@ -2733,7 +2826,7 @@ public sealed class CombatScreenSessionTests
         ChooseItemAction(screen, 0, "Use");
 
         Assert.Equal(
-            "Combat spell profile 85 is unavailable.",
+            "Combat spell profile 59 is unavailable.",
             screen.TakeBottomLine());
     }
 

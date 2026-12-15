@@ -443,8 +443,10 @@ public sealed class CombatScreenSession
             CombatScreenMode.Speed => SpeedOptions(),
             CombatScreenMode.FleeConfirmation or
                 CombatScreenMode.AllyAttackConfirmation or
-                CombatScreenMode.ContinueBattleConfirmation =>
+                CombatScreenMode.ContinueBattleConfirmation or
+                CombatScreenMode.FireShieldAbort =>
                 ["Yes", "No"],
+            CombatScreenMode.FireShieldFlame => ["Hot", "Cold"],
             CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget =>
@@ -559,6 +561,9 @@ public sealed class CombatScreenSession
             CombatScreenMode.AllyAttackConfirmation => "Attack Ally: ",
             CombatScreenMode.ContinueBattleConfirmation =>
                 "Continue Battle:",
+            // magic.pas:2182 and 2197 SpellFireShield.
+            CombatScreenMode.FireShieldFlame => "flame type: ",
+            CombatScreenMode.FireShieldAbort => "Abort spell? ",
             // cbtacts.pas:1535 AimTargetMenu.
             CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
@@ -588,6 +593,8 @@ public sealed class CombatScreenSession
             CombatScreenMode.FleeConfirmation or
             CombatScreenMode.AllyAttackConfirmation or
             CombatScreenMode.ContinueBattleConfirmation or
+            CombatScreenMode.FireShieldFlame or
+            CombatScreenMode.FireShieldAbort or
             CombatScreenMode.Target or
             CombatScreenMode.CastTarget or
             CombatScreenMode.UseTarget or
@@ -768,6 +775,24 @@ public sealed class CombatScreenSession
             case CombatScreenMode.ContinueBattleConfirmation:
                 ConfirmContinueBattle(Selection == 0);
                 return;
+            case CombatScreenMode.FireShieldFlame:
+                CompleteFireShield(Selection == 0
+                    ? FireShieldChoice.Hot
+                    : FireShieldChoice.Cold);
+                return;
+            case CombatScreenMode.FireShieldAbort:
+                if (Selection == 0)
+                {
+                    CompleteFireShield(FireShieldChoice.Abort);
+                }
+                else
+                {
+                    // magic.pas:2198-2201: any answer but Y repeats the
+                    // flame menu.
+                    Mode = CombatScreenMode.FireShieldFlame;
+                    Status = "Choose flame type.";
+                }
+                return;
             case CombatScreenMode.Target:
                 ActivateAimCommand();
                 return;
@@ -832,6 +857,23 @@ public sealed class CombatScreenSession
         if (Mode == CombatScreenMode.ContinueBattleConfirmation)
         {
             // menucore.pas:748-750: YesNoMenu repeats until Y or N.
+            return;
+        }
+        if (Mode == CombatScreenMode.FireShieldFlame)
+        {
+            // magic.pas:2197: Escape makes MenuHorizontal return #0
+            // (menucore.pas), neither H nor C, so 'Abort spell? ' asks.
+            // The highlight is the shared horizontalChoice, so it stays.
+            Mode = CombatScreenMode.FireShieldAbort;
+            Status = "Abort spell?";
+            return;
+        }
+        if (Mode == CombatScreenMode.FireShieldAbort)
+        {
+            // magic.pas:2198: Escape's #0 is not 'Y'; the flame menu
+            // repeats.
+            Mode = CombatScreenMode.FireShieldFlame;
+            Status = "Choose flame type.";
             return;
         }
         if (Mode == CombatScreenMode.FleeConfirmation)
@@ -1211,6 +1253,22 @@ public sealed class CombatScreenSession
 
             if (current.IsPartyMember && !automatic)
             {
+                if (current.QueuedSpell is { } queued &&
+                    spellCatalog.TryGet(queued, out var queuedProfile) &&
+                    queuedProfile.TargetMode ==
+                        CombatSpellTargetMode.FireShield)
+                {
+                    // combat.pas:238-242 ManualControl resolves spellCast
+                    // at once; SpellFireShield then asks the player
+                    // (magic.pas:2182). The cast completes once answered.
+                    // PORT DEFECT: the source's highlight is the shared
+                    // horizontalChoice, left by whatever menu ran last;
+                    // the port starts on Hot.
+                    Mode = CombatScreenMode.FireShieldFlame;
+                    Selection = 0;
+                    Status = "Choose flame type.";
+                    return;
+                }
                 if (current.QueuedSpell is not null)
                 {
                     AddActions(
@@ -3104,6 +3162,26 @@ public sealed class CombatScreenSession
             combat.RefreshPrimaryAttackBudget(
                 Current.Character.Identity.Id);
         }
+    }
+
+    /// <summary>
+    /// combat.pas:238-242: CastSpell resolves the queued Fire Shield with
+    /// the player's answer (magic.pas:2171-2202), then EndActions ends the
+    /// turn.
+    /// </summary>
+    private void CompleteFireShield(FireShieldChoice choice)
+    {
+        var current = Current!;
+        AddAction(coordinator!.CompleteQueuedPlayerSpell(
+            combat!,
+            current,
+            choice));
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        Status = choice == FireShieldChoice.Abort
+            ? "The spell was aborted."
+            : $"Fire Shield: {choice}.";
+        FinishPlayerActions();
     }
 
     private void FinishPlayerActions()

@@ -404,6 +404,58 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void AiCastsFireShieldOnItselfAndFlipsTheCoin()
+    {
+        // combatai.pas:283-294: the AI casts Fire Shield (aiPriority 7,
+        // offensive 0) aimed at its locked enemy. cbtacts.pas:1131-1135:
+        // area 0 makes the caster the only target, so the range-0 cast is
+        // not refused. When it resolves, SpellFireShield's quick-fight
+        // branch rolls 1d10 (magic.pas:2179-2180): 7 is above 5, so Hot
+        // adds effects 50 and 112 to the caster. combatai.pas:101-102 and
+        // 95-98: the delayed cast keeps its spellCast and resolves when
+        // its turn comes back in the same round.
+        var caster = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Enemy,
+            100);
+        caster.Character.Identity.SetNpc(0xb3);
+        caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
+        caster.Character.Spells.SetMemorized(1, new(85));
+        caster.Character.Runtime.QuickFight = 1;
+        caster.CanCast = true;
+        // Beyond one round's move, so the unarmed fixture never melees.
+        var enemy = CreateCombatant(
+            2,
+            new(20, 1),
+            CombatSide.Player,
+            100);
+        var session = new CombatSession(
+            [caster, enemy],
+            new FixedRandom(7),
+            arenaMap: new OpenArena());
+
+        var result = CreateUnprofiledSpellCoordinator(
+                SourceCombatSpellCatalog.Create())
+            .Run(session, new(MaximumRounds: 1));
+
+        var cast = Assert.Single(
+            result.Actions,
+            action =>
+                action.Actor == caster.Character.Identity.Id &&
+                action.Spell is not null);
+        Assert.Equal(new SpellId(85), cast.Spell!.Cast.Spell);
+        Assert.Equal(caster.Character.Identity.Id, cast.Spell.Cast.Target);
+        Assert.Equal(
+            [50, 112],
+            caster.Character.Effects.Select(effect => (int)effect.Id.Value));
+        Assert.Empty(enemy.Character.Effects);
+        Assert.DoesNotContain(
+            caster.Character.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(85));
+    }
+
+    [Fact]
     public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
     {
         // Control: with a synthetic Slow profile the device is used

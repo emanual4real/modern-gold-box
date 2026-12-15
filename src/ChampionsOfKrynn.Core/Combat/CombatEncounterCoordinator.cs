@@ -257,8 +257,15 @@ public sealed class CombatEncounterCoordinator
 
         // combatai.pas:505-506: a creature returned to manual control
         // (initiative TURN_FINISHED_INITIATIVE) stops without finishing
-        // the round.
-        if (current.Initiative > 0 &&
+        // the round. combatai.pas:101-102: a spell SelectSpellToCast began
+        // ends the turn with actionComplete True and no FinishRound, so a
+        // delayed cast keeps its initiative and spellCast (cbtacts.pas:
+        // 1288-1300) and resolves when its turn comes back (lines 95-98).
+        // Before 2026-12-15 the port ran FinishAiTurn here, whose guard or
+        // EndActions cleared the queued spell, so no delayed computer cast
+        // ever resolved.
+        if (current.QueuedSpell is null &&
+            current.Initiative > 0 &&
             current.Initiative != CombatSession.TurnFinishedInitiative)
         {
             FinishAiTurn(current);
@@ -356,6 +363,44 @@ public sealed class CombatEncounterCoordinator
                 source?.Item),
             source,
             pickedTargets ?? NoComputerPicks);
+    }
+
+    /// <summary>
+    /// combat.pas:238-242 ManualControl: a manually played creature with
+    /// spellCast set resolves it at once, CastSpell(spellId, 0, 1, done),
+    /// then EndActions. The presentation calls this for Fire Shield, whose
+    /// handler asks the player Hot or Cold (magic.pas:2182) and so needs
+    /// the answer before it runs.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: every other queued spell of a manual creature still
+    /// resolves through <see cref="RunCurrentTurn"/>, which runs the
+    /// computer turn's opening (keystroke check, stance, CheckMorale,
+    /// combatai.pas:72-92) and SelectItemToUse before the spell
+    /// (combatai.pas:93-98); ManualControl runs none of them.
+    /// </remarks>
+    public CombatEncounterAction CompleteQueuedPlayerSpell(
+        CombatSession session,
+        CombatantState caster,
+        FireShieldChoice fireShieldChoice)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        if (spell is null || spellEffects is null)
+        {
+            throw new InvalidOperationException(
+                "Spell actions require a spell catalog.");
+        }
+        var queuedSpell = caster.QueuedSpell ??
+            throw new InvalidOperationException(
+                "The combatant has no pending spell to complete.");
+        var completed = spell.Complete(session, caster, fireShieldChoice);
+        var effect = spellEffects.Dispatch(session, completed);
+        return new(
+            session.Round,
+            caster.Character.Identity.Id,
+            new(CombatAiIntent.CastSpell, completed.Target, queuedSpell),
+            Spell: effect);
     }
 
     // The player's picks were made in the aim menu; an empty marker keeps
