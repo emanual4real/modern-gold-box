@@ -675,15 +675,8 @@ public sealed class CombatSpellEffectDispatcher
     /// removed False.
     /// </summary>
     /// <remarks>
-    /// EffCharm's first call moves the target to the side in strength bit 7,
-    /// clears its combat target (combatAddr^.target := nil) and calls
-    /// CountTeams (charhlp.pas:1363-1375). The portable handler
-    /// (<see cref="EffectHandlerDispatcher"/>) changes only the character;
-    /// this method is its combat adapter: it clears
-    /// <see cref="CombatantState.Target"/> and moves
-    /// <see cref="CombatantState.Side"/> to the new hostile byte. The
-    /// session's team counts are counted live from the sides, which is
-    /// what CountTeams recomputes.
+    /// EffCharm's first call moves the target to the side in strength bit 7;
+    /// <see cref="RunCharmHandler"/> is its combat adapter.
     /// </remarks>
     private CombatSpellEffectResult DispatchCharmPerson(
         CombatSession session,
@@ -740,16 +733,6 @@ public sealed class CombatSpellEffectDispatcher
             caster.Character,
             profile,
             casterLevel);
-        var initializedBefore = InitializedCharms(target.Character);
-        // PORT DEFECT: ResolveSpellService adds the effect through
-        // Character.AddEffectWithLifecycle, which runs EffCharm on the new
-        // node at once; the source's AddEffect (fxengine.pas:637-655) runs
-        // no handler, and SpellCharmPerson (magic.pas:1247-1248) then runs
-        // it on the target's FIRST Charm node. The two differ only when the
-        // target already holds a Charm node that AddEffectWithMessage
-        // (fxengine.pas:1046-1048) keeps, that is one of duration 0 (spell
-        // 106): the source then leaves the new node unmarked (bit 5 clear,
-        // so its removal sets hostile to 0), while the port marks it.
         var applications = new ResolveSpellService(random, session: session)
             .Resolve(
                 caster,
@@ -758,32 +741,14 @@ public sealed class CombatSpellEffectDispatcher
                 effectStrength: strength,
                 onRemove: profile.OnRemove != 0,
                 targetMessage: profile.EffectMessage,
-                usedItem: usedItem);
+                usedItem: usedItem,
+                // AddEffect (fxengine.pas:637-655) runs no handler; the
+                // handler runs below on the first Charm node.
+                callHandlerOnAdd: false);
         var application = SingleApplication(applications.Applications);
-        var charmed = application.Target;
-        // magic.pas:1247-1248: HasEffect finds the first Charm node, saved
-        // or not, and EffCharm runs on it with removed False.
-        if (charmed.Character.Effects.FirstOrDefault(effect =>
-                effect.Id == KnownEffectIds.Charm) is { } first)
-        {
-            charmed.Character.CallEffectHandler(
-                KnownEffectIds.Charm,
-                first,
-                removed: false);
-        }
-
-        // effhndlr.pas:842-851: the first-time branch (bit 5 clear) is the
-        // one that moves the side, clears the target and calls CountTeams.
-        // Marking replaces the node, so a node marked during this cast is
-        // one not marked before it.
-        if (InitializedCharms(charmed.Character).Any(node =>
-                !initializedBefore.Contains(node)))
-        {
-            charmed.Target = null;
-            charmed.SetSide(charmed.Character.Runtime.Hostile == 0
-                ? CombatSide.Player
-                : CombatSide.Enemy);
-        }
+        // magic.pas:1247-1248: spellTargets[1], the target picked, whatever
+        // condition 9 did with the effect.
+        RunCharmHandler(target);
 
         return new(
             cast,
@@ -794,13 +759,43 @@ public sealed class CombatSpellEffectDispatcher
             SideApplications: applications.Applications);
     }
 
-    private static HashSet<ActiveEffect> InitializedCharms(
-        Character character) =>
-        character.Effects
-            .Where(effect =>
-                effect.Id == KnownEffectIds.Charm &&
-                (effect.Strength & 0x20) != 0)
-            .ToHashSet<ActiveEffect>(ReferenceEqualityComparer.Instance);
+    /// <summary>
+    /// magic.pas:1247-1248 and 2104-2106: if the creature has any Charm
+    /// effect, EffCharm (effhndlr.pas:835-856) runs on the first one with
+    /// removed False.
+    /// </summary>
+    /// <remarks>
+    /// EffCharm's first call on a node (bit 5 clear) also clears the
+    /// creature's combat target (combatAddr^.target := nil) and calls
+    /// CountTeams (charhlp.pas:1363-1375). The portable handler
+    /// (<see cref="EffectHandlerDispatcher"/>) changes only the character;
+    /// this is its combat adapter: it clears
+    /// <see cref="CombatantState.Target"/> and moves
+    /// <see cref="CombatantState.Side"/> to the new hostile byte. The
+    /// session's team counts are counted live from the sides, which is
+    /// what CountTeams recomputes.
+    /// </remarks>
+    private static void RunCharmHandler(CombatantState creature)
+    {
+        if (creature.Character.Effects.FirstOrDefault(effect =>
+                effect.Id == KnownEffectIds.Charm) is not { } first)
+        {
+            return;
+        }
+
+        var firstCall = (first.Strength & 0x20) == 0;
+        creature.Character.CallEffectHandler(
+            KnownEffectIds.Charm,
+            first,
+            removed: false);
+        if (firstCall)
+        {
+            creature.Target = null;
+            creature.SetSide(creature.Character.Runtime.Hostile == 0
+                ? CombatSide.Player
+                : CombatSide.Enemy);
+        }
+    }
 
     /// <summary>
     /// A handler that calls ApplyEffectToTargets (magic.pas:1137-1168)
@@ -838,7 +833,8 @@ public sealed class CombatSpellEffectDispatcher
                 saveModifier,
                 targetMessage: profile.EffectMessage,
                 usedItem:
-                    cast.Source?.Kind == SpellCastSourceKind.Item)
+                    cast.Source?.Kind == SpellCastSourceKind.Item,
+                callHandlerOnAdd: !profile.RunsCharmHandler)
             .Select(application => new ResolveSpellApplication(
                 application.Target,
                 application.Saved,
@@ -850,6 +846,16 @@ public sealed class CombatSpellEffectDispatcher
                 application.Strength,
                 application.PresentationEvents ?? []))
             .ToArray();
+        if (profile.RunsCharmHandler)
+        {
+            // magic.pas:2104-2106 SpellCharmMonsters: after
+            // ApplyEffectToTargets, spellTargets 1 to spellTargetCount in
+            // pick order, each picked creature (not a reflected one).
+            foreach (var targetId in targetIds)
+            {
+                RunCharmHandler(session.GetCombatant(targetId));
+            }
+        }
         return new(
             cast,
             null,

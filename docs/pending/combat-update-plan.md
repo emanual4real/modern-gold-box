@@ -70,9 +70,8 @@ The full list is the "Spell profile checklist" in
       (cbtacts.pas:1180-1193).
 - [ ] SelectCombatTargets: pick targets when the cast resolves
       (magic.pas:946).
-- [ ] Production combat profiles for Charm Monsters 81, Hold Person 23/49 and Hold Monsters 94
-      (group C). Tracked in the spell profile checklist in
-      `combat-spells.md`.
+- [x] Production combat profiles for Charm Monsters 81, Hold Person 23/49 and Hold Monsters 94
+      (group C). Done 2026-12-15; see `combat-spells.md`.
 - [ ] VictoryCheat ScrollView / DisplayMapViewCentered recentring.
 - [ ] Track GDVars.currentEffectId for CheckSpellResistance
       (fxengine.pas:355, 363, 1042; effhndlr.pas:712-714). The port

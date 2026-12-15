@@ -41,7 +41,8 @@ public sealed class ResolveSpellService
         bool usedItem = false,
         sbyte mageRobeAdjustment = 0,
         byte diceCount = 0,
-        bool? multiTarget = null)
+        bool? multiTarget = null,
+        bool callHandlerOnAdd = true)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -178,11 +179,22 @@ public sealed class ResolveSpellService
                     resolvedTarget.Character.RemoveEffect(effect, existing);
                 }
 
-                resolvedTarget.Character.AddEffectWithLifecycle(new(
+                var added = new ActiveEffect(
                     effect,
                     duration,
                     strength,
-                    onRemove ? (byte)1 : (byte)0));
+                    onRemove ? (byte)1 : (byte)0);
+                // fxengine.pas:637-655 AddEffect runs no handler. A caller
+                // that runs it itself afterwards, as SpellCharmPerson does
+                // (magic.pas:1247-1248), passes callHandlerOnAdd false.
+                if (callHandlerOnAdd)
+                {
+                    resolvedTarget.Character.AddEffectWithLifecycle(added);
+                }
+                else
+                {
+                    resolvedTarget.Character.AddEffect(added);
+                }
             }
 
             if (definition.Effect != 0 &&

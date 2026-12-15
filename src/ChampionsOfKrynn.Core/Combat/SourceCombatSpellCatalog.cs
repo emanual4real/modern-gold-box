@@ -222,7 +222,46 @@ public static class SourceCombatSpellCatalog
             SleepProfile(),
             .. HoldProfiles(),
             .. CharmPersonProfiles(),
+            CharmMonstersProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2094-2107 SpellCharmMonsters (spellDispatch 81,
+    /// magic.pas:2709): ApplyEffectToTargets(0, 'is charmed')
+    /// (magic.pas:1137-1168), then EffCharm on each picked creature's first
+    /// Charm effect. spellTbl[81] (gdconsts.pas:846-848): cast time 4,
+    /// range base 6, area 5 (the 2d4 weighted picks, cbtacts.pas:1137-1180),
+    /// save type 4 negating, effect 11 with durBase and durPerLevel 0, so
+    /// the charm has duration 0 and never runs out by time.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: ApplyEffectToTargets adds effect 11 at plain caster
+    /// level strength (magic.pas:1165), not hostile * 128 + level as
+    /// SpellCharmPerson does (magic.pas:1245). EffCharm adds $20 and the
+    /// old side times 64, then takes the new side from bit 7
+    /// (effhndlr.pas:845-847), which a caster level below 32 never sets,
+    /// so every creature charmed by spell 81 goes to the party side
+    /// (hostile 0), whoever cast it. A party member charmed by an enemy
+    /// caster stays on the party side as a quick fighter with NPC $B3.
+    /// SOURCE DEFECT: ApplyEffectToTargets passes onRemove 0
+    /// (magic.pas:1166), so EffCharm's removal branch never runs and the
+    /// creature's side and NPC value are not restored when the charm is
+    /// removed.
+    /// SOURCE DEFECT: the forced save of the last listed target
+    /// (magic.pas:1155-1157) drops the pick that took the total over the
+    /// 2d4 budget (cbtacts.pas:1170-1171), but it drops the last pick
+    /// however the picks ended: a single pick, or picks ended by leaving
+    /// the aim menu or by running out of creatures, lose their last
+    /// target too, so a one-target Charm Monsters always fails. Kept.
+    /// </remarks>
+    private static CombatSpellProfile CharmMonstersProfile() =>
+        new(
+            new(81),
+            4,
+            6,
+            EffectMessage: "is charmed",
+            TargetMode: CombatSpellTargetMode.EffectToTargets,
+            RunsCharmHandler: true);
 
     /// <summary>
     /// magic.pas:1237-1251 SpellCharmPerson (spellDispatch 10 and 106,

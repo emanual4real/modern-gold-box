@@ -230,6 +230,33 @@ public sealed class CharmPersonSpellTests
     }
 
     [Fact]
+    public void ANewCharmBesideAKeptPermanentCharmIsLeftUnmarked()
+    {
+        // A party member charmed by an enemy's spell 106 (duration 0, bit 7
+        // set) is charmed again by the party with 106. AddEffectWithMessage
+        // (fxengine.pas:1046-1048) keeps the duration-0 node, AddEffect
+        // (fxengine.pas:637-655) appends the new one without a handler, and
+        // magic.pas:1247-1248 runs EffCharm on the first, marked node only:
+        // the member stays on the enemy side.
+        var member = Target(2, "Tanis", CombatSide.Enemy, hostile: 1);
+        member.Character.AddEffect(
+            new(KnownEffectIds.Charm, 0, 0x80 + 0x20 + 1, 1));
+        var (session, caster) = CreateEncounter(member, level: 2);
+        var random = new SequenceRandom(Fails);
+
+        Dispatch(session, caster, new(106), member, random);
+
+        Assert.Equal(
+            [0x80 + 0x20 + 1, 2],
+            member.Character.Effects
+                .Where(candidate => candidate.Id == KnownEffectIds.Charm)
+                .Select(candidate => (int)candidate.Strength));
+        Assert.Equal(1, member.Character.Runtime.Hostile);
+        Assert.Equal(CombatSide.Enemy, member.Side);
+        random.AssertExhausted();
+    }
+
+    [Fact]
     public void AnEmptyPickDoesNothing()
     {
         var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);

@@ -38,7 +38,8 @@ public sealed class CombatSpellEffectApplicationService
         sbyte saveModifier = 0,
         sbyte mageRobeAdjustment = 0,
         string? targetMessage = null,
-        bool usedItem = false)
+        bool usedItem = false,
+        bool callHandlerOnAdd = true)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -135,11 +136,19 @@ public sealed class CombatSpellEffectApplicationService
                     target.Character.RemoveEffect(effect, existing);
                 }
 
-                target.Character.AddEffectWithLifecycle(new(
-                    effect,
-                    duration,
-                    strength,
-                    0));
+                var added = new ActiveEffect(effect, duration, strength, 0);
+                // fxengine.pas:637-655 AddEffect runs no handler. A caller
+                // that runs it itself afterwards, as SpellCharmMonsters
+                // does (magic.pas:2104-2106), passes callHandlerOnAdd
+                // false.
+                if (callHandlerOnAdd)
+                {
+                    target.Character.AddEffectWithLifecycle(added);
+                }
+                else
+                {
+                    target.Character.AddEffect(added);
+                }
             }
 
             if (!applied || targetMessage is not null)

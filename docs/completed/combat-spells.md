@@ -90,6 +90,8 @@ The problems are described in
       [Hold Person and Hold Monsters](#hold-person-and-hold-monsters).
 - [x] 10, 106 Charm Person. Done 2026-12-15; see
       [Charm Person](#charm-person).
+- [x] 81 Charm Monsters. Done 2026-12-15; see
+      [Charm Monsters](#charm-monsters).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -279,13 +281,55 @@ area 4 (one pick). They use the new `CombatSpellTargetMode.CharmPerson`
   session's team counts are counted live, which matches CountTeams.
 - EffCharm now sets morale 100 on every non-removal call (line 854).
   Before, it did so only on the first call.
-- PORT DEFECT: `ResolveSpellService` runs EffCharm on the new node as soon
-  as it is added. The source runs it only on the first node afterward. The
-  two differ only for a target that already holds a duration-0 Charm.
+- Fixed with Charm Monsters: `ResolveSpellService` now adds the node
+  without running EffCharm (`callHandlerOnAdd: false`), as AddEffect
+  (fxengine.pas:637-655) does. Before, the new node was marked even when
+  the target already held a kept duration-0 Charm. The source leaves it
+  unmarked.
 
 Tests: `CharmPersonSpellTests`. The step 0 AI tests that used Charm Person
 as the example spell without a profile now use Charm Monsters (81) for the
 cast and Fireball (47) for the device. A device effect above 56 is
 priority-checked as effect - 23 (combatai.pas:236-240).
 
-Open points are in [pending work](../pending/combat-spells.md#charm-person-leftovers).
+Open points are in [pending work](../pending/combat-spells.md#charm-leftovers-charm-person-and-charm-monsters).
+
+## Charm Monsters
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.CharmMonstersProfile`:
+SpellCharmMonsters (magic.pas:2094-2107) for 81, cast time 4, range base
+6, area 5 (the 2d4 weighted picks, already ported in
+`CombatSpellTargetSelection`). It uses `CombatSpellTargetMode.EffectToTargets`
+with "is charmed" and the new profile flag `RunsCharmHandler`.
+
+- ApplyEffectToTargets(0, 'is charmed') (magic.pas:1137-1168): effect 11
+  at caster-level strength, onRemove 0, last target first, with a bolt to
+  every target but the last listed. The last listed target is forced to
+  save and rolls nothing (lines 1155-1157). Duration 0 (spellTbl durBase
+  and durPerLevel 0).
+- Then EffCharm runs on each picked creature's first Charm node, in pick
+  order (lines 2104-2106). `CombatSpellEffectDispatcher.RunCharmHandler` is
+  shared with Charm Person. On a first call it clears the combatant's
+  `Target` and moves its `Side` to the new hostile byte.
+- `CombatSpellEffectApplicationService.Apply` and `ResolveSpellService.Resolve`
+  take `callHandlerOnAdd`. Both charm spells pass false, because AddEffect
+  runs no handler and the spell runs it afterwards. Other callers keep the
+  old behaviour.
+- SOURCE DEFECT, kept: the strength is the caster level alone, without
+  SpellCharmPerson's hostile * 128. EffCharm adds $20 and the old side
+  times 64, then reads bit 7, which stays clear below caster level 32. So
+  every creature charmed by 81 goes to the party side, whoever cast it. A
+  party member charmed by an enemy stays on the party side as a quick
+  fighter with NPC $B3.
+- SOURCE DEFECT, kept: onRemove 0, so removing the charm never restores
+  side or NPC value.
+- SOURCE DEFECT, kept: the forced save is meant to drop the pick that took
+  the total over the budget (cbtacts.pas:1170-1171). It drops the last
+  pick however the picks ended, so a one-target Charm Monsters always
+  fails.
+
+Tests: `CharmMonstersSpellTests`. The step 0 AI cast test that used Charm
+Monsters as the example spell without a profile now uses Confusion (82).
+
+Open points are in [pending work](../pending/combat-spells.md#charm-leftovers-charm-person-and-charm-monsters).

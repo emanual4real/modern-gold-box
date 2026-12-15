@@ -372,7 +372,7 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotCastMemorizedSpellWithoutCombatProfile()
     {
-        // Control: with a synthetic Charm Monsters profile the caster picks Charm Monsters
+        // Control: with a synthetic Confusion profile the caster picks Confusion
         // (combatai.pas:283-287 SelectSpellToCast), so the production run
         // below reaches the same choice.
         var (profiledSession, profiledCaster) = CreateUnprofiledSpellCaster();
@@ -383,9 +383,9 @@ public sealed class CombatEncounterCoordinatorTests
             action =>
                 action.Actor == profiledCaster.Character.Identity.Id &&
                 action.Decision.Intent == CombatAiIntent.CastSpell &&
-                action.Decision.Spell == new SpellId(81));
+                action.Decision.Spell == new SpellId(82));
 
-        // The production catalog has no profile for 81 (SpellCharmMonsters
+        // The production catalog has no profile for 82 (SpellConfusion
         // is not ported). Before, CombatSpellCatalog.Get threw out of the combat
         // loop; now the AI turns the spell down and acts without it.
         var (session, caster) = CreateUnprofiledSpellCaster();
@@ -872,7 +872,7 @@ public sealed class CombatEncounterCoordinatorTests
             position,
             side == CombatSide.Player);
 
-    // An NPC enemy with Charm Monsters (81) memorized, two cells from a party
+    // An NPC enemy with Confusion (82) memorized, two cells from a party
     // fighter.
     private static (CombatSession Session, CombatantState Caster)
         CreateUnprofiledSpellCaster()
@@ -883,10 +883,10 @@ public sealed class CombatEncounterCoordinatorTests
             CombatSide.Enemy,
             100);
         caster.Character.Identity.SetNpc(0xb3);
-        // Charm Monsters is cast class 3: Intelligence above 8, and unarmoured
+        // Confusion is cast class 3: Intelligence above 8, and unarmoured
         // (MagicSpellRules.ClassCanCastSpell).
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(1, new(81));
+        caster.Character.Spells.SetMemorized(1, new(82));
         caster.CanCast = true;
         var target = CreateCombatant(
             2,
@@ -965,10 +965,10 @@ public sealed class CombatEncounterCoordinatorTests
     private static CombatSpellCatalog WithSyntheticUnprofiledSpellProfile() =>
         new([
             new(
-                new(81),
+                new(82),
                 0,
                 6,
-                EffectMessage: "is charmed",
+                EffectMessage: "is confused",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             // A device's effect is priority-checked as effect - 23 above
             // 56 (combatai.pas:236-240), so the device test needs an
