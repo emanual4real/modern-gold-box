@@ -84,3 +84,44 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
 - Item/character/save-format tests: 38 passing.
 - Engine/binary primitive tests: 8 passing.
 - Full solution build: 0 warnings, 0 errors.
+
+## Camp ResolveSpell and condition 9 (2026-12-15)
+
+Static source reading and focused tests, no runtime comparison.
+
+- Before this, camp handlers modelled condition 9 as a Minor Globe check
+  only. They now go through `CampSpellHandlerDispatcher.ResolveSpell` and
+  `AddEffectWithMessage` (magic.pas:841-874, fxengine.pas:1035-1056). Each
+  target, in list order, rolls its save when spellTbl's saveEffect is set
+  and gets its own CalcSpellDuration, drawn before condition 9.
+  `CombatEffectApplicationConditionService.Apply(Character, Character,
+  ...)` then runs all of condition 9: magic resistance, reflection, Cancel
+  Damage, the immunities and Minor Globe. The result is 'is Unaffected',
+  or the timed first copy is replaced and the source message prints (none
+  when the message is empty).
+- Handlers moved onto it: Bless, Detection, Protection (52, 53, 54, 69,
+  101 and the shared 19, 24, 30, 63, 88, 95, 96, 97), Resist Cold, Mirror
+  Image (strength rolled before the duration), Spiritual Hammer, Prayer
+  (it had no condition 9), Invisibility 10' Radius, Friends (2d4 first,
+  then the caster's Charisma, magic.pas:1303-1304), Haste, Potion of
+  Speed, and Fire Shield's two calls on the caster.
+- Messages corrected: Shield 'is shielded', Resist Fire 'is fire
+  resistant', Invisibility and Dust 'is invisible', Potion of Speed 'is
+  Speedy' (or 'is Cured' on a Slowed target), and no message for 95-97.
+  Each of these printed 'is protected' before.
+- Enlarge and Reduce never run condition 9 (magic.pas:1255-1296), so a
+  Minor Globe no longer stops them. Enlarge's failure is a lowercase 'is
+  unaffected'; a failed Reduce prints nothing.
+- PORT DEFECT kept: the camp runs the effect's add handler, which
+  AddEffect does not (fxengine.pas:637-655), so Shield's armor class and
+  Friends' Charisma show at once.
+- PORT DEFECT kept: Bless, Prayer, Invisibility 10' Radius and Dust keep
+  only the caster's side; the last three resolve every target in the
+  source. Party members share one hostile byte in camp, so the two agree
+  there.
+
+Tests: `CampCastCommandTests.BlessConditionNineIsMoreThanMinorGlobe`,
+`ResolveSpellHandlersUseTheirOwnMessage`, `ImmuneBreathPrintsNothing`,
+`EnlargeAndReduceIgnoreMinorGlobe`, `PotionOfSpeedCuresSlowOrIsSpeedy`,
+`FireShieldRunsConditionNineOnEachEffect`, plus the Haste tests.
+

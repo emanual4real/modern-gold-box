@@ -137,103 +137,44 @@ public sealed class CampSpellHandlerDispatcher
             spell,
             Roll(caster.Identity.Deity == 4 ? 2 : 1, 8));
 
+    /// <summary>
+    /// magic.pas:1189-1192 SpellBless: CastOneSide(curChar^.hostile,
+    /// 'is Blessed') (magic.pas:1175-1187) drops the other side, then
+    /// ResolveSpell.
+    /// </summary>
     private CampCastResult CastBless(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
         var selected = new CastOneSideTargetSelector()
             .Select(
                 targets,
                 spell,
                 (byte)caster.Runtime.Hostile);
-        var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
-            definition));
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        var applied = 0;
-        var messages = new List<SpellPresentationEvent>();
-        foreach (var target in selected.Where(
-                     target => target is not null))
-        {
-            if (target!.HasEffect(KnownEffectIds.MinorGlobe))
-            {
-                messages.Add(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-                continue;
-            }
-            // fxengine.pas:1046-1048 (AddEffectWithMessage).
-            target.RemoveFirstCopyIfTimed(KnownEffectIds.Bless);
-
-            target.AddEffectWithLifecycle(new(
-                KnownEffectIds.Bless,
-                duration,
-                strength,
-                0));
-            applied++;
-            messages.Add(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is Blessed"));
-        }
-
-        return CampCastResult.Success(spell, applied)
-            .WithPresentationEvents(messages.ToArray());
+        return ResolveSpell(caster, spell, selected, message: "is Blessed");
     }
 
+    /// <summary>
+    /// magic.pas:1217-1220 SpellDetection (29, 77): ResolveSpell(spell, 0,
+    /// False, 0, 0, 'is affected').
+    /// </summary>
     private CampCastResult CastDetection(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe))
-        {
-            return CampCastResult.Success(spell, 0)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-        }
+        SpellId spell) =>
+        ResolveSpell(caster, spell, [targets[0]], message: "is affected");
 
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
-        var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
-            definition));
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        var effect = new EffectId(definition.Effect);
-        // fxengine.pas:1046-1048 (AddEffectWithMessage).
-        target.RemoveFirstCopyIfTimed(effect);
-
-        target.AddEffectWithLifecycle(new(
-            effect,
-            duration,
-            strength,
-            0));
-        return CampCastResult.Success(spell, 1)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is affected"));
-    }
-
+    /// <summary>
+    /// The plain ResolveSpell(currentSpell, 0, False, 0, 0, msg) handlers
+    /// and their messages: SpellShield 'is shielded' (magic.pas:1315-1318),
+    /// SpellResistFire 'is fire resistant' (1364-1367), SpellInvisibility
+    /// 'is invisible' (1416-1419), SpellProtection 'is protected'
+    /// (1222-1225), SpellDustOfDisappearance 'is invisible' (1984-1987),
+    /// SpellMinorGlobeOfInvulnerability 'is protected' (2228-2231), and
+    /// SpellImmuneBreath, SpellImmuneParalysis and SpellTurnInvisible with
+    /// no message (2278-2291). Targeting 4 (Dust) takes the caster's side.
+    /// </summary>
     private CampCastResult CastProtection(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -241,193 +182,94 @@ public sealed class CampSpellHandlerDispatcher
     {
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
-        var selected = definition.Targeting == 4
+        // PORT DEFECT: magic.pas:1984-1987 SpellDustOfDisappearance (63)
+        // resolves every target in the list; the camp keeps only the
+        // caster's side. Party members share one hostile byte in camp, so
+        // the two agree there.
+        IReadOnlyList<Character?> selected = definition.Targeting == 4
             ? new CastOneSideTargetSelector().Select(
                 targets,
                 spell,
                 (byte)caster.Runtime.Hostile)
             : [targets[0]];
-        var effect = new EffectId(definition.Effect);
-        var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
-            definition));
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        var applied = 0;
-        var messages = new List<SpellPresentationEvent>();
-        foreach (var target in selected.Where(
-                     target => target is not null))
+        var message = spell.Value switch
         {
-            if (target!.HasEffect(KnownEffectIds.MinorGlobe))
-            {
-                messages.Add(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-                continue;
-            }
-            ApplyTimedEffect(
-                target,
-                effect,
-                duration,
-                strength);
-            applied++;
-            messages.Add(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is protected"));
-        }
-        return CampCastResult.Success(spell, applied)
-            .WithPresentationEvents(messages.ToArray());
+            19 => "is shielded",
+            24 => "is fire resistant",
+            30 or 63 => "is invisible",
+            95 or 96 or 97 => "",
+            _ => "is protected",
+        };
+        return ResolveSpell(caster, spell, selected, message: message);
     }
 
+    /// <summary>
+    /// magic.pas:1227-1230 SpellResistCold: ResolveSpell(spell, 0, False,
+    /// 0, 0, 'is cold-resistant').
+    /// </summary>
     private CampCastResult CastResistCold(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe))
-        {
-            return CampCastResult.Success(spell, 0)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-        }
+        SpellId spell) =>
+        ResolveSpell(caster, spell, [targets[0]], message: "is cold-resistant");
 
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
-        var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
-            definition));
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        // fxengine.pas:1046-1048 (AddEffectWithMessage).
-        target.RemoveFirstCopyIfTimed(KnownEffectIds.ResistCold);
-
-        target.AddEffectWithLifecycle(new(
-            KnownEffectIds.ResistCold,
-            duration,
-            strength,
-            0));
-        return CampCastResult.Success(spell, 1)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is cold-resistant"));
-    }
-
+    /// <summary>
+    /// magic.pas:1426-1433 SpellMirrorImage: the strength RollDice(1, 4)
+    /// shl 4 or the caster level is rolled first, then ResolveSpell with it
+    /// and 'is duplicated'.
+    /// </summary>
     private CampCastResult CastMirrorImage(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
-        var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe))
-        {
-            return CampCastResult.Success(spell, 0)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-        }
-
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
         var strength = unchecked((byte)(
-            random.Next(1, 4) * 16 |
+            random.Next(1, 4) << 4 |
             CasterLevelRules.Calculate(caster, definition)));
-        var effect = KnownEffectIds.MirrorImage;
-        // fxengine.pas:1046-1048 (AddEffectWithMessage).
-        target.RemoveFirstCopyIfTimed(effect);
-        target.AddEffectWithLifecycle(new(
-            effect,
-            duration,
-            strength,
-            0));
-        return CampCastResult.Success(spell, 1)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is duplicated"));
+        return ResolveSpell(
+            caster,
+            spell,
+            [targets[0]],
+            effectStrength: strength,
+            message: "is duplicated");
     }
 
+    /// <summary>
+    /// magic.pas:1410-1414 SpellSpiritualHammer: ResolveSpell(spell, 0,
+    /// True, 0, 0, '') then effect handler 23 on the target, which runs
+    /// even when condition 9 kept the effect off (effhndlr.pas:980 prints
+    /// 'Gains an item').
+    /// </summary>
     private CampCastResult CastSpiritualHammer(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
-        // magic.pas:1410-1414 SpellSpiritualHammer: ResolveSpell(spell, 0,
-        // True, 0, 0, '') then effect handler 23 on the target.
         var target = targets[0];
-        var messages = new List<SpellPresentationEvent>();
-        var applied = 0;
-        if (target.HasEffect(KnownEffectIds.MinorGlobe))
+        var result = ResolveSpell(
+            caster,
+            spell,
+            [target],
+            onRemove: true,
+            message: "");
+        if (!SpiritualHammerService.Grant(target))
         {
-            // fxengine.pas:1042-1045: the globe cancels the level-2 effect
-            // at condition 9 and AddEffectWithMessage prints 'is Unaffected'.
-            messages.Add(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is Unaffected"));
+            return result;
         }
-        else
-        {
-            var definition = KnownSpellDefinitions.All.Single(
-                candidate => candidate.Id == spell);
-            var duration = MagicSpellRules.CalculateSpellDuration(
-                caster,
-                definition,
-                random,
-                inCombat: false);
-            // magic.pas:851: eff 0 is the caster level; onRemove True, so
-            // the hammer goes when the effect expires.
-            var strength = checked((byte)CasterLevelRules.Calculate(
-                caster,
-                definition));
-            // fxengine.pas:1046-1048 (AddEffectWithMessage).
-            target.RemoveFirstCopyIfTimed(KnownEffectIds.SpiritualHammer);
-            target.AddEffectWithLifecycle(new(
-                KnownEffectIds.SpiritualHammer,
-                duration,
-                strength,
-                1));
-            applied = 1;
-        }
-
-        // The handler runs even when the effect was not taken
-        // (magic.pas:1413); effhndlr.pas:980 prints 'Gains an item'.
-        if (SpiritualHammerService.Grant(target))
-        {
-            messages.Add(TargetMessage(
-                caster,
-                target,
-                spell,
-                "Gains an item"));
-        }
-        return CampCastResult.Success(spell, applied)
-            .WithPresentationEvents(messages.ToArray());
+        // WithPresentationEvents puts new events first, so the result is
+        // rebuilt to keep 'Gains an item' after ResolveSpell's message.
+        return CampCastResult.Success(spell, result.EffectsRemoved)
+            .WithPresentationEvents(
+                [.. result.PresentationEvents ?? [],
+                 TargetMessage(caster, target, spell, "Gains an item")]);
     }
 
+    /// <summary>
+    /// magic.pas:1700-1705 SpellPrayer: ResolveSpell with strength caster
+    /// level + curChar^.hostile * 16 and 'is praying'.
+    /// </summary>
     private CampCastResult CastPrayer(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -435,6 +277,9 @@ public sealed class CampSpellHandlerDispatcher
     {
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
+        // PORT DEFECT: SpellPrayer resolves every target in the list; the
+        // camp keeps only the caster's side. Party members share one
+        // hostile byte in camp, so the two agree there.
         var selected = new CastOneSideTargetSelector()
             .Select(
                 targets,
@@ -443,82 +288,49 @@ public sealed class CampSpellHandlerDispatcher
         var strength = checked((byte)(
             CasterLevelRules.Calculate(caster, definition) +
             caster.Runtime.Hostile * 16));
-        var duration = MagicSpellRules.CalculateSpellDuration(
+        return ResolveSpell(
             caster,
-            definition,
-            random,
-            inCombat: false);
-        var applied = 0;
-        var messages = new List<SpellPresentationEvent>();
-        foreach (var target in selected.Where(
-                     target => target is not null))
-        {
-            ApplyTimedEffect(
-                target!,
-                KnownEffectIds.Prayer,
-                duration,
-                strength);
-            applied++;
-            messages.Add(TargetMessage(
-                caster,
-                target!,
-                spell,
-                "is praying"));
-        }
-        return CampCastResult.Success(spell, applied)
-            .WithPresentationEvents(messages.ToArray());
+            spell,
+            selected,
+            effectStrength: strength,
+            message: "is praying");
     }
 
+    /// <summary>
+    /// magic.pas:1416-1419 SpellInvisibility for spell 50: ResolveSpell(
+    /// spell, 0, False, 0, 0, 'is invisible').
+    /// </summary>
     private CampCastResult CastInvisibilityRadius(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
+        // PORT DEFECT: SpellInvisibility resolves every target in the list;
+        // the camp keeps only the caster's side. Party members share one
+        // hostile byte in camp, so the two agree there.
         var selected = new CastOneSideTargetSelector()
             .Select(
                 targets,
                 spell,
                 (byte)caster.Runtime.Hostile);
-        var strength = checked((byte)CasterLevelRules.Calculate(
-            caster,
-            definition));
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        var applied = 0;
-        var messages = new List<SpellPresentationEvent>();
-        foreach (var target in selected.Where(
-                     target => target is not null))
-        {
-            if (target!.HasEffect(KnownEffectIds.MinorGlobe))
-            {
-                messages.Add(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-                continue;
-            }
-            ApplyTimedEffect(
-                target,
-                KnownEffectIds.Invisibility,
-                duration,
-                strength);
-            applied++;
-            messages.Add(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is invisible"));
-        }
-        return CampCastResult.Success(spell, applied)
-            .WithPresentationEvents(messages.ToArray());
+        return ResolveSpell(caster, spell, selected, message: "is invisible");
     }
 
+    /// <summary>
+    /// magic.pas:1793-1796 SpellHaste: HasteSlowLogic(SLOWED,
+    /// curChar^.hostile, 'is Hasted') (magic.pas:1771-1791). In list
+    /// order, a target whose Byte(hostile) is the caster's, while the
+    /// caster-level budget is above 0, spends one; RemoveEffectWithMessage
+    /// (fxengine.pas:706-716) then cures its first Slowed node with 'is
+    /// Cured' and drops it. Every other target is dropped. ResolveSpell
+    /// (magic.pas:841-874) gives the rest effect 39 at caster-level
+    /// strength through AddEffectWithMessage (fxengine.pas:1035-1056).
+    /// Then condition 18 (fxengine.pas:459-461): EffHasted (effhndlr.pas:
+    /// 1124-1132) marks the first Hasted node with $10 when it lacks it,
+    /// prints 'ages' and adds a year; EffSlow's multiplier change leaves
+    /// nothing lasting. The combat port is
+    /// CombatSpellEffectDispatcher.DispatchHasteSlow.
+    /// </summary>
     private CampCastResult CastHaste(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -526,52 +338,55 @@ public sealed class CampSpellHandlerDispatcher
     {
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
-        var casterLevel = CasterLevelRules.Calculate(
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,
-            definition);
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        var applied = 0;
+            definition));
+        // magic.pas:1779: the budget is a Byte copy of the caster level.
+        var budget = casterLevel;
+        var team = unchecked((byte)caster.Runtime.Hostile);
+        var kept = new List<Character>();
         var messages = new List<SpellPresentationEvent>();
         foreach (var target in targets)
         {
             if (target is null ||
-                target.Runtime.Hostile != caster.Runtime.Hostile ||
-                casterLevel <= 0)
+                unchecked((byte)target.Runtime.Hostile) != team ||
+                budget == 0)
             {
                 continue;
             }
-            casterLevel--;
-            if (target.RemoveEffect(KnownEffectIds.Slowed))
+            budget--;
+            // fxengine.pas:709-713: HasEffect's first node; the message
+            // prints before the removal.
+            var slowed = target.Effects.FirstOrDefault(effect =>
+                effect.Id == KnownEffectIds.Slowed);
+            if (slowed is null)
             {
+                kept.Add(target);
                 continue;
             }
-            if (target.HasEffect(KnownEffectIds.MinorGlobe))
-            {
-                messages.Add(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-                continue;
-            }
-
-            ApplyTimedEffect(
-                target,
-                KnownEffectIds.Hasted,
-                duration,
-                strength: 0);
-            applied++;
-            messages.Add(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is Hasted"));
+            messages.Add(TargetMessage(caster, target, spell, "is Cured"));
+            target.RemoveEffect(KnownEffectIds.Slowed, slowed);
         }
-        return CampCastResult.Success(spell, applied)
+
+        // magic.pas:1787: ResolveSpell(currentSpell, 0, False, 0, 0,
+        // 'is Hasted') on the targets kept.
+        var resolved = ResolveSpell(caster, spell, kept, message: "is Hasted");
+        messages.AddRange(resolved.PresentationEvents ?? []);
+
+        // magic.pas:1788-1790: condition 18 on every target ResolveSpell
+        // was given, whether or not the effect took.
+        foreach (var target in kept)
+        {
+            if (target.TryMarkEffectStrengthBit(KnownEffectIds.Hasted, 0x10))
+            {
+                messages.Add(TargetMessage(caster, target, spell, "ages"));
+                target.Identity.Age = unchecked((ushort)(target.Identity.Age + 1));
+            }
+        }
+
+        // The count is the Haste effects added, as before; cures are not
+        // counted.
+        return CampCastResult.Success(spell, resolved.EffectsRemoved)
             .WithPresentationEvents(messages.ToArray());
     }
 
@@ -581,18 +396,31 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell) =>
         CampCastResult.Success(spell, 0);
 
+    /// <summary>
+    /// magic.pas:1933-1937 SpellPotionOfSpeed: RemoveEffectWithMessage
+    /// (fxengine.pas:706-716) cures the first Slowed node with 'is Cured';
+    /// otherwise ResolveSpell(currentSpell, 0, False, 0, 0, 'is Speedy').
+    /// </summary>
     private CampCastResult CastPotionOfSpeed(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
         var target = targets[0];
-        if (target.RemoveEffect(KnownEffectIds.Slowed))
+        var slowed = target.Effects.FirstOrDefault(effect =>
+            effect.Id == KnownEffectIds.Slowed);
+        if (slowed is not null)
         {
-            return CampCastResult.Success(spell, 1);
+            target.RemoveEffect(KnownEffectIds.Slowed, slowed);
+            return CampCastResult.Success(spell, 1)
+                .WithPresentationEvents(TargetMessage(
+                    caster,
+                    target,
+                    spell,
+                    "is Cured"));
         }
 
-        return CastProtection(caster, targets, spell);
+        return ResolveSpell(caster, spell, [target], message: "is Speedy");
     }
 
     private CampCastResult CastPotionOfHealing(
@@ -744,6 +572,13 @@ public sealed class CampSpellHandlerDispatcher
             : CampCastResult.Success(spell, 0);
     }
 
+    /// <summary>
+    /// magic.pas:2171-2200 SpellFireShield on curChar: Hot is
+    /// AddEffectWithMessage(curChar, 50, CalcSpellDuration(85), 0, 0, 0, 0,
+    /// 'is protected') then effect 112 with no message; Cold is effect 54
+    /// then 112, both with no message. Each call draws its own duration
+    /// and runs condition 9 (fxengine.pas:1035-1056).
+    /// </summary>
     private CampCastResult CastFireShield(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -758,29 +593,39 @@ public sealed class CampSpellHandlerDispatcher
         }
         var definition = KnownSpellDefinitions.All.Single(
             candidate => candidate.Id == spell);
-        var duration = MagicSpellRules.CalculateSpellDuration(
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
             caster,
-            definition,
-            random,
-            inCombat: false);
-        ApplyTimedEffect(
-            targets[0],
-            new(hot.Value ? (byte)50 : (byte)54),
-            duration,
-            strength: 0);
-        ApplyTimedEffect(
-            targets[0],
-            new(112),
-            duration,
-            strength: 0);
-        var result = CampCastResult.Success(spell, 2);
-        return hot.Value
-            ? result.WithPresentationEvents(TargetMessage(
+            definition));
+        var messages = new List<SpellPresentationEvent>();
+        var applied = 0;
+        foreach (var (effect, message) in hot.Value
+                     ? new[] { (new EffectId(50), "is protected"), (new EffectId(112), "") }
+                     : [(new EffectId(54), ""), (new EffectId(112), "")])
+        {
+            var duration = MagicSpellRules.CalculateSpellDuration(
                 caster,
-                targets[0],
-                spell,
-                "is protected"))
-            : result;
+                definition,
+                random,
+                inCombat: false);
+            if (AddEffectWithMessage(
+                    caster,
+                    caster,
+                    spell,
+                    definition,
+                    effect,
+                    duration,
+                    strength: 0,
+                    onRemove: false,
+                    saved: false,
+                    casterLevel,
+                    message,
+                    messages))
+            {
+                applied++;
+            }
+        }
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
     }
 
     private static bool HasActiveLevel(
@@ -799,6 +644,12 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell) =>
         CastEnlarge(caster, targets, spell, false);
 
+    /// <summary>
+    /// magic.pas:1255-1280 SpellEnlarge: no condition 9, so a Minor Globe
+    /// does not stop it. AdjustForNewStrength decides; the target prints
+    /// 'is stronger' or a lowercase 'is unaffected' through
+    /// PrintCreatureMessage.
+    /// </summary>
     private CampCastResult CastEnlarge(
         Character caster,
         IReadOnlyList<Character> targets,
@@ -806,44 +657,33 @@ public sealed class CampSpellHandlerDispatcher
         bool usedItem)
     {
         var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe) ||
-            !new AbilityEffectSpellService(random).ApplyEnlarge(
-                caster,
-                target,
-                inCombat: false,
-                usedItem))
-        {
-            return CampCastResult.Success(spell, 0)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-        }
-
-        return CampCastResult.Success(spell, 1)
+        var applied = new AbilityEffectSpellService(random).ApplyEnlarge(
+            caster,
+            target,
+            inCombat: false,
+            usedItem);
+        return CampCastResult.Success(spell, applied ? 1 : 0)
             .WithPresentationEvents(TargetMessage(
                 caster,
                 target,
                 spell,
-                "is stronger"));
+                applied ? "is stronger" : "is unaffected"));
     }
 
+    /// <summary>
+    /// magic.pas:1282-1296 SpellReduce: no condition 9. A failed save
+    /// (type 4) removes the first Enlarge effect (12) with 'has been
+    /// reduced'; otherwise nothing prints.
+    /// </summary>
     private CampCastResult CastReduce(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
         var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe) ||
-            !new AbilityEffectSpellService(random).ApplyReduce(target))
+        if (!new AbilityEffectSpellService(random).ApplyReduce(target))
         {
-            return CampCastResult.Success(spell, 0)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
+            return CampCastResult.Success(spell, 0);
         }
 
         return CampCastResult.Success(spell, 1)
@@ -860,34 +700,30 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell) =>
         CastFriends(caster, targets, spell, false);
 
+    /// <summary>
+    /// magic.pas:1298-1305 SpellFriends: ResolveSpell(spell, RollDice(2,
+    /// 4), True, 0, 0, 'is friendly'), the strength rolled first as an
+    /// argument; then RecalcAbility(curChar, 5) recalculates the caster's
+    /// Charisma.
+    /// </summary>
     private CampCastResult CastFriends(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell,
         bool usedItem)
     {
-        var target = targets[0];
-        if (target.HasEffect(KnownEffectIds.MinorGlobe))
-        {
-            return CampCastResult.Success(spell, 0)
-                .WithPresentationEvents(TargetMessage(
-                    caster,
-                    target,
-                    spell,
-                    "is Unaffected"));
-        }
-
-        new AbilityEffectSpellService(random).ApplyFriends(
+        var strength = checked((byte)Roll(2, 4));
+        var result = ResolveSpell(
             caster,
-            target,
-            inCombat: false,
-            usedItem);
-        return CampCastResult.Success(spell, 1)
-            .WithPresentationEvents(TargetMessage(
-                caster,
-                target,
-                spell,
-                "is friendly"));
+            spell,
+            [targets[0]],
+            effectStrength: strength,
+            onRemove: true,
+            message: "is friendly",
+            usedItem: usedItem);
+        new AbilityRecalculationService()
+            .Recalculate(caster, Ability.Charisma);
+        return result;
     }
 
     private CampCastResult CastCureSeriousWounds(
@@ -1105,19 +941,132 @@ public sealed class CampSpellHandlerDispatcher
             : cast;
     }
 
-    private static void ApplyTimedEffect(
+    /// <summary>
+    /// magic.pas:841-874 ResolveSpell for camp casts with no damage: each
+    /// target in list order, null entries skipped, rolls its save when
+    /// spellTbl's saveEffect is set, then takes the spell's effect through
+    /// AddEffectWithMessage with CalcSpellDuration drawn as an argument
+    /// (magic.pas:869-871). An effect strength of 0 means the caster level
+    /// (magic.pas:851-852).
+    /// </summary>
+    /// <remarks>
+    /// Lines 857-865 (rangeBase 255: an attack roll against the target)
+    /// apply to no camp spell; the camp has no attack roll, so this throws
+    /// for one.
+    /// </remarks>
+    private CampCastResult ResolveSpell(
+        Character caster,
+        SpellId spell,
+        IReadOnlyList<Character?> targets,
+        byte effectStrength = 0,
+        bool onRemove = false,
+        string message = "",
+        bool usedItem = false)
+    {
+        var definition = KnownSpellDefinitions.All.Single(
+            candidate => candidate.Id == spell);
+        if (definition.RangeBase == 255)
+        {
+            throw new InvalidOperationException(
+                $"Spell {spell.Value} needs an attack roll, which camp casting does not model.");
+        }
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
+            caster,
+            definition,
+            usedItem: usedItem));
+        var strength = effectStrength == 0 ? casterLevel : effectStrength;
+        var messages = new List<SpellPresentationEvent>();
+        var applied = 0;
+        foreach (var target in targets)
+        {
+            if (target is null || definition.Effect == 0)
+            {
+                continue;
+            }
+            var saved = definition.SaveEffect != 0 &&
+                new SavingThrowService(random).Roll(
+                    target,
+                    definition.SaveType,
+                    opposingCharacter: caster).Saved;
+            var duration = MagicSpellRules.CalculateSpellDuration(
+                caster,
+                definition,
+                random,
+                inCombat: false,
+                usedItem: usedItem);
+            if (AddEffectWithMessage(
+                    caster,
+                    target,
+                    spell,
+                    definition,
+                    new(definition.Effect),
+                    duration,
+                    strength,
+                    onRemove,
+                    saved,
+                    casterLevel,
+                    message,
+                    messages))
+            {
+                applied++;
+            }
+        }
+        return CampCastResult.Success(spell, applied)
+            .WithPresentationEvents(messages.ToArray());
+    }
+
+    /// <summary>
+    /// fxengine.pas:1035-1056 AddEffectWithMessage: condition 9 (magic
+    /// resistance, reflection, Cancel Damage, the immunities and Minor
+    /// Globe, CombatEffectApplicationConditionService) or a negating save
+    /// prints 'is Unaffected'; otherwise a timed first copy is replaced,
+    /// the effect is added and a non-empty message prints.
+    /// </summary>
+    /// <returns>True when the effect was added.</returns>
+    private bool AddEffectWithMessage(
+        Character caster,
         Character target,
+        SpellId spell,
+        SpellDefinition definition,
         EffectId effect,
         ushort duration,
-        byte strength)
+        byte strength,
+        bool onRemove,
+        bool saved,
+        byte casterLevel,
+        string message,
+        List<SpellPresentationEvent> messages)
     {
-        // fxengine.pas:1046-1048 (AddEffectWithMessage).
-        target.RemoveFirstCopyIfTimed(effect);
-        target.AddEffectWithLifecycle(new(
+        var pending = new CombatEffectApplicationConditionService(random)
+            .Apply(
+                target,
+                caster,
+                definition,
+                effect,
+                casterLevel,
+                DamageElement.None,
+                out var reflected);
+        var resolved = reflected ? caster : target;
+        if (pending is null || saved && definition.SaveEffect == 1)
+        {
+            messages.Add(TargetMessage(caster, resolved, spell, "is Unaffected"));
+            return false;
+        }
+        resolved.RemoveFirstCopyIfTimed(effect);
+        // PORT DEFECT: fxengine.pas:637-655 AddEffect runs no handler. The
+        // camp runs the effect's add handler, as it always has, so what the
+        // handler sets (Shield's armor class 57, Friends' Charisma) shows
+        // at once instead of at the next recalculation.
+        resolved.AddEffectWithLifecycle(new(
             effect,
             duration,
             strength,
-            0));
+            onRemove ? (byte)1 : (byte)0));
+        if (message.Length != 0)
+        {
+            messages.Add(TargetMessage(caster, resolved, spell, message));
+        }
+        return true;
     }
 
     private int Roll(int count, int sides)

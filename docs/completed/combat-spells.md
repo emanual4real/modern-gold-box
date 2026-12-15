@@ -331,6 +331,53 @@ Tests: `CombatSpellEventStreamTests.RemoveCurseCuresFirstCurseEffectThenUnCursed
 `RemoveCurseOnUncursedTargetRecordsNothing`,
 `CampCastCommandTests.RemoveCursePrefersActiveCurseEffectOverCursedItem`.
 
+## Haste (48) and Slow (55)
+
+Done 2026-12-15 (static source reading and focused tests, no runtime
+comparison).
+
+- magic.pas:1771-1791 HasteSlowLogic, through SpellHaste (lines
+  1793-1796: SLOWED, `curChar^.hostile`, 'is Hasted') and SpellSlow
+  (lines 1924-1927: HASTED, `EnemyTeam(curChar)`, 'is Slowed');
+  spellDispatch 48 and 55 (magic.pas:2676, 2683).
+- spellTbl[48] and [55] (gdconsts.pas:747-749, 768-770): cast time 3,
+  range base 6 and 9 (Slow + 1 a level), area 10 (ground aim, radius 2
+  target list), no save, effect 39 and 42, combatOk 2 and 1.
+- Lines 1780-1786, in list order: a target whose `Byte(hostile)` is the
+  team, while the caster-level budget is above 0, spends one.
+  RemoveEffectWithMessage then cures its first opposing node with
+  'is Cured' (pause) and drops it. Every other target is dropped.
+- Line 1787: ResolveSpell(currentSpell, 0, False, 0, 0, msg) on the kept
+  targets: the effect at caster-level strength, onRemove 0, with the
+  spell's message, or 'is Unaffected' through condition 9.
+- Lines 1788-1790: condition 18 on each kept target (fxengine.pas:459-461).
+  EffHasted marks the first Hasted node's strength with $10 when it lacks
+  it, prints 'ages' (pause) and adds a year. The multiplier changes of
+  EffHasted and EffSlow are scratch values reloaded before every use, so
+  nothing else lasts.
+- Port: `CombatSpellTargetMode.HasteSlow` and
+  `CombatSpellEffectDispatcher.DispatchHasteSlow`, using
+  `ResolveSpellService` with the dropped entries as nulls.
+- Test moves: the two `CombatScreenSessionTests` "no profile" tests now
+  use Fire Shield (85, area 0, so the cast is tried at once and refused
+  with the profile message). The two `CombatEncounterCoordinatorTests` AI
+  tests keep Slow but run against an empty catalog.
+
+Tests: `CombatHasteSlowTests` (profiles, own-side budget and cure, the
+caster-level cap, Slow on either side's enemies, an untimed aged Haste
+copy that stops the second 'ages').
+
+Camp Haste (`CampSpellHandlerDispatcher.CastHaste`) was brought in line
+the same day. It used to store strength 0, print no 'is Cured', check
+only Minor Globe, draw one duration for all targets and skip condition
+18. It now follows the same steps. Condition 9 runs through
+`CombatEffectApplicationConditionService.Apply(Character, Character, ...)`,
+a character-level overload that the combat path now calls too. The camp
+result count is still the Haste effects added, not the cures. Tests:
+`CampCastCommandTests.HasteFollowsHasteSlowLogicAndAges`,
+`HasteConditionNineLeavesTargetUnaffected` (Minor Globe and magic
+resistance).
+
 ## Dispel Magic (41, 46)
 
 Done 2026-12-15 (static source reading and focused tests, no runtime

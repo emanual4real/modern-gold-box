@@ -211,6 +211,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchDispelMagic(session, cast, spell!));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.HasteSlow)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchHasteSlow(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -340,6 +346,12 @@ public sealed class CombatSpellEffectDispatcher
         // A ResolvedSingle profile leaves the Minor Globe to ResolveSpell:
         // condition 9 cancels the effect and AddEffectWithMessage prints
         // 'is Unaffected' (fxengine.pas:1042-1045, effhndlr.pas:1402-1406).
+        // PORT DEFECT: the source has no Minor Globe check outside
+        // condition 9. SpellEnlarge (magic.pas:1255-1280) and SpellReduce
+        // (magic.pas:1282-1296) never run condition 9, so a globe does not
+        // stop them there; this pre-check stops both (AbilityEffect
+        // profiles 12 and 13). The other profiles it covers have not been
+        // checked against their handlers.
         if (profile.TargetMode != CombatSpellTargetMode.ResolvedSingle &&
             target.Character.HasEffect(KnownEffectIds.MinorGlobe) &&
             spell is { Level: < 4 })
@@ -1055,6 +1067,150 @@ public sealed class CombatSpellEffectDispatcher
                 combatant.Character.Identity.Id,
                 effect.Strength);
         }
+    }
+
+    /// <summary>
+    /// magic.pas:1771-1791 HasteSlowLogic, for SpellHaste (magic.pas:
+    /// 1793-1796: SLOWED, the caster's own hostile byte, 'is Hasted') and
+    /// SpellSlow (magic.pas:1924-1927: HASTED, EnemyTeam(curChar), 'is
+    /// Slowed'). Line 1778 sets multiTarget; line 1779 takes the caster
+    /// level as the budget. Lines 1780-1786, in list order: a target whose
+    /// Byte(hostile) is the team and while the budget is above 0 spends
+    /// one; RemoveEffectWithMessage (fxengine.pas:706-716) then cures its
+    /// first opposing effect with 'is Cured' and drops it. Every other
+    /// target is dropped. Line 1787: ResolveSpell(currentSpell, 0, False,
+    /// 0, 0, msg) on the targets left. Lines 1788-1790: each of them then
+    /// takes condition 18 (fxengine.pas:459-461): EffHasted
+    /// (effhndlr.pas:1124-1132) on its first Hasted effect, then EffSlow.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: the target list was built when the cast began
+    /// (CombatSpellCommand.Begin); the source builds it in CastSpell after
+    /// the cast delay (magic.pas:946, cbtacts.pas:1201-1210).
+    /// </remarks>
+    private CombatSpellEffectResult DispatchHasteSlow(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var haste = cast.Spell.Value == 48;
+        var opposing = haste ? KnownEffectIds.Slowed : KnownEffectIds.Hasted;
+        // SpellHaste passes curChar^.hostile; SpellSlow EnemyTeam(curChar)
+        // (charhlp.pas:1353-1360): ENEMY for a PLAYER caster, else PLAYER
+        // (c_side.pas:7-8).
+        var casterHostile = unchecked((byte)caster.Character.Runtime.Hostile);
+        var team = haste
+            ? casterHostile
+            : casterHostile == 0 ? (byte)1 : (byte)0;
+        var definition = KnownSpellDefinitions.All.Single(candidate =>
+            candidate.Id == cast.Spell);
+        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        // magic.pas:1779: casterLevel is a Byte.
+        var budget = unchecked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            definition,
+            usedItem: usedItem));
+        var picks = cast.AreaTargets ?? [cast.Target];
+        var kept = new CombatantState?[picks.Count];
+        var cured = 0;
+        var curedMessages = new List<SpellPresentationEvent>();
+        var agesMessages = new List<SpellPresentationEvent>();
+        for (var index = 0; index < picks.Count; index++)
+        {
+            var target = session.GetCombatant(picks[index]);
+            if (unchecked((byte)target.Character.Runtime.Hostile) != team ||
+                budget == 0)
+            {
+                continue;
+            }
+            budget--;
+            // fxengine.pas:709-713: HasEffect finds the first node; the
+            // message is recorded before the removal, in source order.
+            var first = target.Character.Effects.FirstOrDefault(effect =>
+                effect.Id == opposing);
+            if (first is null)
+            {
+                kept[index] = target;
+                continue;
+            }
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                picks[index],
+                "is Cured",
+                Pause: true));
+            curedMessages.Add(new(
+                SpellPresentationEventKind.TargetMessage,
+                cast.Caster,
+                cast.Spell,
+                picks[index],
+                Text: $"{target.Character.Identity.Name} is Cured"));
+            target.Character.RemoveEffectWithResult(opposing, first);
+            CombatEffectLifecycleService.ApplyRemoval(target, first);
+            cured++;
+        }
+
+        // Line 1787. ResolveSpell exits only when spellTargetCount is 0
+        // (magic.pas:850); dropped entries are skipped (line 854).
+        var resolved = new ResolveSpellService(random, session: session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                kept,
+                effectStrength: 0,
+                onRemove: false,
+                damage: 0,
+                elementMask: 0,
+                targetMessage: haste ? "is Hasted" : "is Slowed",
+                usedItem: usedItem,
+                multiTarget: true,
+                // fxengine.pas:637-655 AddEffect runs no handler; condition
+                // 18 runs below.
+                callHandlerOnAdd: false);
+
+        // Lines 1788-1790.
+        foreach (var target in kept.OfType<CombatantState>())
+        {
+            // EffHasted (effhndlr.pas:1124-1132) on HasEffect's first node:
+            // a strength without $10 gains it, 'ages' prints through
+            // PrintCreatureMessage(creature, 'ages', 10, True) and age
+            // rises by one. Its moveAttackMultiplier doubling, and
+            // EffSlow's halving (effhndlr.pas:1240-1243), change a scratch
+            // global that cbtacts.pas:223, 252 and 573 reload before every
+            // use, so nothing lasting is left to port.
+            if (target.Character.TryMarkEffectStrengthBit(
+                    KnownEffectIds.Hasted,
+                    0x10))
+            {
+                session.RecordEvent(new CombatCreatureMessageEvent(
+                    target.Character.Identity.Id,
+                    "ages",
+                    Pause: true));
+                agesMessages.Add(new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    target.Character.Identity.Id,
+                    Text: $"{target.Character.Identity.Name} ages"));
+                target.Character.Identity.Age = unchecked((ushort)(
+                    target.Character.Identity.Age + 1));
+            }
+        }
+
+        var applied = resolved.Applications.Count(application =>
+            application.EffectApplied);
+        return new(
+            cast,
+            null,
+            0,
+            cured + applied,
+            applied > 0 ? new EffectId(definition.Effect) : null,
+            PresentationEvents:
+            [
+                .. curedMessages,
+                .. resolved.Applications.SelectMany(
+                    application => application.PresentationEvents),
+                .. agesMessages,
+            ],
+            SideApplications: resolved.Applications);
     }
 
     /// <summary>c_terr.pas:10 TERRAIN_STINKING_CLOUD.</summary>

@@ -24,10 +24,40 @@ public sealed class CombatEffectApplicationConditionService
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(caster);
+        var effect = Apply(
+            target.Character,
+            caster.Character,
+            spell,
+            pendingEffect,
+            casterLevel,
+            element,
+            out var reflected);
+        return new(reflected ? caster : target, effect);
+    }
+
+    /// <summary>
+    /// Condition 9 on characters, for callers outside a combat session
+    /// (camp). <paramref name="reflected"/> is set when ReflectSpell turns
+    /// the spell back on <paramref name="caster"/>, whose effects the
+    /// later checks then read.
+    /// </summary>
+    /// <returns>The effect still pending, or null when it was stopped.</returns>
+    public EffectId? Apply(
+        Character target,
+        Character caster,
+        SpellDefinition spell,
+        EffectId pendingEffect,
+        int casterLevel,
+        DamageElement element,
+        out bool reflected)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(spell);
+        reflected = false;
         var resolvedTarget = target;
         EffectId? effect = pendingEffect;
-        var resistance = target.Character.Runtime.MagicResistance;
+        var resistance = target.Runtime.MagicResistance;
         if (resistance != 0)
         {
             var chance = unchecked((byte)(
@@ -43,7 +73,7 @@ public sealed class CombatEffectApplicationConditionService
         foreach (var effectId in
                  CombatEffectConditionService.GetEffectIds(9))
         {
-            if (!resolvedTarget.Character.HasEffect(effectId))
+            if (!resolvedTarget.HasEffect(effectId))
             {
                 continue;
             }
@@ -54,6 +84,7 @@ public sealed class CombatEffectApplicationConditionService
                     spell.Area < 8 && random.Next(1, 10) == 1)
                 {
                     resolvedTarget = caster;
+                    reflected = true;
                 }
             }
             else if (effectId == KnownEffectIds.CancelDamage)
@@ -62,7 +93,7 @@ public sealed class CombatEffectApplicationConditionService
             }
             else if (effectId == KnownEffectIds.ElfResistance)
             {
-                if (resolvedTarget.Character.Identity.Race is
+                if (resolvedTarget.Identity.Race is
                         Race.SilvanestiElf or
                         Race.QualinestiElf or
                         Race.HalfElf &&
@@ -103,7 +134,7 @@ public sealed class CombatEffectApplicationConditionService
             }
             else if (effectId == KnownEffectIds.HalfElfResistance)
             {
-                if (resolvedTarget.Character.Identity.Race ==
+                if (resolvedTarget.Identity.Race ==
                         Race.HalfElf &&
                     effect?.Value is 11 or 31 or 53 &&
                     random.Next(1, 100) <= 30)
@@ -118,6 +149,6 @@ public sealed class CombatEffectApplicationConditionService
             }
         }
 
-        return new(resolvedTarget, effect);
+        return effect;
     }
 }

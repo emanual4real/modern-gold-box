@@ -121,6 +121,254 @@ public sealed class CampCastCommandTests
         Assert.False(uncapped.HasEffect(KnownEffectIds.Hasted));
     }
 
+    /// <summary>
+    /// magic.pas:1771-1791 HasteSlowLogic through SpellHaste (lines
+    /// 1793-1796), caster level 3. In list order: the hostile target is
+    /// dropped without spending the budget; the slowed ally spends one and
+    /// is only cured ('is Cured', fxengine.pas:712); the caster and the
+    /// next ally spend the rest; the last ally is past the budget.
+    /// ResolveSpell gives the kept two Haste at caster-level strength with
+    /// 'is Hasted'; condition 18's EffHasted (effhndlr.pas:1124-1132) then
+    /// sets $10, prints 'ages' and adds a year to each.
+    /// </summary>
+    [Fact]
+    public void HasteFollowsHasteSlowLogicAndAges()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Progression.SetClassLevel((int)CharacterClass.Mage, 3);
+        caster.Spells.SetMemorized(0, new(48));
+        var hostile = CreateCaster(2, CharacterClass.Fighter);
+        hostile.Runtime.Hostile = 1;
+        var slowed = CreateCaster(3, CharacterClass.Fighter);
+        slowed.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
+        var ally = CreateCaster(4, CharacterClass.Fighter);
+        var late = CreateCaster(5, CharacterClass.Fighter);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [hostile, slowed, caster, ally, late], new(48));
+
+        Assert.Equal(
+            [
+                "Caster 1 casts Haste",
+                "Caster 3 is Cured",
+                "Caster 1 is Hasted",
+                "Caster 4 is Hasted",
+                "Caster 1 ages",
+                "Caster 4 ages",
+            ],
+            result.PresentationEvents!.Select(e => e.Text));
+        foreach (var hasted in new[] { caster, ally })
+        {
+            var effect = Assert.Single(hasted.Effects);
+            Assert.Equal(KnownEffectIds.Hasted, effect.Id);
+            Assert.Equal(0x13, effect.Strength);
+            Assert.Equal(1, hasted.Identity.Age);
+        }
+        Assert.Empty(hostile.Effects);
+        Assert.Empty(slowed.Effects);
+        Assert.Empty(late.Effects);
+        Assert.Equal(0, late.Identity.Age);
+        Assert.Equal(2, result.EffectsRemoved);
+    }
+
+    /// <summary>
+    /// fxengine.pas:1042-1045 AddEffectWithMessage: condition 9 stops the
+    /// effect ('is Unaffected'): Minor Globe for a level 3 spell, or the
+    /// magic resistance roll (fxengine.pas:348-365). With no Hasted node,
+    /// condition 18 prints no 'ages'.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HasteConditionNineLeavesTargetUnaffected(bool minorGlobe)
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Spells.SetMemorized(0, new(48));
+        var target = CreateCaster(2, CharacterClass.Fighter);
+        if (minorGlobe)
+        {
+            target.AddEffect(new(KnownEffectIds.MinorGlobe, 10, 0, 0));
+        }
+        else
+        {
+            target.Runtime.MagicResistance = 10;
+        }
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [target], new(48));
+
+        Assert.Equal(
+            ["Caster 1 casts Haste", "Caster 2 is Unaffected"],
+            result.PresentationEvents!.Select(e => e.Text));
+        Assert.False(target.HasEffect(KnownEffectIds.Hasted));
+        Assert.Equal(0, target.Identity.Age);
+    }
+
+    /// <summary>
+    /// magic.pas:1189-1192 SpellBless through ResolveSpell: condition 9
+    /// is more than Minor Globe. Magic resistance (fxengine.pas:348-365,
+    /// chance resistance + (11 - caster level) * 5) and Cancel Damage
+    /// (effect 59) each leave a target 'is Unaffected'
+    /// (fxengine.pas:1042-1045).
+    /// </summary>
+    [Fact]
+    public void BlessConditionNineIsMoreThanMinorGlobe()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        caster.Spells.SetMemorized(0, new(1));
+        var resistant = CreateCaster(2, CharacterClass.Fighter);
+        resistant.Runtime.MagicResistance = 10;
+        var cancelled = CreateCaster(3, CharacterClass.Fighter);
+        cancelled.AddEffect(new(KnownEffectIds.CancelDamage, 10, 0, 0));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [caster, resistant, cancelled], new(1));
+
+        Assert.Equal(
+            [
+                "Caster 1 is Blessed",
+                "Caster 2 is Unaffected",
+                "Caster 3 is Unaffected",
+            ],
+            TargetMessages(result));
+        Assert.True(caster.HasEffect(KnownEffectIds.Bless));
+        Assert.False(resistant.HasEffect(KnownEffectIds.Bless));
+        Assert.False(cancelled.HasEffect(KnownEffectIds.Bless));
+    }
+
+    /// <summary>
+    /// Each plain ResolveSpell handler passes its own message: SpellShield
+    /// (magic.pas:1317), SpellResistFire (1366), SpellInvisibility (1418),
+    /// and SpellProtection (1224).
+    /// </summary>
+    [Theory]
+    [InlineData(19, CharacterClass.Mage, "is shielded")]
+    [InlineData(24, CharacterClass.Cleric, "is fire resistant")]
+    [InlineData(30, CharacterClass.Mage, "is invisible")]
+    [InlineData(54, CharacterClass.Mage, "is protected")]
+    public void ResolveSpellHandlersUseTheirOwnMessage(
+        byte spell,
+        CharacterClass characterClass,
+        string message)
+    {
+        var caster = CreateCaster(1, characterClass);
+        caster.Spells.SetMemorized(0, new(spell));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, caster, new(spell));
+
+        Assert.Equal([$"Caster 1 {message}"], TargetMessages(result));
+        Assert.True(caster.HasEffect(new(
+            KnownSpellDefinitions.All.Single(d => d.Id == new SpellId(spell)).Effect)));
+    }
+
+    /// <summary>
+    /// magic.pas:2278-2281 SpellImmuneBreath: ResolveSpell with an empty
+    /// message, so the effect is added and nothing prints
+    /// (fxengine.pas:1051).
+    /// </summary>
+    [Fact]
+    public void ImmuneBreathPrintsNothing()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var item = CreateScroll(new(95), id: 11);
+        caster.AddItem(item);
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [caster], new(95), SpellCastSource.FromItem(item));
+
+        Assert.True(result.Succeeded, result.FailureReason);
+        Assert.Empty(TargetMessages(result));
+        Assert.True(caster.HasEffect(new(
+            KnownSpellDefinitions.All.Single(d => d.Id == new SpellId(95)).Effect)));
+    }
+
+    /// <summary>
+    /// magic.pas:1255-1280 SpellEnlarge and 1282-1296 SpellReduce never
+    /// run condition 9, so a Minor Globe does not stop them. Enlarge's
+    /// failure prints a lowercase 'is unaffected' (line 1279); Reduce
+    /// prints only on success (line 1294).
+    /// </summary>
+    [Fact]
+    public void EnlargeAndReduceIgnoreMinorGlobe()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Spells.SetMemorized(0, new(12));
+        caster.Spells.SetMemorized(1, new(13));
+        var target = CreateCaster(2, CharacterClass.Fighter);
+        target.Abilities[Ability.Strength] = new(10, 10);
+        target.AddEffect(new(KnownEffectIds.MinorGlobe, 10, 0, 0));
+        var strong = CreateCaster(3, CharacterClass.Fighter);
+        strong.Abilities[Ability.Strength] = new(19, 19);
+
+        var enlarged = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(12));
+        caster.Spells.SetMemorized(0, new(12));
+        var unaffected = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, strong, new(12));
+        var reduced = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(13));
+        var nothing = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(13));
+
+        Assert.Equal(["Caster 2 is stronger"], TargetMessages(enlarged));
+        Assert.Equal(["Caster 3 is unaffected"], TargetMessages(unaffected));
+        Assert.Equal(["Caster 2 has been reduced"], TargetMessages(reduced));
+        Assert.Empty(TargetMessages(nothing));
+        Assert.False(target.HasEffect(KnownEffectIds.StrengthBonusTwelve));
+    }
+
+    /// <summary>
+    /// magic.pas:1933-1937 SpellPotionOfSpeed: RemoveEffectWithMessage
+    /// prints 'is Cured' (fxengine.pas:712); otherwise ResolveSpell with
+    /// 'is Speedy'.
+    /// </summary>
+    [Fact]
+    public void PotionOfSpeedCuresSlowOrIsSpeedy()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        caster.AddEffect(new(KnownEffectIds.Slowed, 10, 0, 0));
+        var first = CreateScroll(new(57), id: 11);
+        var second = CreateScroll(new(57), id: 12);
+        caster.AddItem(first);
+        caster.AddItem(second);
+
+        var cured = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [caster], new(57), SpellCastSource.FromItem(first));
+        var speedy = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, [caster], new(57), SpellCastSource.FromItem(second));
+
+        Assert.Equal(["Caster 1 is Cured"], TargetMessages(cured));
+        Assert.Equal(["Caster 1 is Speedy"], TargetMessages(speedy));
+        Assert.False(caster.HasEffect(KnownEffectIds.Slowed));
+        Assert.True(caster.HasEffect(KnownEffectIds.Hasted));
+    }
+
+    /// <summary>
+    /// magic.pas:2184-2194 SpellFireShield: two AddEffectWithMessage calls
+    /// on curChar, each with condition 9; magic resistance stops both
+    /// with 'is Unaffected'.
+    /// </summary>
+    [Fact]
+    public void FireShieldRunsConditionNineOnEachEffect()
+    {
+        var caster = CreateCaster(1, CharacterClass.Mage);
+        caster.Runtime.MagicResistance = 10;
+        caster.Spells.SetMemorized(0, new(85));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(
+                caster,
+                [caster],
+                new(85),
+                decision: new(FireShieldHot: true));
+
+        Assert.Equal(
+            ["Caster 1 is Unaffected", "Caster 1 is Unaffected"],
+            TargetMessages(result));
+        Assert.Empty(caster.Effects);
+    }
+
     [Fact]
     public void SpiritualHammerAddsTimedEffectAndGeneratedItem()
     {

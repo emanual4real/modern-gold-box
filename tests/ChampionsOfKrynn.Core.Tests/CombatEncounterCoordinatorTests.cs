@@ -385,11 +385,12 @@ public sealed class CombatEncounterCoordinatorTests
                 action.Decision.Intent == CombatAiIntent.CastSpell &&
                 action.Decision.Spell == new SpellId(55));
 
-        // The production catalog has no profile for 55 (Slow, HasteSlowLogic
-        // is not ported). Before, CombatSpellCatalog.Get threw out of the combat
-        // loop; now the AI turns the spell down and acts without it.
+        // A catalog with no profile for 55 (the production catalog has one
+        // since 2026-12-15, so an empty catalog stands in). Before,
+        // CombatSpellCatalog.Get threw out of the combat loop; now the AI
+        // turns the spell down and acts without it.
         var (session, caster) = CreateUnprofiledSpellCaster();
-        var result = CreateUnprofiledSpellCoordinator(SourceCombatSpellCatalog.Create())
+        var result = CreateUnprofiledSpellCoordinator(new CombatSpellCatalog([]))
             .Run(session, new(MaximumRounds: 1));
 
         Assert.Contains(
@@ -418,9 +419,10 @@ public sealed class CombatEncounterCoordinatorTests
                 action.Decision.Intent == CombatAiIntent.UseItem &&
                 ReferenceEquals(action.Decision.Item, profiledItem));
 
-        // Without a profile for 55 the device is passed over and kept.
+        // Without a profile for 55 (an empty catalog) the device is passed
+        // over and kept.
         var (session, actor, item) = CreateUnprofiledSpellDeviceUser();
-        var result = CreateUnprofiledSpellCoordinator(SourceCombatSpellCatalog.Create())
+        var result = CreateUnprofiledSpellCoordinator(new CombatSpellCatalog([]))
             .Run(session, new(MaximumRounds: 1));
 
         Assert.DoesNotContain(
@@ -902,7 +904,6 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     // A party fighter holding an equipped device that casts Slow (55),
-    // which has no production combat profile yet,
     // two cells from an enemy, as in UsesAndConsumesAiItemSpell.
     private static (CombatSession Session, CombatantState Actor, Item Item)
         CreateUnprofiledSpellDeviceUser()
@@ -962,7 +963,7 @@ public sealed class CombatEncounterCoordinatorTests
                         0)),
             ]));
 
-    // Synthetic, cast at once: the production catalog has none for 10.
+    // Synthetic, cast at once.
     private static CombatSpellCatalog WithSyntheticUnprofiledSpellProfile() =>
         new([
             new(

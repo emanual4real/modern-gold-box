@@ -309,7 +309,29 @@ public static class SourceCombatSpellCatalog
             .. FireballProfiles(),
             StinkingCloudProfile(),
             .. DispelMagicProfiles(),
+            .. HasteSlowProfiles(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1771-1791 HasteSlowLogic through SpellHaste and SpellSlow
+    /// (spellDispatch 48 and 55, magic.pas:2676, 2683). spellTbl[48] and
+    /// [55] (gdconsts.pas:747-749, 768-770): cast time 3, range base 6 and
+    /// 9, area 10 (ground pick, radius 2 target list, cbtacts.pas:
+    /// 1201-1210), no save, effect 39 and 42, combatOk 2 and 1.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> HasteSlowProfiles() =>
+    [
+        new(
+            new(48),
+            3,
+            6,
+            TargetMode: CombatSpellTargetMode.HasteSlow),
+        new(
+            new(55),
+            3,
+            9,
+            TargetMode: CombatSpellTargetMode.HasteSlow),
+    ];
 
     /// <summary>
     /// magic.pas:1602-1698 SpellDispelMagic (spellDispatch 41 and 46,

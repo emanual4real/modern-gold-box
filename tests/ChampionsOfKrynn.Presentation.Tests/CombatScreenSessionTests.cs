@@ -2441,17 +2441,18 @@ public sealed class CombatScreenSessionTests
     [Fact]
     public void ScrollSpellWithoutCombatProfileIsNotCalledCampOnly()
     {
-        // Haste (48) has combatOk 2 in spellTbl
+        // Fire Shield (85) has combatOk 2 in spellTbl
         // (gdconsts.pas spell table; KnownSpellDefinitions), so it is not
         // a camp-only spell even though the port has no combat profile
-        // for it: picking it goes to targeting (area 10, a ground aim), not
-        // the camp-only note.
+        // for it: picking it casts on the caster at once (area 0, no
+        // targeting) and is refused for the missing profile, not with the
+        // camp-only note.
         Assert.False(
-            SourceCombatSpellCatalog.Create().TryGet(new(48), out _));
+            SourceCombatSpellCatalog.Create().TryGet(new(85), out _));
         Assert.Equal(
             2,
             KnownSpellDefinitions.All.Single(
-                definition => definition.Id == new SpellId(48)).CombatOk);
+                definition => definition.Id == new SpellId(85)).CombatOk);
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -2464,7 +2465,7 @@ public sealed class CombatScreenSessionTests
             "Scroll",
             new(39),
             new ScrollData(
-                new(new(48), false),
+                new(new(85), false),
                 new(new(0), false),
                 new(new(0), false)))
         {
@@ -2484,18 +2485,14 @@ public sealed class CombatScreenSessionTests
 
         Assert.True(screen.ActivateHotkey('C'));
 
-        Assert.Equal(CombatScreenMode.ManualTarget, screen.Mode);
-        Assert.Null(screen.TakeBottomLine());
-
         // With no combat handler the cast is refused: the reason reaches
         // the bottom line and the scroll is neither used nor consumed.
-        SelectOption(screen, "Target");
         Assert.Equal(
-            "Combat spell profile 48 is unavailable.",
+            "Combat spell profile 85 is unavailable.",
             screen.TakeBottomLine());
         Assert.Contains(scroll, cleric.Inventory);
         Assert.Equal(
-            new SpellId(48),
+            new SpellId(85),
             Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
         Assert.DoesNotContain(
             screen.Actions,
@@ -2699,17 +2696,18 @@ public sealed class CombatScreenSessionTests
     [Fact]
     public void ItemSpellWithoutCombatProfileIsStillOffered()
     {
-        // viewchar.pas:772 UseItem casts the item's effect and $7F. Haste
-        // (48) has combatOk 2 in spellTbl (KnownSpellDefinitions),
+        // viewchar.pas:772 UseItem casts the item's effect and $7F. Fire
+        // Shield (85) has combatOk 2 in spellTbl (KnownSpellDefinitions),
         // so the item is usable in combat although the port has no combat
-        // profile for the spell: Use goes to targeting (area 10, a ground
-        // aim) instead of 'That item cannot be used now.'
+        // profile for the spell: Use casts it on the user at once (area 0)
+        // and is refused for the missing profile instead of with 'That
+        // item cannot be used now.'
         Assert.False(
-            SourceCombatSpellCatalog.Create().TryGet(new(48), out _));
+            SourceCombatSpellCatalog.Create().TryGet(new(85), out _));
         Assert.Equal(
             2,
             KnownSpellDefinitions.All.Single(
-                definition => definition.Id == new SpellId(48)).CombatOk);
+                definition => definition.Id == new SpellId(85)).CombatOk);
         var fighter = CreateCharacter(
             1,
             "Fighter",
@@ -2719,7 +2717,7 @@ public sealed class CombatScreenSessionTests
             new(21),
             "Charm",
             new(2),
-            new StandardItemData(1, new(48), 0))
+            new StandardItemData(1, new(85), 0))
         {
             Equipped = true,
         });
@@ -2734,8 +2732,9 @@ public sealed class CombatScreenSessionTests
 
         ChooseItemAction(screen, 0, "Use");
 
-        Assert.Equal(CombatScreenMode.ManualTarget, screen.Mode);
-        Assert.Null(screen.TakeBottomLine());
+        Assert.Equal(
+            "Combat spell profile 85 is unavailable.",
+            screen.TakeBottomLine());
     }
 
     [Fact]

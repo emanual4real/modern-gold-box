@@ -138,4 +138,14 @@ public enum CombatSpellTargetMode
     /// ResolveSpell, so no Minor Globe, save or magic resistance.
     /// </summary>
     DispelMagic,
+
+    /// <summary>
+    /// magic.pas:1771-1791 HasteSlowLogic, for 48 Haste (magic.pas:
+    /// 1793-1796, own side, Slowed cured, "is Hasted") and 55 Slow
+    /// (magic.pas:1924-1927, enemy side, Hasted cured, "is Slowed"): up to
+    /// caster level targets of the team are kept; one with the opposing
+    /// effect only loses it ("is Cured"). The rest take the spell's effect
+    /// through ResolveSpell, then condition 18 (EffHasted, EffSlow).
+    /// </summary>
+    HasteSlow,
 }
