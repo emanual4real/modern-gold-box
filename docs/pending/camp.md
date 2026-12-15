@@ -1,0 +1,88 @@
+# Camp: pending work
+
+Related: [completed](../completed/camp.md), [notes and defects](../reference/camp-notes.md).
+
+## Partially implemented
+
+| Pascal routine/concept | C# owner | Status | Tests |
+|---|---|---|---|
+| `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time redraw is not drawn, the console adapter still uses the batch `CampRestCommand`, and DOS acceptance is pending |
+| `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix now uses the same silent stepped process; DOS acceptance is pending |
+| `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | **PORT DEFECT:** marking searches only scroll data, not all items (`camp.pas:575-586`). Known/pending checks, slot access and first matching scroll are implemented |
+| `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | **PORT DEFECT:** the previous member's cure minutes are not repeated for a member who cannot cast (`camp.pas:1046-1077`). Cure rolls, party-order healing and the Fix rest loop are implemented |
+| `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
+| Console batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | Console-only stand-in: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
+| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Pics/Animation-dependent rendering is intentionally deferred for modern hardware; exact audio and DOS acceptance remain |
+| Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
+| Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
+| Natural rest healing | `CampSession.CheckRestingHeal` / `CampSession.AdvanceRestTime` | Partial | The Rest loop heals on the 288th step, resets the count and announces it as the source does. The console adapter's batch `AdvanceRestTime` path still aggregates healing with modern partial ticks |
+| Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
+| Ready/unready item rules | `EquipmentCommand` / `ConsoleCharacterItems` | Partial | Core supports item-effect kinds 0/2 for effects with empty removal handlers (5, 19, 24, 92, 102, 109), Strength recalculation for kinds 3/5, and no-op kinds 1/8; effect 24's detect-invisibility targeting is tested. Other special effects are rejected; the console still blocks all special-effect items. |
+| Item capacity/trade/splitting/merging | `ItemInventoryService` | Partial | Pascal capacity check, character transfer, same-character reordering, linked-list-equivalent stack insertion, and 255-boundary stack joining are implemented; selection/UI remain deferred |
+| Item removal availability | `ItemInventoryService` | Partial | Unequipped and readable-scroll pending-scribe checks are implemented; confirmation/message UI remain deferred |
+| Successful item use consumption | `ItemUseService` | Partial | Last scroll-match removal and quantity/charge consumption are implemented; selection, class checks, casting, random reliability, and UI remain deferred |
+| Item sale | `ItemSaleService` | Partial | Pascal half-value stack quote, 16-bit overflow, item removal, and overflow-aware steel payout are implemented; shop UI remains deferred |
+| Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
+| Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
+
+## Stubbed prerequisites and unverified behavior
+
+Camp was ported before the Step 9 items for complete character generation,
+inventory/economy, and effects/spells were complete. The current slice is
+therefore valid only within these explicit boundaries:
+
+| Missing prerequisite | Current stand-in | Behavior still unverified |
+|---|---|---|
+| Effect and item callbacks behind `magic.pas` spells | Every camp-capable spell definition has a handler or an exact source no-op (`CampSpellHandlerDispatcher`) | Remaining item-backed callback kinds, caster state, animation, and stat recalculation after effects |
+| Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; readiness, Remove Curse, and camp callback paths share the implemented item-effect grant/removal dispatcher; Scribe examines `ScrollData`; save/load preserves supported record bytes | Unimplemented item-effect handlers and full ability recalculation, scroll-item edge cases, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
+| Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
+| Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and generic expiry cleanup | Combat action effects now report their missing action-state adapter explicitly; maps, animation, transformations, and broader character state remain |
+| Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
+| Rule-book copy-protection content | `ICampCopyProtectionChallenge` fail-closed invocation | Exact questions, answers, cadence observations, and the documented source defect in the 25-question selection |
+| Production presentation/device flow | Console input/output and `CampRequest` values | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
+
+These stand-ins make headless camp scenarios deterministic, but they do not
+justify claiming complete `camp.pas` behavior. Adding a new camp command
+that depends on an item above requires either porting the prerequisite or
+recording a new stand-in here.
+
+## Remaining camp work
+
+- [ ] Accept the rewritten Rest against the DOS runtime. The earlier
+      per-tick attempt shared one five-minute step between all party members,
+      so only the first caster progressed; `CampRestProcess` now steps every
+      member as `gametime.pas:431-482` does.
+- [ ] Capture DOS acceptance for Rest with a single spell, multiple spells,
+      multiple spellcasters, Stop Resting, a full-day heal, an interruption,
+      and moon-phase progression. Compare message timing and exact HP/state.
+- [ ] Replace the console adapter's batch Rest stand-in with the stepped
+      `CampRestProcess`; the current batch adapter still completes pending
+      spells from elapsed minutes rather than source five-minute timers.
+- [ ] Step the ornaments and age the party when time passes in exploration.
+      Exploration moves, searching, and ECL delays advance the clock but
+      discard the carry. The source runs `AdvanceTime` for all of them
+      (`explore.pas:278-306`, `eclvm.pas:1598`). Camp rest and combat rounds
+      already step the ornaments.
+- [ ] Add a focused MonoGame rest-time drawing test for source columns,
+      colors, and highlighted field.
+- [ ] Add reproducible DOS acceptance captures for Cast target cancellation,
+      duplicate cast counts, robe bonus spell accounting, Scribe failure
+      messages, and Display paging/visible-effect selection.
+- [ ] Implement the remaining `OnRemove` handlers that require combat-map,
+      item, map, animation, or broader character-state adapters before
+      claiming full effect aging. Portable and combat action-state callbacks
+      are now routed through the shared registries and the exact remaining ID
+      set is recorded in [pending/effect-on-remove.md](./effect-on-remove.md).
+
+## State of the slice
+
+The headless camp flow and console adapter are executable and deterministic.
+Camp-time effect expiry now covers the portable poison, disease, regeneration,
+and invisibility-renewal behaviors. Every camp-capable spell definition has a handler (mapping row
+`camp.NoncombatCastMenu`, not **Verified**). M2's headless deterministic
+boundary is
+complete. Remaining work is outer composition: combat/map-dependent removal
+callbacks, production item-catalog injection, opaque world-state semantics,
+original-runtime acceptance, and the deliberately deferred graphics/audio UI.
+Party coordination is available through modern `.COK` and original-layout load
+paths.

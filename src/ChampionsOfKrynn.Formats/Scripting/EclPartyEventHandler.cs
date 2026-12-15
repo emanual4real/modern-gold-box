@@ -59,7 +59,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             case EclEventKind.LoadCharacter:
                 // eclvm.pas:EclLoadCharacter, lines 186-198: a position
                 // past the party keeps the current character and raises
-                // charNotFound. Removal through bit 7 is not ported.
+                // charNotFound.
+                // Unimplemented: removal through bit 7 (same lines).
                 var selection = RequireValues(eclEvent, 1)[0] & 0x7F;
                 CharacterWindow.CharacterNotFound =
                     !party.TrySelectIndex(selection);

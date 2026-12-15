@@ -187,9 +187,9 @@ public sealed class CombatDefenderDamageEffectService
     /// is left unchanged for the defender. Session events are drained into
     /// <paramref name="events"/> in order.
     /// SOURCE DEFECT: currentDamage is a Byte, so twice the damage wraps.
-    /// PORT DEFECT: InflictNonWeaponDamage first runs conditions 6 and 20
-    /// on the zapped creature (fxengine.pas:980-986); the port skips them,
-    /// as <see cref="CombatAdjacencyEffectService"/> does.
+    /// Unimplemented: InflictNonWeaponDamage first runs conditions 6 and 20
+    /// on the zapped creature (fxengine.pas:980-986), as in
+    /// <see cref="CombatAdjacencyEffectService"/>.
     /// </summary>
     private static void ZapAttacker(
         CombatSession session,

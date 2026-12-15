@@ -72,6 +72,8 @@ public sealed class CampScribeCommand
             return CampScribeResult.Success();
         }
 
+        // PORT DEFECT: origin source/champions-of-krynn/src/camp.pas:575-586 marks the first item of any kind
+        // whose spell slot holds this ID; this searches scroll data only.
         foreach (var item in character.Inventory)
         {
             if (item.Variant is ScrollData scroll &&

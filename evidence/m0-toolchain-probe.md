@@ -170,8 +170,7 @@ in `PORTING_README.md`.
 
 ## M0 conclusion
 
-The host now has a Turbo Pascal-compatible language compiler, but M0 still
-requires the exact Borland Turbo Pascal 6.0 1991 command-line compiler,
-runtime library, Turbo Assembler 1.0, and EXEPACK 4.06. The next M0 action is
-to provide those tools in the documented `drive_c/` layout, then run the full
-historical build and the paired random harness comparison.
+The exact Borland Turbo Pascal 6.0 1991 compiler and runtime library, Turbo
+Assembler 1.0, and EXEPACK 4.06 were provided, the historical build matched
+SSI's hashes, and the paired random harness matched (see "Exact-toolchain M0
+result" above). The FPC and Borland Reborn findings are kept as history.

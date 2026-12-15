@@ -1,191 +1,19 @@
-# Combat Update Plan
+# Combat update plan: completed work
 
-Date: 2026-12-13. Scope: Champions of Krynn combat (`combat.pas`,
-`cbtacts.pas`, `cbtmap.pas`, `combatai.pas`, `combatst.pas`, `charhlp.pas`
-combat routines, `fxengine.pas` combat messages) compared with the C# port.
-The per-system status lives in [combat-port-status.md](combat-port-status.md);
-this document orders the work needed to make combat play like the source.
+Dated change entries keep the "Remaining" notes as written at the time; the current open list is in [the update plan](../pending/combat-update-plan.md).
 
-## Assessment
-
-The deterministic rules layer is broad: initiative, attacks, damage,
-saves, effects, AI decisions, placement and arena generation are mostly
-**Partial** or **Implemented** in `docs/pascal-routine-mapping.csv`. What
-the player sees and the timing of each step are thin. Many presentation
-behaviors were approximated instead of ported, and the approximations show
-up in play:
-
-| Finding | Source | Port | Evidence |
-|---|---|---|---|
-| Attacks print nothing in the side panel | `cbtacts.pas` ProcessAttackResult (lines 299-362) prints "Attacks" / "-Backstabs-" / "slays helpless", the defender's name, "(from behind) Hitting for N points of damage" or "and Misses", then "goes down", "and is Dying", "is killed" | `CombatActionMessageBuilder` builds only spell, item, yell and "lost a spell" steps; `CombatScreenSession` writes invented status text `HIT n`, `MISS`, `MOVED`, `BLOCKED`, `SPELL RESOLVED` (around line 2458) | grep of both files; mapping row `charhlp.PrintCreatureMessage` |
-| One attack result per action instead of one per swing | `RollAttacks` calls ProcessAttackResult once per swing inside the `for phase ... while curAtt[phase] > 0` loop, each with its own hit sound and pause | `CombatAttackResult` aggregates `AttacksAttempted`/`Hits`/`DamageApplied` | `CombatAttackResult.cs`; cbtacts.pas RollAttacks |
-| Invented animation timing | MakeAttack: attack frame, `Delay(100)` (cbtacts.pas:914); messages `PauseOnly` = gameDelay × 100 ms; CreatureDowned 9 × `Delay(10)` + PauseOnly; moves have no delay | `MonoGameCombat` uses 0.35 s per action scaled by `1 + gameDelay × 0.12` (lines ~2010-2022) | Source lines above; MonoGameCombat.cs |
-| Creature grid not ported | `BuildArenaArrays` / `GetArenaContents` / `ProbeDirection` / `IsValidCreatureLoc` answer occupancy from one grid of in-play icon footprints | **Not started**; occupancy is re-derived in at least 10 Core/Presentation files, inconsistently (dead creatures blocked movement until 2026-12-13) | Mapping rows for `cbtmap`; grep of `IsInPlay &&` / `.Position ==` |
-| Creature info panel approximated | `CombatPrintCreatureInfo` (charhlp.pas) prints name, Hitpoints via PrintHitPoints, AC via PrintArmorClass, the readied-weapon name via PrintItemString, then the status name, "(Helpless)" or "(Casting)" | Inline drawing in `MonoGameCombat` (lines ~768-826): raw weapon name or invented "Unarmed", no status line, own HP colour rule | Mapping rows `PrintHitPoints`, `PrintArmorClass`, `CombatPrintCreatureInfo` are **Not started** |
-| Most bottom-line messages missing | `PrintBottomLine` callers: "Not with that weapon", "Escape is blocked", "Already been targeted", "Cannot target yourself", "Camp Only Spell", "The Gods intervene!", "Your Teammate is Dying", "Magic On/Off", "That doesn't work", "Nothing Happens..." | Only "can't go there" is routed | Mapping row `charhlp.PrintBottomLine` |
-| Downed creature presentation incomplete | CreatureDowned erases the icon into the view buffer before the first flushed skull frame (cbtmap.pas:541), keeps the last skull frame through the pause, then redraws the cell (a corpse for the party) and calls ScrollView; also called from fxengine.pas:257, 1026, 1135 and turn undead (cbtacts.pas:714) | Skull timing fixed 2026-12-13 for the main target of a weapon attack only | MonoGameCombat `pendingDownedCreature` |
-| Only some AI-turn and effect messages | combatai.pas "flees in panic", "is forced to flee"; cbtacts.pas "sweeps", "turns undead...", "Is destroyed"; fxengine.pas "is Cured", "is Unaffected", "explodes.", effect messages | Not emitted, apart from the spell, item and yell steps above | grep of PrintCreatureMessage callers |
-
-Bottom line: combat needs a presentation pass driven by an ordered event
-stream from Core, not more one-off fixes in `MonoGameCombat`.
-
-## Plan
-
-The phases follow dependency order. Each phase ends with focused tests whose
-expectations cite the Pascal lines, a mapping/tracker update, and a short
-User Acceptance check.
-
-### Phase 1: Creature grid (cbtmap)
-
-Port `BuildArenaArrays`, `GetArenaContents`, `ProbeDirection`,
-`IsValidCreatureLoc`, `CombatSlot`, `CombatCellX/Y` as a `CombatCreatureGrid`
-owned by `CombatSession` and rebuilt wherever the source calls
-`BuildArenaArrays` (moves, downs, placement, revive/transform).
-
-- Replace the ad hoc occupancy checks in `CombatSession` (`TryMove`,
-  `ReachableCells`, `CanOccupyCurrentPosition`, `IsOccupied`,
-  `GetInPlayAt`), `CombatAiStepService`, `CombatPlacementService`,
-  `LightningPathService`, `LightningAttackService` and
-  `CombatScreenSession.MoveCurrent` with grid queries.
-- Port ProbeDirection's footprint-wide terrain probe (highest cost across
-  the mover's leading tiles, adjacent corpse/water flags) and use it in
-  player MoveMenu and AiCanStep.
-- Tests: whole-domain footprint × direction probes; downed, Removed and
-  Gone creatures absent from the grid; large icons blocking every tile.
-
-### Phase 2: Ordered combat event stream (Core)
-
-Have attack, sweep, opportunity, guard, turn-undead, flee, morale, spell and
-effect paths append typed events to the action result in source order
-instead of only returning aggregates:
-
-- `AttackAnnounced(attacker, defender, manner)`,
-  `SwingResolved(hit, shownDamage, fromBehind)` once per swing,
-  `SpellLost`, `CreatureDowned(status)`, `CreatureKilled`,
-  `MissileFired`, `SoundCue`, `Pause`, `BottomLine(text)`, and the
-  `PrintCreatureMessage` / `PrintNameStringAnim` messages from
-  combatai/fxengine/cbtacts.
-- Keep `CombatAttackResult` totals for rules callers; the presentation
-  reads only the event list.
-- Tests: per-swing event sequences for multi-attack, backstab, helpless
-  ("slays helpless", hp+5), miss, kill mid-sequence (stops the loop),
-  opportunity and guard attacks.
-
-### Phase 3: Message panel and bottom line (Presentation)
-
-Replace `CombatActionMessageBuilder` and the invented status strings with a
-renderer-agnostic `CombatPresentationTimeline` built from Phase 2 events:
-
-- ProcessAttackResult layout: rows 10/12/13, `displayMessageWindow` wrap at
-  columns 23-38, row advance for "goes down" / "and is Dying" /
-  "is killed", ClearMessageWindow at the end.
-- Route every `PrintBottomLine` caller listed above.
-- Port `Uint8Str`/`Int32Str`/`Uint16Str` only if formatting differs from
-  plain conversion; otherwise map them as Not applicable with a reason.
-- Tests: exact row/text output per event sequence.
-
-### Phase 4: Source timing
-
-Drive `MonoGameCombat` from the timeline's explicit durations and remove
-the 0.35 s / `1 + gameDelay × 0.12` heuristics:
-
-- Attack: attack frame then 100 ms (cbtacts.pas:914); missile pace from
-  `AnimateMissile`; per-swing hit sound; PauseOnly after each message.
-- Player moves are instant with the step sound and ScrollView;
-  AI moves only redraw/scroll (combatai.pas:443-455).
-- CreatureDowned 9 × 10 ms + PauseOnly with the icon kept until the end.
-- `Delay(200)` at combat.pas:297 and 571.
-- Tests: timeline durations for every gameDelay 0-9.
-
-### Phase 5: Creature info panel
-
-Port `CombatPrintCreatureInfo`, `PrintHitPoints`, `PrintArmorClass` and
-`DisplayCombatInterface`, including the `panelDirty` redraw points, the
-`PrintItemString` weapon name, and status / "(Helpless)" / "(Casting)".
-Tests: panel text for in-play, helpless, casting and each out-of-play
-status.
-
-### Phase 6: Downed and removed creatures everywhere
-
-Emit CreatureDowned for every source caller (attacks, sweeps, spell
-damage fxengine.pas:1026, effect kills 257/1135, turn undead destroy) and
-complete its presentation: scroll into view first, skull over the still-drawn
-icon, clear and ScrollView after. Include the source duplicate-check defect
-(uninitialized `animationFrame`) as a labeled `SOURCE DEFECT`.
-
-### Phase 7: AI turn and manual-control fidelity
-
-- `CheckKeystroke` early manual takeover during AI turns.
-- ScrollView rules for AI attacks and moves (combatai.pas:558-560).
-- Manual sweep interaction and sweep narration ("sweeps").
-- Flee/morale messages and the "Escape is blocked" path.
-
-### Phase 8: Remaining rule gaps (from the mapping)
-
-- EndOfRound: game-time advancement and condition-19/terrain triggers
-  (Partial 2026-12-14; see Changes already made).
-- Thrown-weapon copies into `treasureItems` (cbtacts.pas MakeAttack)
-  (done 2026-12-14; see Changes already made).
-- Zone modifiers for movement/flee (`HighestEnemyMovement`, `AttemptFlee`)
-  (done 2026-12-14; see Changes already made).
-- Spell multi-target selection limits (`SelectCombatTargets`,
-  "Already been targeted", "Cannot target yourself") (Partial 2026-12-14:
-  type 5 and separate picks for player and computer; type-15 fallback,
-  resolution-time picking and the aim range check remain; see the mapping
-  row).
-- `VictoryCheat` (Partial 2026-12-14: ported, unlocked by
-  `developer.unlocked` in appsettings.json or `--developer`; the source
-  ScrollView/DisplayMapViewCentered recentring is not reproduced).
-
-### Phase 9: Verification
-
-- Add a combat User Acceptance checklist covering each phase (the
-  operator owns `User Acceptance.md`; propose entries, do not edit it).
-- Reference observation of fixed scenarios (single swing kill, multi-attack,
-  backstab, ranged miss, party member downed, spell area kill) in the
-  original under DOSBox, recording panel text and ordering in `evidence/`.
-- Promote rows to **Verified** only from those comparisons.
-
-## Recommended order of first work
-
-1. Phase 1 (grid) to remove the occupancy class of bugs.
-2. Phase 2 + 3 for weapon attacks only (largest visible gap), then extend
-   to the other event sources.
-3. Phase 4 timing once the timeline exists.
-
-Updated 2026-12-14: do spell step 0 (the "Spell profiles" checklist
-below) before continuing, because an AI caster with an unprofiled spell can
-throw out of the combat loop. Port spell groups B-D only after Phase 2 and
-Phase 3 cover spells.
-
-Phases 5-7 can then proceed independently.
-
-## Remaining work checklist
-
-Open items from the phase entries below, as of 2026-12-14. Items tracked
-only as `SOURCE DEFECT` or `PORT DEFECT` are left out; search the code and
-the mapping for those markers.
+## Completed checklist items
 
 ### Spell profiles (do step 0 first)
-The full list is the "Spell profile checklist" in
-`combat-spell-coverage.md`. Summary:
+
 - [x] Step 0: failed casts show on the bottom line, and the AI
       class-check throw (marked PORT DEFECT) is fixed. Done 2026-12-14: the
       AI skips spells without a profile, the scroll check is fixed, and the
-      empty-handler spells have no-op profiles.
+      empty-handler spells have no-op profiles. Faerie Fire 79 has its no-op profile.
 - [x] Step 1: group A (2026-12-13; two leftovers in that doc).
-- [ ] Steps 2-4: groups B, C and D, after Phase 2 and Phase 3 below
-      cover spells.
-- [ ] Step 5: finish the incomplete profiles (Magic Missile, Lightning
-      Bolt and others).
 
 ### Phase 1: creature grid
-- [x] Expose raw terrain IDs with overlays from GetArenaContents and
-      ProbeDirection (2026-12-14: `CombatSession.GetArenaContents`,
-      `GetArenaTerrainId`, `CombatProbeResult.TerrainId`).
-- [x] IsValidCreatureLoc moving=True branch: revived party member body
-      cleanup and terrain write-back (cbtmap.pas:597-611). 2026-12-14:
-      `CombatSession.TryRestoreToArena`.
+
 - [x] IsValidCreatureLoc: set the arena position before probing another
       cell. `CombatSession.TryRestoreToArena(combatant, position, moving)`.
 - [x] IsValidCreatureLoc: `$7F` icon mask (sizes 5-127 rejected, SOURCE
@@ -215,6 +43,7 @@ The full list is the "Spell profile checklist" in
       on the grid at the rejected cell.
 
 ### Phase 2: event stream
+
 - [x] Spell events in the ordered stream: damage, "Goes Down", "is
       Cured", "is Unaffected". Done 2026-12-14; see Changes already made.
       Steps still described by `SpellPresentationEvent` ride in the
@@ -268,6 +97,7 @@ The full list is the "Spell profile checklist" in
       `FirstSweptTargetAlsoTakesThePhaseTwoSwings`.
 
 ### Phase 3: message panel
+
 - [x] Skip the attack line for a GONE status (cbtacts.pas:334).
       2026-12-15: `CombatAttackEvent.DefenderGone` holds the defender's
       status after InflictDamage (hit) or at the miss; the builder then
@@ -300,6 +130,7 @@ The full list is the "Spell profile checklist" in
       User Acceptance.
 
 ### Phase 4: timing
+
 - [x] Show attacks of opportunity between the turn and
       CombatMoveCreature, not before the move step. 2026-12-14: after
       opportunity-attack lines the step is its own message step
@@ -307,52 +138,11 @@ The full list is the "Spell profile checklist" in
       draws the mover on the cell it leaves until then, and the AI view
       scroll is split into `ScrollForFacing` and `ScrollForStep`.
       Awaiting User Acceptance.
-- [ ] Start spell flights from the caster's cell at rule time.
-- [ ] Port the soundIds[8] command before the branch sound.
-- [ ] Draw the attack frame only when the icon is visible.
-
-### Phase 5: creature info panel
-- [ ] Print the turn undead target's info (cbtacts.pas:708).
-- [ ] Resolve the weapon name at rule time.
-- [ ] Map DisplayCombatInterface.
 
 ### Phase 6: downed creatures
+
 - [x] Interleave spell downs with the spell's damage messages
       (2026-12-14, with the Phase 2 spell events).
-- [ ] The combat "dies from poison" caller.
-- [ ] Turn undead's per-target scroll.
-- [ ] The outside-combat CreatureDowned branch.
-
-### Phase 7: AI turns
-- [ ] User Acceptance of MonoGame key capture and pacing.
-
-### Phase 8: remaining rules
-- [ ] EndOfRound ScrollView (combat.pas:391).
-- [ ] Carry the previous hostile hit-point percentage into each combat
-      instead of 0.
-- [ ] AttemptFlee: count targets through BuildTargetList.
-- [ ] MakeAttack: CombatIconVisible guards on the facing redraws.
-- [ ] SelectCombatTargets: type-15 no-creature fallback
-      (cbtacts.pas:1180-1193).
-- [ ] SelectCombatTargets: pick targets when the cast resolves
-      (magic.pas:946).
-- [ ] Production combat profiles for Faerie Fire 79 (a no-op, step 0),
-      Charm Monsters 81, Hold Person 23/49 and Hold Monsters 94
-      (group C). Tracked in the spell profile checklist in
-      `combat-spell-coverage.md`.
-- [ ] VictoryCheat ScrollView / DisplayMapViewCentered recentring.
-- [ ] Track GDVars.currentEffectId for CheckSpellResistance
-      (fxengine.pas:355, 363, 1042; effhndlr.pas:712-714). The port
-      resists damage-only magical spells (Magic Missile) every time; the
-      source only does so while that stale global is nonzero. Marked
-      PORT DEFECT in `CombatIncomingDamageEffectService`. Deferred
-      2026-12-14 at the operator's request.
-
-### Phase 9: verification
-- [ ] Propose combat User Acceptance entries (the operator edits
-      `User Acceptance.md`).
-- [ ] DOSBox reference captures of the fixed scenarios in `evidence/`.
-- [ ] Promote mapping rows to **Verified** from those comparisons.
 
 ## Changes already made
 
@@ -371,12 +161,12 @@ The full list is the "Spell profile checklist" in
   play.
 
   Remaining (rechecked against the mapping 2026-12-14):
-  - Done 2026-12-14: raw terrain IDs with overlays.
+  - Partial (2026-12-14): raw terrain IDs with overlays.
     `CombatSession.GetArenaContents`/`GetArenaTerrainId` and
     `CombatProbeResult.TerrainId` report the source terrain index (0 off
     the arena; overlays 29/30/31 folded in). Covered by
     `CombatArenaContentsTests` and `CombatProbeDirectionTests`.
-  - Done 2026-12-14: the IsValidCreatureLoc moving=True branch
+  - Partial (2026-12-14): the IsValidCreatureLoc moving=True branch
     (lines 597-611). `CombatSession.TryRestoreToArena` clears a revived
     party member's body entries and writes the restored terrain back
     through `CombatTerrainState.WriteCellTerrain`; the revive-as-mad and
@@ -635,7 +425,6 @@ The full list is the "Spell profile checklist" in
     have no unit tests and need User Acceptance.
 
   Status: Partial.
-
 - Phase 7, AI turn and manual-control fidelity (2026-12-14).
 
   Core:
@@ -683,7 +472,7 @@ The full list is the "Spell profile checklist" in
     through TurnOnAuto and replay the same creature's turn under the
     computer at once. Before, that creature's turn simply ended. Done/Auto
     calls CombatAiControl without a second CreatureAction preparation.
-  - Manual sweeps are also tried after a confirmed ally attack that turned
+  - Partial: manual sweeps are also tried after a confirmed ally attack that turned
     the ally hostile. SOURCE DEFECT recorded in `CombatSweepRules` for a
     defender not among the adjacent enemies.
   - "Escape is blocked" and "Got Away" were already routed (Phase 3/6) for
@@ -696,7 +485,7 @@ The full list is the "Spell profile checklist" in
   `CombatScreenSessionTests`.
 
   Remaining:
-  - Done 2026-12-14: Alt-X runs VictoryCheat when `developer.unlocked`
+  - Partial (2026-12-14): Alt-X runs VictoryCheat when `developer.unlocked`
     is set.
   - Done 2026-12-14: a key still waiting when a player's menu opens is
     now read by the menu (combat.pas:354) instead of dropped
@@ -803,11 +592,12 @@ The full list is the "Spell profile checklist" in
     hostile percentage (seen only with no hostile maximum HP).
 
   Status: Partial.
-
 - Phase 8, thrown-weapon treasure (2026-12-14). Rechecked the
   implementation from the Phase 8 WIP commit against
   cbtacts.pas:925-949 and updated the mapping. Nothing in the C#
   code needed fixing.
+  Thrown-item cleanup is **Partial**: [pending/combat.md](../pending/combat.md)
+  still defers it.
   - `CombatSession.SpendRangedItem`: unless a hoopak is readied, a stack
     above quantity 0 loses attacksMade[1] (reset per RollAttacks,
     line 789). An item left at quantity 0 is removed. When the readied
@@ -831,7 +621,6 @@ The full list is the "Spell profile checklist" in
     redraws.
 
   Status: MakeAttack stays Partial (facing guards only).
-
 - Phase 8, zone movement modifier for movement and flee (2026-12-14).
   The zone modifier is zone1 `modPartyMove` (0x6E4), added to the
   party side's movement in CalcCreatureMovement (cbtacts.pas:246-250),
@@ -864,7 +653,6 @@ The full list is the "Spell profile checklist" in
 
   Status: HighestEnemyMovement Implemented; AttemptFlee, CheckMorale
   and CalcCreatureMovement stay Partial.
-
 - Phase 8, spell multi-target selection (2026-12-14).
   `CombatSpellTargetSelection` (from the Phase 8 WIP) ports
   cbtacts.pas:1114-1248 SelectCombatTargets for area type 5 and the
@@ -891,8 +679,9 @@ The full list is the "Spell profile checklist" in
     casts through the loop end to end.
 
   Status: SelectCombatTargets stays Partial.
-
-- Phase 2/3, spell events in the ordered stream (2026-12-14).
+- Phase 2/3, spell events in the ordered stream (2026-12-14). **Partial**:
+  the update plan still holds spell groups B-D until Phases 2 and 3 cover
+  spells.
 
   Core:
   - `CombatNonWeaponDamageService` ports the in-combat part of
@@ -956,8 +745,7 @@ The full list is the "Spell profile checklist" in
 
   Status: InflictNonWeaponDamage, AddEffectWithMessage and
   RemoveEffectWithMessage are Partial.
-
-- Phase 2/3, the last one-message steps as events (2026-12-15).
+- Phase 2/3, the last one-message steps as events (2026-12-15). **Partial**.
 
   Core:
   - `CombatFleeCommand` records `CombatBottomLineEvent("Escape is

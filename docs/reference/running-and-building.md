@@ -2,7 +2,7 @@
 
 How to run the modern applications, the historical Pascal build, and the
 original DOS game. What each screen currently supports is tracked in the
-[status documents](./README.md#status), not here.
+[status documents](../README.md#by-subsystem), not here.
 
 Original game content is never included in this repository. Every option below
 that names an archive or `ITEMS` file expects a path to a legitimately owned
@@ -152,7 +152,7 @@ cd "origin source/champions-of-krynn"
 `build.sh` writes generated output and logs inside the Pascal project and
 verifies the results against the expected SHA-256 hashes. The 2026-12-06
 byte-identical rebuild is recorded in
-[evidence/m0-toolchain-probe.md](../evidence/m0-toolchain-probe.md).
+[evidence/m0-toolchain-probe.md](../../evidence/m0-toolchain-probe.md).
 
 ## Original DOS game
 

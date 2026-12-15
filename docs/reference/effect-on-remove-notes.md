@@ -1,4 +1,6 @@
-# Effect OnRemove Status
+# Effect OnRemove: scope and source-table ownership
+
+Related: [pending](../pending/effect-on-remove.md), [completed](../completed/effect-on-remove.md).
 
 ## Scope
 
@@ -10,51 +12,6 @@ node is removed. The modern lifecycle exposes two outcomes:
   adapter is still required, or no matching handler exists.
 
 Unknown handlers are never silently treated as successful.
-
-## Portable handlers
-
-| Source IDs | C# owner | Status |
-|---|---|---|
-| 1, 2, 5, 6, 7, 8, 9, 10, 16, 17, 19, 20, 24, 25, 36, 55, 91, 92, 102, 109, 113, 116 | `EffectHandlerDispatcher` | Implemented as the source's no-state removal behavior |
-| 12, 38 | `EffectHandlerDispatcher` / `StrengthRecalculationService` | Implemented |
-| 14 | `EffectHandlerDispatcher` / `AbilityRecalculationService` | Implemented |
-| 23 | `SideEffectRemovalHandler` | Implemented Spiritual Hammer item removal |
-| 56, 108 | `SideEffectRemovalHandler` | Implemented visibility renewal |
-| 58 | `SideEffectRemovalHandler` | Implemented transformation cleanup |
-| 110, 118, 119 | `SideEffectRemovalHandler` | Implemented character runtime update |
-| 21, 27, 30, 31, 51, 52, 53, 106, 111 | `CombatEffectLifecycleService` | Implemented combat action-state removal |
-
-The camp expiration path now calls the same dispatcher used by explicit
-`RemoveEffect` operations. That closes the previous gap where source no-op
-handlers appeared unimplemented only during camp aging.
-
-## Camp-specific handlers
-
-| Source ID | C# owner | Missing scope |
-|---|---|---|
-| 15 | `CampSession.ApplyPoisonDamageEnd` | Combat interruption and full damage callback ordering |
-| 22 | `CampSession.ApplySlowPoisonEnd` | Broader HP-zero cleanup and combat/presentation adapters |
-| 34, 43, 44 | `DiseaseEffectHandler` | Other removal callers and presentation |
-| 62 | `CampSession.ApplyRegeneration` | Full effect/clock dispatch outside camp aging |
-| 80 | `CombatTerrainState` through `CampSession` / `CombatSession` | Production base-arena and persistence ownership |
-
-## Applied but adapter-incomplete
-
-| Source IDs | Portable result | Remaining adapter requirement |
-|---|---|---|
-| 11 Charm | Character hostile/NPC state restored | Synchronize immutable combat side/team lists |
-| 23 Spiritual Hammer | Generated hammer item is removed | Recalculate production equipment-derived combat stats |
-| 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
-| 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |
-| 107 Confused Berserk | Character side/NPC state restored | Synchronize combatant side and target |
-| 111 Fear | Character NPC/quick-fight and combat `Turned` state restored | Noncombat callers have no combat action adapter |
-
-Combat expiration now also completes the remaining source state for IDs 80 and
-62 through `CombatSession` and marks the result applied. `CombatTerrainState`
-owns cloud/acid runtime overlays while `CombatArenaState` owns the bounded
-50×25 base terrain IDs and the full 65-row source terrain table. Production
-dungeon/wilderness generation, tile loading, save persistence, and
-presentation still require composition adapters.
 
 ## Production caller audit
 

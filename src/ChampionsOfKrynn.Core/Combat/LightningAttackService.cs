@@ -48,10 +48,9 @@ public sealed class LightningAttackService
         // magic.pas:1823: InflictNonWeaponDamage(tgt, damage, 2, saved),
         // with the elementMask the handler set (magic.pas:1919, 1968,
         // 2452); save reduction 2 halves the damage (fxengine.pas:983).
-        // PORT DEFECT: the source runs condition 6, and condition 20 on a
-        // failed save, before the reduction (fxengine.pas:978-986); the
-        // port does not. Not yet reachable: no combat profile runs this
-        // service.
+        // Unimplemented: condition 6, and condition 20 on a failed save, before
+        // the reduction (fxengine.pas:978-986). Not yet reachable: no combat
+        // profile runs this service.
         var applied = CombatNonWeaponDamageService.Inflict(
             session,
             target,

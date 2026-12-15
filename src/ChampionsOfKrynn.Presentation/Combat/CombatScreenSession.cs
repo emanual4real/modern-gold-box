@@ -1668,9 +1668,9 @@ public sealed class CombatScreenSession
         }
         if (Mode != CombatScreenMode.Target)
         {
-            // PORT DEFECT: AimTargetMenu offers Target only within
-            // CalcSpellRange (cbtacts.pas:1508-1527); here an out-of-range
-            // spell pick is accepted, and with several picks
+            // Unimplemented: the CalcSpellRange check of AimTargetMenu
+            // (cbtacts.pas:1508-1527), which offers Target only within range. An
+            // out-of-range spell pick is accepted, and with several picks
             // (SelectCombatTargets) the whole cast is then refused by
             // CombatSpellCommand and the picks made are lost.
             return true;
@@ -3241,8 +3241,8 @@ public sealed class CombatScreenSession
         // cbtacts.pas:1070: Dimension Door passes attackGate 0, so
         // ManualAimCursor (lines 1662-1664) rejects a cell holding a
         // creature or a downed body (lines 1644-1652).
-        // PORT DEFECT: for the other ground spells the same lines also
-        // reject a creature CanTarget refuses; that check is not ported.
+        // Unimplemented: for the other ground spells the same lines also reject a
+        // creature CanTarget refuses.
         if (selection.Spell.Value == 83 &&
                 ManualCursorCreature is not null)
         {

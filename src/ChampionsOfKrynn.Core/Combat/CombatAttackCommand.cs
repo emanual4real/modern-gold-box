@@ -124,10 +124,10 @@ public sealed class CombatAttackCommand
             CurrentDamageProfile(attacker.Character);
         if (profile is null)
         {
-            // PORT DEFECT: a runtime current profile with no damage rolls
-            // or fewer than two sides is not a valid CombatAttackProfile;
-            // the source would still sweep, rolling curMod[1] (plus one
-            // per roll for a zero-sided die). The port does not sweep then.
+            // Unimplemented: the sweep for a runtime current profile with no damage
+            // rolls or fewer than two sides, which is not a valid CombatAttackProfile.
+            // The source rolls curMod[1] (plus one per roll for a zero-sided die;
+            // cbtacts.pas:272-278).
             return null;
         }
 
@@ -489,10 +489,9 @@ public sealed class CombatAttackCommand
                 ? BackstabMultiplier(attacker)
                 : 1;
 
-            // PORT DEFECT: Disruption is an attacker condition-4 effect
-            // (cbtacts.pas:279). CalcWeaponDamage still runs the disrupted
-            // defender's condition-5 effects and their messages (line
-            // 280); the port skips them.
+            // Unimplemented: Disruption is an attacker condition-4 effect
+            // (cbtacts.pas:279). CalcWeaponDamage still runs the disrupted defender's
+            // condition-5 effects and their messages (line 280).
             if (attacker.Character.HasEffect(KnownEffectIds.Disruption) &&
                 (defender.Character.Identity.CharacterType & 0x02) != 0 &&
                 defender.Character.Runtime.LevelUndead > 0)
@@ -541,12 +540,11 @@ public sealed class CombatAttackCommand
             targetParalyzed |= damageResult.TargetParalyzed;
             defenderStatus = defender.Character.Status;
             overkill = defender.Overkill;
-            // PORT DEFECT: an attacker put out of play during the swing
-            // (for example by Zap Attacker) has its phase's attacks zeroed
-            // and its actions ended (cbtacts.pas:853-856, 870-872); the
-            // port keeps swinging. SOURCE DEFECT to preserve then: the
-            // for loop's bounds are fixed on entry, so startPhase := 0
-            // does not stop a lower phase's swings.
+            // Unimplemented: an attacker put out of play during the swing (for
+            // example by Zap Attacker) has its phase's attacks zeroed and its actions
+            // ended (cbtacts.pas:853-856, 870-872); the port keeps swinging. SOURCE
+            // DEFECT to preserve then: the for loop's bounds are fixed on entry, so
+            // startPhase := 0 does not stop a lower phase's swings.
         }
 
         if (!anyHit)
@@ -902,11 +900,11 @@ public sealed class CombatAttackCommand
 
                 hits++;
                 damageRolled += checked(damage * backstabMultiplier);
-                // PORT DEFECT: AvoidMissile's Dec(hitsMade[1]) and
-                // gAttackRoll := -1 (effhndlr.pas:1213-1214) are not
-                // mirrored here, and this path prints its miss line from
-                // hits rather than anyHit. Avoidance needs distance > 1, so
-                // only multi-cell footprints could reach it.
+                // Unimplemented: AvoidMissile's Dec(hitsMade[1]) and gAttackRoll := -1
+                // (effhndlr.pas:1213-1214).
+                // PORT DEFECT: this path prints its miss line from hits rather than
+                // anyHit. Avoidance needs distance > 1, so only multi-cell footprints
+                // could reach either.
                 var damageResult = ApplyDamage(
                     session,
                     attacker,

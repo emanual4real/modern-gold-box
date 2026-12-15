@@ -11,8 +11,6 @@ pointer operation, or screen write into C#.
 ## Rules that apply to every step
 
 - Read `origin source/`; never edit or reformat it.
-- Treat `archive/` as read-only research material, not as proof or a finished
-  implementation.
 - Inspect `original content/` read-only. Never add original content, decoded
   assets, or save-file contents to the repository.
 - Use synthetic, non-proprietary fixtures for ordinary automated tests.
@@ -20,15 +18,16 @@ pointer operation, or screen write into C#.
   assumptions, evidence, and remaining unknowns.
 - Keep game rules independent of graphics, audio, timing, DOS, and file-system
   concerns.
-- Preserve known Pascal defects during compatibility work. Document a defect
-  before fixing it or making a corrected mode optional.
+- Preserve known Pascal defects. Mark source defects and differences from the
+  Pascal source as described in steps 2 and 3 of the modernization workflow in
+  [CLAUDE.md](../CLAUDE.md#modernization-workflow), which also says when a
+  source defect may be fixed.
 - Port one coherent slice at a time. A slice is complete only when it has
   focused tests and reproducible compatibility evidence.
 - Derive every test expectation from the Pascal source, not from the C# port.
-  Cite the unit, routine, and lines the expectation comes from. Never change an
-  expectation to make a test pass without re-reading the source.
+  Cite the unit, routine, and lines the expectation comes from.
 - Keep demonstration scaffolding (fixed weapons, fixed placements, synthetic
-  catalogs, console shells) in `ModernGoldBox.App` or in tests. Scaffolding in
+  catalogs, demonstration shells) in `ModernGoldBox.App` or in tests. Scaffolding in
   a library project does not count toward port status.
 - Do not commit runtime output such as `saves/`. Smoke tests write to a
   temporary directory and remove what they create.
@@ -128,30 +127,20 @@ Use the root solution, `ModernGoldBox.slnx`, and preserve these dependency
 directions:
 
 ```text
-App -> ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core
-                                    -> ChampionsOfKrynn.Formats
-                                    -> ModernGoldBox.Presentation
-                                         -> Engine
-                                         -> Emulation (when explicitly required)
+ModernGoldBox.App             -> ChampionsOfKrynn.Console, .Core, .Formats
+                                 ModernGoldBox.Engine, .Formats, .Emulation
+ChampionsOfKrynn.Console      -> ChampionsOfKrynn.Presentation, .Core, .Formats
+ChampionsOfKrynn.MonoGame     -> ChampionsOfKrynn.Presentation, .Core, .Formats
+ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core, .Formats
+                                 ModernGoldBox.Presentation
+ChampionsOfKrynn.Formats      -> ChampionsOfKrynn.Core, ModernGoldBox.Formats
+ChampionsOfKrynn.Core         -> ModernGoldBox.Engine
+ModernGoldBox.Formats, .Emulation, .Presentation -> ModernGoldBox.Engine
 ```
 
-Projects:
-
-| Project | Owns |
-|---|---|
-| `ModernGoldBox.Engine` | Reusable deterministic game rules |
-| `ModernGoldBox.Formats` | Reusable archive and format primitives |
-| `ModernGoldBox.Emulation` | Optional DOS/device compatibility |
-| `ModernGoldBox.Presentation` | Reusable rendering and input abstractions |
-| `ChampionsOfKrynn.Core` | Game-specific state and rules |
-| `ChampionsOfKrynn.Formats` | Game-specific records and formats |
-| `ChampionsOfKrynn.Presentation` | Game-specific screens and interaction flow |
-| `ChampionsOfKrynn.Console` | Temporary console-only presentation and demo adapters |
-| `ChampionsOfKrynn.MonoGame` | DesktopGL 2D presentation shell |
-| `ModernGoldBox.App` | Application composition and lifecycle |
-
-Tests live in matching projects under `tests/`, synthetic vectors in
-`fixtures/`, active evidence in `evidence/`, and research tools in `tools/`.
+The projects and what each one owns are listed under "New Implementation" in
+[CLAUDE.md](../CLAUDE.md#new-implementation). Tests live in matching projects
+under `tests/`.
 
 1. Keep reusable engine rules free of UI, file-system, DOS, and rendering
    dependencies.
@@ -166,7 +155,7 @@ Tests live in matching projects under `tests/`, synthetic vectors in
 5. Place optional DOS-compatible behavior in the emulation project.
 6. Put each project’s focused tests in the corresponding test project.
 7. Replace Pascal global state with owned session state and injected services.
-8. Keep temporary console and demo adapters in `ChampionsOfKrynn.Console` so
+8. Keep temporary demo adapters in `ModernGoldBox.App` or in tests so
    they never become the dependency boundary for graphical presentation.
    Presentation code targets the contracts in `ModernGoldBox.Presentation` and
    `ChampionsOfKrynn.Presentation`.
@@ -301,7 +290,7 @@ Port `camp.pas` before the renderer or combat engine.
 6. Represent menu choices as abstract requests rather than display calls.
 7. Isolate copy-protection behavior behind the compatibility layer.
 8. Add deterministic state-transition tests for every command and edge case.
-9. Label and test known defects instead of silently correcting them.
+9. Label and test known defects.
 
 **Done when:** an entire camp session can run in tests and through a simple
 text/console adapter without graphics, audio, or DOSBox.
@@ -345,50 +334,37 @@ user impact.
 
 Combat, camp, and exploration therefore still run against named partial
 handlers or injected stand-ins. The gaps are listed under "Deferred" in
-[combat-port-status.md](./status/combat-port-status.md) and
-[ecl-map-port-status.md](./status/ecl-map-port-status.md), and under
-"Remaining camp work" in [camp-port-status.md](./status/camp-port-status.md).
+[pending/combat.md](./pending/combat.md) and
+[pending/ecl-map.md](./pending/ecl-map.md), and under
+"Remaining camp work" in [pending/camp.md](./pending/camp.md).
 
 ### Recommended next slice
 
-The next slice should complete **View Character as a reusable session**, not
-patch separate menu and combat summaries:
+The next slice should complete the **combat spell profiles**, which belong to
+item 3 of the dependency order (effects, spells, targeting, duration, and
+dispatch):
 
-1. Move the console-only character sheet and item behavior behind a
-   presentation-session model in `ChampionsOfKrynn.Presentation`.
-2. Complete the source character sheet fields and source-derived AC, THAC0,
-   movement, damage, effect, spell, and money views.
-3. Connect the item action flow for ready/unready, use, trade, drop, halve,
-   join, sell, identify, and unsupported-action errors, while preserving the
-   current explicit rejection of unimplemented callbacks.
-4. Integrate the same session into the startup menu, camp, combat, and
-   post-combat. Combat View must return through the same state and recalculate
-   attack budgets after state-changing item actions.
-5. Add focused source-derived tests, then capture one original-versus-modern
-   sequence through load/save, the loaded party, View Character, and the first
-   wilderness encounter.
-6. Promote only specifically accepted behaviors to **Verified**; leave
-   unrelated routines at their current status.
+1. Finish the event-stream and message work that spells still need (Phases 2
+   and 3 in [pending/combat-update-plan.md](./pending/combat-update-plan.md)).
+2. Work through groups B, C, and D, then the incomplete profiles, in the order
+   given by the spell profile checklist in
+   [pending/combat-spells.md](./pending/combat-spells.md#spell-profile-checklist).
+3. Remove the AI's `HasCombatProfile` check once those groups are done.
+4. Add focused source-derived tests for each spell and update its mapping row.
 
-This slice has the highest current leverage because `viewchar.pas` is not a
-menu-only unit: its inventory, equipment, spell, and recalculation behavior is
-reused during camp and combat. The current main-menu MonoGame view is a
-read-only summary, combat View is a minimal Exit mode, and richer item actions
-are confined to a console adapter. Completing the shared flow removes that
-duplication before presentation comparison. Sound should be tested on a host
-with working audio after the interaction path is stable, because the current
-dev-container result cannot distinguish host audio from an application fault.
+A memorized or item spell without a profile cannot be cast in combat, so this
+gap is directly visible in play.
 
 Before extending exploration, ECL, or combat further, either:
 
-1. return to items 1–3; or
+1. return to items 1–3 of the dependency order above; or
 2. record in the affected status document which prerequisite is stubbed, what
    the stub does, and which behaviors are therefore unverified.
-This deviation is recorded in the "Stubbed prerequisites and
-unverified behavior" sections of the camp, combat, and ECL/map documents in
-[status/](./status/). Those sections are the
-completion criterion for option 2; a synthetic end-to-end slice may proceed
-only within their stated boundaries.
+
+Option 2 is recorded in the "Stubbed prerequisites and unverified behavior"
+sections of the camp, combat, and ECL/map documents in
+[pending/](./pending/). A synthetic end-to-end slice may proceed only within
+their stated boundaries.
 
 **Done when:** each system has a headless end-to-end scenario, not merely
 translated helper methods.
@@ -447,12 +423,9 @@ Before completing a slice:
    the paired harnesses in
    `tools/ModernGoldBox.RandomHarness` and `tools/TPRAND.PAS`. The generator
    itself was verified against the exact Turbo Pascal 6.0 toolchain on
-   2026-12-06. Before marking a randomized behavior **Verified**:
-   - compile `TPRAND.PAS` with that exact toolchain;
-   - run the C# and Pascal harnesses with the same seed, count, and range;
-   - compare stdout line-for-line and record the tool version and command;
-   - then use the recorded seed sequence in the behavior scenario.
-   See [turbo-pascal-random-harness.md](./turbo-pascal-random-harness.md).
+   2026-12-06. Before marking a randomized behavior **Verified**, run the
+   comparison in
+   [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md).
 4. Compare state dumps or events rather than screen captures where possible.
 5. Test save compatibility only with disposable copies of user-owned files.
 6. Record source locations, commands, expected results, tool versions,
@@ -471,7 +444,8 @@ For every behavior or format slice, update active documentation with:
 5. conflicting or missing evidence;
 6. confidence and supported release/version;
 7. known defects preserved by the port;
-8. intentional deviations and the reason for each;
+8. intentional deviations and the reason for each, including, for any
+   source defect fix, the explicit instruction or the reason C# requires it;
 9. the smallest remaining follow-up.
 
 ### Status values
@@ -488,6 +462,9 @@ Use the same values in every status document and in the routine tracker:
 
 Scaffolding, a matching name, and tests that only restate the C# do not
 justify **Implemented**.
+
+Rows marked **Implemented** before 2026-12-02 predate the requirement that test
+expectations cite Pascal source lines and have not been re-audited against it.
 
 ### Routine tracker
 
@@ -562,7 +539,7 @@ Pascal carries forward. The implementation and test were corrected together.
       spell has a handler or preserves an exact source no-op. Combat/map-only
       removal callbacks, production item-catalog composition, original runtime
       acceptance, and graphics/audio remain outer adapters. See
-      [camp-port-status.md](./status/camp-port-status.md).
+      [pending/camp.md](./pending/camp.md).
 - [x] **M3: Exploration, minimum synthetic scenario** — one map and supported
       ECL scenario run end to end. `UnifiedGameLoopAcceptanceTests` moves onto
       a GEO event cell, resolves its mapped ECL script, runs combat and
@@ -599,7 +576,7 @@ Pascal carries forward. The implementation and test were corrected together.
 - [ ] **M7: World/save compatibility** — original world zones, map/ECL
       variables, party state, and saved-game files round-trip through one
       session owner, then pass normalized original-runtime acceptance. See
-      [m7-save-world-status.md](./status/m7-save-world-status.md).
+      [pending/save-world.md](./pending/save-world.md).
 
 ## Open process items
 
@@ -608,14 +585,14 @@ Recorded by the 2026-12-02 process review. Remove an item when it is done.
 - [x] Replace token matching in the routine tracker with the hand-maintained
       mapping described in Step 13.
 - [x] Provide a reference-compatible random generator and repeatable C#/Pascal
-      harnesses (Step 12). The Pascal side still requires an operator-run
-      comparison with Turbo Pascal 6.0 before a behavior can be **Verified**.
+      harnesses (Step 12). The generator sequence matched the Turbo Pascal 6.0
+      run on 2026-12-06.
 - [x] Record the Step 9 ordering deviation and its stubbed prerequisites in
-      the camp, combat, and ECL/map status documents. The recommended next step is now the shared
-      View Character slice recorded above.
-- [ ] Create and integrate a shared View Character session covering the main
-      menu, camp, combat, and post-combat, including its incomplete item,
-      equipment, spell, money, and recalculation actions.
+      the camp, combat, and ECL/map status documents. The recommended next slice is recorded in Step 9.
+- [x] Create and integrate a shared View Character session covering the main
+      menu, camp, combat, and post-combat.
+- [ ] Complete that session's item, equipment, spell, money, and
+      recalculation actions (the `viewchar` rows still Partial in the mapping).
 - [ ] Capture the original-versus-modern load/View/first-encounter sequence,
       resolve the documented mismatches, and record accepted routine evidence.
       This is required before claiming additional M6 presentation completion.

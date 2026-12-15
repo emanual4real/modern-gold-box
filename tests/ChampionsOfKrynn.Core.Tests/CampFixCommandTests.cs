@@ -72,6 +72,8 @@ public sealed class CampFixCommandTests
         Assert.Equal(5, member.CurrentHitPoints);
     }
 
+    // PORT DEFECT: this test expects the port's behavior. origin source/champions-of-krynn/src/camp.pas:1046-1077
+    // repeats the previous member's minutes for a member who cannot cast.
     [Fact]
     public void UnconsciousMemberDoesNotRepeatPreviousMembersHealingEstimate()
     {

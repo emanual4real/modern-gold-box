@@ -140,8 +140,9 @@ public sealed class CombatSweepAttackCommandTests
     [Fact]
     public void UnconfiguredWeaponWithNoDamageRollsDoesNotSweep()
     {
-        // PORT DEFECT: the source sweeps for curMod[1] alone; a profile with
-        // no rolls is not representable, so the port does not sweep.
+        // Unimplemented: the source sweeps for curMod[1] alone
+        // (cbtacts.pas:272-278); a profile with no rolls is not
+        // representable, so the port does not sweep.
         var (session, attacker, weak, other) = CreateSweep();
         attacker.Character.Runtime.SetCurrentProfile(1, 1, 0, 0, 1);
 

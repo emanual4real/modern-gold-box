@@ -82,6 +82,9 @@ public sealed class CampFixCommand
     {
         var required = 0;
         var healingEstimate = 0;
+        // PORT DEFECT: origin source/champions-of-krynn/src/camp.pas:1046-1077 keeps the previous member's
+        // light, serious and critical minutes for a member who cannot cast, so
+        // they count again in the healing estimate; this resets them per member.
         foreach (var member in party.Members)
         {
             var light = 0;

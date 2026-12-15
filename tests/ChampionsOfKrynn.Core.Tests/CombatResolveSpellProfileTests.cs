@@ -6,7 +6,7 @@ using ModernGoldBox.Engine;
 namespace ChampionsOfKrynn.Core.Tests;
 
 /// <summary>
-/// Group A of docs/status/combat-spell-coverage.md: handlers that are one
+/// Group A of docs/completed/combat-spells.md: handlers that are one
 /// ResolveSpell call (magic.pas:841-874) with no damage.
 /// </summary>
 public sealed class CombatResolveSpellProfileTests

@@ -1,0 +1,155 @@
+# Combat spells: pending work
+
+Related: [completed](../completed/combat-spells.md), [how casting works](../reference/combat-spells-notes.md).
+
+## Summary
+
+| Group | Spells | Notes |
+|---|---|---|
+| B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
+| C: several targets with special rules | Sleep, Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
+| Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
+
+## Spell profile checklist
+
+Smallest first. This is the only list of spell-profile work;
+`combat-update-plan.md` points here. Details and source lines for each group
+follow in the sections below.
+
+### Step 1: group A (one effect plus a message)
+
+- [ ] Dust of Disappearance (63): up to 4 picks instead of 1 (needs the
+      group C multi-pick loop).
+- [ ] Silence: the no-creature fallback (cbtacts.pas:1180-1193).
+
+### Step 2: group B (cure, remove, side-wide)
+
+- [ ] 37 Cure Blindness
+- [ ] 43, 89, 104 Remove Curse
+- [ ] 41, 46 Dispel Magic (including the 3x3 cloud dispel)
+- [ ] 48 Haste and 55 Slow (shared `HasteSlowLogic`)
+- [ ] 85 Fire Shield (Hot/Cold menu, AI coin flip)
+- [ ] 59 Giant Strength (item)
+
+### Step 3: group C (several targets, special rules), one at a time
+
+Sleep and Hold Person are the most common enemy casts; take them first,
+or earlier if the step 0 AI stub hides problems in acceptance testing.
+
+- [ ] 21 Sleep
+- [ ] 23, 49 Hold Person and 94 Hold Monsters (shared `SpellHold`)
+- [ ] 10, 106 Charm Person
+- [ ] 81 Charm Monsters
+- [ ] 82 Confusion
+- [ ] 84 Fear
+- [ ] 86 Fumble
+- [ ] 27 Snake Charm
+- [ ] 70 Sticks to Snakes
+- [ ] 66 Cause Serious Wounds
+- [ ] 68 Poison
+
+### Step 4: group D (area, ground, cloud)
+
+- [ ] 47 Fireball and 64 wand Fireball
+- [ ] 34 Stinking Cloud
+
+### Step 5: finish incomplete profiles
+
+- [ ] 15 Magic Missile (per-missile sequencing)
+- [ ] 20 Shocking Grasp
+- [ ] 51 Lightning Bolt (bounce path)
+- [ ] 60 Javelin of Lightning
+- [ ] 65 Wand of Magic Missiles
+- [ ] 87 Ice Storm
+- [ ] Check the "message only" catalog entries (5, 6, 7, 8, 11, 16, 17,
+      52, 53, 69, 101, 103) against the source, spell by spell.
+
+## Dimension Door leftovers
+
+Remaining:
+
+- PORT DEFECT: after a failure the port keeps the caster on the grid at
+  the rejected cell, possibly sharing cells with the blocker; the source
+  takes it off the grid at the next BuildArenaArrays.
+- The source's target-list 'T' (AimTargetMenu ignores attackGate) can still
+  aim spell 83 at a creature; the port offers only the manual cursor for
+  ground spells, so that path is not reachable.
+- Line 2141's old-cell redraw and line 2143's ScrollView are presentation
+  only and are not modelled.
+
+## Group A leftovers
+
+Remaining:
+
+- Dust of Disappearance (63) has area 7, so the source takes up to
+  (7 and 3) + 1 = 4 picks (cbtacts.pas:1205-1242). The port takes one. The
+  multi-pick loop is group C work.
+- Silence has area 31 (low nibble 15). With a creature picked, only it is
+  targeted (cbtacts.pas:1180-1186). The no-creature fallback builds a target
+  list of radius `(area and $F) shr 4`, which is always 0. That fallback is not
+  ported, and whether a pick without a creature can reach it is unverified.
+- Camp Spiritual Hammer was fixed on 2026-12-13. It now adds effect 23 at
+  caster-level strength with onRemove 1, so the hammer goes when the effect
+  expires. It also prints "is Unaffected" through a Minor Globe and
+  "Gains an item" (`CampCastCommandTests`). Before, it used strength 0 and
+  onRemove 0.
+- The effect handlers' own behavior (for example 21 Silence, 29 Enfeeble, 37
+  Blink) belongs to their effect-handler rows and is not re-verified here.
+- Static source reading and unit tests only; no runtime comparison.
+
+## Combat-legal spells with no combat profile (cannot be cast)
+
+`combatOk` 1 = combat only, 2 = both. Grouped by what the source handler does.
+
+### B. Cure, remove and side-wide handlers
+
+| Spell | combatOk | Handler |
+|---|---|---|
+| 37 Cure Blindness | 2 | `SpellCureBlindness` removes Blind, "can see" |
+| 43, 89, 104 Remove Curse | 2 | `SpellRemoveCurse` (curse effect, then cursed items) |
+| 41, 46 Dispel Magic | 2 | `SpellDispelMagic` (incl. 3x3 cloud dispel) |
+| 48 Haste | 2 | `HasteSlowLogic(SLOWED, own side, "is Hasted")` |
+| 55 Slow | 1 | `HasteSlowLogic(HASTED, enemy side, "is Slowed")` |
+| 85 Fire Shield | 2 | `SpellFireShield` (Hot/Cold menu or AI coin flip) |
+| 59 Giant Strength (item) | – | `SpellGiantStrength` |
+
+### C. Multi-target with counts, saves or special rules
+
+| Spell | combatOk | Handler |
+|---|---|---|
+| 21 Sleep | 1 | `SpellSleep` (4d4 HD budget by level) |
+| 23, 49 Hold Person, 94 Hold Monsters | 1 | `SpellHold` (save modifier by target count) "is held" |
+| 10, 106 Charm Person | 1 | `SpellCharmPerson` (size/type immunity) "is charmed" |
+| 81 Charm Monsters | 1 | `SpellCharmMonsters` |
+| 82 Confusion | 1 | `SpellConfusion` (2d8 targets cap) "is confused" |
+| 84 Fear | 1 | `SpellFear` (cone 3x6) "runs in terror" |
+| 86 Fumble | 1 | `SpellFumble` "is clumsy" |
+| 27 Snake Charm | 1 | `SpellSnakeCharm` (HP budget) |
+| 70 Sticks to Snakes | 1 | `SpellSticksToSnakes` |
+| 66 Cause Serious Wounds | 1 | `SpellCauseSeriousWounds` (2d8 + 1/3) |
+| 68 Poison | 1 | `SpellPoison` |
+
+### D. Area, ground and cloud spells
+
+| Spell | combatOk | Handler |
+|---|---|---|
+| 47 Fireball, 64 wand Fireball | 1 | `SpellFireball` (radius-2 target list, level d6 or (1d3*2+1) d6) |
+| 34 Stinking Cloud | 1 | `SpellStinkingCloud` (cloud nodes) |
+
+## In the catalog but still Partial
+
+From `pascal-routine-mapping.csv`: 15 Magic Missile (per-missile sequencing),
+20 Shocking Grasp, 51 Lightning Bolt (bounce path), 60 Javelin of Lightning,
+65 Wand of Magic Missiles, 87 Ice Storm. Most "message only" catalog entries
+(5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103) rely on
+`ResolveSpellService` for the definition's effect; this has not been checked
+spell by spell against the source.
+
+## Confidence and unknowns
+
+- Static source reading only; no runtime comparison yet.
+- Group membership is from the handler body; targeting (`SelectCombatTargets`
+  with `spellTbl` area/targeting) still has to be checked per spell.
+- The spell-definition IDs 57-65 and 95-99 (item spells) were not parsed by
+  the survey script; their rows come from the dispatch table only.

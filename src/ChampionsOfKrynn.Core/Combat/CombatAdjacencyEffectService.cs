@@ -44,11 +44,11 @@ public sealed class CombatAdjacencyEffectService
             Pause: true));
         var damage = Roll(2, 6);
         // effhndlr.pas:1466: InflictNonWeaponDamage(target, 2d6, 0, False).
-        // PORT DEFECT: the source runs conditions 6 and 20 on the target
-        // first (fxengine.pas:978-986) and words the damage with whatever
-        // GDVars.elementMask the last writer left; the port skips the
-        // conditions and uses mask 0, the value cbtacts.pas:286,
-        // magic.pas:873 and fxengine.pas:1115 leave.
+        // Unimplemented: conditions 6 and 20 on the target before the damage
+        // (fxengine.pas:978-986).
+        // PORT DEFECT: the source words the damage with whatever
+        // GDVars.elementMask the last writer left; the port uses mask 0, the value
+        // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
         var result = CombatNonWeaponDamageService.Inflict(
             session,
             target,
@@ -90,10 +90,10 @@ public sealed class CombatAdjacencyEffectService
         {
             var damage = Roll(1, 6);
             // Line 1293: InflictNonWeaponDamage(nearby, 1d6, 0, False).
-            // PORT DEFECT: the source runs conditions 6 and 20 on the
-            // target first (fxengine.pas:978-986) and words the damage
-            // with whatever GDVars.elementMask the last writer left; the
-            // port skips the conditions and uses mask 0, the value
+            // Unimplemented: conditions 6 and 20 on the target before the damage
+            // (fxengine.pas:978-986).
+            // PORT DEFECT: the source words the damage with whatever
+            // GDVars.elementMask the last writer left; the port uses mask 0, the value
             // cbtacts.pas:286, magic.pas:873 and fxengine.pas:1115 leave.
             var result = CombatNonWeaponDamageService.Inflict(
                 session,

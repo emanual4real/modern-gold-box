@@ -64,11 +64,11 @@ public sealed class CombatAiItemSelectionService
                 var prioritySpell = new SpellId(checked((byte)priorityValue));
                 var castSpell =
                     new SpellId(checked((byte)(standard.Effect.Value & 0x7F)));
-                // PORT DEFECT: the source would use an item whose spell the
-                // port has no combat profile for; the port passes it over
-                // as if DecideCastSpell had declined, so the item loop
-                // goes on in source order. Remove this as the spell profile
-                // checklist (combat-spell-coverage.md) is finished.
+                // Unimplemented: combat profiles for some item spells. The source would
+                // use such an item (combatai.pas:167-240); the port passes it over as if
+                // DecideCastSpell had declined, so the item loop goes on in source order.
+                // Remove this as the spell profile checklist
+                // (docs/pending/combat-spells.md) is finished.
                 if (canUse(prioritySpell, minimumPriority) &&
                     (hasCombatProfile?.Invoke(castSpell) ?? true))
                 {

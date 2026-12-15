@@ -1,0 +1,173 @@
+# Combat spells: completed work
+
+Related: [pending](../pending/combat-spells.md), [how casting works](../reference/combat-spells-notes.md).
+
+| Group | Spells | Notes |
+|---|---|---|
+| Original does nothing (**source defects**, recorded 2026-12-13; **done** 2026-12-14) | Cure Critical Wounds, Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release, marked SOURCE DEFECT in `pascal-routine-mapping.csv`. No-op combat profiles cast and spend them.  |
+| A: one effect plus a message (**done** 2026-12-13) | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Production combat profiles added; see the group A section for what remains. |
+
+## Completed spell profile items
+
+### Step 0: plumbing (do before more combat work)
+
+The problems are described in
+["How a combat spell resolves"](../reference/combat-spells-notes.md#how-a-combat-spell-resolves).
+
+- [x] Stop the AI casting a spell that has no profile. 2026-12-14:
+      `CombatEncounterCoordinator.HasCombatProfile` is passed to
+      `CombatAiPolicy.Decide` (memorized spells) and
+      `CombatAiItemSelectionService.Select` (item spells, checked on the
+      cast id, effect and $7F). A spell without a profile is declined as a
+      failed pick, so the source's random draws are unchanged. Marked
+      `// Unimplemented:` because the original AI would cast it; remove the
+      check once groups B-D are done. Tests:
+      `CombatAiPolicyTests.NpcDoesNotSelectMemorizedSpellWithoutCombatProfile`,
+      `SpellWithoutCombatProfileUsesTheSourceDrawsOfADeclinedPick`,
+      `CombatEncounterCoordinatorTests.AiDoesNotCastMemorizedSpellWithoutCombatProfile`,
+      `AiDoesNotUseItemWhoseSpellHasNoCombatProfile`. Without the check,
+      both coordinator tests throw "Combat spell profile 21 is unavailable."
+- [x] Let the AI cast a memorized spell outside the caster's class.
+      Done 2026-12-14: `CombatSpellCommand.Begin` takes `computerCaster`,
+      which `CombatEncounterCoordinator` sets only on the AI's
+      `CombatAiIntent.CastSpell` route, and then skips
+      `MagicSpellRules.ClassCanCastSpell`. The source checks the class only
+      when it builds the player's menu (magic.pas:733-737
+      GenerateSpellList, reached through cbtacts.pas:1269-1270 SpellMenu
+      when spell = 0); the AI gathers every memorized spell
+      (combatai.pas:266-272) and casts through combatai.pas:294 ->
+      cbtacts.pas:1252 CastSpellCombat -> magic.pas:907 CastSpell, which
+      never checks it. The player's combat menu filters by class on its own
+      (`SpellMenuListBuilder` Memorized mode and `SpellCastSelectionBuilder`,
+      both `inCombat: true`), so the check stays as a port guard for player
+      casts and `BeginAtPosition`. Test:
+      `CombatSpellCommandTests.ComputerCasterSkipsTheClassCheckForAMemorizedSpell`.
+      Still unverified: whether shipped monster records memorize a spell
+      their class cannot cast.
+- [x] Show a player's failed cast on the bottom line. Done in d75a26f8:
+      `CombatScreenSession.ReportFailedCast` queues the refusal from
+      `CastOnTargets` and `CastGroundTarget` for `TakeBottomLine`, which
+      `MonoGameCombat.AdvanceBottomLine` draws for PauseOnly
+      (charhlp.pas:965-971); `Status` keeps the text too. Test:
+      `CombatScreenSessionTests.RefusedPlayerCastPrintsOnBottomLine`.
+      The port-only "No spells are available to cast." and "The ground
+      target is out of range or line of sight." stay on `Status`: the
+      source prints nothing there (the Cast option needs a castable spell;
+      AimTargetMenu, cbtacts.pas:1517-1528, simply omits 'Target ').
+- [x] Fix `CombatScreenSession.SelectScrollSpell`: it reports "That is a
+      camp-only spell." for any spell without a profile, including
+      combat-legal ones.
+- [x] No-op profiles that cast and spend the spell, each with a
+      `// SOURCE DEFECT:` comment citing the empty handler (table in
+      "Source handlers with empty bodies"): 72 Cause Critical Wounds,
+      73 Dispel Evil, 74 Flame Strike, 76 Slay Living, 78 Entangle,
+      80 Invisibility to Animals, 91 Cloudkill,
+      92 Cone of Cold, 93 Feeblemind, 98 Cone blast, 36/90 Animate Dead,
+      56 Restoration, and 71 Cure Critical Wounds. 2026-12-14:
+      `SourceCombatSpellCatalog.EmptyHandlerProfiles` marks them
+      `EmptySourceHandler`; `CombatSpellEffectDispatcher` returns before any
+      roll, save or Minor Globe check (without it, a Minor Globe on the
+      target of level-1 spells 78-80 was reported as nullifying them).
+      Targeting still follows the spell's area through the existing paths.
+      Tests: `EmptySourceHandlerSpellTests`;
+      `CombatScreenSessionTests.WeightedSpellLeftBeforeAnyPickIsSpentOnNoTarget`
+      now casts Faerie Fire instead of reporting a missing profile. The AI's
+      `HasCombatProfile` check no longer declines these spells.
+- [x] No-op profile for 79 Faerie Fire.
+- [x] Move the mapping rows above from Partial once combat can cast them.
+      2026-12-14: Implemented (not Verified; no runtime comparison).
+
+### Step 1: group A (one effect plus a message)
+
+- [x] Buffs, then debuffs. Done 2026-12-13.
+
+
+
+### Step 4: group D (area, ground, cloud)
+
+- [x] 83 Dimension Door, through
+      `CombatSession.TryRestoreToArena(combatant, position, moving: false)`
+      (moves the caster; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects)).
+      2026-12-14: `SourceCombatSpellCatalog.DimensionDoorProfile`
+      (`TeleportsCaster`), `CombatSpellEffectDispatcher.DispatchDimensionDoor`,
+      and the attackGate 0 aim check in `CombatScreenSession`
+      (`DimensionDoorSpellTests`,
+      `DimensionDoorAimRejectsCreatureCellsAndMovesTheCaster`).
+
+### A. Single `ResolveSpell` with a timed effect and a message
+
+The handler is one `ResolveSpell(spell, strength, …, message)` call; the effect,
+duration, save and area come from `spellTbl`.
+
+| Spell | combatOk | Handler / message |
+|---|---|---|
+| 19 Shield | 2 | `SpellShield` "is shielded" |
+| 24 Resist Fire | 2 | `SpellResistFire` "is fire resistant" |
+| 30 Invisibility | 2 | `SpellInvisibility` "is invisible" |
+| 50 Invisibility, 10' Radius | 2 | `SpellInvisibility` |
+| 32 Mirror Image | 2 | `SpellMirrorImage` (strength 1d4 shl 4 or level) "is duplicated" |
+| 42 Prayer | 2 | `SpellPrayer` (strength level + side*16) "is praying" |
+| 54 Protection From Normal Missiles | 2 | `SpellProtection` |
+| 88 Minor Globe of Invulnerability | 2 | `SpellMinorGlobeOfInvulnerability` "is protected" |
+| 29, 77 Detect Invisibility / Detect Magic | 2 | `SpellDetection` |
+| 28 Spiritual Hammer | 2 | `SpellSpiritualHammer` + effect handler 23 |
+| 33 Ray of Enfeeblement | 1 | `SpellRayOfEnfeeblement` "is weakened" |
+| 38 Cause Blindness | 1 | `SpellCauseBlindness` "is blind" |
+| 40 Cause Disease | 1 | `SpellCauseDisease` "is diseased" |
+| 44, 100 Bestow Curse | 1 | `SpellBestowCurse` "has been cursed!" |
+| 45 Blink | 1 | `SpellBlink` "is blinking" |
+| 25, 102 Silence 15' Radius | 1 | `SpellSilence` "is silenced" |
+| 61 Wand of Paralyzation (item) | – | `SpellWandOfParalyzation` "is paralyzed" |
+| 63 Dust of Disappearance (item) | – | `SpellDustOfDisappearance` "is invisible" |
+| 95, 96, 97 Immune breath / paralysis, turn invisible (items) | – | `ResolveSpell` with no message |
+
+**Status (2026-12-13): implemented.** Every row above now has a
+`ResolvedSingle` profile in `SourceCombatSpellCatalog.ResolveSpellProfiles`.
+`CombatSpellEffectDispatcher` passes the handler's `eff` and `onRemove`
+arguments to `ResolveSpellService`; before this, the ResolvedSingle path always
+passed 0 and False. Two new profile fields carry the source differences:
+
+- `StrengthMode`: `MirrorImage` is `(1d4 shl 4) or level`
+  (magic.pas:1430-1431). `CasterLevelPlusSide` is `level + hostile * 16`
+  (magic.pas:1702-1703). Otherwise `eff` is 0 and ResolveSpell uses the caster
+  level (line 851).
+- `GrantsSpiritualHammer`: after ResolveSpell, handler 23 runs on the target
+  (magic.pas:1413). It grants the hammer once and prints "Gains an item"
+  (effhndlr.pas:954-980), even when a Minor Globe cancelled the effect.
+
+Tests: `CombatResolveSpellProfileTests`. They check every group A profile
+against its handler, Shield, Mirror Image for all four die faces, Prayer for
+both hostile values, Spiritual Hammer with and without an existing hammer and
+through a Minor Globe, a Minor Globe "is Unaffected", spell 100, and
+Invisibility 10' Radius over a ground area.
+
+Behavior changes outside the new profiles:
+
+- **Minor Globe.** The dispatcher used to return early, with no message, for
+  any spell below level 4 cast on a Minor Globe holder. ResolvedSingle profiles
+  now leave the globe to ResolveSpell's condition-9 check, so "is Unaffected"
+  prints (fxengine.pas:1042-1045). This also changes the existing
+  ResolvedSingle profiles below level 4 (5, 6, 7, 8, 9, 11, 15, 16, 17, 20,
+  51, 52, 53, 101, 103). Other target modes still return early.
+- **Spiritual Hammer add path.** `EffectHandlerDispatcher.Apply` passed effect
+  23 to the removal handler, so adding the effect deleted an existing hammer
+  (the spell then made a new, unready one). Source `AddEffect` calls no handler
+  (fxengine.pas:637-656), so adding effect 23 now leaves the hammer alone.
+
+Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
+(gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
+message.
+
+## Dimension Door
+
+Ported 2026-12-14 (static source reading, focused tests, no runtime
+comparison). The profile (cast time 1, range base 0, `TeleportsCaster`)
+routes through
+`CombatSession.TryRestoreToArena(combatant, position, moving: false)` at the
+ground cell, then emits "<name> teleports" whatever the result. The player's
+manual aim rejects a cell with a creature or downed body, because
+cbtacts.pas:1070 passes attackGate 0 for spell 83 (ManualAimCursor lines
+1662-1664). A computer caster aims at its chosen creature's cell
+(cbtacts.pas:1094-1107), so its cast always fails the probe.
+
+Open points are in [pending work](../pending/combat-spells.md#dimension-door-leftovers).

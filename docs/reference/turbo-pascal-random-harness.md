@@ -16,7 +16,7 @@ the Pascal exclusive-upper range.
 This sequence is **Verified** against the exact Turbo Pascal 6.0 1991
 compiler/runtime on 2026-12-06. FPC's `-Mtp` mode was not accepted as
 evidence because it produced a different sequence. See
-[M0 toolchain probe](../evidence/m0-toolchain-probe.md).
+[M0 toolchain probe](../../evidence/m0-toolchain-probe.md).
 
 The C# implementation and its sequence tests are in
 `src/ModernGoldBox.Engine/TurboPascalRandom.cs` and
@@ -72,4 +72,5 @@ tool version recorded with the output before a behavior is promoted to
 
 Compare stdout line-for-line. The C# harness and Pascal harness intentionally
 print only one integer per line, which avoids locale, debugger, and screen
-format differences.
+format differences. Then use the recorded seed sequence in the behavior
+scenario.

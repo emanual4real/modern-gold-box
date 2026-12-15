@@ -2,8 +2,9 @@ namespace ChampionsOfKrynn.Presentation.Status;
 
 /// <summary>
 /// The text of charhlp.pas:PrintPositionAndTime, lines 1562-1598, drawn
-/// light green at column 17, row 15 of the view frame. The debug marker
-/// of lines 1591-1592 is not ported: the port has no debug mode.
+/// light green at column 17, row 15 of the view frame.
+/// Unimplemented: the debug marker of lines 1591-1592; the port has no
+/// debug mode.
 /// </summary>
 public static class PositionAndTimeLine
 {

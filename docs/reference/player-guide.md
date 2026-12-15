@@ -14,12 +14,14 @@ The timing table begins from a save whose moon phases and counters are all at
 zero, such as the Slot A acceptance save.
 
 A completely new game begins with all three phase values set to 2, matching the
-original game. Those phases remain unchanged while moving through the main
-menu, the Hall, exploration, towns, combat, and Camp.
+original game.
 
 ### How the Phases Work
 
-- Resting advances the moons only at each full **24-hour** boundary.
+- The moons step only when game time passes a full **24-hour** boundary.
+- The original game adds time while exploring and fighting as well as while
+  resting. This port currently steps the moons during Camp rest and combat
+  only; moving and searching do not yet count.
 - A moon does not change every hour; its counter must reach its own limit.
 - Each moon cycles through four visible phases before returning to its
   starting phase.
@@ -34,8 +36,7 @@ becomes full once:
 2. The red moon is full again on Day 12.
 3. The white moon does not become full until Day 18.
 
-The moons continue from the same saved phase and counter when a game is loaded
-and while moving between Camp, exploration, towns, combat, and the main menu.
+The moons continue from the same saved phase and counter when a game is loaded.
 
 
 ## Yell: The Kender Taunt

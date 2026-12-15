@@ -80,7 +80,7 @@ public sealed class CombatConditionFifteenTargetService
     /// </summary>
     /// <returns>The creatures ReviveDeadCreature restored, in order.</returns>
     /// <remarks>
-    /// Not ported: ReviveDeadCreature's view recentering, "gates in"
+    /// Unimplemented: ReviveDeadCreature's view recentering, "gates in"
     /// message and CountTeams (fxengine.pas:1093-1100).
     /// </remarks>
     public IReadOnlyList<CharacterId> GateInDeadAllies(

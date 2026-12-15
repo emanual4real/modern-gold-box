@@ -160,11 +160,11 @@ public sealed class CombatAiPolicy
                 hasEnemies: session.Combatants.Any(candidate =>
                     candidate.IsInPlay &&
                     candidate.Side != combatant.Side),
-                // PORT DEFECT: combatai.pas:245-301 SelectSpellToCast would cast a
-                // spell the port has no combat profile for; the port turns
-                // it down here, as a failed pick, so the selection's random
-                // draws stay in source order. Remove this as the spell
-                // profile checklist (combat-spell-coverage.md) is finished.
+                // Unimplemented: combat profiles for some spells.
+                // combatai.pas:245-301 SelectSpellToCast would cast one; the port turns it
+                // down here, as a failed pick, so the selection's random draws stay in
+                // source order. Remove this as the spell profile checklist
+                // (docs/pending/combat-spells.md) is finished.
                 (spell, priority) =>
                     (hasCombatProfile?.Invoke(spell) ?? true) &&
                     spellDecision.Decide(
