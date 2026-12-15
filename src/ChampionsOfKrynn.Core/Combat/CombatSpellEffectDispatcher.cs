@@ -143,6 +143,12 @@ public sealed class CombatSpellEffectDispatcher
                     profile,
                     cast.AreaTargets ?? [cast.Target]));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.Fear)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchFear(session, cast, profile));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.CharmPerson)
         {
             return WithPresentationEvents(
@@ -933,6 +939,64 @@ public sealed class CombatSpellEffectDispatcher
             cast,
             null,
             maxTargets,
+            applications.Count(application => application.EffectApplied),
+            applications
+                .Where(application => application.EffectApplied)
+                .Select(application => (EffectId?)application.Effect)
+                .FirstOrDefault(),
+            SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2147-2169 SpellFear. Lines 2155-2156 replace the target
+    /// list with CollectConeTargets (magic.pas:1000-1128) from the
+    /// caster's cell toward targetX/targetY, 3 rays and reach 6; the cone
+    /// leaves out the caster. Then each target, first to last, saves or
+    /// runs in terror (CombatSpellEffectApplicationService.ApplyFear).
+    /// </summary>
+    /// <remarks>
+    /// targetX/targetY is the ground cell picked for area 8
+    /// (cast.TargetPosition), or else the cell of the creature chosen
+    /// (cbtacts.pas:1094-1107). The cone is collected here, when the spell
+    /// resolves, as the source does; the radius-0 area list built when the
+    /// cast began is not used.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchFear(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var aimed = cast.TargetPosition ??
+            session.GetCombatant(cast.Target).Position;
+        var targets = new CombatSpellConeTargetCollector()
+            .Collect(session, caster, aimed, rays: 3, reach: 6)
+            .Targets;
+        var applications = new CombatSpellEffectApplicationService(
+                random,
+                session)
+            .ApplyFear(
+                caster,
+                cast.Spell,
+                targets,
+                profile.EffectMessage,
+                usedItem:
+                    cast.Source?.Kind == SpellCastSourceKind.Item)
+            .Select(application => new ResolveSpellApplication(
+                application.Target,
+                application.Saved,
+                AttackHit: true,
+                DamageApplied: 0,
+                application.Applied,
+                application.Effect,
+                application.Duration,
+                application.Strength,
+                application.PresentationEvents ?? []))
+            .ToArray();
+        return new(
+            cast,
+            null,
+            0,
             applications.Count(application => application.EffectApplied),
             applications
                 .Where(application => application.EffectApplied)

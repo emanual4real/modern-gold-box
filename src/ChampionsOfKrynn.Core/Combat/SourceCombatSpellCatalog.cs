@@ -224,7 +224,24 @@ public static class SourceCombatSpellCatalog
             .. CharmPersonProfiles(),
             CharmMonstersProfile(),
             ConfusionProfile(),
+            FearProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2147-2169 SpellFear (spellDispatch 84, magic.pas:2712).
+    /// spellTbl[84] (gdconsts.pas:855-857): cast time 4, range base 6,
+    /// area 8, save type 4 negating, effect 111 for 0 plus 1 a level.
+    /// Area 8 makes SelectCombatTargets (cbtacts.pas:1201-1210) set the
+    /// aimed cell; the handler then replaces the target list with a cone
+    /// of 3 rays and reach 6 from the caster toward that cell.
+    /// </summary>
+    private static CombatSpellProfile FearProfile() =>
+        new(
+            new(84),
+            4,
+            6,
+            EffectMessage: "runs in terror",
+            TargetMode: CombatSpellTargetMode.Fear);
 
     /// <summary>
     /// magic.pas:2109-2126 SpellConfusion (spellDispatch 82,

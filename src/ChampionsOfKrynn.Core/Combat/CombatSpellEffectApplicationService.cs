@@ -203,7 +203,126 @@ public sealed class CombatSpellEffectApplicationService
     }
 
     /// <summary>
-    /// fxengine.pas:1035-1055 AddEffectWithMessage with onRemove 0.
+    /// magic.pas:2147-2169 SpellFear's loop: each target from the first to
+    /// the last rolls RollSavingThrow(tgt, 4, 0) (line 2159). One that
+    /// fails goes through AddEffectWithMessage (fxengine.pas:1035-1055)
+    /// with effect 111 for CalcSpellDuration(84) at strength 0, onRemove
+    /// 1, saveNegates 1 and saved 0 (line 2161), then is turned, set to
+    /// quick fight, made NPC 0xB3 when its npc byte is 0x7F or less, and
+    /// loses its target (lines 2162-2165). One that saves prints "is
+    /// unaffected" through PrintCreatureMessage (line 2167) and draws no
+    /// duration.
+    /// </summary>
+    public IReadOnlyList<CombatSpellEffectApplication> ApplyFear(
+        CombatantState caster,
+        SpellId spell,
+        IReadOnlyList<CombatantState> targets,
+        string? targetMessage,
+        bool usedItem = false)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(targets);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
+            candidate.Id == spell) ??
+            throw new ArgumentException(
+                $"Spell {spell.Value} has no source definition.",
+                nameof(spell));
+        // magic.pas:2161 names effect 111 itself; spellTbl[84] has the
+        // same effect.
+        var effect = new EffectId(definition.Effect);
+        // Condition 9's magic resistance reads GetCasterLevel
+        // (CheckSpellResistance, fxengine.pas:348-365).
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            definition,
+            usedItem: usedItem));
+        var applications = new List<CombatSpellEffectApplication>();
+        foreach (var picked in targets)
+        {
+            var target = picked ??
+                throw new ArgumentException(
+                    "Spell targets cannot contain null entries.",
+                    nameof(targets));
+            // magic.pas:2159: RollSavingThrow(tgt, 4, 0).
+            var saved = savingThrows.Roll(
+                target.Character,
+                definition.SaveType,
+                0,
+                caster.Character).Saved;
+            if (saved)
+            {
+                // magic.pas:2167: PrintCreatureMessage(tgt, 'is
+                // unaffected', 10, True), in lower case, unlike
+                // AddEffectWithMessage's "is Unaffected".
+                var unaffected = new SpellPresentationEvent(
+                    SpellPresentationEventKind.TargetMessage,
+                    caster.Character.Identity.Id,
+                    spell,
+                    target.Character.Identity.Id,
+                    Text: $"{target.Character.Identity.Name} is unaffected");
+                session?.RecordEvent(new CombatCreatureMessageEvent(
+                    target.Character.Identity.Id,
+                    "is unaffected",
+                    Pause: true));
+                applications.Add(new(
+                    target,
+                    Applied: false,
+                    Saved: true,
+                    effect,
+                    Duration: 0,
+                    Strength: 0,
+                    [unaffected]));
+                continue;
+            }
+
+            // magic.pas:2161: CalcSpellDuration is an argument, so it is
+            // drawn before condition 9.
+            var duration = MagicSpellRules.CalculateSpellDuration(
+                caster.Character,
+                definition,
+                random,
+                inCombat: true,
+                usedItem: usedItem);
+            var application = AddEffectWithMessage(
+                caster,
+                spell,
+                definition,
+                target,
+                effect,
+                effectStrength: 0,
+                casterLevel,
+                saved: false,
+                saveNegates: true,
+                duration,
+                targetMessage,
+                // fxengine.pas:637-655 AddEffect runs no handler.
+                callHandlerOnAdd: false,
+                [],
+                onRemove: 1);
+            target = application.Target;
+            // magic.pas:2162-2165 run whatever AddEffectWithMessage did.
+            // SOURCE DEFECT: magic.pas:2160-2166 sets the fear state
+            // after AddEffectWithMessage without checking whether
+            // condition 9 (fxengine.pas:1042-1045: magic resistance,
+            // reflection, immunity, Minor Globe) kept effect 111 off, so a
+            // creature that "is Unaffected" still runs in terror, with no
+            // effect 111 whose removal (onRemove 1) would restore its NPC
+            // byte and quick fight.
+            target.Turned = true;
+            target.Character.Runtime.QuickFight = 1;
+            if (target.Character.Identity.Npc <= 0x7F)
+            {
+                target.Character.Identity.SetNpc(0xB3);
+            }
+            target.Target = null;
+            applications.Add(application);
+        }
+
+        return applications;
+    }
+
+    /// <summary>
+    /// fxengine.pas:1035-1055 AddEffectWithMessage.
     /// </summary>
     private CombatSpellEffectApplication AddEffectWithMessage(
         CombatantState caster,
@@ -218,7 +337,8 @@ public sealed class CombatSpellEffectApplicationService
         ushort duration,
         string? targetMessage,
         bool callHandlerOnAdd,
-        List<SpellPresentationEvent> presentationEvents)
+        List<SpellPresentationEvent> presentationEvents,
+        byte onRemove = 0)
     {
         var applied = false;
         if (definition.Effect != 0)
@@ -250,7 +370,11 @@ public sealed class CombatSpellEffectApplicationService
                 target.Character.RemoveEffect(effect, existing);
             }
 
-            var added = new ActiveEffect(effect, duration, effectStrength, 0);
+            var added = new ActiveEffect(
+                effect,
+                duration,
+                effectStrength,
+                onRemove);
             // fxengine.pas:637-655 AddEffect runs no handler. A caller
             // that runs it itself afterwards, as SpellCharmMonsters
             // does (magic.pas:2104-2106), passes callHandlerOnAdd

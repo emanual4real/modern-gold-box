@@ -372,7 +372,7 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotCastMemorizedSpellWithoutCombatProfile()
     {
-        // Control: with a synthetic Fear profile the caster picks Fear
+        // Control: with a synthetic Fumble profile the caster picks Fumble
         // (combatai.pas:283-287 SelectSpellToCast), so the production run
         // below reaches the same choice.
         var (profiledSession, profiledCaster) = CreateUnprofiledSpellCaster();
@@ -383,9 +383,9 @@ public sealed class CombatEncounterCoordinatorTests
             action =>
                 action.Actor == profiledCaster.Character.Identity.Id &&
                 action.Decision.Intent == CombatAiIntent.CastSpell &&
-                action.Decision.Spell == new SpellId(84));
+                action.Decision.Spell == new SpellId(86));
 
-        // The production catalog has no profile for 84 (SpellFear
+        // The production catalog has no profile for 86 (SpellFumble
         // is not ported). Before, CombatSpellCatalog.Get threw out of the combat
         // loop; now the AI turns the spell down and acts without it.
         var (session, caster) = CreateUnprofiledSpellCaster();
@@ -872,7 +872,7 @@ public sealed class CombatEncounterCoordinatorTests
             position,
             side == CombatSide.Player);
 
-    // An NPC enemy with Fear (84) memorized, two cells from a party
+    // An NPC enemy with Fumble (86) memorized, two cells from a party
     // fighter.
     private static (CombatSession Session, CombatantState Caster)
         CreateUnprofiledSpellCaster()
@@ -883,10 +883,10 @@ public sealed class CombatEncounterCoordinatorTests
             CombatSide.Enemy,
             100);
         caster.Character.Identity.SetNpc(0xb3);
-        // Fear is cast class 3: Intelligence above 8, and unarmoured
+        // Fumble is cast class 3: Intelligence above 8, and unarmoured
         // (MagicSpellRules.ClassCanCastSpell).
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(1, new(84));
+        caster.Character.Spells.SetMemorized(1, new(86));
         caster.CanCast = true;
         var target = CreateCombatant(
             2,
@@ -965,10 +965,10 @@ public sealed class CombatEncounterCoordinatorTests
     private static CombatSpellCatalog WithSyntheticUnprofiledSpellProfile() =>
         new([
             new(
-                new(84),
+                new(86),
                 0,
                 6,
-                EffectMessage: "runs in terror",
+                EffectMessage: "is clumsy",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             // A device's effect is priority-checked as effect - 23 above
             // 56 (combatai.pas:236-240), so the device test needs an

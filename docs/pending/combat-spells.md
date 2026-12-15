@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -36,10 +36,9 @@ follow in the sections below.
 
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
-Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters and
-Confusion are done (2026-12-15); see the completed doc.
+Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
+Confusion and Fear are done (2026-12-15); see the completed doc.
 
-- [ ] 84 Fear
 - [ ] 86 Fumble
 - [ ] 27 Snake Charm
 - [ ] 70 Sticks to Snakes
@@ -130,6 +129,29 @@ Remaining:
   here.
 - Static source reading and unit tests only; no runtime comparison.
 
+## Fear leftovers
+
+- The aimed cell for a creature-aimed cast is the chosen creature's cell
+  when the spell resolves (`CombatSpellEffectDispatcher.DispatchFear`).
+  The creature itself is still the one chosen when the cast began
+  (`CombatSpellCommand.Begin`). In the source, SelectSpellTarget runs in
+  CastSpell after the castTime 4 delay (magic.pas:946, cbtacts.pas:1068-1113),
+  so the AI's AcquireTarget or the player's aim menu could pick another
+  creature. This is the shared "target chosen at cast begin" behavior,
+  not specific to Fear.
+- SOURCE DEFECT kept (magic.pas:2160-2166): a target that fails its save
+  but is kept clear of effect 111 by condition 9 (magic resistance,
+  reflection, immunity, Minor Globe) prints "is Unaffected" and still
+  runs in terror. It has no effect 111, so no removal ever restores its
+  NPC byte or quick fight.
+- The cone can hold the caster's own side; only the caster is left out
+  (magic.pas:1118-1127). Kept as in the source.
+- Effect 111's per-round behavior (EffFear) and its removal
+  (`SideEffectRemovalHandler`) are not re-verified here.
+- Cast animation toward targetX/targetY (magic.pas:950-966) is
+  presentation and not modelled here.
+- Static source reading and unit tests only; no runtime comparison.
+
 ## Group A leftovers
 
 Remaining:
@@ -170,7 +192,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 84 Fear | 1 | `SpellFear` (cone 3x6) "runs in terror" |
 | 86 Fumble | 1 | `SpellFumble` "is clumsy" |
 | 27 Snake Charm | 1 | `SpellSnakeCharm` (HP budget) |
 | 70 Sticks to Snakes | 1 | `SpellSticksToSnakes` |

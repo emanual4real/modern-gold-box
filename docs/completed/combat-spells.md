@@ -93,6 +93,7 @@ The problems are described in
 - [x] 81 Charm Monsters. Done 2026-12-15; see
       [Charm Monsters](#charm-monsters).
 - [x] 82 Confusion. Done 2026-12-15; see [Confusion](#confusion).
+- [x] 84 Fear. Done 2026-12-15; see [Fear](#fear).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -331,8 +332,8 @@ with "is charmed" and the new profile flag `RunsCharmHandler`.
   fails.
 
 Tests: `CharmMonstersSpellTests`. The step 0 AI cast test that used Charm
-Monsters as the example spell without a profile used Confusion (82); it
-now uses Fear (84).
+Monsters as the example spell without a profile used Confusion (82),
+then Fear (84); it now uses Fumble (86).
 
 Open points are in [pending work](../pending/combat-spells.md#charm-leftovers-charm-person-and-charm-monsters).
 
@@ -364,3 +365,35 @@ list around the aimed cell; that path was already ported. It uses the new
 Tests: `ConfusionSpellTests`.
 
 Open points are in [pending work](../pending/combat-spells.md#confusion-leftovers).
+
+## Fear
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.FearProfile`: SpellFear
+(magic.pas:2147-2169) for 84, cast time 4, range base 6, area 8. It uses
+the new `CombatSpellTargetMode.Fear` (`CombatSpellEffectDispatcher.DispatchFear`).
+
+- Area 8 only sets the aimed cell (cbtacts.pas:1201-1210): the ground
+  pick (`cast.TargetPosition`), or else the chosen creature's cell.
+  Lines 2155-2156 then replace the target list with CollectConeTargets
+  from the caster's cell toward that cell, 3 rays and reach 6, through the
+  ported `CombatSpellConeTargetCollector`. The cone is collected when the
+  spell resolves, as in the source. The radius-0 area list built when the
+  cast began is not used. The cone leaves out only the caster.
+- Each target, first to last, rolls RollSavingThrow(tgt, 4, 0) (line 2159).
+  On a failed save, AddEffectWithMessage adds effect 111 for
+  CalcSpellDuration(84) (1 a level) at strength 0, onRemove 1, with
+  "runs in terror" (line 2161). AddEffect runs no handler. Then the target
+  is turned, set to quick fight, given NPC 0xB3 when its npc byte is 0x7F
+  or less, and loses its target (lines 2162-2165).
+- On a save, PrintCreatureMessage prints "is unaffected" in lower case
+  (line 2167), and no duration is drawn.
+- `CombatSpellEffectApplicationService.ApplyFear` ports the loop. The shared
+  AddEffectWithMessage port now takes onRemove.
+- SOURCE DEFECT kept: the fear state is set even when condition 9 keeps
+  effect 111 off ("is Unaffected").
+
+Tests: `FearSpellTests`. The step 0 AI test that needs a spell without a
+profile now uses Fumble (86).
+
+Open points are in [pending work](../pending/combat-spells.md#fear-leftovers).

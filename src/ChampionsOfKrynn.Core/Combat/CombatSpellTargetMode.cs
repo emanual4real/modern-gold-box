@@ -29,4 +29,13 @@ public enum CombatSpellTargetMode
     /// takes the spellTbl effect at strength 0 with the profile's message.
     /// </summary>
     Confusion,
+
+    /// <summary>
+    /// magic.pas:2147-2169 SpellFear: CollectConeTargets from the caster's
+    /// cell toward the aimed cell, 3 rays reach 6, replaces the target
+    /// list; each target from the first saves (type 4, modifier 0) or
+    /// takes the spellTbl effect at strength 0, onRemove 1, with the
+    /// profile's message, and runs in terror.
+    /// </summary>
+    Fear,
 }
