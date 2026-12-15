@@ -6,7 +6,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 
 | Group | Spells | Notes |
 |---|---|---|
-| B: cure and side-wide | Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | Cure Blindness and Remove Curse **done** 2026-12-15 |
+| B: cure and side-wide | Haste, Slow, Fire Shield, Giant Strength | Cure Blindness, Remove Curse and Dispel Magic **done** 2026-12-15 |
 | D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | (none) | Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles and Ice Storm **done** 2026-12-15 |
 
@@ -23,10 +23,9 @@ Dust of Disappearance and the Silence no-creature fallback are done
 
 ### Step 2: group B (cure, remove, side-wide)
 
-37 Cure Blindness and 43, 89, 104 Remove Curse are done (2026-12-15); see
-the completed doc.
+37 Cure Blindness, 43, 89, 104 Remove Curse and 41, 46 Dispel Magic are
+done (2026-12-15); see the completed doc.
 
-- [ ] 41, 46 Dispel Magic (including the 3x3 cloud dispel)
 - [ ] 48 Haste and 55 Slow (shared `HasteSlowLogic`)
 - [ ] 85 Fire Shield (Hot/Cold menu, AI coin flip)
 - [ ] 59 Giant Strength (item)
@@ -63,6 +62,23 @@ Remaining:
   ground spells, so that path is not reachable.
 - Line 2141's old-cell redraw and line 2143's ScrollView are presentation
   only and are not modelled.
+
+## Dispel Magic leftovers
+
+- The target list and the creature aimed at are taken when the cast
+  begins, not after the cast delay (shared PORT DEFECT; cast time 4 and 3).
+- Removing an effect whose handler needs combat state beyond the
+  character (for example Charm's side, effect 11) has the same gaps as
+  every other removal path; see the Charm leftovers and
+  [effect-on-remove](effect-on-remove.md). Effect 40 (the cloud) is
+  handled.
+- Effect 74 (EffRandomDispelMagic, effhndlr.pas:1632-1634) calls
+  spellDispatch[41] but still runs its own two copies of the target pass
+  (`CombatSpellEffectDispatcher.DispelMagic`,
+  `CombatAiSpecialEffectService.ApplyDispelMagic`), without the cloud pass,
+  the 'is affected' message or the one-pass-per-target loop.
+- Static source reading and unit tests only; no runtime comparison. Not
+  checked in play: the AI's aim (aiPriority 1, aiRadius 1).
 
 ## Sleep leftovers
 
@@ -291,7 +307,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 41, 46 Dispel Magic | 2 | `SpellDispelMagic` (incl. 3x3 cloud dispel) |
 | 48 Haste | 2 | `HasteSlowLogic(SLOWED, own side, "is Hasted")` |
 | 55 Slow | 1 | `HasteSlowLogic(HASTED, enemy side, "is Slowed")` |
 | 85 Fire Shield | 2 | `SpellFireShield` (Hot/Cold menu or AI coin flip) |

@@ -308,7 +308,30 @@ public static class SourceCombatSpellCatalog
             PoisonProfile(),
             .. FireballProfiles(),
             StinkingCloudProfile(),
+            .. DispelMagicProfiles(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1602-1698 SpellDispelMagic (spellDispatch 41 and 46,
+    /// magic.pas:2669, 2674). spellTbl[41] and [46] (gdconsts.pas:726-728,
+    /// 741-743): cast time 4 and 3, range base 6 and 12, area 9 (ground
+    /// pick, radius 1 target list, cbtacts.pas:1201-1210), no save,
+    /// combatOk 2, aiPriority 1, offensive 1, aiRadius 1. spellTbl[46]'s
+    /// durPerLevel 1 is never read by the handler.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> DispelMagicProfiles() =>
+    [
+        new(
+            new(41),
+            4,
+            6,
+            TargetMode: CombatSpellTargetMode.DispelMagic),
+        new(
+            new(46),
+            3,
+            12,
+            TargetMode: CombatSpellTargetMode.DispelMagic),
+    ];
 
     /// <summary>
     /// magic.pas:1440-1513 SpellStinkingCloud (spellDispatch 34).

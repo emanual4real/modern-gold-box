@@ -203,6 +203,14 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchStinkingCloud(session, cast, spell!));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.DispelMagic)
+        {
+            // Before the generic area branch: the cloud pass runs even
+            // when the target list is empty.
+            return WithPresentationEvents(
+                cast,
+                DispatchDispelMagic(session, cast, spell!));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -843,6 +851,214 @@ public sealed class CombatSpellEffectDispatcher
     /// </summary>
     private static readonly (int X, int Y)[] CloudCellOffsets =
         [(0, 0), (1, 0), (1, 1), (0, 1)];
+
+    /// <summary>
+    /// magic.pas:1658-1669 scratchIndex 0-8: the aimed cell, then north,
+    /// northeast, east, southeast, south, southwest, west and northwest.
+    /// </summary>
+    private static readonly (int X, int Y)[] DispelCellOffsets =
+        [(0, 0), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
+
+    /// <summary>
+    /// magic.pas:1602-1698 SpellDispelMagic. Line 1633 sets multiTarget
+    /// (read only by EffMirrorImage during an attack). Line 1634 takes the
+    /// caster level. Lines 1635-1657 run once per entry of spellTargets:
+    /// each effect of spellTargets[1] with strength below 255 is removed
+    /// (RemoveEffect, handler included) on RollDice(1, 100) &lt;= 50 + 5 per
+    /// caster level above the effect level (strength and $0F), or 50 - 2
+    /// per level below; a pass that removed any flashes 'is affected'.
+    /// Lines 1658-1697: for each of the nine cells around targetX/targetY
+    /// whose terrain is a stinking cloud, every unspent cloud node with
+    /// one of its four cells there rolls the same way against its owner's
+    /// magic-user level (CloudDispelled, lines 1618-1630). A dispelled
+    /// cloud loses its owner's first effect 40 numbered for it, whose
+    /// handler clears the cloud (effhndlr.pas:1138-1205); a cloud that
+    /// resists is marked spent.
+    /// </summary>
+    /// <remarks>
+    /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
+    /// else the cell of the creature chosen (cbtacts.pas:1094-1107).
+    /// PORT DEFECT: the target list and that creature were taken when the
+    /// cast began (CombatSpellCommand.Begin); the source builds them in
+    /// CastSpell after the cast delay (magic.pas:946, cbtacts.pas:
+    /// 1201-1210). Line 1695's CbtMap.ScrollView, run after each cloud
+    /// cell, is presentation only and is not modelled.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchDispelMagic(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        // magic.pas:1635: casterLevel is a Byte.
+        var casterLevel = unchecked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            spell,
+            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item));
+        var targets = cast.AreaTargets ?? [cast.Target];
+        var dispelled = new List<EffectId>();
+        var presentation = new List<SpellPresentationEvent>();
+        // SOURCE DEFECT (magic.pas:1635-1637): every pass reads
+        // spellTargets[1], so the first target is dispelled once per
+        // target in the list and the others keep their effects.
+        for (var pass = 0; pass < targets.Count; pass++)
+        {
+            var target = session.GetCombatant(targets[0]);
+            var removed = false;
+            // Line 1640 keeps eff^.next before the removal. An effect
+            // already gone when the walk reaches it (taken by an earlier
+            // removal's handler) is skipped; the source would read the
+            // freed record, which C# cannot do.
+            foreach (var effect in target.Character.Effects.ToArray())
+            {
+                if (effect.Strength >= 255 ||
+                    !target.Character.Effects.Any(candidate =>
+                        ReferenceEquals(candidate, effect)))
+                {
+                    continue;
+                }
+                if (random.Next(1, 100) <= DispelMagicRules.Chance(
+                        casterLevel,
+                        effect.Strength & 0x0F))
+                {
+                    RemoveEffectInCombat(session, target, effect);
+                    dispelled.Add(effect.Id);
+                    removed = true;
+                }
+            }
+            if (removed)
+            {
+                // Line 1656: PrintNameStringAnim(tgt, 1, 'is affected').
+                session.RecordEvent(new CombatEffectMessageEvent(
+                    target.Character.Identity.Id,
+                    "is affected"));
+                presentation.Add(new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    target.Character.Identity.Id,
+                    Text: $"{target.Character.Identity.Name} is affected",
+                    EffectAnimation: true));
+            }
+        }
+
+        var aimed = cast.TargetPosition ??
+            session.GetCombatant(cast.Target).Position;
+        foreach (var (dx, dy) in DispelCellOffsets)
+        {
+            var x = aimed.X + dx;
+            var y = aimed.Y + dy;
+            // Line 1670: GetArenaContents gives terrain 0 off the arena.
+            if (session.GetArenaTerrainId(x, y) != StinkingCloudTerrainId)
+            {
+                continue;
+            }
+            // Lines 1672-1694 walk the list from cloudHead. A dispelled
+            // node is freed by EffClearStinkingCloud while the walk still
+            // holds it, and `node := node^.next` then reads the freed
+            // record. SOURCE DEFECT: C# cannot read freed memory, so the
+            // walk goes on with the node that followed it when the cell's
+            // walk began; nodes already cleared are skipped.
+            foreach (var node in session.Terrain.Clouds.ToArray())
+            {
+                if (!session.Terrain.Clouds.Contains(node))
+                {
+                    continue;
+                }
+                // Lines 1676-1678 test all four cells of the node, live or
+                // not.
+                foreach (var (cx, cy) in CloudCellOffsets)
+                {
+                    if (x != node.Origin.X + cx ||
+                        y != node.Origin.Y + cy ||
+                        node.Spent)
+                    {
+                        continue;
+                    }
+                    var owner = session.GetCombatant(node.Owner);
+                    if (!CloudDispelled(caster, owner, casterLevel))
+                    {
+                        node.Spent = true;
+                        continue;
+                    }
+                    // Lines 1679-1690: the owner's first effect 40 whose
+                    // strength div 16 is the node's number. With none,
+                    // nothing is removed and the cloud stays unspent.
+                    var effect = owner.Character.Effects.FirstOrDefault(
+                        candidate =>
+                            candidate.Id == KnownEffectIds.ClearStinkingCloud &&
+                            candidate.Strength / 16 == node.InstanceId);
+                    if (effect is not null)
+                    {
+                        RemoveEffectInCombat(session, owner, effect);
+                        dispelled.Add(effect.Id);
+                    }
+                }
+            }
+        }
+
+        return new(
+            cast,
+            null,
+            0,
+            dispelled.Count,
+            null,
+            DispelledEffectIds: dispelled,
+            PresentationEvents: presentation);
+    }
+
+    /// <summary>
+    /// magic.pas:1618-1630 CloudDispelled: the cloud owner's magic-user
+    /// level against the caster level, with the effect formula.
+    /// </summary>
+    private bool CloudDispelled(
+        CombatantState caster,
+        CombatantState owner,
+        byte casterLevel)
+    {
+        var progression = owner.Character.Progression;
+        // SOURCE DEFECT (magic.pas:1620-1622): the earlier-class mage
+        // levels count when EarlierClassActive(curChar) is true, the
+        // caster's dual-class state rather than the cloud owner's.
+        // spellTemp2 is a Byte.
+        var ownerLevel = unchecked((byte)(
+            progression.ClassLevels[(int)CharacterClass.Mage] +
+            progression.EarlierClassLevels[(int)CharacterClass.Mage] *
+                (caster.Character.Progression.EarlierClassActive ? 1 : 0)));
+        return random.Next(1, 100) <=
+            DispelMagicRules.Chance(casterLevel, ownerLevel);
+    }
+
+    /// <summary>
+    /// fxengine.pas:274-301 RemoveEffect on a given node: the handler with
+    /// removed = True when onRemove is set, the unlink, and the combat
+    /// state the handler changes. Effect 40's handler clears its cloud
+    /// (effhndlr.pas:1138-1205, CombatSession.ClearStinkingCloud).
+    /// </summary>
+    private static void RemoveEffectInCombat(
+        CombatSession session,
+        CombatantState combatant,
+        ActiveEffect effect)
+    {
+        var removal = combatant.Character.RemoveEffectWithResult(
+            effect.Id,
+            effect);
+        if (!removal.Removed)
+        {
+            return;
+        }
+        CombatEffectLifecycleService.ApplyRemoval(combatant, effect);
+        if (effect.Id == KnownEffectIds.ClearStinkingCloud &&
+            effect.OnRemove != 0)
+        {
+            session.ClearStinkingCloud(
+                combatant.Character.Identity.Id,
+                effect.Strength);
+        }
+    }
+
+    /// <summary>c_terr.pas:10 TERRAIN_STINKING_CLOUD.</summary>
+    private const byte StinkingCloudTerrainId = 30;
 
     /// <summary>
     /// magic.pas:1913-1922 SpellLightningBolt. Line 1918: RollDice(caster
@@ -2638,6 +2854,11 @@ public sealed class CombatSpellEffectDispatcher
             profile.OnRemove));
     }
 
+    // PORT DEFECT: effhndlr.pas:1632-1634 EffRandomDispelMagic runs
+    // spellDispatch[41], the whole of SpellDispelMagic (magic.pas:
+    // 1602-1698). This copy does only the target pass, once, with no
+    // 'is affected' message and no 3x3 cloud pass
+    // (CombatSpellEffectDispatcher.DispatchDispelMagic).
     private IReadOnlyList<EffectId> DispelMagic(
         CombatSession session,
         CharacterId casterId,

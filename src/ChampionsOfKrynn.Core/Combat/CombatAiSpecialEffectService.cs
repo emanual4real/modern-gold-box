@@ -260,6 +260,11 @@ public sealed class CombatAiSpecialEffectService
         session.ResolveHitPointZeroEffects(incoming.Target);
     }
 
+    // PORT DEFECT: effhndlr.pas:1632-1634 EffRandomDispelMagic runs
+    // spellDispatch[41], the whole of SpellDispelMagic (magic.pas:
+    // 1602-1698). This copy does only the target pass, once, with no
+    // 'is affected' message and no 3x3 cloud pass
+    // (CombatSpellEffectDispatcher.DispatchDispelMagic).
     private void ApplyDispelMagic(
         CombatantState creature,
         CombatantState target)

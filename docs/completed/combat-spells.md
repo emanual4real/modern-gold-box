@@ -331,6 +331,54 @@ Tests: `CombatSpellEventStreamTests.RemoveCurseCuresFirstCurseEffectThenUnCursed
 `RemoveCurseOnUncursedTargetRecordsNothing`,
 `CampCastCommandTests.RemoveCursePrefersActiveCurseEffectOverCursedItem`.
 
+## Dispel Magic (41, 46)
+
+Done 2026-12-15 (static source reading and focused tests, no runtime
+comparison).
+
+- magic.pas:1602-1698 SpellDispelMagic; spellDispatch 41 and 46
+  (magic.pas:2669, 2674). No ResolveSpell, so no Minor Globe, save or
+  magic resistance.
+- spellTbl[41] and [46] (gdconsts.pas:726-728, 741-743): cast time 4 and 3,
+  range base 6 and 12, area 9 (ground aim, radius 1 target list,
+  cbtacts.pas:1201-1210), combatOk 2, aiPriority 1, offensive 1, aiRadius 1.
+- Lines 1635-1657: once per entry of spellTargets, each effect of
+  spellTargets[1] with strength below 255 is removed (RemoveEffect, handler
+  included) on d100 <= 50 + 5 per caster level above `strength and $0F`,
+  or 50 - 2 per level below (`DispelMagicRules.Chance`, Byte). A pass that
+  removed any flashes 'is affected'. SOURCE DEFECT kept: every pass reads
+  spellTargets[1], so the first target is dispelled once per target and
+  the others keep their effects.
+- Lines 1658-1697: for the aimed cell, then N, NE, E, SE, S, SW, W, NW,
+  when the terrain is a stinking cloud (30), every cloud node with any of
+  its four cells (live or not) there and `spent = 0` rolls the same formula
+  against its owner's magic-user level (CloudDispelled, lines 1618-1630).
+  Dispelled: the owner's first effect 40 with `strength div 16` equal to
+  the node's number is removed, and its handler clears the cloud with
+  'The air clears a little...' (effhndlr.pas:1159); with no such effect
+  nothing happens and the node stays unspent. Resisting: `spent := 1`,
+  so the node draws no more rolls on its other cells or in later dispels
+  (`CombatStinkingCloudNode.Spent`).
+- SOURCE DEFECT kept (lines 1620-1622): the owner's earlier-class mage
+  levels count when the caster's EarlierClassActive is true, not the
+  owner's.
+- SOURCE DEFECT, C# required: EffClearStinkingCloud frees the node the
+  walk holds, and `node := node^.next` then reads freed memory. The port
+  goes on with the node that followed it. Likewise an effect already
+  removed by an earlier removal's handler is skipped.
+- Port: `CombatSpellTargetMode.DispelMagic` and
+  `CombatSpellEffectDispatcher.DispatchDispelMagic`. The stream records
+  `CombatEffectMessageEvent("is affected")` per pass and
+  `CombatBottomLineEvent("The air clears a little...")` per cloud cleared.
+  `CombatSession.ClearStinkingCloud` now records that bottom line for
+  expiry too. Line 1695's ScrollView is not modelled.
+- The two `CombatScreenSessionTests` that used 41 as a combatOk 2 spell
+  without a profile now use Haste (48), also a ground aim (area 10).
+
+Tests: `CombatDispelMagicTests` (profiles, target-effect odds and
+skips, first target every pass, the 3x3 reach, spent clouds, missing
+effect 40, the caster-dual-class owner level, the target's own effect 40).
+
 ## "Message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103)
 
 Checked spell by spell 2026-12-15 (static source reading and focused tests,

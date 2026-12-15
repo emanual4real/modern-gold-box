@@ -126,4 +126,16 @@ public enum CombatSpellTargetMode
     /// magic resistance.
     /// </summary>
     RemoveCurse,
+
+    /// <summary>
+    /// magic.pas:1602-1698 SpellDispelMagic (spells 41 and 46): spellTargets
+    /// [1]'s timed effects (strength below 255) are each removed on a d100
+    /// against the caster level and the effect's level (strength low
+    /// nibble), once per target in the list, with "is affected" after any
+    /// pass that removed one. Then every stinking cloud on the aimed cell
+    /// and the eight around it rolls against its owner's magic-user level;
+    /// one that resists is marked spent and not tried again. No
+    /// ResolveSpell, so no Minor Globe, save or magic resistance.
+    /// </summary>
+    DispelMagic,
 }

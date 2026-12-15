@@ -499,12 +499,23 @@ public sealed class CombatSession
                 ImpassableMovementCost;
     }
 
+    /// <summary>
+    /// effhndlr.pas:1138-1205 EffClearStinkingCloud: the first node of
+    /// <paramref name="owner"/> numbered strength div 16 is cleared, after
+    /// PrintBottomLine('The air clears a little...') (line 1159).
+    /// </summary>
     public bool ClearStinkingCloud(CharacterId owner, byte strength)
     {
-        return terrain.ClearStinkingCloud(
+        var cleared = terrain.ClearStinkingCloud(
             owner,
             (byte)(strength / 16),
             GetDownedPositions());
+        if (cleared)
+        {
+            pendingEvents.Add(new CombatBottomLineEvent(
+                "The air clears a little..."));
+        }
+        return cleared;
     }
 
     public bool DrainAcidPool(CharacterId owner, byte instanceId)
