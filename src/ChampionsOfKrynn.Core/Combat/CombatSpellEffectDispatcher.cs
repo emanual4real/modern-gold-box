@@ -167,6 +167,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchCureBlindness(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.RemoveCurse)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchRemoveCurse(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.Poison)
         {
             return WithPresentationEvents(
@@ -1499,6 +1505,78 @@ public sealed class CombatSpellEffectDispatcher
                     Text: $"{target.Character.Identity.Name} can see",
                     EffectAnimation: true),
             ]);
+    }
+
+    /// <summary>
+    /// magic.pas:1707-1733 SpellRemoveCurse on spellTargets[1]. Line 1713:
+    /// RemoveEffectWithMessage(target, CURSED) (fxengine.pas:706-716)
+    /// prints PrintCreatureMessage(cr, 'is Cured', 10, True) and removes
+    /// the first Cursed effect; line 1714 then flashes 'is un-cursed'.
+    /// Otherwise lines 1716-1729 walk the whole item list (equipped or not)
+    /// for the first item with cursed <> 0, clear its equipped flag and,
+    /// for special > $7F, run its effect handler with removed = True and
+    /// recalculate all six abilities; line 1731 flashes 'has an item
+    /// un-cursed'. Nothing prints when neither is found; the spell is
+    /// still spent.
+    /// </summary>
+    private static CombatSpellEffectResult DispatchRemoveCurse(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var targetId = cast.AreaTargets is { } picks
+            ? picks.Count == 0 ? (CharacterId?)null : picks[0]
+            : cast.Target;
+        if (targetId is not { } id)
+        {
+            // magic.pas:1713 reads spellTargets[1] unchecked; with no pick
+            // SelectCombatTargets cancels the cast before the handler runs
+            // (cbtacts.pas:1244-1245), so nothing is done here.
+            return new(cast, null, 0, 0, null);
+        }
+
+        var target = session.GetCombatant(id);
+        var name = target.Character.Identity.Name;
+        // fxengine.pas:711-713: the message is recorded before the removal
+        // so the stream keeps the source order.
+        var cursed = target.Character.HasEffect(KnownEffectIds.Cursed);
+        if (cursed)
+        {
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                id,
+                "is Cured",
+                Pause: true));
+        }
+        // The item list is not touched when the effect was found, so the
+        // shared service matches lines 1713-1729 either way. Clearing the
+        // equipped flag leaves Runtime.Equipped (the cached equipped
+        // pointers) alone, as the source does not rerun CalcEquipped.
+        var removal = new RemoveCurseService().Remove(target.Character);
+        if (!removal.EffectRemoved && removal.ItemsUnequipped == 0)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+
+        var message = removal.EffectRemoved
+            ? "is un-cursed"
+            : "has an item un-cursed";
+        session.RecordEvent(new CombatEffectMessageEvent(id, message));
+        SpellPresentationEvent Flash(string text, bool animation) =>
+            new(
+                SpellPresentationEventKind.TargetMessage,
+                cast.Caster,
+                cast.Spell,
+                id,
+                Text: $"{name} {text}",
+                EffectAnimation: animation);
+        return new(
+            cast,
+            null,
+            0,
+            removal.EffectRemoved ? 1 : removal.ItemsUnequipped,
+            null,
+            PresentationEvents: removal.EffectRemoved
+                ? [Flash("is Cured", false), Flash(message, true)]
+                : [Flash(message, true)]);
     }
 
     /// <summary>

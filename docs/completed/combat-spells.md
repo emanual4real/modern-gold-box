@@ -291,6 +291,46 @@ Tests: `CombatSpellEventStreamTests.CureBlindnessCuresFirstBlindEffectThenCanSee
 `CureBlindnessOnSightedTargetRecordsNothing`,
 `CampCastCommandTests.CureBlindnessRemovesFirstBlindEffectAndConsumesSpell`.
 
+## Remove Curse (43, 89, 104)
+
+Done 2026-12-15 (static source reading and focused tests, no runtime
+comparison).
+
+- magic.pas:1707-1733 SpellRemoveCurse on spellTargets[1]; spellDispatch
+  43, 89 and 104 (magic.pas:2671, 2717, 2732). No ResolveSpell, so no
+  Minor Globe, save, magic resistance or reflection.
+- Line 1713: RemoveEffectWithMessage(target, CURSED) prints
+  `PrintCreatureMessage(cr, 'is Cured', 10, True)` (fxengine.pas:712) and
+  removes the first Cursed effect only; line 1714 then
+  `PrintNameStringAnim(target, 1, 'is un-cursed')`.
+- Otherwise lines 1716-1729 walk the whole item list, equipped or not, for
+  the first item with `cursed <> 0`, clear `equipped`, and for
+  `special > $7F` run its effect handler with removed = True and
+  RecalcAbility 0..5; line 1731 flashes 'has an item un-cursed'. The source
+  does not rerun CalcEquipped, so the cached equipped slots
+  (`Runtime.Equipped`) are left as they are.
+- spellTbl[43], [89], [104] (gdconsts.pas:733-734, 871-872, 916-917): cast
+  time 6, 4 and 6; range base 0; area 4 (one pick); combatOk 2;
+  aiPriority 0 (the AI never picks them). spellTbl[104] has effect 2,
+  which the handler never reads.
+- Port: a `CombatSpellTargetMode.RemoveCurse` profile for all three IDs
+  and `CombatSpellEffectDispatcher.DispatchRemoveCurse`, sharing
+  `RemoveCurseService` with camp and temple. The stream records
+  `CombatCreatureMessageEvent("is Cured", Pause)` then
+  `CombatEffectMessageEvent("is un-cursed")`, or only
+  `CombatEffectMessageEvent("has an item un-cursed")`. A target with
+  neither records nothing; the spell is still spent.
+- Camp fix: `CampSpellHandlerDispatcher.CastRemoveCurse` now shows
+  "is Cured" before "is un-cursed"; it showed only "is un-cursed".
+- The two `CombatScreenSessionTests` that used 43 as a combatOk 2 spell
+  without a profile now use Dispel Magic (41), whose area 9 opens the
+  ground aim instead of the one-pick list.
+
+Tests: `CombatSpellEventStreamTests.RemoveCurseCuresFirstCurseEffectThenUnCursed`
+(43, 89, 104), `RemoveCurseUnequipsFirstCursedItemThenHasAnItemUnCursed`,
+`RemoveCurseOnUncursedTargetRecordsNothing`,
+`CampCastCommandTests.RemoveCursePrefersActiveCurseEffectOverCursedItem`.
+
 ## "Message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103)
 
 Checked spell by spell 2026-12-15 (static source reading and focused tests,

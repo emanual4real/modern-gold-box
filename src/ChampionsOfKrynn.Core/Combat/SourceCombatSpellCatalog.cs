@@ -185,6 +185,27 @@ public static class SourceCombatSpellCatalog
                 10,
                 0,
                 TargetMode: CombatSpellTargetMode.CureBlindness),
+            // magic.pas:1707-1733 SpellRemoveCurse (spellDispatch 43, 89
+            // and 104, magic.pas:2671, 2717, 2732). spellTbl[43], [89] and
+            // [104] (gdconsts.pas:733-734, 871-872, 916-917): cast time 6,
+            // 4 and 6, range base 0, area 4 (one pick, cbtacts.pas:
+            // 1214-1216), no save, combatOk 2, aiPriority 0. spellTbl[104]
+            // has effect 2, which the handler never reads.
+            new(
+                new(43),
+                6,
+                0,
+                TargetMode: CombatSpellTargetMode.RemoveCurse),
+            new(
+                new(89),
+                4,
+                0,
+                TargetMode: CombatSpellTargetMode.RemoveCurse),
+            new(
+                new(104),
+                6,
+                0,
+                TargetMode: CombatSpellTargetMode.RemoveCurse),
             // magic.pas:1199-1210 SpellCureLightWounds: RestoreHitPoints
             // with 1d8, plus a 1d8 bonus rolled first when the caster's
             // deity is 4, then AnnounceHealStatus.

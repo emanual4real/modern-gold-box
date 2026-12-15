@@ -1096,12 +1096,12 @@ public sealed class CampSpellHandlerDispatcher
                 spell,
                 "has an item un-cursed"));
         }
+        // magic.pas:1713-1714: RemoveEffectWithMessage prints 'is Cured'
+        // (fxengine.pas:712) before the spell's own 'is un-cursed'.
         return result.EffectRemoved
-            ? cast.WithPresentationEvents(TargetMessage(
-                caster,
-                targets[0],
-                spell,
-                "is un-cursed"))
+            ? cast.WithPresentationEvents(
+                TargetMessage(caster, targets[0], spell, "is Cured"),
+                TargetMessage(caster, targets[0], spell, "is un-cursed"))
             : cast;
     }
 

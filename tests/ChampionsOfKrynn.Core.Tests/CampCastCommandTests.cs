@@ -1102,6 +1102,15 @@ public sealed class CampCastCommandTests
         Assert.Equal(1, result.EffectsRemoved);
         Assert.Equal(0, result.ItemsUnequipped);
         Assert.True(cursedItem.Equipped);
+        // magic.pas:1713-1714 and fxengine.pas:712: after the cast line,
+        // 'is Cured', then 'is un-cursed'.
+        Assert.Equal(
+            [
+                $"{caster.Identity.Name} casts Remove Curse",
+                $"{target.Identity.Name} is Cured",
+                $"{target.Identity.Name} is un-cursed",
+            ],
+            result.PresentationEvents!.Select(e => e.Text));
     }
 
     private static Character CreateCharacter(int id)

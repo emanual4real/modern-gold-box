@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -346,6 +347,100 @@ public sealed class CombatSpellEventStreamTests
         Assert.Equal(0, result.AmountApplied);
         Assert.Empty(caster.Character.Effects);
     }
+
+    /// <summary>
+    /// magic.pas:1713-1714 SpellRemoveCurse: RemoveEffectWithMessage prints
+    /// 'is Cured' with the pause (fxengine.pas:712) and removes the first
+    /// Cursed effect only; then 'is un-cursed' flashes the target. The
+    /// item list is not touched (line 1715 else).
+    /// </summary>
+    [Theory]
+    [InlineData(43)]
+    [InlineData(89)]
+    [InlineData(104)]
+    public void RemoveCurseCuresFirstCurseEffectThenUnCursed(byte spell)
+    {
+        var (session, _, enemy) = Arena();
+        enemy.Character.AddEffect(new(KnownEffectIds.Cursed, 0, 1, 0));
+        enemy.Character.AddEffect(new(KnownEffectIds.Cursed, 0, 2, 0));
+        var item = CursedItem(1);
+        enemy.Character.AddItem(item);
+
+        var result = Dispatch(session, spell, EnemyId);
+
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(EnemyId, "is Cured", Pause: true),
+                new CombatEffectMessageEvent(EnemyId, "is un-cursed"),
+            ],
+            result.Events);
+        var remaining = Assert.Single(enemy.Character.Effects);
+        Assert.Equal(2, remaining.Strength);
+        Assert.True(item.Equipped);
+        Assert.Equal(1, result.AmountApplied);
+    }
+
+    /// <summary>
+    /// magic.pas:1716-1731: with no Cursed effect the first item with
+    /// cursed &lt;&gt; 0 in list order, equipped or not, is unequipped and
+    /// 'has an item un-cursed' flashes the target; no 'is Cured'.
+    /// </summary>
+    [Fact]
+    public void RemoveCurseUnequipsFirstCursedItemThenHasAnItemUnCursed()
+    {
+        var (session, _, enemy) = Arena();
+        var plain = new Item(
+            new(1),
+            "Plain item",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Equipped = true,
+        };
+        var first = CursedItem(2);
+        first.Equipped = false;
+        var second = CursedItem(3);
+        enemy.Character.AddItem(plain);
+        enemy.Character.AddItem(first);
+        enemy.Character.AddItem(second);
+
+        var result = Dispatch(session, 43, EnemyId);
+
+        Assert.Equal(
+            [new CombatEffectMessageEvent(EnemyId, "has an item un-cursed")],
+            result.Events);
+        Assert.True(plain.Equipped);
+        Assert.False(first.Equipped);
+        Assert.True(second.Equipped);
+        Assert.Equal(1, result.AmountApplied);
+    }
+
+    /// <summary>
+    /// magic.pas:1713-1731: neither a Cursed effect nor a cursed item, so
+    /// nothing prints.
+    /// </summary>
+    [Fact]
+    public void RemoveCurseOnUncursedTargetRecordsNothing()
+    {
+        var (session, caster, _) = Arena();
+
+        var result = Dispatch(session, 89, CasterId);
+
+        Assert.Empty(result.Events);
+        Assert.Equal(0, result.AmountApplied);
+        Assert.Empty(caster.Character.Effects);
+    }
+
+    private static Item CursedItem(int id) =>
+        new(
+            new(id),
+            $"Cursed item {id}",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Cursed = true,
+            Equipped = true,
+        };
 
     /// <summary>
     /// magic.pas:1279 SpellEnlarge prints a lowercase 'is unaffected'

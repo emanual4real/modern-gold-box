@@ -114,4 +114,16 @@ public enum CombatSpellTargetMode
     /// ResolveSpell, so no Minor Globe, save or magic resistance.
     /// </summary>
     CureBlindness,
+
+    /// <summary>
+    /// magic.pas:1707-1733 SpellRemoveCurse (spells 43, 89 and 104): when
+    /// spellTargets[1] is cursed, RemoveEffectWithMessage prints "is Cured"
+    /// and removes its first Cursed effect (fxengine.pas:706-716), then
+    /// PrintNameStringAnim(target, 1, 'is un-cursed'). Otherwise the first
+    /// cursed item is unequipped (special items run their removal handler
+    /// and all six abilities are recalculated) and "has an item un-cursed"
+    /// flashes the target. No ResolveSpell, so no Minor Globe, save or
+    /// magic resistance.
+    /// </summary>
+    RemoveCurse,
 }
