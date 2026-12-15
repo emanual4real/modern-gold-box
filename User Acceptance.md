@@ -320,4 +320,26 @@
     - [ ] Burning Hands (107)
 
 ## Developer Mode
+- Turning it on
+    - [ ] Start with `--developer`. Check that backtick opens the console.
+    - [ ] Set `"unlocked": true` in `appsettings.json`. Check that backtick opens the console.
+    - [ ] Start without either. Check that backtick does nothing.
 - [x] Alt-X - kills all enemies if developer mode is on
+- Console
+    - [ ] Backtick opens and closes it, and the game pauses while it is open
+    - [ ] Up/Down recall earlier commands; Page Up/Page Down scroll the output
+    - [ ] Esc clears the line, then closes the console on an empty line
+    - [ ] `clear` empties the output; `close` closes the console
+    - [ ] Opens in combat, but commands reply that they are not available
+- Commands (in the main menu, exploring and camp)
+    - [ ] `party` and `show 1` list the party and a character
+    - [ ] `give 1 item 18 plus 2` adds a Long Sword +2 to the Items screen
+    - [ ] `take 1 item <n>` removes it
+    - [ ] `learn 1 3` and `memorize 1 3` show up in the character's spells
+    - [ ] `set 1 hp 1`, then `heal all` restores full hit points
+    - [ ] `set 1 str 18 100` shows 18/100 strength
+    - [ ] A bad command (unknown member, item type or spell) changes nothing
+    - [ ] Changes survive Save Current Game and reloading
+- Save editor (command line)
+    - [ ] `--dev ... --dry-run -- "give 1 item 18"` reports the change but leaves the save alone
+    - [ ] The same command without `--dry-run` writes the slot and makes a `.dev-backup` copy
