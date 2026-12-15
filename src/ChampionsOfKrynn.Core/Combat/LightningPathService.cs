@@ -1,8 +1,12 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
+/// <summary>
+/// magic.pas:1835-1911 LightningPath.
+/// </summary>
 public sealed class LightningPathService
 {
     private readonly LightningAttackService attacks;
@@ -12,146 +16,164 @@ public sealed class LightningPathService
         attacks = new(random);
     }
 
+    /// <summary>
+    /// Carries the bolt on from <paramref name="target"/> (targetX,
+    /// targetY), away from the caster. The budget is
+    /// <paramref name="boltLength"/> * 2 in doubled distance (line 1862).
+    /// Each pass walks the line from the target cell toward target +
+    /// (target - caster) * sign * budget (lines 1865-1870), stopping at a
+    /// creature other than the last one struck, off the arena, at terrain
+    /// costing more than 1, or once the pass's distance reaches the budget
+    /// (lines 1875-1881). The cell stopped at is attacked, sparing the
+    /// last creature (line 1885). When that blocks the bolt (a wall on a 3D
+    /// map), the wall cell becomes the new target, the direction reverses
+    /// and, for the first bounce only and with <paramref name="bounce"/>,
+    /// the pass costs 8 more when the caster is no more than 8 (doubled)
+    /// away (lines 1887-1900).
+    /// </summary>
+    /// <remarks>
+    /// Line 1854 BuildIconFacings(19) and line 1884
+    /// CombatAnimateMovingIcon are presentation only and are not
+    /// modelled. Lines 1888-1889 change GDVars.targetX/targetY at a bounce;
+    /// nothing reads them after the handler, so only the local copy moves.
+    /// </remarks>
     public LightningPathResult Execute(
         CombatSession session,
-        CharacterId casterId,
+        CombatantState caster,
+        SpellDefinition spell,
+        int casterLevel,
         CombatPosition target,
         byte boltLength,
         byte damage,
         int saveType,
         byte elementMask,
-        bool bounce,
-        bool view3d)
+        bool bounce)
     {
         ArgumentNullException.ThrowIfNull(session);
-        var caster = session.GetCombatant(casterId);
-        if (caster.Position == target)
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(spell);
+        var hits = new List<LightningAttackResult>();
+        var bounces = 0;
+        var blocked = false;
+        // Line 1855: prevCr is the creature on the aimed cell.
+        var previousCreature = session
+            .GetArenaOccupant(target)?
+            .Character.Identity.Id;
+        byte spent = 0;
+        var sign = 1;
+        var x0 = caster.Position.X;
+        var y0 = caster.Position.Y;
+        var targetX = target.X;
+        var targetY = target.Y;
+        var doBounce = bounce;
+        if (x0 == targetX && y0 == targetY)
         {
-            return new([], false, 0);
+            return new(hits, 0);
         }
 
-        var hits = new List<LightningAttackResult>();
-        var budget = boltLength * 2;
-        var spent = 0;
-        var bounced = false;
-        var direction = 1;
-        var previousCreature =
-            // magic.pas:1855 GetArenaContents at the aimed cell.
-            session.GetArenaOccupant(target)?
-                .Character.Identity.Id;
-        var pathStart = target;
-
+        var budget = unchecked((byte)(boltLength * 2));
+        // Line 1863: multiTarget := 1, which LightningAttackService
+        // always passes.
+        CombatantState? creature = null;
+        int? cost = null;
         while (budget > 0)
         {
-            var delta = new GridPoint(
-                (target.X - caster.Position.X) * direction,
-                (target.Y - caster.Position.Y) * direction);
-            var endpoint = new GridPoint(
-                target.X + delta.X * budget,
-                target.Y + delta.Y * budget);
-            var line = GridLineWalker.Walk(
-                new(pathStart.X, pathStart.Y),
-                endpoint,
-                budget,
-                1,
-                point =>
-                {
-                    var position = new CombatPosition(
-                        point.X,
-                        point.Y);
-                    var cost =
-                        session.GetMovementCost(position);
-                    return cost switch
-                    {
-                        null => null,
-                        255 => 2,
-                        _ => 1,
-                    };
-                });
-            var blocked = false;
-            var last = new GridPoint(
-                pathStart.X,
-                pathStart.Y);
-            foreach (var point in line.Points.Skip(1))
+            var path = new GridPathStepper(
+                new(targetX, targetY),
+                new(
+                    targetX + (targetX - x0) * sign * budget,
+                    targetY + (targetY - y0) * sign * budget));
+            do
             {
-                var step =
-                    Math.Abs(point.X - last.X) +
-                    Math.Abs(point.Y - last.Y) == 2
-                        ? 3
-                        : 2;
-                if (step > budget)
+                if (path.Start != path.End)
+                {
+                    bool valid;
+                    do
+                    {
+                        valid = path.Next();
+                        creature = session.GetArenaContents(
+                                path.Current.X,
+                                path.Current.Y)
+                            .Occupant;
+                        cost = session.GetArenaMovementCost(
+                            path.Current.X,
+                            path.Current.Y);
+                        // Line 1878. Off the arena the source reads
+                        // terrainInfo[0]; the attack below clears the
+                        // flag there whatever it read.
+                        if (cost == 1)
+                        {
+                            blocked = false;
+                        }
+                    }
+                    while (valid &&
+                        (creature is null ||
+                         creature.Character.Identity.Id ==
+                            previousCreature) &&
+                        cost is not null &&
+                        cost <= 1 &&
+                        path.Distance < budget);
+                }
+                // Line 1883: off the arena (terrain index 0) the bolt ends.
+                if (cost is null)
                 {
                     budget = 0;
-                    break;
                 }
-                budget -= step;
-                spent += step;
-                var position = new CombatPosition(
-                    point.X,
-                    point.Y);
-                var result = attacks.AttackAt(
+                var hit = attacks.AttackAt(
                     session,
-                    position,
+                    caster,
+                    spell,
+                    casterLevel,
+                    path.Current.X,
+                    path.Current.Y,
                     damage,
                     saveType,
                     elementMask,
                     previousCreature,
-                    blocked,
-                    view3d);
-                blocked = result.Blocked;
-                previousCreature =
-                    result.Target?.Character.Identity.Id;
-                if (result.Target is not null ||
-                    blocked)
+                    blocked);
+                blocked = hit.Blocked;
+                if (hit.Target is not null)
                 {
-                    hits.Add(result);
+                    hits.Add(hit);
                 }
-                last = point;
+                // Line 1886: prevCr := crIdx, read before the attack.
+                previousCreature = creature?.Character.Identity.Id;
                 if (blocked)
                 {
-                    pathStart = position;
-                    if (bounce && !bounced)
+                    targetX = path.Current.X;
+                    targetY = path.Current.Y;
+                    var back = new GridPathStepper(
+                        new(targetX, targetY),
+                        new(x0, y0));
+                    while (back.Next())
                     {
-                        direction = -direction;
-                        bounced = true;
-                        if (Distance(pathStart, caster.Position) <= 8)
-                        {
-                            budget = Math.Max(
-                                0,
-                                budget + 8);
-                        }
                     }
+                    if (doBounce && back.Distance <= 8)
+                    {
+                        path.Distance = unchecked((byte)(path.Distance + 8));
+                    }
+                    sign = -sign;
+                    doBounce = false;
                     previousCreature = null;
-                    break;
+                    bounces++;
                 }
+                // SOURCE DEFECT: magic.pas:1902-1907 never resets spent
+                // when a bounce starts a new pass (line 1865 makes a fresh
+                // req with distance 0), so the Byte subtraction at line
+                // 1902 wraps on the new pass's first stop and the bolt
+                // ends there unless that pass has already walked as far as
+                // the last one. After a bounce the bolt therefore strikes
+                // at most the first creature it meets on the way back.
+                spent = unchecked((byte)(path.Distance - spent));
+                budget = spent < budget
+                    ? (byte)(budget - spent)
+                    : (byte)0;
+                spent = path.Distance;
             }
-
-            if (!blocked ||
-                !bounce ||
-                direction == 1)
-            {
-                if (!blocked)
-                {
-                    budget = 0;
-                }
-                else if (!bounce)
-                {
-                    budget = 0;
-                }
-            }
+            while (!blocked && budget != 0);
         }
 
-        return new(hits, bounced, spent);
-    }
-
-    private static int Distance(
-        CombatPosition from,
-        CombatPosition to)
-    {
-        var dx = Math.Abs(from.X - to.X);
-        var dy = Math.Abs(from.Y - to.Y);
-        var diagonal = Math.Min(dx, dy);
-        return diagonal * 3 +
-            (Math.Max(dx, dy) - diagonal) * 2;
+        // Line 1910: multiTarget := 0.
+        return new(hits, bounces);
     }
 }

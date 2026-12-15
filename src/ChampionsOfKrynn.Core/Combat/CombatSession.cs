@@ -374,6 +374,25 @@ public sealed class CombatSession
             leavesArena ? (byte)0 : terrainId);
     }
 
+    /// <summary>
+    /// <c>GDConsts.terrainInfo[terrIdx].movementCost</c> for the terrain
+    /// index GetArenaContents gives (cbtmap.pas:249-258), 255 for
+    /// impassable, or null off the 50x25 arena, where the index is 0.
+    /// The overlay IDs 29-31 are read from the source table; a map that
+    /// does not model raw IDs gives its own cost.
+    /// </summary>
+    public int? GetArenaMovementCost(int x, int y)
+    {
+        var terrainId = GetArenaTerrainId(x, y);
+        if (terrainId == 0)
+        {
+            return null;
+        }
+        return terrainId is { } id
+            ? SourceCombatTerrainCatalog.Get(id).MovementCost
+            : GetTerrainMovementCost(new CombatPosition(x, y));
+    }
+
     private const byte DefaultTerrainId = 23;
     private const byte AcidPoolTerrainId = 29;
     private const byte StinkingCloudTerrainId = 30;

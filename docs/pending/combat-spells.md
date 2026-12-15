@@ -8,7 +8,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
 | D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
-| Have a profile but incomplete | Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
+| Have a profile but incomplete | Javelin of Lightning, Wand of Magic Missiles, Ice Storm | Lightning Bolt **done** 2026-12-15 |
 
 ## Spell profile checklist
 
@@ -47,8 +47,12 @@ Fireball and the item Fireball (47, 64) and 34 Stinking Cloud are done
 
 ### Step 5: finish incomplete profiles
 
-- [ ] 51 Lightning Bolt (bounce path)
-- [ ] 60 Javelin of Lightning
+- [ ] 60 Javelin of Lightning: dispatch magic.pas:1964-1970 (elementMask
+      $04, LightningAttackAt, then LightningPath(3, 20, 4, False)).
+      `LightningAttackService` and `LightningPathService` now follow the
+      source; still to do are the handler, and EffReflectSpell moving
+      targetX/targetY to the caster (effhndlr.pas:1585-1586), which area 4
+      can reach.
 - [ ] 65 Wand of Magic Missiles
 - [ ] 87 Ice Storm
 - [ ] Check the "message only" catalog entries (5, 6, 7, 8, 11, 16, 17,
@@ -241,10 +245,6 @@ Remaining:
 - Effect 78 EffThrowFireball (magic.pas:2374-2394,
   `CombatAiSpecialEffectService.ApplyFireball`) is a separate routine and
   still Partial; it does not use this handler.
-- Found while porting: Lightning Bolt (51, `CasterLevelDice`) passes
-  diceCount 0 to ResolveSpell, so Ring of Fire Resistance would not see
-  its dice. That does not matter for element mask 4 (fire bit not set);
-  check it when Lightning Bolt is finished.
 - Static source reading and unit tests only; no runtime comparison. The
   AI's aim (aiRadius 3) and its choice of the item over the spell have
   not been checked in play.
@@ -319,7 +319,7 @@ All done; see the completed doc.
 
 ## In the catalog but still Partial
 
-From `pascal-routine-mapping.csv`: 51 Lightning Bolt (bounce path), 60 Javelin of Lightning,
+From `pascal-routine-mapping.csv`: 60 Javelin of Lightning,
 65 Wand of Magic Missiles, 87 Ice Storm. Most "message only" catalog entries
 (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103) rely on
 `ResolveSpellService` for the definition's effect; this has not been checked

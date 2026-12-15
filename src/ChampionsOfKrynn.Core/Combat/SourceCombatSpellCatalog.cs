@@ -103,15 +103,19 @@ public static class SourceCombatSpellCatalog
                 ElementMask: 12,
                 DamageMode: CombatSpellDamageMode.CasterLevelBonus,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1913-1922 SpellLightningBolt (spellDispatch 51).
+            // spellTbl[51]: cast time 3, range base 4 plus 1 a level, area
+            // 8, saveEffect 2 with save type 4, no effect. Line 1918:
+            // RollDice(caster level, 6); line 1919: elementMask $0C.
             new(
                 new(51),
                 3,
                 4,
                 DiceSides: 6,
                 SaveType: 4,
-                ElementMask: 4,
+                ElementMask: 0x0C,
                 DamageMode: CombatSpellDamageMode.CasterLevelDice,
-                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+                TargetMode: CombatSpellTargetMode.LightningBolt),
             new(
                 new(60),
                 0,

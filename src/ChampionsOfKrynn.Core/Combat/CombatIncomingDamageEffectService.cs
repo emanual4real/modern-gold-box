@@ -79,9 +79,11 @@ public sealed class CombatIncomingDamageEffectService
                 continue;
             }
 
+            // effhndlr.pas:1582-1583: the d10 is the leftmost operand, so
+            // it is rolled whatever the spell's area.
             if (effectId == KnownEffectIds.ReflectSpell &&
-                (spell.Area > 14 ||
-                 spell.Area < 8 && random.Next(1, 10) == 1))
+                (random.Next(1, 10) == 1 && spell.Area < 8 ||
+                 spell.Area > 14))
             {
                 resolvedTarget = caster;
             }

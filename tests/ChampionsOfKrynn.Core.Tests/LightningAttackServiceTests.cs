@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -9,6 +10,9 @@ public sealed class LightningAttackServiceTests
 {
     // magic.pas:1919 SpellLightningBolt: GDVars.elementMask := $0C.
     private const byte LightningBoltElementMask = 0x0C;
+    private static readonly SpellDefinition Spell =
+        KnownSpellDefinitions.All.Single(
+            definition => definition.Id == new SpellId(51));
 
     [Fact]
     public void HitsTargetAndHalvesDamageOnSave()
@@ -23,13 +27,16 @@ public sealed class LightningAttackServiceTests
 
         var result = service.AttackAt(
             session,
-            target.Position,
+            Caster(),
+            Spell,
+            casterLevel: 5,
+            target.Position.X,
+            target.Position.Y,
             20,
             4,
             LightningBoltElementMask,
             null,
-            previouslyBlocked: false,
-            view3d: false);
+            previouslyBlocked: false);
 
         Assert.Same(target, result.Target);
         Assert.Equal(10, result.Damage);
@@ -51,13 +58,16 @@ public sealed class LightningAttackServiceTests
 
         new LightningAttackService(new FixedRandom(20)).AttackAt(
             session,
-            target.Position,
+            Caster(),
+            Spell,
+            casterLevel: 5,
+            target.Position.X,
+            target.Position.Y,
             20,
             4,
             LightningBoltElementMask,
             null,
-            previouslyBlocked: false,
-            view3d: false);
+            previouslyBlocked: false);
 
         Assert.Equal(
             [
@@ -82,17 +92,70 @@ public sealed class LightningAttackServiceTests
             new LightningAttackService(
                 new FixedRandom(1)).AttackAt(
                     session,
-                    target.Position,
+                    Caster(),
+                    Spell,
+                    casterLevel: 5,
+                    target.Position.X,
+                    target.Position.Y,
                     20,
                     4,
                     LightningBoltElementMask,
                     target.Character.Identity.Id,
-                    previouslyBlocked: false,
-                    view3d: false);
+                    previouslyBlocked: false);
 
         Assert.Null(result.Target);
         Assert.Equal(10, target.Character.CurrentHitPoints);
     }
+
+    // magic.pas:1816-1820: an impassable cell blocks on a 3D map unless
+    // the bolt was already blocked, which clears the flag.
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void AnImpassableCellBlocksOnlyOnA3DMap(
+        bool view3D,
+        bool previouslyBlocked,
+        bool expected)
+    {
+        var arena = new CombatArenaState(23);
+        arena.SetTerrainId(new(4, 4), 1);
+        var session = new CombatSession(
+            [Combatant(2, 10, 20)],
+            new MaximumRandom(),
+            arenaMap: arena,
+            view3D: view3D);
+
+        var result = new LightningAttackService(new FixedRandom(1)).AttackAt(
+            session,
+            Caster(),
+            Spell,
+            casterLevel: 5,
+            4,
+            4,
+            20,
+            4,
+            LightningBoltElementMask,
+            null,
+            previouslyBlocked);
+
+        Assert.Equal(expected, result.Blocked);
+        Assert.Null(result.Target);
+    }
+
+    private static CombatantState Caster() =>
+        new(
+            new Character(
+                new(new(1), "Caster", Race.Human, CharacterClass.Mage, 0, 0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 10,
+                MaximumHitPoints = 10,
+            },
+            CombatSide.Player,
+            new(20, 20),
+            isPartyMember: true);
 
     private static CombatantState Combatant(
         int id,

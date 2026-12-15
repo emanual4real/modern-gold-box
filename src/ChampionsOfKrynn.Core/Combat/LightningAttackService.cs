@@ -4,36 +4,63 @@ using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
+/// <summary>
+/// magic.pas:1807-1826 LightningAttackAt.
+/// </summary>
 public sealed class LightningAttackService
 {
     private readonly SavingThrowService saves;
+    private readonly CombatIncomingDamageEffectService incomingDamage;
 
     public LightningAttackService(IRandom random)
     {
-        saves = new(
-            random ?? throw new ArgumentNullException(
-                nameof(random)));
+        ArgumentNullException.ThrowIfNull(random);
+        saves = new(random);
+        incomingDamage = new(random);
     }
 
+    /// <summary>
+    /// Lines 1815-1820: the bolt is blocked at a cell whose terrain index
+    /// is above 0 with movement cost 255 on a 3D map
+    /// (zone0^.view3dFlag = 1), unless it was blocked already; otherwise
+    /// the flag is cleared. Lines 1821-1823: a creature covering the cell,
+    /// other than <paramref name="excluded"/>, rolls a saving throw of
+    /// <paramref name="saveType"/> and takes
+    /// InflictNonWeaponDamage(tgt, damage, 2, saved) (fxengine.pas:974-1033)
+    /// under the elementMask the handler set.
+    /// </summary>
+    /// <param name="caster">GDVars.curChar, the spell's caster.</param>
+    /// <param name="spell">
+    /// spellTbl[currentSpell], read by condition 6 (reflection's area, the
+    /// minor globe's level).
+    /// </param>
+    /// <param name="casterLevel">
+    /// GetCasterLevel(currentSpell), read by CheckSpellResistance
+    /// (fxengine.pas:357).
+    /// </param>
     public LightningAttackResult AttackAt(
         CombatSession session,
-        CombatPosition position,
+        CombatantState caster,
+        SpellDefinition spell,
+        int casterLevel,
+        int x,
+        int y,
         byte damage,
         int saveType,
         byte elementMask,
         CharacterId? excluded,
-        bool previouslyBlocked,
-        bool view3d)
+        bool previouslyBlocked)
     {
         ArgumentNullException.ThrowIfNull(session);
-        var movementCost =
-            session.GetMovementCost(position);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(spell);
+        var contents = session.GetArenaContents(x, y);
         var blocked =
-            view3d &&
-            movementCost == 255 &&
+            contents.TerrainId != 0 &&
+            session.GetArenaMovementCost(x, y) == byte.MaxValue &&
+            session.View3D &&
             !previouslyBlocked;
-        // GetArenaContents: the creature whose icon covers the cell.
-        var target = session.GetArenaOccupant(position) is { } occupant &&
+        var target = contents.Occupant is { } occupant &&
             occupant.Character.Identity.Id != excluded
                 ? occupant
                 : null;
@@ -42,23 +69,47 @@ public sealed class LightningAttackService
             return new(blocked, null, 0);
         }
 
+        // Line 1823: RollSavingThrow(tgt, saveType, 0), then
+        // InflictNonWeaponDamage. Its lines 980-988: condition 6 with
+        // currentDamage = damage, then the save halves the damage
+        // (saveReduction 2) or condition 20 runs.
         var saved = saves.Roll(
             target.Character,
-            saveType).Saved;
-        // magic.pas:1823: InflictNonWeaponDamage(tgt, damage, 2, saved),
-        // with the elementMask the handler set (magic.pas:1919, 1968,
-        // 2452); save reduction 2 halves the damage (fxengine.pas:983).
-        // Unimplemented: condition 6, and condition 20 on a failed save, before
-        // the reduction (fxengine.pas:978-986). Not yet reachable: no combat
-        // profile runs this service.
+            saveType,
+            opposingCharacter: caster.Character).Saved;
+        // The handlers draw the dice with RollDice, not RollDamageDice, so
+        // GDVars.diceCount is whatever the last RollDamageDice left; only
+        // EffRingFireRes reads it, and only for element bit 1, which no
+        // lightning caller (masks $0C, $04, $24) sets. 0 is passed.
+        // GDVars.multiTarget is 1 for every caller: SelectCombatTargets
+        // sets it for areas 8-14 and 15 (cbtacts.pas:1196, 1209) and
+        // LightningPath sets it (magic.pas:1863).
+        var incoming = incomingDamage.Apply(
+            target,
+            caster,
+            spell,
+            damage,
+            diceCount: 0,
+            elementMask,
+            pendingEffect: null,
+            casterLevel,
+            saved,
+            multiTarget: true);
+        // Unimplemented: when EffReflectSpell turns the spell back
+        // it also moves targetX/targetY to the caster (effhndlr.pas:1585-1586),
+        // which LightningPath then starts from. Spell 51 (area 8)
+        // can never be reflected; spell 60 (area 4) can.
         var applied = CombatNonWeaponDamageService.Inflict(
             session,
-            target,
-            saved ? damage / 2 : damage,
-            elementMask);
+            incoming.Target,
+            saved ? incoming.Damage / 2 : incoming.Damage,
+            elementMask,
+            attacker: caster);
+        // Line 1824: BuildIconFacings(19) is presentation only.
         return new(
             blocked,
-            target,
-            applied?.Applied ?? 0);
+            incoming.Target,
+            applied?.Applied ?? 0,
+            saved);
     }
 }

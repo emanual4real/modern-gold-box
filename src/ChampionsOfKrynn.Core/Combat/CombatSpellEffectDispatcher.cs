@@ -173,6 +173,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFireball(session, cast, profile, spell!));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.LightningBolt)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchLightningBolt(session, cast, profile, spell!));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.StinkingCloud)
         {
             return WithPresentationEvents(
@@ -813,6 +819,91 @@ public sealed class CombatSpellEffectDispatcher
     /// </summary>
     private static readonly (int X, int Y)[] CloudCellOffsets =
         [(0, 0), (1, 0), (1, 1), (0, 1)];
+
+    /// <summary>
+    /// magic.pas:1913-1922 SpellLightningBolt. Line 1918: RollDice(caster
+    /// level, 6), kept in a Byte. Line 1919: elementMask $0C (electrical,
+    /// magical). Line 1920: LightningAttackAt on the aimed cell, sparing
+    /// nobody. Line 1921: LightningPath(7, dmg, 4, True) carries the same
+    /// damage on from that cell. Each creature struck saves (type 4) for
+    /// half. The handler ignores the spellTargets list SelectCombatTargets
+    /// built (cbtacts.pas:1201-1210).
+    /// </summary>
+    /// <remarks>
+    /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
+    /// else the chosen creature's cell. PORT DEFECT: that creature was
+    /// chosen when the cast began (CombatSpellCommand.Begin); the source
+    /// chooses it in CastSpell after the cast delay (magic.pas:946,
+    /// cbtacts.pas:1068-1113). Line 1920 passes the handler's uninitialised
+    /// local blocked; LightningAttackAt's result for it is discarded, so it
+    /// has no effect, and false is passed. The dice are drawn even when no
+    /// creature is struck. Sound and animation (magic.pas:957-961, the
+    /// icon flights) are presentation only.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchLightningBolt(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var casterLevel = CasterLevelRules.Calculate(
+            caster.Character,
+            spell,
+            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item);
+        // RollDice(a, b: Byte) wraps its Byte total (fxengine.pas:619-628).
+        var damage = unchecked((byte)Roll(
+            checked((byte)casterLevel),
+            profile.DiceSides));
+        var aimed = cast.TargetPosition ??
+            session.GetCombatant(cast.Target).Position;
+        // Lines 1920-1921 pass save type 4 themselves.
+        const int saveType = 4;
+        var first = new LightningAttackService(random).AttackAt(
+            session,
+            caster,
+            spell,
+            casterLevel,
+            aimed.X,
+            aimed.Y,
+            damage,
+            saveType,
+            profile.ElementMask,
+            excluded: null,
+            previouslyBlocked: false);
+        var path = new LightningPathService(random).Execute(
+            session,
+            caster,
+            spell,
+            casterLevel,
+            aimed,
+            boltLength: 7,
+            damage,
+            saveType,
+            profile.ElementMask,
+            bounce: true);
+        var applications = (first.Target is null
+                ? path.Hits
+                : [first, .. path.Hits])
+            .Select(hit => new ResolveSpellApplication(
+                hit.Target!,
+                hit.Saved,
+                AttackHit: true,
+                hit.Damage,
+                EffectApplied: false,
+                new EffectId(0),
+                Duration: 0,
+                Strength: 0,
+                PresentationEvents: []))
+            .ToArray();
+        return new(
+            cast,
+            null,
+            damage,
+            applications.Sum(application => application.DamageApplied),
+            null,
+            SideApplications: applications);
+    }
 
     /// <summary>
     /// magic.pas:841-874 ResolveSpell over an area target list, first to

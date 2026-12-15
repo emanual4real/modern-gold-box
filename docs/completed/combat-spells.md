@@ -121,6 +121,7 @@ The problems are described in
 
 - [x] 15 Magic Missile. Done 2026-12-15; see [Magic Missile](#magic-missile).
 - [x] 20 Shocking Grasp. Done 2026-12-15; see [Shocking Grasp](#shocking-grasp).
+- [x] 51 Lightning Bolt. Done 2026-12-15; see [Lightning Bolt](#lightning-bolt).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -695,3 +696,47 @@ damage to 0.
 
 Tests: `ShockingGraspSpellTests`; the existing
 `SourceDirectDamageProfilesUsePascalFormulas` row for 20.
+
+## Lightning Bolt
+
+Finished 2026-12-15 (static source reading, focused tests, no runtime
+comparison). SpellLightningBolt (magic.pas:1913-1922) draws
+`RollDice(GetCasterLevel, 6)` (a wrapping Byte), sets elementMask $0C,
+runs LightningAttackAt on the aimed cell, then `LightningPath(7, dmg, 4,
+True)`. It ignores the spellTargets list; the aimed cell is the ground cell
+picked, or the chosen creature's cell.
+
+- Profile 51 now has element mask $0C (it had 4) and its own target mode,
+  `CombatSpellTargetMode.LightningBolt`, instead of going through
+  ResolveSpell. Damage text is "from Electricity".
+- `LightningAttackService` (magic.pas:1807-1826) now runs
+  InflictNonWeaponDamage in full: condition 6 (magic resistance, mirror
+  image with multiTarget 1, the element defenses), then half on a save or
+  condition 20. It reuses `CombatIncomingDamageEffectService` and passes
+  the caster as condition 13's attacker.
+- `LightningPathService` (magic.pas:1835-1911) was rewritten from the
+  source on a new stepwise `GridPathStepper` (PathFind/NextPathStep).
+  Changes from the old port:
+  - The first-bounce cost now spends 8 more of the budget
+    (`Inc(req.distance, 8)`). The old port added 8 to the budget.
+  - Walls after the first one turn the bolt again. The old port bounced
+    once.
+  - The bolt stops, and attacks, at terrain costing more than 1 and at
+    every budget stop, not only at creatures and walls.
+  - prevCr is the creature at the last stop, so one creature can be struck
+    again on the way back from a wall.
+- SOURCE DEFECT kept (magic.pas:1902-1907): `spent` is not reset when a
+  bounce starts a new pass. The Byte subtraction wraps at that pass's first
+  stop and ends the bolt unless the pass has walked as far as the last one.
+  After a bounce the bolt usually strikes only the first creature it meets.
+- Shared fix: EffReflectSpell's d10 is the leftmost operand
+  (effhndlr.pas:1582-1583), so it is drawn whatever the spell's area. The
+  port drew it only for area below 8. Area 8 never reflects, but the die
+  is still spent.
+- PORT DEFECT (shared with Fireball): the aimed creature is chosen when the
+  cast begins, not after the cast delay (magic.pas:946).
+- The uninitialised `blocked` that line 1920 passes has no effect: the
+  result is discarded. Sound and icon flights are presentation only.
+
+Tests: `LightningBoltSpellTests`, `LightningAttackServiceTests`,
+`LightningPathServiceTests`, `GridPathStepperTests`.

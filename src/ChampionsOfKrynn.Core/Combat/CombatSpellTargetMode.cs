@@ -90,4 +90,12 @@ public enum CombatSpellTargetMode
     /// ConsiderTerrainEffects(creature, 1). No ResolveSpell.
     /// </summary>
     StinkingCloud,
+
+    /// <summary>
+    /// magic.pas:1913-1922 SpellLightningBolt (spell 51): the rolled
+    /// electrical damage strikes the aimed cell (LightningAttackAt), then
+    /// LightningPath carries the bolt 7 cells on, turning back at walls on
+    /// a 3D map.
+    /// </summary>
+    LightningBolt,
 }
