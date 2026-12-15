@@ -180,7 +180,10 @@ public sealed class CombatAttackCommand
         };
         foreach (var target in targets)
         {
-            attacker.AttackPhase = 1;
+            // cbtacts.pas:646-648: curAtt[1] := 1, attackPhase untouched.
+            // SOURCE DEFECT: RollAttacks starts at attackPhase, so the
+            // first swept target also takes any remaining phase-2 swings;
+            // later targets start at phase 1 (line 833).
             attacker.SetAttacksRemaining(1, 1);
             attacks.Add((
                 target,
@@ -349,16 +352,16 @@ public sealed class CombatAttackCommand
             attacker.AttackPhase--;
         }
 
-        var profileForPhase = profile.WithAttacks(
-            Math.Min(
-                profile.Attacks,
-                attacker.GetAttacksRemaining(attacker.AttackPhase)));
-        if (profileForPhase.Attacks == 0)
+        // cbtacts.pas:921: MakeAttack calls RollAttacks only while
+        // curAtt[1] or curAtt[2] is nonzero.
+        if (attacker.GetAttacksRemaining(1) == 0 &&
+            attacker.GetAttacksRemaining(2) == 0)
         {
-            throw new InvalidOperationException("The current attack phase has no attacks remaining.");
+            throw new InvalidOperationException("The attacker has no attacks remaining.");
         }
 
         var attacks = 0;
+        var phaseOneAttacks = 0;
         var hits = 0;
         var missilesAvoided = 0;
         var damageRolled = 0;
@@ -398,13 +401,32 @@ public sealed class CombatAttackCommand
         // cbtacts.pas RollAttacks: atkType 1 from behind, 2 backstab.
         var manner = Manner(attacker, defender, fromBehind, backstab);
         var anyHit = false;
-        for (var attack = 0; attack < profileForPhase.Attacks && defender.IsInPlay; attack++)
+        // cbtacts.pas:830-858: every phase from attackPhase down to 1,
+        // swinging while curAtt[phase] > 0 and the defender is not down;
+        // attackPhase follows the phase of each swing (line 833).
+        // The profile's attack count caps the phase-1 swings: the
+        // ranged command's ammunition limit, which the source applies to
+        // curAtt[1] in RecalcAttacksLeft (lines 581-588).
+        var startPhase = attacker.AttackPhase;
+        for (var phase = startPhase; phase >= 1; phase--)
         {
-            if (!attacker.ConsumeAttack(attacker.AttackPhase))
+            while (attacker.GetAttacksRemaining(phase) > 0 &&
+                defender.IsInPlay &&
+                (phase != 1 || phaseOneAttacks < profile.Attacks))
             {
-                break;
-            }
+                _ = attacker.ConsumeAttack(phase);
+                attacker.AttackPhase = (byte)phase;
+                if (phase == 1)
+                {
+                    phaseOneAttacks++;
+                }
 
+                SwingOnce();
+            }
+        }
+
+        void SwingOnce()
+        {
             RemoveInvisibility(attacker.Character);
             lastAttackRoll = random.Next(1, 20);
             lastAttackRoll =
@@ -429,11 +451,15 @@ public sealed class CombatAttackCommand
                             defender.Character,
                             attacker.Character)))
             {
-                continue;
+                return;
             }
 
             anyHit = true;
             events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
+            // PORT DEFECT: CalcWeaponDamage rolls curRolls/curDice/
+            // curMod[phase] (cbtacts.pas:274-276), so a phase-2 swing
+            // uses the creature's second damage profile; the port rolls
+            // the weapon profile for both phases.
             var damageProfile = ResolveDamageProfile(
                 attacker.PrimaryWeapon,
                 profile,
@@ -480,7 +506,7 @@ public sealed class CombatAttackCommand
                     "is disrupted",
                     attacker);
                 events.AddRange(session.TakeEvents());
-                continue;
+                return;
             }
 
             hits++;
@@ -518,7 +544,9 @@ public sealed class CombatAttackCommand
             // PORT DEFECT: an attacker put out of play during the swing
             // (for example by Zap Attacker) has its phase's attacks zeroed
             // and its actions ended (cbtacts.pas:853-856, 870-872); the
-            // port keeps swinging.
+            // port keeps swinging. SOURCE DEFECT to preserve then: the
+            // for loop's bounds are fixed on entry, so startPhase := 0
+            // does not stop a lower phase's swings.
         }
 
         if (!anyHit)
@@ -543,6 +571,7 @@ public sealed class CombatAttackCommand
             TargetParalyzed: targetParalyzed,
             MissilesAvoided: missilesAvoided)
         {
+            PhaseOneAttacksAttempted = phaseOneAttacks,
             Events = events,
         };
     }

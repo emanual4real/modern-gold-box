@@ -23,6 +23,13 @@ public sealed record CombatAttackResult(
     int MissilesAvoided = 0)
 {
     /// <summary>
+    /// The swings made in attack phase 1 (cbtacts.pas RollAttacks
+    /// attacksMade[1]); MakeAttack spends a fired or thrown item by this
+    /// count alone (line 926).
+    /// </summary>
+    public int PhaseOneAttacksAttempted { get; init; }
+
+    /// <summary>
     /// The attack's observable steps in source order (sounds, attack and
     /// miss lines, lost spells, going down, CreatureDowned).
     /// </summary>

@@ -251,7 +251,21 @@ The full list is the "Spell profile checklist" in
       `CombatMoveCommandTests`.
 - [x] Events for the ranged Protection from Normal Missiles avoidance
       path.
-- [ ] Run the attack loop over every phase, as RollAttacks does.
+- [x] Run the attack loop over every phase, as RollAttacks does.
+      2026-12-15: `CombatAttackCommand.RollInternal` swings every phase
+      from `AttackPhase` down to 1 while the phase has attacks and the
+      defender is up (cbtacts.pas:829-858), setting `AttackPhase` per
+      swing; one miss line covers all phases. The profile's attack count
+      caps phase-1 swings only (the ammunition limit), and the ranged
+      command spends items by `PhaseOneAttacksAttempted` (attacksMade[1],
+      line 926). The sweep no longer forces phase 1, so the first swept
+      target also takes phase-2 swings (SOURCE DEFECT, lines 646-648).
+      PORT DEFECTs left: phase-2 swings roll the weapon profile, not
+      curRolls/curDice/curMod[2]; an attacker put out of play keeps
+      swinging; a ranged attack with only phase-2 attacks left is refused.
+      Covered by `CombatAttackPhaseLoopTests`,
+      `PhaseTwoSwingsDoNotSpendAmmunition` and
+      `FirstSweptTargetAlsoTakesThePhaseTwoSwings`.
 
 ### Phase 3: message panel
 - [ ] Skip the attack line for a GONE status (cbtacts.pas:334).

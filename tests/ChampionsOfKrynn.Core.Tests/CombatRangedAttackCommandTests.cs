@@ -42,6 +42,33 @@ public sealed class CombatRangedAttackCommandTests
             result.Attack.Events[^1]);
     }
 
+    // cbtacts.pas:829-858 RollAttacks swings phase 2 then phase 1 (round 1:
+    // rates 4 and 2 give two phase-1 attacks and one phase-2 attack), but
+    // MakeAttack spends the arrows by attacksMade[1] alone (line 926):
+    // three swings, two arrows.
+    [Fact]
+    public void PhaseTwoSwingsDoNotSpendAmmunition()
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(3, 1, 6, 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        session.End();
+        session.Start();
+        session.BeginRound();
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        var ammunition = CreateAmmunition(3);
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(1, 1, 1)))
+            .Execute(session, attacker, defender, ammunition);
+
+        Assert.Equal(3, result.Attack.AttacksAttempted);
+        Assert.Equal(2, result.Attack.PhaseOneAttacksAttempted);
+        Assert.Equal(2, result.AmmunitionConsumed);
+        Assert.Equal(1, ammunition.Quantity);
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
+    }
+
     // charhlp.pas:1656 and cbtacts.pas:915-919: a sling fires with no
     // ammunition item, so MakeAttack flies no weapon missile, only the
     // type 28 missile of the readied sling.

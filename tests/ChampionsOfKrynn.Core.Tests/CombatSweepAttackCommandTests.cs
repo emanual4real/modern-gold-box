@@ -94,6 +94,31 @@ public sealed class CombatSweepAttackCommandTests
     }
 
     [Fact]
+    public void FirstSweptTargetAlsoTakesThePhaseTwoSwings()
+    {
+        // SOURCE DEFECT: SweepAttack sets curAtt[1] := 1 but leaves
+        // attackPhase at BeginRound's 2 (cbtacts.pas:646-648), so the first
+        // MakeAttack's RollAttacks swings phase 2 and then phase 1
+        // (lines 829-858); the next target starts at phase 1. Round 1 rates
+        // 2 and 2 give one attack in each phase; 1d4 maximum hits are 4.
+        var (session, attacker, weak, other) = CreateSweep();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+
+        var result = new CombatAttackCommand(new FixedRandom(20))
+            .ExecuteSweep(session, attacker, weak);
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            [2, 1],
+            result.Attacks.Select(attack => attack.Result.AttacksAttempted));
+        Assert.Equal(2, weak.Character.CurrentHitPoints);
+        Assert.Equal(6, other.Character.CurrentHitPoints);
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
+        Assert.Equal(1, attacker.AttackPhase);
+    }
+
+    [Fact]
     public void UnconfiguredWeaponSweepUsesTheCurrentDamageProfile()
     {
         // cbtacts.pas:274-276: curRolls[1] d curDice[1] + curMod[1];

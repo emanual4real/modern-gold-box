@@ -56,6 +56,9 @@ public sealed class CombatRangedAttackCommand
         var attackCount = weapon.ConsumesAmmunition
             ? Math.Min(attacksRemaining, ammunition?.Quantity ?? 0)
             : attacksRemaining;
+        // PORT DEFECT: the source gates MakeAttack's RollAttacks on
+        // curAtt[1] or curAtt[2] (cbtacts.pas:921); the port refuses a
+        // ranged attack with only phase-2 attacks left.
         if (attackCount == 0)
         {
             throw new InvalidOperationException("No ranged attacks or ammunition remain.");
@@ -84,15 +87,17 @@ public sealed class CombatRangedAttackCommand
 
         // cbtacts.pas:925-947: MakeAttack spends the damaging item it was
         // given (FindDamagingRangedWeapon), whether arrows, quarrels or the
-        // thrown weapon itself; a sling ($0A) passes none.
+        // thrown weapon itself; a sling ($0A) passes none. Only the
+        // phase-1 swings are spent (Dec(quantity, attacksMade[1]), line
+        // 926), though RollAttacks also swings phase 2.
         var consumed = ammunition is { Quantity: > 0 }
-            ? result.AttacksAttempted
+            ? result.PhaseOneAttacksAttempted
             : 0;
         var removed = ammunition is not null &&
             session.SpendRangedItem(
                 attacker,
                 ammunition,
-                result.AttacksAttempted);
+                result.PhaseOneAttacksAttempted);
         return new(
             result,
             line.DoubledDistance,
