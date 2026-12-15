@@ -281,9 +281,23 @@ The full list is the "Spell profile checklist" in
       "Begins Casting" from one-message steps to Phase 2 events.
       2026-12-15: see Changes already made. `CombatActionMessageBuilder`
       now lays out only `CombatEncounterAction.Events`.
-- [ ] Show the cast line (CastMessage, magic.pas:2606-2612
-      PrintCastSpellMsg) in combat; it is still skipped (PORT DEFECT in
-      `CombatAttackMessageBuilder`).
+- [x] Show the cast line (CastMessage, magic.pas:2606-2612
+      PrintCastSpellMsg) in combat. 2026-12-15: the builder prints
+      "Casts a Spell" with PrintCreatureMessage's pause and clear (for
+      "casts" and "miscasts" alike; the text argument is not printed in
+      combat), then row 23 holds "Spell:" and the name
+      (`CombatMessageStep.SpellLine`, replacing any "Item:" line) until
+      `CombatItemLineClearedEvent` (magic.pas:984), which an action now
+      also emits after a cast line. An effect-74 miscast's cast line
+      reaches the action through `CombatEncounterAction.MiscastEvents`.
+      `MonoGameCombat` now draws row 23 for panel-snapshot steps too; it
+      returned before the "Item:" line for them. New `PORT DEFECT` in
+      `CombatSpellCommand`: the miscast roll runs when a delayed cast
+      begins, not when it resolves. Covered by
+      `CastLinePausesThenShowsTheSpellOnRowTwentyThreeUntilCleared`,
+      `MiscastShowsTheSameCastLine`, `CastLineReplacesTheItemLine` and
+      `PlayerMiscastCarriesItsCastLineAndClearsRowTwentyThree`. Awaiting
+      User Acceptance.
 
 ### Phase 4: timing
 - [x] Show attacks of opportunity between the turn and
@@ -470,8 +484,8 @@ The full list is the "Spell profile checklist" in
   was not used; the step list from `CombatActionMessageBuilder` serves as
   the timeline. Remaining (the GONE-status skip of the attack line,
   cbtacts.pas:334, and the move of the last one-message steps to
-  events were done 2026-12-15): the spell cast line (CastMessage) is
-  still skipped; "That doesn't work" is routed by the locked victory cheat;
+  events were done 2026-12-15, and the spell cast line (CastMessage)
+  the same day): "That doesn't work" is routed by the locked victory cheat;
   `Uint8Str` formatting matches plain conversion for the attack line and
   is not mapped separately; step durations are PauseOnly-based but the
   attack frame, missile and move timings are Phase 4.
@@ -937,7 +951,7 @@ The full list is the "Spell profile checklist" in
   Remaining:
   - The other combat RemoveEffectWithMessage callers (Cure Blindness,
     Cure Disease, Remove Curse, Haste/Slow) wait on their profiles.
-  - The cast line is still skipped.
+  - The cast line is shown since 2026-12-15 (Phase 3).
   - Damage-flash timing has no reference capture.
 
   Status: InflictNonWeaponDamage, AddEffectWithMessage and

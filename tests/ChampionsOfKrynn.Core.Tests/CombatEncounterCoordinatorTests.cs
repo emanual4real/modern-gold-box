@@ -320,6 +320,56 @@ public sealed class CombatEncounterCoordinatorTests
     }
 
     [Fact]
+    public void PlayerMiscastCarriesItsCastLineAndClearsRowTwentyThree()
+    {
+        // magic.pas:935-941: with effect 74 a roll of 1 prints
+        // PrintCastSpellMsg(p, 'miscasts', spell) and CastSpell ends
+        // without the handler; line 984 then clears row 23.
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player, 100);
+        caster.InitiativeModifier = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
+        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.AddEffect(
+            new(KnownEffectIds.RandomDispelMagic, 10, 1, 0));
+        var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy, 100);
+        var session = new CombatSession(
+            [caster, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        Assert.Same(caster, session.Current);
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(1)),
+            new CombatSpellCatalog([new(new(15), 0, 6)]));
+
+        var action = coordinator.ExecutePlayerSpell(
+            session,
+            caster,
+            target,
+            new(15));
+
+        Assert.Null(action.Spell);
+        var castLine = Assert.IsType<CombatSpellPresentationEvent>(
+            Assert.Single(action.MiscastEvents));
+        Assert.Equal(
+            SpellPresentationEventKind.CastMessage,
+            castLine.Presentation.Kind);
+        Assert.Equal(new SpellId(15), castLine.Presentation.Spell);
+        Assert.Equal(
+            [
+                .. action.LeadingEvents,
+                castLine,
+                new CombatItemLineClearedEvent(),
+                .. action.TrailingEvents,
+            ],
+            action.Events);
+    }
+
+    [Fact]
     public void AiDoesNotCastMemorizedSpellWithoutCombatProfile()
     {
         // Control: with a synthetic Sleep profile the caster picks Sleep

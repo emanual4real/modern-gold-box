@@ -69,6 +69,9 @@ public static class CombatAttackMessageBuilder
         // The item name after "Item:" on row 23, from "uses an item" until
         // CastSpell clears the row (magic.pas:984).
         string? itemLine = null;
+        // The spell name after "Spell:" on row 23, from PrintCastSpellMsg
+        // until CastSpell clears the row (magic.pas:984).
+        string? spellLine = null;
 
         string Name(CharacterId id) => nameOf(id) ?? string.Empty;
         byte Color(CharacterId id, bool inPlay) =>
@@ -94,7 +97,8 @@ public static class CombatAttackMessageBuilder
                 AttackFrameActor: attackFrame,
                 RemovedCreature: removed,
                 DamageAnimation: damageAnimation,
-                MoveStep: moveStep));
+                MoveStep: moveStep,
+                SpellLine: spellLine));
             sound = null;
             lastCreature = creature;
         }
@@ -142,7 +146,8 @@ public static class CombatAttackMessageBuilder
                     flight.PictureId,
                     flight.FrameCount,
                     flight.PaceMilliseconds,
-                    flight.MirrorHorizontally)));
+                    flight.MirrorHorizontally),
+                SpellLine: spellLine));
         }
         bool DownedNext(int index, CharacterId creature) =>
             index + 1 < events.Count &&
@@ -165,14 +170,29 @@ public static class CombatAttackMessageBuilder
             return false;
         }
 
-        // PORT DEFECT: CastMessage events are skipped, so an effect-74
-        // miscast (magic.pas:935-941) shows nothing in combat. The
-        // original's PrintCastSpellMsg (magic.pas:2606-2612) prints "Casts a
-        // Spell" on the panel and "Spell:" plus the name on row 23, ignoring
-        // the 'miscasts' text; CombatSpellCommand's "<name> miscasts
-        // <spell>" text does not match it either.
         void SpellStep(SpellPresentationEvent presentation)
         {
+            if (presentation.Kind == SpellPresentationEventKind.CastMessage)
+            {
+                // magic.pas:2608-2610 PrintCastSpellMsg in combat, for
+                // "casts" (line 944) and "miscasts" (line 938) alike: the
+                // text argument is not printed.
+                // PrintCreatureMessage(cr, 'Casts a Spell', 10, True)
+                // pauses and clears while row 23 still holds what it had;
+                // then row 23 is cleared and shows "Spell:" and the name.
+                var caster = presentation.Caster;
+                curRow = panel.PrintCreatureMessage(
+                    CombatMessagePanel.Top,
+                    Name(caster),
+                    Color(caster, inPlay: true),
+                    "Casts a Spell");
+                Step(caster, pause);
+                panel.Clear();
+                itemLine = null;
+                spellLine = KnownSpellNames.Get(presentation.Spell) ??
+                    string.Empty;
+                return;
+            }
             if (presentation.Kind ==
                     SpellPresentationEventKind.ProjectileAnimation)
             {
@@ -193,7 +213,8 @@ public static class CombatAttackMessageBuilder
                             to,
                             CombatPresentationCueService.SpellMissilePicture,
                             CombatPresentationCueService.SpellMissileFrameCount,
-                            CombatPresentationCueService.SpellMissilePace)));
+                            CombatPresentationCueService.SpellMissilePace),
+                        SpellLine: spellLine));
                 }
                 return;
             }
@@ -483,6 +504,7 @@ public static class CombatAttackMessageBuilder
                 case CombatItemLineClearedEvent:
                     // magic.pas:984: Border.ClearBox(0, 23, 39, 23).
                     itemLine = null;
+                    spellLine = null;
                     break;
 
                 case CombatCreatureRemovedEvent removed:
@@ -518,7 +540,8 @@ public static class CombatAttackMessageBuilder
                         Lines: panel.Snapshot(),
                         SoundCommand: sound,
                         AttackFrameActor: attackFrame,
-                        BottomLine: bottomLine.Text));
+                        BottomLine: bottomLine.Text,
+                        SpellLine: spellLine));
                     sound = null;
                     break;
             }
@@ -531,7 +554,8 @@ public static class CombatAttackMessageBuilder
                 string.Empty,
                 0,
                 ItemLine: itemLine,
-                Lines: panel.Snapshot()));
+                Lines: panel.Snapshot(),
+                SpellLine: spellLine));
         }
         foreach (var group in prints.GroupBy(print => print.Step))
         {

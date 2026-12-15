@@ -200,6 +200,96 @@ public sealed class CombatSpellMessageBuilderTests
         Assert.Null(steps[2].ItemLine);
     }
 
+    [Fact]
+    public void CastLinePausesThenShowsTheSpellOnRowTwentyThreeUntilCleared()
+    {
+        // magic.pas:2608-2610 PrintCastSpellMsg in combat:
+        // PrintCreatureMessage(cr, 'Casts a Spell', 10, True) pauses and
+        // clears (charhlp.pas:990-993) before row 23 gets "Spell:" and
+        // spellNames[15] = 'Magic Missile' (gdconsts.pas:587-590); the
+        // row stays through the flight until magic.pas:984 clears it.
+        var steps = Build(
+            new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.CastMessage,
+                Goldmoon,
+                new(15),
+                Text: "Goldmoon Casts a Spell: Magic Missile")),
+            new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.ProjectileAnimation,
+                Goldmoon,
+                new(15),
+                Draconian,
+                Origin: new(1, 1),
+                Destination: new(5, 1))),
+            new CombatItemLineClearedEvent(),
+            new CombatBottomLineEvent("Spell Aborted"));
+
+        Assert.Equal(3, steps.Count);
+        Assert.Equal(Goldmoon, steps[0].Creature);
+        Assert.Equal(0.3, steps[0].Seconds, 6);
+        Assert.Equal(
+            [
+                new CombatPanelLine(23, 10, CombatMessagePanel.LightCyan, "Goldmoon"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Casts a Spell"),
+            ],
+            steps[0].Lines);
+        Assert.Null(steps[0].SpellLine);
+        Assert.Equal("Magic Missile", steps[1].SpellLine);
+        Assert.Empty(steps[1].Lines!);
+        Assert.NotNull(steps[1].Missile);
+        Assert.Null(steps[2].SpellLine);
+    }
+
+    [Fact]
+    public void MiscastShowsTheSameCastLine()
+    {
+        // magic.pas:938: PrintCastSpellMsg(p, 'miscasts', spell); the
+        // combat branch (lines 2608-2610) never prints the text argument.
+        var steps = Build(
+            new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.CastMessage,
+                Draconian,
+                new(15),
+                Text: "Draconian miscasts Magic Missile")),
+            new CombatPauseEvent());
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(
+            [
+                new CombatPanelLine(23, 10, CombatMessagePanel.Yellow, "Draconian"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Casts a Spell"),
+            ],
+            steps[0].Lines);
+        Assert.Equal("Magic Missile", steps[1].SpellLine);
+    }
+
+    [Fact]
+    public void CastLineReplacesTheItemLine()
+    {
+        // viewchar.pas:783-789 leaves "Item:" on row 23; an item's miscast
+        // (magic.pas:938 ignores usingItemFlag) pauses with it still
+        // shown, then Border.ClearBox(0, 23, 39, 23) (line 2609) replaces
+        // it with the spell line.
+        var wand = new Item(
+            new(10),
+            "Wand",
+            new(1),
+            new StandardItemData(1, new(3), 0));
+        var steps = Build(
+            new CombatItemUsedEvent(Goldmoon, wand),
+            new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.CastMessage,
+                Goldmoon,
+                new(15))),
+            new CombatPauseEvent());
+
+        Assert.Equal(3, steps.Count);
+        Assert.Equal(ItemDisplayNameService.Format(wand), steps[1].ItemLine);
+        Assert.Null(steps[1].SpellLine);
+        Assert.Null(steps[2].ItemLine);
+        Assert.Equal("Magic Missile", steps[2].SpellLine);
+    }
+
     private static string Name(CharacterId id) =>
         id == Draconian ? "Draconian" : "Goldmoon";
 

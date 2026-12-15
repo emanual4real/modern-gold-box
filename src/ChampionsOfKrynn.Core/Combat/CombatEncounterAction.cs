@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -55,13 +56,21 @@ public sealed record CombatEncounterAction(
     public CombatItemUsedEvent? ItemUse { get; init; }
 
     /// <summary>
+    /// The steps of a cast that CastSpell ended before its handler: an
+    /// effect-74 miscast's cast line (magic.pas:935-941). Empty for every
+    /// other action.
+    /// </summary>
+    public IReadOnlyList<CombatEvent> MiscastEvents { get; init; } = [];
+
+    /// <summary>
     /// The action's events in source order: a move's attacks of
     /// opportunity, its step and step sound, and its guard attacks
     /// (<see cref="CombatMoveResult.Events"/>), then
     /// a sweep, a melee attack, a ranged attack, turn undead, or
-    /// <see cref="ItemUse"/>, a spell's steps (<see cref="SpellEvents"/>)
-    /// and CastSpell's clear of the item line, then the trailing session
-    /// events.
+    /// <see cref="ItemUse"/>, a miscast's or a spell's steps
+    /// (<see cref="MiscastEvents"/>, <see cref="SpellEvents"/>) and
+    /// CastSpell's clear of row 23 (magic.pas:984), then the trailing
+    /// session events.
     /// </summary>
     public IReadOnlyList<CombatEvent> Events =>
     [
@@ -72,12 +81,26 @@ public sealed record CombatEncounterAction(
         .. Ranged?.Attack.Events ?? [],
         .. TurnUndead?.Events ?? [],
         .. ItemUse is { } used ? [used] : Array.Empty<CombatEvent>(),
+        .. MiscastEvents,
         .. SpellEvents,
-        .. ItemUse is null
+        .. ItemUse is null && !HasCastLine
             ? Array.Empty<CombatEvent>()
             : [new CombatItemLineClearedEvent()],
         .. TrailingEvents,
     ];
+
+    /// <summary>
+    /// Whether CastSpell printed its cast line (magic.pas:938 or 944), so
+    /// row 23 holds "Spell:" until line 984 clears it. Row 23 is cleared
+    /// only when it holds that line or the item line; the source's clear
+    /// of an empty row draws nothing.
+    /// </summary>
+    private bool HasCastLine =>
+        MiscastEvents.Concat(SpellEvents).Any(combatEvent =>
+            combatEvent is CombatSpellPresentationEvent
+            {
+                Presentation.Kind: SpellPresentationEventKind.CastMessage,
+            });
 
     /// <summary>
     /// The spell's events (<see cref="CombatSpellEffectResult.Events"/>).

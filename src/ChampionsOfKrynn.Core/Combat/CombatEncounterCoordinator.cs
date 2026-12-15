@@ -387,7 +387,7 @@ public sealed class CombatEncounterCoordinator
             cast.Succeeded && cast.Completed
                 ? spellEffects.Dispatch(session, cast)
                 : null;
-        return WithItemUse(new(
+        return WithItemUse(WithMiscast(new(
             session.Round,
             caster.Character.Identity.Id,
             new(
@@ -398,8 +398,27 @@ public sealed class CombatEncounterCoordinator
                 spellId,
                 source?.Item),
             Spell: effect,
-            CastDelayed: cast.Delayed));
+            CastDelayed: cast.Delayed), cast));
     }
+
+    /// <summary>
+    /// magic.pas:935-941: an effect-74 miscast prints its cast line
+    /// (PrintCastSpellMsg) and CastSpell ends without the handler.
+    /// </summary>
+    private static CombatEncounterAction WithMiscast(
+        CombatEncounterAction action,
+        CombatSpellCastOutcome cast) =>
+        !cast.Succeeded &&
+        !cast.Completed &&
+        cast.PresentationEvents is { Count: > 0 } presentation
+            ? action with
+            {
+                MiscastEvents = presentation
+                    .Select(step =>
+                        (CombatEvent)new CombatSpellPresentationEvent(step))
+                    .ToArray(),
+            }
+            : action;
 
     /// <summary>
     /// viewchar.pas:782-790 UseItem: a non-scroll item (usingItemFlag set
@@ -732,12 +751,12 @@ public sealed class CombatEncounterCoordinator
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects.Dispatch(session, spellResult)
             : null;
-        return WithItemUse(new(
+        return WithItemUse(WithMiscast(new(
             session.Round,
             actor.Character.Identity.Id,
             decision,
             Spell: effect,
-            CastDelayed: spellResult.Delayed));
+            CastDelayed: spellResult.Delayed), spellResult));
     }
 
     /// <summary>
@@ -880,7 +899,7 @@ public sealed class CombatEncounterCoordinator
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects!.Dispatch(session, spellResult)
             : null;
-        return WithItemUse(new(
+        return WithItemUse(WithMiscast(new(
             session.Round,
             actor.Character.Identity.Id,
             new(
@@ -889,7 +908,7 @@ public sealed class CombatEncounterCoordinator
                 selection.Spell,
                 selection.Item),
             Spell: effect,
-            CastDelayed: spellResult.Delayed));
+            CastDelayed: spellResult.Delayed), spellResult));
     }
 
     private CombatEncounterAction ExecuteMove(

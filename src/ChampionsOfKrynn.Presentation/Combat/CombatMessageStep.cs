@@ -40,6 +40,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// <param name="RemovedCreature">A creature put out of play
 /// (PutOutOfPlayWithStatus): the view centres on it as the step starts,
 /// its icon stays drawn through the step and is erased after it.</param>
+/// <param name="SpellLine">The spell name printed after "Spell:" on row
+/// 23 (magic.pas:2609-2610 PrintCastSpellMsg), from the cast line until
+/// CastSpell clears the row.</param>
 public sealed record CombatMessageStep(
     CharacterId Creature,
     string Message,
@@ -55,4 +58,5 @@ public sealed record CombatMessageStep(
     IReadOnlyList<CombatCreatureInfoEvent>? CreatureInfo = null,
     CharacterId? RemovedCreature = null,
     bool DamageAnimation = false,
-    CombatMoveStepEvent? MoveStep = null);
+    CombatMoveStepEvent? MoveStep = null,
+    string? SpellLine = null);

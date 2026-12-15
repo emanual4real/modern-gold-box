@@ -1594,7 +1594,8 @@ public sealed class MonoGameCombat
     /// (23, row 10) in its side colour (DisplayCreatureName, lines
     /// 1004-1018) and the message in light green from row 11 to 21. While a
     /// non-scroll item is used, row 23 shows "Item:" and its name
-    /// (viewchar.pas:784-786).
+    /// (viewchar.pas:784-786); after a cast line, "Spell:" and the spell's
+    /// name (magic.pas:2609-2610).
     /// </summary>
     private void DrawMessage(MonoGameTextScreen screen)
     {
@@ -1602,6 +1603,17 @@ public sealed class MonoGameCombat
             session is not { } activeSession)
         {
             return;
+        }
+        if (message.ItemLine is { } item)
+        {
+            screen.Write(0, 23, 10, 0, "Item:");
+            screen.Write(5, 23, 10, 0, Truncate(item, 35));
+        }
+        else if (message.SpellLine is { } spellName)
+        {
+            // magic.pas:2610: displayString(0, 23, LightGreen, Black,
+            // 'Spell:' + spellNames[id]).
+            screen.Write(0, 23, 10, 0, Truncate("Spell:" + spellName, 40));
         }
         if (message.Lines is { } lines)
         {
@@ -1639,11 +1651,6 @@ public sealed class MonoGameCombat
                      .Take(11))
         {
             screen.Write(23, row++, 10, 0, line);
-        }
-        if (message.ItemLine is { } item)
-        {
-            screen.Write(0, 23, 10, 0, "Item:");
-            screen.Write(5, 23, 10, 0, Truncate(item, 35));
         }
     }
 

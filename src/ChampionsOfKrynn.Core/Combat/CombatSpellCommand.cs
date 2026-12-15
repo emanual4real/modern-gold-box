@@ -76,6 +76,11 @@ public sealed class CombatSpellCommand
             throw new InvalidOperationException("That is a camp-only spell.");
         }
 
+        // PORT DEFECT: the effect-74 miscast roll (magic.pas:935-941) runs
+        // in CastSpell, which a delayed cast reaches only when it resolves
+        // (cbtacts.pas:1284-1300). The port rolls here when the cast
+        // begins, so a delayed spell miscasts at once instead of after
+        // "Begins Casting", and Complete never miscasts.
         if (caster.Character.HasEffect(KnownEffectIds.RandomDispelMagic) &&
             random.Next(1, 2) == 1)
         {
@@ -267,6 +272,8 @@ public sealed class CombatSpellCommand
         var fallbackTarget =
             targetIds.FirstOrDefault(
                 caster.Character.Identity.Id);
+        // PORT DEFECT: the miscast roll runs when the cast begins, not in
+        // CastSpell after any delay (see Begin).
         if (caster.Character.HasEffect(
                 KnownEffectIds.RandomDispelMagic) &&
             random.Next(1, 2) == 1)
