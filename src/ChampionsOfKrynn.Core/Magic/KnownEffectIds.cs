@@ -43,6 +43,11 @@ public static class KnownEffectIds
     public static EffectId Blinking { get; } = new(37);
     public static EffectId Helpless { get; } = new(31);
     public static EffectId HelplessFiftyThree { get; } = new(53);
+    /// <summary>
+    /// spellTbl[27] (gdconsts.pas:684-686) Snake Charm's effect; its
+    /// handler is EffHelpless (effhndlr.pas:2172).
+    /// </summary>
+    public static EffectId SnakeCharmed { get; } = new(51);
     public static EffectId Animated { get; } = new(32);
     public static EffectId MirrorImage { get; } = new(28);
     public static EffectId Blind { get; } = new(33);

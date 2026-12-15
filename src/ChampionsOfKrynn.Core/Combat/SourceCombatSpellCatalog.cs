@@ -226,7 +226,23 @@ public static class SourceCombatSpellCatalog
             ConfusionProfile(),
             FearProfile(),
             FumbleProfile(),
+            SnakeCharmProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1390-1407 SpellSnakeCharm (spellDispatch 27, magic.pas:2655).
+    /// spellTbl[27] (gdconsts.pas:684-686): cast time 5, range base 3,
+    /// area 240 (low nibble 0: SelectCombatTargets takes the caster with
+    /// no pick, cbtacts.pas:1131-1136), no save, effect 51 for 0 plus 0 a
+    /// level. The handler replaces the target list with its HP budget.
+    /// </summary>
+    private static CombatSpellProfile SnakeCharmProfile() =>
+        new(
+            new(27),
+            5,
+            3,
+            EffectMessage: "is charmed",
+            TargetMode: CombatSpellTargetMode.SnakeCharm);
 
     /// <summary>
     /// magic.pas:2204-2221 SpellFumble (spellDispatch 86, magic.pas:2714).

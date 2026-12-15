@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -37,9 +37,9 @@ follow in the sections below.
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
 Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
-Confusion, Fear and Fumble are done (2026-12-15); see the completed doc.
+Confusion, Fear, Fumble and Snake Charm are done (2026-12-15); see the
+completed doc.
 
-- [ ] 27 Snake Charm
 - [ ] 70 Sticks to Snakes
 - [ ] 66 Cause Serious Wounds
 - [ ] 68 Poison
@@ -169,6 +169,23 @@ Remaining:
   AI's choice of Fumble target (aiPriority 4, offensive) has not been
   checked in play.
 
+## Snake Charm leftovers
+
+- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
+  port still runs condition 6, so a magic-resistant snake draws an extra
+  d100 (see [Fumble leftovers](#fumble-leftovers)).
+- Effect 51's later behavior (EffHelpless each turn, effhndlr.pas:2172)
+  is not re-verified here; the cast adds it with duration 0 and runs no
+  handler.
+- The port's cast still needs a target (`CombatSpellCommand.Begin` walks
+  a line to it and checks range); the source takes the caster for area
+  240 with no pick (cbtacts.pas:1131-1136). Aiming at the caster matches
+  the source; whether every UI and AI path offers that for spell 27 has
+  not been checked.
+- Static source reading and unit tests only; no runtime comparison. The
+  AI's use of Snake Charm (aiPriority 0, offensive 1) has not been
+  checked in play.
+
 ## Group A leftovers
 
 Remaining:
@@ -209,7 +226,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 27 Snake Charm | 1 | `SpellSnakeCharm` (HP budget) |
 | 70 Sticks to Snakes | 1 | `SpellSticksToSnakes` |
 | 66 Cause Serious Wounds | 1 | `SpellCauseSeriousWounds` (2d8 + 1/3) |
 | 68 Poison | 1 | `SpellPoison` |

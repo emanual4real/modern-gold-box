@@ -155,6 +155,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFumble(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchSnakeCharm(session, cast, profile));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.CharmPerson)
         {
             return WithPresentationEvents(
@@ -951,6 +957,89 @@ public sealed class CombatSpellEffectDispatcher
                 .Select(application => (EffectId?)application.Effect)
                 .FirstOrDefault(),
             SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:1390-1407 SpellSnakeCharm. spellTemp1 starts at the
+    /// caster's hpCur (line 1395). Lines 1397-1405 walk every creature
+    /// from partyHead and take, in list order, each one with charType bit
+    /// $10, inPlay set, no effect 51 and hpCur no more than what is left of
+    /// spellTemp1, which then loses that hpCur. Line 1406 runs
+    /// ResolveSpell(currentSpell, 0, False, 0, 0, 'is charmed')
+    /// (magic.pas:841-874) on that list.
+    /// </summary>
+    /// <remarks>
+    /// The list replaces SelectCombatTargets' (area 240, low nibble 0: the
+    /// caster), so the cast's own target is not read. The walk checks no
+    /// side, range or line of sight: a snake on the caster's side, or the
+    /// caster itself, counts if it qualifies. A snake whose hpCur is above
+    /// what is left is skipped and the walk goes on, so a later, smaller
+    /// snake can still be taken.
+    /// spellTbl[27] saveEffect 0: ResolveSpell rolls no save. Duration is
+    /// 0 + 0 a level (CalcSpellDuration, magic.pas:826). Strength is the
+    /// caster level (eff 0); onRemove 0. AddEffect (fxengine.pas:637-655)
+    /// runs no handler, so EffHelpless does not run when the effect is
+    /// added.
+    /// SelectCombatTargets sets multiTarget 0 for area type 0
+    /// (cbtacts.pas:1128) and the handler leaves it, so Mirror Image
+    /// (effhndlr.pas:1007) sees a single-target spell even with several
+    /// snakes.
+    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): ResolveSpell
+    /// has damage 0, so the source skips condition 6 (magic.pas:866-867);
+    /// the port still runs it, and a magic-resistant snake draws an extra
+    /// d100 there.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchSnakeCharm(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        // magic.pas:1395: spellTemp1 (Byte) := curChar^.hpCur.
+        var budget = caster.Character.CurrentHitPoints;
+        var targets = new List<CombatantState?>();
+        // magic.pas:1397-1405: the whole creature list from partyHead.
+        foreach (var candidate in session.Combatants)
+        {
+            var hitPoints = candidate.Character.CurrentHitPoints;
+            if ((candidate.Character.Identity.CharacterType & 0x10) != 0 &&
+                candidate.Character.InPlay &&
+                !candidate.Character.HasEffect(KnownEffectIds.SnakeCharmed) &&
+                budget >= hitPoints)
+            {
+                budget = (byte)(budget - hitPoints);
+                targets.Add(candidate);
+            }
+        }
+
+        // magic.pas:851: with spellTargetCount 0, ResolveSpell exits.
+        if (targets.Count == 0)
+        {
+            return new(cast, null, 0, 0, null, SideApplications: []);
+        }
+
+        var resolved = new ResolveSpellService(random, session: session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                targets,
+                effectStrength: 0,
+                onRemove: false,
+                targetMessage: profile.EffectMessage,
+                usedItem: cast.Source?.Kind == SpellCastSourceKind.Item,
+                multiTarget: false,
+                // fxengine.pas:637-655 AddEffect runs no handler.
+                callHandlerOnAdd: false);
+        var applied = resolved.Applications
+            .Where(application => application.EffectApplied)
+            .ToArray();
+        return new(
+            cast,
+            null,
+            0,
+            applied.Length,
+            applied.Length == 0 ? null : applied[^1].Effect,
+            SideApplications: resolved.Applications);
     }
 
     /// <summary>

@@ -95,6 +95,7 @@ The problems are described in
 - [x] 82 Confusion. Done 2026-12-15; see [Confusion](#confusion).
 - [x] 84 Fear. Done 2026-12-15; see [Fear](#fear).
 - [x] 86 Fumble. Done 2026-12-15; see [Fumble](#fumble).
+- [x] 27 Snake Charm. Done 2026-12-15; see [Snake Charm](#snake-charm).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -433,3 +434,33 @@ Tests: `FumbleSpellTests`. The step 0 AI test that needs a spell without a
 profile now uses Slow (55).
 
 Open points are in [pending work](../pending/combat-spells.md#fumble-leftovers).
+
+## Snake Charm
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.SnakeCharmProfile`: SpellSnakeCharm
+(magic.pas:1390-1407) for 27, cast time 5, range base 3. It uses the new
+`CombatSpellTargetMode.SnakeCharm`
+(`CombatSpellEffectDispatcher.DispatchSnakeCharm`).
+
+- Area 240 has low nibble 0, so SelectCombatTargets takes the caster with
+  no pick (cbtacts.pas:1131-1136) and leaves multiTarget 0. The handler
+  replaces that list, so the cast's own target is not read. The port
+  passes `multiTarget: false` to ResolveSpell, so Mirror Image
+  (effhndlr.pas:1007) treats it as a single-target spell.
+- Line 1395: the budget (spellTemp1, a Byte) is the caster's hpCur.
+  Lines 1397-1405 walk every creature from partyHead (`session.Combatants`)
+  and take each one with charType bit $10, inPlay set, no effect 51 and
+  hpCur no more than what is left; the budget then loses that hpCur. A
+  snake too big for what is left is skipped and the walk goes on.
+- The walk checks no side, range or line of sight: friendly snakes, and
+  the caster itself if it is a snake, count.
+- Line 1406: ResolveSpell(27, 0, False, 0, 0, 'is charmed'). spellTbl[27]
+  has saveEffect 0, so no save is rolled; effect 51
+  (`KnownEffectIds.SnakeCharmed`) is added for 0 + 0 a level at caster
+  level, onRemove 0. AddEffect runs no handler. With no snake taken,
+  ResolveSpell exits at once (magic.pas:851).
+
+Tests: `SnakeCharmSpellTests`.
+
+Open points are in [pending work](../pending/combat-spells.md#snake-charm-leftovers).

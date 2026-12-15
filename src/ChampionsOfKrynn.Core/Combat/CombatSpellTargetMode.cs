@@ -46,4 +46,13 @@ public enum CombatSpellTargetMode
     /// second save, at caster-level strength, onRemove 1, "is clumsy".
     /// </summary>
     Fumble,
+
+    /// <summary>
+    /// magic.pas:1390-1407 SpellSnakeCharm: the target list is rebuilt
+    /// from every creature from partyHead with charType bit $10, in play
+    /// and without effect 51, while the caster's current hit points cover
+    /// its hit points; then ResolveSpell adds effect 51 with no save,
+    /// "is charmed".
+    /// </summary>
+    SnakeCharm,
 }
