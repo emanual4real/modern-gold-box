@@ -180,3 +180,6 @@
 - Speed
     - [x] Doesn't show current speed setting
 - Exit
+
+## Developer Mode
+- [x] Alt-X - kills all enemies if developer mode is on

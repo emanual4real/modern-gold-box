@@ -41,6 +41,7 @@ Nothing in `completed/` is **Verified** unless it says so.
 | Effect removal handlers | [effect-on-remove.md](./pending/effect-on-remove.md) | [effect-on-remove.md](./completed/effect-on-remove.md) | [effect-on-remove-notes.md](./reference/effect-on-remove-notes.md) |
 | ECL scripts, maps, exploration | [ecl-map.md](./pending/ecl-map.md) | [ecl-map.md](./completed/ecl-map.md) | [ecl-map-notes.md](./reference/ecl-map-notes.md) |
 | Save and world state (M7) | [save-world.md](./pending/save-world.md) | [save-world.md](./completed/save-world.md) | [save-world-evidence.md](./reference/save-world-evidence.md) |
+| Developer tools (port-only) | [developer-tools.md](./pending/developer-tools.md) | [developer-tools.md](./completed/developer-tools.md) | [developer-tools-notes.md](./reference/developer-tools-notes.md) |
 | `shop.pas` | [shop.md](./pending/shop.md) | – | [shop-notes.md](./reference/shop-notes.md) |
 | `temple.pas` | [temple.md](./pending/temple.md) | [temple.md](./completed/temple.md) | [temple-notes.md](./reference/temple-notes.md) |
 
@@ -49,6 +50,7 @@ Nothing in `completed/` is **Verified** unless it says so.
 | Document | Covers |
 |---|---|
 | [running-and-building.md](./reference/running-and-building.md) | Running the console and MonoGame apps, the dev container, the historical Pascal build, and the original DOS game |
+| [user/developer.md](./user/developer.md) | Developer commands: the in-game console, the save editor, every command, item types and spells |
 | [player-guide.md](./reference/player-guide.md) | How the moons and the kender Yell work in play |
 | [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md) | Comparing `TurboPascalRandom` with the Turbo Pascal 6.0 sequence |
 | [pascal-module-inventory.md](./reference/pascal-module-inventory.md) | Every Pascal unit's responsibility, side effects, planned C# owner, and the original game files it reads |
