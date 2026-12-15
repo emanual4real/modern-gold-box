@@ -228,7 +228,27 @@ public static class SourceCombatSpellCatalog
             FumbleProfile(),
             SnakeCharmProfile(),
             SticksToSnakesProfile(),
+            CauseSeriousWoundsProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1994-2002 SpellCauseSeriousWounds (spellDispatch 66,
+    /// magic.pas:2694): ResolveSpell(currentSpell, 0, False,
+    /// RollDamageDice(2, 8) + bonus, 8, '') with bonus 3 for a deity-4
+    /// caster, else 1. spellTbl[66] (gdconsts.pas:801-803): cast time 7,
+    /// range base 0 (not 255, so no attack roll), area 4 (one pick), no
+    /// save, no effect.
+    /// </summary>
+    private static CombatSpellProfile CauseSeriousWoundsProfile() =>
+        new(
+            new(66),
+            7,
+            0,
+            DiceCount: 2,
+            DiceSides: 8,
+            ElementMask: 8,
+            DamageMode: CombatSpellDamageMode.DeityFourBonus,
+            TargetMode: CombatSpellTargetMode.ResolvedSingle);
 
     /// <summary>
     /// magic.pas:2040-2049 SpellSticksToSnakes (spellDispatch 70,

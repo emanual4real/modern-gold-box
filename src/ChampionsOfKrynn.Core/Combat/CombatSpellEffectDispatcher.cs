@@ -411,30 +411,10 @@ public sealed class CombatSpellEffectDispatcher
                 session.GetCombatant(cast.Caster).Character,
                 spell!,
                 usedItem: usedItem);
-            var damage = profile.DamageMode switch
-            {
-                CombatSpellDamageMode.CasterLevel =>
-                    checked((byte)casterLevel),
-                CombatSpellDamageMode.CasterLevelDice =>
-                    checked((byte)Math.Max(
-                        0,
-                        Roll(
-                            checked((byte)casterLevel),
-                            profile.DiceSides) +
-                        profile.Modifier)),
-                CombatSpellDamageMode.CasterLevelBonus =>
-                    checked((byte)Math.Max(
-                        0,
-                        Roll(profile.DiceCount, profile.DiceSides) +
-                        casterLevel +
-                        profile.Modifier)),
-                CombatSpellDamageMode.MagicMissiles =>
-                    RollMagicMissiles(casterLevel),
-                _ => checked((byte)Math.Max(
-                    0,
-                    Roll(profile.DiceCount, profile.DiceSides) +
-                    profile.Modifier)),
-            };
+            var damage = RollResolvedDamage(
+                session.GetCombatant(cast.Caster).Character,
+                profile,
+                casterLevel);
             var strength = ResolveStrength(
                 session.GetCombatant(cast.Caster).Character,
                 profile,
@@ -604,34 +584,10 @@ public sealed class CombatSpellEffectDispatcher
             spell ?? throw new InvalidOperationException(
                 "The area spell has no source definition."),
             usedItem: usedItem);
-        var damage = profile.DamageMode switch
-        {
-            CombatSpellDamageMode.CasterLevel =>
-                checked((byte)casterLevel),
-            CombatSpellDamageMode.CasterLevelDice =>
-                checked((byte)Math.Max(
-                    0,
-                    Roll(
-                        checked((byte)casterLevel),
-                        profile.DiceSides) +
-                    profile.Modifier)),
-            CombatSpellDamageMode.CasterLevelBonus =>
-                checked((byte)Math.Max(
-                    0,
-                    Roll(
-                        profile.DiceCount,
-                        profile.DiceSides) +
-                    casterLevel +
-                    profile.Modifier)),
-            CombatSpellDamageMode.MagicMissiles =>
-                RollMagicMissiles(casterLevel),
-            _ => checked((byte)Math.Max(
-                0,
-                Roll(
-                    profile.DiceCount,
-                    profile.DiceSides) +
-                profile.Modifier)),
-        };
+        var damage = RollResolvedDamage(
+            caster.Character,
+            profile,
+            casterLevel);
         // magic.pas:851: one eff value serves every target of the cast.
         var strength = ResolveStrength(
             caster.Character,
@@ -1488,6 +1444,46 @@ public sealed class CombatSpellEffectDispatcher
                     Text: $"{caster.Character.Identity.Name} teleports"),
             ]);
     }
+
+    /// <summary>
+    /// The damage a ResolvedSingle handler passes to ResolveSpell
+    /// (magic.pas:841), rolled before any target is resolved.
+    /// </summary>
+    private byte RollResolvedDamage(
+        Character caster,
+        CombatSpellProfile profile,
+        int casterLevel) =>
+        profile.DamageMode switch
+        {
+            CombatSpellDamageMode.CasterLevel =>
+                checked((byte)casterLevel),
+            CombatSpellDamageMode.CasterLevelDice =>
+                checked((byte)Math.Max(
+                    0,
+                    Roll(
+                        checked((byte)casterLevel),
+                        profile.DiceSides) +
+                    profile.Modifier)),
+            CombatSpellDamageMode.CasterLevelBonus =>
+                checked((byte)Math.Max(
+                    0,
+                    Roll(profile.DiceCount, profile.DiceSides) +
+                    casterLevel +
+                    profile.Modifier)),
+            CombatSpellDamageMode.MagicMissiles =>
+                RollMagicMissiles(casterLevel),
+            // magic.pas:1998-2002: Byte(curChar^.deity) = 4 gives bonus 3,
+            // else 1, with no draw; then RollDamageDice(2, 8) + bonus. The
+            // Byte sum is at most 19, so it cannot wrap.
+            CombatSpellDamageMode.DeityFourBonus =>
+                checked((byte)(
+                    Roll(profile.DiceCount, profile.DiceSides) +
+                    (caster.Identity.Deity == 4 ? 3 : 1))),
+            _ => checked((byte)Math.Max(
+                0,
+                Roll(profile.DiceCount, profile.DiceSides) +
+                profile.Modifier)),
+        };
 
     private byte RollMagicMissiles(int casterLevel)
     {

@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -37,10 +37,9 @@ follow in the sections below.
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
 Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
-Confusion, Fear, Fumble, Snake Charm and Sticks to Snakes are done
-(2026-12-15); see the completed doc.
+Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes and Cause Serious
+Wounds are done (2026-12-15); see the completed doc.
 
-- [ ] 66 Cause Serious Wounds
 - [ ] 68 Poison
 
 ### Step 4: group D (area, ground, cloud)
@@ -199,6 +198,14 @@ Remaining:
   AI's choice of target (aiPriority 4, offensive 1) has not been checked
   in play.
 
+## Cause Serious Wounds leftovers
+
+- Static source reading and unit tests only; no runtime comparison. The
+  AI's choice of target (aiPriority 3, offensive 1) has not been checked
+  in play.
+- The cast animation and the damage presentation for the hit are not
+  re-verified here.
+
 ## Group A leftovers
 
 Remaining:
@@ -239,7 +246,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 66 Cause Serious Wounds | 1 | `SpellCauseSeriousWounds` (2d8 + 1/3) |
 | 68 Poison | 1 | `SpellPoison` |
 
 ### D. Area, ground and cloud spells

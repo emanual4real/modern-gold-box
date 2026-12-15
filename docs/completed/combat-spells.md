@@ -98,6 +98,8 @@ The problems are described in
 - [x] 27 Snake Charm. Done 2026-12-15; see [Snake Charm](#snake-charm).
 - [x] 70 Sticks to Snakes. Done 2026-12-15; see
       [Sticks to Snakes](#sticks-to-snakes).
+- [x] 66 Cause Serious Wounds. Done 2026-12-15; see
+      [Cause Serious Wounds](#cause-serious-wounds).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -497,3 +499,28 @@ base 3, area 4 (one pick). It uses the new
 Tests: `SticksToSnakesSpellTests`.
 
 Open points are in [pending work](../pending/combat-spells.md#sticks-to-snakes-leftovers).
+
+## Cause Serious Wounds
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.CauseSeriousWoundsProfile`:
+SpellCauseSeriousWounds (magic.pas:1994-2002) for 66, cast time 7, range
+base 0, area 4 (one pick). It is a ResolvedSingle profile with the new
+`CombatSpellDamageMode.DeityFourBonus`.
+
+- Lines 1998-2001: the bonus is 3 when Byte(curChar^.deity) = 4, else 1.
+  No draw is made for it.
+- Line 2002: ResolveSpell(66, 0, False, RollDamageDice(2, 8) + bonus, 8,
+  ''). The Byte damage is at most 19, so it cannot wrap. spellTbl[66]
+  (gdconsts.pas:801-803) has saveEffect 0 and effect 0, so there is no
+  save and no effect. rangeBase is 0, not 255, so there is no attack roll.
+  Damage is above 0, so InflictNonWeaponDamage runs with condition 6
+  (magic resistance, reflection, effect 59) and element mask 8, as in the
+  source.
+- Both resolved paths, the direct target and the area pick list, now roll
+  their damage through one helper,
+  `CombatSpellEffectDispatcher.RollResolvedDamage`.
+
+Tests: `CauseSeriousWoundsSpellTests`.
+
+Open points are in [pending work](../pending/combat-spells.md#cause-serious-wounds-leftovers).
