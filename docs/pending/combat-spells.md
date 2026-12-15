@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -36,10 +36,9 @@ follow in the sections below.
 
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
-Sleep, Hold Person/Hold Monsters, Charm Person and Charm Monsters are
-done (2026-12-15); see the completed doc.
+Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters and
+Confusion are done (2026-12-15); see the completed doc.
 
-- [ ] 82 Confusion
 - [ ] 84 Fear
 - [ ] 86 Fumble
 - [ ] 27 Snake Charm
@@ -116,6 +115,21 @@ Remaining:
   party member after combat (`CombatSession.EndAndCleanup`,
   `PostCombatResolver`) has not been checked against the source.
 
+## Confusion leftovers
+
+- PORT DEFECT (shared with every area 8-14 spell): the radius-3 target
+  list is built when the cast begins (`CombatSpellCommand.Begin`), not by
+  CastSpell when the spell resolves (magic.pas:946) after the castTime 4
+  delay. A creature that moves into or out of the area during the delay
+  is counted as it stood when the cast began.
+- The list is BuildTargetList's, so it can hold the caster and its own
+  side (cbtacts.pas:1201-1210). Kept as in the source; whether the AI's
+  aim avoids its own side (aiRadius 0) has not been checked.
+- Effect 35's per-round behavior is the EffConfusion row (condition 21,
+  `CombatConfusionEffectService`), still Partial, and is not re-verified
+  here.
+- Static source reading and unit tests only; no runtime comparison.
+
 ## Group A leftovers
 
 Remaining:
@@ -156,7 +170,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 82 Confusion | 1 | `SpellConfusion` (2d8 targets cap) "is confused" |
 | 84 Fear | 1 | `SpellFear` (cone 3x6) "runs in terror" |
 | 86 Fumble | 1 | `SpellFumble` "is clumsy" |
 | 27 Snake Charm | 1 | `SpellSnakeCharm` (HP budget) |

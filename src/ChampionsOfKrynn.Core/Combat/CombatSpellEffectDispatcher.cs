@@ -133,6 +133,16 @@ public sealed class CombatSpellEffectDispatcher
                     profile,
                     cast.AreaTargets ?? [cast.Target]));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.Confusion)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchConfusion(
+                    session,
+                    cast,
+                    profile,
+                    cast.AreaTargets ?? [cast.Target]));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.CharmPerson)
         {
             return WithPresentationEvents(
@@ -860,6 +870,69 @@ public sealed class CombatSpellEffectDispatcher
             cast,
             null,
             0,
+            applications.Count(application => application.EffectApplied),
+            applications
+                .Where(application => application.EffectApplied)
+                .Select(application => (EffectId?)application.Effect)
+                .FirstOrDefault(),
+            SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2109-2126 SpellConfusion. RollDice(2, 8) is drawn first,
+    /// even with no targets (line 2118), and cuts spellTargetCount to it,
+    /// so only the first that many listed targets are kept (line 2119).
+    /// Then each kept target, first to last, rolls RollSavingThrow(tgt, 4,
+    /// 0) and AddEffectWithMessage adds effect 35 for
+    /// CalcSpellDuration(82) at strength 0 and onRemove 0, with save
+    /// negating and "is confused" (lines 2120-2125). No bolt is drawn.
+    /// </summary>
+    /// <remarks>
+    /// The area list is the radius-3 BuildTargetList around the aimed
+    /// cell (cbtacts.pas:1201-1210), in its order, and can hold the
+    /// caster and its own side.
+    /// PORT DEFECT: the list is built when the cast begins
+    /// (CombatSpellCommand), not by CastSpell when the spell resolves
+    /// (magic.pas:946) after the castTime 4 delay, so a creature that
+    /// moves into or out of the area during the delay is counted as it
+    /// stood when the cast began.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchConfusion(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        IReadOnlyList<CharacterId> targetIds)
+    {
+        var maxTargets = Roll(2, 8);
+        var kept = targetIds.Take(maxTargets)
+            .Select(session.GetCombatant)
+            .ToArray();
+        var applications = new CombatSpellEffectApplicationService(
+                random,
+                session)
+            .ApplyInPickOrder(
+                session.GetCombatant(cast.Caster),
+                cast.Spell,
+                kept,
+                effectStrength: 0,
+                targetMessage: profile.EffectMessage,
+                usedItem:
+                    cast.Source?.Kind == SpellCastSourceKind.Item)
+            .Select(application => new ResolveSpellApplication(
+                application.Target,
+                application.Saved,
+                AttackHit: true,
+                DamageApplied: 0,
+                application.Applied,
+                application.Effect,
+                application.Duration,
+                application.Strength,
+                application.PresentationEvents ?? []))
+            .ToArray();
+        return new(
+            cast,
+            null,
+            maxTargets,
             applications.Count(application => application.EffectApplied),
             applications
                 .Where(application => application.EffectApplied)

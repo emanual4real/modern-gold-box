@@ -92,6 +92,7 @@ The problems are described in
       [Charm Person](#charm-person).
 - [x] 81 Charm Monsters. Done 2026-12-15; see
       [Charm Monsters](#charm-monsters).
+- [x] 82 Confusion. Done 2026-12-15; see [Confusion](#confusion).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -330,6 +331,36 @@ with "is charmed" and the new profile flag `RunsCharmHandler`.
   fails.
 
 Tests: `CharmMonstersSpellTests`. The step 0 AI cast test that used Charm
-Monsters as the example spell without a profile now uses Confusion (82).
+Monsters as the example spell without a profile used Confusion (82); it
+now uses Fear (84).
 
 Open points are in [pending work](../pending/combat-spells.md#charm-leftovers-charm-person-and-charm-monsters).
+
+## Confusion
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.ConfusionProfile`: SpellConfusion
+(magic.pas:2109-2126) for 82, cast time 4, range base 12, area 11. Area 11
+makes SelectCombatTargets (cbtacts.pas:1201-1210) build a radius-3 target
+list around the aimed cell; that path was already ported. It uses the new
+`CombatSpellTargetMode.Confusion` (`CombatSpellEffectDispatcher.DispatchConfusion`).
+
+- RollDice(2, 8) is drawn first, even with no targets (line 2118), and
+  cuts the list to its first that many targets (line 2119). The roll is
+  reported as `AmountRolled`.
+- Each kept target, first to last, rolls RollSavingThrow(tgt, 4, 0), then
+  AddEffectWithMessage adds effect 35 for CalcSpellDuration(82)
+  (2 plus 1 a level) at strength 0, onRemove 0, save negating, with
+  "is confused" (lines 2120-2125). No bolt is drawn and no save is forced,
+  unlike ApplyEffectToTargets.
+- The new `CombatSpellEffectApplicationService.ApplyInPickOrder` ports
+  that loop. It shares a private AddEffectWithMessage port with `Apply`
+  (condition 9, positive-duration replacement, "is Unaffected"). AddEffect
+  runs no handler, so effect 35's d100 is not drawn at cast.
+- Condition 9's magic resistance uses the caster level
+  (CheckSpellResistance, fxengine.pas:348-365), not the strength 0 the
+  effect is stored at.
+
+Tests: `ConfusionSpellTests`.
+
+Open points are in [pending work](../pending/combat-spells.md#confusion-leftovers).

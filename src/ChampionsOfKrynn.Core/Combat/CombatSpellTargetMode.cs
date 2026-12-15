@@ -22,4 +22,11 @@ public enum CombatSpellTargetMode
     /// target's first Charm effect.
     /// </summary>
     CharmPerson,
+
+    /// <summary>
+    /// magic.pas:2109-2126 SpellConfusion: 2d8 caps spellTargetCount, then
+    /// each remaining target from the first saves (type 4, modifier 0) or
+    /// takes the spellTbl effect at strength 0 with the profile's message.
+    /// </summary>
+    Confusion,
 }

@@ -223,7 +223,24 @@ public static class SourceCombatSpellCatalog
             .. HoldProfiles(),
             .. CharmPersonProfiles(),
             CharmMonstersProfile(),
+            ConfusionProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2109-2126 SpellConfusion (spellDispatch 82,
+    /// magic.pas:2710). spellTbl[82] (gdconsts.pas:849-851): cast time 4,
+    /// range base 12, area 11, save type 4 negating, effect 35 for 2 plus
+    /// 1 a level. Area 11 makes SelectCombatTargets
+    /// (cbtacts.pas:1201-1210) build a radius-3 target list around the
+    /// aimed cell, which the handler cuts to 2d8 targets.
+    /// </summary>
+    private static CombatSpellProfile ConfusionProfile() =>
+        new(
+            new(82),
+            4,
+            12,
+            EffectMessage: "is confused",
+            TargetMode: CombatSpellTargetMode.Confusion);
 
     /// <summary>
     /// magic.pas:2094-2107 SpellCharmMonsters (spellDispatch 81,

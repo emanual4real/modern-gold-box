@@ -106,86 +106,197 @@ public sealed class CombatSpellEffectApplicationService
                 inCombat: true,
                 mageRobeAdjustment,
                 usedItem);
-            var applied = false;
-            if (definition.Effect != 0)
-            {
-                // fxengine.pas:1042-1044: condition 9 (magic resistance,
-                // reflection, immunities, Minor Globe) runs before the
-                // saved test, so a saved target still draws its rolls.
-                var condition =
-                    new CombatEffectApplicationConditionService(
-                        random).Apply(
-                            target,
-                            caster,
-                            definition,
-                            effect,
-                            strength,
-                            DamageElement.None);
-                target = condition.Target;
-                applied = condition.PendingEffect is not null &&
-                    !(saved && saveNegates);
-            }
-            if (applied)
-            {
-                var existing = target.Character.Effects.FirstOrDefault(
-                    candidate =>
-                        candidate.Id == effect &&
-                        candidate.Duration > 0);
-                if (existing is not null)
-                {
-                    target.Character.RemoveEffect(effect, existing);
-                }
-
-                var added = new ActiveEffect(effect, duration, strength, 0);
-                // fxengine.pas:637-655 AddEffect runs no handler. A caller
-                // that runs it itself afterwards, as SpellCharmMonsters
-                // does (magic.pas:2104-2106), passes callHandlerOnAdd
-                // false.
-                if (callHandlerOnAdd)
-                {
-                    target.Character.AddEffectWithLifecycle(added);
-                }
-                else
-                {
-                    target.Character.AddEffect(added);
-                }
-            }
-
-            if (!applied || targetMessage is not null)
-            {
-                var message = new SpellPresentationEvent(
-                    SpellPresentationEventKind.TargetMessage,
-                    caster.Character.Identity.Id,
-                    spell,
-                    target.Character.Identity.Id,
-                    Text: applied
-                        ? $"{target.Character.Identity.Name} {targetMessage}"
-                        : $"{target.Character.Identity.Name} is Unaffected",
-                    // fxengine.pas:1045-1052: a taken effect's message goes
-                    // through PrintNameStringAnim (the effect flash); "is
-                    // Unaffected" through PrintCreatureMessage.
-                    EffectAnimation: applied);
-                presentationEvents.Add(message);
-                session?.RecordEvent(applied
-                    ? new CombatSpellPresentationEvent(message)
-                    // Line 1045: PrintCreatureMessage(cr, 'is Unaffected',
-                    // 10, True) pauses and clears.
-                    : new CombatCreatureMessageEvent(
-                        target.Character.Identity.Id,
-                        "is Unaffected",
-                        Pause: true));
-            }
-
-            applications.Add(new(
+            applications.Add(AddEffectWithMessage(
+                caster,
+                spell,
+                definition,
                 target,
-                applied,
-                saved,
                 effect,
+                effectStrength: strength,
+                casterLevel: strength,
+                saved,
+                saveNegates,
                 duration,
-                strength,
+                targetMessage,
+                callHandlerOnAdd,
                 presentationEvents));
         }
 
         return applications;
+    }
+
+    /// <summary>
+    /// magic.pas:2109-2126 SpellConfusion's loop: the spell's effect on
+    /// each target from the first to the last, with a save at modifier 0
+    /// that always negates, at the given effect strength and onRemove 0,
+    /// through AddEffectWithMessage (fxengine.pas:1035-1055). Unlike
+    /// ApplyEffectToTargets it draws no bolt and forces no save.
+    /// </summary>
+    /// <param name="effectStrength">
+    /// The strength AddEffect stores; SpellConfusion passes 0
+    /// (magic.pas:2124).
+    /// </param>
+    public IReadOnlyList<CombatSpellEffectApplication> ApplyInPickOrder(
+        CombatantState caster,
+        SpellId spell,
+        IReadOnlyList<CombatantState> targets,
+        byte effectStrength,
+        string? targetMessage = null,
+        bool usedItem = false)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(targets);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
+            candidate.Id == spell) ??
+            throw new ArgumentException(
+                $"Spell {spell.Value} has no source definition.",
+                nameof(spell));
+        var effect = new EffectId(definition.Effect);
+        // Condition 9's magic resistance reads GetCasterLevel
+        // (CheckSpellResistance, fxengine.pas:348-365), whatever strength
+        // the effect gets.
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            definition,
+            usedItem: usedItem));
+        var applications = new List<CombatSpellEffectApplication>();
+        foreach (var picked in targets)
+        {
+            var target = picked ??
+                throw new ArgumentException(
+                    "Spell targets cannot contain null entries.",
+                    nameof(targets));
+            // magic.pas:2123: RollSavingThrow(tgt, 4, 0). SpellConfusion
+            // names save type 4 itself; spellTbl[82] has the same type.
+            var saved = savingThrows.Roll(
+                target.Character,
+                definition.SaveType,
+                0,
+                caster.Character).Saved;
+            // magic.pas:2124: CalcSpellDuration is an argument, so it is
+            // drawn before condition 9.
+            var duration = MagicSpellRules.CalculateSpellDuration(
+                caster.Character,
+                definition,
+                random,
+                inCombat: true,
+                usedItem: usedItem);
+            applications.Add(AddEffectWithMessage(
+                caster,
+                spell,
+                definition,
+                target,
+                effect,
+                effectStrength,
+                casterLevel,
+                saved,
+                // magic.pas:2124: saveNegates is the literal 1.
+                saveNegates: true,
+                duration,
+                targetMessage,
+                // fxengine.pas:637-655 AddEffect runs no handler.
+                callHandlerOnAdd: false,
+                []));
+        }
+
+        return applications;
+    }
+
+    /// <summary>
+    /// fxengine.pas:1035-1055 AddEffectWithMessage with onRemove 0.
+    /// </summary>
+    private CombatSpellEffectApplication AddEffectWithMessage(
+        CombatantState caster,
+        SpellId spell,
+        SpellDefinition definition,
+        CombatantState target,
+        EffectId effect,
+        byte effectStrength,
+        byte casterLevel,
+        bool saved,
+        bool saveNegates,
+        ushort duration,
+        string? targetMessage,
+        bool callHandlerOnAdd,
+        List<SpellPresentationEvent> presentationEvents)
+    {
+        var applied = false;
+        if (definition.Effect != 0)
+        {
+            // fxengine.pas:1042-1044: condition 9 (magic resistance,
+            // reflection, immunities, Minor Globe) runs before the
+            // saved test, so a saved target still draws its rolls.
+            var condition =
+                new CombatEffectApplicationConditionService(
+                    random).Apply(
+                        target,
+                        caster,
+                        definition,
+                        effect,
+                        casterLevel,
+                        DamageElement.None);
+            target = condition.Target;
+            applied = condition.PendingEffect is not null &&
+                !(saved && saveNegates);
+        }
+        if (applied)
+        {
+            var existing = target.Character.Effects.FirstOrDefault(
+                candidate =>
+                    candidate.Id == effect &&
+                    candidate.Duration > 0);
+            if (existing is not null)
+            {
+                target.Character.RemoveEffect(effect, existing);
+            }
+
+            var added = new ActiveEffect(effect, duration, effectStrength, 0);
+            // fxengine.pas:637-655 AddEffect runs no handler. A caller
+            // that runs it itself afterwards, as SpellCharmMonsters
+            // does (magic.pas:2104-2106), passes callHandlerOnAdd
+            // false.
+            if (callHandlerOnAdd)
+            {
+                target.Character.AddEffectWithLifecycle(added);
+            }
+            else
+            {
+                target.Character.AddEffect(added);
+            }
+        }
+
+        if (!applied || targetMessage is not null)
+        {
+            var message = new SpellPresentationEvent(
+                SpellPresentationEventKind.TargetMessage,
+                caster.Character.Identity.Id,
+                spell,
+                target.Character.Identity.Id,
+                Text: applied
+                    ? $"{target.Character.Identity.Name} {targetMessage}"
+                    : $"{target.Character.Identity.Name} is Unaffected",
+                // fxengine.pas:1045-1052: a taken effect's message goes
+                // through PrintNameStringAnim (the effect flash); "is
+                // Unaffected" through PrintCreatureMessage.
+                EffectAnimation: applied);
+            presentationEvents.Add(message);
+            session?.RecordEvent(applied
+                ? new CombatSpellPresentationEvent(message)
+                // Line 1045: PrintCreatureMessage(cr, 'is Unaffected',
+                // 10, True) pauses and clears.
+                : new CombatCreatureMessageEvent(
+                    target.Character.Identity.Id,
+                    "is Unaffected",
+                    Pause: true));
+        }
+
+        return new(
+            target,
+            applied,
+            saved,
+            effect,
+            duration,
+            effectStrength,
+            presentationEvents);
     }
 }
