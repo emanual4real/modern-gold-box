@@ -86,6 +86,8 @@ The problems are described in
 ### Step 3: group C (several targets, special rules)
 
 - [x] 21 Sleep. Done 2026-12-15; see [Sleep](#sleep).
+- [x] 23, 49 Hold Person and 94 Hold Monsters. Done 2026-12-15; see
+      [Hold Person and Hold Monsters](#hold-person-and-hold-monsters).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -207,3 +209,42 @@ Tests: `SleepSpellTests`. The step 0 AI tests that used Sleep as the
 example spell without a profile now use Charm Person (10).
 
 Open points are in [pending work](../pending/combat-spells.md#sleep-leftovers).
+
+## Hold Person and Hold Monsters
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.HoldProfiles`: one shared handler,
+SpellHold (magic.pas:1352-1362), for 23 Hold Person (cast time 5, range
+base 6, area 6), 49 Hold Person (cast time 3, range base 12, area 7) and 94
+Hold Monsters (cast time 5, range base 0 plus 1 a level, area 7). All three
+use the new `CombatSpellTargetMode.EffectToTargets` with "is held" and
+`CombatSpellSaveModifier.HoldByTargetCount`.
+
+- Targeting: SelectCombatTargets' separate picks
+  (cbtacts.pas:1216-1244), already ported in `CombatSpellTargetSelection`:
+  (area and 3) + 1 = 3 picks for 23 and 4 for 49 and 94. 23 and 49 refuse
+  the caster.
+- Save modifier (lines 1356-1360,
+  `CombatSpellEffectDispatcher.HoldSaveModifier`): one target -2 for 23 and
+  -3 for 49 and 94, two targets -1, three or four 0.
+- `ApplyEffectToTargets` (magic.pas:1137-1168,
+  `CombatSpellEffectApplicationService`): effect 52 for the spellTbl
+  duration at caster-level strength with onRemove 0, last target first, with
+  a bolt to every target but the last picked. A monster always saves against
+  23 and 49, but not against 94. No multiTarget, so Mirror Image takes no
+  part.
+- Fixed in the shared service: condition 9 (magic resistance, reflection,
+  immunities, Minor Globe) now runs before the saved test, as in
+  AddEffectWithMessage (fxengine.pas:1042-1044). A saved target therefore
+  still draws its magic-resistance d100. The duration is computed before
+  condition 9 (argument order). Each bolt and message is now recorded in the
+  session's ordered events, as ResolveSpell does.
+- SOURCE DEFECT, kept: the Byte saveRoll (gdvars.pas:392,
+  fxengine.pas:607) wraps, so one target of 49 or 94 (smod -3) saves on a
+  d20 of 2.
+- SOURCE DEFECT: smod has no else branch, so any other target count leaves
+  it uninitialized. SelectCombatTargets never produces one; the port uses 0.
+
+Tests: `HoldSpellTests`.
+
+Open points are in [pending work](../pending/combat-spells.md#hold-leftovers).

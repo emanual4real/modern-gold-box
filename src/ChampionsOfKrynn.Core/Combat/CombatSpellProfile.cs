@@ -33,7 +33,9 @@ public sealed record CombatSpellProfile(
     bool EmptySourceHandler = false,
     bool TeleportsCaster = false,
     CombatSpellTargetFilter TargetFilter =
-        CombatSpellTargetFilter.None)
+        CombatSpellTargetFilter.None,
+    CombatSpellSaveModifier SaveModifier =
+        CombatSpellSaveModifier.None)
 {
     public int InitiativeDelay => CastTime / 3;
 }

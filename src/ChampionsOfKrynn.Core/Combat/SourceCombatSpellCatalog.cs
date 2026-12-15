@@ -220,7 +220,38 @@ public static class SourceCombatSpellCatalog
             .. EmptyHandlerProfiles(),
             DimensionDoorProfile(),
             SleepProfile(),
+            .. HoldProfiles(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1352-1362 SpellHold (spellDispatch 23, 49 and 94,
+    /// magic.pas:2651, 2677, 2722): ApplyEffectToTargets(smod, 'is held')
+    /// with smod chosen by spellTargetCount. spellTbl (gdconsts.pas):
+    /// 23 Hold Person, cast time 5, range base 6, area 6 (3 picks); 49
+    /// Hold Person, cast time 3, range base 12, area 7 (4 picks); 94 Hold
+    /// Monsters, cast time 5, range base 0 plus 1 a level, area 7
+    /// (4 picks). All three add effect 52 with save type 4 negating.
+    /// The picks are SelectCombatTargets' separate picks
+    /// (cbtacts.pas:1216-1244, <see cref="CombatSpellTargetSelection"/>).
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> HoldProfiles() =>
+    [
+        Hold(23, 5, 6),
+        Hold(49, 3, 12),
+        Hold(94, 5, 0),
+    ];
+
+    private static CombatSpellProfile Hold(
+        byte spell,
+        byte castTime,
+        byte range) =>
+        new(
+            new(spell),
+            castTime,
+            range,
+            EffectMessage: "is held",
+            TargetMode: CombatSpellTargetMode.EffectToTargets,
+            SaveModifier: CombatSpellSaveModifier.HoldByTargetCount);
 
     /// <summary>
     /// magic.pas:1326-1349 SpellSleep (spellDispatch 21,

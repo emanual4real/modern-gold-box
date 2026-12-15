@@ -123,6 +123,16 @@ public sealed class CombatSpellEffectDispatcher
                         : null,
                     SideApplications: applications));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.EffectToTargets)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchEffectToTargets(
+                    session,
+                    cast,
+                    profile,
+                    cast.AreaTargets ?? [cast.Target]));
+        }
         if (cast.AreaTargets is { } areaTargets)
         {
             if (profile.TargetFilter ==
@@ -647,6 +657,90 @@ public sealed class CombatSpellEffectDispatcher
                     effect is not null),
             SideApplications: applications);
     }
+
+    /// <summary>
+    /// A handler that calls ApplyEffectToTargets (magic.pas:1137-1168)
+    /// with the profile's save modifier and message, over spellTargets in
+    /// pick order. ApplyEffectToTargets sets no multiTarget and calls no
+    /// damage condition, so Mirror Image does not take part.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: the picks are made when the cast begins
+    /// (CombatSpellCommand.Begin), not by CastSpell when the spell
+    /// resolves (magic.pas:946) after the cast delay, so a target downed
+    /// or moved during the delay is still a target. Hold Person 23 and 49
+    /// and Hold Monsters 94 all have a cast delay (castTime 5, 3, 5).
+    /// </remarks>
+    private CombatSpellEffectResult DispatchEffectToTargets(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        IReadOnlyList<CharacterId> targetIds)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var saveModifier = profile.SaveModifier switch
+        {
+            CombatSpellSaveModifier.HoldByTargetCount =>
+                HoldSaveModifier(cast.Spell, targetIds.Count),
+            _ => (sbyte)0,
+        };
+        var applications = new CombatSpellEffectApplicationService(
+                random,
+                session)
+            .Apply(
+                caster,
+                cast.Spell,
+                targetIds.Select(session.GetCombatant).ToArray(),
+                saveModifier,
+                targetMessage: profile.EffectMessage,
+                usedItem:
+                    cast.Source?.Kind == SpellCastSourceKind.Item)
+            .Select(application => new ResolveSpellApplication(
+                application.Target,
+                application.Saved,
+                AttackHit: true,
+                DamageApplied: 0,
+                application.Applied,
+                application.Effect,
+                application.Duration,
+                application.Strength,
+                application.PresentationEvents ?? []))
+            .ToArray();
+        return new(
+            cast,
+            null,
+            0,
+            applications.Count(application => application.EffectApplied),
+            applications
+                .Where(application => application.EffectApplied)
+                .Select(application => (EffectId?)application.Effect)
+                .FirstOrDefault(),
+            SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:1352-1362 SpellHold's saveMod by spellTargetCount: one
+    /// target -2 for spell 23 (the first Hold Person) and -3 for 49 and
+    /// 94, two targets -1, three or four targets 0.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: magic.pas:1356-1360 has no else branch, so for any
+    /// other count smod is an uninitialized local. SelectCombatTargets
+    /// gives SpellHold 1 to 4 targets ((area and 3) + 1 picks, and no cast
+    /// with none, cbtacts.pas:1216-1244), so it is not reached in combat;
+    /// C# requires a value, and the port uses 0.
+    /// SOURCE DEFECT: RollSavingThrow keeps the total in the Byte saveRoll
+    /// (gdvars.pas:392, fxengine.pas:607), so with smod -3 and no save
+    /// bonus a d20 of 2 wraps to 255 and saves. SavingThrowConditionService
+    /// keeps the wrap.
+    /// </remarks>
+    private static sbyte HoldSaveModifier(SpellId spell, int targetCount) =>
+        targetCount switch
+        {
+            1 => spell.Value == 23 ? (sbyte)-2 : (sbyte)-3,
+            2 => -1,
+            _ => 0,
+        };
 
     /// <summary>
     /// magic.pas:1326-1349 SpellSleep: rolls a 4d4 budget (line 1332,

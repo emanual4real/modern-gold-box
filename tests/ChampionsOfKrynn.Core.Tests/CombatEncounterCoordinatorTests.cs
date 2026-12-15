@@ -485,8 +485,8 @@ public sealed class CombatEncounterCoordinatorTests
             arenaMap: new OpenArena());
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(new FixedRandom(7)),
-            // Synthetic profile, cast at once: the production catalog has
-            // none for 23 (SpellHoldPerson is not ported).
+            // Synthetic profile, cast at once: the production profile for
+            // 23 has cast time 5, which would delay the cast (HoldSpellTests).
             new CombatSpellCatalog([
                 new(
                     new(23),
