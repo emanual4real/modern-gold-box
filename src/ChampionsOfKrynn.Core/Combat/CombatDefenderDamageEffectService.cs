@@ -57,7 +57,13 @@ public sealed class CombatDefenderDamageEffectService
             {
                 if (TryMirrorImage(defender))
                 {
+                    // effhndlr.pas:1007-1008 EffMirrorImage: NullifyAttack(0),
+                    // then 'lost an image' at row 10 with the effect pause.
                     damage = 0;
+                    events.Add(new CombatCreatureMessageEvent(
+                        defender.Character.Identity.Id,
+                        "lost an image",
+                        Pause: true));
                 }
             }
             else if (effectId ==
@@ -75,6 +81,11 @@ public sealed class CombatDefenderDamageEffectService
             }
             else if (effectId == KnownEffectIds.HalfSlashPierce)
             {
+                // PORT DEFECT: effhndlr.pas:1956-1960 and 1902-1904 read the
+                // defense flags of FindDamagingWeapon's item (the ammunition
+                // when one is fired) and halve nothing when it is nil; the
+                // port reads the readied weapon's flags and treats no
+                // weapon as flags 0, which halves here.
                 var defenseFlags =
                     attacker.PrimaryWeapon?.DefenseFlags ?? 0;
                 if (defenseFlags == 0 ||
@@ -104,10 +115,7 @@ public sealed class CombatDefenderDamageEffectService
                     attacker.Position,
                     defender.Position) < 2)
             {
-                CombatDamageService.Apply(
-                    attacker,
-                    unchecked((byte)(damage * 2)));
-                session.ResolveHitPointZeroEffects(attacker);
+                ZapAttacker(session, attacker, damage, events);
             }
         }
 
@@ -169,6 +177,40 @@ public sealed class CombatDefenderDamageEffectService
         defender.Character.TryDecrementEffectStrength(
             KnownEffectIds.MirrorImage);
         return true;
+    }
+
+    /// <summary>
+    /// effhndlr.pas:2048-2063 EffZapAttacker for an adjacent attacker (the
+    /// source's GDVars.curChar): 'gets zapped' at row 10 with the effect
+    /// pause, then InflictNonWeaponDamage(curChar, currentDamage * 2, 0,
+    /// False) with element mask $08 ("from Magic"). The pending damage
+    /// is left unchanged for the defender. Session events are drained into
+    /// <paramref name="events"/> in order.
+    /// SOURCE DEFECT: currentDamage is a Byte, so twice the damage wraps.
+    /// PORT DEFECT: InflictNonWeaponDamage first runs conditions 6 and 20
+    /// on the zapped creature (fxengine.pas:980-986); the port skips them,
+    /// as <see cref="CombatAdjacencyEffectService"/> does.
+    /// </summary>
+    private static void ZapAttacker(
+        CombatSession session,
+        CombatantState attacker,
+        int damage,
+        ICollection<CombatEvent> events)
+    {
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            attacker.Character.Identity.Id,
+            "gets zapped",
+            Pause: true));
+        CombatNonWeaponDamageService.Inflict(
+            session,
+            attacker,
+            unchecked((byte)(damage * 2)),
+            elementMask: 0x08,
+            attacker: attacker);
+        foreach (var combatEvent in session.TakeEvents())
+        {
+            events.Add(combatEvent);
+        }
     }
 
     private static bool NeedsMagicWeapon(CombatantState attacker)

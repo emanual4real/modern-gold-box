@@ -249,7 +249,7 @@ The full list is the "Spell profile checklist" in
       do, so a mover they down stays on its starting cell, and a creature
       with no movement left does not step. Covered by
       `CombatMoveCommandTests`.
-- [ ] Events for the ranged Protection from Normal Missiles avoidance
+- [x] Events for the ranged Protection from Normal Missiles avoidance
       path.
 - [ ] Run the attack loop over every phase, as RollAttacks does.
 

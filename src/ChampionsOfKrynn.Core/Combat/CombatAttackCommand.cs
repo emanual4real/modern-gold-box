@@ -457,12 +457,16 @@ public sealed class CombatAttackCommand
                         attacker,
                         defender,
                         damageProfile.Modifier))));
-            if (backstab)
-            {
-                damage = unchecked((byte)(
-                    damage * BackstabMultiplier(attacker)));
-            }
+            // cbtacts.pas:280-285: the backstab multiplier follows the
+            // defender's condition-5 effects, so ApplyDamage applies it.
+            var backstabMultiplier = backstab
+                ? BackstabMultiplier(attacker)
+                : 1;
 
+            // PORT DEFECT: Disruption is an attacker condition-4 effect
+            // (cbtacts.pas:279). CalcWeaponDamage still runs the disrupted
+            // defender's condition-5 effects and their messages (line
+            // 280); the port skips them.
             if (attacker.Character.HasEffect(KnownEffectIds.Disruption) &&
                 (defender.Character.Identity.CharacterType & 0x02) != 0 &&
                 defender.Character.Runtime.LevelUndead > 0)
@@ -480,7 +484,9 @@ public sealed class CombatAttackCommand
             }
 
             hits++;
-            damageRolled += damage;
+            // DamageRolled reports the rolled damage with the backstab
+            // multiplier, before the defender's effects.
+            damageRolled += unchecked((byte)(damage * backstabMultiplier));
             var damageResult = ApplyDamage(
                 session,
                 attacker,
@@ -488,7 +494,8 @@ public sealed class CombatAttackCommand
                 damage,
                 manner,
                 events,
-                damagingItemPlus);
+                damagingItemPlus,
+                backstabMultiplier);
             if (damageResult.MissileAvoided)
             {
                 // effhndlr.pas:1213-1214 AvoidMissile: gAttackRoll := -1
@@ -508,6 +515,10 @@ public sealed class CombatAttackCommand
             targetParalyzed |= damageResult.TargetParalyzed;
             defenderStatus = defender.Character.Status;
             overkill = defender.Overkill;
+            // PORT DEFECT: an attacker put out of play during the swing
+            // (for example by Zap Attacker) has its phase's attacks zeroed
+            // and its actions ended (cbtacts.pas:853-856, 870-872); the
+            // port keeps swinging.
         }
 
         if (!anyHit)
@@ -852,13 +863,14 @@ public sealed class CombatAttackCommand
                         defender.Character,
                         DragonSlayerReplacement(attacker.Character, defender.Character),
                         SetAttackDamageReplacement(attacker, defender, damageProfile.Modifier)));
-                if (backstab)
-                {
-                    damage = checked(damage * BackstabMultiplier(attacker));
-                }
+                // cbtacts.pas:280-285: the backstab multiplier follows the
+                // defender's condition-5 effects, so ApplyDamage applies it.
+                var backstabMultiplier = backstab
+                    ? BackstabMultiplier(attacker)
+                    : 1;
 
                 hits++;
-                damageRolled += damage;
+                damageRolled += checked(damage * backstabMultiplier);
                 // PORT DEFECT: AvoidMissile's Dec(hitsMade[1]) and
                 // gAttackRoll := -1 (effhndlr.pas:1213-1214) are not
                 // mirrored here, and this path prints its miss line from
@@ -870,7 +882,8 @@ public sealed class CombatAttackCommand
                     defender,
                     damage,
                     manner,
-                    events);
+                    events,
+                    backstabMultiplier: backstabMultiplier);
                 damageApplied += damageResult.Applied;
                 effectsRemoved.AddRange(damageResult.EffectsRemoved);
                 spellInterrupted ??= damageResult.SpellInterrupted;
@@ -1174,14 +1187,15 @@ public sealed class CombatAttackCommand
         int damage,
         CombatAttackManner manner,
         List<CombatEvent> events,
-        sbyte? damagingItemPlus = null)
+        sbyte? damagingItemPlus = null,
+        int backstabMultiplier = 1)
     {
         if (defender.Character.Status == CreatureStatus.Dead &&
             !defender.Character.InPlay)
         {
             damage = 0;
         }
-        // cbtacts.pas:279 CalcWeaponDamage: the defender's condition-5
+        // cbtacts.pas:280 CalcWeaponDamage: the defender's condition-5
         // effects follow the hit sound and precede ProcessAttackResult.
         var defended =
             new CombatDefenderDamageEffectService(random)
@@ -1193,6 +1207,13 @@ public sealed class CombatAttackCommand
                     events,
                     damagingItemPlus);
         damage = defended.Damage;
+        if (backstabMultiplier != 1)
+        {
+            // cbtacts.pas:281-285: the backstab multiplier applies after
+            // the defender's condition-5 effects.
+            // SOURCE DEFECT: currentDamage is a Byte, so the product wraps.
+            damage = unchecked((byte)(damage * backstabMultiplier));
+        }
         var outcome = ProcessAttackResult(
             session,
             attacker,

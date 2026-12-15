@@ -71,7 +71,7 @@ public sealed class CombatRangedAttackCommandTests
     }
 
     // cbtacts.pas:838-848 RollAttacks: the hit sound, then CalcWeaponDamage's
-    // condition-5 effects (line 279; fxengine.pas:392-395 fires effect 41),
+    // condition-5 effects (line 280; fxengine.pas:392-395 fires effect 41),
     // then ProcessAttackResult with the zeroed damage. effhndlr.pas:1206-1218
     // AvoidMissile prints "Avoids it" at row 10 with the effect pause and
     // sets gAttackRoll to -1; anyHit stays set, so no miss line follows.
@@ -121,6 +121,73 @@ public sealed class CombatRangedAttackCommandTests
         Assert.Equal(10, defender.Character.CurrentHitPoints);
         Assert.Equal(1, result.AmmunitionConsumed);
         Assert.Equal(2, ammunition.Quantity);
+    }
+
+    // fxengine.pas:392-395 fires effect 28 (Mirror Image) before effect 41,
+    // and AvoidMissile (effhndlr.pas:1206-1218) does not test the damage,
+    // so a lost image prints 'lost an image' (effhndlr.pas:1007-1008) and
+    // the missile is still avoided with 'Avoids it'.
+    [Fact]
+    public void MirrorImageLossPrecedesMissileAvoidance()
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(
+            2, 1, 6, Plus: 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
+        defender.Character.AddEffect(new(
+            KnownEffectIds.ProtectionFromNormalMissiles,
+            0,
+            1,
+            0));
+        var ammunition = CreateAmmunition(3);
+
+        // d20 20, d6 4, mirror roll 2 of 1..2, d100 100.
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 4, 2, 100)))
+            .Execute(session, attacker, defender, ammunition);
+
+        var attackerId = attacker.Character.Identity.Id;
+        var defenderId = defender.Character.Identity.Id;
+        Assert.Equal(
+            new CombatEvent[]
+            {
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                new CombatCreatureMessageEvent(defenderId, "lost an image", Pause: true),
+                new CombatCreatureMessageEvent(defenderId, "Avoids it", Pause: true),
+                new CombatAttackEvent(
+                    attackerId,
+                    defenderId,
+                    CombatAttackManner.Normal,
+                    Hit: true,
+                    ShownDamage: 0),
+            },
+            result.Attack.Events.Skip(2).SkipLast(1));
+        Assert.Equal(1, result.Attack.MissilesAvoided);
+        Assert.Equal(15, defender.Character.Effects
+            .Single(effect => effect.Id == KnownEffectIds.MirrorImage)
+            .Strength);
+    }
+
+    // effhndlr.pas:2053 EffZapAttacker acts only for CalcDistance < 2, so a
+    // distant archer is neither zapped nor told so.
+    [Fact]
+    public void ZapAttackerIgnoresDistantAttacker()
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(2, 1, 6, Plus: 1, Range: 6, Ranged: true));
+        defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 3)))
+            .Execute(session, attacker, defender);
+
+        Assert.Equal(10, attacker.Character.CurrentHitPoints);
+        Assert.Equal(3, result.Attack.DamageApplied);
+        Assert.DoesNotContain(
+            result.Attack.Events,
+            item => item is CombatCreatureMessageEvent or CombatNonWeaponDamageEvent);
     }
 
     // effhndlr.pas:1234-1238 tests the plus of FindDamagingWeapon's item

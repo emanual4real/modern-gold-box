@@ -336,6 +336,137 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void MirrorImageLossPrintsLostAnImageBeforeTheZeroPointHit()
+    {
+        // effhndlr.pas:1007-1008 EffMirrorImage: NullifyAttack(0), then
+        // 'lost an image' at row 10 with the effect pause, inside
+        // CalcWeaponDamage (cbtacts.pas:280) after the hit sound (line
+        // 844); ProcessAttackResult then prints the zero-point hit.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 2, 2))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        var attackerId = attacker.Character.Identity.Id;
+        var defenderId = defender.Character.Identity.Id;
+        Assert.Equal(
+            new CombatEvent[]
+            {
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                new CombatCreatureMessageEvent(
+                    defenderId,
+                    "lost an image",
+                    Pause: true),
+                new CombatAttackEvent(
+                    attackerId,
+                    defenderId,
+                    CombatAttackManner.Normal,
+                    Hit: true,
+                    ShownDamage: 0),
+            },
+            result.Events.Skip(2).SkipLast(1));
+    }
+
+    [Fact]
+    public void MirrorImageThatHoldsPrintsNothing()
+    {
+        // effhndlr.pas:1006: a roll of 1 keeps the image and prints nothing.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.MirrorImage, 0, 16, 0));
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 2, 1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(2, result.DamageApplied);
+        Assert.DoesNotContain(
+            result.Events,
+            item => item is CombatCreatureMessageEvent);
+    }
+
+    [Fact]
+    public void ZapAttackerZapsAdjacentAttackerForTwiceDamageFromMagic()
+    {
+        // effhndlr.pas:2048-2063 EffZapAttacker, run inside CalcWeaponDamage
+        // (cbtacts.pas:280): 'gets zapped' with the effect pause, then
+        // InflictNonWeaponDamage(curChar, currentDamage * 2, 0, False) with
+        // element mask $08 (fxengine.pas:974-1033: "from Magic" message,
+        // ClearMessageWindow). The defender still takes the damage.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        var attackerId = attacker.Character.Identity.Id;
+        var defenderId = defender.Character.Identity.Id;
+        Assert.Equal(
+            new CombatEvent[]
+            {
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                new CombatCreatureMessageEvent(
+                    attackerId,
+                    "gets zapped",
+                    Pause: true),
+                new CombatNonWeaponDamageEvent(attackerId, 6, 0x08),
+                new CombatMessageWindowClearedEvent(),
+                new CombatAttackEvent(
+                    attackerId,
+                    defenderId,
+                    CombatAttackManner.Normal,
+                    Hit: true,
+                    ShownDamage: 3),
+            },
+            result.Events.Skip(2).SkipLast(1));
+        Assert.Equal(4, attacker.Character.CurrentHitPoints);
+        Assert.Equal(7, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void ZapAttackerReflectsWrappedByteDamage()
+    {
+        // SOURCE DEFECT: effhndlr.pas:2055 currentDamage * 2 is stored in a
+        // Byte, so 200 zaps for 144.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.MaximumHitPoints = 255;
+        attacker.Character.CurrentHitPoints = 255;
+        defender.Character.MaximumHitPoints = 255;
+        defender.Character.CurrentHitPoints = 255;
+        defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 200))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 200));
+
+        Assert.Contains(
+            new CombatNonWeaponDamageEvent(
+                attacker.Character.Identity.Id,
+                144,
+                0x08),
+            result.Events);
+        Assert.Equal(111, attacker.Character.CurrentHitPoints);
+    }
+
+    [Fact]
     public void ProtectionFromNormalMissilesDoesNotAvoidAdjacentAttack()
     {
         // effhndlr.pas:1209 AvoidMissile needs CalcDistance > 1, so a
@@ -911,6 +1042,83 @@ public sealed class CombatAttackCommandTests
 
         Assert.True(result.Backstab);
         Assert.Equal(9, result.DamageRolled);
+    }
+
+    [Fact]
+    public void BackstabMultipliesAfterDefenderHalvesDamage()
+    {
+        // cbtacts.pas:280-285 CalcWeaponDamage: the defender's condition-5
+        // effects (EffHalfSlashPierce halves a no-flag weapon,
+        // effhndlr.pas:1956-1960) run before the backstab multiplier. A 3 is halved
+        // to 1 then doubled to 2; multiplying first would give 6 div 2 = 3.
+        var (session, attacker, defender) = CreateBackstabEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.HalfSlashPierce, 0, 0, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(9, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Backstab);
+        Assert.Equal(6, result.DamageRolled);
+        Assert.Equal(2, result.DamageApplied);
+        Assert.Equal(8, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void ZapAttackerReflectsDamageBeforeBackstabMultiplier()
+    {
+        // effhndlr.pas:2054-2059 EffZapAttacker doubles the pending damage,
+        // which cbtacts.pas:281-285 multiplies for the backstab only
+        // afterwards: a 3 zaps for 6, while the defender takes 3 * 2 = 6.
+        var (session, attacker, defender) = CreateBackstabEncounter();
+        defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(9, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Backstab);
+        Assert.Contains(
+            new CombatNonWeaponDamageEvent(
+                attacker.Character.Identity.Id,
+                6,
+                0x08),
+            result.Events);
+        Assert.Equal(4, attacker.Character.CurrentHitPoints);
+        Assert.Equal(4, defender.Character.CurrentHitPoints);
+    }
+
+    private static (CombatSession Session, CombatantState Attacker, CombatantState Defender)
+        CreateBackstabEncounter()
+    {
+        // The setup of EligibleThiefBackstabUsesRearArmorAndMultipliesDamage:
+        // a level-1 thief, multiplier (1 - 1) div 4 + 2 = 2.
+        var (session, attacker, defender) = CreateEncounter();
+        var progression = new CharacterProgression
+        {
+            BaseThac0 = 40,
+            BaseArmorClass = 7,
+            MovementBase = 12,
+        };
+        progression.SetClassLevel(6, 1);
+        attacker.Character.Progression = progression;
+        defender.Character.Progression = new()
+        {
+            BaseThac0 = 40,
+            BaseArmorClass = 7,
+            MovementBase = 12,
+        };
+        defender.RearArmorClass = 15;
+        defender.FlankCount = 2;
+        defender.Facing = CombatFacing.West;
+        attacker.SetPrimaryWeapon(new(2, 1, 4, 0, true));
+        return (session, attacker, defender);
     }
 
     [Fact]
