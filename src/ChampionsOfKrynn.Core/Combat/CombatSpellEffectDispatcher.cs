@@ -161,6 +161,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchSticksToSnakes(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.CureBlindness)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchCureBlindness(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.Poison)
         {
             return WithPresentationEvents(
@@ -1431,6 +1437,68 @@ public sealed class CombatSpellEffectDispatcher
             applied.Length,
             applied.Length == 0 ? null : applied[^1].Effect,
             SideApplications: resolved.Applications);
+    }
+
+    /// <summary>
+    /// magic.pas:1560-1564 SpellCureBlindness on spellTargets[1]:
+    /// RemoveEffectWithMessage(target, BLIND) (fxengine.pas:706-716) finds
+    /// the first Blind effect, prints PrintCreatureMessage(cr, 'is Cured',
+    /// 10, True) (line 712) and removes it; only then does line 1563 run
+    /// PrintNameStringAnim(target, 1, 'can see') (charhlp.pas:1245-1288),
+    /// the effect-flash message. A target that is not blind gets nothing,
+    /// and the spell is still spent.
+    /// </summary>
+    private static CombatSpellEffectResult DispatchCureBlindness(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var targetId = cast.AreaTargets is { } picks
+            ? picks.Count == 0 ? (CharacterId?)null : picks[0]
+            : cast.Target;
+        if (targetId is not { } id)
+        {
+            // magic.pas:1562 reads spellTargets[1] unchecked; with no pick
+            // SelectCombatTargets cancels the cast before the handler runs
+            // (cbtacts.pas:1244-1245), so nothing is done here.
+            return new(cast, null, 0, 0, null);
+        }
+
+        var target = session.GetCombatant(id);
+        // fxengine.pas:710-714: HasEffect, the message, then RemoveEffect
+        // of the node found. The message is recorded before the removal
+        // so the stream keeps the source order.
+        if (!target.Character.HasEffect(KnownEffectIds.Blind))
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            id,
+            "is Cured",
+            Pause: true));
+        target.Character.RemoveEffect(KnownEffectIds.Blind);
+        session.RecordEvent(new CombatEffectMessageEvent(id, "can see"));
+        return new(
+            cast,
+            null,
+            0,
+            1,
+            null,
+            PresentationEvents:
+            [
+                new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    id,
+                    Text: $"{target.Character.Identity.Name} is Cured"),
+                new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    id,
+                    Text: $"{target.Character.Identity.Name} can see",
+                    EffectAnimation: true),
+            ]);
     }
 
     /// <summary>

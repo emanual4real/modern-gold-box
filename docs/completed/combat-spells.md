@@ -262,6 +262,35 @@ order with effect, duration, strength and messages, strength 6 for a
 non-caster, leaving the aim menu after two picks) and
 `CombatScreenSessionTests.ItemSpellCastsOnEverySeparatePickInOrder`.
 
+## Cure Blindness (37)
+
+Done 2026-12-15 (static source reading and focused tests, no runtime
+comparison).
+
+- magic.pas:1560-1564 SpellCureBlindness: `if RemoveEffectWithMessage(
+  spellTargets[1], BLIND) then PrintNameStringAnim(spellTargets[1], 1,
+  'can see')`. No ResolveSpell, so no Minor Globe, save, magic resistance
+  or reflection.
+- fxengine.pas:706-716 RemoveEffectWithMessage: on the first Blind effect
+  only, `PrintCreatureMessage(cr, 'is Cured', 10, True)` (paused, then
+  cleared), then RemoveEffect. A second Blind effect stays.
+- spellTbl[37] (gdconsts.pas:715-716): cast time 10 (initiative delay 3),
+  range base 0, area 4 (one pick, cbtacts.pas:1214-1216), combatOk 2,
+  aiPriority 0 (the AI never picks it).
+- Port: a `CombatSpellTargetMode.CureBlindness` profile and
+  `CombatSpellEffectDispatcher.DispatchCureBlindness`. The stream records
+  `CombatCreatureMessageEvent("is Cured", Pause)` then
+  `CombatEffectMessageEvent("can see")` (the effect flash,
+  charhlp.pas:1257-1287). A target that is not blind records nothing; the
+  spell is still spent.
+- Camp fix: `CampSpellHandlerDispatcher.CastCureBlindness` now shows
+  "is Cured" before "can see"; it showed only "can see". Outside combat
+  PrintNameStringAnim is a paused PrintCreatureMessage (charhlp.pas:1288).
+
+Tests: `CombatSpellEventStreamTests.CureBlindnessCuresFirstBlindEffectThenCanSee`,
+`CureBlindnessOnSightedTargetRecordsNothing`,
+`CampCastCommandTests.CureBlindnessRemovesFirstBlindEffectAndConsumesSpell`.
+
 ## "Message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103)
 
 Checked spell by spell 2026-12-15 (static source reading and focused tests,

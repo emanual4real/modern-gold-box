@@ -6,7 +6,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 
 | Group | Spells | Notes |
 |---|---|---|
-| B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
+| B: cure and side-wide | Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | Cure Blindness **done** 2026-12-15 |
 | D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | (none) | Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles and Ice Storm **done** 2026-12-15 |
 
@@ -23,7 +23,8 @@ Dust of Disappearance and the Silence no-creature fallback are done
 
 ### Step 2: group B (cure, remove, side-wide)
 
-- [ ] 37 Cure Blindness
+37 Cure Blindness is done (2026-12-15); see the completed doc.
+
 - [ ] 43, 89, 104 Remove Curse
 - [ ] 41, 46 Dispel Magic (including the 3x3 cloud dispel)
 - [ ] 48 Haste and 55 Slow (shared `HasteSlowLogic`)
@@ -290,7 +291,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 37 Cure Blindness | 2 | `SpellCureBlindness` removes Blind, "can see" |
 | 43, 89, 104 Remove Curse | 2 | `SpellRemoveCurse` (curse effect, then cursed items) |
 | 41, 46 Dispel Magic | 2 | `SpellDispelMagic` (incl. 3x3 cloud dispel) |
 | 48 Haste | 2 | `HasteSlowLogic(SLOWED, own side, "is Hasted")` |

@@ -305,6 +305,49 @@ public sealed class CombatSpellEventStreamTests
     }
 
     /// <summary>
+    /// magic.pas:1560-1564 SpellCureBlindness: RemoveEffectWithMessage
+    /// prints 'is Cured' with the pause (fxengine.pas:712) and removes the
+    /// first Blind effect only (lines 710-713); then PrintNameStringAnim
+    /// (target, 1, 'can see') flashes the target.
+    /// </summary>
+    [Fact]
+    public void CureBlindnessCuresFirstBlindEffectThenCanSee()
+    {
+        var (session, _, enemy) = Arena();
+        enemy.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
+        enemy.Character.AddEffect(new(KnownEffectIds.Blind, 0, 2, 0));
+
+        var result = Dispatch(session, 37, EnemyId);
+
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(EnemyId, "is Cured", Pause: true),
+                new CombatEffectMessageEvent(EnemyId, "can see"),
+            ],
+            result.Events);
+        var remaining = Assert.Single(enemy.Character.Effects);
+        Assert.Equal(KnownEffectIds.Blind, remaining.Id);
+        Assert.Equal(2, remaining.Strength);
+        Assert.Equal(1, result.AmountApplied);
+    }
+
+    /// <summary>
+    /// magic.pas:1562: RemoveEffectWithMessage returns False on a target
+    /// that is not blind, so neither message prints.
+    /// </summary>
+    [Fact]
+    public void CureBlindnessOnSightedTargetRecordsNothing()
+    {
+        var (session, caster, _) = Arena();
+
+        var result = Dispatch(session, 37, CasterId);
+
+        Assert.Empty(result.Events);
+        Assert.Equal(0, result.AmountApplied);
+        Assert.Empty(caster.Character.Effects);
+    }
+
+    /// <summary>
     /// magic.pas:1279 SpellEnlarge prints a lowercase 'is unaffected'
     /// through PrintCreatureMessage(tgt, msg, 10, True) when the new
     /// Strength is no better: a base Strength of 19 is above the level-3

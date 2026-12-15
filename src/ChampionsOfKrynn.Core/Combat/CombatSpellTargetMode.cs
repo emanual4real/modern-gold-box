@@ -105,4 +105,13 @@ public enum CombatSpellTargetMode
     /// LightningPath carries a flat 20 for 3 cells on.
     /// </summary>
     JavelinOfLightning,
+
+    /// <summary>
+    /// magic.pas:1560-1564 SpellCureBlindness (spell 37): when
+    /// spellTargets[1] is blind, RemoveEffectWithMessage prints "is Cured"
+    /// and removes its first Blind effect (fxengine.pas:706-716), then
+    /// PrintNameStringAnim(target, 1, 'can see') flashes the target. No
+    /// ResolveSpell, so no Minor Globe, save or magic resistance.
+    /// </summary>
+    CureBlindness,
 }

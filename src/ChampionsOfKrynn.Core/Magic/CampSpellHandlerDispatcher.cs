@@ -999,17 +999,19 @@ public sealed class CampSpellHandlerDispatcher
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
+        // magic.pas:1560-1564: RemoveEffectWithMessage prints 'is Cured'
+        // (fxengine.pas:712) before the spell's own 'can see'; outside
+        // combat PrintNameStringAnim is PrintCreatureMessage(.., True)
+        // (charhlp.pas:1288).
         var removed =
             targets[0].RemoveEffect(KnownEffectIds.Blind);
         var result = CampCastResult.Success(
             spell,
             removed ? 1 : 0);
         return removed
-            ? result.WithPresentationEvents(TargetMessage(
-                caster,
-                targets[0],
-                spell,
-                "can see"))
+            ? result.WithPresentationEvents(
+                TargetMessage(caster, targets[0], spell, "is Cured"),
+                TargetMessage(caster, targets[0], spell, "can see"))
             : result;
     }
 

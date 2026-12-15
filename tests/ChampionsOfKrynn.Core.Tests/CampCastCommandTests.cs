@@ -831,6 +831,15 @@ public sealed class CampCastCommandTests
         Assert.Equal(1, result.EffectsRemoved);
         Assert.Single(target.Effects);
         Assert.All(caster.Spells.Memorized, slot => Assert.Null(slot));
+        // magic.pas:1562-1563 and fxengine.pas:712: after the cast line,
+        // 'is Cured', then 'can see'.
+        Assert.Equal(
+            [
+                $"{caster.Identity.Name} casts Cure Blindness",
+                $"{target.Identity.Name} is Cured",
+                $"{target.Identity.Name} can see",
+            ],
+            result.PresentationEvents!.Select(e => e.Text));
     }
 
     [Fact]

@@ -176,6 +176,15 @@ public static class SourceCombatSpellCatalog
                 0,
                 EffectMessage: "is Speedy",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1560-1564 SpellCureBlindness (spellDispatch 37).
+            // spellTbl[37] (gdconsts.pas:715-716): cast time 10, range base
+            // 0, area 4 (one pick, cbtacts.pas:1214-1216), no save, no
+            // effect, combatOk 2.
+            new(
+                new(37),
+                10,
+                0,
+                TargetMode: CombatSpellTargetMode.CureBlindness),
             // magic.pas:1199-1210 SpellCureLightWounds: RestoreHitPoints
             // with 1d8, plus a 1d8 bonus rolled first when the caster's
             // deity is 4, then AnnounceHealStatus.
