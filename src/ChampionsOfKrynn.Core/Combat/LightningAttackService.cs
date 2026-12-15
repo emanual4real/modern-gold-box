@@ -38,6 +38,14 @@ public sealed class LightningAttackService
     /// GetCasterLevel(currentSpell), read by CheckSpellResistance
     /// (fxengine.pas:357).
     /// </param>
+    /// <param name="multiTarget">
+    /// GDVars.multiTarget, read by EffMirrorImage (effhndlr.pas:1006-1007):
+    /// 1 inside LightningPath (magic.pas:1863) and for a spell whose
+    /// SelectCombatTargets branch sets it (areas 8-14 and 15,
+    /// cbtacts.pas:1196, 1209); 0 after the area 0-7 branches, which leave
+    /// line 1128's clear, so Mirror Image can absorb Javelin of
+    /// Lightning's first strike.
+    /// </param>
     public LightningAttackResult AttackAt(
         CombatSession session,
         CombatantState caster,
@@ -49,7 +57,8 @@ public sealed class LightningAttackService
         int saveType,
         byte elementMask,
         CharacterId? excluded,
-        bool previouslyBlocked)
+        bool previouslyBlocked,
+        bool multiTarget)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
@@ -81,9 +90,6 @@ public sealed class LightningAttackService
         // GDVars.diceCount is whatever the last RollDamageDice left; only
         // EffRingFireRes reads it, and only for element bit 1, which no
         // lightning caller (masks $0C, $04, $24) sets. 0 is passed.
-        // GDVars.multiTarget is 1 for every caller: SelectCombatTargets
-        // sets it for areas 8-14 and 15 (cbtacts.pas:1196, 1209) and
-        // LightningPath sets it (magic.pas:1863).
         var incoming = incomingDamage.Apply(
             target,
             caster,
@@ -94,11 +100,14 @@ public sealed class LightningAttackService
             pendingEffect: null,
             casterLevel,
             saved,
-            multiTarget: true);
-        // Unimplemented: when EffReflectSpell turns the spell back
-        // it also moves targetX/targetY to the caster (effhndlr.pas:1585-1586),
-        // which LightningPath then starts from. Spell 51 (area 8)
-        // can never be reflected; spell 60 (area 4) can.
+            multiTarget);
+        // EffReflectSpell (effhndlr.pas:1579-1597) replaces the creature
+        // InflictNonWeaponDamage damages with the caster; its move of
+        // targetX/targetY to the caster (lines 1585-1586) is reported as
+        // Reflected for the handler to apply. Spell 51 (area 8) can never
+        // be reflected; spell 60 (area 4) can.
+        // Unimplemented: the 'reflects the spell' message and the icon
+        // flight (lines 1584, 1590-1594), as for every condition-6 caller.
         var applied = CombatNonWeaponDamageService.Inflict(
             session,
             incoming.Target,
@@ -110,6 +119,7 @@ public sealed class LightningAttackService
             blocked,
             incoming.Target,
             applied?.Applied ?? 0,
-            saved);
+            saved,
+            Reflected: !ReferenceEquals(incoming.Target, target));
     }
 }

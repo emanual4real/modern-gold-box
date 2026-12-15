@@ -8,7 +8,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
 | D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
-| Have a profile but incomplete | Javelin of Lightning, Wand of Magic Missiles, Ice Storm | Lightning Bolt **done** 2026-12-15 |
+| Have a profile but incomplete | Wand of Magic Missiles, Ice Storm | Lightning Bolt and Javelin of Lightning **done** 2026-12-15 |
 
 ## Spell profile checklist
 
@@ -47,12 +47,6 @@ Fireball and the item Fireball (47, 64) and 34 Stinking Cloud are done
 
 ### Step 5: finish incomplete profiles
 
-- [ ] 60 Javelin of Lightning: dispatch magic.pas:1964-1970 (elementMask
-      $04, LightningAttackAt, then LightningPath(3, 20, 4, False)).
-      `LightningAttackService` and `LightningPathService` now follow the
-      source; still to do are the handler, and EffReflectSpell moving
-      targetX/targetY to the caster (effhndlr.pas:1585-1586), which area 4
-      can reach.
 - [ ] 65 Wand of Magic Missiles
 - [ ] 87 Ice Storm
 - [ ] Check the "message only" catalog entries (5, 6, 7, 8, 11, 16, 17,
@@ -319,8 +313,7 @@ All done; see the completed doc.
 
 ## In the catalog but still Partial
 
-From `pascal-routine-mapping.csv`: 60 Javelin of Lightning,
-65 Wand of Magic Missiles, 87 Ice Storm. Most "message only" catalog entries
+From `pascal-routine-mapping.csv`: 65 Wand of Magic Missiles, 87 Ice Storm. Most "message only" catalog entries
 (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103) rely on
 `ResolveSpellService` for the definition's effect; this has not been checked
 spell by spell against the source.

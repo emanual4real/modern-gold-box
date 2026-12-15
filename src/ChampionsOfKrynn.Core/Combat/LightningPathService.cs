@@ -36,6 +36,9 @@ public sealed class LightningPathService
     /// CombatAnimateMovingIcon are presentation only and are not
     /// modelled. Lines 1888-1889 change GDVars.targetX/targetY at a bounce;
     /// nothing reads them after the handler, so only the local copy moves.
+    /// A reflection during the path (effhndlr.pas:1585-1586) also moves
+    /// them, to the caster, but a pass reads them only at its start, after
+    /// a block that has overwritten them, so it is not modelled here.
     /// </remarks>
     public LightningPathResult Execute(
         CombatSession session,
@@ -72,8 +75,7 @@ public sealed class LightningPathService
         }
 
         var budget = unchecked((byte)(boltLength * 2));
-        // Line 1863: multiTarget := 1, which LightningAttackService
-        // always passes.
+        // Line 1863: multiTarget := 1.
         CombatantState? creature = null;
         int? cost = null;
         while (budget > 0)
@@ -130,7 +132,8 @@ public sealed class LightningPathService
                     saveType,
                     elementMask,
                     previousCreature,
-                    blocked);
+                    blocked,
+                    multiTarget: true);
                 blocked = hit.Blocked;
                 if (hit.Target is not null)
                 {

@@ -98,4 +98,11 @@ public enum CombatSpellTargetMode
     /// a 3D map.
     /// </summary>
     LightningBolt,
+
+    /// <summary>
+    /// magic.pas:1964-1971 SpellJavelinOfLightning (spell 60): 1d6 + 20
+    /// electrical damage strikes the chosen creature's cell, then
+    /// LightningPath carries a flat 20 for 3 cells on.
+    /// </summary>
+    JavelinOfLightning,
 }

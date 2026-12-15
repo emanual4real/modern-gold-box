@@ -73,7 +73,6 @@ public sealed class CombatSpellEffectDispatcherTests
     [Theory]
     [InlineData(15, 3, 3, 8, 8)]
     [InlineData(20, 3, 20, 11, 11)]
-    [InlineData(60, 1, 4, 24, 12)]
     [InlineData(65, 1, 3, 8, 8)]
     [InlineData(87, 1, 2, 6, 6)]
     public void SourceDirectDamageProfilesUsePascalFormulas(

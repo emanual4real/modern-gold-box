@@ -122,6 +122,7 @@ The problems are described in
 - [x] 15 Magic Missile. Done 2026-12-15; see [Magic Missile](#magic-missile).
 - [x] 20 Shocking Grasp. Done 2026-12-15; see [Shocking Grasp](#shocking-grasp).
 - [x] 51 Lightning Bolt. Done 2026-12-15; see [Lightning Bolt](#lightning-bolt).
+- [x] 60 Javelin of Lightning. Done 2026-12-15; see [Javelin of Lightning](#javelin-of-lightning).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -740,3 +741,32 @@ picked, or the chosen creature's cell.
 
 Tests: `LightningBoltSpellTests`, `LightningAttackServiceTests`,
 `LightningPathServiceTests`, `GridPathStepperTests`.
+
+## Javelin of Lightning
+
+Finished 2026-12-15 (static source reading, focused tests, no runtime
+comparison). SpellJavelinOfLightning (magic.pas:1964-1971) sets elementMask
+$04, strikes the chosen creature's cell with `RollDice(1, 6) + 20`, then
+runs `LightningPath(3, 20, 4, False)`. It shares the Lightning Bolt code
+(`CombatSpellEffectDispatcher.DispatchLightning`).
+
+- Profile 60 had been going through ResolveSpell: one target, no path. It
+  now has its own target mode, `CombatSpellTargetMode.JavelinOfLightning`.
+  The direct-damage theory row for 60 moved to `JavelinOfLightningSpellTests`.
+- The path deals a flat 20, not the first strike's roll. With bounce False
+  the first wall costs nothing extra, so near the caster the bolt can come
+  back through the target and the caster.
+- Area 4 leaves multiTarget 0 (cbtacts.pas:1128). Mirror Image can absorb
+  the first strike. On the path multiTarget is 1, so the image die is drawn
+  but nothing is absorbed. `LightningAttackService` now takes multiTarget
+  from its caller.
+- Area 4 can be reflected (d10 = 1, effhndlr.pas:1582-1583). The caster
+  takes the first strike, halved by the target's own save. targetX/targetY
+  move to the caster's cell (lines 1585-1586), so LightningPath exits at
+  magic.pas:1861 and nobody else is struck. A reflection during the path
+  changes nothing: a pass reads targetX/targetY only after a block, which
+  overwrites them.
+- Unimplemented (shared with every condition-6 caller): the 'reflects the
+  spell' message and icon flight (effhndlr.pas:1584, 1590-1594).
+
+Tests: `JavelinOfLightningSpellTests`.

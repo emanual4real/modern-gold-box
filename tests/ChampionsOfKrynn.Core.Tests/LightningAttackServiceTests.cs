@@ -36,7 +36,8 @@ public sealed class LightningAttackServiceTests
             4,
             LightningBoltElementMask,
             null,
-            previouslyBlocked: false);
+            previouslyBlocked: false,
+            multiTarget: true);
 
         Assert.Same(target, result.Target);
         Assert.Equal(10, result.Damage);
@@ -67,7 +68,8 @@ public sealed class LightningAttackServiceTests
             4,
             LightningBoltElementMask,
             null,
-            previouslyBlocked: false);
+            previouslyBlocked: false,
+            multiTarget: true);
 
         Assert.Equal(
             [
@@ -101,7 +103,8 @@ public sealed class LightningAttackServiceTests
                     4,
                     LightningBoltElementMask,
                     target.Character.Identity.Id,
-                    previouslyBlocked: false);
+                    previouslyBlocked: false,
+            multiTarget: true);
 
         Assert.Null(result.Target);
         Assert.Equal(10, target.Character.CurrentHitPoints);
@@ -137,7 +140,8 @@ public sealed class LightningAttackServiceTests
             4,
             LightningBoltElementMask,
             null,
-            previouslyBlocked);
+            previouslyBlocked,
+            multiTarget: true);
 
         Assert.Equal(expected, result.Blocked);
         Assert.Null(result.Target);

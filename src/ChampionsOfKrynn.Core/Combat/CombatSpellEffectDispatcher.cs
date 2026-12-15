@@ -179,6 +179,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchLightningBolt(session, cast, profile, spell!));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.JavelinOfLightning)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchJavelinOfLightning(session, cast, profile, spell!));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.StinkingCloud)
         {
             return WithPresentationEvents(
@@ -829,17 +835,6 @@ public sealed class CombatSpellEffectDispatcher
     /// half. The handler ignores the spellTargets list SelectCombatTargets
     /// built (cbtacts.pas:1201-1210).
     /// </summary>
-    /// <remarks>
-    /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
-    /// else the chosen creature's cell. PORT DEFECT: that creature was
-    /// chosen when the cast began (CombatSpellCommand.Begin); the source
-    /// chooses it in CastSpell after the cast delay (magic.pas:946,
-    /// cbtacts.pas:1068-1113). Line 1920 passes the handler's uninitialised
-    /// local blocked; LightningAttackAt's result for it is discarded, so it
-    /// has no effect, and false is passed. The dice are drawn even when no
-    /// creature is struck. Sound and animation (magic.pas:957-961, the
-    /// icon flights) are presentation only.
-    /// </remarks>
     private CombatSpellEffectResult DispatchLightningBolt(
         CombatSession session,
         CombatSpellCastOutcome cast,
@@ -855,9 +850,100 @@ public sealed class CombatSpellEffectDispatcher
         var damage = unchecked((byte)Roll(
             checked((byte)casterLevel),
             profile.DiceSides));
+        // multiTarget is 1: SelectCombatTargets' area 8-14 branch sets it
+        // (cbtacts.pas:1209).
+        return DispatchLightning(
+            session,
+            cast,
+            profile,
+            spell,
+            casterLevel,
+            damage,
+            pathDamage: damage,
+            boltLength: 7,
+            bounce: true,
+            firstMultiTarget: true);
+    }
+
+    /// <summary>
+    /// magic.pas:1964-1971 SpellJavelinOfLightning (spell 60, the item).
+    /// Line 1968: elementMask $04 (electrical, not magical). Line 1969:
+    /// LightningAttackAt on targetX/targetY with RollDice(1, 6) + 20.
+    /// Line 1970: LightningPath(3, 20, 4, False): a flat 20 for every
+    /// creature on the path, and no extra cost for the first bounce (walls
+    /// on a 3D map still turn it). Each creature struck saves (type 4) for
+    /// half.
+    /// </summary>
+    /// <remarks>
+    /// spellTbl[60] has area 4: SelectCombatTargets' default branch picks
+    /// one creature and sets targetX/targetY to its cell
+    /// (cbtacts.pas:1213-1247), leaving multiTarget 0 (line 1128), so
+    /// Mirror Image (effhndlr.pas:1004-1013) can absorb the first strike;
+    /// on the path it is 1. Area 4 is below 8, so EffReflectSpell can turn
+    /// the first strike back (d10 = 1): the caster takes it and targetX/
+    /// targetY become the caster's cell (effhndlr.pas:1585-1586), so
+    /// LightningPath exits at once (magic.pas:1861). The first strike's sum
+    /// is evaluated as an Integer (at most 26) and passed as a Byte.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchJavelinOfLightning(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var casterLevel = CasterLevelRules.Calculate(
+            caster.Character,
+            spell,
+            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item);
+        var damage = checked((byte)(
+            Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier));
+        return DispatchLightning(
+            session,
+            cast,
+            profile,
+            spell,
+            casterLevel,
+            damage,
+            pathDamage: 20,
+            boltLength: 3,
+            bounce: false,
+            firstMultiTarget: false);
+    }
+
+    /// <summary>
+    /// The shared body of the lightning handlers: LightningAttackAt on
+    /// targetX/targetY sparing nobody (magic.pas:1807-1826), then
+    /// LightningPath (magic.pas:1835-1911) from that cell, or from the
+    /// caster's cell, where it ends at once, when the first strike was
+    /// reflected. Both pass save type 4 themselves (magic.pas:1920-1921,
+    /// 1969-1970).
+    /// </summary>
+    /// <remarks>
+    /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
+    /// else the chosen creature's cell. PORT DEFECT: that creature was
+    /// chosen when the cast began (CombatSpellCommand.Begin); the source
+    /// chooses it in CastSpell after any cast delay (magic.pas:946,
+    /// cbtacts.pas:1068-1113). The handlers pass their uninitialised local
+    /// blocked; LightningAttackAt's result for it is discarded, so it has
+    /// no effect, and false is passed. Sound and the icon flights
+    /// (magic.pas:957-961) are presentation only.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchLightning(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell,
+        int casterLevel,
+        byte damage,
+        byte pathDamage,
+        byte boltLength,
+        bool bounce,
+        bool firstMultiTarget)
+    {
+        var caster = session.GetCombatant(cast.Caster);
         var aimed = cast.TargetPosition ??
             session.GetCombatant(cast.Target).Position;
-        // Lines 1920-1921 pass save type 4 themselves.
         const int saveType = 4;
         var first = new LightningAttackService(random).AttackAt(
             session,
@@ -870,18 +956,19 @@ public sealed class CombatSpellEffectDispatcher
             saveType,
             profile.ElementMask,
             excluded: null,
-            previouslyBlocked: false);
+            previouslyBlocked: false,
+            firstMultiTarget);
         var path = new LightningPathService(random).Execute(
             session,
             caster,
             spell,
             casterLevel,
-            aimed,
-            boltLength: 7,
-            damage,
+            first.Reflected ? caster.Position : aimed,
+            boltLength,
+            pathDamage,
             saveType,
             profile.ElementMask,
-            bounce: true);
+            bounce);
         var applications = (first.Target is null
                 ? path.Hits
                 : [first, .. path.Hits])
@@ -902,6 +989,9 @@ public sealed class CombatSpellEffectDispatcher
             damage,
             applications.Sum(application => application.DamageApplied),
             null,
+            ReflectedTarget: first.Reflected
+                ? caster.Character.Identity.Id
+                : null,
             SideApplications: applications);
     }
 

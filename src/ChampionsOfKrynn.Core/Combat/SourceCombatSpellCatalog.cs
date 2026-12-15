@@ -116,6 +116,11 @@ public static class SourceCombatSpellCatalog
                 ElementMask: 0x0C,
                 DamageMode: CombatSpellDamageMode.CasterLevelDice,
                 TargetMode: CombatSpellTargetMode.LightningBolt),
+            // magic.pas:1964-1971 SpellJavelinOfLightning (spellDispatch
+            // 60, magic.pas:2688). spellTbl[60]: cast time 0, range base 4
+            // plus 4 a level, area 4, saveEffect 2 with save type 4, no
+            // effect. Line 1968: elementMask $04; line 1969: RollDice(1, 6)
+            // + 20 for the first strike.
             new(
                 new(60),
                 0,
@@ -123,8 +128,9 @@ public static class SourceCombatSpellCatalog
                 DiceCount: 1,
                 DiceSides: 6,
                 Modifier: 20,
-                ElementMask: 4,
-                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+                SaveType: 4,
+                ElementMask: 0x04,
+                TargetMode: CombatSpellTargetMode.JavelinOfLightning),
             new(
                 new(65),
                 0,
