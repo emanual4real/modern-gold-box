@@ -123,6 +123,7 @@ The problems are described in
 - [x] 20 Shocking Grasp. Done 2026-12-15; see [Shocking Grasp](#shocking-grasp).
 - [x] 51 Lightning Bolt. Done 2026-12-15; see [Lightning Bolt](#lightning-bolt).
 - [x] 60 Javelin of Lightning. Done 2026-12-15; see [Javelin of Lightning](#javelin-of-lightning).
+- [x] 65 Wand of Magic Missiles. Done 2026-12-15; see [Wand of Magic Missiles](#wand-of-magic-missiles).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -770,3 +771,28 @@ runs `LightningPath(3, 20, 4, False)`. It shares the Lightning Bolt code
   spell' message and icon flight (effhndlr.pas:1584, 1590-1594).
 
 Tests: `JavelinOfLightningSpellTests`.
+
+## Wand of Magic Missiles
+
+Finished 2026-12-15 (static source reading, focused tests, no runtime
+comparison). SpellWandOfMagicMissiles (magic.pas:1989-1992) is one
+`ResolveSpell(currentSpell, 0, False, RollDamageDice(2, 4) + 2, 8, '')`.
+The existing ResolvedSingle profile already matched the source, so this
+slice is an audit with new tests and no code change:
+
+- The two d4 are drawn before ResolveSpell. saveEffect 0 means no save, and
+  range base 12 means no attack roll. The damage reads "from Magic".
+- castClass 4 (gdconsts.pas:798-800): GetCasterLevel gives 12 to a cleric
+  or mage, with no item override for castClass 4, and 6 to a non-caster
+  (charhlp.pas:1463-1518). Magic resistance's Byte chance is therefore
+  resist - 5 or resist + 25. A resistance below 5 wraps to about 250, so
+  the target almost always resists.
+- Area 4 leaves multiTarget 0, so Mirror Image can absorb the missiles.
+  Level 6 is above the Minor Globe. A d10 of 1 reflects them onto the
+  caster.
+- Shared gaps stay on their rows: CheckSpellResistance's stale
+  currentEffectId gate (PORT DEFECT) and the CastSpell moving icon.
+- The mapping row's line citation was wrong (1985-1988); the handler is at
+  1989-1992.
+
+Tests: `WandOfMagicMissilesSpellTests`.

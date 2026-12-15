@@ -131,6 +131,13 @@ public static class SourceCombatSpellCatalog
                 SaveType: 4,
                 ElementMask: 0x04,
                 TargetMode: CombatSpellTargetMode.JavelinOfLightning),
+            // magic.pas:1989-1992 SpellWandOfMagicMissiles (spellDispatch
+            // 65, magic.pas:2693): ResolveSpell(currentSpell, 0, False,
+            // RollDamageDice(2, 4) + 2, 8, ''). spellTbl[65]
+            // (gdconsts.pas:798-800): castClass 4, so GetCasterLevel gives 12
+            // to any cleric or mage and 6 to anyone else
+            // (charhlp.pas:1463-1518); cast time 0, range base 12, area 4,
+            // saveEffect 0, no effect.
             new(
                 new(65),
                 0,
