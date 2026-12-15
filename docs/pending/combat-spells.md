@@ -7,7 +7,6 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -37,10 +36,9 @@ follow in the sections below.
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
 Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
-Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes and Cause Serious
-Wounds are done (2026-12-15); see the completed doc.
-
-- [ ] 68 Poison
+Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious
+Wounds and Poison are done (2026-12-15); see the completed doc. Nothing
+is left in group C.
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -206,6 +204,34 @@ Remaining:
 - The cast animation and the damage presentation for the hit are not
   re-verified here.
 
+## Poison leftovers
+
+- SOURCE DEFECT kept (magic.pas:2035, effhndlr.pas:1582-1589): when
+  effect 71 reflects the spell, only spellTargets is rewritten. The
+  caster's combat target is still the one poisoned, not the caster.
+- Unimplemented: effect 71's 'reflects the spell' message and icon flight
+  (effhndlr.pas:1584-1592). The shared condition 9 port records neither,
+  for any spell.
+- PORT DEFECT (fxengine.pas:355-356): CheckSpellResistance skips the
+  magic-resistance roll when the global currentDamage is above 0 and
+  elementMask has no bit $08. SpellPoison does not clear currentDamage,
+  so in the source an earlier attack or spell can switch off magic
+  resistance against Poison. The port keeps no currentDamage and always
+  rolls.
+- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
+  port still runs condition 6. Here nothing is pending, so there is no
+  extra d100, but a target with effect 71 draws an extra reflection d10.
+- PORT DEFECT (shared): the pick is made when the cast begins, not after
+  the castTime 7 delay. The combat target the handler reads is the one
+  set at cast begin.
+- The weapon poison path (`CombatPostHitEffectService.ApplyPoison`) still
+  differs from PoisonTarget: it skips an already poisoned target, ends the
+  target's actions, adds effect 55 at strength 1 and does not wrap the
+  ShortInt save modifier. Not changed here.
+- Static source reading and unit tests only; no runtime comparison. The
+  AI's choice of target (aiPriority 6, offensive 1) has not been checked
+  in play.
+
 ## Group A leftovers
 
 Remaining:
@@ -241,12 +267,6 @@ Remaining:
 | 55 Slow | 1 | `HasteSlowLogic(HASTED, enemy side, "is Slowed")` |
 | 85 Fire Shield | 2 | `SpellFireShield` (Hot/Cold menu or AI coin flip) |
 | 59 Giant Strength (item) | – | `SpellGiantStrength` |
-
-### C. Multi-target with counts, saves or special rules
-
-| Spell | combatOk | Handler |
-|---|---|---|
-| 68 Poison | 1 | `SpellPoison` |
 
 ### D. Area, ground and cloud spells
 

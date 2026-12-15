@@ -64,4 +64,13 @@ public enum CombatSpellTargetMode
     /// "smashes them flat".
     /// </summary>
     SticksToSnakes,
+
+    /// <summary>
+    /// magic.pas:2027-2038 SpellPoison: ResolveSpell rolls a save for each
+    /// target that nothing reads, then condition 9 runs on the caster's
+    /// combat target with effect 64 pending and, when that leaves it,
+    /// EffPoisonAttack (PoisonTarget) poisons and kills the combat target
+    /// unless it saves.
+    /// </summary>
+    Poison,
 }

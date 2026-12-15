@@ -100,6 +100,7 @@ The problems are described in
       [Sticks to Snakes](#sticks-to-snakes).
 - [x] 66 Cause Serious Wounds. Done 2026-12-15; see
       [Cause Serious Wounds](#cause-serious-wounds).
+- [x] 68 Poison. Done 2026-12-15; see [Poison](#poison).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -524,3 +525,36 @@ base 0, area 4 (one pick). It is a ResolvedSingle profile with the new
 Tests: `CauseSeriousWoundsSpellTests`.
 
 Open points are in [pending work](../pending/combat-spells.md#cause-serious-wounds-leftovers).
+
+## Poison
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.PoisonProfile`: SpellPoison
+(magic.pas:2027-2038) for 68, cast time 7, range base 0 (touch), area 4
+(one pick). It uses the new `CombatSpellTargetMode.Poison` and
+`CombatSpellEffectDispatcher.DispatchPoison`.
+
+- Line 2032: ResolveSpell(68, 0, False, 0, 8, ''). spellTbl[68]
+  (gdconsts.pas:807-809) has saveEffect 1, save type 0 and effect 0, and
+  the damage is 0. So each target rolls a save that decides nothing; no
+  damage, no effect and no message follow.
+- Lines 2033-2036: p is the caster's combat target, not spellTargets[1].
+  currentEffectId is set to 64 and condition 9 runs on p (magic
+  resistance, Cancel Damage, the immunities and so on). The handler runs
+  only if 64 is still pending.
+- Line 2037: EffPoisonAttack runs on the caster, so PoisonTarget(caster, 0)
+  (effhndlr.pas:1412-1428) reads the caster's combat target again. Poison
+  Resistance (effect 116) adds its strength to the save modifier (a
+  negative modifier would become 0). A failed type-0 save prints
+  "is Poisoned" with no pause, then PauseOnly. It then adds effect 55 for
+  0 minutes at strength 255 with onRemove False and runs
+  KillCreature(Dead, 'is killed').
+- PoisonTarget is a spell-path copy,
+  `CombatSpellEffectDispatcher.PoisonTarget`. The weapon path
+  (`CombatPostHitEffectService.ApplyPoison`) was not changed; it still has
+  its own differences from the source (see its mapping row).
+
+Tests: `PoisonSpellTests`.
+
+Open points are in [pending work](../pending/combat-spells.md#poison-leftovers).
+

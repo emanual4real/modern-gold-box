@@ -229,7 +229,21 @@ public static class SourceCombatSpellCatalog
             SnakeCharmProfile(),
             SticksToSnakesProfile(),
             CauseSeriousWoundsProfile(),
+            PoisonProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2027-2038 SpellPoison (spellDispatch 68, magic.pas:2696).
+    /// spellTbl[68] (gdconsts.pas:807-809): cast time 7, range base 0
+    /// (touch: CalcSpellRange gives 1 for area 4, magic.pas:801), area 4
+    /// (one pick), saveEffect 1 with save type 0, no effect.
+    /// </summary>
+    private static CombatSpellProfile PoisonProfile() =>
+        new(
+            new(68),
+            7,
+            0,
+            TargetMode: CombatSpellTargetMode.Poison);
 
     /// <summary>
     /// magic.pas:1994-2002 SpellCauseSeriousWounds (spellDispatch 66,

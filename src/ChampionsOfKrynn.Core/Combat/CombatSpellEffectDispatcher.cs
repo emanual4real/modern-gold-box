@@ -161,6 +161,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchSticksToSnakes(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.Poison)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchPoison(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -999,6 +1005,183 @@ public sealed class CombatSpellEffectDispatcher
             applied.Length,
             applied.Length == 0 ? null : applied[^1].Effect,
             SideApplications: resolved.Applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2027-2038 SpellPoison. Line 2032 runs
+    /// ResolveSpell(currentSpell, 0, False, 0, 8, '') (magic.pas:841-874)
+    /// on the target list. Lines 2033-2035 take p, the caster's
+    /// combatAddr^.target, set currentEffectId to 64 and run condition 9
+    /// on p. If currentEffectId is still 64, line 2037 runs effect 64's
+    /// handler, EffPoisonAttack (effhndlr.pas:1430-1433), on the caster:
+    /// PoisonTarget(caster, 0) (effhndlr.pas:1412-1428).
+    /// </summary>
+    /// <remarks>
+    /// spellTbl[68] (gdconsts.pas:807-809) has saveEffect 1 and save type
+    /// 0 but effect 0, and the damage is 0. So ResolveSpell rolls a save
+    /// for each target, then deals no damage and adds no effect; the save
+    /// decides nothing. The kill is decided by PoisonTarget's own save.
+    /// PoisonTarget reads the caster's combat target again
+    /// (effhndlr.pas:1418), not spellTargets[1]. Area 4 takes one pick
+    /// (cbtacts.pas:1214-1216), and SelectSpellTarget sets the combat
+    /// target to the creature chosen (cbtacts.pas:1073, and AcquireTarget
+    /// for the AI), so the two are normally the same creature.
+    /// SOURCE DEFECT (magic.pas:2029, 2037): the local source is never
+    /// set before it is passed as the handler's data. EffPoisonAttack
+    /// does not read it, so nothing depends on it.
+    /// SOURCE DEFECT (magic.pas:2035, effhndlr.pas:1582-1589): when
+    /// effect 71 reflects the spell, it rewrites spellTargets, not p or
+    /// the caster's combat target, so the combat target is still the one
+    /// poisoned. Kept as in the source: the reflected target that
+    /// CombatEffectApplicationConditionService returns is not used.
+    /// Unimplemented: effect 71's 'reflects the spell' message and its
+    /// icon flight (effhndlr.pas:1584-1592); the shared condition 9 port
+    /// records neither.
+    /// PORT DEFECT (fxengine.pas:355-356): CheckSpellResistance skips the
+    /// magic-resistance roll when the global currentDamage is not 0 and
+    /// elementMask has no bit $08. ResolveSpell leaves elementMask 0
+    /// (magic.pas:873) and SpellPoison does not set currentDamage, so the
+    /// source skips the roll whenever an earlier attack or spell left
+    /// currentDamage above 0. The port keeps no currentDamage and always
+    /// rolls.
+    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): ResolveSpell
+    /// has damage 0, so the source skips condition 6 (magic.pas:866-867);
+    /// the port still runs it. With effect 0 nothing is pending, so it
+    /// draws no magic-resistance d100 here, but a target with effect 71
+    /// draws an extra reflection d10 there.
+    /// PORT DEFECT: the pick is made when the cast begins
+    /// (CombatSpellCommand.Begin), not by CastSpell when the spell resolves
+    /// (magic.pas:946) after the castTime 7 delay (shared with every
+    /// picked spell).
+    /// </remarks>
+    private CombatSpellEffectResult DispatchPoison(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var picks = cast.AreaTargets ?? [cast.Target];
+        // magic.pas:2032: ResolveSpell(currentSpell, 0, False, 0, 8, '').
+        var resolved = new ResolveSpellService(random, session: session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                picks.Select(id => (CombatantState?)session.GetCombatant(id))
+                    .ToArray(),
+                effectStrength: 0,
+                onRemove: false,
+                damage: 0,
+                elementMask: 8,
+                targetMessage: null,
+                usedItem: usedItem);
+
+        // magic.pas:2033: p := curChar^.combatAddr^.target.
+        if (caster.Target is not { } targetId)
+        {
+            // SOURCE DEFECT (magic.pas:2033-2035, effhndlr.pas:1418): a nil
+            // combat target is read through in condition 9 and
+            // PoisonTarget. C# cannot read through null, so the port stops
+            // here. SelectCombatTargets cancels a cast with no pick
+            // (cbtacts.pas:1244-1245), so this is not normally reached.
+            return new(
+                cast,
+                null,
+                0,
+                0,
+                null,
+                SideApplications: resolved.Applications);
+        }
+
+        var target = session.GetCombatant(targetId);
+        var definition = KnownSpellDefinitions.All.Single(candidate =>
+            candidate.Id == cast.Spell);
+        // magic.pas:2034-2035: currentEffectId := 64, then condition 9 on
+        // p. CheckSpellResistance reads GetCasterLevel(currentSpell)
+        // (fxengine.pas:357); elementMask is 0 after ResolveSpell.
+        var condition = new CombatEffectApplicationConditionService(random)
+            .Apply(
+                target,
+                caster,
+                definition,
+                KnownEffectIds.PoisonAttack,
+                CasterLevelRules.Calculate(
+                    caster.Character,
+                    definition,
+                    usedItem: usedItem),
+                DamageElement.None);
+        // magic.pas:2036: the handler runs only when condition 9 left
+        // currentEffectId at 64.
+        var poisoned = condition.PendingEffect ==
+            KnownEffectIds.PoisonAttack &&
+            PoisonTarget(session, caster, target, 0);
+        return new(
+            cast,
+            null,
+            0,
+            poisoned ? 1 : 0,
+            poisoned ? KnownEffectIds.Poisoned : null,
+            SideApplications: resolved.Applications);
+    }
+
+    /// <summary>
+    /// effhndlr.pas:1412-1428 PoisonTarget, called with the attacking
+    /// creature's combat target. Effect 116 (Poison Resistance) on the
+    /// target sets a negative saveMod to 0 and adds its strength to any
+    /// other. If the type-0 save fails, the target "is Poisoned"
+    /// (PrintCreatureMessage with no pause, then PauseOnly), gets effect
+    /// 55 for 0 minutes at strength 255 with onRemove False (AddEffect,
+    /// so no handler and no condition 9), and KillCreature(Dead,
+    /// 'is killed') runs.
+    /// </summary>
+    /// <returns>True when the target failed the save.</returns>
+    /// <remarks>
+    /// The weapon path keeps its own copy
+    /// (CombatPostHitEffectService.ApplyPoison), which differs from this
+    /// one; this copy follows the source lines.
+    /// </remarks>
+    private bool PoisonTarget(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState target,
+        sbyte saveModifier)
+    {
+        // effhndlr.pas:1419-1423: HasEffect finds the first node. saveMod
+        // is a ShortInt; Inc with a Byte strength wraps.
+        var modifier = saveModifier;
+        var resistance = target.Character.Effects.FirstOrDefault(
+            effect => effect.Id == KnownEffectIds.PoisonResistance);
+        if (resistance is not null)
+        {
+            modifier = modifier < 0
+                ? (sbyte)0
+                : unchecked((sbyte)(modifier + resistance.Strength));
+        }
+
+        // effhndlr.pas:1424: RollSavingThrow(other, 0, saveMod). curChar,
+        // the caster, is the opposing creature.
+        if (savingThrows.Roll(
+                target.Character,
+                0,
+                modifier,
+                attacker.Character).Saved)
+        {
+            return false;
+        }
+
+        // effhndlr.pas:1425-1426.
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            target.Character.Identity.Id,
+            "is Poisoned"));
+        session.RecordEvent(new CombatPauseEvent());
+        // effhndlr.pas:1427: AddEffect(other, POISONED, 0, 255, False).
+        target.Character.AddEffect(new(
+            KnownEffectIds.Poisoned,
+            0,
+            255,
+            0));
+        // effhndlr.pas:1428.
+        session.KillCreature(target, CreatureStatus.Dead, "is killed");
+        return true;
     }
 
     /// <summary>
