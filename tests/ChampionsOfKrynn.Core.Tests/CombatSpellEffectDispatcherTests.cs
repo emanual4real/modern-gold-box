@@ -95,6 +95,52 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(expectedApplied, result.AmountApplied);
     }
 
+    [Theory]
+    [InlineData(1, 5)]
+    [InlineData(2, 5)]
+    [InlineData(4, 10)]
+    [InlineData(5, 15)]
+    public void MagicMissileRollsCasterLevelPlusOneHalvedMissiles(
+        sbyte casterLevel,
+        int expected)
+    {
+        // magic.pas:1305-1310: cl := GetCasterLevel + 1, then
+        // cl div 2 + RollDamageDice(cl div 2, 4) as one damage value.
+        // Every d4 rolls 4: level 1 and 2 give one missile (4 + 1),
+        // level 4 two (8 + 2), level 5 three (12 + 3).
+        var (session, outcome) = CreateSourceCast(15, casterLevel);
+
+        var result = new CombatSpellEffectDispatcher(
+            SourceCombatSpellCatalog.Create(),
+            new FixedRandom(4))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(expected, result.AmountRolled);
+        Assert.Equal(expected, result.AmountApplied);
+        Assert.Equal(
+            20 - expected,
+            session.GetCombatant(outcome.Target)
+                .Character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void MagicMissileIgnoresTheFireResistanceRing()
+    {
+        // magic.pas:1309 passes element 8 to ResolveSpell; EffRingFireRes
+        // (effhndlr.pas:1383-1393) acts only on element bit $01, so the
+        // missile count it would read from diceCount never applies.
+        var (session, outcome) = CreateSourceCast(15, 5);
+        session.GetCombatant(outcome.Target).Character.AddEffect(
+            new(KnownEffectIds.RingFireRes, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            SourceCombatSpellCatalog.Create(),
+            new FixedRandom(4))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(15, result.AmountApplied);
+    }
+
     [Fact]
     public void DamageSpellHalvesDamageOnSuccessfulSave()
     {

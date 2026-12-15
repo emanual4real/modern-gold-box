@@ -117,6 +117,10 @@ The problems are described in
 - [x] 34 Stinking Cloud. Done 2026-12-15; see
       [Stinking Cloud](#stinking-cloud).
 
+### Step 5: finish incomplete profiles
+
+- [x] 15 Magic Missile. Done 2026-12-15; see [Magic Missile](#magic-missile).
+
 ### A. Single `ResolveSpell` with a timed effect and a message
 
 The handler is one `ResolveSpell(spell, strength, …, message)` call; the effect,
@@ -630,3 +634,29 @@ Tests: `StinkingCloudSpellTests`. `CombatEncounterCoordinatorTests`' guard for
 an item spell with no combat profile now uses 55 Slow instead of 34.
 
 Open points are in [pending work](../pending/combat-spells.md#stinking-cloud-leftovers).
+
+## Magic Missile
+
+Finished 2026-12-15 (static source reading, focused tests, no runtime
+comparison). SpellMagicMissile (magic.pas:1305-1310) is
+`cl := GetCasterLevel + 1` (Byte), then one
+`ResolveSpell(spell, 0, False, cl div 2 + RollDamageDice(cl div 2, 4), 8, '')`.
+
+- The pending item "per-missile sequencing" has no source behavior behind
+  it: every missile is summed into one damage value, resolved once against
+  the one target (area 4 picks one creature), with one CastSpell moving
+  icon (magic.pas:950-964). The port already did this.
+- `CombatSpellEffectDispatcher.RollMagicMissiles` now keeps the source's
+  Byte arithmetic (the `cl` increment, the RollDice total and the handler's
+  sum wrap rather than throw). Neither wrap is reachable at ordinary levels.
+- RollDamageDice sets `diceCount` to the missile count
+  (fxengine.pas:631-635); the dispatcher now passes it to
+  `ResolveSpellService`. Only Ring of Fire Resistance reads it, and only for
+  element bit $01, so with element 8 it has no visible effect.
+- Shared items stay on their own rows: the four-frame moving-icon facings
+  (`BuildIconFacings`) and the stale `currentEffectId` resistance gate
+  (`CheckSpellResistance` PORT DEFECT).
+
+Tests: `CombatSpellEffectDispatcherTests.MagicMissileRollsCasterLevelPlusOneHalvedMissiles`,
+`MagicMissileIgnoresTheFireResistanceRing`, and the existing
+`SourceDirectDamageProfilesUsePascalFormulas` row for 15.

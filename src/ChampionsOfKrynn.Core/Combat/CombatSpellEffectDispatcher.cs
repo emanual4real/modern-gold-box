@@ -460,7 +460,9 @@ public sealed class CombatSpellEffectDispatcher
                     elementMask: profile.ElementMask,
                     targetMessage: profile.EffectMessage,
                     usedItem: usedItem,
-                    diceCount: profile.DiceCount);
+                    diceCount: ResolvedDiceCount(
+                        profile,
+                        casterLevel));
             var application = SingleApplication(
                 applications.Applications);
             if (profile.GrantsSpiritualHammer &&
@@ -614,7 +616,7 @@ public sealed class CombatSpellEffectDispatcher
             targetIds,
             casterLevel,
             damage,
-            profile.DiceCount);
+            ResolvedDiceCount(profile, casterLevel));
     }
 
     /// <summary>
@@ -1902,13 +1904,42 @@ public sealed class CombatSpellEffectDispatcher
                 profile.Modifier)),
         };
 
+    /// <summary>
+    /// magic.pas:1305-1310 SpellMagicMissile: cl := GetCasterLevel + 1
+    /// (Byte), then one ResolveSpell with cl div 2 + RollDamageDice(cl div
+    /// 2, 4). The source rolls every missile into one damage value for one
+    /// ResolveSpell call; there is no per-missile resolution, save, or
+    /// animation (magic.pas:963 animates the cast once).
+    /// </summary>
     private byte RollMagicMissiles(int casterLevel)
     {
-        var missileDice = checked((byte)(
-            (casterLevel + 1) / 2));
-        return checked((byte)(
-            Roll(missileDice, 4) + missileDice));
+        var missileDice = MagicMissileDice(casterLevel);
+        // fxengine.pas:619-629 RollDice sums into a Byte, and the handler's
+        // Byte sum wraps the same way; neither overflow is reachable at
+        // ordinary caster levels.
+        return unchecked((byte)(
+            (byte)Roll(missileDice, 4) + missileDice));
     }
+
+    /// <summary>
+    /// magic.pas:1308-1309: (Byte(GetCasterLevel) + 1) div 2, with the
+    /// Byte addition wrapping at 255 as in the source.
+    /// </summary>
+    private static byte MagicMissileDice(int casterLevel) =>
+        unchecked((byte)((byte)((byte)casterLevel + 1) / 2));
+
+    /// <summary>
+    /// The diceCount RollDamageDice leaves for the fire-resistance ring
+    /// (fxengine.pas:631-635, effhndlr.pas:1383-1393). Magic Missile's
+    /// RollDamageDice(cl div 2, 4) sets it to the missile count
+    /// (magic.pas:1309); the other ResolvedSingle profiles carry it.
+    /// </summary>
+    private static byte ResolvedDiceCount(
+        CombatSpellProfile profile,
+        int casterLevel) =>
+        profile.DamageMode == CombatSpellDamageMode.MagicMissiles
+            ? MagicMissileDice(casterLevel)
+            : profile.DiceCount;
 
     /// <summary>
     /// Records a handler's target messages in the ordered stream after
