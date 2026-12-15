@@ -372,24 +372,24 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotCastMemorizedSpellWithoutCombatProfile()
     {
-        // Control: with a synthetic Sleep profile the caster picks Sleep
+        // Control: with a synthetic Charm Person profile the caster picks Charm Person
         // (combatai.pas:283-287 SelectSpellToCast), so the production run
         // below reaches the same choice.
-        var (profiledSession, profiledCaster) = CreateSleepCaster();
-        var profiled = CreateSleepCoordinator(WithSleepProfile())
+        var (profiledSession, profiledCaster) = CreateUnprofiledSpellCaster();
+        var profiled = CreateUnprofiledSpellCoordinator(WithSyntheticUnprofiledSpellProfile())
             .Run(profiledSession, new(MaximumRounds: 1));
         Assert.Contains(
             profiled.Actions,
             action =>
                 action.Actor == profiledCaster.Character.Identity.Id &&
                 action.Decision.Intent == CombatAiIntent.CastSpell &&
-                action.Decision.Spell == new SpellId(21));
+                action.Decision.Spell == new SpellId(10));
 
-        // The production catalog has no profile for 21 (SpellSleep is not
-        // ported). Before, CombatSpellCatalog.Get threw out of the combat
+        // The production catalog has no profile for 10 (SpellCharmPerson
+        // is not ported). Before, CombatSpellCatalog.Get threw out of the combat
         // loop; now the AI turns the spell down and acts without it.
-        var (session, caster) = CreateSleepCaster();
-        var result = CreateSleepCoordinator(SourceCombatSpellCatalog.Create())
+        var (session, caster) = CreateUnprofiledSpellCaster();
+        var result = CreateUnprofiledSpellCoordinator(SourceCombatSpellCatalog.Create())
             .Run(session, new(MaximumRounds: 1));
 
         Assert.Contains(
@@ -405,11 +405,11 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
     {
-        // Control: with a synthetic Sleep profile the device is used
+        // Control: with a synthetic Charm Person profile the device is used
         // (combatai.pas:199-243 SelectItemToUse).
         var (profiledSession, profiledActor, profiledItem) =
-            CreateSleepDeviceUser();
-        var profiled = CreateSleepCoordinator(WithSleepProfile())
+            CreateUnprofiledSpellDeviceUser();
+        var profiled = CreateUnprofiledSpellCoordinator(WithSyntheticUnprofiledSpellProfile())
             .Run(profiledSession, new(MaximumRounds: 1));
         Assert.Contains(
             profiled.Actions,
@@ -418,9 +418,9 @@ public sealed class CombatEncounterCoordinatorTests
                 action.Decision.Intent == CombatAiIntent.UseItem &&
                 ReferenceEquals(action.Decision.Item, profiledItem));
 
-        // Without a profile for 21 the device is passed over and kept.
-        var (session, actor, item) = CreateSleepDeviceUser();
-        var result = CreateSleepCoordinator(SourceCombatSpellCatalog.Create())
+        // Without a profile for 10 the device is passed over and kept.
+        var (session, actor, item) = CreateUnprofiledSpellDeviceUser();
+        var result = CreateUnprofiledSpellCoordinator(SourceCombatSpellCatalog.Create())
             .Run(session, new(MaximumRounds: 1));
 
         Assert.DoesNotContain(
@@ -872,10 +872,10 @@ public sealed class CombatEncounterCoordinatorTests
             position,
             side == CombatSide.Player);
 
-    // An NPC enemy with Sleep (21) memorized, two cells from a party
+    // An NPC enemy with Charm Person (10) memorized, two cells from a party
     // fighter.
     private static (CombatSession Session, CombatantState Caster)
-        CreateSleepCaster()
+        CreateUnprofiledSpellCaster()
     {
         var caster = CreateCombatant(
             1,
@@ -883,10 +883,10 @@ public sealed class CombatEncounterCoordinatorTests
             CombatSide.Enemy,
             100);
         caster.Character.Identity.SetNpc(0xb3);
-        // Sleep is cast class 3: Intelligence above 8, and unarmoured
+        // Charm Person is cast class 3: Intelligence above 8, and unarmoured
         // (MagicSpellRules.ClassCanCastSpell).
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(1, new(21));
+        caster.Character.Spells.SetMemorized(1, new(10));
         caster.CanCast = true;
         var target = CreateCombatant(
             2,
@@ -901,10 +901,10 @@ public sealed class CombatEncounterCoordinatorTests
             caster);
     }
 
-    // A party fighter holding an equipped device that casts Sleep (21),
+    // A party fighter holding an equipped device that casts Charm Person (10),
     // two cells from an enemy, as in UsesAndConsumesAiItemSpell.
     private static (CombatSession Session, CombatantState Actor, Item Item)
-        CreateSleepDeviceUser()
+        CreateUnprofiledSpellDeviceUser()
     {
         var actor = CreateCombatant(
             1,
@@ -920,7 +920,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(21), 0))
+            new StandardItemData(1, new(10), 0))
         {
             Equipped = true,
         };
@@ -934,7 +934,7 @@ public sealed class CombatEncounterCoordinatorTests
             item);
     }
 
-    private static CombatEncounterCoordinator CreateSleepCoordinator(
+    private static CombatEncounterCoordinator CreateUnprofiledSpellCoordinator(
         CombatSpellCatalog spells) =>
         new(
             new CombatAttackCommand(new FixedRandom(7)),
@@ -961,14 +961,14 @@ public sealed class CombatEncounterCoordinatorTests
                         0)),
             ]));
 
-    // Synthetic, cast at once: the production catalog has none for 21.
-    private static CombatSpellCatalog WithSleepProfile() =>
+    // Synthetic, cast at once: the production catalog has none for 10.
+    private static CombatSpellCatalog WithSyntheticUnprofiledSpellProfile() =>
         new([
             new(
-                new(21),
+                new(10),
                 0,
                 6,
-                EffectMessage: "is asleep",
+                EffectMessage: "is charmed",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
         ]);
 

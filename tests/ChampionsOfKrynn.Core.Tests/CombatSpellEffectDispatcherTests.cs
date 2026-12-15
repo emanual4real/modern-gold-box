@@ -1038,9 +1038,11 @@ public sealed class CombatSpellEffectDispatcherTests
     public void ImmolateDealsD6ToEachAdjacentInPlayCreature()
     {
         // effhndlr.pas:1278-1293: 1d6 damage is applied to every
-        // in-play creature adjacent to the immolating creature.
+        // in-play creature adjacent to the immolating creature. The
+        // carrier spell has an area below 8, so Begin builds no radius
+        // target list (cbtacts.pas:1201-1210).
         var profile = new CombatSpellProfile(
-            new(48),
+            new(23),
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,

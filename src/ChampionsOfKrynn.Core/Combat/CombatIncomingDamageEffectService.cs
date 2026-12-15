@@ -113,8 +113,7 @@ public sealed class CombatIncomingDamageEffectService
                 resolvedEffect = null;
             }
             else if (effectId == KnownEffectIds.MirrorImage &&
-                !multiTarget &&
-                TryMirrorImage(resolvedTarget))
+                TryMirrorImage(resolvedTarget, multiTarget))
             {
                 damage = 0;
                 resolvedEffect = null;
@@ -151,12 +150,18 @@ public sealed class CombatIncomingDamageEffectService
             resolvedEffect);
     }
 
-    private bool TryMirrorImage(CombatantState target)
+    /// <summary>
+    /// effhndlr.pas:1004-1013 EffMirrorImage. The die is the left operand
+    /// of the 'and' (line 1006), so it is rolled before multiTarget is
+    /// tested and is spent even when a multi-target spell is not absorbed.
+    /// </summary>
+    private bool TryMirrorImage(CombatantState target, bool multiTarget)
     {
         var image = target.Character.Effects.FirstOrDefault(effect =>
             effect.Id == KnownEffectIds.MirrorImage);
         if (image is null ||
-            random.Next(1, (image.Strength >> 4) + 1) <= 1)
+            random.Next(1, (image.Strength >> 4) + 1) <= 1 ||
+            multiTarget)
         {
             return false;
         }

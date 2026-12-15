@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Sleep, Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Hold Person, Hold Monsters, Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -36,8 +36,8 @@ follow in the sections below.
 
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
+Sleep is done (2026-12-15); see the completed doc.
 
-- [ ] 21 Sleep
 - [ ] 23, 49 Hold Person and 94 Hold Monsters (shared `SpellHold`)
 - [ ] 10, 106 Charm Person
 - [ ] 81 Charm Monsters
@@ -77,6 +77,14 @@ Remaining:
   ground spells, so that path is not reachable.
 - Line 2141's old-cell redraw and line 2143's ScrollView are presentation
   only and are not modelled.
+
+## Sleep leftovers
+
+- Sleep's targets are collected when the cast begins, not when it resolves
+  (shared PORT DEFECT; cast time 1 has no delay, so it does not show here).
+- Static source reading and unit tests only; no runtime comparison. Not
+  checked in play: the AI's choice of Sleep target (`CombatAiSpellDecisionService`,
+  aiRadius 1) and how the sleeping effect 53 then plays out in later turns.
 
 ## Group A leftovers
 
@@ -118,7 +126,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 21 Sleep | 1 | `SpellSleep` (4d4 HD budget by level) |
 | 23, 49 Hold Person, 94 Hold Monsters | 1 | `SpellHold` (save modifier by target count) "is held" |
 | 10, 106 Charm Person | 1 | `SpellCharmPerson` (size/type immunity) "is charmed" |
 | 81 Charm Monsters | 1 | `SpellCharmMonsters` |

@@ -219,7 +219,26 @@ public static class SourceCombatSpellCatalog
             .. ResolveSpellProfiles(),
             .. EmptyHandlerProfiles(),
             DimensionDoorProfile(),
+            SleepProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1326-1349 SpellSleep (spellDispatch 21,
+    /// magic.pas:2649). spellTbl[21] (gdconsts.pas:666-668): cast time 1,
+    /// range base 3, area 9, no save, effect 53 for 5 rounds per level.
+    /// Area 9 makes SelectCombatTargets (cbtacts.pas:1201-1210) build a
+    /// radius-1 target list around the aimed cell; the handler then spends
+    /// a 4d4 hit-dice budget over that list and calls ResolveSpell with
+    /// "falls asleep".
+    /// </summary>
+    private static CombatSpellProfile SleepProfile() =>
+        new(
+            new(21),
+            1,
+            3,
+            EffectMessage: "falls asleep",
+            TargetMode: CombatSpellTargetMode.ResolvedSingle,
+            TargetFilter: CombatSpellTargetFilter.SleepHitDice);
 
     /// <summary>
     /// Group A: handlers whose body is one ResolveSpell call

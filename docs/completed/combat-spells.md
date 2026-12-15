@@ -83,6 +83,10 @@ The problems are described in
 
 
 
+### Step 3: group C (several targets, special rules)
+
+- [x] 21 Sleep. Done 2026-12-15; see [Sleep](#sleep).
+
 ### Step 4: group D (area, ground, cloud)
 
 - [x] 83 Dimension Door, through
@@ -171,3 +175,35 @@ cbtacts.pas:1070 passes attackGate 0 for spell 83 (ManualAimCursor lines
 (cbtacts.pas:1094-1107), so its cast always fails the probe.
 
 Open points are in [pending work](../pending/combat-spells.md#dimension-door-leftovers).
+
+## Sleep
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.SleepProfile`: cast time 1, range
+base 3, ResolvedSingle with "falls asleep" and
+`CombatSpellTargetFilter.SleepHitDice`.
+
+- Targeting, area 9 (cbtacts.pas:1201-1210): the radius-1 target list at
+  the aimed cell. The player aims with the ground cursor
+  (`BeginAtPosition`). A computer caster aims at its chosen creature's
+  cell (lines 1094-1107); `CombatSpellCommand.Begin` now builds that list
+  for every area 8-14 spell cast at a creature. Before, the AI's
+  Invisibility 10' Radius, Lightning Bolt and Ice Storm casts hit only the
+  chosen creature.
+- Budget (magic.pas:1332-1347,
+  `CombatSpellEffectDispatcher.ApplySleepBudget`): 4d4, rolled even with
+  no target. Costs by levelHighest: 0-1 = 1, 2 = 2, 3 = 4, 4 = 6,
+  5 = 10 for a monster and 20 otherwise, anything else 20. An animated
+  target, one already under effect 53, or one costing more than what is
+  left is skipped without spending.
+- ResolveSpell adds effect 53 for 5 rounds a level at caster-level
+  strength, with no save.
+- multiTarget (cbtacts.pas:1209, magic.pas:1331): area 8-14 resolves now
+  pass it to `ResolveSpellService`, so Mirror Image does not absorb them
+  (effhndlr.pas:1006-1007). The Mirror Image die is now rolled before the
+  multiTarget test, as in the source; the port used to skip the roll.
+
+Tests: `SleepSpellTests`. The step 0 AI tests that used Sleep as the
+example spell without a profile now use Charm Person (10).
+
+Open points are in [pending work](../pending/combat-spells.md#sleep-leftovers).

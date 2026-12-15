@@ -158,6 +158,25 @@ public sealed class CombatSpellCommand
                 .Select(picked => picked.Character.Identity.Id)
                 .ToArray();
         }
+        else if (KnownSpellDefinitions.All.FirstOrDefault(
+                     candidate => candidate.Id == spell) is
+                 { Area: var area } &&
+                 (area & 0x0F) is >= 8 and <= 14)
+        {
+            // cbtacts.pas:1201-1210: an area of 8-14 aimed at a creature
+            // (SelectSpellTarget's computer branch, lines 1094-1107, sets
+            // targetX/Y to its cell) builds the radius (area and 7)
+            // target list there, as BeginAtPosition does for a ground cell.
+            // PORT DEFECT: the source builds the list when the spell
+            // resolves (magic.pas:946, after any cast delay); the port
+            // builds it when the cast begins.
+            areaTargets = session.CollectSpellTargets(
+                    target.Position,
+                    iconSize: 1,
+                    area & 7)
+                .Select(entry => entry.Target.Character.Identity.Id)
+                .ToArray();
+        }
 
         while (caster.Character.RemoveEffect(
                    KnownEffectIds.Invisibility))

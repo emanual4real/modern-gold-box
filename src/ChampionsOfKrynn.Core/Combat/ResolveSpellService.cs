@@ -40,7 +40,8 @@ public sealed class ResolveSpellService
         string? targetMessage = null,
         bool usedItem = false,
         sbyte mageRobeAdjustment = 0,
-        byte diceCount = 0)
+        byte diceCount = 0,
+        bool? multiTarget = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
@@ -108,7 +109,7 @@ public sealed class ResolveSpellService
                     : effect,
                 casterLevel,
                 saved,
-                targets.Count > 1);
+                multiTarget ?? targets.Count > 1);
             var resolvedTarget = incoming.Target;
             var pendingEffect = incoming.PendingEffect;
             if (pendingEffect is not null)

@@ -125,6 +125,11 @@ public sealed class CombatSpellEffectDispatcher
         }
         if (cast.AreaTargets is { } areaTargets)
         {
+            if (profile.TargetFilter ==
+                CombatSpellTargetFilter.SleepHitDice)
+            {
+                areaTargets = ApplySleepBudget(session, areaTargets);
+            }
             if (areaTargets.Count == 0)
             {
                 return WithPresentationEvents(
@@ -595,6 +600,13 @@ public sealed class CombatSpellEffectDispatcher
                         caster,
                         defender),
             session);
+        // cbtacts.pas:1209 sets multiTarget for an area of 8-14 (and
+        // magic.pas:1331 SpellSleep sets it again); area 5 picks leave it
+        // 0 (line 1128). EffMirrorImage (effhndlr.pas:1005-1013) does not
+        // absorb a spell while it is set. The port resolves each target
+        // on its own, so the flag is passed rather than taken from the
+        // target count.
+        var multiTarget = (spell.Area & 0x0F) is >= 8 and <= 14;
         var applications = targetIds
             .SelectMany(targetId =>
                 resolver
@@ -614,7 +626,8 @@ public sealed class CombatSpellEffectDispatcher
                             profile.EffectMessage,
                         usedItem: usedItem,
                         diceCount:
-                            profile.DiceCount)
+                            profile.DiceCount,
+                        multiTarget: multiTarget)
                     .Applications)
             .ToArray();
         return new(
@@ -633,6 +646,45 @@ public sealed class CombatSpellEffectDispatcher
                 .FirstOrDefault(effect =>
                     effect is not null),
             SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:1326-1349 SpellSleep: rolls a 4d4 budget (line 1332,
+    /// before the loop, so even with no target), then walks spellTargets
+    /// in order. A target's cost comes from its levelHighest: 0-1 cost 1,
+    /// 2 cost 2, 3 cost 4, 4 cost 6, 5 cost 10 for a monster and 20
+    /// otherwise, and anything else (above 5, or negative) 20. A target
+    /// that is not animated, has no effect 53 and costs no more than what
+    /// is left is kept and its cost spent; any other is cleared to nil,
+    /// which ResolveSpell skips without a roll (magic.pas:853-854).
+    /// </summary>
+    private IReadOnlyList<CharacterId> ApplySleepBudget(
+        CombatSession session,
+        IReadOnlyList<CharacterId> targetIds)
+    {
+        var budget = Roll(4, 4);
+        var kept = new List<CharacterId>(targetIds.Count);
+        foreach (var targetId in targetIds)
+        {
+            var character = session.GetCombatant(targetId).Character;
+            var cost = character.Progression.HighestLevel switch
+            {
+                0 or 1 => 1,
+                2 => 2,
+                3 => 4,
+                4 => 6,
+                5 => character.Identity.Race == Race.Monster ? 10 : 20,
+                _ => 20,
+            };
+            if (character.Status != CreatureStatus.Animated &&
+                !character.HasEffect(KnownEffectIds.HelplessFiftyThree) &&
+                budget >= cost)
+            {
+                budget -= cost;
+                kept.Add(targetId);
+            }
+        }
+        return kept;
     }
 
     private CombatSpellEffectResult DispatchAreaDamage(
