@@ -225,7 +225,22 @@ public static class SourceCombatSpellCatalog
             CharmMonstersProfile(),
             ConfusionProfile(),
             FearProfile(),
+            FumbleProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2204-2221 SpellFumble (spellDispatch 86, magic.pas:2714).
+    /// spellTbl[86] (gdconsts.pas:861-863): cast time 4, range base 0
+    /// plus 1 a level, area 4 (one pick, cbtacts.pas:1214-1216), save
+    /// type 4 negating, effect 27 for 0 plus 1 a level.
+    /// </summary>
+    private static CombatSpellProfile FumbleProfile() =>
+        new(
+            new(86),
+            4,
+            0,
+            EffectMessage: "is clumsy",
+            TargetMode: CombatSpellTargetMode.Fumble);
 
     /// <summary>
     /// magic.pas:2147-2169 SpellFear (spellDispatch 84, magic.pas:2712).

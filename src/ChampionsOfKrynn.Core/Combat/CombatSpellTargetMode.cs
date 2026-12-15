@@ -38,4 +38,12 @@ public enum CombatSpellTargetMode
     /// profile's message, and runs in terror.
     /// </summary>
     Fear,
+
+    /// <summary>
+    /// magic.pas:2204-2221 SpellFumble: one pick saves (type 4, modifier
+    /// 0) and becomes clumsy (effect 27, actions ended) or slowed (effect
+    /// 42); then ResolveSpell adds the spellTbl effect again after a
+    /// second save, at caster-level strength, onRemove 1, "is clumsy".
+    /// </summary>
+    Fumble,
 }

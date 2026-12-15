@@ -149,6 +149,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFear(session, cast, profile));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.Fumble)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchFumble(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.CharmPerson)
         {
             return WithPresentationEvents(
@@ -944,6 +950,97 @@ public sealed class CombatSpellEffectDispatcher
                 .Where(application => application.EffectApplied)
                 .Select(application => (EffectId?)application.Effect)
                 .FirstOrDefault(),
+            SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2204-2221 SpellFumble on spellTargets[1]: the first save
+    /// makes the target clumsy (effect 27) or slowed (effect 42)
+    /// (CombatSpellEffectApplicationService.ApplyFumble), then line 2220
+    /// runs ResolveSpell(currentSpell, 0, True, 0, 0, 'is clumsy')
+    /// (magic.pas:841-874) on the same target list.
+    /// </summary>
+    /// <remarks>
+    /// Area 4 takes (4 and 3) + 1 = 1 pick (cbtacts.pas:1214-1216), so
+    /// there is one target.
+    /// SOURCE DEFECT (magic.pas:2220): the closing ResolveSpell rolls a
+    /// second save (spellTbl[86] saveEffect 1, type 4) and, if it fails,
+    /// adds effect 27 again at caster-level strength with onRemove 1 and
+    /// "is clumsy", replacing the first node (fxengine.pas:1047-1049). So a
+    /// target that saved the first roll and was slowed can still become
+    /// clumsy, and one that failed the first roll but saves the second
+    /// keeps the first node and also prints "is Unaffected". Kept as in
+    /// the source.
+    /// PORT DEFECT: the pick is made when the cast begins
+    /// (CombatSpellCommand.Begin), not by CastSpell when the spell
+    /// resolves (magic.pas:946) after the castTime 4 delay (shared with
+    /// every picked spell).
+    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): the
+    /// closing ResolveSpell has damage 0, so the source skips condition 6
+    /// (magic.pas:866-867); the port still runs it, and a magic-resistant
+    /// target draws an extra d100 there.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchFumble(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var targetId = cast.AreaTargets is { } picks
+            ? picks.Count == 0 ? (CharacterId?)null : picks[0]
+            : cast.Target;
+        if (targetId is not { } id)
+        {
+            // magic.pas:2208 reads spellTargets[1] unchecked; with no pick
+            // SelectCombatTargets cancels the cast before the handler runs
+            // (cbtacts.pas:1244-1245), so nothing is done here.
+            return new(cast, null, 0, 0, null);
+        }
+
+        var caster = session.GetCombatant(cast.Caster);
+        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var first = new CombatSpellEffectApplicationService(random, session)
+            .ApplyFumble(
+                caster,
+                cast.Spell,
+                session.GetCombatant(id),
+                usedItem);
+        // magic.pas:2220: ResolveSpell runs on spellTargets[1], the
+        // creature picked, whatever condition 9 did above. eff 0 gives
+        // GetCasterLevel strength; damage 0 clears elementMask
+        // (magic.pas:849).
+        var resolved = new ResolveSpellService(random, session: session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                [session.GetCombatant(id)],
+                effectStrength: 0,
+                onRemove: true,
+                targetMessage: "is clumsy",
+                usedItem: usedItem,
+                // fxengine.pas:637-655 AddEffect runs no handler.
+                callHandlerOnAdd: false);
+        ResolveSpellApplication[] applications =
+        [
+            new(
+                first.Target,
+                first.Saved,
+                AttackHit: true,
+                DamageApplied: 0,
+                first.Applied,
+                first.Effect,
+                first.Duration,
+                first.Strength,
+                first.PresentationEvents ?? []),
+            .. resolved.Applications,
+        ];
+        return new(
+            cast,
+            null,
+            0,
+            applications.Count(application => application.EffectApplied),
+            applications
+                .Where(application => application.EffectApplied)
+                .Select(application => (EffectId?)application.Effect)
+                .LastOrDefault(),
             SideApplications: applications);
     }
 

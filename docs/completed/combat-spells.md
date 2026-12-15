@@ -94,6 +94,7 @@ The problems are described in
       [Charm Monsters](#charm-monsters).
 - [x] 82 Confusion. Done 2026-12-15; see [Confusion](#confusion).
 - [x] 84 Fear. Done 2026-12-15; see [Fear](#fear).
+- [x] 86 Fumble. Done 2026-12-15; see [Fumble](#fumble).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -394,6 +395,41 @@ the new `CombatSpellTargetMode.Fear` (`CombatSpellEffectDispatcher.DispatchFear`
   effect 111 off ("is Unaffected").
 
 Tests: `FearSpellTests`. The step 0 AI test that needs a spell without a
-profile now uses Fumble (86).
+profile then used Fumble (86); it now uses Slow (55).
 
 Open points are in [pending work](../pending/combat-spells.md#fear-leftovers).
+
+## Fumble
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.FumbleProfile`: SpellFumble
+(magic.pas:2204-2221) for 86, cast time 4, range base 0 plus 1 a level,
+area 4. It uses the new `CombatSpellTargetMode.Fumble`
+(`CombatSpellEffectDispatcher.DispatchFumble`).
+
+- Area 4 is one pick ((4 and 3) + 1, cbtacts.pas:1214). The handler reads
+  only spellTargets[1].
+- Line 2211: RollSavingThrow(tgt, 4, 0). On a failure, AddEffectWithMessage
+  adds effect 27 for CalcSpellDuration(86) (1 a level) at strength 0,
+  onRemove 0, with "is clumsy". If the creature then has any effect 27 (an
+  earlier node counts), EffHelpless ends its actions (lines 2212-2214).
+  `CombatEffectLifecycleService.ApplyAddition` is the combat adapter.
+- On a save, effect 42 (Slowed) is added the same way, with "is slowed"
+  (lines 2216-2218). EffSlow only halves the scratch `moveAttackMultiplier`,
+  which is reloaded before every use, so nothing lasting runs.
+- Line 2210 sets elementMask to $40. No reader in this build tests that
+  bit, so the port passes no element.
+- Line 2220: ResolveSpell(86, 0, True, 0, 0, 'is clumsy') on the same
+  target, through `ResolveSpellService`. It rolls a second type-4 save
+  and adds effect 27 at caster-level strength with onRemove 1, replacing a
+  node with duration above 0. Its AddEffect runs no handler.
+- `CombatSpellEffectApplicationService.ApplyFumble` ports lines 2208-2219.
+- SOURCE DEFECT kept: the second save means a target that saved the
+  first roll (slowed) can still become clumsy, and one that failed the
+  first but saves the second keeps the first node and also prints
+  "is Unaffected".
+
+Tests: `FumbleSpellTests`. The step 0 AI test that needs a spell without a
+profile now uses Slow (55).
+
+Open points are in [pending work](../pending/combat-spells.md#fumble-leftovers).

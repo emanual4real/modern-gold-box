@@ -322,6 +322,99 @@ public sealed class CombatSpellEffectApplicationService
     }
 
     /// <summary>
+    /// magic.pas:2204-2219 SpellFumble up to its closing ResolveSpell: the
+    /// target rolls RollSavingThrow(tgt, 4, 0) (line 2211). One that fails
+    /// goes through AddEffectWithMessage (fxengine.pas:1035-1055) with
+    /// effect 27 for CalcSpellDuration(86) at strength 0, onRemove 0,
+    /// saveNegates 0, saved 0 and "is clumsy" (line 2212); if it then has
+    /// any effect 27, EffHelpless (effhndlr.pas:734-740) ends its actions
+    /// (lines 2213-2214). One that saves goes through AddEffectWithMessage
+    /// with effect 42 (Slowed) and "is slowed" instead (lines 2216-2218).
+    /// </summary>
+    /// <remarks>
+    /// Line 2210 sets elementMask to $40 for the save and condition 9.
+    /// No reader in this build tests bit $40 (effhndlr.pas and
+    /// fxengine.pas test only $01, $02, $08 and $20), so the port passes
+    /// no element. The save at line 2211 names type 4 itself; spellTbl[86]
+    /// has the same type.
+    /// </remarks>
+    public CombatSpellEffectApplication ApplyFumble(
+        CombatantState caster,
+        SpellId spell,
+        CombatantState target,
+        bool usedItem = false)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(target);
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
+            candidate.Id == spell) ??
+            throw new ArgumentException(
+                $"Spell {spell.Value} has no source definition.",
+                nameof(spell));
+        // Condition 9's magic resistance reads GetCasterLevel
+        // (CheckSpellResistance, fxengine.pas:348-365).
+        var casterLevel = checked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            definition,
+            usedItem: usedItem));
+        // magic.pas:2211: RollSavingThrow(tgt, 4, 0).
+        var saved = savingThrows.Roll(
+            target.Character,
+            definition.SaveType,
+            0,
+            caster.Character).Saved;
+        // magic.pas:2212 names effect 27 itself, the spellTbl[86] effect;
+        // line 2216 names C_Effect.SLOWED (42, c_effect.pas:16).
+        var effect = saved
+            ? KnownEffectIds.Slowed
+            : new EffectId(definition.Effect);
+        // magic.pas:2212 and 2216: CalcSpellDuration(86) is an argument,
+        // so it is drawn before condition 9.
+        var duration = MagicSpellRules.CalculateSpellDuration(
+            caster.Character,
+            definition,
+            random,
+            inCombat: true,
+            usedItem: usedItem);
+        var application = AddEffectWithMessage(
+            caster,
+            spell,
+            definition,
+            target,
+            effect,
+            effectStrength: 0,
+            casterLevel,
+            // magic.pas:2212 and 2216 pass saveNegates 0 and saved 0, so
+            // only condition 9 can keep the effect off.
+            saved: false,
+            saveNegates: false,
+            duration,
+            saved ? "is slowed" : "is clumsy",
+            // fxengine.pas:637-655 AddEffect runs no handler; the handler
+            // runs below.
+            callHandlerOnAdd: false,
+            []);
+        target = application.Target;
+        // magic.pas:2213-2214 and 2217-2218: HasEffect finds any node of
+        // the effect, including one the creature had before the cast.
+        if (target.Character.HasEffect(effect))
+        {
+            if (!saved)
+            {
+                // EffHelpless (effhndlr.pas:734-740) is EndActions; its
+                // combat adapter is CombatEffectLifecycleService.
+                CombatEffectLifecycleService.ApplyAddition(target, effect);
+            }
+            // EffSlow (effhndlr.pas:1240-1243) halves the scratch global
+            // moveAttackMultiplier, which cbtacts.pas:223, 252 and 573
+            // reload before every use, so a call here changes nothing
+            // that lasts and the port runs nothing for it.
+        }
+
+        return application with { Saved = saved };
+    }
+
+    /// <summary>
     /// fxengine.pas:1035-1055 AddEffectWithMessage.
     /// </summary>
     private CombatSpellEffectApplication AddEffectWithMessage(

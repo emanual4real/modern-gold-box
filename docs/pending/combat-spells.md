@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -37,9 +37,8 @@ follow in the sections below.
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
 Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
-Confusion and Fear are done (2026-12-15); see the completed doc.
+Confusion, Fear and Fumble are done (2026-12-15); see the completed doc.
 
-- [ ] 86 Fumble
 - [ ] 27 Snake Charm
 - [ ] 70 Sticks to Snakes
 - [ ] 66 Cause Serious Wounds
@@ -152,6 +151,24 @@ Remaining:
   presentation and not modelled here.
 - Static source reading and unit tests only; no runtime comparison.
 
+## Fumble leftovers
+
+- PORT DEFECT (shared): the pick is made when the cast begins
+  (`CombatSpellCommand.Begin`), not by CastSpell when the spell resolves
+  (magic.pas:946) after the castTime 4 delay.
+- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
+  port still runs condition 6 (`CombatIncomingDamageEffectService.Apply`:
+  magic-resistance d100, reflection, effect 59). ResolveSpell calls
+  InflictNonWeaponDamage, and so condition 6, only when damage is above 0
+  (magic.pas:866-867). Against a magic-resistant target, Fumble's closing
+  ResolveSpell draws an extra d100 and can be resisted twice. This came in
+  with condition 6 (commit 39873f82) and has not been changed here.
+- Effect 27's later behavior (EffHelpless each turn, its removal with
+  onRemove 1) and effect 42's (EffSlow) are not re-verified here.
+- Static source reading and unit tests only; no runtime comparison. The
+  AI's choice of Fumble target (aiPriority 4, offensive) has not been
+  checked in play.
+
 ## Group A leftovers
 
 Remaining:
@@ -192,7 +209,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 86 Fumble | 1 | `SpellFumble` "is clumsy" |
 | 27 Snake Charm | 1 | `SpellSnakeCharm` (HP budget) |
 | 70 Sticks to Snakes | 1 | `SpellSticksToSnakes` |
 | 66 Cause Serious Wounds | 1 | `SpellCauseSeriousWounds` (2d8 + 1/3) |
