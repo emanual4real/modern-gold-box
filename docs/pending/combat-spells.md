@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
+| D: area and cloud | Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
 ## Spell profile checklist
@@ -42,8 +42,10 @@ is left in group C.
 
 ### Step 4: group D (area, ground, cloud)
 
-- [ ] 47 Fireball and 64 wand Fireball
 - [ ] 34 Stinking Cloud
+
+Fireball and the item Fireball (47, 64) are done (2026-12-15); see the
+completed doc.
 
 ### Step 5: finish incomplete profiles
 
@@ -204,6 +206,31 @@ Remaining:
 - The cast animation and the damage presentation for the hit are not
   re-verified here.
 
+## Fireball leftovers
+
+- PORT DEFECT (shared): the aimed creature is chosen when the cast
+  begins, and on a 3D map the radius-3 list is built then too
+  (`CombatSpellCommand.Begin`). The source does both in CastSpell after
+  the cast delay (magic.pas:946, cbtacts.pas:1068-1113, 1201-1210). Only
+  47 has a delay (cast time 3).
+- PORT DEFECT: the radius-2 list is taken from the in-play combatants
+  (`CombatSession.CollectSpellTargets`), not from the arena arrays
+  (pathing.pas:245-300).
+- `CombatSession.View3D` is set only by `EclCombatEventHandler`. The demo
+  runner and any test session fight as a 2D map.
+- CastSpell's Fireball sound (magic.pas:950-952) and line 1759's
+  ScrollView are presentation and are not modelled.
+- Effect 78 EffThrowFireball (magic.pas:2374-2394,
+  `CombatAiSpecialEffectService.ApplyFireball`) is a separate routine and
+  still Partial; it does not use this handler.
+- Found while porting: Lightning Bolt (51, `CasterLevelDice`) passes
+  diceCount 0 to ResolveSpell, so Ring of Fire Resistance would not see
+  its dice. That does not matter for element mask 4 (fire bit not set);
+  check it when Lightning Bolt is finished.
+- Static source reading and unit tests only; no runtime comparison. The
+  AI's aim (aiRadius 3) and its choice of the item over the spell have
+  not been checked in play.
+
 ## Poison leftovers
 
 - SOURCE DEFECT kept (magic.pas:2035, effhndlr.pas:1582-1589): when
@@ -272,7 +299,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 47 Fireball, 64 wand Fireball | 1 | `SpellFireball` (radius-2 target list, level d6 or (1d3*2+1) d6) |
 | 34 Stinking Cloud | 1 | `SpellStinkingCloud` (cloud nodes) |
 
 ## In the catalog but still Partial

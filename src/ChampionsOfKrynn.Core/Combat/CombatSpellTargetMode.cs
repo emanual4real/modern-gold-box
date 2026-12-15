@@ -73,4 +73,13 @@ public enum CombatSpellTargetMode
     /// unless it saves.
     /// </summary>
     Poison,
+
+    /// <summary>
+    /// magic.pas:1745-1762 SpellFireball (spells 47 and 64): outside a 3D
+    /// map the target list is rebuilt as every creature within 2 cells of
+    /// the aimed cell; then ResolveSpell deals the rolled fire damage
+    /// (save for half) to each target. The dice count comes from the
+    /// profile's <see cref="CombatSpellDamageMode"/>.
+    /// </summary>
+    Fireball,
 }

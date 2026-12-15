@@ -15,4 +15,11 @@ public enum CombatSpellDamageMode
     /// added. Modifier is not used.
     /// </summary>
     DeityFourBonus,
+
+    /// <summary>
+    /// magic.pas:1750-1751 SpellFireball for spell 64 (the item fireball):
+    /// RollDice(1, 3) * 2 + 1 dice (3, 5 or 7), then RollDamageDice of
+    /// that many DiceSides dice. Modifier is not used.
+    /// </summary>
+    ItemFireballDice,
 }

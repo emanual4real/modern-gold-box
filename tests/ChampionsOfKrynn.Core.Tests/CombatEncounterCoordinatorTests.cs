@@ -405,7 +405,7 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
     {
-        // Control: with a synthetic Fireball profile the device is used
+        // Control: with a synthetic Stinking Cloud profile the device is used
         // (combatai.pas:199-243 SelectItemToUse).
         var (profiledSession, profiledActor, profiledItem) =
             CreateUnprofiledSpellDeviceUser();
@@ -418,7 +418,7 @@ public sealed class CombatEncounterCoordinatorTests
                 action.Decision.Intent == CombatAiIntent.UseItem &&
                 ReferenceEquals(action.Decision.Item, profiledItem));
 
-        // Without a profile for 47 the device is passed over and kept.
+        // Without a profile for 34 the device is passed over and kept.
         var (session, actor, item) = CreateUnprofiledSpellDeviceUser();
         var result = CreateUnprofiledSpellCoordinator(SourceCombatSpellCatalog.Create())
             .Run(session, new(MaximumRounds: 1));
@@ -901,7 +901,8 @@ public sealed class CombatEncounterCoordinatorTests
             caster);
     }
 
-    // A party fighter holding an equipped device that casts Fireball (47),
+    // A party fighter holding an equipped device that casts Stinking Cloud
+    // (34), which has no production combat profile yet,
     // two cells from an enemy, as in UsesAndConsumesAiItemSpell.
     private static (CombatSession Session, CombatantState Actor, Item Item)
         CreateUnprofiledSpellDeviceUser()
@@ -920,7 +921,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(47), 0))
+            new StandardItemData(1, new(34), 0))
         {
             Equipped = true,
         };
@@ -974,7 +975,7 @@ public sealed class CombatEncounterCoordinatorTests
             // 56 (combatai.pas:236-240), so the device test needs an
             // unprofiled offensive spell of 56 or below.
             new(
-                new(47),
+                new(34),
                 0,
                 6,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),

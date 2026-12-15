@@ -112,6 +112,8 @@ The problems are described in
       and the attackGate 0 aim check in `CombatScreenSession`
       (`DimensionDoorSpellTests`,
       `DimensionDoorAimRejectsCreatureCellsAndMovesTheCaster`).
+- [x] 47 Fireball and 64 item Fireball. Done 2026-12-15; see
+      [Fireball](#fireball).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -558,3 +560,37 @@ Tests: `PoisonSpellTests`.
 
 Open points are in [pending work](../pending/combat-spells.md#poison-leftovers).
 
+## Fireball
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.FireballProfiles`: SpellFireball
+(magic.pas:1745-1762) is dispatched for 47 and for 64, the item fireball
+(magic.pas:2675, 2692). 47 has cast time 3 and range base 10
+(gdconsts.pas:744-746); 64 has cast time 0 and range base 7
+(gdconsts.pas:795-797). Both have area 11, saveEffect 2 (half) with save
+type 4, and no effect. They use the new `CombatSpellTargetMode.Fireball`,
+`CombatSpellDamageMode.ItemFireballDice` (64) and
+`CombatSpellEffectDispatcher.DispatchFireball`.
+
+- Lines 1749-1752: the dice count is RollDice(1, 3) * 2 + 1 (3, 5 or 7)
+  for 64, else the caster level.
+- Lines 1753-1758: when zone0^.view3dFlag is 0, the target list is
+  replaced by BuildTargetList(targetX, targetY, 2, 255, 1, arena): every
+  creature within 2 cells of the aimed cell, nearest first. On a 3D map
+  the radius-3 list built by SelectCombatTargets for area 11
+  (cbtacts.pas:1201-1210) is kept. The flag is the new
+  `CombatSession.View3D`; `EclCombatEventHandler` reads it from zone0
+  offset $1CC. Other sessions default to 0.
+- Line 1760: ResolveSpell(spell, 0, False, RollDamageDice(range, 6), 9,
+  ''). The dice are drawn even when no target is left. Each target saves
+  (type 4) for half damage (fxengine.pas:982-986). RollDamageDice sets
+  diceCount to range, which Ring of Fire Resistance reads
+  (effhndlr.pas:1383-1392), so the dispatcher passes the rolled count.
+- The per-target loop that `DispatchAreaResolved` already had is now
+  `CombatSpellEffectDispatcher.ResolveAreaTargets`, which both paths use.
+
+Tests: `FireballSpellTests`. `CombatEncounterCoordinatorTests`' guard for
+an item spell with no combat profile now uses 34 Stinking Cloud instead of
+47.
+
+Open points are in [pending work](../pending/combat-spells.md#fireball-leftovers).

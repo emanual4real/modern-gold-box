@@ -49,9 +49,11 @@ public sealed class CombatSession
         ushort partyMovementModifier = 0,
         ReadiedItemQuery? readiedItemQuery = null,
         CombatTerrainState? terrain = null,
-        GameClock? clock = null)
+        GameClock? clock = null,
+        bool view3D = false)
     {
         this.clock = clock;
+        View3D = view3D;
         ArgumentNullException.ThrowIfNull(combatants);
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         damageDice = new(this.random);
@@ -141,6 +143,13 @@ public sealed class CombatSession
         RoundLimit = unchecked((byte)(roundNumber + 15));
     }
     public ushort PartyMovementModifier { get; }
+
+    /// <summary>
+    /// zone0^.view3dFlag (zone0 offset $1CC): nonzero when the battle is
+    /// fought on a 3D (dungeon) map. magic.pas:1755 SpellFireball rebuilds
+    /// its target list only when it is 0.
+    /// </summary>
+    public bool View3D { get; }
 
     /// <summary>
     /// GDVars.inRange (gdvars.pas:625): the value the last pass of

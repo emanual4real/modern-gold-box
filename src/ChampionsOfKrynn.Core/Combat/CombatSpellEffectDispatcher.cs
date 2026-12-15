@@ -167,6 +167,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchPoison(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.Fireball)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchFireball(session, cast, profile, spell!));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -594,6 +600,111 @@ public sealed class CombatSpellEffectDispatcher
             caster.Character,
             profile,
             casterLevel);
+        return ResolveAreaTargets(
+            session,
+            cast,
+            profile,
+            spell,
+            targetIds,
+            casterLevel,
+            damage,
+            profile.DiceCount);
+    }
+
+    /// <summary>
+    /// magic.pas:1745-1762 SpellFireball, for spell 47 and the item
+    /// fireball 64. Line 1748 sets multiTarget. Lines 1749-1752 take the
+    /// dice count: RollDice(1, 3) * 2 + 1 for spell 64, else the caster
+    /// level. When zone0^.view3dFlag is 0 (lines 1753-1758) the target list
+    /// is replaced by BuildTargetList(targetX, targetY, 2, 255, 1, arena):
+    /// every creature within 2 cells of the aimed cell, nearest first.
+    /// On a 3D map the list SelectCombatTargets built is kept: radius
+    /// area and 7 = 3 (cbtacts.pas:1201-1210). Line 1760:
+    /// ResolveSpell(currentSpell, 0, False, RollDamageDice(range, 6), 9,
+    /// ''); spellTbl saveEffect 2 halves the damage on a save of type 4,
+    /// and RollDamageDice leaves diceCount = range for the fire-resistance
+    /// handler (effhndlr.pas:1383-1392).
+    /// </summary>
+    /// <remarks>
+    /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
+    /// else the cell of the creature chosen (cbtacts.pas:1094-1107), taken
+    /// when the spell resolves. PORT DEFECT: that creature was chosen when
+    /// the cast began (CombatSpellCommand.Begin); the source chooses it in
+    /// CastSpell after the cast delay (magic.pas:946,
+    /// cbtacts.pas:1068-1113). On a 3D map the kept list is also the one
+    /// built when the cast began (cbtacts.pas:1201-1210), not after the
+    /// delay. The dice and the damage are drawn even
+    /// when no target is left, as the source evaluates
+    /// RollDamageDice before ResolveSpell exits. Line 1759's
+    /// CbtMap.ScrollView is presentation only and is not modelled.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchFireball(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var casterLevel = CasterLevelRules.Calculate(
+            caster.Character,
+            spell,
+            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item);
+        // magic.pas:1749-1752: range is a Byte.
+        var diceCount = profile.DamageMode ==
+            CombatSpellDamageMode.ItemFireballDice
+            ? checked((byte)(Roll(1, 3) * 2 + 1))
+            : checked((byte)casterLevel);
+        IReadOnlyList<CharacterId> targetIds;
+        if (session.View3D)
+        {
+            targetIds = cast.AreaTargets ?? [cast.Target];
+        }
+        else
+        {
+            var aimed = cast.TargetPosition ??
+                session.GetCombatant(cast.Target).Position;
+            // PORT DEFECT: the source builds the list from the arena
+            // arrays (pathing.pas:245-300); the port collects the
+            // in-play creatures, as the cast-begin list does
+            // (CombatSpellCommand.Begin).
+            targetIds = session.CollectSpellTargets(
+                    aimed,
+                    iconSize: 1,
+                    range: 2)
+                .Select(entry => entry.Target.Character.Identity.Id)
+                .ToArray();
+        }
+        // magic.pas:1760: RollDamageDice(range, 6) returns a Byte; at most
+        // 6 * the caster level.
+        var damage = checked((byte)Roll(diceCount, profile.DiceSides));
+        return ResolveAreaTargets(
+            session,
+            cast,
+            profile,
+            spell,
+            targetIds,
+            casterLevel,
+            damage,
+            diceCount);
+    }
+
+    /// <summary>
+    /// magic.pas:841-874 ResolveSpell over an area target list, first to
+    /// last, with one damage value and one eff value for every target.
+    /// </summary>
+    private CombatSpellEffectResult ResolveAreaTargets(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell,
+        IReadOnlyList<CharacterId> targetIds,
+        int casterLevel,
+        byte damage,
+        byte diceCount)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var usedItem =
+            cast.Source?.Kind == SpellCastSourceKind.Item;
         // magic.pas:851: one eff value serves every target of the cast.
         var strength = ResolveStrength(
             caster.Character,
@@ -637,8 +748,7 @@ public sealed class CombatSpellEffectDispatcher
                         targetMessage:
                             profile.EffectMessage,
                         usedItem: usedItem,
-                        diceCount:
-                            profile.DiceCount,
+                        diceCount: diceCount,
                         multiTarget: multiTarget)
                     .Applications)
             .ToArray();

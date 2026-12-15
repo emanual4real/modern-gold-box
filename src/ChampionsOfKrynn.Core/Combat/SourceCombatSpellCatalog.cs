@@ -230,7 +230,38 @@ public static class SourceCombatSpellCatalog
             SticksToSnakesProfile(),
             CauseSeriousWoundsProfile(),
             PoisonProfile(),
+            .. FireballProfiles(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1745-1762 SpellFireball, dispatched for spell 47 and for
+    /// spell 64, the item fireball (magic.pas:2675, 2692): ResolveSpell
+    /// (currentSpell, 0, False, RollDamageDice(range, 6), 9, '') with range
+    /// the caster level for 47 and RollDice(1, 3) * 2 + 1 for 64.
+    /// spellTbl[47] (gdconsts.pas:744-746): cast time 3, range base 10 plus
+    /// 1 a level, area 11, saveEffect 2 (half) with save type 4, no effect.
+    /// spellTbl[64] (gdconsts.pas:795-797): cast time 0, range base 7,
+    /// area 11, saveEffect 2 with save type 4, no effect.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> FireballProfiles() =>
+    [
+        new(
+            new(47),
+            3,
+            10,
+            DiceSides: 6,
+            ElementMask: 9,
+            DamageMode: CombatSpellDamageMode.CasterLevelDice,
+            TargetMode: CombatSpellTargetMode.Fireball),
+        new(
+            new(64),
+            0,
+            7,
+            DiceSides: 6,
+            ElementMask: 9,
+            DamageMode: CombatSpellDamageMode.ItemFireballDice,
+            TargetMode: CombatSpellTargetMode.Fireball),
+    ];
 
     /// <summary>
     /// magic.pas:2027-2038 SpellPoison (spellDispatch 68, magic.pas:2696).

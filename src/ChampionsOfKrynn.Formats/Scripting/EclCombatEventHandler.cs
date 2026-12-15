@@ -143,7 +143,11 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             // modPartyMove word to the party's movement.
             partyMovementModifier: session.Memory.ReadWord(
                 KrynnZone1Registers.PartyMovementModifier),
-            readiedItemQuery: readiedItemQuery);
+            readiedItemQuery: readiedItemQuery,
+            // zone0^.view3dFlag (byte offset $1CC), read by
+            // magic.pas:1755 SpellFireball.
+            view3D: session.Memory.ReadWord(
+                checked((ushort)(GbvmMemory.Zone0Base + 0x1CC / 2))) != 0);
         LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(random),
