@@ -268,7 +268,15 @@ The full list is the "Spell profile checklist" in
       `FirstSweptTargetAlsoTakesThePhaseTwoSwings`.
 
 ### Phase 3: message panel
-- [ ] Skip the attack line for a GONE status (cbtacts.pas:334).
+- [x] Skip the attack line for a GONE status (cbtacts.pas:334).
+      2026-12-15: `CombatAttackEvent.DefenderGone` holds the defender's
+      status after InflictDamage (hit) or at the miss; the builder then
+      skips the result window and takes the next row from the cursor
+      after "Attacks" (row 12 for a one-line name). InflictDamage never
+      sets Gone, so only a defender already Gone reaches it. Covered by
+      `GoneDefenderSkipsTheResultAndGoesDownBelowTheAttackLine`,
+      `GoneDefenderMissSkipsAndMisses` and the `CombatAttackCommandTests`
+      Gone cases.
 - [ ] Move flee and remaining effect messages, "uses an item" and
       "Begins Casting" from one-message steps to Phase 2 events. Spell
       damage and target messages moved 2026-12-14; the cast line
@@ -457,8 +465,8 @@ The full list is the "Spell profile checklist" in
   Dying" (388-389), "Escape is blocked", "Nothing Happens..." and the
   camp-only spell refusals. The plan's `CombatPresentationTimeline` name
   was not used; the step list from `CombatActionMessageBuilder` serves as
-  the timeline. Remaining: the GONE-status skip of the attack line
-  (cbtacts.pas:334); spells, turn undead (per-target lines), flee, morale
+  the timeline. Remaining (the GONE-status skip of the attack line,
+  cbtacts.pas:334, was done 2026-12-15): spells, turn undead (per-target lines), flee, morale
   and effect messages still use the older one-message steps until their
   Phase 2 events exist; "That doesn't work" is routed by the locked victory cheat;
   `Uint8Str` formatting matches plain conversion for the attack line and

@@ -395,6 +395,68 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void HitOnGoneDefenderMarksTheAttackLineSkippedAndGoesDown()
+    {
+        // cbtacts.pas:334 reads the status after InflictDamage, which keeps
+        // a Gone status and takes the creature out of play
+        // (charhlp.pas:1321-1335); line 347 then reports "goes down".
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Status = CreatureStatus.Gone;
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 2))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        var attack = Assert.Single(result.Events.OfType<CombatAttackEvent>());
+        Assert.True(attack.Hit);
+        Assert.True(attack.DefenderGone);
+        Assert.Equal(
+            CreatureStatus.Gone,
+            Assert.Single(result.Events.OfType<CombatGoesDownEvent>()).Status);
+    }
+
+    [Fact]
+    public void MissOnGoneDefenderMarksTheAttackLineSkipped()
+    {
+        // cbtacts.pas:334: the check also covers "and Misses".
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Status = CreatureStatus.Gone;
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        var attack = Assert.Single(result.Events.OfType<CombatAttackEvent>());
+        Assert.False(attack.Hit);
+        Assert.True(attack.DefenderGone);
+    }
+
+    [Fact]
+    public void OkayDefenderKeepsTheAttackLine()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 2))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.False(
+            Assert.Single(result.Events.OfType<CombatAttackEvent>()).DefenderGone);
+    }
+
+    [Fact]
     public void ZapAttackerZapsAdjacentAttackerForTwiceDamageFromMagic()
     {
         // effhndlr.pas:2048-2063 EffZapAttacker, run inside CalcWeaponDamage

@@ -299,7 +299,7 @@ public static class CombatAttackMessageBuilder
                     // Lines 307-314: the attacker's line from row 10 and
                     // the defender's name on row 12, drawn before the
                     // damage while both are in play.
-                    panel.PrintCreatureMessage(
+                    var attackRow = panel.PrintCreatureMessage(
                         CombatMessagePanel.Top,
                         Name(attack.Attacker),
                         Color(attack.Attacker, inPlay: true),
@@ -308,9 +308,14 @@ public static class CombatAttackMessageBuilder
                         12,
                         Name(attack.Defender),
                         Color(attack.Defender, inPlay: true));
-                    // Lines 315-336: the result in rows 13-16; the next
-                    // row follows the text.
-                    row = panel.WriteWindow(13, 16, ResultText(attack)) + 1;
+                    // Lines 315-336: the result in rows 13-16 unless the
+                    // defender is Gone (line 334); the next row follows
+                    // the cursor, which a skipped result leaves after the
+                    // attacker's line (DisplayCreatureName does not move
+                    // it).
+                    row = (attack.DefenderGone
+                        ? attackRow
+                        : panel.WriteWindow(13, 16, ResultText(attack))) + 1;
                     Step(attack.Attacker, pause);
                     if (index + 1 >= events.Count ||
                         events[index + 1] is not (

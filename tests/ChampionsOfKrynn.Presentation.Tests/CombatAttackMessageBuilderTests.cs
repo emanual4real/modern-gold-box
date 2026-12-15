@@ -129,6 +129,57 @@ public sealed class CombatAttackMessageBuilderTests
     }
 
     [Fact]
+    public void GoneDefenderSkipsTheResultAndGoesDownBelowTheAttackLine()
+    {
+        // cbtacts.pas:334-335: no DisplayMessageWindow for a Gone
+        // defender, so row = curRow + 1 follows "Attacks" (row 11) to 12;
+        // "goes down" there clears the defender's name (charhlp.pas:978),
+        // and "is killed" (line 353) follows at row 14.
+        var steps = Build(
+            new CombatSoundEvent(CombatSoundCue.Hit),
+            new CombatAttackEvent(
+                Draconian,
+                Goldmoon,
+                CombatAttackManner.Normal,
+                Hit: true,
+                ShownDamage: 5,
+                DefenderGone: true),
+            new CombatGoesDownEvent(Goldmoon, CreatureStatus.Gone),
+            new CombatCreatureDownedEvent(Goldmoon));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal([AttackerName, AttacksText, DefenderName], steps[0].Lines);
+        Assert.Equal(
+            [
+                AttackerName,
+                AttacksText,
+                new CombatPanelLine(23, 12, CombatMessagePanel.LightRed, "Goldmoon"),
+                new CombatPanelLine(23, 13, CombatMessagePanel.LightGreen, "goes down"),
+                new CombatPanelLine(23, 14, CombatMessagePanel.LightRed, "Goldmoon"),
+                new CombatPanelLine(23, 15, CombatMessagePanel.LightGreen, "is killed"),
+            ],
+            steps[1].Lines);
+    }
+
+    [Fact]
+    public void GoneDefenderMissSkipsAndMisses()
+    {
+        // cbtacts.pas:334: the status check also covers a miss.
+        var steps = Build(
+            new CombatAttackEvent(
+                Draconian,
+                Goldmoon,
+                CombatAttackManner.FromBehind,
+                Hit: false,
+                ShownDamage: 0,
+                DefenderGone: true));
+
+        Assert.Equal(
+            [AttackerName, AttacksText, DefenderName],
+            Assert.Single(steps).Lines);
+    }
+
+    [Fact]
     public void SlayHelplessPrintsItsMannerAndCruelBlow()
     {
         // cbtacts.pas:308 and 321-322.

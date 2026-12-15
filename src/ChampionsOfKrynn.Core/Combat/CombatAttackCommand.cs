@@ -653,7 +653,9 @@ public sealed class CombatAttackCommand
             defender.Character.Identity.Id,
             manner,
             Hit: false,
-            ShownDamage: 0));
+            ShownDamage: 0,
+            // cbtacts.pas:334 checks the status on a miss too.
+            DefenderGone: defender.Character.Status == CreatureStatus.Gone));
     }
 
     private static CombatAttackManner Manner(
@@ -1305,7 +1307,10 @@ public sealed class CombatAttackCommand
             defender.Character.Identity.Id,
             manner,
             Hit: true,
-            shownDamage ?? unchecked((byte)result.ModifiedDamage)));
+            shownDamage ?? unchecked((byte)result.ModifiedDamage),
+            // cbtacts.pas:334: the status after InflictDamage, which never
+            // sets Gone itself, so only an earlier Gone remains.
+            DefenderGone: defender.Character.Status == CreatureStatus.Gone));
         if (result.SpellInterrupted is not null)
         {
             events.Add(new CombatSpellLostEvent(
