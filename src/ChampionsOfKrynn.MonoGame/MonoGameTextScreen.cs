@@ -76,45 +76,77 @@ public sealed class MonoGameTextScreen : ITextScreen
 
         foreach (var cell in cells)
         {
-            var (foregroundIndex, backgroundIndex) =
-                ResolveColors(
-                    cell.Foreground,
-                    cell.Background);
-            var foreground =
-                EgaPalette.Color(foregroundIndex);
-            var background =
-                EgaPalette.Color(backgroundIndex);
-            var x = cell.Column * CharacterWidth;
-            var y = cell.Row * CharacterHeight;
-            spriteBatch.Draw(
+            DrawCell(spriteBatch, pixel, cell);
+        }
+    }
+
+    /// <summary>
+    /// Draws text immediately instead of storing it as a cell, so an overlay
+    /// can draw over the screen without changing what the screen holds.
+    /// </summary>
+    public void DrawText(
+        SpriteBatch spriteBatch,
+        int column,
+        int row,
+        byte foreground,
+        byte background,
+        string text)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(text);
+        if (pixel is null)
+        {
+            return;
+        }
+        DrawCell(
+            spriteBatch,
+            pixel,
+            new(column, row, foreground, background, text));
+    }
+
+    private void DrawCell(
+        SpriteBatch spriteBatch,
+        Texture2D pixel,
+        Cell cell)
+    {
+        var (foregroundIndex, backgroundIndex) =
+            ResolveColors(
+                cell.Foreground,
+                cell.Background);
+        var foreground =
+            EgaPalette.Color(foregroundIndex);
+        var background =
+            EgaPalette.Color(backgroundIndex);
+        var x = cell.Column * CharacterWidth;
+        var y = cell.Row * CharacterHeight;
+        spriteBatch.Draw(
+            pixel,
+            new Rectangle(
+                x,
+                y,
+                cell.Text.Length * CharacterWidth,
+                CharacterHeight),
+            background);
+        if (gameFont is null)
+        {
+            DrawSyntheticText(
+                spriteBatch,
                 pixel,
-                new Rectangle(
-                    x,
-                    y,
-                    cell.Text.Length * CharacterWidth,
-                    CharacterHeight),
-                background);
-            if (gameFont is null)
-            {
-                DrawSyntheticText(
-                    spriteBatch,
-                    pixel,
-                    cell.Text,
-                    x,
-                    y,
-                    foreground);
-            }
-            else
-            {
-                DrawGameFontText(
-                    spriteBatch,
-                    pixel,
-                    gameFont,
-                    cell.Text,
-                    x,
-                    y,
-                    foreground);
-            }
+                cell.Text,
+                x,
+                y,
+                foreground);
+        }
+        else
+        {
+            DrawGameFontText(
+                spriteBatch,
+                pixel,
+                gameFont,
+                cell.Text,
+                x,
+                y,
+                foreground);
         }
     }
 

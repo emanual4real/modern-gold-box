@@ -299,7 +299,7 @@ public sealed class RandomItemGenerator
         kind is >= 1 and <= 37 or
             50 or 70 or 71 or 59;
 
-    private static ushort Weight(byte kind) =>
+    internal static ushort Weight(byte kind) =>
         kind switch
         {
             1 or 17 => 75,
@@ -324,7 +324,7 @@ public sealed class RandomItemGenerator
             _ => 4,
         };
 
-    private static byte Quantity(byte kind) =>
+    internal static byte Quantity(byte kind) =>
         kind switch
         {
             5 or 11 or 21 or 26 or 27 or
@@ -332,7 +332,7 @@ public sealed class RandomItemGenerator
             _ => 0,
         };
 
-    private static ushort Value(
+    internal static ushort Value(
         byte kind,
         sbyte plus) =>
         checked((ushort)(plus * kind switch

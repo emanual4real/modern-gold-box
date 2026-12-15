@@ -526,6 +526,11 @@ public sealed class MonoGameMainMenu
 
     }
 
+    public void SuppressHeldInput(KeyboardState keyboard)
+    {
+        input.Reset(keyboard.GetPressedKeys());
+    }
+
     public void OnTextInput(
         object? sender,
         TextInputEventArgs args)

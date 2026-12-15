@@ -1,0 +1,268 @@
+// Developer tool: not present in the Pascal source (see DeveloperCommand.cs).
+
+using System.Globalization;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Items;
+
+namespace ChampionsOfKrynn.Core.Developer;
+
+/// <summary>Turns one line of developer text into a command. Keywords are
+/// case-insensitive; spell names may contain spaces.</summary>
+public static class DeveloperCommandParser
+{
+    public static IReadOnlyList<string> Usage { get; } =
+    [
+        "help",
+        "party",
+        "show <who>",
+        "give <who> item <type> [plus N] [qty N] [charges N] [effect N] [special N] [cursed]",
+        "take <who> item <n>",
+        "learn <who> <spell>          unlearn <who> <spell>",
+        "memorize <who> <spell>       forget <who> <spell>",
+        "set <who> str|int|wis|dex|con|cha <n> [exceptional]",
+        "set <who> hp|maxhp|xp <n>",
+        "set <who> level cleric|druid|fighter|paladin|ranger|mage|thief|knight <n>",
+        "set <who> silver|copper|bronze|platinum|steel|gems|jewelry <n>",
+        "set <who> status okay|unconscious|dying|dead|stoned|gone|...",
+        "heal <who>",
+        "<who> = party position (1-8), all, or a name prefix; <spell> = id or name",
+    ];
+
+    private const sbyte MaximumLevel = 12;
+
+    private static readonly string[] ClassNames =
+        ["cleric", "druid", "fighter", "paladin", "ranger", "mage", "thief", "knight"];
+
+    public static DeveloperParseResult Parse(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var tokens = line.Split(
+            (char[]?)null,
+            StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0)
+        {
+            return DeveloperParseResult.Fail("Empty command.");
+        }
+
+        var verb = tokens[0].ToLowerInvariant();
+        return verb switch
+        {
+            "help" or "?" => DeveloperParseResult.Ok(new DeveloperHelpCommand()),
+            "party" => DeveloperParseResult.Ok(new DeveloperListPartyCommand()),
+            "show" => ParseWhoOnly(tokens, who => new DeveloperShowCommand(who)),
+            "heal" => ParseWhoOnly(tokens, who => new DeveloperHealCommand(who)),
+            "give" => ParseGive(tokens),
+            "take" => ParseTake(tokens),
+            "learn" => ParseSpell(tokens, (who, spell) => new DeveloperLearnSpellCommand(who, spell)),
+            "unlearn" => ParseSpell(tokens, (who, spell) => new DeveloperLearnSpellCommand(who, spell, Known: false)),
+            "memorize" or "mem" => ParseSpell(tokens, (who, spell) => new DeveloperMemorizeSpellCommand(who, spell)),
+            "forget" => ParseSpell(tokens, (who, spell) => new DeveloperForgetSpellCommand(who, spell)),
+            "set" => ParseSet(tokens),
+            _ => DeveloperParseResult.Fail($"Unknown command '{tokens[0]}'. Type help."),
+        };
+    }
+
+    private static DeveloperParseResult ParseWhoOnly(
+        string[] tokens,
+        Func<string, DeveloperCommand> create) =>
+        tokens.Length == 2
+            ? DeveloperParseResult.Ok(create(tokens[1]))
+            : DeveloperParseResult.Fail($"Usage: {tokens[0].ToLowerInvariant()} <who>");
+
+    private static DeveloperParseResult ParseGive(string[] tokens)
+    {
+        const string usage =
+            "Usage: give <who> item <type> [plus N] [qty N] [charges N] [effect N] [special N] [cursed]";
+        if (tokens.Length < 4 ||
+            !tokens[2].Equals("item", StringComparison.OrdinalIgnoreCase))
+        {
+            return DeveloperParseResult.Fail(usage);
+        }
+
+        if (!TryByte(tokens[3], out var type) ||
+            type is 0 or > ItemTypeId.MaximumValue)
+        {
+            return DeveloperParseResult.Fail(
+                $"Item type must be 1 to {ItemTypeId.MaximumValue}.");
+        }
+
+        var command = new DeveloperGiveItemCommand(tokens[1], new(type));
+        for (var index = 4; index < tokens.Length; index++)
+        {
+            var option = tokens[index].ToLowerInvariant();
+            if (option == "cursed")
+            {
+                command = command with { Cursed = true };
+                continue;
+            }
+
+            if (index + 1 >= tokens.Length)
+            {
+                return DeveloperParseResult.Fail($"'{option}' needs a value. {usage}");
+            }
+
+            var value = tokens[++index];
+            switch (option)
+            {
+                case "plus" when sbyte.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var plus)
+                    && plus is >= -3 and <= 5:
+                    command = command with { Plus = plus };
+                    break;
+                case "plus":
+                    return DeveloperParseResult.Fail("plus must be -3 to 5.");
+                case "qty" or "quantity" when TryByte(value, out var quantity):
+                    command = command with { Quantity = quantity };
+                    break;
+                case "charges" when TryByte(value, out var charges):
+                    command = command with { Charges = charges };
+                    break;
+                case "effect" when TryByte(value, out var effect):
+                    command = command with { Effect = effect };
+                    break;
+                case "special" when TryByte(value, out var special):
+                    command = command with { Special = special };
+                    break;
+                case "qty" or "quantity" or "charges" or "effect" or "special":
+                    return DeveloperParseResult.Fail($"{option} must be 0 to 255.");
+                default:
+                    return DeveloperParseResult.Fail($"Unknown option '{option}'. {usage}");
+            }
+        }
+
+        return DeveloperParseResult.Ok(command);
+    }
+
+    private static DeveloperParseResult ParseTake(string[] tokens)
+    {
+        if (tokens.Length != 4 ||
+            !tokens[2].Equals("item", StringComparison.OrdinalIgnoreCase) ||
+            !int.TryParse(tokens[3], NumberStyles.None, CultureInfo.InvariantCulture, out var position) ||
+            position < 1)
+        {
+            return DeveloperParseResult.Fail("Usage: take <who> item <n>  (n from show)");
+        }
+
+        return DeveloperParseResult.Ok(new DeveloperTakeItemCommand(tokens[1], position));
+    }
+
+    private static DeveloperParseResult ParseSpell(
+        string[] tokens,
+        Func<string, string, DeveloperCommand> create) =>
+        tokens.Length >= 3
+            ? DeveloperParseResult.Ok(create(tokens[1], string.Join(' ', tokens[2..])))
+            : DeveloperParseResult.Fail($"Usage: {tokens[0].ToLowerInvariant()} <who> <spell id or name>");
+
+    private static DeveloperParseResult ParseSet(string[] tokens)
+    {
+        if (tokens.Length < 4)
+        {
+            return DeveloperParseResult.Fail("Usage: set <who> <field> <value>. Type help.");
+        }
+
+        var who = tokens[1];
+        var field = tokens[2].ToLowerInvariant();
+        var value = tokens[3];
+
+        if (TryAbility(field, out var ability))
+        {
+            if (!TryByte(value, out var score) || score is < 1 or > 25)
+            {
+                return DeveloperParseResult.Fail("Ability scores must be 1 to 25.");
+            }
+
+            byte? exceptional = null;
+            if (tokens.Length == 5)
+            {
+                if (ability != Ability.Strength ||
+                    !TryByte(tokens[4], out var parsed) ||
+                    parsed > 100)
+                {
+                    return DeveloperParseResult.Fail(
+                        "Only strength takes an exceptional value (0 to 100).");
+                }
+
+                exceptional = parsed;
+            }
+            else if (tokens.Length > 5)
+            {
+                return DeveloperParseResult.Fail("Too many values.");
+            }
+
+            return DeveloperParseResult.Ok(
+                new DeveloperSetAbilityCommand(who, ability, score, exceptional));
+        }
+
+        if (field == "level")
+        {
+            var classIndex = tokens.Length == 5
+                ? Array.IndexOf(ClassNames, value.ToLowerInvariant())
+                : -1;
+            if (classIndex < 0 ||
+                !sbyte.TryParse(tokens[4], NumberStyles.None, CultureInfo.InvariantCulture, out var level) ||
+                level > MaximumLevel)
+            {
+                // CharacterDerivedStatCalculator's thac0 table stops at 12.
+                return DeveloperParseResult.Fail(
+                    $"Usage: set <who> level {string.Join('|', ClassNames)} <0-{MaximumLevel}>");
+            }
+
+            return DeveloperParseResult.Ok(
+                new DeveloperSetLevelCommand(who, classIndex, level));
+        }
+
+        if (tokens.Length != 4)
+        {
+            return DeveloperParseResult.Fail("Too many values.");
+        }
+
+        switch (field)
+        {
+            case "hp" or "maxhp":
+                return TryByte(value, out var hitPoints)
+                    ? DeveloperParseResult.Ok(new DeveloperSetHitPointsCommand(
+                        who,
+                        field == "hp" ? DeveloperHitPointField.Current : DeveloperHitPointField.Maximum,
+                        hitPoints))
+                    : DeveloperParseResult.Fail("Hit points must be 0 to 255.");
+            case "xp" or "experience":
+                return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var experience)
+                    ? DeveloperParseResult.Ok(new DeveloperSetExperienceCommand(who, experience))
+                    : DeveloperParseResult.Fail("Experience must be a non-negative whole number.");
+            case "status":
+                return Enum.TryParse<CreatureStatus>(value, ignoreCase: true, out var status) &&
+                    Enum.IsDefined(status)
+                    ? DeveloperParseResult.Ok(new DeveloperSetStatusCommand(who, status))
+                    : DeveloperParseResult.Fail(
+                        $"Status must be one of: {string.Join(", ", Enum.GetNames<CreatureStatus>()).ToLowerInvariant()}.");
+        }
+
+        if (Enum.TryParse<CoinType>(field, ignoreCase: true, out var coin) &&
+            Enum.IsDefined(coin) &&
+            !char.IsDigit(field[0]))
+        {
+            return long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+                ? DeveloperParseResult.Ok(new DeveloperSetMoneyCommand(who, coin, amount))
+                : DeveloperParseResult.Fail("Money must be a non-negative whole number.");
+        }
+
+        return DeveloperParseResult.Fail($"Unknown field '{tokens[2]}'. Type help.");
+    }
+
+    private static bool TryAbility(string field, out Ability ability)
+    {
+        ability = field switch
+        {
+            "str" or "strength" => Ability.Strength,
+            "int" or "intelligence" => Ability.Intelligence,
+            "wis" or "wisdom" => Ability.Wisdom,
+            "dex" or "dexterity" => Ability.Dexterity,
+            "con" or "constitution" => Ability.Constitution,
+            "cha" or "charisma" => Ability.Charisma,
+            _ => (Ability)255,
+        };
+        return (byte)ability != 255;
+    }
+
+    private static bool TryByte(string text, out byte value) =>
+        byte.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+}

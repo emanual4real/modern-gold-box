@@ -10,6 +10,13 @@ using ChampionsOfKrynn.Console.MainMenu;
 using ModernGoldBox.App;
 using ModernGoldBox.Engine;
 
+if (args.Length > 0 &&
+    string.Equals(args[0], DeveloperCliRunner.Flag, StringComparison.OrdinalIgnoreCase))
+{
+    Environment.ExitCode = DeveloperCliRunner.Run(args[1..], Console.In, Console.Out);
+    return;
+}
+
 if (args.Any(argument =>
         string.Equals(argument, "--combat-demo", StringComparison.OrdinalIgnoreCase)))
 {

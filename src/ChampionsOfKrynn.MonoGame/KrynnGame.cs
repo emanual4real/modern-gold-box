@@ -6,6 +6,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Developer;
+using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Formats.Items;
+using ChampionsOfKrynn.Presentation.Developer;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -34,6 +39,7 @@ public sealed class KrynnGame : Game
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
     private readonly bool developerUnlocked;
+    private readonly MonoGameDeveloperConsole? developerConsole;
 
     public KrynnGame(
         byte[]? gameFont = null,
@@ -79,6 +85,19 @@ public sealed class KrynnGame : Game
             borderSymbols,
             explorationStart?.PictureLoader ??
             demoExplorationStart?.PictureLoader);
+        if (developerUnlocked)
+        {
+            // Developer tool: not present in the Pascal source; gated like
+            // cmpStr (modeinit.pas:10).
+            developerConsole = new(new DeveloperConsoleSession(
+                new DeveloperCommandExecutor(
+                    explorationStart?.ItemCatalog ??
+                    demoExplorationStart?.ItemCatalog ??
+                    new BaseItemCatalog([]),
+                    itemName: item => ItemDisplayNameService.Format(item)),
+                DeveloperConsoleParty,
+                "Not available here; use exploration, camp or the menu."));
+        }
         graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -94,12 +113,7 @@ public sealed class KrynnGame : Game
     protected override void Initialize()
     {
         Window.AllowUserResizing = true;
-        Window.TextInput += menu.OnTextInput;
-        Window.TextInput += exploration.OnTextInput;
-        Window.TextInput += camp.OnTextInput;
-        Window.TextInput += shop.OnTextInput;
-        Window.TextInput += postCombat.OnTextInput;
-        Window.TextInput += combat.OnTextInput;
+        Window.TextInput += OnTextInput;
         base.Initialize();
     }
 
@@ -163,6 +177,11 @@ public sealed class KrynnGame : Game
                 soundSession.Send(0);
                 soundSession.Disabled = true;
             }
+        }
+        if (UpdateDeveloperConsole(keyboard))
+        {
+            base.Update(gameTime);
+            return;
         }
         try
         {
@@ -471,6 +490,81 @@ public sealed class KrynnGame : Game
         }
     }
 
+    private void OnTextInput(object? sender, TextInputEventArgs args)
+    {
+        if (developerConsole is { IsOpen: true })
+        {
+            developerConsole.OnTextInput(sender, args);
+            return;
+        }
+        menu.OnTextInput(sender, args);
+        exploration.OnTextInput(sender, args);
+        camp.OnTextInput(sender, args);
+        shop.OnTextInput(sender, args);
+        postCombat.OnTextInput(sender, args);
+        combat.OnTextInput(sender, args);
+    }
+
+    /// <summary>
+    /// Toggles and updates the developer console. Returns true while it is
+    /// open, so the game pauses and screens get no input.
+    /// </summary>
+    private bool UpdateDeveloperConsole(KeyboardState keyboard)
+    {
+        if (developerConsole is null)
+        {
+            return false;
+        }
+        var wasOpen = developerConsole.IsOpen;
+        if (displayInput.IsPressed(MonoGameDeveloperConsole.ToggleKey))
+        {
+            if (wasOpen)
+            {
+                developerConsole.Close();
+            }
+            else
+            {
+                developerConsole.Open(keyboard);
+                return true;
+            }
+        }
+        else if (wasOpen)
+        {
+            developerConsole.Update(keyboard);
+        }
+        if (!wasOpen)
+        {
+            return false;
+        }
+        if (developerConsole.IsOpen)
+        {
+            return true;
+        }
+        // Keys held when the console closes must not reach the screen.
+        menu.SuppressHeldInput(keyboard);
+        if (exploration.Started)
+        {
+            exploration.SuppressHeldInput(keyboard);
+        }
+        if (camp.Started)
+        {
+            camp.SuppressHeldInput(keyboard);
+        }
+        return true;
+    }
+
+    // The console edits the live party only where every screen shares the
+    // camp session's party: the main menu, exploration and camp. Combat,
+    // shops and post-combat copy or stage character state, so they are
+    // excluded for now.
+    private Party? DeveloperConsoleParty() =>
+        !titleSequence.Complete ||
+        combat.Started ||
+        shop.Started ||
+        postCombat.Started
+            ? null
+            : menu.CampSession.Party;
+
     private static bool IsRecoverableDemoFailure(
         Exception exception) =>
         exception is IOException or
@@ -546,6 +640,7 @@ public sealed class KrynnGame : Game
         try
         {
             screen.Draw(spriteBatch);
+            developerConsole?.Draw(spriteBatch, screen);
         }
         catch (Exception exception) when (
             menu.IsDemo &&
@@ -632,12 +727,7 @@ public sealed class KrynnGame : Game
         soundSink?.Dispose();
         soundSink = null;
         soundSession = null;
-        Window.TextInput -= menu.OnTextInput;
-        Window.TextInput -= exploration.OnTextInput;
-        Window.TextInput -= camp.OnTextInput;
-        Window.TextInput -= shop.OnTextInput;
-        Window.TextInput -= postCombat.OnTextInput;
-        Window.TextInput -= combat.OnTextInput;
+        Window.TextInput -= OnTextInput;
         titleSequence.Dispose();
         exploration.Dispose();
         screen.Dispose();
