@@ -25,6 +25,9 @@ public static class DeveloperCommandParser
         "set <who> silver|copper|bronze|platinum|steel|gems|jewelry <n>",
         "set <who> status okay|unconscious|dying|dead|stoned|gone|...",
         "heal <who>",
+        "effect add <who> <effect> [duration N] [strength N] [onremove]",
+        "effect remove <who> <effect> [all]",
+        "<effect> = id, name, or blind|disease|curse|poison|held (strength < 255 to dispel)",
         "<who> = party position (1-8), all, or a name prefix; <spell> = id or name",
     ];
 
@@ -58,6 +61,7 @@ public static class DeveloperCommandParser
             "memorize" or "mem" => ParseSpell(tokens, (who, spell) => new DeveloperMemorizeSpellCommand(who, spell)),
             "forget" => ParseSpell(tokens, (who, spell) => new DeveloperForgetSpellCommand(who, spell)),
             "set" => ParseSet(tokens),
+            "effect" => ParseEffect(tokens),
             _ => DeveloperParseResult.Fail($"Unknown command '{tokens[0]}'. Type help."),
         };
     }
@@ -151,6 +155,78 @@ public static class DeveloperCommandParser
         tokens.Length >= 3
             ? DeveloperParseResult.Ok(create(tokens[1], string.Join(' ', tokens[2..])))
             : DeveloperParseResult.Fail($"Usage: {tokens[0].ToLowerInvariant()} <who> <spell id or name>");
+
+    private static readonly string[] EffectOptions =
+        ["duration", "strength", "onremove", "all"];
+
+    private static DeveloperParseResult ParseEffect(string[] tokens)
+    {
+        const string usage =
+            "Usage: effect add <who> <effect> [duration N] [strength N] [onremove] | " +
+            "effect remove <who> <effect> [all]";
+        var action = tokens.Length > 1 ? tokens[1].ToLowerInvariant() : string.Empty;
+        if (tokens.Length < 4 || action is not ("add" or "remove"))
+        {
+            return DeveloperParseResult.Fail(usage);
+        }
+
+        // Effect names may contain spaces; they run up to the first option.
+        var end = 3;
+        while (end < tokens.Length &&
+               !EffectOptions.Contains(tokens[end].ToLowerInvariant()))
+        {
+            end++;
+        }
+
+        if (end == 3)
+        {
+            return DeveloperParseResult.Fail(usage);
+        }
+
+        var who = tokens[2];
+        var effect = string.Join(' ', tokens[3..end]);
+        if (action == "remove")
+        {
+            return end == tokens.Length
+                ? DeveloperParseResult.Ok(new DeveloperRemoveEffectCommand(who, effect))
+                : end == tokens.Length - 1 && tokens[end].Equals("all", StringComparison.OrdinalIgnoreCase)
+                    ? DeveloperParseResult.Ok(new DeveloperRemoveEffectCommand(who, effect, All: true))
+                    : DeveloperParseResult.Fail(usage);
+        }
+
+        var command = new DeveloperAddEffectCommand(who, effect);
+        for (var index = end; index < tokens.Length; index++)
+        {
+            var option = tokens[index].ToLowerInvariant();
+            if (option == "onremove")
+            {
+                command = command with { OnRemove = true };
+                continue;
+            }
+
+            if (option == "all" || index + 1 >= tokens.Length)
+            {
+                return DeveloperParseResult.Fail(usage);
+            }
+
+            var value = tokens[++index];
+            switch (option)
+            {
+                case "duration" when ushort.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var duration):
+                    command = command with { Duration = duration };
+                    break;
+                case "duration":
+                    return DeveloperParseResult.Fail("duration must be 0 to 65535 (0 never times out).");
+                case "strength" when TryByte(value, out var strength):
+                    command = command with { Strength = strength };
+                    break;
+                default:
+                    return DeveloperParseResult.Fail("strength must be 0 to 255.");
+            }
+        }
+
+        return DeveloperParseResult.Ok(command);
+    }
 
     private static DeveloperParseResult ParseSet(string[] tokens)
     {

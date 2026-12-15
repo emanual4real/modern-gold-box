@@ -76,6 +76,8 @@ public sealed class DeveloperCommandExecutor
             DeveloperSetMoneyCommand c => c.Who,
             DeveloperSetStatusCommand c => c.Who,
             DeveloperHealCommand c => c.Who,
+            DeveloperAddEffectCommand c => c.Who,
+            DeveloperRemoveEffectCommand c => c.Who,
             _ => throw new ArgumentOutOfRangeException(nameof(command)),
         };
         if (!TryResolveMembers(party, who, out var members, out var error))
@@ -112,6 +114,19 @@ public sealed class DeveloperCommandExecutor
                 $"Item type {give.Type.Value} has no base-item definition.");
         }
 
+        DeveloperEffect? effect = null;
+        var effectName = command switch
+        {
+            DeveloperAddEffectCommand c => c.Effect,
+            DeveloperRemoveEffectCommand c => c.Effect,
+            _ => null,
+        };
+        if (effectName is not null &&
+            !TryResolveEffect(effectName, out effect, out error))
+        {
+            return DeveloperCommandResult.Failure(error);
+        }
+
         var lines = new List<string>();
         var changed = false;
         var failed = false;
@@ -131,6 +146,8 @@ public sealed class DeveloperCommandExecutor
                 DeveloperSetMoneyCommand c => SetMoney(member, c),
                 DeveloperSetStatusCommand c => SetStatus(member, c.Status),
                 DeveloperHealCommand => Heal(member),
+                DeveloperAddEffectCommand c => AddEffect(member, effect!, c),
+                DeveloperRemoveEffectCommand c => RemoveEffect(member, effect!, c.All),
                 _ => throw new ArgumentOutOfRangeException(nameof(command)),
             };
             lines.Add($"{member.Identity.Name}: {message}");
@@ -297,6 +314,46 @@ public sealed class DeveloperCommandExecutor
         return (true, $"healed to {member.MaximumHitPoints} HP, status Okay.");
     }
 
+    // Like AddEffectWithMessage (fxengine.pas:1035-1055): a timed first copy
+    // is replaced, then the node is appended without calling its handler.
+    private static (bool, string) AddEffect(
+        Character member,
+        DeveloperEffect effect,
+        DeveloperAddEffectCommand command)
+    {
+        var onRemove = command.OnRemove ?? effect.OnRemove;
+        member.RemoveFirstCopyIfTimed(effect.Id);
+        member.AddEffect(new(effect.Id, command.Duration, command.Strength, (byte)(onRemove ? 1 : 0)));
+        return (true,
+            $"has {effect.Label} (duration {command.Duration}, strength {command.Strength}" +
+            (onRemove ? ", on-remove)." : ")."));
+    }
+
+    // Like FxEngine.RemoveEffect (fxengine.pas:274-300): the node's on-remove
+    // handler runs before it is unlinked.
+    private static (bool, string) RemoveEffect(
+        Character member,
+        DeveloperEffect effect,
+        bool all)
+    {
+        var count = 0;
+        while (member.RemoveEffect(effect.Id))
+        {
+            count++;
+            if (!all)
+            {
+                break;
+            }
+        }
+
+        return count switch
+        {
+            0 => (false, $"does not have {effect.Label}."),
+            1 => (true, $"lost {effect.Label}."),
+            _ => (true, $"lost {count} copies of {effect.Label}."),
+        };
+    }
+
     private static IReadOnlyList<string> ListParty(Party party)
     {
         if (party.Members.Count == 0)
@@ -435,6 +492,78 @@ public sealed class DeveloperCommandExecutor
                 error = $"'{who}' matches {string.Join(", ", matches.Select(member => member.Identity.Name))}.";
                 return false;
         }
+    }
+
+    internal sealed record DeveloperEffect(EffectId Id, string Label, bool OnRemove);
+
+    // Afflictions that cure spells remove, with the on-remove flag the
+    // source's cause routines store.
+    private static readonly IReadOnlyDictionary<string, (byte Id, bool OnRemove)> EffectAliases =
+        new Dictionary<string, (byte, bool)>(StringComparer.OrdinalIgnoreCase)
+        {
+            // magic.pas:1566-1569 SpellCauseBlindness (onRemove False).
+            ["blind"] = (KnownEffectIds.Blind.Value, false),
+            // magic.pas:1597-1600 SpellCauseDisease (onRemove True).
+            ["disease"] = (KnownEffectIds.Diseased.Value, true),
+            // magic.pas:1735-1738 SpellBestowCurse (onRemove False).
+            ["curse"] = (KnownEffectIds.Cursed.Value, false),
+            // effhndlr.pas:1425 PoisonTarget (onRemove False).
+            ["poison"] = (KnownEffectIds.Poisoned.Value, false),
+            // magic.pas:1163-1166 ApplyEffectToTargets for SpellHold (onRemove 0).
+            ["held"] = (KnownEffectIds.Paralyzed.Value, false),
+        };
+
+    internal static bool TryResolveEffect(
+        string text,
+        out DeveloperEffect? effect,
+        out string error)
+    {
+        effect = null;
+        error = string.Empty;
+        if (byte.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+        {
+            if (id == 0)
+            {
+                error = "Effect id must be 1 to 255.";
+                return false;
+            }
+
+            effect = Create(id, false);
+            return true;
+        }
+
+        if (EffectAliases.TryGetValue(text, out var alias))
+        {
+            effect = Create(alias.Id, alias.OnRemove);
+            return true;
+        }
+
+        var named = KnownEffectNames.All;
+        var exact = named
+            .Where(pair => pair.Value.Equals(text, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var matches = exact.Length > 0
+            ? exact
+            : named
+                .Where(pair => pair.Value.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+        switch (matches.Length)
+        {
+            case 0:
+                error = $"No effect matches '{text}'.";
+                return false;
+            case 1:
+                effect = Create(matches[0].Key, false);
+                return true;
+            default:
+                error = $"'{text}' matches several effects; use an id: " +
+                    string.Join(", ", matches.OrderBy(pair => pair.Key).Take(8)
+                        .Select(pair => $"{pair.Value} #{pair.Key}"));
+                return false;
+        }
+
+        static DeveloperEffect Create(byte id, bool onRemove) =>
+            new(new(id), $"{KnownEffectNames.Get(new(id)) ?? "effect"} #{id}", onRemove);
     }
 
     internal static bool TryResolveSpell(

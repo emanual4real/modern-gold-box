@@ -62,6 +62,8 @@ public static class KnownEffectNames
             [89] = "Displaced",
         };
 
+    public static IReadOnlyDictionary<byte, string> All => Names;
+
     public static string? Get(EffectId id) =>
         Names.GetValueOrDefault(id.Value);
 }

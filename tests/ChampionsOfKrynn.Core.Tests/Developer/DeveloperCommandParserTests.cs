@@ -52,6 +52,14 @@ public sealed class DeveloperCommandParserTests
     [InlineData("set 1 status asleep")]
     [InlineData("set 1 hp -1")]
     [InlineData("set 1 0 5")]
+    [InlineData("effect 1 blind")]
+    [InlineData("effect add 1")]
+    [InlineData("effect add 1 duration 5")]
+    [InlineData("effect add 1 blind duration")]
+    [InlineData("effect add 1 blind duration 70000")]
+    [InlineData("effect add 1 blind strength 256")]
+    [InlineData("effect add 1 blind all")]
+    [InlineData("effect remove 1 blind onremove")]
     [InlineData("show")]
     [InlineData("learn 1")]
     [InlineData("dance 1")]
@@ -101,5 +109,23 @@ public sealed class DeveloperCommandParserTests
         Assert.Equal(
             new DeveloperSetStatusCommand("1", CreatureStatus.Unconscious),
             DeveloperCommandParser.Parse("set 1 status unconscious").Command);
+    }
+
+    [Fact]
+    public void ParsesEffectCommands()
+    {
+        Assert.Equal(
+            new DeveloperAddEffectCommand("1", "blind"),
+            DeveloperCommandParser.Parse("effect add 1 blind").Command);
+        Assert.Equal(
+            new DeveloperAddEffectCommand("all", "cause blindness", 30, 7, true),
+            DeveloperCommandParser.Parse(
+                "EFFECT ADD all cause blindness duration 30 strength 7 onremove").Command);
+        Assert.Equal(
+            new DeveloperRemoveEffectCommand("2", "33"),
+            DeveloperCommandParser.Parse("effect remove 2 33").Command);
+        Assert.Equal(
+            new DeveloperRemoveEffectCommand("2", "bestow curse", All: true),
+            DeveloperCommandParser.Parse("effect remove 2 bestow curse all").Command);
     }
 }

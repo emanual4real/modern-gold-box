@@ -215,6 +215,101 @@ public sealed class DeveloperCommandExecutorTests
     }
 
     [Theory]
+    // magic.pas:1566-1569, 1597-1600, 1735-1738; effhndlr.pas:1425;
+    // magic.pas:1163-1166: each cause routine's effect id and onRemove.
+    [InlineData("blind", 33, 0)]
+    [InlineData("disease", 34, 1)]
+    [InlineData("curse", 36, 0)]
+    [InlineData("poison", 55, 0)]
+    [InlineData("held", 52, 0)]
+    public void EffectAddUsesTheSourceCauseValuesForAliases(string alias, byte id, byte onRemove)
+    {
+        var party = CreateParty();
+
+        var result = executor.Execute(party, $"effect add 1 {alias}");
+
+        Assert.True(result.Changed);
+        var effect = Assert.Single(party.Members[0].Effects);
+        Assert.Equal(new ActiveEffect(new(id), 0, 255, onRemove), effect);
+        Assert.Empty(party.Members[1].Effects);
+    }
+
+    [Fact]
+    public void EffectAddTakesIdNameAndOptions()
+    {
+        var party = CreateParty();
+
+        executor.Execute(party, "effect add all cause b duration 12 strength 4 onremove");
+        executor.Execute(party, "effect add 2 39");
+
+        Assert.All(party.Members, member => Assert.Equal(
+            new ActiveEffect(KnownEffectIds.Blind, 12, 4, 1),
+            member.Effects[0]));
+        Assert.Equal(KnownEffectIds.Hasted, party.Members[1].Effects[1].Id);
+    }
+
+    [Fact]
+    public void EffectAddReplacesATimedFirstCopyButNotAPermanentOne()
+    {
+        // fxengine.pas:1046-1048: only a first copy with duration > 0 goes.
+        var party = CreateParty();
+        var fighter = party.Members[0];
+
+        executor.Execute(party, "effect add 1 blind duration 5");
+        executor.Execute(party, "effect add 1 blind");
+        Assert.Equal([(ushort)0], fighter.Effects.Select(effect => effect.Duration));
+
+        executor.Execute(party, "effect add 1 blind duration 9");
+        Assert.Equal([(ushort)0, (ushort)9], fighter.Effects.Select(effect => effect.Duration));
+    }
+
+    [Fact]
+    public void EffectRemoveTakesTheFirstCopyOrAll()
+    {
+        var party = CreateParty();
+        var fighter = party.Members[0];
+        fighter.AddEffect(new(KnownEffectIds.Cursed, 0, 255, 0));
+        fighter.AddEffect(new(KnownEffectIds.Cursed, 0, 255, 0));
+        fighter.AddEffect(new(KnownEffectIds.Cursed, 0, 255, 0));
+
+        Assert.True(executor.Execute(party, "effect remove 1 curse").Changed);
+        Assert.Equal(2, fighter.Effects.Count);
+
+        var result = executor.Execute(party, "effect remove 1 36 all");
+        Assert.Empty(fighter.Effects);
+        Assert.Equal(["Stannis: lost 2 copies of Bestow Curse #36."], result.Lines);
+
+        var missing = executor.Execute(party, "effect remove 1 blind");
+        Assert.False(missing.Succeeded);
+        Assert.False(missing.Changed);
+    }
+
+    [Theory]
+    [InlineData("effect add 1 0", "Effect id must be 1 to 255.")]
+    [InlineData("effect add all nothing", "No effect matches 'nothing'.")]
+    public void BadEffectLeavesThePartyUnchanged(string line, string message)
+    {
+        var party = CreateParty();
+
+        var result = executor.Execute(party, line);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal([message], result.Lines);
+        Assert.All(party.Members, member => Assert.Empty(member.Effects));
+    }
+
+    [Fact]
+    public void AmbiguousEffectNameListsIds()
+    {
+        // Effects 34 and 44 are both named Cause Disease.
+        var result = executor.Execute(CreateParty(), "effect add 1 cause disease");
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("#34", result.Lines[0]);
+        Assert.Contains("#44", result.Lines[0]);
+    }
+
+    [Theory]
     [InlineData("show 3", "Party position must be 1 to 2.")]
     [InlineData("show zed", "No party member matches 'zed'.")]
     public void ReportsBadMemberSelection(string line, string message)

@@ -83,3 +83,20 @@ public sealed record DeveloperSetStatusCommand(
     CreatureStatus Status) : DeveloperCommand;
 
 public sealed record DeveloperHealCommand(string Who) : DeveloperCommand;
+
+/// <summary>Adds an effect node. <c>Effect</c> is an id, an affliction alias
+/// (blind, disease, curse, poison, held) or an effect name or unique prefix.
+/// A null <c>OnRemove</c> takes the alias's source value, otherwise false.</summary>
+public sealed record DeveloperAddEffectCommand(
+    string Who,
+    string Effect,
+    ushort Duration = 0,
+    byte Strength = 255,
+    bool? OnRemove = null) : DeveloperCommand;
+
+/// <summary>Removes the first node with the effect id, or every node when
+/// <c>All</c> is set, running each node's on-remove handler.</summary>
+public sealed record DeveloperRemoveEffectCommand(
+    string Who,
+    string Effect,
+    bool All = false) : DeveloperCommand;

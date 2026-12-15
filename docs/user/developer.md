@@ -283,7 +283,56 @@ set all status okay
 | --- |
 | `okay`, `animated`, `running`, `unconscious`, `dying`, `dead`, `stoned`, `gone`, `removed`, `exploded` |
 
-`heal` is the quick way back to `okay` with full hit points.
+`heal` is the quick way back to `okay` with full hit points. It does not
+remove effects; use `effect remove` for those.
+
+### effect add and effect remove
+
+```
+effect add <who> <effect> [duration N] [strength N] [onremove]
+effect remove <who> <effect> [all]
+```
+
+Use these to set up afflictions for testing cures, for example blind a
+character, then cast Cure Blindness on them in camp:
+
+```
+effect add 1 blind
+effect add all disease
+effect remove 2 curse
+effect remove 1 33 all
+```
+
+`<effect>` is an effect id (1 to 255), an effect name or a unique start of one
+(`cause b`), or one of these shortcuts:
+
+| Shortcut | Effect | Cured by |
+| --- | --- | --- |
+| `blind` | Cause Blindness #33 | Cure Blindness |
+| `disease` | Cause Disease #34 (on-remove set) | Cure Disease |
+| `curse` | Bestow Curse #36 | Remove Curse |
+| `poison` | Poisoned #55 | Neutralize Poison (Slow Poison needs it, but leaves it) |
+| `held` | Hold Person #52 | Dispel Magic, only with `strength` below 255 |
+
+Each shortcut uses the effect id and removal setting of the game's own spell
+or attack. The game's spells store the caster's level as the strength, while
+`effect add` defaults to 255. Dispel Magic only removes effects whose strength
+is below 255, so give a caster level when testing it:
+`effect add 1 held strength 5`.
+
+| Option | Range | Meaning |
+| --- | --- | --- |
+| `duration N` | 0 to 65535 | Time before the effect wears off; 0 (default) never wears off |
+| `strength N` | 0 to 255 | The effect's strength; default 255 |
+| `onremove` | | Run the effect's removal handler when it is removed |
+| `all` | | `effect remove` only: remove every copy, not just the first |
+
+`effect add` replaces an existing copy only when that copy has a duration,
+as the game does. It skips the immunity check and saving throw, and it does
+not change status: a poisoned character in the game is also killed, so add
+`set <who> status dead` when you want that. `effect remove` runs the
+effect's removal handler, as the game does. `show` lists a character's
+effects.
 
 ## Item types
 
