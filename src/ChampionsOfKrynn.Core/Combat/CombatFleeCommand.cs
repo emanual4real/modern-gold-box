@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -51,6 +52,10 @@ public sealed class CombatFleeCommand
 
         else
         {
+            // cbtacts.pas:552: PrintBottomLine('Escape is blocked'), in
+            // order with the session's other events.
+            session.RecordEvent(
+                new CombatBottomLineEvent("Escape is blocked"));
             combatant.EndActions();
         }
         return new(escaped, creatureMovement, enemyMovement);

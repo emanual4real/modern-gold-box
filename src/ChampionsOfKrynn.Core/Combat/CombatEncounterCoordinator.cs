@@ -387,7 +387,7 @@ public sealed class CombatEncounterCoordinator
             cast.Succeeded && cast.Completed
                 ? spellEffects.Dispatch(session, cast)
                 : null;
-        return new(
+        return WithItemUse(new(
             session.Round,
             caster.Character.Identity.Id,
             new(
@@ -397,8 +397,24 @@ public sealed class CombatEncounterCoordinator
                 cast.Target,
                 spellId,
                 source?.Item),
-            Spell: effect);
+            Spell: effect,
+            CastDelayed: cast.Delayed));
     }
+
+    /// <summary>
+    /// viewchar.pas:782-790 UseItem: a non-scroll item (usingItemFlag set
+    /// at line 773) prints "uses an item" before CastSpell. A cast the
+    /// port delays prints "Begins Casting" instead (see the PORT DEFECT in
+    /// <see cref="CombatSpellCommand"/>).
+    /// </summary>
+    private static CombatEncounterAction WithItemUse(
+        CombatEncounterAction action) =>
+        action.Decision.Intent == CombatAiIntent.UseItem &&
+        !action.CastDelayed &&
+        action.Decision.Item is { } item &&
+        !ScrollCastingRules.IsReadable(item)
+            ? action with { ItemUse = new(action.Actor, item) }
+            : action;
 
     /// <summary>
     /// Whether the port can cast <paramref name="spellId"/> in combat. Every
@@ -716,12 +732,12 @@ public sealed class CombatEncounterCoordinator
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects.Dispatch(session, spellResult)
             : null;
-        return new(
+        return WithItemUse(new(
             session.Round,
             actor.Character.Identity.Id,
             decision,
             Spell: effect,
-            CastDelayed: spellResult.Delayed);
+            CastDelayed: spellResult.Delayed));
     }
 
     /// <summary>
@@ -864,7 +880,7 @@ public sealed class CombatEncounterCoordinator
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects!.Dispatch(session, spellResult)
             : null;
-        return new(
+        return WithItemUse(new(
             session.Round,
             actor.Character.Identity.Id,
             new(
@@ -872,7 +888,8 @@ public sealed class CombatEncounterCoordinator
                 target.Character.Identity.Id,
                 selection.Spell,
                 selection.Item),
-            Spell: effect);
+            Spell: effect,
+            CastDelayed: spellResult.Delayed));
     }
 
     private CombatEncounterAction ExecuteMove(

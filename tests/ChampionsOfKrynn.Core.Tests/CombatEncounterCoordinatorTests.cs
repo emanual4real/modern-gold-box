@@ -228,6 +228,95 @@ public sealed class CombatEncounterCoordinatorTests
         Assert.Equal(new SpellId(16), action.Decision.Spell);
         Assert.Same(item, action.Decision.Item);
         Assert.DoesNotContain(item, actor.Character.Inventory);
+        // viewchar.pas:782-790: "uses an item" before CastSpell, whose
+        // ClearBox of row 23 (magic.pas:984) follows the spell's steps.
+        Assert.Equal(
+            new CombatItemUsedEvent(actor.Character.Identity.Id, item),
+            action.ItemUse);
+        Assert.Equal(
+            [
+                .. action.LeadingEvents,
+                action.ItemUse,
+                .. action.SpellEvents,
+                new CombatItemLineClearedEvent(),
+                .. action.TrailingEvents,
+            ],
+            action.Events);
+    }
+
+    // viewchar.pas:770-775 sets usingItemFlag only for a non-scroll item
+    // with an effect, so only it prints "uses an item" (lines 782-790).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlayerItemUsePrintsUsesAnItemOnlyForANonScroll(bool scroll)
+    {
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player, 100);
+        caster.InitiativeModifier = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            1);
+        var target = CreateCombatant(2, new(2, 1), CombatSide.Enemy, 100);
+        var item = scroll
+            ? new Item(
+                new(10),
+                "Scroll",
+                new(40),
+                new ScrollData(
+                    new(new(3), false),
+                    new(new(0), false),
+                    new(new(0), false)))
+            : new Item(
+                new(10),
+                "Wand",
+                new(1),
+                new StandardItemData(1, new(3), 0))
+            {
+                Equipped = true,
+            };
+        caster.Character.AddItem(item);
+        var session = new CombatSession(
+            [caster, target],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound();
+        Assert.Same(caster, session.Current);
+        var baseItems = new BaseItemCatalog(
+        [
+            new(
+                new(1),
+                new(9, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0xff, 0)),
+        ]);
+        var coordinator = new CombatEncounterCoordinator(
+            new CombatAttackCommand(new FixedRandom(7)),
+            new CombatSpellCatalog([new(new(3), 0, 6)]),
+            baseItems: baseItems);
+
+        var action = coordinator.ExecutePlayerSpell(
+            session,
+            caster,
+            target,
+            new(3),
+            SpellCastSource.FromItem(item));
+
+        Assert.Equal(CombatAiIntent.UseItem, action.Decision.Intent);
+        if (scroll)
+        {
+            Assert.Null(action.ItemUse);
+            Assert.DoesNotContain(
+                action.Events,
+                combatEvent => combatEvent is
+                    CombatItemUsedEvent or CombatItemLineClearedEvent);
+        }
+        else
+        {
+            Assert.Equal(
+                new CombatItemUsedEvent(caster.Character.Identity.Id, item),
+                action.ItemUse);
+            Assert.IsType<CombatItemLineClearedEvent>(
+                action.Events[^(1 + action.TrailingEvents.Count)]);
+        }
     }
 
     [Fact]

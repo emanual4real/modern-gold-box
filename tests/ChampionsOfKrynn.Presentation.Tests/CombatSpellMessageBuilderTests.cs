@@ -1,6 +1,8 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Audio;
 using ChampionsOfKrynn.Presentation.Combat;
 
@@ -164,19 +166,38 @@ public sealed class CombatSpellMessageBuilderTests
     [Fact]
     public void ItemLineStaysOnEverySpellStep()
     {
-        // magic.pas:984: row 23's "Item:" line stays until CastSpell
-        // clears it.
+        // viewchar.pas:783-789 prints "Item:" and the name on row 23;
+        // magic.pas:984: the line stays until CastSpell clears it.
+        var wand = new Item(
+            new(10),
+            "Wand",
+            new(1),
+            new StandardItemData(1, new(3), 0));
+        var itemLine = ItemDisplayNameService.Format(wand);
         var steps = CombatAttackMessageBuilder.Build(
             [
+                new CombatItemUsedEvent(Goldmoon, wand),
                 new CombatNonWeaponDamageEvent(Draconian, 3, 0x02),
                 new CombatMessageWindowClearedEvent(),
+                new CombatItemLineClearedEvent(),
+                new CombatBottomLineEvent("Spell Aborted"),
             ],
             Name,
             id => id == Draconian,
-            GameDelay,
-            itemLine: "Wand of Frost");
+            GameDelay);
 
-        Assert.Equal("Wand of Frost", Assert.Single(steps).ItemLine);
+        Assert.Equal(3, steps.Count);
+        Assert.Equal(
+            [
+                new CombatPanelLine(23, 10, CombatMessagePanel.LightCyan, "Goldmoon"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "uses an item"),
+            ],
+            steps[0].Lines);
+        Assert.Equal(0.3, steps[0].Seconds, 6);
+        Assert.Equal(itemLine, steps[0].ItemLine);
+        Assert.Equal(itemLine, steps[1].ItemLine);
+        Assert.True(steps[1].DamageAnimation);
+        Assert.Null(steps[2].ItemLine);
     }
 
     private static string Name(CharacterId id) =>

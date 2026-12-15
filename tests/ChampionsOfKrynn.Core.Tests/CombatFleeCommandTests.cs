@@ -42,9 +42,10 @@ public sealed class CombatFleeCommandTests
             session.TakeEvents());
     }
 
-    // cbtacts.pas:552: a blocked escape removes nothing.
+    // cbtacts.pas:552: a blocked escape removes nothing and prints
+    // 'Escape is blocked' on the bottom line.
     [Fact]
-    public void BlockedEscapeRecordsNoRemoval()
+    public void BlockedEscapePrintsEscapeIsBlocked()
     {
         var mover = CreateCombatant(1, CombatSide.Player, 12);
         mover.InitiativeModifier = 5;
@@ -53,7 +54,9 @@ public sealed class CombatFleeCommandTests
 
         new CombatFleeCommand(new FixedRandom(1)).Execute(session, mover);
 
-        Assert.Empty(session.TakeEvents());
+        Assert.Equal(
+            [new CombatBottomLineEvent("Escape is blocked")],
+            session.TakeEvents());
     }
 
     [Fact]

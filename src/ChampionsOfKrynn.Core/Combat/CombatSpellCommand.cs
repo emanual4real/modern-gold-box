@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
@@ -178,6 +179,13 @@ public sealed class CombatSpellCommand
                 AreaTargets: areaTargets);
         }
 
+        // PORT DEFECT: an item or scroll cast is delayed here too. The source
+        // delays only CastSpellCombat's casts (cbtacts.pas:1284-1300);
+        // UseItem calls Magic.CastSpell at once (viewchar.pas:795-806,
+        // combatai.pas:240), so an item's spell never "Begins Casting".
+        // cbtacts.pas:1291: 'Begins Casting' with the effect flag, before
+        // spellCast is set.
+        RecordBeginsCasting(session, caster);
         caster.QueuedSpell = spell;
         caster.QueuedSpellSource = source;
         ClearQueuedGroundTarget(caster);
@@ -329,6 +337,12 @@ public sealed class CombatSpellCommand
                 TargetPosition: targetPosition,
                 AreaTargets: targetIds);
         }
+        // PORT DEFECT: an item or scroll cast is delayed here too. The source
+        // delays only CastSpellCombat's casts (cbtacts.pas:1284-1300);
+        // UseItem calls Magic.CastSpell at once (viewchar.pas:795-806,
+        // combatai.pas:240), so an item's spell never "Begins Casting".
+        // cbtacts.pas:1291.
+        RecordBeginsCasting(session, caster);
         caster.QueuedSpell = spell;
         caster.QueuedSpellSource = source;
         caster.QueuedSpellTargetPosition = targetPosition;
@@ -623,6 +637,19 @@ public sealed class CombatSpellCommand
                 IconFacing: facing),
         ];
     }
+
+    /// <summary>
+    /// cbtacts.pas:1288-1291 CastSpellCombat: a spell with a casting time
+    /// prints PrintCreatureMessage(caster, 'Begins Casting', 10, True),
+    /// which pauses and clears (charhlp.pas:990-993).
+    /// </summary>
+    private static void RecordBeginsCasting(
+        CombatSession session,
+        CombatantState caster) =>
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            caster.Character.Identity.Id,
+            "Begins Casting",
+            Pause: true));
 
     private static void ClearQueuedGroundTarget(
         CombatantState caster)

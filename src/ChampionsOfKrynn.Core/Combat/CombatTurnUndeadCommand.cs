@@ -70,6 +70,8 @@ public sealed class CombatTurnUndeadCommand
         var levelCap = 13;
         var turned = new List<CharacterId>();
         var destroyed = new List<CharacterId>();
+        // Line 692.
+        var turnedAny = false;
         while (affectedLeft > 0)
         {
             var target = session.Combatants
@@ -93,7 +95,10 @@ public sealed class CombatTurnUndeadCommand
                 continue;
             }
 
-            // Lines 706-708: DisplayMapViewCentered, panelDirty := 1 and
+            // Line 706: set before PutOutOfPlayWithStatus, so a target it
+            // refuses still counts.
+            turnedAny = true;
+            // Lines 707-709: DisplayMapViewCentered, panelDirty := 1 and
             // CombatPrintCreatureInfo for the target.
             events.Add(new CombatCreatureInfoEvent(
                 CombatCreatureInfoSnapshot.Capture(target)));
@@ -142,13 +147,18 @@ public sealed class CombatTurnUndeadCommand
             events.Add(new CombatMessageWindowClearedEvent());
         }
 
+        if (!turnedAny)
+        {
+            // Lines 729-730.
+            events.Add(new CombatBottomLineEvent("Nothing Happens..."));
+        }
         cleric.EndActions();
         // Line 733.
         events.Add(new CombatMessageWindowClearedEvent());
         return new(
             roll,
             affected,
-            turned.Count + destroyed.Count > 0,
+            turnedAny,
             turned,
             destroyed)
         {

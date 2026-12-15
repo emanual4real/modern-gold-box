@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -11,8 +12,9 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// as cbtacts.pas:299-362 ProcessAttackResult, fxengine.pas:245-262
 /// KillCreature, fxengine.pas:658-677 PutOutOfPlayWithStatus,
 /// cbtmap.pas:516-574 CreatureDowned, fxengine.pas:974-1033
-/// InflictNonWeaponDamage and charhlp.pas:973-994 PrintCreatureMessage
-/// print them.
+/// InflictNonWeaponDamage, fxengine.pas:1035-1053 AddEffectWithMessage,
+/// viewchar.pas:782-790 UseItem and charhlp.pas:973-994
+/// PrintCreatureMessage print them.
 /// </summary>
 public static class CombatAttackMessageBuilder
 {
@@ -28,16 +30,13 @@ public static class CombatAttackMessageBuilder
     /// flights.</param>
     /// <param name="missile">The ranged weapon's moving icon
     /// (AnimateMissile), for an attack frame event that flies one.</param>
-    /// <param name="itemLine">The item name shown after "Item:" on row
-    /// 23 during every step, while an item's spell resolves.</param>
     public static IReadOnlyList<CombatMessageStep> Build(
         IReadOnlyList<CombatEvent> events,
         Func<CharacterId, string?> nameOf,
         Func<CharacterId, bool> isEnemy,
         byte gameDelay,
         Func<CharacterId, CombatPosition?>? positionOf = null,
-        CombatMissilePresentation? missile = null,
-        string? itemLine = null)
+        CombatMissilePresentation? missile = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -67,6 +66,9 @@ public static class CombatAttackMessageBuilder
         var curRow = CombatMessagePanel.Top;
         // The creature a PauseOnly step names.
         CharacterId? lastCreature = null;
+        // The item name after "Item:" on row 23, from "uses an item" until
+        // CastSpell clears the row (magic.pas:984).
+        string? itemLine = null;
 
         string Name(CharacterId id) => nameOf(id) ?? string.Empty;
         byte Color(CharacterId id, bool inPlay) =>
@@ -442,6 +444,45 @@ public static class CombatAttackMessageBuilder
 
                 case CombatCreatureDownedEvent downed:
                     Downed(downed.Creature);
+                    break;
+
+                case CombatEffectMessageEvent effectMessage:
+                    // fxengine.pas:1051-1053: PrintNameStringAnim with the
+                    // effect flash (charhlp.pas:1270-1287), then
+                    // ClearMessageWindow.
+                    panel.PrintCreatureMessage(
+                        CombatMessagePanel.Top,
+                        Name(effectMessage.Creature),
+                        Color(effectMessage.Creature, inPlay: true),
+                        effectMessage.Text);
+                    Step(
+                        effectMessage.Creature,
+                        CombatActionMessageBuilder.EffectSeconds(gameDelay),
+                        effectAnimation: true);
+                    panel.Clear();
+                    break;
+
+                case CombatItemUsedEvent used:
+                    // viewchar.pas:783-789: "uses an item" without the
+                    // effect flag, "Item:" and PrintItemString's name on
+                    // row 23, PauseOnly, then ClearMessageWindow. Row 23
+                    // stays through the spell's steps.
+                    // SOURCE DEFECT: line 783 passes LightGreen (10) as the
+                    // panel row; it lands on row 10, where the messages
+                    // start anyway.
+                    itemLine = ItemDisplayNameService.Format(used.Item);
+                    panel.PrintCreatureMessage(
+                        CombatMessagePanel.Top,
+                        Name(used.Creature),
+                        Color(used.Creature, inPlay: true),
+                        "uses an item");
+                    Step(used.Creature, pause);
+                    panel.Clear();
+                    break;
+
+                case CombatItemLineClearedEvent:
+                    // magic.pas:984: Border.ClearBox(0, 23, 39, 23).
+                    itemLine = null;
                     break;
 
                 case CombatCreatureRemovedEvent removed:

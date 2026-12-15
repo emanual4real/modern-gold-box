@@ -277,10 +277,13 @@ The full list is the "Spell profile checklist" in
       `GoneDefenderSkipsTheResultAndGoesDownBelowTheAttackLine`,
       `GoneDefenderMissSkipsAndMisses` and the `CombatAttackCommandTests`
       Gone cases.
-- [ ] Move flee and remaining effect messages, "uses an item" and
-      "Begins Casting" from one-message steps to Phase 2 events. Spell
-      damage and target messages moved 2026-12-14; the cast line
-      (CastMessage) is still skipped (PORT DEFECT).
+- [x] Move flee and remaining effect messages, "uses an item" and
+      "Begins Casting" from one-message steps to Phase 2 events.
+      2026-12-15: see Changes already made. `CombatActionMessageBuilder`
+      now lays out only `CombatEncounterAction.Events`.
+- [ ] Show the cast line (CastMessage, magic.pas:2606-2612
+      PrintCastSpellMsg) in combat; it is still skipped (PORT DEFECT in
+      `CombatAttackMessageBuilder`).
 
 ### Phase 4: timing
 - [x] Show attacks of opportunity between the turn and
@@ -466,9 +469,9 @@ The full list is the "Spell profile checklist" in
   camp-only spell refusals. The plan's `CombatPresentationTimeline` name
   was not used; the step list from `CombatActionMessageBuilder` serves as
   the timeline. Remaining (the GONE-status skip of the attack line,
-  cbtacts.pas:334, was done 2026-12-15): spells, turn undead (per-target lines), flee, morale
-  and effect messages still use the older one-message steps until their
-  Phase 2 events exist; "That doesn't work" is routed by the locked victory cheat;
+  cbtacts.pas:334, and the move of the last one-message steps to
+  events were done 2026-12-15): the spell cast line (CastMessage) is
+  still skipped; "That doesn't work" is routed by the locked victory cheat;
   `Uint8Str` formatting matches plain conversion for the attack line and
   is not mapped separately; step durations are PauseOnly-based but the
   attack frame, missile and move timings are Phase 4.
@@ -939,3 +942,56 @@ The full list is the "Spell profile checklist" in
 
   Status: InflictNonWeaponDamage, AddEffectWithMessage and
   RemoveEffectWithMessage are Partial.
+
+- Phase 2/3, the last one-message steps as events (2026-12-15).
+
+  Core:
+  - `CombatFleeCommand` records `CombatBottomLineEvent("Escape is
+    blocked")` in the session's events for a blocked escape
+    (cbtacts.pas:552), where an escape records "Got Away".
+  - `CombatTurnUndeadCommand` records `CombatBottomLineEvent("Nothing
+    Happens...")` before the final ClearMessageWindow when nothing was
+    turned (lines 729-730). `turnedAny` (and `CombatTurnResult.AnyTurned`)
+    is now set when the roll succeeds (line 706), before
+    PutOutOfPlayWithStatus, as in the source.
+  - `CombatSpellCommand` records "Begins Casting" as a paused
+    `CombatCreatureMessageEvent` on both delayed paths (cbtacts.pas:1291).
+  - New `CombatYellCommand` wraps `YellTauntService`, locks each taunted
+    creature's target, and records `CombatEffectMessageEvent` "wants to
+    kill <name>" per creature (fxengine.pas:240, AddEffectWithMessage's
+    PrintNameStringAnim with the effect flash and ClearMessageWindow).
+  - `CombatEncounterAction.ItemUse` (`CombatItemUsedEvent`, viewchar.pas:
+    782-790) comes before the spell's events in `Events`, and
+    `CombatItemLineClearedEvent` (magic.pas:984) after them. The
+    coordinator sets it for a non-scroll item that was not delayed, on
+    all three item paths; `ExecutePlayerSpellAt` and the AI item path now
+    also set `CastDelayed`, which they left false.
+  - Marked `PORT DEFECT` in `CombatSpellCommand`: item and scroll casts
+    take the castTime delay; the source's UseItem calls Magic.CastSpell at
+    once (viewchar.pas:795-806, combatai.pas:240).
+
+  Presentation:
+  - `CombatAttackMessageBuilder` lays out `CombatEffectMessageEvent`
+    (effect flash, wrapped in the message window), `CombatItemUsedEvent`
+    ("uses an item" from row 10, PauseOnly, clear; the item line set
+    until `CombatItemLineClearedEvent`). Its `itemLine` parameter is gone.
+  - `CombatActionMessageBuilder.Build` is now a thin wrapper over the
+    action's events; the follow-up steps built from `Flee`,
+    `TurnUndead`, `Taunted` and `CastDelayed` are removed.
+  - Visible change: "uses an item", "Begins Casting" and the taunts are
+    now panel lines, so a message longer than 16 characters wraps
+    (for example "wants to kill" / "Tas").
+
+  Tests: `CombatYellCommandTests`,
+  `CombatFleeCommandTests.BlockedEscapePrintsEscapeIsBlocked`,
+  `CombatTurnUndeadCommandTests.NoUndeadPrintsNothingHappensOnTheBottomLine`
+  and `FailedRollsPrintNothingHappens`,
+  `CombatSpellCommandTests.CastWithACastingTimeRecordsBeginsCasting`
+  (castTime 0-9), `CombatEncounterCoordinatorTests`
+  (`PlayerItemUsePrintsUsesAnItemOnlyForANonScroll` and the AI item
+  event order), and the updated `CombatActionMessageBuilderTests`,
+  `CombatSpellMessageBuilderTests.ItemLineStaysOnEverySpellStep` and
+  `CombatScreenSessionTests.YellRecordsTheCreaturesItTaunts`.
+
+  Remaining: the cast line (CastMessage); the condition-9 "is
+  Unaffected" veto for the yell taunt. Awaiting User Acceptance.

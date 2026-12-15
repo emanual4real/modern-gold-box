@@ -76,6 +76,62 @@ public sealed class CombatTurnUndeadCommandTests
         Assert.Empty(session.TakeEvents());
     }
 
+    // cbtacts.pas:729-730: with no creature turned, PrintBottomLine
+    // 'Nothing Happens...' after the loop, before the final
+    // ClearMessageWindow (733). With no undead at all the loop never runs
+    // (line 703).
+    [Fact]
+    public void NoUndeadPrintsNothingHappensOnTheBottomLine()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.Character.Progression.SetClassLevel(0, 5);
+        var session = CreateSession(cleric);
+
+        var result = new CombatTurnUndeadCommand(
+            new SequenceRandom(2, 15),
+            new FixedTurnTable(_ => 1))
+            .Execute(session, cleric, 5);
+
+        Assert.False(result.AnyTurned);
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(
+                    cleric.Character.Identity.Id,
+                    "turns undead..."),
+                new CombatPauseEvent(),
+                new CombatBottomLineEvent("Nothing Happens..."),
+                new CombatMessageWindowClearedEvent(),
+            ],
+            result.Events);
+    }
+
+    // Lines 703-705 and 729-730: a roll below Abs(needed) only lowers
+    // levelCap, so turnedAny stays False and the bottom line prints.
+    [Fact]
+    public void FailedRollsPrintNothingHappens()
+    {
+        var cleric = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        cleric.InitiativeModifier = 5;
+        cleric.Character.Progression.SetClassLevel(0, 1);
+        var undead = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        undead.UndeadLevel = 3;
+        var session = CreateSession(cleric, undead);
+
+        var result = new CombatTurnUndeadCommand(
+            new SequenceRandom(1, 10),
+            new FixedTurnTable(_ => 20))
+            .Execute(session, cleric, 1);
+
+        Assert.False(result.AnyTurned);
+        Assert.True(undead.IsInPlay);
+        Assert.Equal(
+            [
+                new CombatBottomLineEvent("Nothing Happens..."),
+                new CombatMessageWindowClearedEvent(),
+            ],
+            result.Events.Skip(2));
+    }
+
     [Fact]
     public void FailedTurnLowersLevelCapAndContinues()
     {

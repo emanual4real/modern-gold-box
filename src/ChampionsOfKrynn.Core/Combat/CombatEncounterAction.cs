@@ -49,11 +49,19 @@ public sealed record CombatEncounterAction(
     public IReadOnlyList<CombatEvent> TrailingEvents { get; init; } = [];
 
     /// <summary>
+    /// viewchar.pas:782-790: "uses an item" for a non-scroll item, printed
+    /// before CastSpell; null for every other action.
+    /// </summary>
+    public CombatItemUsedEvent? ItemUse { get; init; }
+
+    /// <summary>
     /// The action's events in source order: a move's attacks of
     /// opportunity, its step and step sound, and its guard attacks
     /// (<see cref="CombatMoveResult.Events"/>), then
-    /// a sweep, a melee attack, a ranged attack, turn undead or a spell's
-    /// steps (<see cref="SpellEvents"/>), then the trailing session events.
+    /// a sweep, a melee attack, a ranged attack, turn undead, or
+    /// <see cref="ItemUse"/>, a spell's steps (<see cref="SpellEvents"/>)
+    /// and CastSpell's clear of the item line, then the trailing session
+    /// events.
     /// </summary>
     public IReadOnlyList<CombatEvent> Events =>
     [
@@ -63,13 +71,16 @@ public sealed record CombatEncounterAction(
         .. Attack?.Events ?? [],
         .. Ranged?.Attack.Events ?? [],
         .. TurnUndead?.Events ?? [],
+        .. ItemUse is { } used ? [used] : Array.Empty<CombatEvent>(),
         .. SpellEvents,
+        .. ItemUse is null
+            ? Array.Empty<CombatEvent>()
+            : [new CombatItemLineClearedEvent()],
         .. TrailingEvents,
     ];
 
     /// <summary>
-    /// The spell's events (<see cref="CombatSpellEffectResult.Events"/>),
-    /// the part of <see cref="Events"/> that follows "uses an item".
+    /// The spell's events (<see cref="CombatSpellEffectResult.Events"/>).
     /// </summary>
     public IReadOnlyList<CombatEvent> SpellEvents => Spell?.Events ?? [];
 

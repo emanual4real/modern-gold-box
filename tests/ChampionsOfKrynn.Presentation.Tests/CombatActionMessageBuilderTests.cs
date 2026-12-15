@@ -44,7 +44,9 @@ public sealed class CombatActionMessageBuilderTests
             step =>
             {
                 Assert.Equal(Drinker, step.Creature);
-                Assert.Equal("uses an item", step.Message);
+                Assert.Equal(
+                    ["Tanis", "uses an item"],
+                    step.Lines!.Select(line => line.Text));
                 Assert.Equal(0.3, step.Seconds, 6);
                 Assert.Equal(itemLine, step.ItemLine);
                 Assert.False(step.EffectAnimation);
@@ -132,22 +134,38 @@ public sealed class CombatActionMessageBuilderTests
     }
 
     [Fact]
-    public void ScrollsAndOtherActionsPrintNoItemLine()
+    public void ItemLineEndsWhenCastSpellClearsRowTwentyThree()
     {
-        // viewchar.pas:768-775 sets usingItemFlag only for a non-scroll
-        // item, so a scroll prints no "uses an item".
-        var scroll = new Item(
-            new(5),
-            "Scroll",
-            new(39),
-            new ScrollData(
-                new(new(15), false),
-                new(new(0), false),
-                new(new(0), false)));
-        Assert.Empty(CombatActionMessageBuilder.Build(
-            ItemAction(scroll),
+        // magic.pas:984: CastSpell's ClearBox(0, 23, 39, 23) ends the
+        // "Item:" line, so a trailing step after the spell has none.
+        var potion = Potion();
+        var action = ItemAction(potion) with
+        {
+            TrailingEvents =
+            [
+                new CombatCreatureMessageEvent(
+                    Drinker,
+                    "flees in panic",
+                    Pause: true),
+            ],
+        };
+
+        var steps = CombatActionMessageBuilder.Build(
+            action,
             _ => "Tanis",
-            1));
+            gameDelay: 1);
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(ItemDisplayNameService.Format(potion), steps[0].ItemLine);
+        Assert.Null(steps[1].ItemLine);
+    }
+
+    [Fact]
+    public void ActionsWithoutEventsPrintNothing()
+    {
+        // Whether a used item prints "uses an item" is decided in Core
+        // (CombatEncounterCoordinatorTests
+        // .PlayerItemUsePrintsUsesAnItemOnlyForANonScroll).
         Assert.Empty(CombatActionMessageBuilder.Build(
             new CombatEncounterAction(
                 1,
@@ -160,13 +178,23 @@ public sealed class CombatActionMessageBuilderTests
     [Fact]
     public void DelayedCastPrintsBeginsCasting()
     {
-        // cbtacts.pas:1288-1291 CastSpellCombat: 'Begins Casting', then
-        // a pause.
+        // cbtacts.pas:1291 PrintCreatureMessage(caster, 'Begins Casting',
+        // 10, True): rows 10-11, PauseOnly, then ClearMessageWindow
+        // (charhlp.pas:973-994).
         var action = new CombatEncounterAction(
             1,
             Drinker,
             new(CombatAiIntent.CastSpell, new(2), new(3)),
-            CastDelayed: true);
+            CastDelayed: true)
+        {
+            TrailingEvents =
+            [
+                new CombatCreatureMessageEvent(
+                    Drinker,
+                    "Begins Casting",
+                    Pause: true),
+            ],
+        };
 
         var step = Assert.Single(CombatActionMessageBuilder.Build(
             action,
@@ -174,8 +202,93 @@ public sealed class CombatActionMessageBuilderTests
             gameDelay: 2));
 
         Assert.Equal(Drinker, step.Creature);
-        Assert.Equal("Begins Casting", step.Message);
+        Assert.Equal(
+            [
+                new CombatPanelLine(23, 10, CombatMessagePanel.LightCyan, "Tanis"),
+                new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "Begins Casting"),
+            ],
+            step.Lines);
         Assert.Equal(0.2, step.Seconds, 6);
+    }
+
+    [Fact]
+    public void YellTauntsFlashEachTauntedCreature()
+    {
+        // fxengine.pas:240 AddEffectWithMessage: PrintNameStringAnim with
+        // the effect flash for (gameDelay + 1) x 4 x 70 ms
+        // (charhlp.pas:1270-1287), then ClearMessageWindow (1051-1053).
+        var yeller = new CharacterId(1);
+        var draconian = new CharacterId(1002);
+        var hobgoblin = new CharacterId(1003);
+        var action = new CombatEncounterAction(
+            1,
+            yeller,
+            new(CombatAiIntent.Yell),
+            Taunted: [draconian, hobgoblin])
+        {
+            TrailingEvents =
+            [
+                new CombatEffectMessageEvent(draconian, "wants to kill Tas"),
+                new CombatEffectMessageEvent(hobgoblin, "wants to kill Tas"),
+            ],
+        };
+
+        var steps = CombatActionMessageBuilder.Build(
+            action,
+            id => id == draconian ? "Draconian" : "Hobgoblin",
+            gameDelay: 2,
+            isEnemy: _ => true);
+
+        Assert.Collection(
+            steps,
+            step =>
+            {
+                Assert.Equal(draconian, step.Creature);
+                Assert.True(step.EffectAnimation);
+                Assert.Equal(3 * 4 * 0.07, step.Seconds, 6);
+                // The 17-character message wraps in the 16-column window
+                // (columns 23-38).
+                Assert.Equal(
+                    [
+                        new CombatPanelLine(23, 10, CombatMessagePanel.Yellow, "Draconian"),
+                        new CombatPanelLine(23, 11, CombatMessagePanel.LightGreen, "wants to kill"),
+                        new CombatPanelLine(23, 12, CombatMessagePanel.LightGreen, "Tas"),
+                    ],
+                    step.Lines);
+            },
+            step =>
+            {
+                Assert.Equal(hobgoblin, step.Creature);
+                Assert.True(step.EffectAnimation);
+                Assert.Equal(
+                    "Hobgoblin",
+                    step.Lines![0].Text);
+            });
+    }
+
+    [Theory]
+    [InlineData("Escape is blocked")]
+    [InlineData("Nothing Happens...")]
+    public void FailedEscapeAndTurnPrintOnTheBottomLine(string text)
+    {
+        // cbtacts.pas:552 and 729-730 PrintBottomLine: row 24 for
+        // PauseOnly (charhlp.pas:965-971).
+        var action = new CombatEncounterAction(
+            1,
+            Drinker,
+            new(CombatAiIntent.Flee))
+        {
+            TrailingEvents = [new CombatBottomLineEvent(text)],
+        };
+
+        var step = Assert.Single(CombatActionMessageBuilder.Build(
+            action,
+            _ => "Tanis",
+            gameDelay: 4));
+
+        Assert.Equal(text, step.BottomLine);
+        Assert.Equal(0.4, step.Seconds, 6);
+        Assert.Empty(step.Lines!);
     }
 
     [Theory]
@@ -303,5 +416,9 @@ public sealed class CombatActionMessageBuilderTests
                     .. events.Select(presentation =>
                         new CombatSpellPresentationEvent(presentation)),
                 ],
-            });
+            })
+        {
+            // Set by CombatEncounterCoordinator for a non-scroll item.
+            ItemUse = new(Drinker, item),
+        };
 }

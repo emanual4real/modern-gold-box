@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -99,6 +100,40 @@ public sealed class CombatSpellCommandTests
             slot => Assert.Null(slot));
     }
 
+    // cbtacts.pas:1286-1291 CastSpellCombat: castTime div 3 = 0 casts at
+    // once; otherwise PrintCreatureMessage(caster, 'Begins Casting', 10,
+    // True). Every castTime 0-9 is checked.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    public void CastWithACastingTimeRecordsBeginsCasting(byte castTime)
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        var command = CreateCommand(new(new(15), castTime, 6));
+
+        var begun = command.Begin(session, caster, target, new(15));
+
+        var delayed = castTime / 3 > 0;
+        Assert.Equal(delayed, begun.Delayed);
+        Assert.Equal(
+            delayed
+                ? [new CombatCreatureMessageEvent(
+                    caster.Character.Identity.Id,
+                    "Begins Casting",
+                    Pause: true)]
+                : Array.Empty<CombatEvent>(),
+            session.TakeEvents());
+    }
+
     [Fact]
     public void DelayedGroundCastKeepsAreaSelectionForCompletion()
     {
@@ -122,6 +157,13 @@ public sealed class CombatSpellCommandTests
             target.Position,
             new(47));
         Assert.True(begun.Delayed);
+        // cbtacts.pas:1291.
+        Assert.Equal(
+            [new CombatCreatureMessageEvent(
+                caster.Character.Identity.Id,
+                "Begins Casting",
+                Pause: true)],
+            session.TakeEvents());
         Assert.Equal(
             target.Position,
             caster.QueuedSpellTargetPosition);

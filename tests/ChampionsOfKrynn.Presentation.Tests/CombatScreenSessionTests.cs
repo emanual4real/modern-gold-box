@@ -837,7 +837,10 @@ public sealed class CombatScreenSessionTests
                 .Character.Identity.Name,
             gameDelay: 1));
         Assert.Equal(enemy.Character.Identity.Id, step.Creature);
-        Assert.Equal("wants to kill Kender", step.Message);
+        // The message wraps in the 16-column window (columns 23-38).
+        Assert.Equal(
+            [enemy.Character.Identity.Name, "wants to kill", "Kender"],
+            step.Lines!.Select(line => line.Text));
         Assert.True(step.EffectAnimation);
     }
 

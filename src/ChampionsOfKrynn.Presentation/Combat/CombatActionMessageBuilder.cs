@@ -1,9 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
-using ChampionsOfKrynn.Core.Items;
-using ChampionsOfKrynn.Core.Magic;
-using ChampionsOfKrynn.Formats.Items;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 
@@ -18,6 +15,13 @@ public static class CombatActionMessageBuilder
     /// </summary>
     public const double EffectFrameSeconds = 0.07;
 
+    /// <summary>
+    /// Every line of the action comes from its ordered events
+    /// (<see cref="CombatEncounterAction.Events"/>): weapon attacks,
+    /// "uses an item" and the item line, the spell's steps, "lost a spell",
+    /// "goes down", CreatureDowned, a yell's taunts, "Begins Casting",
+    /// "Escape is blocked" and "Nothing Happens...".
+    /// </summary>
     public static IReadOnlyList<CombatMessageStep> Build(
         CombatEncounterAction action,
         Func<CharacterId, string?> nameOf,
@@ -28,110 +32,13 @@ public static class CombatActionMessageBuilder
     {
         ArgumentNullException.ThrowIfNull(action);
         ArgumentNullException.ThrowIfNull(nameOf);
-        IReadOnlyList<CombatMessageStep> Events(
-            IReadOnlyList<CombatEvent> events,
-            string? itemLine = null) =>
-            CombatAttackMessageBuilder.Build(
-                events,
-                nameOf,
-                isEnemy ?? (_ => false),
-                gameDelay,
-                positionOf,
-                weaponMissile,
-                itemLine);
-        var itemLine = UsedItemLine(action);
-        if (itemLine is null)
-        {
-            // The weapon attacks' lines, the spell's steps, "lost a
-            // spell", "goes down" and CreatureDowned come from the
-            // recorded events.
-            var all = new List<CombatMessageStep>(Events(action.Events));
-            AddFollowUps(action, nameOf, gameDelay, all);
-            return all;
-        }
-
-        // viewchar.pas:783-790 UseItem: an item that is not a scroll
-        // prints "uses an item" and, in combat, "Item:" with its name on
-        // row 23, then pauses and clears the panel. Row 23 stays through
-        // the spell until CastSpell clears it (magic.pas:984).
-        // SOURCE DEFECT: line 783 passes LightGreen (10) as the panel row;
-        // it lands on row 10, where the messages start anyway.
-        var spellEvents = action.SpellEvents;
-        var before = action.Events.Count -
-            spellEvents.Count -
-            action.TrailingEvents.Count;
-        var steps = new List<CombatMessageStep>(
-            Events([.. action.Events.Take(before)]));
-        steps.Add(new(
-            action.Actor,
-            "uses an item",
-            PauseSeconds(gameDelay),
-            itemLine));
-        steps.AddRange(Events(spellEvents, itemLine));
-        steps.AddRange(Events(action.TrailingEvents));
-        AddFollowUps(action, nameOf, gameDelay, steps);
-        return steps;
-    }
-
-    /// <summary>
-    /// The item named on row 23 while a non-scroll item is used, or null.
-    /// </summary>
-    private static string? UsedItemLine(CombatEncounterAction action) =>
-        action.Decision.Intent == CombatAiIntent.UseItem &&
-        !action.CastDelayed &&
-        action.Decision.Item is { } item &&
-        !ScrollCastingRules.IsReadable(item)
-            ? ItemDisplayNameService.Format(item)
-            : null;
-
-    /// <summary>
-    /// The steps that are not events yet: a failed escape, turn undead
-    /// that turned nothing, a yell's taunts and "Begins Casting".
-    /// </summary>
-    private static void AddFollowUps(
-        CombatEncounterAction action,
-        Func<CharacterId, string?> nameOf,
-        byte gameDelay,
-        List<CombatMessageStep> steps)
-    {
-        if (action.Flee is { Escaped: false })
-        {
-            // cbtacts.pas:552: a failed escape prints on the bottom line.
-            steps.Add(BottomLine(action.Actor, "Escape is blocked", gameDelay));
-        }
-        if (action.TurnUndead is { AnyTurned: false })
-        {
-            // cbtacts.pas:729-730.
-            steps.Add(BottomLine(action.Actor, "Nothing Happens...", gameDelay));
-        }
-        if (action.Decision.Intent == CombatAiIntent.Yell)
-        {
-            // fxengine.pas:230-243 YellTaunt prints nothing for the
-            // kender; each creature taunted gets AddEffectWithMessage's
-            // PrintNameStringAnim with the effect flash and
-            // "wants to kill <name>".
-            var yeller = nameOf(action.Actor);
-            foreach (var taunted in action.Taunted ?? [])
-            {
-                steps.Add(new(
-                    taunted,
-                    $"wants to kill {yeller}",
-                    EffectSeconds(gameDelay),
-                    EffectAnimation: true));
-            }
-            return;
-        }
-        if (action.Decision.Intent is (
-                CombatAiIntent.UseItem or CombatAiIntent.CastSpell) &&
-            action.CastDelayed)
-        {
-            // cbtacts.pas:1288-1291 CastSpellCombat: a spell with a
-            // casting delay prints "Begins Casting" and pauses.
-            steps.Add(new(
-                action.Actor,
-                "Begins Casting",
-                PauseSeconds(gameDelay)));
-        }
+        return CombatAttackMessageBuilder.Build(
+            action.Events,
+            nameOf,
+            isEnemy ?? (_ => false),
+            gameDelay,
+            positionOf,
+            weaponMissile);
     }
 
     /// <summary>

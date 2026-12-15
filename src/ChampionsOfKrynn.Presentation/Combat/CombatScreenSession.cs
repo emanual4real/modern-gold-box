@@ -1945,28 +1945,17 @@ public sealed class CombatScreenSession
     private void Yell()
     {
         var current = Current!;
-        var result = new YellTauntService(
+        // The "wants to kill" messages are session events, taken into the
+        // action's trailing events by AddAction.
+        var result = new CombatYellCommand(
             new SavingThrowService(random))
-            .Execute(
-                combatants.Select(
-                    combatant => combatant.Character),
-                current.Character);
-        foreach (var affected in result.Affected)
-        {
-            combatants.First(candidate =>
-                ReferenceEquals(
-                    candidate.Character,
-                    affected)).Target =
-                current.Character.Identity.Id;
-        }
+            .Execute(combat!, current);
         yellTarget = current.Character.Identity.Id;
         AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,
             new(CombatAiIntent.Yell),
-            Taunted: result.Affected
-                .Select(character => character.Identity.Id)
-                .ToArray()));
+            Taunted: result.Taunted));
         Status = result.Messages.Count > 0
             ? string.Join(" ", result.Messages)
             : $"{current.Character.Identity.Name} yells.";
