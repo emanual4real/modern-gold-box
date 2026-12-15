@@ -55,4 +55,13 @@ public enum CombatSpellTargetMode
     /// "is charmed".
     /// </summary>
     SnakeCharm,
+
+    /// <summary>
+    /// magic.pas:2040-2049 SpellSticksToSnakes on spellTargets[1]: a
+    /// target with levelHighest below 6 takes effect 3 through ResolveSpell
+    /// at caster-level strength (no save, no message) and, when it then has
+    /// effect 3, EffSticksToSnakes runs on it at once; any other target
+    /// "smashes them flat".
+    /// </summary>
+    SticksToSnakes,
 }

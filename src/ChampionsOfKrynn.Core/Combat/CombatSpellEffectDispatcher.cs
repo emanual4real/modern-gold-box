@@ -155,6 +155,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFumble(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.SticksToSnakes)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchSticksToSnakes(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -957,6 +963,86 @@ public sealed class CombatSpellEffectDispatcher
                 .Select(application => (EffectId?)application.Effect)
                 .FirstOrDefault(),
             SideApplications: applications);
+    }
+
+    /// <summary>
+    /// magic.pas:2040-2049 SpellSticksToSnakes on spellTargets[1]. Line
+    /// 2044: with levelHighest (ShortInt) below 6, ResolveSpell(
+    /// currentSpell, GetCasterLevel(currentSpell), False, 0, 8, '')
+    /// (magic.pas:841-874), then lines 2045-2046: if the target has effect
+    /// 3, CallEffectHandler(3, target, eff, False) runs EffSticksToSnakes
+    /// (effhndlr.pas:767-781) on the first one at once. Otherwise line
+    /// 2048: PrintCreatureMessage(target, 'smashes them flat', 10, True).
+    /// </summary>
+    /// <remarks>
+    /// spellTbl[70] saveEffect 0: no save is rolled. Duration is 0 + 2 a
+    /// level (CalcSpellDuration); onRemove 0; damage 0, so elementMask is
+    /// cleared (magic.pas:849) and the 8 is unused. The message is empty,
+    /// so AddEffectWithMessage prints nothing (fxengine.pas:1051) unless
+    /// the creature is unaffected ('is Unaffected', line 1045). The
+    /// handler call depends only on HasEffect, so a creature that was
+    /// unaffected but already had effect 3 still runs it.
+    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): ResolveSpell
+    /// has damage 0, so the source skips condition 6 (magic.pas:866-867);
+    /// the port still runs it, and a magic-resistant target draws an extra
+    /// d100 there.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchSticksToSnakes(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var targetId = cast.AreaTargets is { } picks
+            ? picks.Count == 0 ? (CharacterId?)null : picks[0]
+            : cast.Target;
+        if (targetId is not { } id)
+        {
+            // magic.pas:2044 reads spellTargets[1] unchecked; with no pick
+            // SelectCombatTargets cancels the cast before the handler runs
+            // (cbtacts.pas:1244-1245), so nothing is done here.
+            return new(cast, null, 0, 0, null);
+        }
+
+        var target = session.GetCombatant(id);
+        // magic.pas:2044: levelHighest is a ShortInt; HighestLevel is sbyte.
+        if (target.Character.Progression.HighestLevel >= 6)
+        {
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                id,
+                "smashes them flat",
+                Pause: true));
+            return new(cast, null, 0, 0, null);
+        }
+
+        var caster = session.GetCombatant(cast.Caster);
+        // eff GetCasterLevel(currentSpell): ResolveSpell's eff 0 gives the
+        // same value (magic.pas:852-853).
+        var resolved = new ResolveSpellService(random, session: session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                [target],
+                effectStrength: 0,
+                onRemove: false,
+                targetMessage: null,
+                usedItem: cast.Source?.Kind == SpellCastSourceKind.Item,
+                // fxengine.pas:637-655 AddEffect runs no handler; the
+                // spell calls it itself below.
+                callHandlerOnAdd: false);
+        if (target.Character.HasEffect(KnownEffectIds.SticksToSnakes))
+        {
+            session.RunSticksToSnakesHandler(target);
+        }
+
+        var applied = resolved.Applications
+            .Where(application => application.EffectApplied)
+            .ToArray();
+        return new(
+            cast,
+            null,
+            0,
+            applied.Length,
+            applied.Length == 0 ? null : applied[^1].Effect,
+            SideApplications: resolved.Applications);
     }
 
     /// <summary>

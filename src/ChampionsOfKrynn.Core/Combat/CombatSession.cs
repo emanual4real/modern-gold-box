@@ -1740,13 +1740,38 @@ public sealed class CombatSession
 
         // effhndlr.pas:767-781 consumes phase-one plus phase-two attacks,
         // removes the effect when strength is exhausted, and ends actions.
+        // Unimplemented: the 'is fighting with snakes' message
+        // (effhndlr.pas:777-778) on this round-setup path.
+        ConsumeSticksToSnakes(combatant);
+        combatant.EndActions();
+    }
+
+    /// <summary>
+    /// effhndlr.pas:767-781 EffSticksToSnakes, run straight after the cast
+    /// by SpellSticksToSnakes (magic.pas:2045-2046): the creature's
+    /// phase-one plus phase-two attacks (a Byte sum) come off the first
+    /// effect 3's strength, which is removed when it is not above them;
+    /// PrintNameStringAnim(cr, 1, 'is fighting with snakes') and
+    /// ClearMessageWindow; then EndActions.
+    /// </summary>
+    internal void RunSticksToSnakesHandler(CombatantState combatant)
+    {
+        ConsumeSticksToSnakes(combatant);
+        RecordEvent(new CombatEffectMessageEvent(
+            combatant.Character.Identity.Id,
+            "is fighting with snakes"));
+        combatant.EndActions();
+    }
+
+    private static void ConsumeSticksToSnakes(CombatantState combatant)
+    {
+        // effhndlr.pas:772-776: penalty (Byte) := curAtt[1] + curAtt[2].
         var penalty = unchecked((byte)(
             combatant.GetAttacksRemaining(1) +
             combatant.GetAttacksRemaining(2)));
         combatant.Character.TryConsumeEffectStrength(
             KnownEffectIds.SticksToSnakes,
             penalty);
-        combatant.EndActions();
     }
 
     private (byte Rate, byte? AmmunitionLimit) GetPrimaryAttackRate(

@@ -227,7 +227,22 @@ public static class SourceCombatSpellCatalog
             FearProfile(),
             FumbleProfile(),
             SnakeCharmProfile(),
+            SticksToSnakesProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:2040-2049 SpellSticksToSnakes (spellDispatch 70,
+    /// magic.pas:2698). spellTbl[70] (gdconsts.pas:813-815): cast time 7,
+    /// range base 3, area 4 (one pick), no save, effect 3 for 0 plus 2 a
+    /// level. The handler sends no message to ResolveSpell; "smashes them
+    /// flat" is its own.
+    /// </summary>
+    private static CombatSpellProfile SticksToSnakesProfile() =>
+        new(
+            new(70),
+            7,
+            3,
+            TargetMode: CombatSpellTargetMode.SticksToSnakes);
 
     /// <summary>
     /// magic.pas:1390-1407 SpellSnakeCharm (spellDispatch 27, magic.pas:2655).

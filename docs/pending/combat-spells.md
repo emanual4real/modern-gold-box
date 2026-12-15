@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -37,10 +37,9 @@ follow in the sections below.
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
 Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
-Confusion, Fear, Fumble and Snake Charm are done (2026-12-15); see the
-completed doc.
+Confusion, Fear, Fumble, Snake Charm and Sticks to Snakes are done
+(2026-12-15); see the completed doc.
 
-- [ ] 70 Sticks to Snakes
 - [ ] 66 Cause Serious Wounds
 - [ ] 68 Poison
 
@@ -186,6 +185,20 @@ Remaining:
   AI's use of Snake Charm (aiPriority 0, offensive 1) has not been
   checked in play.
 
+## Sticks to Snakes leftovers
+
+- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
+  port still runs condition 6, so a magic-resistant target draws an extra
+  d100 (see [Fumble leftovers](#fumble-leftovers)).
+- Unimplemented: on the round-setup path (`CombatSession.ApplySticksToSnakes`)
+  EffSticksToSnakes's 'is fighting with snakes' message
+  (effhndlr.pas:777-778) is still not recorded; the cast path records it.
+- Effect 3's later turns (EffSticksToSnakes at round setup) are covered by
+  `CombatSessionTests` and are not re-verified here.
+- Static source reading and unit tests only; no runtime comparison. The
+  AI's choice of target (aiPriority 4, offensive 1) has not been checked
+  in play.
+
 ## Group A leftovers
 
 Remaining:
@@ -226,7 +239,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 70 Sticks to Snakes | 1 | `SpellSticksToSnakes` |
 | 66 Cause Serious Wounds | 1 | `SpellCauseSeriousWounds` (2d8 + 1/3) |
 | 68 Poison | 1 | `SpellPoison` |
 

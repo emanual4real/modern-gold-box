@@ -96,6 +96,8 @@ The problems are described in
 - [x] 84 Fear. Done 2026-12-15; see [Fear](#fear).
 - [x] 86 Fumble. Done 2026-12-15; see [Fumble](#fumble).
 - [x] 27 Snake Charm. Done 2026-12-15; see [Snake Charm](#snake-charm).
+- [x] 70 Sticks to Snakes. Done 2026-12-15; see
+      [Sticks to Snakes](#sticks-to-snakes).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -464,3 +466,34 @@ comparison). `SourceCombatSpellCatalog.SnakeCharmProfile`: SpellSnakeCharm
 Tests: `SnakeCharmSpellTests`.
 
 Open points are in [pending work](../pending/combat-spells.md#snake-charm-leftovers).
+
+## Sticks to Snakes
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.SticksToSnakesProfile`:
+SpellSticksToSnakes (magic.pas:2040-2049) for 70, cast time 7, range
+base 3, area 4 (one pick). It uses the new
+`CombatSpellTargetMode.SticksToSnakes`
+(`CombatSpellEffectDispatcher.DispatchSticksToSnakes`).
+
+- Line 2044: only spellTargets[1] is read. levelHighest is a ShortInt,
+  so the test is signed (`Progression.HighestLevel`, sbyte).
+- Below 6: ResolveSpell(70, GetCasterLevel(70), False, 0, 8, '').
+  spellTbl[70] has saveEffect 0, so no save is rolled; effect 3
+  (`KnownEffectIds.SticksToSnakes`) is added for 0 + 2 a level at caster
+  level, onRemove 0. Damage 0 clears elementMask, so the 8 is unused. The
+  message is empty, so nothing is printed unless the target is
+  unaffected.
+- Lines 2045-2046: if the target then has effect 3, EffSticksToSnakes
+  (effhndlr.pas:767-781) runs at once on the first node
+  (`CombatSession.RunSticksToSnakesHandler`): the target's phase-one plus
+  phase-two attacks (a Byte sum) come off the strength, and the effect is
+  removed when the strength is not above them; 'is fighting with snakes'
+  (`CombatEffectMessageEvent`); then EndActions. The round-setup path
+  shares the strength arithmetic.
+- Level 6 or more: PrintCreatureMessage(target, 'smashes them flat', 10,
+  True) (`CombatCreatureMessageEvent`, Pause) and nothing else.
+
+Tests: `SticksToSnakesSpellTests`.
+
+Open points are in [pending work](../pending/combat-spells.md#sticks-to-snakes-leftovers).
