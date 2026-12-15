@@ -190,6 +190,53 @@ Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
 (gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
 message.
 
+## Silence no-creature fallback (25, 102)
+
+Done 2026-12-15 (static source reading and focused tests, no runtime
+comparison).
+
+Source, area type 15 (Silence's area 31), cbtacts.pas:1183-1200: when
+SelectSpellTarget succeeds with `combatAddr^.target` nil, SelectCombatTargets
+builds `BuildTargetList(targetX, targetY, (area and $F) shr 4, 255, 1, arena)`
+at the aimed cell and sets multiTarget 1.
+
+How it is reached: only by the player. The computer's SelectSpellTarget
+succeeds only with an AcquireTarget creature (cbtacts.pas:1075-1101). In
+CombatAimMenu `ground` is always True (lines 1816, 1825, 1831), so Target is
+offered for any in-range aim cell. Leaving the manual cursor with Exit sets
+`currentTarget` nil and the aim cell back to where the cursor started
+(lines 1834-1857); Target then confirms the cell with no creature
+(lines 1858-1871), and line 1073 stores nil in `combatAddr^.target`. The manual
+cursor itself cannot confirm a bare cell, because with `ground` 0 it offers
+only Exit, and MenuHorizontal returns only a listed hotkey
+(menucore.pas:399-410).
+
+Port:
+
+- `CombatSpellCommand.BeginAtPosition` accepts area type 15 and builds the
+  radius `(area and $F) shr 4` list at the cell (`CollectSpellTargets`).
+- SOURCE DEFECT, kept: the mask comes before the shift
+  (cbtacts.pas:1190), so the radius is always 0, though area 31's high nibble
+  holds radius 1 ("15' Radius"). Only a creature on the cell itself is
+  listed; an empty cell spends the spell on nothing.
+- The dispatcher passes multiTarget 1 for that cast (cbtacts.pas:1196). For
+  Silence this is not observable: Mirror Image checks it only at condition 6,
+  which a no-damage spell skips in the source, and area 31 above 14 always
+  reflects.
+- `CombatScreenSession`: for a type-15 spell, Exit from the manual cursor
+  leaves the aim empty on the starting cell ("No target.", Manual
+  highlighted). Next or Prev selects a creature again, and Target casts at the
+  cell.
+- PORT DEFECT (unchanged for other spells): Exit from the manual cursor still
+  shows the starting target again for weapon aims and for other spells. In
+  the source, Target would then confirm nil.
+
+Tests: `SilenceNoCreatureFallbackTests` (radius 0 for 25 and 102, only the
+creature on the cell is silenced, an empty cell spends the spell, a spell
+with neither path is refused) and
+`CombatScreenSessionTests.SilenceAimLeftEmptyByTheManualCursorCastsAtTheCell`,
+`NextAfterAnEmptySilenceAimShowsATargetAgain`.
+
 ## Dust of Disappearance (63)
 
 Closed 2026-12-15 (static source reading and focused tests, no runtime

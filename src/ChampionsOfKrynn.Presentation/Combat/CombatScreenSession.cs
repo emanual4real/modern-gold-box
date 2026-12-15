@@ -61,6 +61,13 @@ public sealed class CombatScreenSession
     private CombatScreenMode pendingAllyReturnMode;
     private int targetSelection;
     private bool manualAimAllowsGround;
+    // cbtacts.pas:1838-1840: after the manual cursor is left with Exit,
+    // CombatAimMenu's currentTarget is nil and the aim cell is the one the
+    // cursor started from. Kept only for area type 15, whose
+    // SelectCombatTargets branch has a no-creature fallback
+    // (cbtacts.pas:1189-1197).
+    private CombatPosition? clearedAimCell;
+    private CombatPosition manualStartPosition;
     private readonly GameClock? clock;
     private readonly Action? clockHourCarried;
     private CombatRoundResult? pendingContinueRound;
@@ -360,7 +367,9 @@ public sealed class CombatScreenSession
             : Mode is CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget
-                ? targets.ElementAtOrDefault(targetSelection)
+                ? clearedAimCell is null
+                    ? targets.ElementAtOrDefault(targetSelection)
+                    : null
                 : Current;
 
     public CombatPosition? FocusedMoveDestination =>
@@ -893,13 +902,37 @@ public sealed class CombatScreenSession
     /// cbtacts.pas:1707-1718, 1834-1857: Exit or Escape leaves the cursor
     /// for the Aim menu with Manual highlighted (horizontalChoice 3).
     /// The source then leaves no creature shown (sel.cr is cleared) and
-    /// may still offer Target, which would attack nil; the port instead
-    /// shows the target the cursor started from again.
+    /// may still offer Target (lines 1838-1840, 1858-1871). For a spell
+    /// of area type 15 the port keeps that: the aim is left on the
+    /// starting cell with no creature, and Target takes the type-15
+    /// no-creature fallback.
+    /// PORT DEFECT: for any other aim the port shows the target the cursor
+    /// started from again. In the source, Target would then confirm nil:
+    /// a weapon attack on nil (ConfirmAttackTarget, line 1868), or a spell
+    /// pick of nil that SelectCombatTargets keeps as a target
+    /// (cbtacts.pas:1217-1247) or, for an area of 8-14, a cast at the
+    /// cell (lines 1201-1210).
     /// </summary>
     private void ExitManualTarget()
     {
+        var groundCursor = manualAimAllowsGround;
         Mode = manualReturnMode;
         manualAimAllowsGround = false;
+        if (!groundCursor &&
+            Mode is CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget &&
+            spellPicks is null &&
+            selectedCast is { } selection &&
+            KnownSpellDefinitions.All.FirstOrDefault(
+                definition => definition.Id == selection.Spell) is
+                { Area: var area } &&
+            area % 16 == 15)
+        {
+            clearedAimCell = manualStartPosition;
+            Selection = 2;
+            Status = "No target.";
+            return;
+        }
         Selection = Mode is CombatScreenMode.Target or
             CombatScreenMode.CastTarget or
             CombatScreenMode.UseTarget
@@ -920,8 +953,12 @@ public sealed class CombatScreenSession
         }
         manualReturnMode = Mode;
         manualAimAllowsGround = false;
-        manualAimPosition =
+        // cbtacts.pas:1836: the cursor starts on the aim cell (px, py),
+        // which is the cleared cell when the aim has no creature.
+        manualAimPosition = clearedAimCell ??
             targets[targetSelection].Position;
+        manualStartPosition = manualAimPosition;
+        clearedAimCell = null;
         Mode = CombatScreenMode.ManualTarget;
         Status = "Manual target cursor. Enter confirms; Esc cancels.";
     }
@@ -1575,6 +1612,9 @@ public sealed class CombatScreenSession
         switch (option)
         {
             case "Next":
+                // cbtacts.pas:1817-1826: N and P step from the kept index
+                // and set currentTarget again.
+                clearedAimCell = null;
                 if (targets.Count > 0)
                 {
                     targetSelection =
@@ -1584,6 +1624,7 @@ public sealed class CombatScreenSession
                 Status = AimStatus();
                 return;
             case "Prev":
+                clearedAimCell = null;
                 if (targets.Count > 0)
                 {
                     targetSelection =
@@ -1597,6 +1638,18 @@ public sealed class CombatScreenSession
                 BeginManualTarget();
                 return;
             case "Target":
+                if (clearedAimCell is { } cell)
+                {
+                    // cbtacts.pas:1858-1871: Target with currentTarget nil
+                    // confirms the cell with no creature; SelectSpellTarget
+                    // stores nil in combatAddr^.target (line 1073) and
+                    // SelectCombatTargets takes the area type 15 fallback
+                    // (lines 1189-1197), a target list at the cell.
+                    clearedAimCell = null;
+                    manualAimPosition = cell;
+                    CastGroundTarget();
+                    return;
+                }
                 if (!TargetOffered())
                 {
                     return;
@@ -1628,6 +1681,7 @@ public sealed class CombatScreenSession
                 Status = AimStatus("Centered on");
                 return;
             case "Exit":
+                clearedAimCell = null;
                 if (CancelSpellPicks())
                 {
                     return;
@@ -2573,6 +2627,7 @@ public sealed class CombatScreenSession
         Mode = CombatScreenMode.CastTarget;
         Selection = 0;
         targetSelection = 0;
+        clearedAimCell = null;
         Status = "Choose a spell target.";
     }
 
@@ -2798,6 +2853,7 @@ public sealed class CombatScreenSession
         Mode = CombatScreenMode.UseTarget;
         Selection = 0;
         targetSelection = 0;
+        clearedAimCell = null;
         Status = "Choose an item target.";
     }
 

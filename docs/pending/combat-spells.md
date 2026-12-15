@@ -18,7 +18,8 @@ follow in the sections below.
 
 ### Step 1: group A (one effect plus a message)
 
-- [ ] Silence: the no-creature fallback (cbtacts.pas:1180-1193).
+Dust of Disappearance and the Silence no-creature fallback are done
+(2026-12-15); see the completed doc. Nothing is left in step 1.
 
 ### Step 2: group B (cure, remove, side-wide)
 
@@ -272,10 +273,6 @@ Remaining:
 
 Remaining:
 
-- Silence has area 31 (low nibble 15). With a creature picked, only it is
-  targeted (cbtacts.pas:1180-1186). The no-creature fallback builds a target
-  list of radius `(area and $F) shr 4`, which is always 0. That fallback is not
-  ported, and whether a pick without a creature can reach it is unverified.
 - Camp Spiritual Hammer was fixed on 2026-12-13. It now adds effect 23 at
   caster-level strength with onRemove 1, so the hammer goes when the effect
   expires. It also prints "is Unaffected" through a Minor Globe and

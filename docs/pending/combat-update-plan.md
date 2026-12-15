@@ -13,8 +13,8 @@ the mapping for those markers.
 The full list is the "Spell profile checklist" in
 [combat-spells.md](./combat-spells.md). Summary:
 
-- [ ] Step 1: group A leftover, the Silence no-creature fallback (Dust of
-      Disappearance done 2026-12-15).
+- [x] Step 1: group A leftovers (Dust of Disappearance, the Silence
+      no-creature fallback). Done 2026-12-15.
 - [ ] Step 2: group B, after [Phase 2 and Phase 3](../reference/combat-update-plan-background.md#plan)
       cover spells.
 - [x] Steps 3-5: groups C and D and the incomplete profiles. Done
@@ -68,8 +68,8 @@ The full list is the "Spell profile checklist" in
       instead of 0.
 - [ ] AttemptFlee: count targets through BuildTargetList.
 - [ ] MakeAttack: CombatIconVisible guards on the facing redraws.
-- [ ] SelectCombatTargets: type-15 no-creature fallback
-      (cbtacts.pas:1180-1193).
+- [x] SelectCombatTargets: type-15 no-creature fallback. Done 2026-12-15; see
+      `combat-spells.md`.
 - [ ] SelectCombatTargets: pick targets when the cast resolves
       (magic.pas:946).
 - [x] Production combat profiles for Charm Monsters 81, Hold Person 23/49 and Hold Monsters 94

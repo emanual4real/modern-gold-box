@@ -1042,7 +1042,10 @@ public sealed class CombatSpellEffectDispatcher
         // absorb a spell while it is set. The port resolves each target
         // on its own, so the flag is passed rather than taken from the
         // target count.
-        var multiTarget = (spell.Area & 0x0F) is >= 8 and <= 14;
+        // Area type 15's no-creature fallback, a cast at a cell, sets it
+        // too (cbtacts.pas:1196); its creature pick leaves it 0.
+        var multiTarget = (spell.Area & 0x0F) is >= 8 and <= 14 ||
+            (spell.Area & 0x0F) == 15 && cast.TargetPosition is not null;
         var applications = targetIds
             .SelectMany(targetId =>
                 resolver

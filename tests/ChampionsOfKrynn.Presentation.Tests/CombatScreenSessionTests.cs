@@ -1872,6 +1872,99 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void SilenceAimLeftEmptyByTheManualCursorCastsAtTheCell()
+    {
+        // cbtacts.pas:1834-1857: leaving the manual cursor with Exit sets
+        // currentTarget nil and the aim cell back to the starting one; the
+        // Aim menu still offers Target (ground is always True, lines 1816,
+        // 1825, 1831), which confirms the cell with no creature
+        // (lines 1858-1871). Silence (25, area 31) then takes the type-15
+        // fallback (lines 1189-1197): the list at that cell, radius 0.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(25));
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 2, 3);
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            encounter,
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var caster = screen.Current!;
+        var enemy = screen.Combatants.First(
+            combatant => !combatant.IsPartyMember);
+        var cell = enemy.Position;
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        for (var step = 0;
+             !ReferenceEquals(screen.FocusedCombatant, enemy);
+             step++)
+        {
+            Assert.True(step < 32, "The target was not offered.");
+            SelectOption(screen, "Next");
+        }
+
+        SelectOption(screen, "Manual");
+        Assert.Equal(CombatScreenMode.ManualTarget, screen.Mode);
+        screen.MoveManualTarget(1, 0);
+        screen.Cancel();
+
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        Assert.Null(screen.FocusedCombatant);
+        Assert.Equal("No target.", screen.Status);
+        // Exit leaves Manual highlighted (horizontalChoice 3).
+        Assert.Equal("Manual", screen.Options[screen.Selection]);
+
+        SelectOption(screen, "Target");
+
+        Assert.Equal(cell, caster.QueuedSpellTargetPosition);
+        Assert.Equal(
+            [enemy.Character.Identity.Id],
+            caster.QueuedSpellAreaTargets);
+    }
+
+    [Fact]
+    public void NextAfterAnEmptySilenceAimShowsATargetAgain()
+    {
+        // cbtacts.pas:1817-1826: N steps from the kept index and sets
+        // currentTarget again.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(25));
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        SelectOption(screen, "Manual");
+        screen.Cancel();
+        Assert.Null(screen.FocusedCombatant);
+
+        SelectOption(screen, "Next");
+
+        Assert.NotNull(screen.FocusedCombatant);
+    }
+
+    [Fact]
     public void RefusedPlayerCastPrintsOnBottomLine()
     {
         // A cast the port refuses must reach the player: the reason goes

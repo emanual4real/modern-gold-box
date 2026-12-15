@@ -276,15 +276,28 @@ public sealed class CombatSpellCommand
             KnownSpellDefinitions.All.SingleOrDefault(
                 candidate => candidate.Id == spell);
         if (definition is null ||
-            definition.Area % 16 is < 8 or > 14)
+            definition.Area % 16 is < 8)
         {
             throw new InvalidOperationException(
                 "That spell does not support a ground area target.");
         }
+        // cbtacts.pas:1201-1210: an area of 8-14 builds the radius
+        // (area and 7) list at the aimed cell. Area type 15 reaches a cell
+        // only through its no-creature fallback (lines 1189-1197): the
+        // aim confirmed with no creature (combatAddr^.target nil), so
+        // BuildTargetList runs at targetX/Y with radius (area and $F)
+        // shr 4.
+        // SOURCE DEFECT: cbtacts.pas:1190 masks the low nibble before the
+        // shift, so the radius is always 0; Silence's area 31 holds radius
+        // 1 in its high nibble ("15' Radius") and never uses it. Kept: only
+        // a creature on the aimed cell itself is listed.
+        var radius = definition.Area % 16 == 15
+            ? (definition.Area & 0x0F) >> 4
+            : definition.Area & 7;
         var targetIds = session.CollectSpellTargets(
                 targetPosition,
                 iconSize: 1,
-                checked(definition.Area & 7))
+                radius)
             .Select(entry =>
                 entry.Target.Character.Identity.Id)
             .ToArray();

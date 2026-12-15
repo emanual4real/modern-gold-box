@@ -554,8 +554,10 @@ public static class SourceCombatSpellCatalog
         // magic.pas:1364-1367 SpellResistFire.
         Resolved(24, 5, 0, "is fire resistant"),
         // magic.pas:1369-1372 SpellSilence (25 and 102). Area 31 has low
-        // nibble 15, so SelectCombatTargets (cbtacts.pas:1180-1193)
-        // takes the one creature picked.
+        // nibble 15, so SelectCombatTargets (cbtacts.pas:1183-1200)
+        // takes the one creature picked, or, with no creature confirmed,
+        // the radius-0 list at the aimed cell
+        // (CombatSpellCommand.BeginAtPosition).
         Resolved(25, 5, 12, "is silenced"),
         Resolved(102, 5, 12, "is silenced"),
         // magic.pas:1410-1414 SpellSpiritualHammer: onRemove True and no
