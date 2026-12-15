@@ -200,13 +200,22 @@ public static class SourceCombatSpellCatalog
                 DiceSides: 4,
                 Modifier: 2,
                 EffectMessage: "is Healed"),
+            // magic.pas:2223-2226 SpellIceStorm (spellDispatch 87,
+            // magic.pas:2715): ResolveSpell(currentSpell, 0, False,
+            // RollDamageDice(3, 10), 10, ''). spellTbl[87]
+            // (gdconsts.pas:864-866): cast time 4, range base 0 plus 1 a
+            // level, area 10, saveEffect 0 (no save), no effect. Area 10
+            // takes cbtacts.pas:1201-1210: a ground pick, then the radius
+            // (10 and 7) = 2 target list with multiTarget 1. Element 10 is
+            // $0A: cold ($02) and magical ($08), so the damage reads
+            // "from Cold" and magic resistance can cancel it.
             new(
                 new(87),
                 4,
-                1,
+                0,
                 DiceCount: 3,
                 DiceSides: 10,
-                ElementMask: 2,
+                ElementMask: 0x0A,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(
                 new(12),

@@ -210,7 +210,13 @@ public sealed class CombatSpellEffectDispatcher
             {
                 areaTargets = ApplySleepBudget(session, areaTargets);
             }
-            if (areaTargets.Count == 0)
+            // A ResolveSpell handler evaluates its damage argument before
+            // ResolveSpell exits on an empty list (magic.pas:849-850), so a
+            // ResolvedSingle area cast still draws its dice: Ice Storm's
+            // RollDamageDice(3, 10) (magic.pas:2225) on a ground cell with
+            // nobody within 2. Sleep's damage is 0 and draws nothing.
+            if (areaTargets.Count == 0 &&
+                profile.TargetMode != CombatSpellTargetMode.ResolvedSingle)
             {
                 return WithPresentationEvents(
                     cast,

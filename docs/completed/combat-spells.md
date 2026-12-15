@@ -124,6 +124,7 @@ The problems are described in
 - [x] 51 Lightning Bolt. Done 2026-12-15; see [Lightning Bolt](#lightning-bolt).
 - [x] 60 Javelin of Lightning. Done 2026-12-15; see [Javelin of Lightning](#javelin-of-lightning).
 - [x] 65 Wand of Magic Missiles. Done 2026-12-15; see [Wand of Magic Missiles](#wand-of-magic-missiles).
+- [x] 87 Ice Storm. Done 2026-12-15; see [Ice Storm](#ice-storm).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -796,3 +797,35 @@ slice is an audit with new tests and no code change:
   1989-1992.
 
 Tests: `WandOfMagicMissilesSpellTests`.
+
+## Ice Storm
+
+Finished 2026-12-15 (static source reading, focused tests, no runtime
+comparison). SpellIceStorm (magic.pas:2223-2226) is one
+`ResolveSpell(currentSpell, 0, False, RollDamageDice(3, 10), 10, '')`.
+spellTbl[87] (gdconsts.pas:864-866): level 4, range base 0 plus 1 a level,
+area 10, saveEffect 0, no effect, cast time 4 (initiative delay 1).
+
+- Area 10 takes SelectCombatTargets' 8-14 branch (cbtacts.pas:1201-1210):
+  a ground pick, then the radius (10 and 7) = 2 list from the aimed cell
+  over every side, the caster's allies too, with multiTarget 1. The
+  handler keeps that list, unlike Fireball.
+- Fixed: the profile passed element mask 2. The source passes 10 ($0A):
+  cold and magical. Bit $08 lets magic resistance cancel the damage
+  (fxengine.pas:356-359); "from Cold" is unchanged. The profile's range
+  fallback is now the range base 0, not 1.
+- Fixed: a ResolvedSingle area cast with an empty list returned without
+  rolling. The source evaluates RollDamageDice(3, 10) before ResolveSpell
+  exits (magic.pas:849-850), so the three d10 are now drawn. Sleep's
+  damage is 0 and draws nothing, so it is unchanged.
+- No save and no attack roll (range base 0). Resist Cold halves, Immune
+  Cold cancels and Cold Vulnerability doubles the damage. Mirror Image
+  draws its die but cannot absorb a multi-target spell. Reflection draws
+  its d10 but never turns an area-10 spell. Level 4 is not stopped by the
+  Minor Globe.
+- Shared gaps stay on their rows: the target list is built when the cast
+  begins, from the in-play combatants (PORT DEFECT, as for Fireball);
+  CheckSpellResistance's stale currentEffectId gate (PORT DEFECT); the
+  CastSpell moving icon.
+
+Tests: `IceStormSpellTests`.
