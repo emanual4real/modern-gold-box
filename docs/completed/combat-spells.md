@@ -190,6 +190,82 @@ Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
 (gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
 message.
 
+## "Message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103)
+
+Checked spell by spell 2026-12-15 (static source reading and focused tests,
+no runtime comparison). Each is dispatched to a one-line handler that calls
+`ResolveSpell(currentSpell, 0, False, 0, 0, msg)`:
+
+| Spells | Handler | Message | spellTbl effect |
+|---|---|---|---|
+| 5, 11, 103 Detect Magic | `SpellDetection` (magic.pas:1217-1220) | "is affected" | 5 |
+| 6, 16 Protection From Evil | `SpellProtection` (magic.pas:1222-1225) | "is protected" | 8 |
+| 7, 17 Protection From Good | `SpellProtection` | "is protected" | 9 |
+| 52, 69, 101 Protection From Evil, 10' Radius | `SpellProtection` | "is protected" | 45 |
+| 53 Protection From Good, 10' Radius | `SpellProtection` | "is protected" | 46 |
+| 8 Resist Cold | `SpellResistCold` (magic.pas:1227-1230) | "is cold-resistant" | 10 |
+
+What was checked against the source for each:
+
+- Dispatch (magic.pas:2633-2731), cast time and range base against spellTbl
+  (gdconsts.pas:618-629, 636-638, 651-656, 759-764, 810-812, 906-914); the
+  `KnownSpellDefinitions` rows match every field.
+- Targeting: area 0 (5, 11, 103) takes the caster with no pick
+  (cbtacts.pas:1132-1136, `CombatScreenSession.TargetsCaster`); area 4 is one
+  pick within `CalcSpellRange` (magic.pas:794-805), which turns range 0 into 1.
+- Strength is `GetCasterLevel` (magic.pas:851), 6 for an item cast
+  (charhlp.pas:1517-1518); duration is durBase + durPerLevel * level
+  (magic.pas:829); onRemove 0; no save and no attack roll.
+- AddEffectWithMessage (fxengine.pas:1035-1056): condition 9 (Minor Globe,
+  magic resistance) can print "is Unaffected"; a positive-duration copy is
+  replaced; the message goes through the effect flash.
+- The port runs the effect handler on add (`AddEffectWithLifecycle`), which
+  source `AddEffect` does not (fxengine.pas:637-656). For effects 5, 8, 9, 10,
+  45 and 46 the port's add path changes no state, so nothing differs.
+- Effects 45 and 46 use the same handlers as 8 and 9 (effhndlr.pas:2166-2167).
+  The "10' Radius" spells protect only the one target; that is source
+  behavior.
+
+Port fix found by this check (affects every ResolveSpell spell):
+`ResolveSpellService` removed the first copy of the effect with a positive
+duration. Source `HasEffect` returns the first copy with the id
+(charhlp.pas:1293-1306), and AddEffectWithMessage removes it only when that
+copy's duration is positive (fxengine.pas:1046-1048). A timed copy behind a
+duration-0 copy is now kept, as in the source.
+
+Follow-up, also 2026-12-15: every other port of that replacement step now
+uses the same rule through `Character.RemoveFirstCopyIfTimed`. Each site was
+traced to AddEffectWithMessage in the source:
+
+| C# site | Source caller |
+|---|---|
+| `ResolveSpellService` | ResolveSpell (magic.pas:868-871) |
+| `CombatSpellEffectApplicationService` | ApplyEffectToTargets (magic.pas:1164-1167) |
+| `CombatTerrainEffectService` | ConsiderTerrainEffects, cough and nausea (fxengine.pas:527, 537) |
+| `AbilityEffectSpellService.ApplyFriends` | SpellFriends through ResolveSpell (magic.pas:1303) |
+| `CampSpellHandlerDispatcher`: Bless, Detection, Resist Cold, Mirror Image, Spiritual Hammer | CastOneSide (magic.pas:1186) or the handler's ResolveSpell |
+| `CampSpellHandlerDispatcher.ApplyTimedEffect` (Protection, Prayer, Invisibility 10' Radius, Haste, Fire Shield) | ResolveSpell, HasteSlowLogic (magic.pas:1787) and SpellFireShield (magic.pas:2186-2193) |
+
+Not changed: the yell taunt (`YellTauntService`, fxengine.pas:240) adds
+effect 91 with duration 0, and that is the only way effect 91 is added, so
+the replacement step can never remove a copy there. Enlarge uses plain
+AddEffect (magic.pas:1277), which has no replacement step.
+
+Tests: `CharacterEffectLifecycleTests` (the helper),
+`CombatSpellEffectApplicationServiceTests.KeepsATimedCopyBehindAZeroDurationCopy`,
+`SpellProtectionTests.CampProtectionKeepsATimedCopyBehindAZeroDurationCopy`.
+
+Tests: `CombatResolveSpellProfileTests` (profile rows for all twelve,
+`MessageOnlyHandlersAddTheirSpellTableEffect`,
+`ProtectionTenFootRadiusKeepsAZeroDurationCopy`,
+`ProtectionKeepsATimedCopyBehindAZeroDurationCopy`), plus the existing
+`SpellProtectionTests` and `SpellResistColdTests`.
+
+Not checked here: the AI's use of these spells (aiPriority 0 for 5, 8 and
+11, so the AI never casts them), and the effects' later behavior (condition
+11 armor class, 12 saving throw and 6 cold damage), which belong to the
+effect rows.
+
 ## Dimension Door
 
 Ported 2026-12-14 (static source reading, focused tests, no runtime

@@ -96,13 +96,8 @@ public sealed class AbilityEffectSpellService
         ArgumentNullException.ThrowIfNull(target);
         var definition = Definition(new(14));
         var strength = checked((byte)(Roll(2, 4)));
-        var existing = target.Effects.FirstOrDefault(effect =>
-            effect.Id == KnownEffectIds.Friends &&
-            effect.Duration > 0);
-        if (existing is not null)
-        {
-            target.RemoveEffect(KnownEffectIds.Friends, existing);
-        }
+        // fxengine.pas:1046-1048 (AddEffectWithMessage).
+        target.RemoveFirstCopyIfTimed(KnownEffectIds.Friends);
 
         target.AddEffectWithLifecycle(new(
             KnownEffectIds.Friends,

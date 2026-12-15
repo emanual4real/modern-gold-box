@@ -40,6 +40,22 @@ public sealed class CombatResolveSpellProfileTests
     [InlineData(95, null, false, CombatSpellStrengthMode.CasterLevel)]
     [InlineData(96, null, false, CombatSpellStrengthMode.CasterLevel)]
     [InlineData(97, null, false, CombatSpellStrengthMode.CasterLevel)]
+    // magic.pas:1217-1220 SpellDetection (spellDispatch 5, 11, 103).
+    [InlineData(5, "is affected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(11, "is affected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(103, "is affected", false, CombatSpellStrengthMode.CasterLevel)]
+    // magic.pas:1222-1225 SpellProtection (spellDispatch 6, 7, 16, 17,
+    // 52, 53, 69, 101).
+    [InlineData(6, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(7, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(16, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(17, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(52, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(53, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(69, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    [InlineData(101, "is protected", false, CombatSpellStrengthMode.CasterLevel)]
+    // magic.pas:1227-1230 SpellResistCold (spellDispatch 8).
+    [InlineData(8, "is cold-resistant", false, CombatSpellStrengthMode.CasterLevel)]
     public void SourceCatalogResolvesGroupASpellsLikeTheirHandlers(
         byte spell,
         string? message,
@@ -61,6 +77,126 @@ public sealed class CombatResolveSpellProfileTests
         Assert.Equal(strength, profile.StrengthMode);
         Assert.Equal(spell == 28, profile.GrantsSpiritualHammer);
         Assert.Equal(definition.CastTime, profile.CastTime);
+    }
+
+    /// <summary>
+    /// The "message only" handlers SpellDetection, SpellProtection and
+    /// SpellResistCold (magic.pas:1217-1230) are one ResolveSpell(spell, 0,
+    /// False, 0, 0, msg) call: effect, duration and save come from
+    /// spellTbl (gdconsts.pas:618-629, 636-638, 651-656, 759-764, 810-812, 906-914),
+    /// strength is GetCasterLevel (magic.pas:851) and onRemove is 0. The
+    /// fixture caster is cleric 1 / mage 3, so castClass 0 gives level 1
+    /// and castClass 3 level 3; an item cast gives 6 for any castClass but
+    /// 4 (charhlp.pas:1517-1518). CalcSpellDuration (magic.pas:829) is
+    /// durBase + durPerLevel * level.
+    /// </summary>
+    [Theory]
+    [InlineData(5, false, 5, 10, 1, "is affected")]
+    [InlineData(11, false, 5, 6, 3, "is affected")]
+    [InlineData(103, true, 5, 10, 6, "is affected")]
+    [InlineData(6, false, 8, 3, 1, "is protected")]
+    [InlineData(7, false, 9, 3, 1, "is protected")]
+    [InlineData(16, false, 8, 6, 3, "is protected")]
+    [InlineData(17, false, 9, 6, 3, "is protected")]
+    [InlineData(52, false, 45, 6, 3, "is protected")]
+    [InlineData(53, false, 46, 6, 3, "is protected")]
+    [InlineData(69, false, 45, 10, 1, "is protected")]
+    [InlineData(101, true, 45, 12, 6, "is protected")]
+    [InlineData(8, false, 10, 10, 1, "is cold-resistant")]
+    public void MessageOnlyHandlersAddTheirSpellTableEffect(
+        byte spell,
+        bool usedItem,
+        byte effect,
+        ushort duration,
+        byte strength,
+        string message)
+    {
+        var (session, caster, _) = Arena();
+        AdvanceTo(session, caster);
+        var cast = new CombatSpellCastOutcome(
+            new(spell),
+            caster.Character.Identity.Id,
+            caster.Character.Identity.Id,
+            Delayed: false,
+            Completed: true,
+            Source: new(usedItem
+                ? SpellCastSourceKind.Item
+                : SpellCastSourceKind.Memorized));
+
+        var result = new CombatSpellEffectDispatcher(
+                SourceCombatSpellCatalog.Create(),
+                new FixedRandom(1))
+            .Dispatch(session, cast);
+
+        Assert.Equal(
+            new ActiveEffect(new(effect), duration, strength, 0),
+            Assert.Single(caster.Character.Effects));
+        Assert.Equal(
+            $"Character 1 {message}",
+            Assert.Single(TargetMessages(result)));
+    }
+
+    /// <summary>
+    /// fxengine.pas:1046-1049 AddEffectWithMessage removes a copy with a
+    /// positive duration before adding the new one; a copy at duration 0
+    /// stays, so the target then carries both.
+    /// </summary>
+    [Fact]
+    public void ProtectionTenFootRadiusKeepsAZeroDurationCopy()
+    {
+        var (session, caster, _) = Arena();
+        AdvanceTo(session, caster);
+        var permanent = new ActiveEffect(new(45), 0, 9, 0);
+        caster.Character.AddEffect(permanent);
+        var cast = new CombatSpellCastOutcome(
+            new(52),
+            caster.Character.Identity.Id,
+            caster.Character.Identity.Id,
+            Delayed: false,
+            Completed: true,
+            Source: SpellCastSource.Memorized);
+
+        new CombatSpellEffectDispatcher(
+                SourceCombatSpellCatalog.Create(),
+                new FixedRandom(1))
+            .Dispatch(session, cast);
+
+        Assert.Equal(
+            [permanent, new ActiveEffect(new(45), 6, 3, 0)],
+            caster.Character.Effects);
+    }
+
+    /// <summary>
+    /// fxengine.pas:1046-1048 checks only the first node HasEffect finds
+    /// (charhlp.pas:1293-1306). When that node has duration 0, a timed
+    /// copy behind it is not removed, so a second cast leaves two timed
+    /// copies.
+    /// </summary>
+    [Fact]
+    public void ProtectionKeepsATimedCopyBehindAZeroDurationCopy()
+    {
+        var (session, caster, _) = Arena();
+        AdvanceTo(session, caster);
+        var permanent = new ActiveEffect(new(8), 0, 9, 0);
+        var timed = new ActiveEffect(new(8), 2, 9, 0);
+        caster.Character.AddEffect(permanent);
+        caster.Character.AddEffect(timed);
+        var cast = new CombatSpellCastOutcome(
+            new(16),
+            caster.Character.Identity.Id,
+            caster.Character.Identity.Id,
+            Delayed: false,
+            Completed: true,
+            Source: SpellCastSource.Memorized);
+
+        new CombatSpellEffectDispatcher(
+                SourceCombatSpellCatalog.Create(),
+                new FixedRandom(1))
+            .Dispatch(session, cast);
+
+        Assert.Equal(
+            [permanent, timed, new ActiveEffect(new(8), 6, 3, 0)],
+            caster.Character.Effects);
     }
 
     /// <summary>

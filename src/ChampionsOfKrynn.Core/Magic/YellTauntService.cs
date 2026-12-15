@@ -41,6 +41,10 @@ public sealed class YellTauntService
                 continue;
             }
 
+            // fxengine.pas:240 AddEffectWithMessage. Effect 91 is only
+            // ever added with duration 0, so its replacement step
+            // (lines 1046-1048) never removes a copy; a plain add is the
+            // same.
             character.AddEffect(new(
                 KnownEffectIds.Taunted,
                 0,

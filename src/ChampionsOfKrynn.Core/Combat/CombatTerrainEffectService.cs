@@ -143,16 +143,8 @@ public sealed class CombatTerrainEffectService
         EffectId effect,
         ushort duration)
     {
-        var existing = combatant.Character.Effects
-            .FirstOrDefault(candidate =>
-                candidate.Id == effect &&
-                candidate.Duration > 0);
-        if (existing is not null)
-        {
-            combatant.Character.RemoveEffect(
-                effect,
-                existing);
-        }
+        // fxengine.pas:1046-1048 (AddEffectWithMessage).
+        combatant.Character.RemoveFirstCopyIfTimed(effect);
 
         var node = new ActiveEffect(
             effect,

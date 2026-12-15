@@ -47,8 +47,9 @@ Fireball and the item Fireball (47, 64) and 34 Stinking Cloud are done
 
 ### Step 5: finish incomplete profiles
 
-- [ ] Check the "message only" catalog entries (5, 6, 7, 8, 11, 16, 17,
-      52, 53, 69, 101, 103) against the source, spell by spell.
+The "message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69,
+101, 103) were checked spell by spell on 2026-12-15; see the completed doc.
+Nothing is left in step 5.
 
 ## Dimension Door leftovers
 
@@ -311,10 +312,7 @@ All done; see the completed doc.
 
 ## In the catalog but still Partial
 
-From `pascal-routine-mapping.csv`: Dimension Door (see its leftovers). Most "message only" catalog entries
-(5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103) rely on
-`ResolveSpellService` for the definition's effect; this has not been checked
-spell by spell against the source.
+From `pascal-routine-mapping.csv`: Dimension Door (see its leftovers).
 
 ## Confidence and unknowns
 

@@ -454,14 +454,8 @@ public sealed class CombatSpellEffectApplicationService
         }
         if (applied)
         {
-            var existing = target.Character.Effects.FirstOrDefault(
-                candidate =>
-                    candidate.Id == effect &&
-                    candidate.Duration > 0);
-            if (existing is not null)
-            {
-                target.Character.RemoveEffect(effect, existing);
-            }
+            // fxengine.pas:1046-1048 (AddEffectWithMessage).
+            target.Character.RemoveFirstCopyIfTimed(effect);
 
             var added = new ActiveEffect(
                 effect,

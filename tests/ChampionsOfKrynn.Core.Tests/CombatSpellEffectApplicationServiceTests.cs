@@ -40,6 +40,31 @@ public sealed class CombatSpellEffectApplicationServiceTests
                 application.PresentationEvents!.Last().Kind));
     }
 
+    /// <summary>
+    /// magic.pas:1164-1167 adds through AddEffectWithMessage, whose
+    /// replacement step (fxengine.pas:1046-1048) looks only at the first
+    /// copy HasEffect finds; a duration-0 first copy keeps the timed copy
+    /// behind it.
+    /// </summary>
+    [Fact]
+    public void KeepsATimedCopyBehindAZeroDurationCopy()
+    {
+        var caster = Combatant(1, Race.Human, CombatSide.Player);
+        caster.Character.Progression.SetClassLevel(0, 3);
+        var target = Combatant(2);
+        var permanent = new ActiveEffect(KnownEffectIds.Bless, 0, 9, 0);
+        var timed = new ActiveEffect(KnownEffectIds.Bless, 1, 9, 0);
+        target.Character.AddEffect(permanent);
+        target.Character.AddEffect(timed);
+
+        new CombatSpellEffectApplicationService(new FixedRandom(1))
+            .Apply(caster, new(1), [target], targetMessage: "is affected");
+
+        Assert.Equal(
+            [permanent, timed, new ActiveEffect(KnownEffectIds.Bless, 6, 3, 0)],
+            target.Character.Effects);
+    }
+
     [Fact]
     public void FirstReverseTargetAlwaysSavesAgainstSpells79And81()
     {

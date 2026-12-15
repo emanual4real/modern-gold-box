@@ -171,13 +171,8 @@ public sealed class CampSpellHandlerDispatcher
                     "is Unaffected"));
                 continue;
             }
-            var existing = target!.Effects.FirstOrDefault(effect =>
-                effect.Id == KnownEffectIds.Bless &&
-                effect.Duration > 0);
-            if (existing is not null)
-            {
-                target.RemoveEffect(KnownEffectIds.Bless, existing);
-            }
+            // fxengine.pas:1046-1048 (AddEffectWithMessage).
+            target.RemoveFirstCopyIfTimed(KnownEffectIds.Bless);
 
             target.AddEffectWithLifecycle(new(
                 KnownEffectIds.Bless,
@@ -223,13 +218,8 @@ public sealed class CampSpellHandlerDispatcher
             random,
             inCombat: false);
         var effect = new EffectId(definition.Effect);
-        var existing = target.Effects.FirstOrDefault(node =>
-            node.Id == effect &&
-            node.Duration > 0);
-        if (existing is not null)
-        {
-            target.RemoveEffect(effect, existing);
-        }
+        // fxengine.pas:1046-1048 (AddEffectWithMessage).
+        target.RemoveFirstCopyIfTimed(effect);
 
         target.AddEffectWithLifecycle(new(
             effect,
@@ -322,15 +312,8 @@ public sealed class CampSpellHandlerDispatcher
             definition,
             random,
             inCombat: false);
-        var existing = target.Effects.FirstOrDefault(effect =>
-            effect.Id == KnownEffectIds.ResistCold &&
-            effect.Duration > 0);
-        if (existing is not null)
-        {
-            target.RemoveEffect(
-                KnownEffectIds.ResistCold,
-                existing);
-        }
+        // fxengine.pas:1046-1048 (AddEffectWithMessage).
+        target.RemoveFirstCopyIfTimed(KnownEffectIds.ResistCold);
 
         target.AddEffectWithLifecycle(new(
             KnownEffectIds.ResistCold,
@@ -372,13 +355,8 @@ public sealed class CampSpellHandlerDispatcher
             random.Next(1, 4) * 16 |
             CasterLevelRules.Calculate(caster, definition)));
         var effect = KnownEffectIds.MirrorImage;
-        var existing = target.Effects.FirstOrDefault(node =>
-            node.Id == effect &&
-            node.Duration > 0);
-        if (existing is not null)
-        {
-            target.RemoveEffect(effect, existing);
-        }
+        // fxengine.pas:1046-1048 (AddEffectWithMessage).
+        target.RemoveFirstCopyIfTimed(effect);
         target.AddEffectWithLifecycle(new(
             effect,
             duration,
@@ -426,15 +404,8 @@ public sealed class CampSpellHandlerDispatcher
             var strength = checked((byte)CasterLevelRules.Calculate(
                 caster,
                 definition));
-            var existing = target.Effects.FirstOrDefault(node =>
-                node.Id == KnownEffectIds.SpiritualHammer &&
-                node.Duration > 0);
-            if (existing is not null)
-            {
-                target.RemoveEffect(
-                    KnownEffectIds.SpiritualHammer,
-                    existing);
-            }
+            // fxengine.pas:1046-1048 (AddEffectWithMessage).
+            target.RemoveFirstCopyIfTimed(KnownEffectIds.SpiritualHammer);
             target.AddEffectWithLifecycle(new(
                 KnownEffectIds.SpiritualHammer,
                 duration,
@@ -1138,13 +1109,8 @@ public sealed class CampSpellHandlerDispatcher
         ushort duration,
         byte strength)
     {
-        var existing = target.Effects.FirstOrDefault(node =>
-            node.Id == effect &&
-            node.Duration > 0);
-        if (existing is not null)
-        {
-            target.RemoveEffect(effect, existing);
-        }
+        // fxengine.pas:1046-1048 (AddEffectWithMessage).
+        target.RemoveFirstCopyIfTimed(effect);
         target.AddEffectWithLifecycle(new(
             effect,
             duration,

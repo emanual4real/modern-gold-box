@@ -170,14 +170,8 @@ public sealed class ResolveSpellService
             var events = new List<SpellPresentationEvent>();
             if (effectApplied)
             {
-                var existing = resolvedTarget.Character.Effects.FirstOrDefault(
-                    candidate =>
-                        candidate.Id == effect &&
-                        candidate.Duration > 0);
-                if (existing is not null)
-                {
-                    resolvedTarget.Character.RemoveEffect(effect, existing);
-                }
+                // fxengine.pas:1046-1048 (AddEffectWithMessage).
+                resolvedTarget.Character.RemoveFirstCopyIfTimed(effect);
 
                 var added = new ActiveEffect(
                     effect,

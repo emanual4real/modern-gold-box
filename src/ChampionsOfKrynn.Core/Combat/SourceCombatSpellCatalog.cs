@@ -39,6 +39,12 @@ public static class SourceCombatSpellCatalog
                 DiceCount: 1,
                 DiceSides: 8,
                 ElementMask: 8),
+            // magic.pas:1217-1220 SpellDetection (spellDispatch 5, 11 and
+            // 103, magic.pas:2633, 2639, 2731): ResolveSpell(currentSpell,
+            // 0, False, 0, 0, 'is affected'). spellTbl[5], [11], [103]
+            // (gdconsts.pas:618-620, 636-638, 912-914): area 0, so
+            // SelectCombatTargets takes the caster (cbtacts.pas:1132-1136);
+            // effect 5, no save. Checked spell by spell 2026-12-15.
             new(
                 new(5),
                 1,
@@ -57,6 +63,15 @@ public static class SourceCombatSpellCatalog
                 0,
                 EffectMessage: "is affected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1222-1225 SpellProtection (spellDispatch 6, 7, 16,
+            // 17, 52, 53, 69 and 101; 54 is in ResolveSpellProfiles):
+            // ResolveSpell(currentSpell, 0, False, 0, 0, 'is protected').
+            // spellTbl (gdconsts.pas:621-626, 651-656, 759-764, 810-812,
+            // 906-908): area 4 (one pick), no save, effect 8 (6, 16), 9
+            // (7, 17), 45 (52, 69, 101) or 46 (53). Effects 45 and 46 run
+            // the same handlers as 8 and 9 (effhndlr.pas:2166-2167): the
+            // "10' Radius" versions protect only the one target.
+            // Checked spell by spell 2026-12-15.
             new(new(6), 4, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(new(7), 4, 0, EffectMessage: "is protected",
@@ -73,6 +88,11 @@ public static class SourceCombatSpellCatalog
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
             new(new(101), 3, 0, EffectMessage: "is protected",
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // magic.pas:1227-1230 SpellResistCold (spellDispatch 8):
+            // ResolveSpell(currentSpell, 0, False, 0, 0,
+            // 'is cold-resistant'). spellTbl[8] (gdconsts.pas:627-629):
+            // area 4, no save, effect 10 for 10 a level. Checked
+            // 2026-12-15.
             new(
                 new(8),
                 10,

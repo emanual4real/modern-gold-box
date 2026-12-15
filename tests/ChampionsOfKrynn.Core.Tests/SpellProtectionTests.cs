@@ -23,6 +23,31 @@ public sealed class SpellProtectionTests
             Assert.Single(target.Effects));
     }
 
+    /// <summary>
+    /// The camp cast goes through ResolveSpell and AddEffectWithMessage
+    /// too (magic.pas:1222-1225, fxengine.pas:1046-1048): only a timed
+    /// first copy is replaced, so one behind a duration-0 copy stays.
+    /// </summary>
+    [Fact]
+    public void CampProtectionKeepsATimedCopyBehindAZeroDurationCopy()
+    {
+        var caster = Character(1);
+        var target = Character(2);
+        var permanent = new ActiveEffect(new(8), 0, 9, 0);
+        var timed = new ActiveEffect(new(8), 1, 9, 0);
+        target.AddEffect(permanent);
+        target.AddEffect(timed);
+        caster.Spells.SetMemorized(0, new(6));
+
+        var result = new CampCastCommand(new FixedRandom(1))
+            .Execute(caster, target, new(6));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(
+            [permanent, timed, new ActiveEffect(new(8), 3, 1, 0)],
+            target.Effects);
+    }
+
     [Fact]
     public void CombatProtectionReplacesExistingEffectAndUsesMessage()
     {

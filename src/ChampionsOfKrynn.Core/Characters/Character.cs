@@ -348,6 +348,19 @@ public sealed class Character
         return RemoveEffectWithResult(id, node).Removed;
     }
 
+    /// <summary>
+    /// fxengine.pas:1046-1048, AddEffectWithMessage's step before it adds
+    /// the effect: HasEffect finds the first node with the id
+    /// (charhlp.pas:1293-1306), and that node is removed only when its
+    /// duration is positive. A timed copy behind a duration-0 copy stays.
+    /// </summary>
+    /// <returns>True when a copy was removed.</returns>
+    public bool RemoveFirstCopyIfTimed(EffectId id)
+    {
+        var first = effects.FirstOrDefault(effect => effect.Id == id);
+        return first is { Duration: > 0 } && RemoveEffect(id, first);
+    }
+
     public EffectRemovalResult RemoveEffectWithResult(
         EffectId id,
         ActiveEffect? node)

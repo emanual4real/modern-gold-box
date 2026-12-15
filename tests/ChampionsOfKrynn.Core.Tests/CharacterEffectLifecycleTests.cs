@@ -5,6 +5,42 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CharacterEffectLifecycleTests
 {
+    /// <summary>
+    /// fxengine.pas:1046-1048 AddEffectWithMessage: HasEffect finds the
+    /// first node with the id (charhlp.pas:1293-1306), and only that node
+    /// is removed, only when its duration is positive.
+    /// </summary>
+    [Fact]
+    public void RemoveFirstCopyIfTimedRemovesOnlyATimedFirstCopy()
+    {
+        var character = CreateCharacter();
+        var timedFirst = new ActiveEffect(new(8), 4, 1, 0);
+        var timedSecond = new ActiveEffect(new(8), 2, 2, 0);
+        character.AddEffect(timedFirst);
+        character.AddEffect(timedSecond);
+
+        Assert.True(character.RemoveFirstCopyIfTimed(new(8)));
+
+        Assert.Equal([timedSecond], character.Effects);
+    }
+
+    [Fact]
+    public void RemoveFirstCopyIfTimedKeepsATimedCopyBehindAPermanentOne()
+    {
+        var character = CreateCharacter();
+        var permanent = new ActiveEffect(new(8), 0, 1, 0);
+        var timed = new ActiveEffect(new(8), 2, 2, 0);
+        var other = new ActiveEffect(new(9), 3, 1, 0);
+        character.AddEffect(other);
+        character.AddEffect(permanent);
+        character.AddEffect(timed);
+
+        Assert.False(character.RemoveFirstCopyIfTimed(new(8)));
+        Assert.False(character.RemoveFirstCopyIfTimed(new(10)));
+
+        Assert.Equal([other, permanent, timed], character.Effects);
+    }
+
     [Fact]
     public void PostCombatRemovalReportsOnRemoveCallbacks()
     {
