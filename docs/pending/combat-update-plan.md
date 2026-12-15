@@ -13,10 +13,12 @@ the mapping for those markers.
 The full list is the "Spell profile checklist" in
 [combat-spells.md](./combat-spells.md). Summary:
 
-- [ ] Steps 2-4: groups B, C and D, after [Phase 2 and Phase 3](../reference/combat-update-plan-background.md#plan)
+- [ ] Step 1: group A leftover, the Silence no-creature fallback (Dust of
+      Disappearance done 2026-12-15).
+- [ ] Step 2: group B, after [Phase 2 and Phase 3](../reference/combat-update-plan-background.md#plan)
       cover spells.
-- [ ] Step 5: finish the incomplete profiles (Magic Missile, Lightning
-      Bolt and others).
+- [x] Steps 3-5: groups C and D and the incomplete profiles. Done
+      2026-12-15; see `combat-spells.md`.
 
 ### Phase 1: creature grid
 

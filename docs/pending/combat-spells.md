@@ -18,8 +18,6 @@ follow in the sections below.
 
 ### Step 1: group A (one effect plus a message)
 
-- [ ] Dust of Disappearance (63): up to 4 picks instead of 1 (needs the
-      group C multi-pick loop).
 - [ ] Silence: the no-creature fallback (cbtacts.pas:1180-1193).
 
 ### Step 2: group B (cure, remove, side-wide)
@@ -274,9 +272,6 @@ Remaining:
 
 Remaining:
 
-- Dust of Disappearance (63) has area 7, so the source takes up to
-  (7 and 3) + 1 = 4 picks (cbtacts.pas:1205-1242). The port takes one. The
-  multi-pick loop is group C work.
 - Silence has area 31 (low nibble 15). With a creature picked, only it is
   targeted (cbtacts.pas:1180-1186). The no-creature fallback builds a target
   list of radius `(area and $F) shr 4`, which is always 0. That fallback is not

@@ -609,7 +609,16 @@ public static class SourceCombatSpellCatalog
         Resolved(88, 4, 0, "is protected"),
         // magic.pas:1973-1976 SpellWandOfParalyzation.
         Resolved(61, 0, 6, "is paralyzed"),
-        // magic.pas:1984-1987 SpellDustOfDisappearance.
+        // magic.pas:1984-1987 SpellDustOfDisappearance. Area 7 takes
+        // (7 and 3) + 1 = 4 separate picks (cbtacts.pas:1217-1247,
+        // CombatSpellTargetSelection); ResolveSpell walks them in pick
+        // order (magic.pas:853).
+        // SOURCE DEFECT: spellTbl[63] (gdconsts.pas:792-794) gives effect
+        // 71, whose handler is EffReflectSpell (effhndlr.pas:2192,
+        // 1579-1597), not invisibility (effect 25, which the target veto
+        // reads, fxengine.pas:375-377). The targets print "is invisible"
+        // but are not invisible; they reflect spells aimed at them
+        // instead. Kept as in the source.
         Resolved(63, 0, 0, "is invisible"),
         // magic.pas:2278-2291 SpellImmuneBreath, SpellImmuneParalysis and
         // SpellTurnInvisible pass an empty message, so nothing prints

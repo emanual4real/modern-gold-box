@@ -190,6 +190,31 @@ Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
 (gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
 message.
 
+## Dust of Disappearance (63)
+
+Closed 2026-12-15 (static source reading and focused tests, no runtime
+comparison). The group C pick loop (`CombatSpellTargetSelection`) already
+gave 63 its (7 and 3) + 1 = 4 separate picks (cbtacts.pas:1217-1247) for the
+player and the AI; the pending item had not been updated.
+
+- magic.pas:1984-1987: `ResolveSpell(currentSpell, 0, False, 0, 0,
+  'is invisible')`, applied in pick order (magic.pas:853). The caster may be
+  picked; a repeat prints "Already been targeted", or "Cannot target
+  yourself" when the repeat is the caster (line 1233).
+- spellTbl[63] (gdconsts.pas:792-794): castClass 4, cast time 0, range 0
+  (1 cell for an item, magic.pas:801-803), no save, effect 71.
+- Duration is 2d10 * 10 per target in combat (magic.pas:820-823). Strength
+  is 12 for a user with a cleric or mage level and 6 otherwise
+  (charhlp.pas:1463-1467, 1514-1518).
+- SOURCE DEFECT: effect 71 is `EffReflectSpell` (effhndlr.pas:2192,
+  1579-1597), not invisibility (25). The targets print "is invisible" but
+  reflect spells instead. Kept as in the source.
+
+Tests: `DustOfDisappearanceSpellTests` (profile, item range, four picks in
+order with effect, duration, strength and messages, strength 6 for a
+non-caster, leaving the aim menu after two picks) and
+`CombatScreenSessionTests.ItemSpellCastsOnEverySeparatePickInOrder`.
+
 ## "Message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69, 101, 103)
 
 Checked spell by spell 2026-12-15 (static source reading and focused tests,
