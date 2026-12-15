@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| D: area and cloud | Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
+| D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
 ## Spell profile checklist
@@ -42,10 +42,8 @@ is left in group C.
 
 ### Step 4: group D (area, ground, cloud)
 
-- [ ] 34 Stinking Cloud
-
-Fireball and the item Fireball (47, 64) are done (2026-12-15); see the
-completed doc.
+Fireball and the item Fireball (47, 64) and 34 Stinking Cloud are done
+(2026-12-15); see the completed doc.
 
 ### Step 5: finish incomplete profiles
 
@@ -206,6 +204,28 @@ Remaining:
 - The cast animation and the damage presentation for the hit are not
   re-verified here.
 
+## Stinking Cloud leftovers
+
+- PORT DEFECT (shared): the aimed creature (no ground pick, as for a
+  computer caster) is chosen when the cast begins
+  (`CombatSpellCommand.Begin`), not in CastSpell after the cast delay
+  (magic.pas:946, cbtacts.pas:1068-1113).
+- PORT DEFECT: a corpse cell under a cloud saves Corpse, not the downed
+  creature's own terrain (magic.pas:1493-1498), so a cloud that clears
+  after the body is gone puts the corpse overlay back
+  (`CombatTerrainState.CreateStinkingCloud`).
+- `ConsiderTerrainEffects` (`CombatTerrainEffectService`) now prints
+  "starts to cough", "chokes and gags from nausea" and EffCoughing's
+  "is coughing". Unimplemented there: AddEffectWithMessage's condition 9
+  and "is Unaffected" (fxengine.pas:1042-1044), and EffCoughing's AC rule
+  (drop 2 above 52, else 50; effhndlr.pas:1027-1031), which
+  `CombatEffectLifecycleService` sets straight to 50.
+- Line 1505's ScrollView and the cloud tiles' drawing are presentation and
+  are not modelled.
+- Not checked: the AI's aim (aiRadius 1) and whether the AI picks the
+  spell in play. Static source reading and unit tests only; no runtime
+  comparison.
+
 ## Fireball leftovers
 
 - PORT DEFECT (shared): the aimed creature is chosen when the cast
@@ -297,9 +317,7 @@ Remaining:
 
 ### D. Area, ground and cloud spells
 
-| Spell | combatOk | Handler |
-|---|---|---|
-| 34 Stinking Cloud | 1 | `SpellStinkingCloud` (cloud nodes) |
+All done; see the completed doc.
 
 ## In the catalog but still Partial
 

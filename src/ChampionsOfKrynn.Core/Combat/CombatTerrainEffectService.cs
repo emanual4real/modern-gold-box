@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -76,10 +77,35 @@ public sealed class CombatTerrainEffectService
                 : KnownEffectIds.Helpless;
             var duration = checked((ushort)(
                 random.Next(1, 4) + 1));
+            // fxengine.pas:524-526 and 532-534: AddEffectWithMessage
+            // (fxengine.pas:1035-1053) replaces a timed effect of the id,
+            // adds the new one, then PrintNameStringAnim and
+            // ClearMessageWindow.
+            // Unimplemented: AddEffectWithMessage's condition 9 and its
+            // "is Unaffected" path (fxengine.pas:1042-1044).
             ReplacePositiveDuration(
                 combatant,
                 appliedEffect.Value,
                 duration);
+            session.RecordEvent(new CombatEffectMessageEvent(
+                combatant.Character.Identity.Id,
+                savingThrow.Saved
+                    ? "starts to cough"
+                    : "chokes and gags from nausea"));
+            // fxengine.pas:528-529 and 535-536: then the effect's handler.
+            // EffCoughing (effhndlr.pas:1021-1024) prints 'is coughing'
+            // (pause) while the creature may still use items.
+            if (appliedEffect == KnownEffectIds.Coughing &&
+                combatant.ItemUseAllowed)
+            {
+                session.RecordEvent(new CombatCreatureMessageEvent(
+                    combatant.Character.Identity.Id,
+                    "is coughing",
+                    Pause: true));
+            }
+            CombatEffectLifecycleService.ApplyAddition(
+                combatant,
+                appliedEffect.Value);
         }
 
         var damageRolled = 0;
@@ -134,8 +160,5 @@ public sealed class CombatTerrainEffectService
             255,
             0);
         combatant.Character.AddEffect(node);
-        CombatEffectLifecycleService.ApplyAddition(
-            combatant,
-            effect);
     }
 }

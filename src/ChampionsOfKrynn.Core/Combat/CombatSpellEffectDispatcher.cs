@@ -173,6 +173,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFireball(session, cast, profile, spell!));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.StinkingCloud)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchStinkingCloud(session, cast, spell!));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -687,6 +693,124 @@ public sealed class CombatSpellEffectDispatcher
             damage,
             diceCount);
     }
+
+    /// <summary>
+    /// magic.pas:1440-1513 SpellStinkingCloud. Line 1452 sets multiTarget
+    /// (read only by EffMirrorImage, effhndlr.pas:1004-1013, during an
+    /// attack). Line 1453 takes the caster level. Lines 1454-1466 count
+    /// the caster's clouds already in the list and append a node; line
+    /// 1468 adds effect 40 to the caster: AddEffect(curChar, 40, lvl,
+    /// lvl + ownCnt * 16, True), whose expiry clears the node numbered
+    /// strength div 16 (effhndlr.pas:1138-1205). Lines 1469-1503 set the
+    /// node at targetX/targetY and put the cloud on its live cells
+    /// (CombatSession.CreateStinkingCloud), noting the creature on each of
+    /// the four cells. Lines 1504-1507: 'Creates a noxious cloud' on the
+    /// caster (no pause), PauseOnly, ClearMessageWindow. Lines 1508-1512:
+    /// duplicate creatures are dropped and each one left takes
+    /// ConsiderTerrainEffects(creature, 1) in cell order.
+    /// </summary>
+    /// <remarks>
+    /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
+    /// else the cell of the creature chosen (cbtacts.pas:1094-1107).
+    /// PORT DEFECT: that creature was chosen when the cast began
+    /// (CombatSpellCommand.Begin); the source chooses it in CastSpell
+    /// after the cast delay (magic.pas:946, cbtacts.pas:1068-1113).
+    /// Line 1505's CbtMap.ScrollView is presentation only and is not
+    /// modelled.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchStinkingCloud(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        SpellDefinition spell)
+    {
+        var caster = session.GetCombatant(cast.Caster);
+        var casterId = caster.Character.Identity.Id;
+        // magic.pas:1453: lvl is a Byte.
+        var level = unchecked((byte)CasterLevelRules.Calculate(
+            caster.Character,
+            spell,
+            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item));
+        // SOURCE DEFECT (magic.pas:1460-1463): the loop tests node^.next
+        // before counting node, so the list's last node is never counted.
+        // A caster's second cloud while its first is the last node gets
+        // number 0 again; effhndlr.pas:1150-1157 then clears the first
+        // matching node, so each expiry still clears one of them.
+        var clouds = session.Terrain.Clouds;
+        byte ownCount = 0;
+        for (var index = 0; index < clouds.Count - 1; index++)
+        {
+            if (clouds[index].Owner == casterId)
+            {
+                ownCount++;
+            }
+        }
+        // magic.pas:1468. SOURCE DEFECT: the Byte strength lvl + ownCnt *
+        // 16 gives back ownCnt as strength div 16 only while the caster
+        // level is below 16, and wraps past 255.
+        caster.Character.AddEffect(new(
+            KnownEffectIds.ClearStinkingCloud,
+            level,
+            unchecked((byte)(level + ownCount * 16)),
+            1));
+        var aimed = cast.TargetPosition ??
+            session.GetCombatant(cast.Target).Position;
+        // magic.pas:1475-1476: GetArenaContents gives the creature on each
+        // cell (none off the arena).
+        var occupants = new CombatantState?[CloudCellOffsets.Length];
+        for (var index = 0; index < occupants.Length; index++)
+        {
+            occupants[index] = session.GetArenaContents(
+                    aimed.X + CloudCellOffsets[index].X,
+                    aimed.Y + CloudCellOffsets[index].Y)
+                .Occupant;
+        }
+        var node = session.CreateStinkingCloud(casterId, ownCount, aimed);
+        // magic.pas:1504-1507.
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            casterId,
+            "Creates a noxious cloud"));
+        session.RecordEvent(new CombatPauseEvent());
+        session.RecordEvent(new CombatMessageWindowClearedEvent());
+        // magic.pas:1508-1510: entries 2-4 are cleared, in turn, when
+        // equal to any other entry, so each creature is kept once: at
+        // cell 1 when it is there, else at the last cell it covers.
+        for (var i = 1; i < occupants.Length; i++)
+        {
+            for (var j = 0; j < occupants.Length; j++)
+            {
+                if (i != j &&
+                    occupants[i] is not null &&
+                    ReferenceEquals(occupants[i], occupants[j]))
+                {
+                    occupants[i] = null;
+                }
+            }
+        }
+        // magic.pas:1511-1512.
+        var terrainEffects = new CombatTerrainEffectService(random);
+        var results = occupants
+            .OfType<CombatantState>()
+            .Select(creature => terrainEffects.Resolve(
+                session,
+                creature,
+                allowCloudEffect: true))
+            .ToArray();
+        return new(
+            cast,
+            null,
+            0,
+            0,
+            null,
+            StinkingCloud: node,
+            TerrainEffects: results);
+    }
+
+    /// <summary>
+    /// gdconsts.pas:578 cloudDirs (center, east, southeast, south) as cell
+    /// offsets from a cloud's corner cell.
+    /// </summary>
+    private static readonly (int X, int Y)[] CloudCellOffsets =
+        [(0, 0), (1, 0), (1, 1), (0, 1)];
 
     /// <summary>
     /// magic.pas:841-874 ResolveSpell over an area target list, first to

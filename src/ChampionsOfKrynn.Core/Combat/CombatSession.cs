@@ -446,6 +446,40 @@ public sealed class CombatSession
             GetDownedPositions());
     }
 
+    /// <summary>
+    /// magic.pas:1469-1503 SpellStinkingCloud's node for
+    /// <paramref name="owner"/> at <paramref name="origin"/>. Lines
+    /// 1475-1480: a cell is live when GetArenaContents gives a terrain
+    /// index above 0 (on the arena) whose terrainInfo movement cost is
+    /// below 255 (c_terr.pas:14). Cloud, acid-pool and corpse cells
+    /// (29-31) cost 1, so a cloud covers them too.
+    /// </summary>
+    public CombatStinkingCloudNode CreateStinkingCloud(
+        CharacterId owner,
+        byte instanceId,
+        CombatPosition origin)
+    {
+        return terrain.CreateStinkingCloud(
+            owner,
+            instanceId,
+            origin,
+            GetDownedPositions(),
+            IsLiveCloudCell);
+    }
+
+    private bool IsLiveCloudCell(CombatPosition position)
+    {
+        var terrainId = GetArenaTerrainId(position.X, position.Y);
+        if (terrainId is null)
+        {
+            // A map that does not model raw IDs: its own movement cost.
+            return arenaMap?.GetMovementCost(position) is not null;
+        }
+        return terrainId > 0 &&
+            SourceCombatTerrainCatalog.Get(terrainId.Value).MovementCost <
+                ImpassableMovementCost;
+    }
+
     public bool ClearStinkingCloud(CharacterId owner, byte strength)
     {
         return terrain.ClearStinkingCloud(

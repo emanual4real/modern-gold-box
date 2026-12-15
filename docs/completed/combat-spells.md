@@ -114,6 +114,8 @@ The problems are described in
       `DimensionDoorAimRejectsCreatureCellsAndMovesTheCaster`).
 - [x] 47 Fireball and 64 item Fireball. Done 2026-12-15; see
       [Fireball](#fireball).
+- [x] 34 Stinking Cloud. Done 2026-12-15; see
+      [Stinking Cloud](#stinking-cloud).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -594,3 +596,37 @@ an item spell with no combat profile now uses 34 Stinking Cloud instead of
 47.
 
 Open points are in [pending work](../pending/combat-spells.md#fireball-leftovers).
+
+## Stinking Cloud
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.StinkingCloudProfile`: spell 34,
+cast time 2, range base 3, area 9 (ground pick, cbtacts.pas:1201-1210)
+(gdconsts.pas:705-707). `CombatSpellTargetMode.StinkingCloud` runs
+`CombatSpellEffectDispatcher.DispatchStinkingCloud` (magic.pas:1440-1513):
+
+- Lines 1454-1468: the caster's clouds already in the list are counted and
+  effect 40 is added to the caster: AddEffect(curChar, 40, lvl,
+  lvl + ownCnt * 16, True). SOURCE DEFECT kept: the count skips the list's
+  last node, so a caster's second cloud is numbered 0 again; the strength
+  also gives back the number only while the caster level is below 16.
+- Lines 1469-1503: the node is set at the aimed cell (or the picked
+  creature's cell) by the new `CombatSession.CreateStinkingCloud`. Only
+  live cells get the cloud: on the arena, with a movement cost below 255.
+  `CombatTerrainState` now keeps only live cells in a node, clears only
+  those, and takes a covered cell's saved terrain from the last matching
+  cloud, as the source scan does.
+- Lines 1504-1507: "Creates a noxious cloud" on the caster, PauseOnly,
+  ClearMessageWindow.
+- Lines 1508-1512: each creature on the four cells is kept once and takes
+  ConsiderTerrainEffects(creature, 1) in cell order. The results are in
+  `CombatSpellEffectResult.TerrainEffects`; the node is in
+  `CombatSpellEffectResult.StinkingCloud`.
+- `CombatTerrainEffectService` now records AddEffectWithMessage's "starts to
+  cough" / "chokes and gags from nausea" and EffCoughing's paused "is
+  coughing" (effhndlr.pas:1021-1024), in source order before the handler.
+
+Tests: `StinkingCloudSpellTests`. `CombatEncounterCoordinatorTests`' guard for
+an item spell with no combat profile now uses 55 Slow instead of 34.
+
+Open points are in [pending work](../pending/combat-spells.md#stinking-cloud-leftovers).

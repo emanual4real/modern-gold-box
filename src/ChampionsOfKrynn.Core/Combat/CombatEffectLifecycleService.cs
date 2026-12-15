@@ -70,6 +70,9 @@ public static class CombatEffectLifecycleService
         {
             combatant.ItemUseAllowed = false;
             combatant.CanCast = false;
+            // PORT DEFECT: effhndlr.pas:1026-1032 EffCoughing runs
+            // RecalcStats, then lowers acCur[1] by 2 when above 52 (else
+            // sets 50) and copies it to acCur[0]; the port sets both to 50.
             combatant.Character.Runtime.FrontArmorClass = 50;
             combatant.Character.Runtime.RearArmorClass = 50;
             combatant.RearArmorClass = 50;

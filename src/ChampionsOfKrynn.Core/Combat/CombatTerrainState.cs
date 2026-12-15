@@ -100,25 +100,52 @@ public sealed class CombatTerrainState
             cloud.UnderlyingTerrain.ContainsKey(position))
             ?.Owner;
 
-    public void CreateStinkingCloud(
+    /// <summary>
+    /// magic.pas:1455-1503 SpellStinkingCloud's node: a cloud on the four
+    /// cells from <paramref name="origin"/> (gdconsts.pas:578 cloudDirs:
+    /// center, east, southeast, south). Only live cells (activeCells) are
+    /// kept in <see cref="CombatStinkingCloudNode.UnderlyingTerrain"/>: on
+    /// the arena (GetArenaContents gives terrain 0 off it, cbtmap.pas:
+    /// 249-258) and, when <paramref name="isLiveCell"/> is given, passing
+    /// it (terrainInfo movement cost below 255, magic.pas:1477-1480).
+    /// </summary>
+    public CombatStinkingCloudNode CreateStinkingCloud(
         CharacterId owner,
         byte instanceId,
         CombatPosition origin,
-        IReadOnlyCollection<CombatPosition>? corpsePositions = null)
+        IReadOnlyCollection<CombatPosition>? corpsePositions = null,
+        Func<CombatPosition, bool>? isLiveCell = null)
     {
         var underlying = new Dictionary<CombatPosition, CombatTerrainKind>();
         for (var index = 0; index < CloudOffsets.Length; index++)
         {
             var offset = CloudOffsets[index];
-            var position = new CombatPosition(origin.X + offset.X, origin.Y + offset.Y);
+            var x = origin.X + offset.X;
+            var y = origin.Y + offset.Y;
+            if (!CombatCreatureGrid.IsOnArena(x, y))
+            {
+                continue;
+            }
+            var position = new CombatPosition(x, y);
+            if (isLiveCell is not null && !isLiveCell(position))
+            {
+                continue;
+            }
             if (corpsePositions?.Contains(position) == true)
             {
+                // PORT DEFECT: magic.pas:1493-1498 saves the downed
+                // creature's own terrain for a corpse cell, so a cloud
+                // that clears after the body has gone restores that
+                // terrain (effhndlr.pas:1165-1173). The port saves Corpse
+                // and restores the corpse overlay in that case.
                 underlying[position] = CombatTerrainKind.Corpse;
             }
             else
             {
                 underlying[position] = arenaMap?.GetTerrain(position) ?? CombatTerrainKind.Normal;
-                if (underlying[position] == CombatTerrainKind.StinkingCloud)
+                if (underlying[position] == CombatTerrainKind.StinkingCloud ||
+                    clouds.Any(cloud =>
+                        cloud.UnderlyingTerrain.ContainsKey(position)))
                 {
                     underlying[position] = FindUnderlyingCloudTerrain(position);
                 }
@@ -130,7 +157,9 @@ public sealed class CombatTerrainState
             }
         }
 
-        clouds.Add(new(owner, instanceId, origin, underlying));
+        var node = new CombatStinkingCloudNode(owner, instanceId, origin, underlying);
+        clouds.Add(node);
+        return node;
     }
 
     public bool ClearStinkingCloud(
@@ -146,12 +175,9 @@ public sealed class CombatTerrainState
         }
 
         clouds.Remove(node);
-        for (var index = 0; index < CloudOffsets.Length; index++)
+        // effhndlr.pas:1159-1174: only the node's live cells are restored.
+        foreach (var position in node.UnderlyingTerrain.Keys)
         {
-            var offset = CloudOffsets[index];
-            var position = new CombatPosition(
-                node.Origin.X + offset.X,
-                node.Origin.Y + offset.Y);
             var restored = corpsePositions?.Contains(position) == true
                 ? CombatTerrainKind.Corpse
                 : node.UnderlyingTerrain.TryGetValue(position, out var terrain)
@@ -202,18 +228,25 @@ public sealed class CombatTerrainState
         return true;
     }
 
+    /// <summary>
+    /// magic.pas:1481-1492: the terrain another cloud saved for a live cell,
+    /// other than a cloud. The scan does not stop, so the last matching
+    /// node in the list wins; with none the cell keeps the cloud terrain,
+    /// which the port's overlay reads as the base map beneath.
+    /// </summary>
     private CombatTerrainKind FindUnderlyingCloudTerrain(CombatPosition position)
     {
+        var found = CombatTerrainKind.Normal;
         foreach (var cloud in clouds)
         {
             if (cloud.UnderlyingTerrain.TryGetValue(position, out var terrain) &&
                 terrain != CombatTerrainKind.StinkingCloud)
             {
-                return terrain;
+                found = terrain;
             }
         }
 
-        return CombatTerrainKind.Normal;
+        return found;
     }
 
     private CombatTerrainKind FindUnderlyingTerrain(CombatPosition position)

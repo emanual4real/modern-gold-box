@@ -26,7 +26,9 @@ public sealed record CombatSpellEffectResult(
     CombatPosition? AcidPoolPosition = null,
     byte? AcidPoolDuration = null,
     IReadOnlyList<SpellPresentationEvent>? PresentationEvents = null,
-    IReadOnlyList<ResolveSpellApplication>? SideApplications = null)
+    IReadOnlyList<ResolveSpellApplication>? SideApplications = null,
+    CombatStinkingCloudNode? StinkingCloud = null,
+    IReadOnlyList<CombatTerrainEffectResult>? TerrainEffects = null)
 {
     /// <summary>
     /// The cast's steps in source order, from the spell's flight through

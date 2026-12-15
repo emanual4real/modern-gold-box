@@ -82,4 +82,12 @@ public enum CombatSpellTargetMode
     /// profile's <see cref="CombatSpellDamageMode"/>.
     /// </summary>
     Fireball,
+
+    /// <summary>
+    /// magic.pas:1440-1513 SpellStinkingCloud (spell 34): a cloud node on
+    /// the four cells from the aimed cell, tracked by effect 40 on the
+    /// caster; every creature inside then takes the cloud once through
+    /// ConsiderTerrainEffects(creature, 1). No ResolveSpell.
+    /// </summary>
+    StinkingCloud,
 }

@@ -231,7 +231,21 @@ public static class SourceCombatSpellCatalog
             CauseSeriousWoundsProfile(),
             PoisonProfile(),
             .. FireballProfiles(),
+            StinkingCloudProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1440-1513 SpellStinkingCloud (spellDispatch 34).
+    /// spellTbl[34] (gdconsts.pas:705-707): cast time 2, range base 3,
+    /// area 9 (ground pick, cbtacts.pas:1201-1210), duration 1 a level,
+    /// effect 30. The handler reads none of the save or effect fields.
+    /// </summary>
+    private static CombatSpellProfile StinkingCloudProfile() =>
+        new(
+            new(34),
+            2,
+            3,
+            TargetMode: CombatSpellTargetMode.StinkingCloud);
 
     /// <summary>
     /// magic.pas:1745-1762 SpellFireball, dispatched for spell 47 and for
