@@ -120,6 +120,7 @@ The problems are described in
 ### Step 5: finish incomplete profiles
 
 - [x] 15 Magic Missile. Done 2026-12-15; see [Magic Missile](#magic-missile).
+- [x] 20 Shocking Grasp. Done 2026-12-15; see [Shocking Grasp](#shocking-grasp).
 
 ### A. Single `ResolveSpell` with a timed effect and a message
 
@@ -660,3 +661,37 @@ comparison). SpellMagicMissile (magic.pas:1305-1310) is
 Tests: `CombatSpellEffectDispatcherTests.MagicMissileRollsCasterLevelPlusOneHalvedMissiles`,
 `MagicMissileIgnoresTheFireResistanceRing`, and the existing
 `SourceDirectDamageProfilesUsePascalFormulas` row for 15.
+
+## Shocking Grasp
+
+Finished 2026-12-15 (static source reading, focused tests, no runtime
+comparison). SpellShockingGrasp (magic.pas:1319-1323) is one
+`ResolveSpell(spell, 0, False, RollDamageDice(1, 8) + GetCasterLevel, 12, '')`.
+Spell 20 has range base 255, so ResolveSpell (magic.pas:857-864) runs
+RecalcStats and condition 11 on the target, then
+`AttackRoll(curChar, target, acCur[0])` (fxengine.pas:562-587); a miss sets
+damage to 0.
+
+- The d8 is drawn in the handler before the d20. The damage is a Byte sum;
+  `CombatSpellDamageMode.CasterLevelBonus` now wraps instead of throwing.
+- `CombatAttackCommand.RollSpellHit` was changed to follow AttackRoll as
+  ResolveSpell calls it:
+  - Front armor class only (acCur[0]). The port used to pick the rear
+    armor class for a flanked target, as a melee attack does.
+  - Condition 11's gAttackRoll changes (Blind -4, protection from
+    evil/good -2) are dropped: line 568 overwrites gAttackRoll with the
+    d20. Blind's acCur[0] - 4 still counts, through `FrontArmorClass`.
+  - Condition 10 runs before condition 16
+    (`ApplyDefenderAttackRollCondition` takes the condition-10 modifier
+    as `attackerModifier`), and the miss test is `gAttackRoll >= 0` on the
+    adjusted ShortInt roll, after a natural 1 misses.
+- The same method serves every range-255 ResolveSpell, so spells that use
+  that path get the same corrections.
+- Left on the `AttackRoll` row: zone1 `modPartyThac0`/`modMonThac0`
+  (Unimplemented, taken as 0) and effect 7's condition-10 handler, which
+  draws RollDamageDice and measures to the creature's combat target
+  (PORT DEFECT). Not yet checked: whether the melee path's condition-11
+  roll changes (cbtacts.pas:817) are also overwritten.
+
+Tests: `ShockingGraspSpellTests`; the existing
+`SourceDirectDamageProfilesUsePascalFormulas` row for 20.

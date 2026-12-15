@@ -1883,11 +1883,12 @@ public sealed class CombatSpellEffectDispatcher
                         checked((byte)casterLevel),
                         profile.DiceSides) +
                     profile.Modifier)),
+            // magic.pas:1319-1323 SpellShockingGrasp: RollDamageDice(1, 8)
+            // + GetCasterLevel, a Byte sum that wraps as in the source.
             CombatSpellDamageMode.CasterLevelBonus =>
-                checked((byte)Math.Max(
-                    0,
-                    Roll(profile.DiceCount, profile.DiceSides) +
-                    casterLevel +
+                unchecked((byte)(
+                    (byte)Roll(profile.DiceCount, profile.DiceSides) +
+                    (byte)casterLevel +
                     profile.Modifier)),
             CombatSpellDamageMode.MagicMissiles =>
                 RollMagicMissiles(casterLevel),

@@ -26,6 +26,12 @@ public sealed class CombatAttackCommand
         return ExecuteSingle(session, attacker, defender, damage, consumeActions: true);
     }
 
+    /// <summary>
+    /// magic.pas:857-864: a spell of range base 255 (a touch spell such as
+    /// Shocking Grasp) recalculates the target's stats, runs its condition
+    /// 11 (DEFENDER_ARMOR_CLASS) handlers and calls
+    /// AttackRoll(curChar, target, target^.acCur[0]) (fxengine.pas:562-587).
+    /// </summary>
     public bool RollSpellHit(
         CombatSession session,
         CombatantState attacker,
@@ -36,28 +42,47 @@ public sealed class CombatAttackCommand
             attacker,
             defender,
             melee: false);
+        // fxengine.pas:567 RemoveInvisibility(attacker): CastSpell already
+        // removed it before the handler ran (magic.pas:969).
         var roll = random.Next(1, 20);
-        roll = CombatEffectConditionService
-            .ApplyDefenderAttackRollCondition(
-                defender,
-                attacker.Character,
-                roll);
-        return RollHits(
-            roll,
-            attacker,
-            defender,
-            EffectiveArmorClass(
-                attacker,
-                defender,
-                fromBehind: false),
+        // fxengine.pas:569: a natural 1 misses before any condition runs.
+        if (roll == 1)
+        {
+            return false;
+        }
+
+        // fxengine.pas:570-572: 20 counts as 100, then the attacker's
+        // condition 10 and the defender's condition 16 adjust gAttackRoll
+        // in that order. The defender's condition 11 handlers ran first
+        // (magic.pas:859), but their gAttackRoll changes (Blind -4,
+        // protection from evil/good -2, effhndlr.pas:809-825, 1056-1058)
+        // are overwritten by line 568's RollDice; only their armor-class
+        // changes (Blind's acCur[0] - 4) last, and FrontArmorClass carries
+        // those.
+        // PORT DEFECT: effect 7's condition-10 handler
+        // (effhndlr.pas:784-806) also draws RollDamageDice and measures
+        // the distance to the attacker's combat target, not this defender;
+        // SetAttackThac0 draws nothing and measures to the defender.
+        var adjusted = unchecked((sbyte)
             CombatEffectConditionService
-                .ApplyAttackerAttackRollCondition(
+                .ApplyDefenderAttackRollCondition(
+                    defender,
                     attacker.Character,
-                    defender.Character) +
-            CombatEffectConditionService
-                .ApplyDefenderArmorClassCondition(
-                    defender.Character,
-                    attacker.Character));
+                    roll,
+                    attackerModifier:
+                        CombatEffectConditionService
+                            .ApplyAttackerAttackRollCondition(
+                                attacker.Character,
+                                defender.Character)));
+        // Unimplemented: fxengine.pas:573-582 adds zone1's modPartyThac0
+        // (a player attacker) or modMonThac0 (otherwise); the light-level
+        // cases never match. The port takes both as 0.
+        // fxengine.pas:583-585: a negative gAttackRoll (ShortInt) misses;
+        // the target is acCur[0], the front armor class, with no flank or
+        // rear-armor choice (60 - FrontArmorClass is the stored acCur[0]).
+        return adjusted >= 0 &&
+            adjusted + SetAttackThac0(attacker, defender) >=
+                60 - defender.FrontArmorClass;
     }
 
     public bool RollNoAttacker(

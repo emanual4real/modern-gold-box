@@ -175,10 +175,16 @@ public sealed class CombatEffectConditionService
             saved);
     }
 
+    /// <param name="attackerModifier">
+    /// The condition-10 change AttackRoll makes to gAttackRoll before
+    /// condition 16 runs (fxengine.pas:571-572), so the defender's
+    /// handlers see it. Callers that add it afterwards pass 0.
+    /// </param>
     public static int ApplyDefenderAttackRollCondition(
         CombatantState defender,
         Character? attacker,
-        int roll)
+        int roll,
+        int attackerModifier = 0)
     {
         ArgumentNullException.ThrowIfNull(defender);
         if (roll == 1)
@@ -186,7 +192,8 @@ public sealed class CombatEffectConditionService
             return 1;
         }
 
-        var adjustedRoll = roll == 20 ? 100 : roll;
+        var adjustedRoll =
+            (roll == 20 ? 100 : roll) + attackerModifier;
         foreach (var effectId in GetEffectIds(16))
         {
             var effect = defender.Character.Effects.FirstOrDefault(
