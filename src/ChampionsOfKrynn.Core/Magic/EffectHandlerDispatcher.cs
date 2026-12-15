@@ -132,11 +132,27 @@ public static class EffectHandlerDispatcher
     {
         if (id == KnownEffectIds.Charm)
         {
+            // effhndlr.pas:854: every call but a removal sets morale to
+            // 100, marked or not.
+            // PORT DEFECT: the source writes the global
+            // GDVars.effectScratch.morale (effhndlr.pas:854), the scratch
+            // CheckMorale (combatai.pas:677-689) and the movement test
+            // (combatai.pas:390) read; the port keeps it per character in
+            // Runtime.Morale. CombatEffectConditionService sets its own
+            // morale for condition 17.
+            character.Runtime.Morale = 100;
             if ((node.Strength & 0x20) != 0)
             {
                 return true;
             }
 
+            // effhndlr.pas:842-851. combatAddr^.target := nil and
+            // CountTeams (lines 849-850) need the combat state; the cast's
+            // combat adapter is CombatSpellEffectDispatcher
+            // .DispatchCharmPerson.
+            // Unimplemented: the same target and side update for EffCharm
+            // calls outside that cast (conditions 15 and 19 in
+            // CombatEffectConditionService, Charm Monsters).
             var strength = unchecked((byte)(
                 node.Strength + 0x20 +
                 character.Runtime.Hostile * 64));
@@ -151,7 +167,6 @@ public static class EffectHandlerDispatcher
             {
                 character.Identity.SetNpc(0xB3);
             }
-            character.Runtime.Morale = 100;
             return true;
         }
 

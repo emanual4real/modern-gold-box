@@ -133,6 +133,12 @@ public sealed class CombatSpellEffectDispatcher
                     profile,
                     cast.AreaTargets ?? [cast.Target]));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.CharmPerson)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchCharmPerson(session, cast, profile, spell!));
+        }
         if (cast.AreaTargets is { } areaTargets)
         {
             if (profile.TargetFilter ==
@@ -659,6 +665,144 @@ public sealed class CombatSpellEffectDispatcher
     }
 
     /// <summary>
+    /// magic.pas:1237-1251 SpellCharmPerson. spellTargets[1] (area 4 takes
+    /// one pick) of charType above 1 or iconDimensions above 1 prints
+    /// "is unaffected" through PrintCreatureMessage(tgt, msg, 10, True)
+    /// and nothing else happens. Otherwise ResolveSpell (magic.pas:841-874)
+    /// adds effect 11 at strength hostile * 128 + caster level with
+    /// onRemove True and "is charmed"; then, if the target has any Charm
+    /// effect, EffCharm (effhndlr.pas:835-856) runs on the first one with
+    /// removed False.
+    /// </summary>
+    /// <remarks>
+    /// EffCharm's first call moves the target to the side in strength bit 7,
+    /// clears its combat target (combatAddr^.target := nil) and calls
+    /// CountTeams (charhlp.pas:1363-1375). The portable handler
+    /// (<see cref="EffectHandlerDispatcher"/>) changes only the character;
+    /// this method is its combat adapter: it clears
+    /// <see cref="CombatantState.Target"/> and moves
+    /// <see cref="CombatantState.Side"/> to the new hostile byte. The
+    /// session's team counts are counted live from the sides, which is
+    /// what CountTeams recomputes.
+    /// </remarks>
+    private CombatSpellEffectResult DispatchCharmPerson(
+        CombatSession session,
+        CombatSpellCastOutcome cast,
+        CombatSpellProfile profile,
+        SpellDefinition spell)
+    {
+        // magic.pas:1241-1242: spellTargets[1] only; a nil target does
+        // nothing. Area 4 takes (4 and 3) + 1 = 1 pick, so there is at most
+        // one target.
+        var targetId = cast.AreaTargets is { } picks
+            ? picks.Count == 0 ? (CharacterId?)null : picks[0]
+            : cast.Target;
+        if (targetId is not { } id)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+
+        var target = session.GetCombatant(id);
+        // magic.pas:1243-1244: only charType 0 or 1 and iconDimensions 0
+        // or 1 can be charmed. The message is lower case "is unaffected",
+        // unlike AddEffectWithMessage's "is Unaffected".
+        if (target.Character.Identity.CharacterType > 1 ||
+            target.Character.Appearance.IconDimensions > 1)
+        {
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                id,
+                "is unaffected",
+                Pause: true));
+            return new(
+                cast,
+                null,
+                0,
+                0,
+                null,
+                PresentationEvents:
+                [
+                    new(
+                        SpellPresentationEventKind.TargetMessage,
+                        cast.Caster,
+                        cast.Spell,
+                        id,
+                        Text: $"{target.Character.Identity.Name} is unaffected"),
+                ]);
+        }
+
+        var caster = session.GetCombatant(cast.Caster);
+        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var casterLevel = CasterLevelRules.Calculate(
+            caster.Character,
+            spell,
+            usedItem: usedItem);
+        var strength = ResolveStrength(
+            caster.Character,
+            profile,
+            casterLevel);
+        var initializedBefore = InitializedCharms(target.Character);
+        // PORT DEFECT: ResolveSpellService adds the effect through
+        // Character.AddEffectWithLifecycle, which runs EffCharm on the new
+        // node at once; the source's AddEffect (fxengine.pas:637-655) runs
+        // no handler, and SpellCharmPerson (magic.pas:1247-1248) then runs
+        // it on the target's FIRST Charm node. The two differ only when the
+        // target already holds a Charm node that AddEffectWithMessage
+        // (fxengine.pas:1046-1048) keeps, that is one of duration 0 (spell
+        // 106): the source then leaves the new node unmarked (bit 5 clear,
+        // so its removal sets hostile to 0), while the port marks it.
+        var applications = new ResolveSpellService(random, session: session)
+            .Resolve(
+                caster,
+                cast.Spell,
+                [target],
+                effectStrength: strength,
+                onRemove: profile.OnRemove != 0,
+                targetMessage: profile.EffectMessage,
+                usedItem: usedItem);
+        var application = SingleApplication(applications.Applications);
+        var charmed = application.Target;
+        // magic.pas:1247-1248: HasEffect finds the first Charm node, saved
+        // or not, and EffCharm runs on it with removed False.
+        if (charmed.Character.Effects.FirstOrDefault(effect =>
+                effect.Id == KnownEffectIds.Charm) is { } first)
+        {
+            charmed.Character.CallEffectHandler(
+                KnownEffectIds.Charm,
+                first,
+                removed: false);
+        }
+
+        // effhndlr.pas:842-851: the first-time branch (bit 5 clear) is the
+        // one that moves the side, clears the target and calls CountTeams.
+        // Marking replaces the node, so a node marked during this cast is
+        // one not marked before it.
+        if (InitializedCharms(charmed.Character).Any(node =>
+                !initializedBefore.Contains(node)))
+        {
+            charmed.Target = null;
+            charmed.SetSide(charmed.Character.Runtime.Hostile == 0
+                ? CombatSide.Player
+                : CombatSide.Enemy);
+        }
+
+        return new(
+            cast,
+            null,
+            0,
+            application.EffectApplied ? 1 : 0,
+            application.EffectApplied ? application.Effect : null,
+            SideApplications: applications.Applications);
+    }
+
+    private static HashSet<ActiveEffect> InitializedCharms(
+        Character character) =>
+        character.Effects
+            .Where(effect =>
+                effect.Id == KnownEffectIds.Charm &&
+                (effect.Strength & 0x20) != 0)
+            .ToHashSet<ActiveEffect>(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
     /// A handler that calls ApplyEffectToTargets (magic.pas:1137-1168)
     /// with the profile's save modifier and message, over spellTargets in
     /// pick order. ApplyEffectToTargets sets no multiTarget and calls no
@@ -853,6 +997,10 @@ public sealed class CombatSpellEffectDispatcher
             // magic.pas:1702-1703: GetCasterLevel + curChar^.hostile * 16.
             CombatSpellStrengthMode.CasterLevelPlusSide => checked((byte)(
                 casterLevel + caster.Runtime.Hostile * 16)),
+            // magic.pas:1244-1245: Byte parameter, so the sum wraps.
+            CombatSpellStrengthMode.CasterSideTimes128PlusLevel =>
+                unchecked((byte)(
+                    caster.Runtime.Hostile * 128 + casterLevel)),
             _ => throw new InvalidOperationException(
                 "Unsupported combat spell strength mode."),
         };

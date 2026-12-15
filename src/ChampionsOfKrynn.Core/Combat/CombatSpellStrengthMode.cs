@@ -20,4 +20,10 @@ public enum CombatSpellStrengthMode
     /// hostile flag times 16.
     /// </summary>
     CasterLevelPlusSide,
+
+    /// <summary>
+    /// magic.pas:1244-1245 SpellCharmPerson: curChar^.hostile * 128 plus
+    /// the caster level, so bit 7 carries the caster's side to EffCharm.
+    /// </summary>
+    CasterSideTimes128PlusLevel,
 }

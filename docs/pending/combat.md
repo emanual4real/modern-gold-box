@@ -36,8 +36,9 @@ slice is reproducible, but it does not yet use the source systems that normally
 construct and populate its combatants:
 
 Charm and Confused Berserk removal restore the character's hostile byte and
-NPC fields, but do not change the separate immutable `CombatantState.Side` or
-rebuild combat team lists. Combat cleanup now dispatches the shared removal
+NPC fields, but do not change the separate `CombatantState.Side`. Team
+counts are live, so they follow `Side`. Only the Charm Person cast moves
+`Side` (`CombatSpellEffectDispatcher.DispatchCharmPerson`). Combat cleanup now dispatches the shared removal
 callbacks; unrelated explicit callers still need individual adapter audits.
 The end-actions removal handlers have combatant adapters for HP-zero cleanup,
 timed combat expiry, and combat completion; camp death and other removal paths

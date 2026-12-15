@@ -221,7 +221,32 @@ public static class SourceCombatSpellCatalog
             DimensionDoorProfile(),
             SleepProfile(),
             .. HoldProfiles(),
+            .. CharmPersonProfiles(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1237-1251 SpellCharmPerson (spellDispatch 10 and 106,
+    /// magic.pas:2638, 2734). spellTbl (gdconsts.pas:633-635, 921-923):
+    /// both cast time 1, range base 12, area 4 (one pick,
+    /// cbtacts.pas:1216-1244), save type 4 negating, effect 11. Spell 10
+    /// lasts 60 plus 60 a level; spell 106 has durBase and durPerLevel 0,
+    /// so its Charm effect has duration 0 and never runs out by time.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> CharmPersonProfiles() =>
+    [
+        CharmPerson(10),
+        CharmPerson(106),
+    ];
+
+    private static CombatSpellProfile CharmPerson(byte spell) =>
+        new(
+            new(spell),
+            1,
+            12,
+            OnRemove: 1,
+            EffectMessage: "is charmed",
+            TargetMode: CombatSpellTargetMode.CharmPerson,
+            StrengthMode: CombatSpellStrengthMode.CasterSideTimes128PlusLevel);
 
     /// <summary>
     /// magic.pas:1352-1362 SpellHold (spellDispatch 23, 49 and 94,

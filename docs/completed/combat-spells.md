@@ -88,6 +88,8 @@ The problems are described in
 - [x] 21 Sleep. Done 2026-12-15; see [Sleep](#sleep).
 - [x] 23, 49 Hold Person and 94 Hold Monsters. Done 2026-12-15; see
       [Hold Person and Hold Monsters](#hold-person-and-hold-monsters).
+- [x] 10, 106 Charm Person. Done 2026-12-15; see
+      [Charm Person](#charm-person).
 
 ### Step 4: group D (area, ground, cloud)
 
@@ -248,3 +250,42 @@ use the new `CombatSpellTargetMode.EffectToTargets` with "is held" and
 Tests: `HoldSpellTests`.
 
 Open points are in [pending work](../pending/combat-spells.md#hold-leftovers).
+
+## Charm Person
+
+Ported 2026-12-15 (static source reading, focused tests, no runtime
+comparison). `SourceCombatSpellCatalog.CharmPersonProfiles`: SpellCharmPerson
+(magic.pas:1237-1251) for 10 and 106, both cast time 1, range base 12 and
+area 4 (one pick). They use the new `CombatSpellTargetMode.CharmPerson`
+(`CombatSpellEffectDispatcher.DispatchCharmPerson`).
+
+- Type and size check (lines 1243-1244): a target with charType above 1 or
+  iconDimensions above 1 gets "is unaffected" (lower case, paused
+  PrintCreatureMessage). No save is rolled and nothing else happens.
+- ResolveSpell (lines 1245-1247) with the new
+  `CombatSpellStrengthMode.CasterSideTimes128PlusLevel`. The strength is the
+  caster's hostile byte times 128 plus the caster level, as a Byte. It also
+  passes onRemove True and "is charmed". Save type 4 negates. Condition 9
+  (Minor Globe, resistances, effect 96 immunity) applies as usual.
+- Duration: 10 lasts 60 plus 60 a level. 106 has durBase and durPerLevel 0,
+  so its Charm effect has duration 0. AddEffectWithMessage
+  (fxengine.pas:1046-1048) keeps such a node when the target is charmed
+  again.
+- After ResolveSpell, EffCharm (effhndlr.pas:835-856) runs on the target's
+  first Charm node with removed False, whether or not the save stopped the
+  new one.
+- Combat adapter for EffCharm's first call (lines 842-851): the combatant's
+  `Target` is cleared and its `Side` follows the new hostile byte. The
+  session's team counts are counted live, which matches CountTeams.
+- EffCharm now sets morale 100 on every non-removal call (line 854).
+  Before, it did so only on the first call.
+- PORT DEFECT: `ResolveSpellService` runs EffCharm on the new node as soon
+  as it is added. The source runs it only on the first node afterward. The
+  two differ only for a target that already holds a duration-0 Charm.
+
+Tests: `CharmPersonSpellTests`. The step 0 AI tests that used Charm Person
+as the example spell without a profile now use Charm Monsters (81) for the
+cast and Fireball (47) for the device. A device effect above 56 is
+priority-checked as effect - 23 (combatai.pas:236-240).
+
+Open points are in [pending work](../pending/combat-spells.md#charm-person-leftovers).

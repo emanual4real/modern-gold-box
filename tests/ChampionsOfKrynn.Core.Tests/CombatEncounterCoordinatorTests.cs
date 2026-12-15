@@ -372,7 +372,7 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotCastMemorizedSpellWithoutCombatProfile()
     {
-        // Control: with a synthetic Charm Person profile the caster picks Charm Person
+        // Control: with a synthetic Charm Monsters profile the caster picks Charm Monsters
         // (combatai.pas:283-287 SelectSpellToCast), so the production run
         // below reaches the same choice.
         var (profiledSession, profiledCaster) = CreateUnprofiledSpellCaster();
@@ -383,9 +383,9 @@ public sealed class CombatEncounterCoordinatorTests
             action =>
                 action.Actor == profiledCaster.Character.Identity.Id &&
                 action.Decision.Intent == CombatAiIntent.CastSpell &&
-                action.Decision.Spell == new SpellId(10));
+                action.Decision.Spell == new SpellId(81));
 
-        // The production catalog has no profile for 10 (SpellCharmPerson
+        // The production catalog has no profile for 81 (SpellCharmMonsters
         // is not ported). Before, CombatSpellCatalog.Get threw out of the combat
         // loop; now the AI turns the spell down and acts without it.
         var (session, caster) = CreateUnprofiledSpellCaster();
@@ -405,7 +405,7 @@ public sealed class CombatEncounterCoordinatorTests
     [Fact]
     public void AiDoesNotUseItemWhoseSpellHasNoCombatProfile()
     {
-        // Control: with a synthetic Charm Person profile the device is used
+        // Control: with a synthetic Fireball profile the device is used
         // (combatai.pas:199-243 SelectItemToUse).
         var (profiledSession, profiledActor, profiledItem) =
             CreateUnprofiledSpellDeviceUser();
@@ -418,7 +418,7 @@ public sealed class CombatEncounterCoordinatorTests
                 action.Decision.Intent == CombatAiIntent.UseItem &&
                 ReferenceEquals(action.Decision.Item, profiledItem));
 
-        // Without a profile for 10 the device is passed over and kept.
+        // Without a profile for 47 the device is passed over and kept.
         var (session, actor, item) = CreateUnprofiledSpellDeviceUser();
         var result = CreateUnprofiledSpellCoordinator(SourceCombatSpellCatalog.Create())
             .Run(session, new(MaximumRounds: 1));
@@ -872,7 +872,7 @@ public sealed class CombatEncounterCoordinatorTests
             position,
             side == CombatSide.Player);
 
-    // An NPC enemy with Charm Person (10) memorized, two cells from a party
+    // An NPC enemy with Charm Monsters (81) memorized, two cells from a party
     // fighter.
     private static (CombatSession Session, CombatantState Caster)
         CreateUnprofiledSpellCaster()
@@ -883,10 +883,10 @@ public sealed class CombatEncounterCoordinatorTests
             CombatSide.Enemy,
             100);
         caster.Character.Identity.SetNpc(0xb3);
-        // Charm Person is cast class 3: Intelligence above 8, and unarmoured
+        // Charm Monsters is cast class 3: Intelligence above 8, and unarmoured
         // (MagicSpellRules.ClassCanCastSpell).
         caster.Character.Abilities[Ability.Intelligence] = new(9, 9);
-        caster.Character.Spells.SetMemorized(1, new(10));
+        caster.Character.Spells.SetMemorized(1, new(81));
         caster.CanCast = true;
         var target = CreateCombatant(
             2,
@@ -901,7 +901,7 @@ public sealed class CombatEncounterCoordinatorTests
             caster);
     }
 
-    // A party fighter holding an equipped device that casts Charm Person (10),
+    // A party fighter holding an equipped device that casts Fireball (47),
     // two cells from an enemy, as in UsesAndConsumesAiItemSpell.
     private static (CombatSession Session, CombatantState Actor, Item Item)
         CreateUnprofiledSpellDeviceUser()
@@ -920,7 +920,7 @@ public sealed class CombatEncounterCoordinatorTests
             new(10),
             "Magic Device",
             new(1),
-            new StandardItemData(1, new(10), 0))
+            new StandardItemData(1, new(47), 0))
         {
             Equipped = true,
         };
@@ -965,10 +965,18 @@ public sealed class CombatEncounterCoordinatorTests
     private static CombatSpellCatalog WithSyntheticUnprofiledSpellProfile() =>
         new([
             new(
-                new(10),
+                new(81),
                 0,
                 6,
                 EffectMessage: "is charmed",
+                TargetMode: CombatSpellTargetMode.ResolvedSingle),
+            // A device's effect is priority-checked as effect - 23 above
+            // 56 (combatai.pas:236-240), so the device test needs an
+            // unprofiled offensive spell of 56 or below.
+            new(
+                new(47),
+                0,
+                6,
                 TargetMode: CombatSpellTargetMode.ResolvedSingle),
         ]);
 

@@ -7,7 +7,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 | Group | Spells | Notes |
 |---|---|---|
 | B: cure and side-wide | Cure Blindness, Remove Curse, Dispel Magic, Haste, Slow, Fire Shield, Giant Strength | |
-| C: several targets with special rules | Charm Person, Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
+| C: several targets with special rules | Charm Monsters, Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious Wounds, Poison | Each has its own target count or save rules. |
 | D: area and cloud | Fireball, Stinking Cloud | Dimension Door (also area 8) **done** 2026-12-14; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | Magic Missile, Shocking Grasp, Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles, Ice Storm | |
 
@@ -36,10 +36,9 @@ follow in the sections below.
 
 Sleep and Hold Person are the most common enemy casts; take them first,
 or earlier if the step 0 AI stub hides problems in acceptance testing.
-Sleep and Hold Person/Hold Monsters are done (2026-12-15); see the
-completed doc.
+Sleep, Hold Person/Hold Monsters and Charm Person are done
+(2026-12-15); see the completed doc.
 
-- [ ] 10, 106 Charm Person
 - [ ] 81 Charm Monsters
 - [ ] 82 Confusion
 - [ ] 84 Fear
@@ -98,6 +97,25 @@ Remaining:
   checked in play: the AI's choice of Hold targets and how the paralysis
   effect 52 then plays out in later turns.
 
+## Charm Person leftovers
+
+- When EffCharm runs anywhere other than the Charm Person cast, the
+  combatant's `Side` and `Target` are not updated. That covers conditions 15
+  and 19, and removal by expiry, dispel or HP zero. A charm that ends in
+  combat restores the hostile byte but leaves the combatant on the
+  charmer's side until combat ends. This is the effect 11 row in
+  [effect-on-remove](effect-on-remove.md).
+- PORT DEFECT: EffCharm runs on the new node when it is added
+  (`Character.AddEffectWithLifecycle`), not only on the target's first
+  Charm node afterward (magic.pas:1247-1248). This differs only when the
+  target already holds a duration-0 Charm (spell 106).
+- EffCharm's morale write goes to `Runtime.Morale`, not the global
+  `effectScratch.morale` (effhndlr.pas:854). That global is what the
+  movement test reads (combatai.pas:390).
+- Static source reading and unit tests only; no runtime comparison. Not
+  checked in play: the AI's choice of Charm Person target, or how a
+  charmed party member is controlled (NPC $B3, quick fight).
+
 ## Group A leftovers
 
 Remaining:
@@ -138,7 +156,6 @@ Remaining:
 
 | Spell | combatOk | Handler |
 |---|---|---|
-| 10, 106 Charm Person | 1 | `SpellCharmPerson` (size/type immunity) "is charmed" |
 | 81 Charm Monsters | 1 | `SpellCharmMonsters` |
 | 82 Confusion | 1 | `SpellConfusion` (2d8 targets cap) "is confused" |
 | 84 Fear | 1 | `SpellFear` (cone 3x6) "runs in terror" |

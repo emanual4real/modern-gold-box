@@ -16,7 +16,7 @@ Related: [completed](../completed/effect-on-remove.md), [notes](../reference/eff
 
 | Source IDs | Portable result | Remaining adapter requirement |
 |---|---|---|
-| 11 Charm | Character hostile/NPC state restored | Synchronize immutable combat side/team lists |
+| 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target` | Synchronize `CombatantState.Side` on removal and on condition 15/19 calls |
 | 23 Spiritual Hammer | Generated hammer item is removed | Recalculate production equipment-derived combat stats |
 | 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
 | 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |

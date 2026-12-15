@@ -13,4 +13,13 @@ public enum CombatSpellTargetMode
     /// at the profile's <see cref="CombatSpellSaveModifier"/>.
     /// </summary>
     EffectToTargets,
+
+    /// <summary>
+    /// magic.pas:1237-1251 SpellCharmPerson: spellTargets[1] must be of
+    /// charType 0 or 1 and iconDimensions 1 ("is unaffected" otherwise);
+    /// then ResolveSpell with onRemove True and the profile's
+    /// <see cref="CombatSpellStrengthMode"/>, then the Charm handler on the
+    /// target's first Charm effect.
+    /// </summary>
+    CharmPerson,
 }
