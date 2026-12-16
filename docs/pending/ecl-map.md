@@ -6,13 +6,13 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 
 | Format | C# owner | Status | Boundaries |
 |---|---|---|---|
-| Core ECL opcodes | `EclVirtualMachine` | Implemented, partial | EXIT, GOTO, GOSUB/RETURN, numeric/string COMPARE, arithmetic, RANDOM, SAVE, input, PRINT, menus, NEW ECL, SURPRISE, COMBAT, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
-| ECL map/encounter boundary | `ExplorationMapState` / ECL events | Implemented, partial | Cardinal wrapped movement, GEO wall/event/barrier reads, map/piece/monster setup requests, and known CALL routing |
-| ECL resource consumer | `EclResourceState` / `EclResourceEventHandler` | Implemented, partial | Consumes LOAD FILES/PIECES through injected map/wall loader with 3D, area-graphics, 127, and 255 rules |
-| Original exploration asset activation | `ExplorationEclEventHandler` / `ExplorationSession` | Implemented, partial | LOAD PIECES observes zone0 gfx1/gfx2; PICTURE 255 clears/redraws rather than loading a DAX entry, allowing scene 32's WALLDEF 1 multi-block asset set to reach the renderer |
-| Encounter event consumer | `EclEncounterState` / `EclEncounterEventHandler` | Implemented, partial | 63-creature cap, zero-count normalization, setup distance, approach, clear, and open-map distance |
-| Encounter-to-combat bridge | `EclCombatEncounterFactory` | Implemented, partial | Expands recorded groups through `IEclCreatureCatalog`; enemy placement remains injected |
-| ECL party consumer | `EclPartyEventHandler` | Implemented, partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, and catalog-backed ADD NPC |
+| Core ECL opcodes | `EclVirtualMachine` | Partial | EXIT, GOTO, GOSUB/RETURN, numeric/string COMPARE, arithmetic, RANDOM, SAVE, input, PRINT, menus, NEW ECL, SURPRISE, COMBAT, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
+| ECL map/encounter boundary | `ExplorationMapState` / ECL events | Partial | Cardinal wrapped movement, GEO wall/event/barrier reads, map/piece/monster setup requests, and known CALL routing |
+| ECL resource consumer | `EclResourceState` / `EclResourceEventHandler` | Partial | Consumes LOAD FILES/PIECES through injected map/wall loader with 3D, area-graphics, 127, and 255 rules |
+| Original exploration asset activation | `ExplorationEclEventHandler` / `ExplorationSession` | Partial | LOAD PIECES observes zone0 gfx1/gfx2; PICTURE 255 clears/redraws rather than loading a DAX entry, allowing scene 32's WALLDEF 1 multi-block asset set to reach the renderer |
+| Encounter event consumer | `EclEncounterState` / `EclEncounterEventHandler` | Partial | 63-creature cap, zero-count normalization, setup distance, approach, clear, and open-map distance |
+| Encounter-to-combat bridge | `EclCombatEncounterFactory` | Partial | Expands recorded groups through `IEclCreatureCatalog`; enemy placement remains injected |
+| ECL party consumer | `EclPartyEventHandler` | Partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, and catalog-backed ADD NPC |
 | End-to-end encounter slice | ECL coordinator + DAX catalog + combat screen | Partial, application-connected | ECL monster group → paused COMBAT state → mapped original/synthetic creatures → deterministic encounter outcome → cleanup → script continuation |
 | MonoGame combat presentation | `CombatScreenSession` / `MonoGameCombat` | Partial | Dedicated combat screen, original ITEMS/MONx/DUNGCOM/RANDCOM resources, six-pair CHEAD/CBODY party color remapping, CPIC enemy frames with COMSPR fallback, source 7x7 camera, timed actor/target feedback, creature and ground-area cursors, item/spell/downed moving icons, and action PC-speaker cues; WILDCOM art, full area/multi-target policy, exact four-facing setup, and reference timing remain |
 | Reusable ECL combat bridge | `EclCombatEventHandler` / `EclCombatArenaProvider` | Partial | Per-event arena resolution from current GEO/resource state or a wilderness terrain policy, encounter-to-party expansion, injected placement/weapon policies, autonomous outcome, and retained arena/terrain state. Production equipment and encounter setup remain unported |
@@ -29,8 +29,9 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
   [ecl-opcodes.md](./ecl-opcodes.md).
 - `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE` are handled but **Partial**; see
   their `eclvm` mapping rows.
-- All dispatch-listed opcodes decode. `PROTECTION` preserves the original
-  no-op behavior.
+- Every dispatch-listed opcode has a decoder entry, but `ENCOUNTER` and
+  `PARLAY` decode wrongly. `PROTECTION` is mapped Not started; see
+  [ecl-opcodes.md](./ecl-opcodes.md).
 - Party surprise modifier ownership is **Partial**.
 
 ## Stubbed prerequisites and unverified behavior

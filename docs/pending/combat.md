@@ -28,6 +28,12 @@ Related: [completed](../completed/combat.md), [notes](../reference/combat-notes.
 | Hit-point-zero cleanup | `Character.RemoveHitPointZeroEffects` / `CombatHitPointZeroEffectService` / `CombatDownedBody` | Partial | Source list of 16 effects, removal callbacks, and condition-13 handlers run across combat damage. Revive/Transform validate footprint occupancy/passability; every CreatureDowned caller runs `CombatSession.CreatureDowned`, which records a `CombatCreatureDownedEvent`; party members get a body over the underlying terrain and Corpse unless covered by a stinking cloud. The source's duplicate check is a SOURCE DEFECT (uninitialized index), so a repeated down records a second body; the port's resolve path skips creatures already off the arena. MonoGame keeps the icon until the skull step, flashes the skull per footprint tile over the pre-corpse terrain, then draws the corpse |
 | Post-combat cleanup | `Character.RemovePostCombatEffects` / `CombatSession.EndAndCleanup` | Partial | Source list of 11 effects is removed through the shared OnRemove dispatcher and combat lifecycle adapter; noncombat callers and team-list synchronization remain |
 | Post-combat party resolution | `PostCombatResolver` | Partial | Source-derived flee detection, victory/defeat checks, Running/Dying/Unconscious restoration, revive-zone behavior, and abandonment/destruction removal; effect cleanup remains incomplete |
+| Combat lifecycle | `CombatSession` | Partial | Start, initiative order, turns, rounds, outcomes and cleanup. `combat.EndOfRound` and `combatst.CombatStart` are Partial |
+| Movement | `CombatMoveCommand` | Partial | Terrain and diagonal cost, opportunity and guard attacks. `cbtacts.CombatMoveCreature` and `combat.MoveMenu` are Partial |
+| Basic attacks | `CombatAttackCommand` | Partial | Hit comparison, damage, status changes, attack phases and facing. `cbtacts.MakeAttack` and `RollAttacks` are Partial; zone THAC0 is unimplemented |
+| Weapons | `CombatWeaponCatalog` / `CombatSession` | Partial | Readied-weapon lookup and ammunition refresh, injected. Unarmed creatures share one catalog profile (PORT DEFECT) |
+| Ranged attacks | `CombatRangedAttackCommand` | Partial | Line of sight, range bands, attack counts and ammunition. Carries PORT DEFECTs from `cbtacts.MakeAttack` |
+| Combat spell queue | `CombatSpellCommand` | Partial | Checks, casting delay, completion and interruption. See the cast-delay leftovers in [combat-spells.md](./combat-spells.md) |
 
 ## Stubbed prerequisites and unverified behavior
 

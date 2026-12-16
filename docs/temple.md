@@ -11,6 +11,7 @@
 | Wound healing and Heal | `TempleService` | Partial | `temple.pas:135-183`, `fxengine.pas:167-175`; source dice, prices, byte-overflow HP restoration, and disease removal callbacks are tested. Damage condition dispatch and other removal callbacks remain incomplete |
 | Remove Curse | `TempleService` / `RemoveCurseService` | Partial | `temple.pas:298-327`, `magic.pas:1707-1727`; curse effect and first cursed-item unequipping are ported. Supported special-item callbacks and ability recalculation are connected; unsupported callback kinds and presentation remain |
 | Headless temple composition | `TempleSession` | Partial | Repeated service calls, shared payment/pool updates, and pool/share state are covered by `TempleSessionTests` |
+| Heal menu and prompts | `TempleHealSession` | Partial | `temple.pas:36-79, 355-409`; `TempleHealSessionTests`. `temple.HealMenu` is Partial in the mapping |
 | Temple main menu | `ShopScreenSession.ForTemple`, `MonoGameShop.StartTemple` | Partial | `temple.pas:411-470`; `ShopScreenSessionTempleTests`. Mouse input is not modeled |
 
 ### Deferred or partial behavior
@@ -36,7 +37,6 @@ original interaction work is presentation.
 | Raise Dead | `TempleService` | Implemented | `temple.pas:193-258`; tests cover valid raise, Constitution/max-HP loss, and the restricted-elf confirmation/payment no-op |
 | Neutralize Poison | `TempleService` | Implemented | `temple.pas:264-291`; poison removal and revival state are tested |
 | Stone to Flesh | `TempleService` | Implemented | `temple.pas:330-352`; status, in-play, and HP restoration are tested |
-| Heal menu and prompts | `TempleHealSession` | Implemented | `temple.pas:36-79, 355-409`; `TempleHealSessionTests`. Cure effects stay Partial as listed above |
 | ECL COMBAT temple route | `ExplorationSession.TempleRequested/BeginTemple/CompleteTemple`, `KrynnGame` | Implemented | `eclvm.pas:920, 937-952, 995-1000`; `ExplorationTempleTests` |
 
 ## Notes and source defects

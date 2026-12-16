@@ -542,6 +542,9 @@ public sealed class MonoGameCamp
             CampScreenMode.CopyProtection &&
             session.CopyProtectionQuestion is { } question)
         {
+            // PORT DEFECT: camp.pas:126 clears to a window frame
+            // (border.pas:66-73) before the question. This text is drawn over
+            // the camp picture and party roster.
             screen.Write(
                 2,
                 6,

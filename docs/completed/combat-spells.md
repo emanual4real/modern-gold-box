@@ -7,6 +7,10 @@ Related: [pending](../pending/combat-spells.md), [how casting works](../referenc
 | Original does nothing (**source defects**, recorded 2026-12-13; **done** 2026-12-14) | Cure Critical Wounds, Cause Critical Wounds, Dispel Evil, Flame Strike, Slay Living, Entangle, Faerie Fire, Invisibility to Animals, Cloudkill, Cone of Cold, Feeblemind, Animate Dead, Restoration, Cone blast (item) | Empty handlers in this release, marked SOURCE DEFECT in `pascal-routine-mapping.csv`. No-op combat profiles cast and spend them.  |
 | A: one effect plus a message (**done** 2026-12-13) | Shield, Resist Fire, Invisibility (both), Mirror Image, Prayer, Protection From Normal Missiles, Minor Globe, Detect Invisibility, Detect Magic (77), Spiritual Hammer, Ray of Enfeeblement, Cause Blindness, Cause Disease, Bestow Curse, Blink, Silence, plus item spells | Production combat profiles added; see the group A section for what remains. |
 
+`SpellDimensionDoor`, `SpellFireShield`, `SpellEnlarge` and `SpellReduce` are
+still **Partial** in the mapping, although their combat work is recorded here.
+Their gaps are in [pending](../pending/combat-spells.md).
+
 ## Completed spell profile items
 
 ### Step 0: plumbing (do before more combat work)

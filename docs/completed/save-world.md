@@ -7,7 +7,8 @@ Related: [pending](../pending/save-world.md), [evidence](../reference/save-world
 M7 connects original-format world state to the active native session:
 
 - `SAVGAMx.DAT` load restores Zone 0/1/2 bytes, source map metadata, wall
-  slots, interface state, party, and clock;
+  slots, interface state and party; the clock is **Partial**, restoring only
+  minutes, tens and hours (see the pending list);
 - a `CampSession` owns one `KrynnWorldState`;
 - every exploration ECL session uses the same `GbvmMemory`, which is a view
   over the `KrynnWorldState` zone storage, so script writes and Camp changes

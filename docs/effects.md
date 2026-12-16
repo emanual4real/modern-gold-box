@@ -128,6 +128,8 @@ The rows were not re-audited against the C# code when this list was written.
 
 | Source IDs | Portable result | Remaining adapter requirement |
 |---|---|---|
+| 12, 38 Strength bonus | Strength is recalculated | Complete application and removal behavior |
+| 108 Lasting invisibility | Invisibility is renewed | Full lasting-effect renewal and removal |
 | 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target` | Synchronize `CombatantState.Side` on removal and on condition 15/19 calls |
 | 23 Spiritual Hammer | Generated hammer item is removed | Recalculate production equipment-derived combat stats |
 | 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
@@ -149,13 +151,11 @@ presentation still require composition adapters.
 | Source IDs | C# owner | Status |
 |---|---|---|
 | 1, 2, 5, 6, 7, 8, 9, 10, 16, 17, 19, 20, 24, 25, 36, 55, 91, 92, 102, 109, 113, 116 | `EffectHandlerDispatcher` | Implemented as the source's no-state removal behavior |
-| 12, 38 | `EffectHandlerDispatcher` / `StrengthRecalculationService` | Implemented |
 | 14 | `EffectHandlerDispatcher` / `AbilityRecalculationService` | Implemented |
-| 23 | `SideEffectRemovalHandler` | Implemented Spiritual Hammer item removal |
-| 56, 108 | `SideEffectRemovalHandler` | Implemented visibility renewal |
+| 56 | `SideEffectRemovalHandler` | Implemented visibility renewal |
 | 58 | `SideEffectRemovalHandler` | Implemented transformation cleanup |
 | 110, 118, 119 | `SideEffectRemovalHandler` | Implemented character runtime update |
-| 21, 27, 30, 31, 51, 52, 53, 106, 111 | `CombatEffectLifecycleService` | Implemented combat action-state removal |
+| 21, 27, 30, 31, 51, 52, 53, 106 | `CombatEffectLifecycleService` | Implemented combat action-state removal |
 
 The camp expiration path now calls the same dispatcher used by explicit
 `RemoveEffect` operations. That closes the previous gap where source no-op

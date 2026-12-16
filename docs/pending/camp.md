@@ -14,7 +14,7 @@ Related: [completed](../completed/camp.md), [notes and defects](../reference/cam
 | Console batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | Console-only stand-in: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Pics/Animation-dependent rendering is intentionally deferred for modern hardware; exact audio and DOS acceptance remain |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
-| Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partially implemented | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
+| Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partial | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented |
 | Natural rest healing | `CampSession.CheckRestingHeal` / `CampSession.AdvanceRestTime` | Partial | The Rest loop heals on the 288th step, resets the count and announces it as the source does. The console adapter's batch `AdvanceRestTime` path still aggregates healing with modern partial ticks |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
 | Ready/unready item rules | `EquipmentCommand` / `ConsoleCharacterItems` | Partial | Core supports item-effect kinds 0/2 for effects with empty removal handlers (5, 19, 24, 92, 102, 109), Strength recalculation for kinds 3/5, and no-op kinds 1/8; effect 24's detect-invisibility targeting is tested. Other special effects are rejected; the console still blocks all special-effect items. |
@@ -24,6 +24,11 @@ Related: [completed](../completed/camp.md), [notes and defects](../reference/cam
 | Item sale | `ItemSaleService` | Partial | Pascal half-value stack quote, 16-bit overflow, item removal, and overflow-aware steel payout are implemented; shop UI remains deferred |
 | Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
+| `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Partial | Slots, bonus path, unknown spell, empty slot and sorting are implemented. Persistent bonus-world validation and DOS acceptance remain |
+| `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Partial | Lifecycle, request dispatch and exit cleanup are implemented. Timing, graphics effects, the save-then-quit prompt and DOS acceptance remain |
+| First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
+| Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Partial | Round trip and overwrite guards are implemented. `saveload.SaveChar` gaps are listed in [save-world.md](./save-world.md) |
+| Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Partial | Command selection, party order, drop, options, save/load and cast work; Rest is the batch stand-in below |
 
 ## Stubbed prerequisites and unverified behavior
 
@@ -38,7 +43,7 @@ therefore valid only within these explicit boundaries:
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and generic expiry cleanup | Combat action effects now report their missing action-state adapter explicitly; maps, animation, transformations, and broader character state remain |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
-| Rule-book copy-protection content | `ICampCopyProtectionChallenge` fail-closed invocation | Exact questions, answers, cadence observations, and the documented source defect in the 25-question selection |
+| Rule-book check content (`camp.pas:98-170`) | The `copyprot.pas` journal questions, asked at the tenth save | The rule-book headings, words and pages; cadence observations |
 | Production presentation/device flow | Console input/output and `CampRequest` values | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
 
 These stand-ins make headless camp scenarios deterministic, but they do not
@@ -47,6 +52,16 @@ that depends on an item above requires either porting the prerequisite or
 recording a new stand-in here.
 
 ## Remaining camp work
+
+- [ ] **Copy protection question screen is broken (user-reported,
+      2026-12-16).** Static reading of the code shows two causes, neither
+      reproduced by running the game:
+      - `MonoGameCamp.Draw` draws the question over the camp picture and party
+        roster. The source clears to a window frame first and puts the question
+        on rows 2-8 (`camp.pas:126-157`).
+      - The camp asks the journal questions of `copyprot.pas`, not the
+        rule-book questions of `camp.RuleBookCheck` (`camp.pas:98-170`, called
+        at `camp.pas:1163`), whose tables are not ported.
 
 - [ ] Accept the rewritten Rest against the DOS runtime. The earlier
       per-tick attempt shared one five-minute step between all party members,

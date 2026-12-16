@@ -14,7 +14,6 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
 | `SpellSlotsRemaining` special list | `SpellSlotCalculator` | Implemented | Deity allowances and spell IDs 101–107 |
 | `CanDoSpellActivity` | `SpellActivityPolicy` | Implemented | Anti-magic, animated, and out-of-play states |
 | `SortMemorizedSpells` | `SpellbookState.SortMemorized` | Implemented | Preserves pending state and source-style empty-first ordering |
-| `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Implemented | Slots, bonus path, unknown spell, empty slot, sorting |
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
 | `CampDropMenu` rule portion | `CampCommandService.DropCurrent` / `CampScreenSession` | Implemented | Default-No confirmation, cancel relief, removal, active/out-of-play farewell text, and last-member quit flow |
 | `CampDifficultyMenu` rule portion | `CampOptions` / `CampSession` / `KrynnWorldState` | Implemented | Valid 1–5 values load from and persist to source zone-0 word `$4CF4`, including legacy save round trips |
@@ -23,12 +22,8 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |
 | `NoncombatCastMenu` | `CampCastCommand` / `CampSpellHandlerDispatcher` / `CampScreenSession` | Implemented | Every source definition with camp targeting 1/2/4 and CombatOk 0/2 has a handler: healing/cures, detection/protection, Strength/Mirror/Prayer/Haste, item/potion spells, Dispel Magic, Fire Shield, and exact reconstructed no-ops. MonoGame selects exact memorized/scroll sources, resolves self/party/all-party targets, and presents combat-only and Hot/Cold decisions |
 | Noncombat Cast target messages | `CampSpellHandlerDispatcher` / `CampScreenSession` / `MonoGameCamp` | Implemented | The caster message and each source-derived affected-target message are queued and displayed separately in the lower message window with source colors; healing, protection/detection, cure, dispel, blessing, invisibility, haste, and unaffected outcomes identify the target |
-| First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Implemented | Enlarge's 11-level Strength table and effect 12, Reduce's save/remove path, Friends' 2d4 Charisma effect, messages, replacement, item level, and Minor Globe behavior |
-| `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Implemented | Active lifecycle, request dispatch, exit cleanup |
-| Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Implemented | Round trip, malformed lengths, bounded reads, no overwrite, protected paths |
 | Modern save sidecar | `.cok` | Implemented | Versioned JSON for clock, healing carry, save cadence, and spell-preparation progress without changing legacy bytes |
 | Party save coordination | `PartySaveWriter` / `PartySaveReader` | Implemented, modern | A-J manifests, ordered CHRDAT character bundles, selected member, round trip, overwrite and malformed-input guards |
-| Console camp adapter | `ConsoleCampPresentation` / `ModernGoldBox.App` | Implemented | Command selection, party order, drop, options, save/load, cast, rest |
 | Camp acceptance scenario | `CampAcceptanceScenarioTests` | Implemented | Rest timing/messages, spell completion/cast, and distinct A/B save-slot reload |
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement |
 | Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
@@ -63,8 +58,6 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
       day carries respectively. Other screen adapters still need wiring.
 - [x] Load the saved game speed (`saveload.pas:675`) into `CampOptions` and
       write camp speed changes back to the restored world state.
-- [x] Add an exact rule-book question provider to the injectable copy-protection
-      policy. The 50-entry source table and journal-only `Random(1)` defect are implemented, all 25 reachable journal questions have source-derived tests, and `RuleBookCheck` is injected into both production camp shells; exact runtime acceptance is still pending.
 - [x] Port every camp-capable `magic.pas` spell definition into
       the headless dispatcher. Combat-map-only semantics stay in combat; item casting is
       injected when inventory recalculation requires a production catalog.
@@ -73,8 +66,9 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
       values is a [port defect](../pending/camp.md).
 - [x] Map active-effects display labels and spell names.
 - [x] Implement the bounded original `SAVGAMx.DAT` load slice. The fixed
-      payload, named `SAV/STF/SFX` party records, and source clock words load
-      read-only; remaining opaque world semantics stay intentionally preserved.
+      payload and named `SAV/STF/SFX` party records load read-only, but only the
+      minutes, tens and hours clock words do (**Partial**, see
+      [save-world.md](../pending/save-world.md)); remaining opaque world semantics stay intentionally preserved.
 - [x] Add a deterministic acceptance scenario for observable camp messages,
       timing, casting, and multi-slot persistence.
 
