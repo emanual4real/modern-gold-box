@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -98,6 +99,59 @@ public sealed class CauseSeriousWoundsSpellTests
         Assert.Equal(11, result.AmountApplied);
         Assert.Equal(19, target.Character.CurrentHitPoints);
         random.AssertExhausted();
+    }
+
+    [Fact]
+    public void TheCastFacesAndFliesToTheTargetAndNamesTheDamageMagic()
+    {
+        var target = Combatant(2, new(3, 5), CombatSide.Enemy);
+        var (session, caster) = CreateEncounter(target, deity: 0);
+        caster.Character.Spells.SetMemorized(0, CauseSeriousWounds);
+        var catalog = SourceCombatSpellCatalog.Create();
+        var command = new CombatSpellCommand(catalog, new SequenceRandom());
+
+        command.Begin(session, caster, target, CauseSeriousWounds);
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        var outcome = command.Complete(session, caster, target);
+        var result = new CombatSpellEffectDispatcher(
+                catalog,
+                new SequenceRandom(4, 5))
+            .Dispatch(session, outcome);
+
+        // magic.pas:950-964: the caster turns toward the target cell, then
+        // CombatAnimateMovingIcon flies picture 18 from the caster's cell
+        // to the target's. One cell east: three third-cell steps, so the
+        // flight is drawn (charhlp.pas:1110-1111).
+        var events = outcome.PresentationEvents!;
+        var facing = Assert.Single(
+            events,
+            presentation => presentation.Kind ==
+                SpellPresentationEventKind.CasterFacesTarget);
+        Assert.Equal(
+            (byte)CombatGeometry.DirectionToward(
+                caster.Position,
+                target.Position),
+            facing.IconFacing);
+        var flight = Assert.Single(
+            events,
+            presentation => presentation.Kind ==
+                SpellPresentationEventKind.ProjectileAnimation);
+        Assert.Equal(caster.Position, flight.Origin);
+        Assert.Equal(target.Position, flight.Destination);
+        // fxengine.pas:990-1003: elementMask 8 names no element ((8 and
+        // $F7) = 0) and adds "from Magic" ((8 and $08) = 8).
+        Assert.Contains(
+            new CombatNonWeaponDamageEvent(
+                target.Character.Identity.Id,
+                10,
+                8),
+            result.Events!);
+        Assert.Equal(
+            "takes 10 points of damage from Magic",
+            CombatNonWeaponDamageService.DamageText(10, 8));
     }
 
     private static CombatSpellEffectResult Dispatch(

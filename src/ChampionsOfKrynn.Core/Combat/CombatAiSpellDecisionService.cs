@@ -42,9 +42,12 @@ public sealed class CombatAiSpellDecisionService
             return true;
         }
 
+        // charhlp.pas:1389-1390 CountTargets: BuildTargetList from the
+        // caster's cell with GetIconSize(character), so a large caster
+        // measures the range from every cell its icon covers.
         var candidates = session.CollectSpellTargets(
                 caster.Position,
-                1,
+                CombatSession.GetIconSize(caster),
                 MagicSpellRules.CalculateSpellRange(
                     caster.Character,
                     definition,

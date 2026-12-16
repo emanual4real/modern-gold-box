@@ -917,7 +917,37 @@ base 0, area 4 (one pick). It is a ResolvedSingle profile with the new
 
 Tests: `CauseSeriousWoundsSpellTests`.
 
-Open points are in [pending work](../pending/combat-spells.md#cause-serious-wounds-leftovers).
+Leftovers, 2026-12-16 (static source reading, focused tests, no runtime
+comparison):
+
+- AI choice: DecideCastSpell (combatai.pas:171-191) accepts 66 at a
+  minimum priority of 3 or less (aiPriority 3) when CountTargets finds an
+  enemy within CalcSpellRange; range base 0 with area 4 gives range 1
+  (magic.pas:802). aiRadius 0 skips the area save check.
+- Fix: `CombatAiSpellDecisionService.Decide` built the CountTargets list
+  with icon size 1. CountTargets passes GetIconSize(character)
+  (charhlp.pas:1389-1390), so a wide or 2x2 caster measures from every
+  cell of its icon (iconDelta, gdconsts.pas:555-559). This applies to
+  every offensive spell the AI weighs, not only 66.
+- AI aim: castTime 7 delays the cast, so the pick is made when it
+  resolves: SelectSpellTarget's computer branch (cbtacts.pas:1084-1098)
+  takes AcquireTarget at range 1. Effect 0 is not in helplessFx, so a
+  helpless enemy is kept. With no enemy beside the caster, the cast prints
+  'Spell Aborted' and the spell is lost (magic.pas:983-988).
+- Presentation: CastSpell turns the caster toward the target cell and
+  flies picture 18 there (magic.pas:950-964); a target one cell away is
+  three third-cell steps, which CombatAnimateMovingIcon draws
+  (charhlp.pas:1110-1111). The hit prints 'takes N points of damage from
+  Magic' (fxengine.pas:990-1003, elementMask 8). Both use the shared
+  presentation path; nothing in it is specific to 66.
+
+Tests: `CauseSeriousWoundsSpellTests.TheCastFacesAndFliesToTheTargetAndNamesTheDamageMagic`;
+`CombatAiSpellDecisionServiceTests.CauseSeriousWoundsNeedsAnAdjacentEnemyAtPriorityThree`
+and `CountTargetsMeasuresFromTheWholeCasterIcon`;
+`CombatAiTurnTests.DelayedCauseSeriousWoundsStrikesTheEnemyBesideTheCaster`
+and `DelayedCauseSeriousWoundsWithNoEnemyBesideIsAborted`.
+
+The runtime caveat is in [pending work](../pending/combat-spells.md#cause-serious-wounds-leftovers).
 
 ## Poison
 

@@ -395,6 +395,98 @@ public sealed class CombatAiTurnTests
         return (session, caster, gone, present);
     }
 
+    // 66 Cause Serious Wounds (gdconsts.pas:801-803: castTime 7, offensive
+    // 1, range base 0, area 4). When the queued cast resolves,
+    // SelectSpellTarget's computer branch (cbtacts.pas:1084-1098) takes
+    // AcquireTarget(curChar, CalcSpellRange = 1, 0, 1): only an enemy
+    // beside the caster. Effect 0 is not in helplessFx, so a helpless pick
+    // is kept. SpellCauseSeriousWounds (magic.pas:1994-2002) then deals
+    // RollDamageDice(2, 8) + 1 (deity not 4): 1 + 1 + 1 with every draw 1.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DelayedCauseSeriousWoundsStrikesTheEnemyBesideTheCaster(
+        bool helpless)
+    {
+        var (session, caster, enemy) = DelayedCauseSeriousWounds(new(2, 1));
+        if (helpless)
+        {
+            enemy.Character.AddEffect(
+                new(KnownEffectIds.Paralyzed, 1, 9, 0));
+            Assert.True(enemy.Character.IsHelpless());
+        }
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)),
+                SourceCombatSpellCatalog.Create())
+            .BeginTurn(session));
+
+        var spell = Assert.Single(actions).Spell!;
+        Assert.Equal(enemy.Character.Identity.Id, spell.Cast.Target);
+        Assert.Equal(3, spell.AmountApplied);
+        Assert.Equal(7, enemy.Character.CurrentHitPoints);
+        Assert.Null(caster.QueuedSpell);
+    }
+
+    // The enemy stepped back during the delay: AcquireTarget finds no one
+    // within range 1, so CastSpell (b nonzero) prints 'Spell Aborted' and
+    // loses the spell (magic.pas:983-988).
+    [Fact]
+    public void DelayedCauseSeriousWoundsWithNoEnemyBesideIsAborted()
+    {
+        var (session, caster, enemy) = DelayedCauseSeriousWounds(new(3, 1));
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)),
+                SourceCombatSpellCatalog.Create())
+            .BeginTurn(session));
+
+        var action = Assert.Single(actions);
+        Assert.Null(action.Spell);
+        Assert.Contains(
+            action.Events,
+            combatEvent => combatEvent is CombatBottomLineEvent
+            {
+                Text: "Spell Aborted",
+            });
+        Assert.Equal(10, enemy.Character.CurrentHitPoints);
+        Assert.DoesNotContain(
+            caster.Character.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(66));
+    }
+
+    /// <summary>
+    /// A level-7 cleric on quick fight whose Cause Serious Wounds (66,
+    /// castTime 7) began on an earlier action: spellCast is set and the
+    /// turn comes back.
+    /// </summary>
+    private static (
+        CombatSession Session,
+        CombatantState Caster,
+        CombatantState Enemy) DelayedCauseSeriousWounds(
+            CombatPosition enemyAt)
+    {
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        caster.Character.Runtime.QuickFight = 1;
+        caster.InitiativeModifier = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            7);
+        caster.Character.Abilities[Ability.Wisdom] = new(18, 18);
+        caster.Character.Spells.SetMemorized(0, new(66));
+        var enemy = CreateCombatant(2, enemyAt, CombatSide.Enemy);
+        var session = new CombatSession(
+            [caster, enemy],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound(0);
+        Assert.Same(caster, session.Current);
+        caster.QueuedSpell = new(66);
+        caster.QueuedSpellSource = SpellCastSource.Memorized;
+        return (session, caster, enemy);
+    }
+
     private static List<CombatEncounterAction> Drain(CombatAiTurn turn)
     {
         var actions = new List<CombatEncounterAction>();

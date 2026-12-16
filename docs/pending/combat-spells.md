@@ -256,11 +256,12 @@ Remaining:
 
 ## Cause Serious Wounds leftovers
 
-- Static source reading and unit tests only; no runtime comparison. The
-  AI's choice of target (aiPriority 3, offensive 1) has not been checked
-  in play.
-- The cast animation and the damage presentation for the hit are not
-  re-verified here.
+The AI's choice and aim and the cast and damage presentation were checked
+against the source on 2026-12-16; see the
+[completed doc](../completed/combat-spells.md#cause-serious-wounds). No open
+work. Caveat:
+
+- Static source reading and unit tests only; no runtime comparison.
 
 ## Stinking Cloud leftovers
 

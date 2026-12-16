@@ -128,6 +128,54 @@ public sealed class CombatAiSpellDecisionServiceTests
             7));
     }
 
+    [Theory]
+    // combatai.pas:171-191 DecideCastSpell for 66 Cause Serious Wounds
+    // (gdconsts.pas:801-803: aiPriority 3, offensive 1, aiRadius 0, range
+    // base 0, area 4). magic.pas:802: range 0 with area 4 becomes 1, so
+    // CountTargets(character, 1) needs an enemy beside the caster.
+    [InlineData(2, 3, true)]
+    [InlineData(3, 3, false)]
+    [InlineData(2, 4, false)]
+    public void CauseSeriousWoundsNeedsAnAdjacentEnemyAtPriorityThree(
+        int enemyX,
+        int minimumPriority,
+        bool expected)
+    {
+        var caster = Combatant(1, CombatSide.Enemy, new(1, 1));
+        var enemy = Combatant(2, CombatSide.Player, new(enemyX, 1));
+        var session = Session(caster, enemy);
+
+        Assert.Equal(
+            expected,
+            new CombatAiSpellDecisionService(new FixedRandom(20))
+                .Decide(session, caster, new(66), minimumPriority));
+    }
+
+    [Theory]
+    // charhlp.pas:1389-1390: CountTargets builds the list with
+    // GetIconSize(character). gdconsts.pas:555-559 iconDelta: size 2 adds
+    // the cell below, size 3 the cell to the right and size 4 both and the
+    // corner. From (1, 1), only sizes 3 and 4 reach (2, 1), beside an
+    // enemy at (3, 1) for range 1.
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    public void CountTargetsMeasuresFromTheWholeCasterIcon(
+        byte iconSize,
+        bool expected)
+    {
+        var caster = Combatant(1, CombatSide.Enemy, new(1, 1));
+        caster.Character.Appearance = new() { IconDimensions = iconSize };
+        var enemy = Combatant(2, CombatSide.Player, new(3, 1));
+        var session = Session(caster, enemy);
+
+        Assert.Equal(
+            expected,
+            new CombatAiSpellDecisionService(new FixedRandom(20))
+                .Decide(session, caster, new(66), 3));
+    }
+
     private static CombatSession Session(
         params CombatantState[] combatants) =>
         new(combatants, new FixedRandom(1));
