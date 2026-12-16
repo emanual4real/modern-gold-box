@@ -34,3 +34,6 @@ origin source/
 original content/
 screenshots/
 builds/
+
+# Generated diffs of the reconstructed sources
+docs/dkk/diff/
