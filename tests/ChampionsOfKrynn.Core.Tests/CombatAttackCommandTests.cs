@@ -753,6 +753,135 @@ public sealed class CombatAttackCommandTests
         Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
     }
 
+    [Theory]
+    [InlineData(86, 11, true)]
+    [InlineData(86, 12, false)]
+    [InlineData(87, 9, false)]
+    [InlineData(87, 8, true)]
+    public void PoisonAttackEffectIdsUseTheirSourceSaveModifiers(
+        byte effectId,
+        int saveRoll,
+        bool poisoned)
+    {
+        // effhndlr.pas:2203-2204: effect 86 is EffStrongPoisonAttack,
+        // PoisonTarget(-2) (lines 1870-1873); effect 87 is
+        // EffSlightPoisonAttack, PoisonTarget(+1) (lines 1875-1878). A save
+        // of 10 then needs 12 against 86 and 9 against 87.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 10);
+        attacker.Character.AddEffect(new(new EffectId(effectId), 0, 1, 0));
+
+        new CombatAttackCommand(new SequenceRandom(20, 1, saveRoll))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.Equal(
+            poisoned,
+            defender.Character.HasEffect(KnownEffectIds.Poisoned));
+    }
+
+    [Fact]
+    public void PoisonHitKillsTargetAlreadyPoisonedUnderSlowPoison()
+    {
+        // effhndlr.pas:1412-1428 PoisonTarget does not check for effect 55:
+        // a target kept alive by Slow Poison (effect 22) still rolls and,
+        // on a failed save, is killed.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        defender.Character.AddEffect(new(KnownEffectIds.Poisoned, 0, 255, 0));
+        defender.Character.AddEffect(new(KnownEffectIds.SlowPoison, 0, 1, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.PoisonAttack, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1, 1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(result.Hit);
+        Assert.Equal(CreatureStatus.Dead, defender.Character.Status);
+        Assert.False(defender.Character.InPlay);
+    }
+
+    [Fact]
+    public void PoisonHitAddsZeroDurationStrength255Poison()
+    {
+        // effhndlr.pas:1427 AddEffect(other, POISONED, 0, 255, False).
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        attacker.Character.AddEffect(new(KnownEffectIds.PoisonAttack, 0, 1, 0));
+
+        new CombatAttackCommand(new SequenceRandom(20, 1, 1))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        var poisoned = Assert.Single(
+            defender.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Poisoned);
+        Assert.Equal(255, poisoned.Strength);
+        Assert.Equal(0, poisoned.Duration);
+        Assert.Equal(0, poisoned.OnRemove);
+    }
+
+    [Fact]
+    public void PoisonResistanceStrengthWrapsShortIntSaveModifier()
+    {
+        // effhndlr.pas:1423: Inc(saveMod, strength) on a ShortInt wraps
+        // (SOURCE DEFECT), so 4 + 250 = 254 is -2. fxengine.pas:607 adds it
+        // to the Byte saveRoll: 11 - 2 = 9 fails a save of 10.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 10);
+        defender.Character.AddEffect(new(
+            KnownEffectIds.PoisonResistance,
+            0,
+            250,
+            0));
+        attacker.Character.AddEffect(new(
+            KnownEffectIds.WeakPoisonAttack,
+            0,
+            1,
+            0));
+
+        new CombatAttackCommand(new SequenceRandom(20, 1, 11))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Poisoned));
+        Assert.Equal(CreatureStatus.Dead, defender.Character.Status);
+    }
+
+    [Fact]
+    public void PoisonHitSaveCountsTheAttackerAsOpposingCreature()
+    {
+        // effhndlr.pas:1424 RollSavingThrow reads curChar, which MakeAttack
+        // sets to the attacker (cbtacts.pas:922-923). Effect 9 gives +2
+        // against an alignment-0 opponent, so 10 + 2 makes a save of 12.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 12);
+        defender.Character.AddEffect(new(new EffectId(9), 0, 1, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.PoisonAttack, 0, 1, 0));
+
+        new CombatAttackCommand(new SequenceRandom(20, 1, 10))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        Assert.False(defender.Character.HasEffect(KnownEffectIds.Poisoned));
+        Assert.True(defender.Character.InPlay);
+    }
+
     [Fact]
     public void DisarmAttackerRemovesUncursedReadiedWeaponWhenHitGoesDown()
     {

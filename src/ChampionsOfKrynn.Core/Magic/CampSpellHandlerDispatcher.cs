@@ -512,25 +512,28 @@ public sealed class CampSpellHandlerDispatcher
         return CampCastResult.Success(spell, 1);
     }
 
+    /// <summary>
+    /// magic.pas:1952-1962 SpellGiantStrength; see
+    /// <see cref="AbilityEffectSpellService.ApplyGiantStrength"/>. 'is
+    /// stronger' (line 1958) prints only when 21 beats the target's base
+    /// Strength; the effect is added either way.
+    /// </summary>
     private CampCastResult CastGiantStrength(
         Character caster,
         IReadOnlyList<Character> targets,
         SpellId spell)
     {
         var target = targets[0];
-        var duration = random.Next(1, 4) * 10 + 40;
-        target.AddEffect(new(
-            KnownEffectIds.GiantStrength,
-            checked((ushort)duration),
-            121,
-            1));
-        new StrengthRecalculationService().Recalculate(target);
-        return CampCastResult.Success(spell, 1)
-            .WithPresentationEvents(TargetMessage(
+        var stronger = new AbilityEffectSpellService(random)
+            .ApplyGiantStrength(target);
+        var result = CampCastResult.Success(spell, 1);
+        return stronger
+            ? result.WithPresentationEvents(TargetMessage(
                 caster,
                 target,
                 spell,
-                "is stronger"));
+                "is stronger"))
+            : result;
     }
 
     private CampCastResult CastDispelMagic(

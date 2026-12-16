@@ -2439,20 +2439,16 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void ScrollSpellWithoutCombatProfileIsNotCalledCampOnly()
+    public void GiantStrengthScrollCastsOnTheReaderAtOnce()
     {
         // Giant Strength (59) has combatOk 2 in spellTbl
-        // (KnownSpellDefinitions), so it is not a camp-only spell even
-        // though the port has no combat profile for it: picking it casts
-        // on the caster at once (area 0, no targeting) and is refused for
-        // the missing profile, not with the camp-only note. (Fire Shield,
-        // 85, had this role until it got its profile.)
-        Assert.False(
+        // (gdconsts.pas:780-782), so it is not a camp-only spell: picking
+        // it casts on the reader at once (area 0, cast time 0) and runs
+        // magic.pas:1952-1962 SpellGiantStrength. (This test used to cover
+        // the refusal for a missing combat profile; 59 was the last
+        // combat-legal spell without one.)
+        Assert.True(
             SourceCombatSpellCatalog.Create().TryGet(new(59), out _));
-        Assert.Equal(
-            2,
-            KnownSpellDefinitions.All.Single(
-                definition => definition.Id == new SpellId(59)).CombatOk);
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -2460,6 +2456,7 @@ public sealed class CombatScreenSessionTests
             20,
             CharacterClass.Cleric);
         cleric.Progression.SetClassLevel(0, 5);
+        cleric.Abilities[Ability.Strength] = new(10, 10);
         var scroll = new Item(
             new(10),
             "Scroll",
@@ -2485,18 +2482,13 @@ public sealed class CombatScreenSessionTests
 
         Assert.True(screen.ActivateHotkey('C'));
 
-        // With no combat handler the cast is refused: the reason reaches
-        // the bottom line and the scroll is neither used nor consumed.
+        Assert.Single(
+            cleric.Effects,
+            effect => effect.Id == KnownEffectIds.GiantStrength);
+        Assert.Equal(21, cleric.Abilities[Ability.Strength].Current);
         Assert.Equal(
-            "Combat spell profile 59 is unavailable.",
-            screen.TakeBottomLine());
-        Assert.Contains(scroll, cleric.Inventory);
-        Assert.Equal(
-            new SpellId(59),
+            new SpellId(0),
             Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
-        Assert.DoesNotContain(
-            screen.Actions,
-            action => action.Spell is not null);
     }
 
     [Fact]
@@ -2787,25 +2779,21 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void ItemSpellWithoutCombatProfileIsStillOffered()
+    public void GiantStrengthItemCastsOnTheUserAtOnce()
     {
         // viewchar.pas:772 UseItem casts the item's effect and $7F. Giant
-        // Strength (59) has combatOk 2 in spellTbl (KnownSpellDefinitions),
-        // so the item is usable in combat although the port has no combat
-        // profile for the spell: Use casts it on the user at once (area 0)
-        // and is refused for the missing profile instead of with 'That
-        // item cannot be used now.'
-        Assert.False(
-            SourceCombatSpellCatalog.Create().TryGet(new(59), out _));
-        Assert.Equal(
-            2,
-            KnownSpellDefinitions.All.Single(
-                definition => definition.Id == new SpellId(59)).CombatOk);
+        // Strength (59) has combatOk 2 in spellTbl (gdconsts.pas:780-782),
+        // so Use casts it on the user at once (area 0, cast time 0):
+        // magic.pas:1957-1960 prints 'is stronger' for a user below
+        // Strength 21 and adds effect 113. (This test used to cover the
+        // refusal for a missing combat profile; 59 was the last
+        // combat-legal spell without one.)
         var fighter = CreateCharacter(
             1,
             "Fighter",
             Race.Human,
             20);
+        fighter.Abilities[Ability.Strength] = new(10, 10);
         fighter.AddItem(new(
             new(21),
             "Charm",
@@ -2825,9 +2813,10 @@ public sealed class CombatScreenSessionTests
 
         ChooseItemAction(screen, 0, "Use");
 
-        Assert.Equal(
-            "Combat spell profile 59 is unavailable.",
-            screen.TakeBottomLine());
+        Assert.Single(
+            fighter.Effects,
+            effect => effect.Id == KnownEffectIds.GiantStrength);
+        Assert.Equal(21, fighter.Abilities[Ability.Strength].Current);
     }
 
     [Fact]

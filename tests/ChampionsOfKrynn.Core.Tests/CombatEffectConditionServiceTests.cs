@@ -432,13 +432,16 @@ public sealed class CombatEffectConditionServiceTests
             new FixedRandom(20))
             .Dispatch(session, attacker, condition);
 
+        // fxengine.pas TriggerEffectsWithCondition: condition 2 runs 88, 87,
+        // 86, 81, 69, 64, 65 and condition 3 runs 69, 64, 65, 81, 86, 87.
+        // effhndlr.pas:2203-2204: 86 is Strong, 87 Slight Poison Attack.
         Assert.Equal(
             condition == 2
                 ? new[]
                 {
                     KnownEffectIds.GhoulParalysis,
-                    KnownEffectIds.StrongPoisonAttack,
                     KnownEffectIds.SlightPoisonAttack,
+                    KnownEffectIds.StrongPoisonAttack,
                     KnownEffectIds.ParalyzingStrike,
                     KnownEffectIds.ParalyzingHit,
                     KnownEffectIds.PoisonAttack,
@@ -450,8 +453,8 @@ public sealed class CombatEffectConditionServiceTests
                     KnownEffectIds.PoisonAttack,
                     KnownEffectIds.WeakPoisonAttack,
                     KnownEffectIds.ParalyzingStrike,
-                    KnownEffectIds.SlightPoisonAttack,
                     KnownEffectIds.StrongPoisonAttack,
+                    KnownEffectIds.SlightPoisonAttack,
                 },
             result.Applied);
         Assert.Empty(result.Unsupported);

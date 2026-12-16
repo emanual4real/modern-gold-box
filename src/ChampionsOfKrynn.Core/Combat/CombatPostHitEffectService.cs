@@ -1,4 +1,3 @@
-using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -49,13 +48,13 @@ public sealed class CombatPostHitEffectService
                     id == KnownEffectIds.ParalyzingStrike =>
                     TryParalyzeTarget(defender),
                 var id when id == KnownEffectIds.StrongPoisonAttack =>
-                    ApplyPoison(session, defender, -2),
+                    ApplyPoison(session, attacker, defender, -2),
                 var id when id == KnownEffectIds.SlightPoisonAttack =>
-                    ApplyPoison(session, defender, 1),
+                    ApplyPoison(session, attacker, defender, 1),
                 var id when id == KnownEffectIds.PoisonAttack =>
-                    ApplyPoison(session, defender, 0),
+                    ApplyPoison(session, attacker, defender, 0),
                 var id when id == KnownEffectIds.WeakPoisonAttack =>
-                    ApplyPoison(session, defender, 4),
+                    ApplyPoison(session, attacker, defender, 4),
                 _ => false,
             };
         }
@@ -86,44 +85,27 @@ public sealed class CombatPostHitEffectService
         return true;
     }
 
+    /// <summary>
+    /// effhndlr.pas:1430-1437, 1870-1878: the poison attack effects call
+    /// PoisonTarget (effhndlr.pas:1412-1428) with their save modifier.
+    /// MakeAttack has set the attacker's combat target to the defender
+    /// (cbtacts.pas:913) and curChar to the attacker (cbtacts.pas:922-923).
+    /// </summary>
+    /// <returns>
+    /// False: poison does not paralyze, so it never sets TargetParalyzed.
+    /// </returns>
     private bool ApplyPoison(
         CombatSession session,
+        CombatantState attacker,
         CombatantState defender,
         sbyte modifier)
     {
-        var poisonSaveModifier = (int)modifier;
-        var resistance = defender.Character.Effects.FirstOrDefault(
-            effect =>
-                effect.Id == KnownEffectIds.PoisonResistance);
-        if (resistance is not null)
-        {
-            poisonSaveModifier = modifier < 0
-                ? 0
-                : poisonSaveModifier + resistance.Strength;
-        }
-
-        if (savingThrows.Roll(
-                defender.Character,
-                0,
-                poisonSaveModifier).Saved ||
-            defender.Character.HasEffect(KnownEffectIds.Poisoned))
-        {
-            return false;
-        }
-
-        // effhndlr.pas:1421-1426: "is Poisoned" stays on the panel through
-        // PauseOnly; then the poison and KillCreature(Dead, 'is killed').
-        session.RecordEvent(new CombatCreatureMessageEvent(
-            defender.Character.Identity.Id,
-            "is Poisoned"));
-        session.RecordEvent(new CombatPauseEvent());
-        defender.Character.AddEffect(new(
-            KnownEffectIds.Poisoned,
-            0,
-            1,
-            0));
-        session.KillCreature(defender, CreatureStatus.Dead, "is killed");
-        defender.EndActions();
+        CombatPoisonTarget.Apply(
+            session,
+            savingThrows,
+            attacker,
+            defender,
+            modifier);
         return false;
     }
 }

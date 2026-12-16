@@ -311,7 +311,22 @@ public static class SourceCombatSpellCatalog
             .. DispelMagicProfiles(),
             .. HasteSlowProfiles(),
             FireShieldProfile(),
+            GiantStrengthProfile(),
         ]);
+
+    /// <summary>
+    /// magic.pas:1952-1962 SpellGiantStrength (spellDispatch 59, magic.pas:
+    /// 2687). spellTbl[59] (gdconsts.pas:780-782): castClass 4 (item),
+    /// cast time 0, range 0, area 0 (the caster, cbtacts.pas:1131-1135),
+    /// no save, combatOk 2. Its effect 38 is never read: the handler adds
+    /// effect 113 itself.
+    /// </summary>
+    private static CombatSpellProfile GiantStrengthProfile() =>
+        new(
+            new(59),
+            0,
+            0,
+            TargetMode: CombatSpellTargetMode.GiantStrength);
 
     /// <summary>
     /// magic.pas:2171-2202 SpellFireShield (spellDispatch 85, magic.pas:

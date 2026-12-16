@@ -425,6 +425,7 @@ comparison).
   now skips `FinishAiTurn` while a spell is queued.
 - Test moves: the two `CombatScreenSessionTests` "no profile" tests now
   use Giant Strength (59, combatOk 2, area 0, still without a profile).
+  (Superseded: 59 got its profile the same day; see Giant Strength.)
 
 PORT DEFECTs kept: the flame menu starts on Hot, not on the last
 `horizontalChoice`. A quick-fight-0 caster that reaches the handler with
@@ -934,12 +935,29 @@ comparison). `SourceCombatSpellCatalog.PoisonProfile`: SpellPoison
   "is Poisoned" with no pause, then PauseOnly. It then adds effect 55 for
   0 minutes at strength 255 with onRemove False and runs
   KillCreature(Dead, 'is killed').
-- PoisonTarget is a spell-path copy,
-  `CombatSpellEffectDispatcher.PoisonTarget`. The weapon path
-  (`CombatPostHitEffectService.ApplyPoison`) was not changed; it still has
-  its own differences from the source (see its mapping row).
+- PoisonTarget is one shared port, `CombatPoisonTarget`, since
+  2026-12-16. The spell (`CombatSpellEffectDispatcher.PoisonTarget`) and
+  the weapon effects 64, 65, 86 and 87
+  (`CombatPostHitEffectService.ApplyPoison`) both call it. MakeAttack sets
+  the attacker's combat target to the defender (cbtacts.pas:913) and
+  curChar to the attacker (cbtacts.pas:922-923), so the weapon path passes
+  the defender as the target and the attacker as the opposing creature for
+  the save. This removed the weapon path's old differences from the
+  source:
+  - It no longer skips a target that already has effect 55. A target kept
+    alive by Slow Poison is killed on a failed save.
+  - It no longer ends the target's actions. CreatureDowned
+    (cbtmap.pas:569-572) still clears them when the target goes down.
+  - It adds effect 55 at strength 255, not 1.
+  - It wraps the ShortInt saveMod.
+  - It passes the attacker as the opposing creature to the save.
+- `KnownEffectIds.StrongPoisonAttack` and `SlightPoisonAttack` had swapped
+  ids: effect 86 ran the +1 save and 87 the -2. effectHandlers[86] is
+  EffStrongPoisonAttack and [87] EffSlightPoisonAttack
+  (effhndlr.pas:2203-2204), so 86 is now Strong (-2) and 87 Slight (+1).
 
-Tests: `PoisonSpellTests`.
+Tests: `PoisonSpellTests`; for the weapon path, the `CombatAttackCommandTests`
+poison cases.
 
 Open points are in [pending work](../pending/combat-spells.md#poison-leftovers).
 
@@ -1201,3 +1219,40 @@ area 10, saveEffect 0, no effect, cast time 4 (initiative delay 1).
   CastSpell moving icon.
 
 Tests: `IceStormSpellTests`.
+
+## Giant Strength
+
+2026-12-15. magic.pas:1952-1962 SpellGiantStrength (spellDispatch 59,
+magic.pas:2687), the item spell.
+
+- Profile 59 (`SourceCombatSpellCatalog.GiantStrengthProfile`,
+  `CombatSpellTargetMode.GiantStrength`): spellTbl[59]
+  (gdconsts.pas:780-782) cast time 0, range 0, area 0, so the user is
+  the target (cbtacts.pas:1131-1135). The table's effect 38 is never
+  read; the handler adds 113.
+- Lines 1957-1958: AdjustForNewStrength(target, 21, 0, effStrength)
+  (fxengine.pas:746-763) is True only when 21 is above the target's
+  *base* Strength; then PrintCreatureMessage 'is stronger' with the
+  pause.
+- Line 1959: effect 113 for RollDice(1, 4) * 10 + 40 at strength 121
+  (StrengthModifier(21, 0)), onRemove 1, through the plain AddEffect
+  (fxengine.pas:636-655), whatever the answer: no handler, no condition
+  9, and a second dose appends a second node. Line 1960 recalculates
+  Strength.
+- Camp and combat share `AbilityEffectSpellService.ApplyGiantStrength`.
+  Camp fix: the camp printed 'is stronger' even for a target already at
+  base Strength 21 or more; it now follows line 1957.
+- SOURCE DEFECT (C# requires a defined value): for a target already at
+  base Strength 21+ the source stores the uninitialized local effStrength
+  (magic.pas:1954, 1959); the port stores 121.
+- Test moves: the two `CombatScreenSessionTests` "no profile" tests
+  became `GiantStrengthScrollCastsOnTheReaderAtOnce` and
+  `GiantStrengthItemCastsOnTheUserAtOnce`. No combat-legal source spell is
+  left without a profile, so the "Combat spell profile N is unavailable."
+  refusal is no longer covered.
+
+Tests: `CombatGiantStrengthTests` (profile; message and effect for a
+weaker user; duration bounds 50 and 80; silent effect at base 21; base
+not current Strength compared; a second dose appends),
+`CampCastCommandTests` (message; silent branch), `CombatScreenSessionTests`
+(scroll and item use).

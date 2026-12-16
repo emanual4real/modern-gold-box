@@ -67,6 +67,41 @@ public sealed class AbilityEffectSpellService
         return true;
     }
 
+    /// <summary>
+    /// magic.pas:1952-1962 SpellGiantStrength on spellTargets[1], shared by
+    /// camp and combat. Line 1957: AdjustForNewStrength(target, 21, 0,
+    /// effStrength) (fxengine.pas:746-763) is True only when 21 is above
+    /// the target's base Strength (excStr is 0, so the 18/xx clause never
+    /// applies); the caller then prints 'is stronger' (line 1958). Line 1959
+    /// adds effect 113 for RollDice(1, 4) * 10 + 40 minutes with onRemove
+    /// True through the plain AddEffect (fxengine.pas:636-655: no handler,
+    /// no condition 9, no first-copy replacement), whatever the answer;
+    /// line 1960 runs RecalcAbility(target, 0).
+    /// </summary>
+    /// <returns>True when the source prints 'is stronger'.</returns>
+    /// <remarks>
+    /// SOURCE DEFECT: magic.pas:1954, 1959 and fxengine.pas:757-762: when
+    /// the target's base Strength is already 21 or more, AdjustForNewStrength
+    /// leaves effStrength unassigned and the effect stores whatever the
+    /// uninitialized local held. C# requires a defined value, so the port
+    /// stores StrengthModifier(21, 0) = 121 either way; RecalcAbility keeps
+    /// the higher of that and the target's own Strength.
+    /// </remarks>
+    public bool ApplyGiantStrength(Character target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var stronger = 21 > target.Abilities[Ability.Strength].Base;
+        var duration = random.Next(1, 4) * 10 + 40;
+        target.AddEffect(new(
+            KnownEffectIds.GiantStrength,
+            checked((ushort)duration),
+            EncodeStrength(21, 0),
+            1));
+        new AbilityRecalculationService()
+            .Recalculate(target, Ability.Strength);
+        return stronger;
+    }
+
     public bool ApplyReduce(Character target) =>
         TryApplyReduce(target).Applied;
 

@@ -223,6 +223,12 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchFireShield(session, cast));
         }
+        if (profile.TargetMode == CombatSpellTargetMode.GiantStrength)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchGiantStrength(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.SnakeCharm)
         {
             return WithPresentationEvents(
@@ -1278,6 +1284,51 @@ public sealed class CombatSpellEffectDispatcher
             SideApplications: applications);
     }
 
+    /// <summary>
+    /// magic.pas:1952-1962 SpellGiantStrength on spellTargets[1]. Area 0
+    /// makes that the caster (cbtacts.pas:1131-1135), so the profile's
+    /// caster is the target. Line 1958 prints PrintCreatureMessage(target,
+    /// 'is stronger', 10, True) only when AdjustForNewStrength says 21
+    /// beats its base Strength; the effect is added and the Strength
+    /// recalculated either way (see
+    /// <see cref="AbilityEffectSpellService.ApplyGiantStrength"/>).
+    /// </summary>
+    private CombatSpellEffectResult DispatchGiantStrength(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        var target = session.GetCombatant(cast.Caster);
+        // The message (line 1958) is printed before the duration roll
+        // (line 1959); neither the answer nor the message draws a random
+        // number, so applying first and recording the message after keeps
+        // the dice and the event order.
+        var stronger = new AbilityEffectSpellService(random)
+            .ApplyGiantStrength(target.Character);
+        if (!stronger)
+        {
+            return new(cast, null, 0, 1, KnownEffectIds.GiantStrength);
+        }
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            cast.Caster,
+            "is stronger",
+            Pause: true));
+        return new(
+            cast,
+            null,
+            0,
+            1,
+            KnownEffectIds.GiantStrength,
+            PresentationEvents:
+            [
+                new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    cast.Caster,
+                    Text: $"{target.Character.Identity.Name} is stronger"),
+            ]);
+    }
+
     /// <summary>c_terr.pas:10 TERRAIN_STINKING_CLOUD.</summary>
     private const byte StinkingCloudTerrainId = 30;
 
@@ -2133,65 +2184,21 @@ public sealed class CombatSpellEffectDispatcher
     }
 
     /// <summary>
-    /// effhndlr.pas:1412-1428 PoisonTarget, called with the attacking
-    /// creature's combat target. Effect 116 (Poison Resistance) on the
-    /// target sets a negative saveMod to 0 and adds its strength to any
-    /// other. If the type-0 save fails, the target "is Poisoned"
-    /// (PrintCreatureMessage with no pause, then PauseOnly), gets effect
-    /// 55 for 0 minutes at strength 255 with onRemove False (AddEffect,
-    /// so no handler and no condition 9), and KillCreature(Dead,
-    /// 'is killed') runs.
+    /// effhndlr.pas:1412-1428 PoisonTarget, called with the caster's
+    /// combat target. The weapon effects share it (CombatPoisonTarget).
     /// </summary>
     /// <returns>True when the target failed the save.</returns>
-    /// <remarks>
-    /// The weapon path keeps its own copy
-    /// (CombatPostHitEffectService.ApplyPoison), which differs from this
-    /// one; this copy follows the source lines.
-    /// </remarks>
     private bool PoisonTarget(
         CombatSession session,
         CombatantState attacker,
         CombatantState target,
-        sbyte saveModifier)
-    {
-        // effhndlr.pas:1419-1423: HasEffect finds the first node. saveMod
-        // is a ShortInt; Inc with a Byte strength wraps.
-        var modifier = saveModifier;
-        var resistance = target.Character.Effects.FirstOrDefault(
-            effect => effect.Id == KnownEffectIds.PoisonResistance);
-        if (resistance is not null)
-        {
-            modifier = modifier < 0
-                ? (sbyte)0
-                : unchecked((sbyte)(modifier + resistance.Strength));
-        }
-
-        // effhndlr.pas:1424: RollSavingThrow(other, 0, saveMod). curChar,
-        // the caster, is the opposing creature.
-        if (savingThrows.Roll(
-                target.Character,
-                0,
-                modifier,
-                attacker.Character).Saved)
-        {
-            return false;
-        }
-
-        // effhndlr.pas:1425-1426.
-        session.RecordEvent(new CombatCreatureMessageEvent(
-            target.Character.Identity.Id,
-            "is Poisoned"));
-        session.RecordEvent(new CombatPauseEvent());
-        // effhndlr.pas:1427: AddEffect(other, POISONED, 0, 255, False).
-        target.Character.AddEffect(new(
-            KnownEffectIds.Poisoned,
-            0,
-            255,
-            0));
-        // effhndlr.pas:1428.
-        session.KillCreature(target, CreatureStatus.Dead, "is killed");
-        return true;
-    }
+        sbyte saveModifier) =>
+        CombatPoisonTarget.Apply(
+            session,
+            savingThrows,
+            attacker,
+            target,
+            saveModifier);
 
     /// <summary>
     /// magic.pas:1390-1407 SpellSnakeCharm. spellTemp1 starts at the

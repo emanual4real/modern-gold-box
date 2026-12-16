@@ -23,8 +23,10 @@ public static class KnownEffectIds
     public static EffectId PoisonDamage { get; } = new(15);
     public static EffectId PoisonAttack { get; } = new(64);
     public static EffectId WeakPoisonAttack { get; } = new(65);
-    public static EffectId StrongPoisonAttack { get; } = new(87);
-    public static EffectId SlightPoisonAttack { get; } = new(86);
+    // effhndlr.pas:2203-2204: effectHandlers[86] is EffStrongPoisonAttack
+    // (PoisonTarget -2) and [87] EffSlightPoisonAttack (+1).
+    public static EffectId StrongPoisonAttack { get; } = new(86);
+    public static EffectId SlightPoisonAttack { get; } = new(87);
     public static EffectId Shield { get; } = new(17);
     public static EffectId Silence { get; } = new(21);
     public static EffectId SlowPoison { get; } = new(22);

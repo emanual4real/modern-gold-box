@@ -157,4 +157,12 @@ public enum CombatSpellTargetMode
     /// answers the 'flame type: ' menu or aborts.
     /// </summary>
     FireShield,
+
+    /// <summary>
+    /// magic.pas:1952-1962 SpellGiantStrength on spellTargets[1], the
+    /// caster (area 0): "is stronger" when 21 beats its base Strength, then
+    /// effect 113 (Strength 21) for 1d4 * 10 + 40 either way, then
+    /// RecalcAbility.
+    /// </summary>
+    GiantStrength,
 }

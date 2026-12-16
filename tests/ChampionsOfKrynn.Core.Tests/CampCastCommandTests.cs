@@ -599,6 +599,36 @@ public sealed class CampCastCommandTests
         Assert.Equal((ushort)60, effect.Duration);
         Assert.Equal((byte)121, effect.Strength);
         Assert.Equal(21, caster.Abilities[Ability.Strength].Current);
+        Assert.Equal(
+            ["Caster 1 is stronger"],
+            result.PresentationEvents!.Select(e => e.Text));
+    }
+
+    /// <summary>
+    /// magic.pas:1957-1959 with fxengine.pas:757-762: base Strength 21 is
+    /// not below 21, so 'is stronger' is not printed, but the effect is
+    /// still added.
+    /// </summary>
+    [Fact]
+    public void GiantStrengthOnStrength21TargetAddsEffectSilently()
+    {
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var scroll = CreateScroll(new(59), id: 14);
+        caster.AddItem(scroll);
+        caster.Abilities[Ability.Strength] = new(21, 21);
+
+        var result = new CampCastCommand(new FixedRandom(2))
+            .Execute(
+                caster,
+                [caster],
+                new(59),
+                SpellCastSource.FromItem(scroll));
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(result.PresentationEvents ?? []);
+        Assert.Single(
+            caster.Effects,
+            candidate => candidate.Id == KnownEffectIds.GiantStrength);
     }
 
     [Fact]

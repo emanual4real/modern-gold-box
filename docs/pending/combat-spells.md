@@ -6,7 +6,7 @@ Related: [completed](../completed/combat-spells.md), [how casting works](../refe
 
 | Group | Spells | Notes |
 |---|---|---|
-| B: cure and side-wide | Giant Strength | Cure Blindness, Remove Curse, Dispel Magic, Haste and Slow, Fire Shield **done** 2026-12-15 |
+| B: cure and side-wide | (none) | Cure Blindness, Remove Curse, Dispel Magic, Haste and Slow, Fire Shield, Giant Strength **done** 2026-12-15 |
 | D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
 | Have a profile but incomplete | (none) | Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles and Ice Storm **done** 2026-12-15 |
 
@@ -24,10 +24,8 @@ Dust of Disappearance and the Silence no-creature fallback are done
 ### Step 2: group B (cure, remove, side-wide)
 
 37 Cure Blindness, 43, 89, 104 Remove Curse, 41, 46 Dispel Magic,
-48 Haste and 55 Slow, and 85 Fire Shield are done (2026-12-15); see the
-completed doc.
-
-- [ ] 59 Giant Strength (item)
+48 Haste and 55 Slow, 85 Fire Shield and 59 Giant Strength (item) are
+done (2026-12-15); see the completed doc. Nothing is left in step 2.
 
 ### Step 3: group C (several targets, special rules), one at a time
 
@@ -61,6 +59,11 @@ Remaining:
   ground spells, so that path is not reachable.
 - Line 2141's old-cell redraw and line 2143's ScrollView are presentation
   only and are not modelled.
+
+## Giant Strength leftovers
+
+- Static source reading and unit tests only; no runtime comparison. Not
+  checked in play: the AI's use of the item (aiPriority 2).
 
 ## Dispel Magic leftovers
 
@@ -316,10 +319,10 @@ Remaining:
 - PORT DEFECT (shared): the pick is made when the cast begins, not after
   the castTime 7 delay. The combat target the handler reads is the one
   set at cast begin.
-- The weapon poison path (`CombatPostHitEffectService.ApplyPoison`) still
-  differs from PoisonTarget: it skips an already poisoned target, ends the
-  target's actions, adds effect 55 at strength 1 and does not wrap the
-  ShortInt save modifier. Not changed here.
+- SOURCE DEFECT kept (effhndlr.pas:1423, fxengine.pas:607): Poison
+  Resistance strength is added to the ShortInt saveMod, which wraps, and
+  the result goes into the Byte saveRoll. A strength that takes saveMod
+  past 127 lowers the save instead of raising it (4 + 250 is -2).
 - Static source reading and unit tests only; no runtime comparison. The
   AI's choice of target (aiPriority 6, offensive 1) has not been checked
   in play.
@@ -341,11 +344,14 @@ Remaining:
 
 `combatOk` 1 = combat only, 2 = both. Grouped by what the source handler does.
 
+Every combat-legal spell now has a profile (59 Giant Strength was the
+last, 2026-12-15). The "Combat spell profile N is unavailable." refusal
+in `CombatSpellCatalog` is no longer reachable with a source spell, and
+no test covers it any more.
+
 ### B. Cure, remove and side-wide handlers
 
-| Spell | combatOk | Handler |
-|---|---|---|
-| 59 Giant Strength (item) | – | `SpellGiantStrength` |
+All done; see the completed doc.
 
 ### D. Area, ground and cloud spells
 
