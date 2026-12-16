@@ -185,6 +185,13 @@ Behavior changes outside the new profiles:
   23 to the removal handler, so adding the effect deleted an existing hammer
   (the spell then made a new, unready one). Source `AddEffect` calls no handler
   (fxengine.pas:637-656), so adding effect 23 now leaves the hammer alone.
+- **Camp Spiritual Hammer** (2026-12-13). SpellSpiritualHammer
+  (magic.pas:1410-1414) is the same in camp: ResolveSpell(spell, 0, True,
+  0, 0, '') adds effect 23 at caster-level strength with onRemove 1, so the
+  hammer goes when the effect expires. Then handler 23 grants the hammer
+  and prints "Gains an item" (effhndlr.pas:954-980), even through a Minor
+  Globe, which prints "is Unaffected". Before, camp used strength 0 and
+  onRemove 0. Tests: `CampCastCommandTests`.
 
 Source defect preserved: `spellTbl[100]` (the second Bestow Curse) has effect 0
 (gdconsts.pas:903-905), so the spell is cast and spent with no effect and no
@@ -993,6 +1000,24 @@ type 4, and no effect. They use the new `CombatSpellTargetMode.Fireball`,
 Tests: `FireballSpellTests`. `CombatEncounterCoordinatorTests`' guard for
 an item spell with no combat profile now uses 34 Stinking Cloud instead of
 47.
+
+**Effect 78 EffThrowFireball** (2026-12-16; magic.pas:2374-2394,
+`CombatAiSpecialEffectService.ApplyFireball`). Condition 14 runs it for a
+creature that has the effect. It no longer uses the condition-14 cone
+list, skips the caster's side, or rolls its own saves:
+
+- Line 2382: castTargetMenu(47, True) is SelectCombatTargets (combat.pas:
+  104). Area 11 takes AcquireTarget(curChar, CalcSpellRange(47), 0, 1)
+  (cbtacts.pas:1087), which also sets the creature's combat target, then
+  every creature within 3 cells of the pick, of either side
+  (cbtacts.pas:1201-1210). There is no 2D radius-2 rebuild here.
+- Line 2383: with no pick the handler exits and effect 78 stays.
+- Line 2387: 'throws a fireball' with a pause. Line 2392:
+  ResolveSpell(47, 0, False, RollDamageDice(15, 6), 9, '') through
+  `ResolveSpellService`: save type 4 for half, diceCount 15. Line 2393
+  removes effect 78. Actions are not ended.
+
+Tests: `CombatEffectConditionServiceTests` (ThrowFireball cases).
 
 Open points are in [pending work](../pending/combat-spells.md#fireball-leftovers).
 

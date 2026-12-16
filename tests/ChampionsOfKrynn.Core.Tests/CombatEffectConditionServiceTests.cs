@@ -114,6 +114,118 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Theory]
+    [InlineData(1, 85)]
+    [InlineData(20, 55)]
+    public void ThrowFireballResolvesSpellFortySevenOnEveryCreatureNearThePick(
+        int roll,
+        int expectedHitPoints)
+    {
+        // magic.pas:2374-2394 EffThrowFireball: SelectCombatTargets(47)
+        // picks an enemy (cbtacts.pas:1087) and lists every creature
+        // within 3 cells of it, of either side (cbtacts.pas:1201-1210).
+        // ResolveSpell(47, 0, False, RollDamageDice(15, 6), 9, ''): a
+        // save of type 4 halves the damage (15 at roll 1; 90 / 2 at 20).
+        var creature = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(1, 1));
+        var target = Combatant(
+            2,
+            CombatSide.Player,
+            new(5, 1));
+        var creatureAlly = Combatant(
+            3,
+            CombatSide.Enemy,
+            new(6, 1));
+        foreach (var combatant in new[] { creature, target, creatureAlly })
+        {
+            combatant.Character.MaximumHitPoints = 100;
+            combatant.Character.CurrentHitPoints = 100;
+        }
+        creature.Character.AddEffect(new(
+            new(78),
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [creature, target, creatureAlly],
+            new FixedRandom(roll));
+        session.Start();
+        _ = session.TakeEvents();
+        creature.Initiative = 5;
+
+        var result = new CombatEffectConditionService(
+            new FixedRandom(roll))
+            .Dispatch(
+                session,
+                creature,
+                14,
+                aiContext: new(
+                    target.Position,
+                    [target]));
+
+        Assert.Equal([new EffectId(78)], result.Applied);
+        Assert.False(creature.Character.HasEffect(new(78)));
+        Assert.Equal(expectedHitPoints, target.Character.CurrentHitPoints);
+        Assert.Equal(
+            expectedHitPoints,
+            creatureAlly.Character.CurrentHitPoints);
+        Assert.Equal(100, creature.Character.CurrentHitPoints);
+        // AcquireTarget sets the creature's combat target; actions go on.
+        Assert.Equal(target.Character.Identity.Id, creature.Target);
+        Assert.Equal(5, creature.Initiative);
+        var message = Assert.Single(
+            session.TakeEvents().OfType<
+                ChampionsOfKrynn.Core.Combat.Events.CombatCreatureMessageEvent>(),
+            candidate => candidate.Text == "throws a fireball");
+        Assert.Equal(creature.Character.Identity.Id, message.Creature);
+        Assert.True(message.Pause);
+    }
+
+    [Fact]
+    public void ThrowFireballWithNoTargetInRangeKeepsTheEffect()
+    {
+        // magic.pas:2383: with no pick, EffThrowFireball exits before the
+        // message, the damage and RemoveEffect. CalcSpellRange(47) for a
+        // level-0 caster is rangeBase 10.
+        var creature = Combatant(
+            1,
+            CombatSide.Enemy,
+            new(1, 1));
+        var target = Combatant(
+            2,
+            CombatSide.Player,
+            new(20, 1));
+        creature.Character.AddEffect(new(
+            new(78),
+            0,
+            1,
+            0));
+        var session = new CombatSession(
+            [creature, target],
+            new FixedRandom(1));
+        session.Start();
+        _ = session.TakeEvents();
+
+        _ = new CombatEffectConditionService(
+            new FixedRandom(1))
+            .Dispatch(
+                session,
+                creature,
+                14,
+                aiContext: new(
+                    target.Position,
+                    [target]));
+
+        Assert.True(creature.Character.HasEffect(new(78)));
+        Assert.Equal(10, target.Character.CurrentHitPoints);
+        Assert.DoesNotContain(
+            session.TakeEvents().OfType<
+                ChampionsOfKrynn.Core.Combat.Events.CombatCreatureMessageEvent>(),
+            candidate => candidate.Text == "throws a fireball");
+    }
+
+    [Theory]
     [InlineData(4)]
     [InlineData(74)]
     [InlineData(84)]

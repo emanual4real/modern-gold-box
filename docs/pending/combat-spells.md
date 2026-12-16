@@ -292,12 +292,13 @@ Remaining:
   runner and any test session fight as a 2D map.
 - CastSpell's Fireball sound (magic.pas:950-952) and line 1759's
   ScrollView are presentation and are not modelled.
-- Effect 78 EffThrowFireball (magic.pas:2374-2394,
-  `CombatAiSpecialEffectService.ApplyFireball`) is a separate routine and
-  still Partial; it does not use this handler.
+- PORT DEFECT (shared): effect 78 EffThrowFireball's radius-3 list
+  (cbtacts.pas:1201-1210) is also taken from the in-play combatants.
+  Its ScrollView, icon facings and icon flight (magic.pas:2386-2391) are
+  presentation and are not modelled.
 - Static source reading and unit tests only; no runtime comparison. The
-  AI's aim (aiRadius 3) and its choice of the item over the spell have
-  not been checked in play.
+  AI's aim (aiRadius 3), its choice of the item over the spell, and
+  which monsters carry effect 78 have not been checked in play.
 
 ## Poison leftovers
 
@@ -329,13 +330,8 @@ Remaining:
 
 ## Group A leftovers
 
-Remaining:
+No open work. Caveats:
 
-- Camp Spiritual Hammer was fixed on 2026-12-13. It now adds effect 23 at
-  caster-level strength with onRemove 1, so the hammer goes when the effect
-  expires. It also prints "is Unaffected" through a Minor Globe and
-  "Gains an item" (`CampCastCommandTests`). Before, it used strength 0 and
-  onRemove 0.
 - The effect handlers' own behavior (for example 21 Silence, 29 Enfeeble, 37
   Blink) belongs to their effect-handler rows and is not re-verified here.
 - Static source reading and unit tests only; no runtime comparison.
