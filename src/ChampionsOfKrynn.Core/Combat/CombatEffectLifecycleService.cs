@@ -70,12 +70,31 @@ public static class CombatEffectLifecycleService
         {
             combatant.ItemUseAllowed = false;
             combatant.CanCast = false;
-            // PORT DEFECT: effhndlr.pas:1026-1032 EffCoughing runs
-            // RecalcStats, then lowers acCur[1] by 2 when above 52 (else
-            // sets 50) and copies it to acCur[0]; the port sets both to 50.
-            combatant.Character.Runtime.FrontArmorClass = 50;
-            combatant.Character.Runtime.RearArmorClass = 50;
-            combatant.RearArmorClass = 50;
+            // effhndlr.pas:1027-1031 EffCoughing: acCur[1] drops by 2 when
+            // above 52, else becomes 50, and acCur[0] takes it. acCur
+            // holds 60 minus the armor class; the port keeps the armor
+            // class, so above 52 is below 8, a drop of 2 raises it by 2,
+            // and 50 is armor class 10.
+            // effhndlr.pas:1026: RecalcStats first, so a cough run again
+            // (condition 11 or 15) starts from the recalculated value.
+            // PORT DEFECT (effhndlr.pas:1026): only the equipment part of
+            // RecalcStats (charhlp RecalcStats is Partial), and only when
+            // the session has an item catalog; without one the rule starts
+            // from the rear armor class the combatant holds, so a second
+            // cough drops it again.
+            if (combatant.StatsRecalculation is { } recalculate)
+            {
+                recalculate(combatant.Character);
+                combatant.RearArmorClass =
+                    combatant.Character.Runtime.RearArmorClass ??
+                    combatant.Character.Progression.BaseArmorClass;
+            }
+            var rear = combatant.RearArmorClass < 8
+                ? combatant.RearArmorClass + 2
+                : 10;
+            combatant.Character.Runtime.FrontArmorClass = rear;
+            combatant.Character.Runtime.RearArmorClass = rear;
+            combatant.RearArmorClass = rear;
         }
         else if (effect == KnownEffectIds.Fear)
         {

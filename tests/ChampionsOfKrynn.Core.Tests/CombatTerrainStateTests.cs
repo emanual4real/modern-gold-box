@@ -64,10 +64,79 @@ public sealed class CombatTerrainStateTests
         var origin = new CombatPosition(2, 2);
         var corpse = new CombatPosition(3, 2);
 
-        terrain.CreateStinkingCloud(owner, 1, origin, [corpse]);
+        terrain.CreateStinkingCloud(
+            owner,
+            1,
+            origin,
+            [new CombatDownedBody(new(9), corpse, CombatTerrainKind.Normal)]);
 
         Assert.True(terrain.ClearStinkingCloud(owner, 1, [corpse]));
         Assert.Equal(CombatTerrainKind.Normal, arena.GetTerrain(corpse));
+        Assert.Equal(CombatTerrainKind.Corpse, terrain.GetTerrain(corpse));
+    }
+
+    // magic.pas:1493-1498: a corpse cell saves the terrain the body entry
+    // recorded when it went down (cbtmap.pas:557). Once the body has gone,
+    // clearing the cloud puts that terrain back, not the corpse
+    // (effhndlr.pas:1165-1173).
+    [Fact]
+    public void CloudOverCorpseSavesBodyTerrainAndRestoresItAfterBodyGoes()
+    {
+        var arena = new MutableArena();
+        var terrain = new CombatTerrainState(arena);
+        var owner = new CharacterId(7);
+        var corpse = new CombatPosition(3, 2);
+        terrain.MarkCorpse(corpse);
+
+        var node = terrain.CreateStinkingCloud(
+            owner,
+            1,
+            new(2, 2),
+            [new CombatDownedBody(new(9), corpse, CombatTerrainKind.Normal)]);
+
+        Assert.Equal(CombatTerrainKind.Normal, node.UnderlyingTerrain[corpse]);
+        // The body is revived (cbtmap.pas:598-611): the cell is rewritten.
+        terrain.WriteCellTerrain(corpse, null);
+        Assert.True(terrain.ClearStinkingCloud(owner, 1, []));
+        Assert.Equal(CombatTerrainKind.Normal, terrain.GetTerrain(corpse));
+    }
+
+    // magic.pas:1494-1497 has no break: the last body entry on the cell
+    // wins. A second body downed on a corpse recorded the corpse
+    // (cbtmap.pas:557).
+    [Fact]
+    public void CloudOverCorpseTakesLastBodyEntry()
+    {
+        var terrain = new CombatTerrainState(new MutableArena());
+        var corpse = new CombatPosition(2, 2);
+        terrain.MarkCorpse(corpse);
+
+        var node = terrain.CreateStinkingCloud(
+            new(7),
+            1,
+            corpse,
+            [
+                new CombatDownedBody(new(8), corpse, CombatTerrainKind.Normal),
+                new CombatDownedBody(new(9), new(5, 5), CombatTerrainKind.Normal),
+                new CombatDownedBody(new(10), corpse, CombatTerrainKind.Corpse),
+            ]);
+
+        Assert.Equal(CombatTerrainKind.Corpse, node.UnderlyingTerrain[corpse]);
+    }
+
+    // magic.pas:1493-1498: a corpse cell with no body entry on it keeps
+    // the corpse.
+    [Fact]
+    public void CloudOverCorpseWithoutBodyKeepsCorpse()
+    {
+        var terrain = new CombatTerrainState(new MutableArena());
+        var corpse = new CombatPosition(2, 2);
+        terrain.MarkCorpse(corpse);
+
+        var node = terrain.CreateStinkingCloud(new(7), 1, corpse, []);
+
+        Assert.Equal(CombatTerrainKind.Corpse, node.UnderlyingTerrain[corpse]);
+        Assert.True(terrain.ClearStinkingCloud(new(7), 1, []));
         Assert.Equal(CombatTerrainKind.Corpse, terrain.GetTerrain(corpse));
     }
 

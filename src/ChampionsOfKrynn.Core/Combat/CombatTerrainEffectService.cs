@@ -17,10 +17,25 @@ public sealed class CombatTerrainEffectService
         savingThrows = new(random);
     }
 
+    /// <summary>
+    /// fxengine.pas:506-547 ConsiderTerrainEffects.
+    /// </summary>
+    /// <param name="currentSpell">
+    /// GDVars.currentSpell, read by condition 9 when a cloud adds its
+    /// effect: the spell being cast for SpellStinkingCloud's own call
+    /// (magic.pas:971-972, 1512), otherwise null for 0, which CastSpell
+    /// leaves after every spell (magic.pas:973).
+    /// </param>
+    /// <param name="usingItem">
+    /// GDVars.usingItemFlag, read by GetCasterLevel (charhlp.pas:1516-1517)
+    /// for the magic-resistance roll.
+    /// </param>
     public CombatTerrainEffectResult Resolve(
         CombatSession session,
         CombatantState combatant,
-        bool allowCloudEffect)
+        bool allowCloudEffect,
+        SpellId? currentSpell = null,
+        bool usingItem = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(combatant);
@@ -61,6 +76,7 @@ public sealed class CombatTerrainEffectService
 
         SavingThrowResult? savingThrow = null;
         EffectId? appliedEffect = null;
+        CharacterId? effectRecipient = null;
         if (inCloud &&
             allowCloudEffect &&
             combatant.UndeadLevel == 0 &&
@@ -72,40 +88,59 @@ public sealed class CombatTerrainEffectService
             savingThrow = savingThrows.Roll(
                 combatant.Character,
                 0);
-            appliedEffect = savingThrow.Saved
+            var effect = savingThrow.Saved
                 ? KnownEffectIds.Coughing
                 : KnownEffectIds.Helpless;
+            // fxengine.pas:527 and 537: the duration argument is rolled
+            // before AddEffectWithMessage runs.
             var duration = checked((ushort)(
                 random.Next(1, 4) + 1));
-            // fxengine.pas:524-526 and 532-534: AddEffectWithMessage
-            // (fxengine.pas:1035-1053) replaces a timed effect of the id,
-            // adds the new one, then PrintNameStringAnim and
-            // ClearMessageWindow.
-            // Unimplemented: AddEffectWithMessage's condition 9 and its
-            // "is Unaffected" path (fxengine.pas:1042-1044).
-            ReplacePositiveDuration(
+            // fxengine.pas:523-526 and 533-536: the cloud's owner stands in
+            // as curChar while the effect is added and its handler runs.
+            var owner = cloudOwner is { } ownerId
+                ? session.Combatants.FirstOrDefault(candidate =>
+                    candidate.Character.Identity.Id == ownerId)
+                : null;
+            var recipient = AddEffectWithMessage(
+                session,
                 combatant,
-                appliedEffect.Value,
-                duration);
-            session.RecordEvent(new CombatEffectMessageEvent(
-                combatant.Character.Identity.Id,
+                owner,
+                effect,
+                duration,
                 savingThrow.Saved
                     ? "starts to cough"
-                    : "chokes and gags from nausea"));
-            // fxengine.pas:528-529 and 535-536: then the effect's handler.
-            // EffCoughing (effhndlr.pas:1021-1024) prints 'is coughing'
-            // (pause) while the creature may still use items.
-            if (appliedEffect == KnownEffectIds.Coughing &&
-                combatant.ItemUseAllowed)
+                    : "chokes and gags from nausea",
+                currentSpell,
+                usingItem);
+            if (recipient is not null)
             {
-                session.RecordEvent(new CombatCreatureMessageEvent(
-                    combatant.Character.Identity.Id,
-                    "is coughing",
-                    Pause: true));
+                appliedEffect = effect;
+                effectRecipient = recipient.Character.Identity.Id;
             }
-            CombatEffectLifecycleService.ApplyAddition(
-                combatant,
-                appliedEffect.Value);
+            // fxengine.pas:528-530 and 539-540: the handler runs when cr
+            // holds the effect, whoever AddEffectWithMessage gave it to:
+            // a reflected effect goes to curChar and runs no handler, and
+            // a cough cr already had runs its handler even when this one
+            // was stopped.
+            // SOURCE DEFECT (fxengine.pas:528-530): the cough handler is
+            // passed eff, left by the failed effect-99 search (nil), not
+            // eff2. EffCoughing does not read its handler data, so
+            // nothing depends on it.
+            if (combatant.Character.HasEffect(effect))
+            {
+                if (effect == KnownEffectIds.Coughing &&
+                    combatant.ItemUseAllowed)
+                {
+                    // effhndlr.pas:1023-1024 EffCoughing.
+                    session.RecordEvent(new CombatCreatureMessageEvent(
+                        combatant.Character.Identity.Id,
+                        "is coughing",
+                        Pause: true));
+                }
+                CombatEffectLifecycleService.ApplyAddition(
+                    combatant,
+                    effect);
+            }
         }
 
         var damageRolled = 0;
@@ -135,22 +170,97 @@ public sealed class CombatTerrainEffectService
             appliedEffect,
             damageRolled,
             damageApplied,
-            cloudOwner);
+            cloudOwner,
+            effectRecipient);
     }
 
-    private static void ReplacePositiveDuration(
-        CombatantState combatant,
+    /// <summary>
+    /// fxengine.pas:1035-1055 AddEffectWithMessage(cr, effect, duration,
+    /// 255, 0, 0, saved, message): condition 9, then "is Unaffected" when
+    /// the effect was stopped, else the timed copy is replaced, the effect
+    /// added and the message shown with the effect flash.
+    /// </summary>
+    /// <returns>The creature given the effect, or null when it was
+    /// stopped.</returns>
+    /// <remarks>
+    /// saveNegates is 0 (fxengine.pas:527, 537), so the saved argument
+    /// never stops the effect.
+    /// SOURCE DEFECT (effhndlr.pas:1582-1583, charhlp.pas:1468-1516): with
+    /// currentSpell 0, EffReflectSpell reads spellTbl[0].area and
+    /// CheckSpellResistance's GetCasterLevel reads spellTbl[0].castClass,
+    /// both outside spellTbl[1..107] (gdconsts.pas:605). C# requires a
+    /// defined value, so the port reads a zeroed record: area 0 (a d10
+    /// roll of 1 reflects) and castClass 0.
+    /// PORT DEFECT (fxengine.pas:355-357, effhndlr.pas:1941-1944): the
+    /// source's magic-resistance roll is skipped when the global
+    /// currentDamage is not 0 and elementMask has no bit $08, and Immune
+    /// Cold reads elementMask; ConsiderTerrainEffects sets neither, so
+    /// both keep whatever the last attack or spell left. The port keeps
+    /// no currentDamage and uses elementMask 0, so it always rolls and
+    /// Immune Cold never stops the effect.
+    /// PORT DEFECT (charhlp.pas:1503-1507): GetCasterLevel's mage-robe
+    /// adjustment is taken as 0, as CombatSpellEffectDispatcher takes it
+    /// for Stinking Cloud itself.
+    /// Unimplemented: effect 71's 'reflects the spell' message, its icon
+    /// flight and its rewrite of spellTargets (effhndlr.pas:1584-1592); the
+    /// shared condition 9 port records none of them.
+    /// </remarks>
+    private CombatantState? AddEffectWithMessage(
+        CombatSession session,
+        CombatantState target,
+        CombatantState? owner,
         EffectId effect,
-        ushort duration)
+        ushort duration,
+        string message,
+        SpellId? currentSpell,
+        bool usingItem)
     {
-        // fxengine.pas:1046-1048 (AddEffectWithMessage).
-        combatant.Character.RemoveFirstCopyIfTimed(effect);
+        // PORT DEFECT (fxengine.pas:524-526): a cloud cell with no node
+        // gives FindCreatureAtCell no owner, and curChar is then read
+        // through. The port's owner falls back to the first party member
+        // (Resolve), and with none to the creature itself.
+        var standIn = owner ?? target;
+        var spell = currentSpell is { Value: > 0 } id
+            ? KnownSpellDefinitions.All.Single(candidate =>
+                candidate.Id == id)
+            : new SpellDefinition(new(0), 0);
+        // fxengine.pas:1041-1042: currentEffectId := effId, then
+        // condition 9 on cr, which reflection may change to curChar.
+        var condition = new CombatEffectApplicationConditionService(random)
+            .Apply(
+                target,
+                standIn,
+                spell,
+                effect,
+                CasterLevelRules.Calculate(
+                    standIn.Character,
+                    spell,
+                    usedItem: usingItem),
+                DamageElement.None);
+        var recipient = condition.Target;
+        if (condition.PendingEffect is null)
+        {
+            // fxengine.pas:1043-1044.
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                recipient.Character.Identity.Id,
+                "is Unaffected",
+                Pause: true));
+            return null;
+        }
 
-        var node = new ActiveEffect(
+        // fxengine.pas:1046-1048.
+        recipient.Character.RemoveFirstCopyIfTimed(effect);
+        // fxengine.pas:1049: AddEffect runs no handler.
+        recipient.Character.AddEffect(new ActiveEffect(
             effect,
             duration,
             255,
-            0);
-        combatant.Character.AddEffect(node);
+            0));
+        // fxengine.pas:1050-1052: PrintNameStringAnim, then
+        // ClearMessageWindow.
+        session.RecordEvent(new CombatEffectMessageEvent(
+            recipient.Character.Identity.Id,
+            message));
+        return recipient;
     }
 }

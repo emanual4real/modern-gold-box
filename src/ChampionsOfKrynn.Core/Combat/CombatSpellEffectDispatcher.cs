@@ -845,14 +845,18 @@ public sealed class CombatSpellEffectDispatcher
                 }
             }
         }
-        // magic.pas:1511-1512.
+        // magic.pas:1511-1512, inside CastSpell's dispatch, so condition 9
+        // reads currentSpell and usingItemFlag of this cast
+        // (magic.pas:971-972).
         var terrainEffects = new CombatTerrainEffectService(random);
         var results = occupants
             .OfType<CombatantState>()
             .Select(creature => terrainEffects.Resolve(
                 session,
                 creature,
-                allowCloudEffect: true))
+                allowCloudEffect: true,
+                currentSpell: cast.Spell,
+                usingItem: cast.Source?.Kind == SpellCastSourceKind.Item))
             .ToArray();
         return new(
             cast,
@@ -3114,11 +3118,10 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellProfile profile)
     {
         AddEffect(target, profile);
-        target.CanCast = false;
-        target.ItemUseAllowed = false;
-        target.Character.Runtime.FrontArmorClass = 50;
-        target.Character.Runtime.RearArmorClass = 50;
-        target.RearArmorClass = 50;
+        // effhndlr.pas:1021-1032 EffCoughing, shared with the other paths.
+        CombatEffectLifecycleService.ApplyAddition(
+            target,
+            KnownEffectIds.Coughing);
     }
 
     private static void ApplyHaste(

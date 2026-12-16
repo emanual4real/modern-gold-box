@@ -1495,7 +1495,36 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Empty(result.Unsupported);
         Assert.False(combatant.CanCast);
         Assert.False(combatant.ItemUseAllowed);
-        Assert.Equal(50, combatant.Character.Runtime.RearArmorClass);
+        // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
+        // it drops by 2 to 58: armor class 2.
+        Assert.Equal(2, combatant.Character.Runtime.RearArmorClass);
+    }
+
+    // effhndlr.pas:1026-1031: EffCoughing runs RecalcStats before the
+    // drop, so running it again (condition 15) does not stack: armor
+    // class 5 (acCur 55) becomes 7 (acCur 53) each time.
+    [Fact]
+    public void RepeatedCoughStartsFromRecalculatedArmorClass()
+    {
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Coughing,
+            0,
+            1,
+            0));
+        combatant.StatsRecalculation = character =>
+        {
+            character.Runtime.FrontArmorClass = 3;
+            character.Runtime.RearArmorClass = 5;
+        };
+        var service = new CombatEffectConditionService(new FixedRandom(1));
+
+        service.Dispatch(session, combatant, 15);
+        service.Dispatch(session, combatant, 15);
+
+        Assert.Equal(7, combatant.Character.Runtime.FrontArmorClass);
+        Assert.Equal(7, combatant.Character.Runtime.RearArmorClass);
+        Assert.Equal(7, combatant.RearArmorClass);
     }
 
     [Fact]

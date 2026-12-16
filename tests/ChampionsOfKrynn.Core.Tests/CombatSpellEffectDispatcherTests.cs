@@ -809,9 +809,11 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
-    public void CoughingDisablesActionsAndSetsArmorClassFloor()
+    public void CoughingDisablesActionsAndLowersArmorClass()
     {
-        // effhndlr.pas:1021-1032 clears cast/item use and sets both AC values to 50.
+        // effhndlr.pas:1021-1032 clears cast/item use; acCur[1] 55 (armor
+        // class 5) is above 52, so it drops by 2 to 53 (armor class 7),
+        // and acCur[0] takes it.
         var profile = new CombatSpellProfile(
         new(30),
         0,
@@ -824,6 +826,9 @@ public sealed class CombatSpellEffectDispatcherTests
         var target = session.GetCombatant(outcome.Target);
         target.CanCast = true;
         target.ItemUseAllowed = true;
+        target.Character.Runtime.FrontArmorClass = 3;
+        target.Character.Runtime.RearArmorClass = 5;
+        target.RearArmorClass = 5;
 
         var result = new CombatSpellEffectDispatcher(new([profile]), new FixedRandom(1))
         .Dispatch(session, outcome);
@@ -831,8 +836,8 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
         Assert.False(target.CanCast);
         Assert.False(target.ItemUseAllowed);
-        Assert.Equal(50, target.FrontArmorClass);
-        Assert.Equal(50, target.GetRearArmorClass());
+        Assert.Equal(7, target.FrontArmorClass);
+        Assert.Equal(7, target.GetRearArmorClass());
     }
 
     [Theory]

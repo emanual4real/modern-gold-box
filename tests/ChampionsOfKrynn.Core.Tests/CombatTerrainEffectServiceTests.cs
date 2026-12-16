@@ -37,7 +37,9 @@ public sealed class CombatTerrainEffectServiceTests
         Assert.Equal(4, Assert.Single(combatant.Character.Effects).Duration);
         Assert.False(combatant.CanCast);
         Assert.False(combatant.ItemUseAllowed);
-        Assert.Equal(50, combatant.Character.Runtime.FrontArmorClass);
+        // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
+        // it drops by 2 to 58: armor class 2.
+        Assert.Equal(2, combatant.Character.Runtime.FrontArmorClass);
     }
 
     [Fact]
@@ -220,6 +222,214 @@ public sealed class CombatTerrainEffectServiceTests
             ],
             session.TakeEvents());
     }
+
+    // fxengine.pas:1041-1044 AddEffectWithMessage: condition 9 runs
+    // first. Inside SpellStinkingCloud (magic.pas:1512) currentSpell is 34,
+    // level 2, so a Minor Globe (effhndlr.pas:1402-1405) stops the effect
+    // and the creature "is Unaffected" (pause). Rolls: save 20, duration
+    // 1d4 3; condition 9 draws nothing.
+    [Fact]
+    public void MinorGlobeStopsCloudEffectDuringStinkingCloudCast()
+    {
+        var (session, combatant) = Encounter();
+        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+        session.TakeEvents();
+
+        var result = new CombatTerrainEffectService(
+            new SequenceRandom(20, 3))
+            .Resolve(
+                session,
+                combatant,
+                allowCloudEffect: true,
+                currentSpell: new(34));
+
+        Assert.True(result.SavingThrow!.Saved);
+        Assert.Null(result.EffectApplied);
+        Assert.Null(result.EffectRecipient);
+        Assert.False(combatant.Character.HasEffect(KnownEffectIds.Coughing));
+        Assert.True(combatant.CanCast);
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(
+                    combatant.Character.Identity.Id,
+                    "is Unaffected",
+                    Pause: true),
+            ],
+            session.TakeEvents());
+    }
+
+    // effhndlr.pas:1404: with currentSpell 0, as CastSpell leaves it
+    // (magic.pas:973), a Minor Globe stops nothing, so a cloud entered by
+    // moving still makes the creature cough.
+    [Fact]
+    public void MinorGlobeDoesNotStopCloudEffectOutsideSpell()
+    {
+        var (session, combatant) = Encounter();
+        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
+        session.TakeEvents();
+
+        var result = new CombatTerrainEffectService(
+            new SequenceRandom(20, 3))
+            .Resolve(session, combatant, allowCloudEffect: true);
+
+        Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
+        Assert.Equal(combatant.Character.Identity.Id, result.EffectRecipient);
+        Assert.True(combatant.Character.HasEffect(KnownEffectIds.Coughing));
+        Assert.Contains(
+            new CombatEffectMessageEvent(
+                combatant.Character.Identity.Id,
+                "starts to cough"),
+            session.TakeEvents());
+    }
+
+    // fxengine.pas:529-530: the cough handler runs whenever cr holds
+    // effect 30, so a cough it already had still runs when condition 9
+    // stopped the new one; the old cough is not replaced.
+    [Fact]
+    public void ExistingCoughRunsHandlerWhenNewCoughIsStopped()
+    {
+        var (session, combatant) = Encounter();
+        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+        combatant.Character.AddEffect(new(KnownEffectIds.MinorGlobe, 0, 1, 0));
+        combatant.Character.AddEffect(new(KnownEffectIds.Coughing, 2, 255, 0));
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+        session.TakeEvents();
+
+        var result = new CombatTerrainEffectService(
+            new SequenceRandom(20, 3))
+            .Resolve(
+                session,
+                combatant,
+                allowCloudEffect: true,
+                currentSpell: new(34));
+
+        var id = combatant.Character.Identity.Id;
+        Assert.Null(result.EffectApplied);
+        Assert.Equal(
+            2,
+            combatant.Character.Effects
+                .Single(effect => effect.Id == KnownEffectIds.Coughing)
+                .Duration);
+        Assert.False(combatant.CanCast);
+        Assert.False(combatant.ItemUseAllowed);
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(id, "is Unaffected", Pause: true),
+                new CombatCreatureMessageEvent(id, "is coughing", Pause: true),
+            ],
+            session.TakeEvents());
+    }
+
+    // fxengine.pas:1042 and effhndlr.pas:1579-1595: with currentSpell 0
+    // the source reads spellTbl[0] (port: a zeroed record, area 0), so a
+    // d10 of 1 reflects. AddEffectWithMessage's cr becomes curChar, the
+    // cloud's owner (fxengine.pas:534-536), who gets the effect and its
+    // message; the creature in the cloud lacks it, so no handler runs
+    // (fxengine.pas:539-540). Rolls: save 1, duration 1d4 2, reflect d10 1.
+    [Fact]
+    public void ReflectedCloudEffectGoesToCloudOwnerWithoutHandler()
+    {
+        var (session, combatant, owner) = EncounterWithOwner();
+        session.Terrain.CreateStinkingCloud(
+            owner.Character.Identity.Id,
+            1,
+            combatant.Position);
+        combatant.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 1, 0));
+        combatant.Movement = 10;
+        session.TakeEvents();
+
+        var result = new CombatTerrainEffectService(
+            new SequenceRandom(1, 2, 1))
+            .Resolve(session, combatant, allowCloudEffect: true);
+
+        Assert.Equal(KnownEffectIds.Helpless, result.EffectApplied);
+        Assert.Equal(owner.Character.Identity.Id, result.EffectRecipient);
+        Assert.False(combatant.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.Equal(
+            3,
+            owner.Character.Effects
+                .Single(effect => effect.Id == KnownEffectIds.Helpless)
+                .Duration);
+        Assert.Equal(10, combatant.Movement);
+        Assert.Equal(
+            [
+                new CombatEffectMessageEvent(
+                    owner.Character.Identity.Id,
+                    "chokes and gags from nausea"),
+            ],
+            session.TakeEvents());
+    }
+
+    // effhndlr.pas:1582-1583: Stinking Cloud's area is 9 (gdconsts.pas),
+    // neither below 8 nor above 14, so during the cast reflection draws
+    // no d10 and never turns the effect back.
+    [Fact]
+    public void StinkingCloudCastIsNeverReflected()
+    {
+        var (session, combatant, owner) = EncounterWithOwner();
+        session.Terrain.CreateStinkingCloud(
+            owner.Character.Identity.Id,
+            1,
+            combatant.Position);
+        combatant.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 1, 0));
+
+        var result = new CombatTerrainEffectService(
+            new SequenceRandom(1, 2))
+            .Resolve(
+                session,
+                combatant,
+                allowCloudEffect: true,
+                currentSpell: new(34));
+
+        Assert.Equal(combatant.Character.Identity.Id, result.EffectRecipient);
+        Assert.True(combatant.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.False(owner.Character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    private static (
+        CombatSession Session,
+        CombatantState Combatant,
+        CombatantState Owner) EncounterWithOwner()
+    {
+        var combatant = CreateCombatant(1, new(2, 2), CombatSide.Player, true);
+        var owner = CreateCombatant(9, new(8, 8), CombatSide.Enemy, false);
+        var session = new CombatSession([combatant, owner], new FixedRandom(1));
+        session.Start();
+        return (session, combatant, owner);
+    }
+
+    private static CombatantState CreateCombatant(
+        int id,
+        CombatPosition position,
+        CombatSide side,
+        bool isPartyMember) =>
+        new(
+            new Character(
+                new CharacterIdentity(
+                    new(id),
+                    $"Combatant {id}",
+                    Race.Human,
+                    CharacterClass.Fighter,
+                    0,
+                    0),
+                new(),
+                new())
+            {
+                CurrentHitPoints = 10,
+                MaximumHitPoints = 10,
+                Appearance = new()
+                {
+                    IconDimensions = 1,
+                },
+            },
+            side,
+            position,
+            isPartyMember);
 
     private static (CombatSession Session, CombatantState Combatant)
         Encounter(IRandom? random = null)

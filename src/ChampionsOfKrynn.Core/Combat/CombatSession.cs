@@ -82,6 +82,19 @@ public sealed class CombatSession
             throw new ArgumentException("Combatants must occupy distinct cells.", nameof(combatants));
         }
 
+        if (readiedItemQuery is not null)
+        {
+            // charhlp.pas RecalcStats, as effect handlers such as
+            // EffCoughing (effhndlr.pas:1026) call it mid-combat.
+            var recalculation = new EquipmentRecalculationService(
+                readiedItemQuery.BaseItems);
+            foreach (var combatant in this.combatants)
+            {
+                combatant.StatsRecalculation = character =>
+                    recalculation.Recalculate(character);
+            }
+        }
+
         RoundLimit = roundLimit;
     }
 
@@ -482,7 +495,7 @@ public sealed class CombatSession
             owner,
             instanceId,
             origin,
-            GetDownedPositions(),
+            downedBodies,
             IsLiveCloudCell);
     }
 
@@ -947,6 +960,13 @@ public sealed class CombatSession
     /// but corpse terrain names the downed party body recorded there; the
     /// loop has no break, so the last matching body wins.
     /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT (cbtacts.pas:1648, cbtmap.pas:558-559,
+    /// magic.pas:1500-1502): a body under a stinking cloud lies on cloud
+    /// terrain, so the cursor does not find it until the cloud clears
+    /// (see <see cref="CombatTerrainState.MarkCorpse"/>). Kept as in the
+    /// source.
+    /// </remarks>
     public CombatantState? FindDownedBodyAt(CombatPosition position)
     {
         if (terrain.GetTerrain(position) != CombatTerrainKind.Corpse ||

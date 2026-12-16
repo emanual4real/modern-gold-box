@@ -56,6 +56,12 @@ public sealed class CombatantState
     public byte FlankSpread { get; set; }
     public bool Fleeing { get; set; }
     public byte UndeadLevel { get; set; }
+
+    /// <summary>
+    /// The equipment part of charhlp.pas RecalcStats for this creature, set
+    /// by a session that has an item catalog; null without one.
+    /// </summary>
+    public Action<Character>? StatsRecalculation { get; set; }
     public byte ArtificialIntelligenceStance { get; set; }
     public int FrontArmorClass
     {

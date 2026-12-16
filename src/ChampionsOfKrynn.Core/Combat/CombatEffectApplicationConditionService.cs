@@ -143,6 +143,9 @@ public sealed class CombatEffectApplicationConditionService
                 }
             }
             else if (effectId == KnownEffectIds.MinorGlobe &&
+                // effhndlr.pas:1404: currentSpell 0 (no spell) is not
+                // stopped.
+                spell.Id.Value > 0 &&
                 spell.Level < 4)
             {
                 effect = null;

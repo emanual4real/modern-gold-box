@@ -56,6 +56,19 @@ public sealed class CombatTerrainState
     public bool IsStinkingCloud(CombatPosition position) =>
         GetTerrain(position) == CombatTerrainKind.StinkingCloud;
 
+    /// <summary>
+    /// cbtmap.pas:557-559: the corpse is written unless the cell holds a
+    /// stinking cloud. Returns the terrain the body covered.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT (cbtmap.pas:558-559, magic.pas:1500-1502): a body under
+    /// a cloud, downed inside one or covered by one cast later, lies on
+    /// cloud terrain (30), not the corpse (31). ManualAimCursor
+    /// (cbtacts.pas:1648-1653) and FindCureTarget (cbtacts.pas:1030-1037)
+    /// find bodies only on corpse terrain, so the body cannot be aimed at
+    /// or picked for a cure until the cloud clears and EffClearStinkingCloud
+    /// writes the corpse (effhndlr.pas:1165-1171). Kept as in the source.
+    /// </remarks>
     public CombatTerrainKind MarkCorpse(CombatPosition position)
     {
         var underlying = GetTerrain(position);
@@ -108,12 +121,17 @@ public sealed class CombatTerrainState
     /// the arena (GetArenaContents gives terrain 0 off it, cbtmap.pas:
     /// 249-258) and, when <paramref name="isLiveCell"/> is given, passing
     /// it (terrainInfo movement cost below 255, magic.pas:1477-1480).
+    /// Each cell saves the terrain the cell holds (magic.pas:1475-1499):
+    /// under another cloud, the terrain that cloud saved
+    /// (<see cref="FindUnderlyingCloudTerrain"/>); on a corpse, the
+    /// terrain of the last body in <paramref name="downedBodies"/> on the
+    /// cell, or the corpse when none lies there.
     /// </summary>
     public CombatStinkingCloudNode CreateStinkingCloud(
         CharacterId owner,
         byte instanceId,
         CombatPosition origin,
-        IReadOnlyCollection<CombatPosition>? corpsePositions = null,
+        IReadOnlyList<CombatDownedBody>? downedBodies = null,
         Func<CombatPosition, bool>? isLiveCell = null)
     {
         var underlying = new Dictionary<CombatPosition, CombatTerrainKind>();
@@ -131,24 +149,33 @@ public sealed class CombatTerrainState
             {
                 continue;
             }
-            if (corpsePositions?.Contains(position) == true)
+            // magic.pas:1475-1476: crIdx is the cell's terrain, overlays
+            // included.
+            var cellTerrain = GetTerrain(position);
+            if (cellTerrain == CombatTerrainKind.StinkingCloud)
             {
-                // PORT DEFECT: magic.pas:1493-1498 saves the downed
-                // creature's own terrain for a corpse cell, so a cloud
-                // that clears after the body has gone restores that
-                // terrain (effhndlr.pas:1165-1173). The port saves Corpse
-                // and restores the corpse overlay in that case.
-                underlying[position] = CombatTerrainKind.Corpse;
+                // magic.pas:1481-1492.
+                underlying[position] = FindUnderlyingCloudTerrain(position);
+            }
+            else if (cellTerrain == CombatTerrainKind.Corpse)
+            {
+                // magic.pas:1493-1498: the terrain each body entry on the
+                // cell recorded when it went down (cbtmap.pas:557,
+                // combatst.pas:781). The loop has no break, so the last
+                // entry wins; with none the cell keeps the corpse. A cloud
+                // that clears after the body has gone puts that terrain
+                // back (effhndlr.pas:1165-1173).
+                // PORT DEFECT (shared, CombatSession.ClearBodiesAndRestoreCell):
+                // the source keeps zeroed entries at cell (0,0) with
+                // terrain 0 (cbtmap.pas:603); the port removes them, so a
+                // corpse at (0,0) never reads a zeroed entry's terrain 0.
+                underlying[position] = downedBodies?.LastOrDefault(body =>
+                        body.Position == position)?.UnderlyingTerrain ??
+                    CombatTerrainKind.Corpse;
             }
             else
             {
-                underlying[position] = arenaMap?.GetTerrain(position) ?? CombatTerrainKind.Normal;
-                if (underlying[position] == CombatTerrainKind.StinkingCloud ||
-                    clouds.Any(cloud =>
-                        cloud.UnderlyingTerrain.ContainsKey(position)))
-                {
-                    underlying[position] = FindUnderlyingCloudTerrain(position);
-                }
+                underlying[position] = cellTerrain;
             }
 
             if (acidPools.Any(pool => pool.Position == position))

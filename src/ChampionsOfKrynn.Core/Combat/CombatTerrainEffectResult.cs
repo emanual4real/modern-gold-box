@@ -11,4 +11,5 @@ public sealed record CombatTerrainEffectResult(
     EffectId? EffectApplied = null,
     int DamageRolled = 0,
     int DamageApplied = 0,
-    CharacterId? CloudOwner = null);
+    CharacterId? CloudOwner = null,
+    CharacterId? EffectRecipient = null);

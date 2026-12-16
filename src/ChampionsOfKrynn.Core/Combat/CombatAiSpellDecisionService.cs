@@ -170,6 +170,11 @@ public sealed class CombatAiSpellDecisionService
                     lowestHitPoints = character.CurrentHitPoints;
                 }
             }
+            // SOURCE DEFECT (cbtacts.pas:1030, cbtmap.pas:558-559,
+            // magic.pas:1500-1502): a body under a stinking cloud lies on
+            // cloud terrain, so FindCureTarget skips it until the cloud
+            // clears (see CombatTerrainState.MarkCorpse). Kept as in the
+            // source.
             else if (session.Terrain.GetTerrain(cell) ==
                 CombatTerrainKind.Corpse)
             {

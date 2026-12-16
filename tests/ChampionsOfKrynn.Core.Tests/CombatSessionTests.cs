@@ -1064,9 +1064,11 @@ public sealed class CombatSessionTests
 
         Assert.False(combatant.CanCast);
         Assert.False(combatant.ItemUseAllowed);
-        Assert.Equal(50, combatant.Character.Runtime.FrontArmorClass);
-        Assert.Equal(50, combatant.Character.Runtime.RearArmorClass);
-        Assert.Equal(50, combatant.RearArmorClass);
+        // effhndlr.pas:1027-1031: armor class 0 is acCur 60, above 52, so
+        // it drops by 2 to 58 (armor class 2) and acCur[0] takes it.
+        Assert.Equal(2, combatant.Character.Runtime.FrontArmorClass);
+        Assert.Equal(2, combatant.Character.Runtime.RearArmorClass);
+        Assert.Equal(2, combatant.RearArmorClass);
         Assert.True(expired.HandlerApplied);
         Assert.False(expired.HandlerIncomplete);
     }

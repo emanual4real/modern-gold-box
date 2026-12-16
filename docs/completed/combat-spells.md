@@ -1053,6 +1053,51 @@ cast time 2, range base 3, area 9 (ground pick, cbtacts.pas:1201-1210)
 Tests: `StinkingCloudSpellTests`. `CombatEncounterCoordinatorTests`' guard for
 an item spell with no combat profile now uses 55 Slow instead of 34.
 
+**Leftovers** (2026-12-16, static source reading and unit tests only):
+
+- Corpse cells (magic.pas:1493-1498). `CombatTerrainState.CreateStinkingCloud`
+  now reads each cell's terrain with its overlays, as GetArenaContents
+  does. A corpse cell saves the terrain of the last body entry on it
+  (`CombatDownedBody.UnderlyingTerrain`, cbtmap.pas:557), or the corpse
+  when no entry lies there. A cloud that clears after the body has gone
+  no longer puts the corpse back (effhndlr.pas:1165-1173). Before, any
+  cell with a body saved Corpse, even one under another cloud.
+- AddEffectWithMessage in ConsiderTerrainEffects (fxengine.pas:527, 537,
+  1035-1055). Condition 9 now runs through
+  `CombatEffectApplicationConditionService` with the cloud's owner as
+  curChar. Stopped effects print a paused "is Unaffected"; a reflected
+  effect goes to the owner, and the creature then runs no handler
+  (fxengine.pas:529-540). A cough the creature already had still runs its
+  handler. `currentSpell` is the cast spell for SpellStinkingCloud's own
+  call (magic.pas:971-972, 1512), so a Minor Globe stops it (level 2). It
+  is 0 after moving or at turn start (magic.pas:973), where a Minor Globe
+  stops nothing (effhndlr.pas:1404, now guarded in the shared service).
+  SOURCE DEFECT: with currentSpell 0, Reflect Spell and GetCasterLevel read
+  spellTbl[0], outside spellTbl[1..107]; C# needs a defined value, so the
+  port reads a zeroed record (area 0, so a d10 of 1 reflects).
+- EffCoughing's armor class (effhndlr.pas:1026-1031). acCur[1] drops by 2
+  above 52, else becomes 50, and acCur[0] takes it. In the port's decoded
+  armor class: below 8 it rises by 2, else it becomes 10. Before, the port
+  set the decoded value to 50 (armor class 50), and the dispatcher's
+  AddEffect table had its own copy of that. RecalcStats runs first through
+  `CombatantState.StatsRecalculation`, which a session with an item
+  catalog sets (equipment part only), so a repeated cough (conditions 11
+  and 15) does not stack.
+
+Source defect kept: a body under a cloud disappears. A party member downed
+inside a cloud keeps the cloud terrain (cbtmap.pas:558-559), and a cloud cast
+over a corpse writes the cloud over it (magic.pas:1500-1502). ManualAimCursor
+(cbtacts.pas:1648-1653) and FindCureTarget (cbtacts.pas:1030-1037) find bodies
+only on corpse terrain, so the body cannot be aimed at or picked for a cure
+until the cloud clears and EffClearStinkingCloud writes the corpse
+(effhndlr.pas:1165-1171). Marked in `CombatTerrainState.MarkCorpse`,
+`CombatSession.FindDownedBodyAt` and `CombatAiSpellDecisionService`.
+
+Tests: `CombatTerrainStateTests`, `CombatTerrainEffectServiceTests`,
+`CombatEffectConditionServiceTests.RepeatedCoughStartsFromRecalculatedArmorClass`,
+`CombatSpellEffectDispatcherTests.CoughingDisablesActionsAndLowersArmorClass`,
+`CombatSessionTests.EndRoundCoughingExpiryCompletesActionAndArmorAdapter`.
+
 Open points are in [pending work](../pending/combat-spells.md#stinking-cloud-leftovers).
 
 ## Magic Missile
