@@ -6,7 +6,7 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 
 | Format | C# owner | Status | Boundaries |
 |---|---|---|---|
-| Core ECL opcodes | `EclVirtualMachine` | Implemented, partial | EXIT, GOTO, GOSUB/RETURN, numeric/string COMPARE, arithmetic, RANDOM, SAVE, input, PRINT, menus, WHO, NEW ECL, SURPRISE, COMBAT, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
+| Core ECL opcodes | `EclVirtualMachine` | Implemented, partial | EXIT, GOTO, GOSUB/RETURN, numeric/string COMPARE, arithmetic, RANDOM, SAVE, input, PRINT, menus, NEW ECL, SURPRISE, COMBAT, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
 | ECL map/encounter boundary | `ExplorationMapState` / ECL events | Implemented, partial | Cardinal wrapped movement, GEO wall/event/barrier reads, map/piece/monster setup requests, and known CALL routing |
 | ECL resource consumer | `EclResourceState` / `EclResourceEventHandler` | Implemented, partial | Consumes LOAD FILES/PIECES through injected map/wall loader with 3D, area-graphics, 127, and 255 rules |
 | Original exploration asset activation | `ExplorationEclEventHandler` / `ExplorationSession` | Implemented, partial | LOAD PIECES observes zone0 gfx1/gfx2; PICTURE 255 clears/redraws rather than loading a DAX entry, allowing scene 32's WALLDEF 1 multi-block asset set to reach the renderer |
@@ -20,13 +20,13 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 
 ## Deferred
 
-- Shared clock ownership is **Partial**: the exploration demo retains its
-  loaded `CampSession`, but movement, ECL callbacks, camp, and saves do not
-  all share one `GameClock`.
+- Clock ownership is **Partial**: MonoGame shares one `GameClock` across camp,
+  exploration and combat, but the zone clock words are not kept current; see
+  [save-world.md](./save-world.md).
 - Zone-1 current-character-name mapping.
-- `ENCOUNTER`, `PARLAY`, `WHO`, `SPELL`, `SPRITE OFF`, and `DUMP` have no
-  handler (**Not started** in the mapping). Events are emitted for `ENCOUNTER`
-  and `PARLAY`, but nothing consumes them.
+- `ENCOUNTER`, `PARLAY`, `WHO`, `SPRITE OFF`, and `DUMP` have no handler, and
+  `ENCOUNTER`/`PARLAY` are also decoded wrongly. See
+  [ecl-opcodes.md](./ecl-opcodes.md).
 - `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE` are handled but **Partial**; see
   their `eclvm` mapping rows.
 - All dispatch-listed opcodes decode. `PROTECTION` preserves the original

@@ -2,37 +2,87 @@
 
 Related: [completed](../completed/save-world.md), [evidence](../reference/save-world-evidence.md).
 
-## Remaining
+## Summary
 
-Original-format saving is **Partial**: saves with active world state write
-the original DAT plus `CHRDAT{slot}{n}.SAV/STF/SFX`, but not byte-for-byte
-(see the [evidence](../reference/save-world-evidence.md#byte-level-gaps)).
+M7 is done when a disposable original save is loaded, advanced through
+movement, ECL, combat and camp, saved, reloaded, and compared as normalized
+state. Original-format save and load are **Partial**, and no M7 status is
+**Verified**. Saving writes the original DAT plus
+`CHRDAT{slot}{n}.SAV/STF/SFX`, but not byte-for-byte.
 
-The bytes outside currently named fields remain opaque and preserved:
+## Tasks
 
-- semantic interpretation of full Zone 0/1/2 register sets;
-- production picture/interface/encounter-resource restoration from all saved
-  IDs (GEO, previous ECL, and wall sets are now restored by the MonoGame
-  startup path);
-- ECL damage now carries per-character hit/death messages through pauses and
-  movement-event presentation; exact death-message timing and broader callback
-  families, plus NEW ECL graphics/interface redraw details, remain;
-- ECL ROB unavailable catalog/unsupported-special-item callback paths;
-- remaining post-combat cleanup, including demo-duel handling;
-  the reconstructed source never assigns `duelFlag` nonzero: only
-  `gameinit.pas:166,276` clears it and `eclvm.pas:994` clears it again.
-  The state remains injectable but no production activation is justified by
-  current evidence;
-- a bounded original-runtime movement/ECL/combat/camp/reload sequence and
-  version/migration behavior.
-- a surviving-combat post-combat/save/reload sequence; the first original
-  encounter killed the party and correctly returned to an empty main menu.
+### 1. Clock (port defects)
 
-No M7 status should be called **Verified** until a disposable original save is
-loaded, advanced through movement/ECL/combat/camp, saved, reloaded, and compared
-as normalized state.
+The source keeps seven clock words in Zone 0, at bytes `0x18C`-`0x198`: tick,
+minutes, tens of minutes, hours, days, months and years (`gametime.pas:195-209`,
+`types.pas:218`).
 
-## Remaining acceptance handoff
+- [ ] Restore all seven words on load. `LegacyGameSaveReader` reads minutes,
+      tens and hours, and zeroes the rest.
+- [ ] Write all seven on save. `LegacyGameSaveWriter` writes the same three, so
+      the saved day, month and year stay as loaded, and time toward the next
+      year (which ages the party) starts over after a load.
+- [ ] Keep the zone words current during play. No code was found that writes
+      the live clock to them, so a script reading the time would see the loaded
+      value.
+- [ ] Add a round-trip test with nonzero day, month and year.
+
+MonoGame already passes one `GameClock` object from camp to exploration and
+combat.
+
+### 2. Byte-level fidelity
+
+From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps):
+
+- [ ] `SAVGAMA.DAT`, 205 differing bytes, starting in the character-name table
+      and its unused trailing bytes.
+- [ ] Character `SAV` files, 10-18 bytes each.
+- [ ] Character `STF` files, 17-96 bytes each.
+- [ ] `SFX` files, 2-4 bytes each.
+- [ ] Decide whether byte-for-byte output is required or normalized equality is
+      enough, and record the decision here.
+
+### 3. World state not yet interpreted or restored
+
+- [ ] Name the remaining Zone 0, 1 and 2 words. Unnamed bytes are preserved.
+- [ ] Restore picture, interface and encounter resources from the saved IDs.
+      GEO, previous ECL and wall sets are already restored by MonoGame.
+- [ ] Version and migration behavior.
+
+### 4. Script effects that change saved state
+
+- [ ] ECL DAMAGE: exact death-message timing and remaining callback families.
+- [ ] NEW ECL graphics and interface redraw.
+- [ ] ECL ROB with no item catalog or an unsupported special item.
+- [ ] Missing opcodes that can change the party, such as DUMP; see
+      [ecl-opcodes.md](ecl-opcodes.md).
+- [ ] Remaining post-combat cleanup. The demo-duel branch needs no work unless
+      evidence appears: nothing in the source sets `duelFlag` nonzero
+      (`gameinit.pas:166,276`, `eclvm.pas:994` only clear it).
+
+### 5. `saveload.pas` and reset routines
+
+| Routine | Status | Task |
+|---|---|---|
+| `LoadGame` | Partial | Clock words, resource restoration, disk-error dialogs |
+| `SaveGame` | Partial | Clock words, disk-space and error behavior |
+| `SaveChar` | Partial | Original name sanitizer, retry prompts, omitting empty companion files |
+| `DeleteCharacterFiles` | Partial | Decide whether to keep the deliberate safeguards |
+| `ComputePartySaveSize` | Partial | Original DAT size |
+| `gameinit.ResetGameState` | Partial | Reset of graphics, sound, map and other runtime state |
+| `LoadCharlist`, `LoadCharIconAnim`, `MergeIcon` | Not started | Confirm whether existing list and sprite code covers them |
+| `LoadCreatureData`, `AddCreatureToParty`, `AddCharToParty` | Not started | Likely covered by the creature catalog and saved-character addition; confirm, then map |
+| `CheckSaveDir`, `CStrToStr`, `PrimeSaveLoad` | Not started | Likely Not applicable; confirm and record the reason |
+
+### 6. Acceptance
+
+- [ ] Original-runtime movement, ECL, combat, camp, save and reload sequence.
+- [ ] A surviving post-combat, save and reload sequence. The first original
+      encounter killed the party.
+- [ ] Compare the result with the modern path using the procedure below.
+
+## Acceptance procedure
 
 1. Duplicate one user-owned DOS v1.2 save and all companion files into a
    disposable directory; hash the originals before and after the experiment.

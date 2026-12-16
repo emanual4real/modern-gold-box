@@ -1144,6 +1144,9 @@ public sealed class CombatScreenSession
             weapons: weapons);
         var generated = new CombatArenaState();
         ICombatArenaMap activeArena = generated;
+        // Unimplemented: nonPartyMorale is not passed to either PlaceAll call,
+        // so a player-side non-party creature with no morale or one above 102
+        // does not take the zone base morale (combatst.pas:537-540).
         if (overland)
         {
             generated = new WildernessArenaGenerator(random)

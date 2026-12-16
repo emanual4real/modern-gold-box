@@ -94,3 +94,10 @@ Focused synthetic tests cover:
 
 All fixtures are synthetic; no decoded original save or character payload is
 stored in the repository.
+
+## Routines
+
+| Routine | C# owner |
+|---|---|
+| `saveload.LoadChar` | `CharacterSaveReader`, `LegacyGameSaveReader` |
+| `saveload.ScanSaveFiles` | `CharacterSaveReader.Discover`, `PartySaveReader.Discover` |
