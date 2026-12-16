@@ -67,8 +67,8 @@ public sealed class CombatAiItemSelectionService
                 // Unimplemented: combat profiles for some item spells. The source would
                 // use such an item (combatai.pas:167-240); the port passes it over as if
                 // DecideCastSpell had declined, so the item loop goes on in source order.
-                // Remove this as the spell profile checklist
-                // (docs/pending/combat-spells.md) is finished.
+                // Remove this with the profile guard
+                // (docs/pending/combat-spells.md).
                 if (canUse(prioritySpell, minimumPriority) &&
                     (hasCombatProfile?.Invoke(castSpell) ?? true))
                 {

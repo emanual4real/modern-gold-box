@@ -1,24 +1,10 @@
 # Combat update plan: open items
 
-Related: [completed changes](../completed/combat-changelog.md), [original assessment and phases](../reference/combat-update-plan-background.md).
-
-## Remaining work checklist
-
-Open items from the [phase entries](../reference/combat-update-plan-background.md#plan), as of 2026-12-14. Items tracked
-only as `SOURCE DEFECT`, `PORT DEFECT` or `Unimplemented` are left out; search the code and
-the mapping for those markers.
-
-### Spell profiles (do step 0 first)
-
-The full list is the "Spell profile checklist" in
-[combat-spells.md](./combat-spells.md). Summary:
-
-- [x] Step 1: group A leftovers (Dust of Disappearance, the Silence
-      no-creature fallback). Done 2026-12-15.
-- [ ] Step 2: group B, after [Phase 2 and Phase 3](../reference/combat-update-plan-background.md#plan)
-      cover spells.
-- [x] Steps 3-5: groups C and D and the incomplete profiles. Done
-      2026-12-15; see `combat-spells.md`.
+Open combat presentation and rules work, grouped by the phases of the
+2026-12-13 plan. Items tracked only as `SOURCE DEFECT`, `PORT DEFECT` or
+`Unimplemented` are left out; search the code and the
+[routine mapping](../pascal-routine-mapping.csv) for those markers. Spell work
+is in [combat-spells.md](./combat-spells.md).
 
 ### Phase 1: creature grid
 
@@ -29,13 +15,13 @@ The full list is the "Spell profile checklist" in
       member body cleanup and terrain write-back (cbtmap.pas:597-611;
       `CombatSession.TryRestoreToArena`).
 
-### Phases 2 and 3: spell events and messages (before spell groups B-D)
+### Phases 2 and 3: spell events and messages
 
 - [ ] **Partial**: damage, "lost a spell", "Goes Down", CreatureDowned,
       "is Unaffected" and "is Cured" are ordered events on
       `CombatSpellEffectResult.Events`. The other combat
-      RemoveEffectWithMessage callers wait on their profiles. New profiles
-      record messages there (`CombatCreatureMessageEvent`, or
+      RemoveEffectWithMessage callers have not been re-checked since their
+      spell profiles were added. New profiles record messages there (`CombatCreatureMessageEvent`, or
       `CombatSpellPresentationEvent` for PrintNameStringAnim effect text) and
       deal damage through `CombatNonWeaponDamageService`.
 
@@ -86,5 +72,10 @@ The full list is the "Spell profile checklist" in
 
 - [ ] Propose combat User Acceptance entries (the operator edits
       `User Acceptance.md`).
-- [ ] DOSBox reference captures of the fixed scenarios in `evidence/`.
+- [ ] User Acceptance of the cast line, of attacks of opportunity showing
+      between the turn and the move step, and of MonoGame icon holding,
+      terrain hold and round-event ordering (no unit tests).
+- [ ] DOSBox reference captures of panel text and ordering in `evidence/`:
+      single-swing kill, multi-attack, backstab, ranged miss, party member
+      downed, spell area kill.
 - [ ] Promote mapping rows to **Verified** from those comparisons.

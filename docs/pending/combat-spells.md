@@ -2,50 +2,17 @@
 
 Related: [completed](../completed/combat-spells.md), [how casting works](../reference/combat-spells-notes.md).
 
-## Summary
+Every combat-legal source spell has a combat profile (2026-12-15), so only
+the leftovers below are open. No runtime comparison has been made.
 
-| Group | Spells | Notes |
-|---|---|---|
-| B: cure and side-wide | (none) | Cure Blindness, Remove Curse, Dispel Magic, Haste and Slow, Fire Shield, Giant Strength **done** 2026-12-15 |
-| D: area and cloud | (none) | Dimension Door (also area 8) **done** 2026-12-14, Fireball 2026-12-15, Stinking Cloud 2026-12-15; see the [Dimension Door source note](../reference/combat-spells-notes.md#source-handlers-with-empty-bodies-this-release-source-defects). |
-| Have a profile but incomplete | (none) | Lightning Bolt, Javelin of Lightning, Wand of Magic Missiles and Ice Storm **done** 2026-12-15 |
+## Profile guard
 
-## Spell profile checklist
-
-Smallest first. This is the only list of spell-profile work;
-`combat-update-plan.md` points here. Details and source lines for each group
-follow in the sections below.
-
-### Step 1: group A (one effect plus a message)
-
-Dust of Disappearance and the Silence no-creature fallback are done
-(2026-12-15); see the completed doc. Nothing is left in step 1.
-
-### Step 2: group B (cure, remove, side-wide)
-
-37 Cure Blindness, 43, 89, 104 Remove Curse, 41, 46 Dispel Magic,
-48 Haste and 55 Slow, 85 Fire Shield and 59 Giant Strength (item) are
-done (2026-12-15); see the completed doc. Nothing is left in step 2.
-
-### Step 3: group C (several targets, special rules), one at a time
-
-Sleep and Hold Person are the most common enemy casts; take them first,
-or earlier if the step 0 AI stub hides problems in acceptance testing.
-Sleep, Hold Person/Hold Monsters, Charm Person, Charm Monsters,
-Confusion, Fear, Fumble, Snake Charm, Sticks to Snakes, Cause Serious
-Wounds and Poison are done (2026-12-15); see the completed doc. Nothing
-is left in group C.
-
-### Step 4: group D (area, ground, cloud)
-
-Fireball and the item Fireball (47, 64) and 34 Stinking Cloud are done
-(2026-12-15); see the completed doc.
-
-### Step 5: finish incomplete profiles
-
-The "message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69,
-101, 103) were checked spell by spell on 2026-12-15; see the completed doc.
-Nothing is left in step 5.
+- The AI still skips spells without a profile
+  (`CombatEncounterCoordinator.HasCombatProfile`). No source spell needs the
+  check now, and no test covers the "Combat spell profile N is unavailable."
+  refusal. Remove the check.
+- Targeting (`SelectCombatTargets` with `spellTbl` area and targeting) has not
+  been verified spell by spell.
 
 ## Cast-delay aim leftovers
 
@@ -97,7 +64,7 @@ Remaining:
 - Removing an effect whose handler needs combat state beyond the
   character (for example Charm's side, effect 11) has the same gaps as
   every other removal path; see the Charm leftovers and
-  [effect-on-remove](effect-on-remove.md). Effect 40 (the cloud) is
+  [effects.md](../effects.md). Effect 40 (the cloud) is
   handled.
 - Effect 74 (EffRandomDispelMagic, effhndlr.pas:1632-1634) calls
   spellDispatch[41] but still runs its own two copies of the target pass
@@ -163,7 +130,7 @@ Remaining:
   and 19, and removal by expiry, dispel or HP zero. A charm that ends in
   combat restores the hostile byte but leaves the combatant on the
   charmer's side until combat ends. This is the effect 11 row in
-  [effect-on-remove](effect-on-remove.md).
+  [effects.md](../effects.md).
 - EffCharm's morale write goes to `Runtime.Morale`, not the global
   `effectScratch.morale` (effhndlr.pas:854). That global is what the
   movement test reads (combatai.pas:390).
@@ -334,32 +301,3 @@ No open work. Caveats:
 - The effect handlers' own behavior (for example 21 Silence, 29 Enfeeble, 37
   Blink) belongs to their effect-handler rows and is not re-verified here.
 - Static source reading and unit tests only; no runtime comparison.
-
-## Combat-legal spells with no combat profile (cannot be cast)
-
-`combatOk` 1 = combat only, 2 = both. Grouped by what the source handler does.
-
-Every combat-legal spell now has a profile (59 Giant Strength was the
-last, 2026-12-15). The "Combat spell profile N is unavailable." refusal
-in `CombatSpellCatalog` is no longer reachable with a source spell, and
-no test covers it any more.
-
-### B. Cure, remove and side-wide handlers
-
-All done; see the completed doc.
-
-### D. Area, ground and cloud spells
-
-All done; see the completed doc.
-
-## In the catalog but still Partial
-
-From `pascal-routine-mapping.csv`: Dimension Door (see its leftovers).
-
-## Confidence and unknowns
-
-- Static source reading only; no runtime comparison yet.
-- Group membership is from the handler body; targeting (`SelectCombatTargets`
-  with `spellTbl` area/targeting) still has to be checked per spell.
-- The spell-definition IDs 57-65 and 95-99 (item spells) were not parsed by
-  the survey script; their rows come from the dispatch table only.

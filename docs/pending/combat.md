@@ -1,6 +1,6 @@
 # Combat: pending work
 
-Related: [completed](../completed/combat.md), [notes](../reference/combat-notes.md), [update plan](../pending/combat-update-plan.md).
+Related: [completed](../completed/combat.md), [notes](../reference/combat-notes.md), [update plan](combat-update-plan.md).
 
 ## Partially implemented
 
@@ -105,7 +105,7 @@ loot, XP award timing, and complete post-combat presentation remain partial.
 |---|---|---|
 | Character generation, progression, and complete derived-stat recalculation | Tests and demos construct `Character`/`CombatantState` directly with THAC0, AC, movement, HP, and attack fields | Original class/race generation, class progression, complete recalculation, drained levels, encumbrance, and save-table ownership |
 | Inventory and equipment | `CombatWeaponCatalog`, injected profiles, optional `ReadiedItemQuery`, `CombatAiEquipmentService`, `CombatAiItemSelectionService`, and `ItemUseService` | Production base-item catalog ownership, scroll AI reliability, quantities outside the injected query, thrown-item cleanup, armor/equipment presentation, and complete item-effect callbacks. Combat View uses the shared `CharacterViewSession`; its remaining item actions are Partial. |
-| Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Portable and action-control `OnRemove` behavior is centralized and the remaining unsupported ID set is recorded in `effect-on-remove.md`; other trigger/callback ordering, transformations, clouds/pools, and broad targeting interactions remain |
+| Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Portable and action-control `OnRemove` behavior is centralized and the remaining unsupported ID set is recorded in [effects.md](../effects.md); other trigger/callback ordering, transformations, clouds/pools, and broad targeting interactions remain |
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, source-compatible raw arena storage, deterministic wilderness/dungeon generation, and icon-size inputs | Production creature placement, live map/resource ownership, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
 | Shops/economy and post-combat loot | Random treasure generation, plus-value XP, NPC shares, pool/share, and the loot menus are ported; see the `money` and `postcbt` mapping rows | Loot list paging, the remaining `PostCombatSummary` and `LootMenu` behavior, complete item ownership, and reference comparison |

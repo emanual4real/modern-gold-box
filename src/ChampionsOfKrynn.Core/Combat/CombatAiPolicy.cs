@@ -163,8 +163,8 @@ public sealed class CombatAiPolicy
                 // Unimplemented: combat profiles for some spells.
                 // combatai.pas:245-301 SelectSpellToCast would cast one; the port turns it
                 // down here, as a failed pick, so the selection's random draws stay in
-                // source order. Remove this as the spell profile checklist
-                // (docs/pending/combat-spells.md) is finished.
+                // source order. Remove this with the profile guard
+                // (docs/pending/combat-spells.md).
                 (spell, priority) =>
                     (hasCombatProfile?.Invoke(spell) ?? true) &&
                     spellDecision.Decide(

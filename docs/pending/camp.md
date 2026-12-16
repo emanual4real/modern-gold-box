@@ -72,7 +72,7 @@ recording a new stand-in here.
       item, map, animation, or broader character-state adapters before
       claiming full effect aging. Portable and combat action-state callbacks
       are now routed through the shared registries and the exact remaining ID
-      set is recorded in [pending/effect-on-remove.md](./effect-on-remove.md).
+      set is recorded in [effects.md](../effects.md).
 
 ## State of the slice
 

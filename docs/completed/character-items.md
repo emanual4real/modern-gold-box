@@ -4,7 +4,7 @@ Related: [pending](../pending/character-items.md).
 
 Scope: `chargen.pas`, `classcal.pas`, `viewchar.pas`, `charhlp.pas`,
 `money.pas` and the ability recalculation in `fxengine.pas`. Shops and temples
-have their own documents ([shop](../pending/shop.md), [temple](temple.md)).
+have their own documents ([shop](../shop.md), [temple](../temple.md)).
 
 Statuses come from the [routine mapping](../pascal-routine-mapping.csv), which
 holds the full notes, tests and source lines. They were not re-audited against

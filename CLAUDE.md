@@ -47,8 +47,10 @@ Keep the projects independent:
 
 ## Modernization workflow
 
-1. Check `docs/PORTING_README.md` and the system's checklists in `docs/pending/`
-   and `docs/completed/` before implementing a system.
+1. Check `docs/PORTING_README.md` and the system's checklists before
+   implementing a system: its files in `docs/pending/` and `docs/completed/`,
+   or its single document in `docs/` (`effects.md`, `shop.md`, `temple.md`,
+   `developer-tools.md`).
 2. Fix or implement what is requested by the user. Comment every difference
    from the Pascal source and include the file name and line numbers of the
    original Pascal code:
@@ -58,18 +60,18 @@ Keep the projects independent:
    - A difference that C# requires (step 3) is not a port defect.
 3. Document every source defect with a `// SOURCE DEFECT:` comment that includes the file name and line numbers of the defect. Fix a source defect only when the user explicitly instructs it. The exception is a difference that moving from Pascal to C# requires, such as behavior that depends on freed or uninitialized memory or on out-of-range reads; document it the same way and state why C# requires it.
 4. After completing an implementation slice or renaming source-driven behavior,
-   regenerate both routine trackers:
+   regenerate the routine tracker:
    - Run `python3 tools/pascal_source_inventory.py`.
    - Do not run the tracker after every micro-edit; once per coherent slice or
      immediately before commit is sufficient.
    - Review changes to
-     `docs/pascal-function-implementation-tracker.md` and
-     `docs/pascal-function-implementation-tracker.csv`.
-   - Do not edit the generated trackers by hand; the next run overwrites them.
+     `docs/pascal-function-implementation-tracker.md`.
+   - Do not edit the generated tracker by hand; the next run overwrites it.
    - Update evidence-backed status in `docs/pascal-routine-mapping.csv`, as
      described under "Routine tracker" in Step 13 of `docs/PORTING_README.md`.
      Do not infer status from a C# name.
-   - Update completed and pending docs appropriately
+   - Update the completed and pending docs, or the single subsystem document,
+     appropriately
 5. Use the status values and their requirements defined in Step 13 of
    `docs/PORTING_README.md`.
 6. Follow the dependency order in Step 9 of `docs/PORTING_README.md`. When a

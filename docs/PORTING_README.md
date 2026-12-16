@@ -340,20 +340,10 @@ handlers or injected stand-ins. The gaps are listed under "Deferred" in
 
 ### Recommended next slice
 
-The next slice should complete the **combat spell profiles**, which belong to
-item 3 of the dependency order (effects, spells, targeting, duration, and
-dispatch):
-
-1. Finish the event-stream and message work that spells still need (Phases 2
-   and 3 in [pending/combat-update-plan.md](./pending/combat-update-plan.md)).
-2. Work through groups B, C, and D, then the incomplete profiles, in the order
-   given by the spell profile checklist in
-   [pending/combat-spells.md](./pending/combat-spells.md#spell-profile-checklist).
-3. Remove the AI's `HasCombatProfile` check once those groups are done.
-4. Add focused source-derived tests for each spell and update its mapping row.
-
-A memorized or item spell without a profile cannot be cast in combat, so this
-gap is directly visible in play.
+The combat spell profiles, the last slice recommended here, have been in
+place since 2026-12-15; their open leftovers are in
+[pending/combat-spells.md](./pending/combat-spells.md). The next slice has not
+been chosen.
 
 Before extending exploration, ECL, or combat further, either:
 
@@ -473,17 +463,14 @@ status. It has one row per Pascal routine with the unit, routine, status,
 C# owner, test, Pascal source lines, and notes.
 
 `tools/pascal_source_inventory.py` merges that mapping with the Pascal
-declarations and writes:
-
-- `docs/pascal-function-implementation-tracker.md`; and
-- `docs/pascal-function-implementation-tracker.csv`.
+declarations and writes `docs/pascal-function-implementation-tracker.md`.
 
 Identifier-name matching is not used. The generator never overwrites the
 hand-maintained mapping. A Pascal declaration with no mapping row appears as
 **Unmapped** in the generated tracker, and an obsolete mapping row fails
 validation.
 
-Do not edit the two generated tracker files by hand. Make evidence/status
+Do not edit the generated tracker file by hand. Make evidence/status
 changes in `pascal-routine-mapping.csv`, then regenerate. For
 **Implemented** and **Verified** mappings the generator requires a C# owner,
 a test, and Pascal source lines. **Partial** requires a note naming the
