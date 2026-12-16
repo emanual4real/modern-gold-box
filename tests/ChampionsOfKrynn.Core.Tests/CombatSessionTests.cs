@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -1581,8 +1582,11 @@ public sealed class CombatSessionTests
         byte expectedStrength,
         bool remains)
     {
-        // effhndlr.pas:767-781 subtracts phase-one plus phase-two attacks
-        // from effect strength, removes it at exhaustion, and ends actions.
+        // combat.pas:200 CreatureAction fires condition 7 at the turn
+        // start; fxengine.pas:406 TriggerEffect(cr, 3) runs
+        // EffSticksToSnakes (effhndlr.pas:767-781): phase-one plus
+        // phase-two attacks come off the strength, the effect goes at
+        // exhaustion, 'is fighting with snakes', and EndActions.
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.PrimaryHalfAttackRate = 2;
         combatant.SecondaryHalfAttackRate = 0;
@@ -1597,7 +1601,21 @@ public sealed class CombatSessionTests
         session.Start();
 
         session.BeginRound();
+        // cbtacts.pas:206-239 BeginRound does not run effect 3: the
+        // creature keeps its rolled initiative and its strength.
+        Assert.NotEqual(0, combatant.Initiative);
+        Assert.Equal(strength, Assert.Single(
+            combatant.Character.Effects,
+            effect => effect.Id == KnownEffectIds.SticksToSnakes).Strength);
+        _ = session.TakeEvents();
 
+        var preparation = session.PrepareTurn(combatant);
+
+        Assert.False(preparation.CanAct);
+        var message = Assert.IsType<CombatEffectMessageEvent>(
+            Assert.Single(session.TakeEvents()));
+        Assert.Equal(combatant.Character.Identity.Id, message.Creature);
+        Assert.Equal("is fighting with snakes", message.Text);
         Assert.Equal(remains, combatant.Character.HasEffect(
             KnownEffectIds.SticksToSnakes));
         if (remains)

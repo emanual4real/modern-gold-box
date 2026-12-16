@@ -98,19 +98,30 @@ public sealed class ResolveSpellService
                 definition,
                 mageRobeAdjustment,
                 usedItem);
-            var incoming = incomingDamage.Apply(
-                target,
-                caster,
-                definition,
-                remainingDamage,
-                diceCount,
-                activeElementMask,
-                definition.Effect == 0
-                    ? null
-                    : effect,
-                casterLevel,
-                saved,
-                multiTarget ?? targets.Count > 1);
+            // magic.pas:866-867: InflictNonWeaponDamage, and with it
+            // condition 6 (fxengine.pas:978-986: magic resistance,
+            // reflection, effect 59 and the rest), runs only when damage
+            // is above 0. An effect-only ResolveSpell, or one whose attack
+            // roll missed (line 864), goes straight to AddEffectWithMessage
+            // and its condition 9.
+            var incoming = remainingDamage == 0
+                ? new CombatIncomingDamageResult(
+                    target,
+                    0,
+                    definition.Effect == 0 ? null : effect)
+                : incomingDamage.Apply(
+                    target,
+                    caster,
+                    definition,
+                    remainingDamage,
+                    diceCount,
+                    activeElementMask,
+                    definition.Effect == 0
+                        ? null
+                        : effect,
+                    casterLevel,
+                    saved,
+                    multiTarget ?? targets.Count > 1);
             var resolvedTarget = incoming.Target;
             var pendingEffect = incoming.PendingEffect;
             if (pendingEffect is not null)

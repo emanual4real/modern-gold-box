@@ -1744,7 +1744,10 @@ public sealed class CombatSession
         combatant.Initiative = initiative is < 0 or > TurnFinishedInitiative
             ? 0
             : initiative;
-        ApplySticksToSnakes(combatant);
+        // Effect 3 is not run here: cbtacts.pas:206-239 BeginRound has no
+        // effect-3 trigger. EffSticksToSnakes runs at the creature's turn
+        // start (combat.pas:200, condition 7; see
+        // CombatEffectConditionService).
     }
 
     public void ProcessExplosionQueue()
@@ -1824,24 +1827,10 @@ public sealed class CombatSession
         combatant.Character.RemoveEffect(KnownEffectIds.Feebleminded);
     }
 
-    private static void ApplySticksToSnakes(CombatantState combatant)
-    {
-        if (!combatant.Character.HasEffect(KnownEffectIds.SticksToSnakes))
-        {
-            return;
-        }
-
-        // effhndlr.pas:767-781 consumes phase-one plus phase-two attacks,
-        // removes the effect when strength is exhausted, and ends actions.
-        // Unimplemented: the 'is fighting with snakes' message
-        // (effhndlr.pas:777-778) on this round-setup path.
-        ConsumeSticksToSnakes(combatant);
-        combatant.EndActions();
-    }
-
     /// <summary>
     /// effhndlr.pas:767-781 EffSticksToSnakes, run straight after the cast
-    /// by SpellSticksToSnakes (magic.pas:2045-2046): the creature's
+    /// by SpellSticksToSnakes (magic.pas:2045-2046) and at each turn start
+    /// by condition 7 (combat.pas:200, fxengine.pas:405-406): the creature's
     /// phase-one plus phase-two attacks (a Byte sum) come off the first
     /// effect 3's strength, which is removed when it is not above them;
     /// PrintNameStringAnim(cr, 1, 'is fighting with snakes') and

@@ -125,6 +125,37 @@ public sealed class SticksToSnakesSpellTests
     }
 
     [Theory]
+    // CheckSpellResistance (fxengine.pas:348-365): chance is the
+    // resistance plus (11 - GetCasterLevel) * 5 = 10 + 4 * 5 = 30.
+    [InlineData(30, false)]
+    [InlineData(31, true)]
+    public void AMagicResistantTargetRollsResistanceOnce(int d100, bool affected)
+    {
+        // magic.pas:866-867: ResolveSpell's damage is 0, so condition 6
+        // does not run; only AddEffectWithMessage's condition 9
+        // (fxengine.pas:1042-1044) draws the d100.
+        var target = Target(2, "Orc", highestLevel: 1);
+        target.Character.Runtime.MagicResistance = 10;
+        var (session, caster) = CreateEncounter([target], level: 7);
+        target.ResetAttacks(1, 0, 0);
+        var random = new SequenceRandom(d100);
+
+        var result = Dispatch(session, caster, target, random);
+
+        Assert.Equal(
+            affected,
+            target.Character.HasEffect(KnownEffectIds.SticksToSnakes));
+        // magic.pas:2045: the handler runs only when the effect is there.
+        Assert.Equal(
+            affected,
+            result.Events.Any(step => step is CombatEffectMessageEvent
+            {
+                Text: "is fighting with snakes",
+            }));
+        random.AssertExhausted();
+    }
+
+    [Theory]
     [InlineData(6)]
     [InlineData(12)]
     public void ATargetOfLevelSixOrMoreSmashesThemFlat(sbyte highestLevel)

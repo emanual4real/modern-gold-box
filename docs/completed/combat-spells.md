@@ -885,14 +885,57 @@ base 3, area 4 (one pick). It uses the new
   (`CombatSession.RunSticksToSnakesHandler`): the target's phase-one plus
   phase-two attacks (a Byte sum) come off the strength, and the effect is
   removed when the strength is not above them; 'is fighting with snakes'
-  (`CombatEffectMessageEvent`); then EndActions. The round-setup path
-  shares the strength arithmetic.
+  (`CombatEffectMessageEvent`); then EndActions. The turn-start path
+  (condition 7) runs the same handler.
 - Level 6 or more: PrintCreatureMessage(target, 'smashes them flat', 10,
   True) (`CombatCreatureMessageEvent`, Pause) and nothing else.
 
 Tests: `SticksToSnakesSpellTests`.
 
-Open points are in [pending work](../pending/combat-spells.md#sticks-to-snakes-leftovers).
+Leftovers, 2026-12-16 (static source reading, focused tests, no runtime
+comparison):
+
+- Later turns: CombatMain (combat.pas:115-132) runs BeginRound for every
+  creature, orders them, then CreatureAction for each. BeginRound
+  (cbtacts.pas:206-239) has no effect-3 trigger; CreatureAction fires
+  condition 7 (combat.pas:200), whose list ends 31, 3, 27
+  (fxengine.pas:404-407). Fix: the port ran the handler in
+  `CombatSession.ResetForRound`, before ordering, with no message, so the
+  creature lost its rolled initiative before the order was built (and
+  the order's tie draws changed). It now runs from
+  `CombatEffectConditionService` at condition 7 in `PrepareTurn`, through
+  `CombatSession.RunSticksToSnakesHandler`, with 'is fighting with
+  snakes'. The penalty reads the attacks left at the turn start.
+- Fix (shared with every ResolveSpell caller): ResolveSpell calls
+  InflictNonWeaponDamage, and so condition 6, only when damage is above 0
+  (magic.pas:866-867). `ResolveSpellService` ran condition 6 with damage
+  0 too, so a magic-resistant target of an effect-only spell drew an
+  extra d100 and could be resisted twice, and effects 71 (reflection d10)
+  and 28 (Mirror Image d4) rolled. It now skips condition 6 when damage
+  is 0, including after a missed range-255 attack roll (line 864). This
+  affects Sticks to Snakes, Fumble, Snake Charm, Poison, Sleep and every
+  other effect-only ResolveSpell. Only condition 9 now rolls magic
+  resistance for 70.
+- AI choice: DecideCastSpell (combatai.pas:171-191) accepts 70 at a
+  minimum priority of 4 or less (aiPriority 4) when CountTargets finds an
+  enemy within CalcSpellRange 3 (rangeBase 3, rangePerLevel 0,
+  magic.pas:799; 3 from an item too, line 801). aiRadius 0 skips the area
+  save check. The port's decision matched.
+- AI aim: castTime 7 delays the cast, so SelectSpellTarget's computer
+  branch (cbtacts.pas:1084-1098) takes AcquireTarget at range 3 when it
+  resolves. Effect 3 is not in helplessFx (gdconsts.pas:561-562), so a
+  helpless enemy is kept. With no enemy within 3, the cast is aborted and
+  the spell lost (magic.pas:983-988). The port matched.
+
+Tests: `SticksToSnakesSpellTests.AMagicResistantTargetRollsResistanceOnce`,
+`CombatSessionTests.SticksToSnakesConsumesRoundAttacksAndEndsActions`,
+`CombatEffectConditionServiceTests.ConditionSevenPreservesSourceOrderAndRunsSticksToSnakes`,
+`CombatAiSpellDecisionServiceTests.SticksToSnakesNeedsAnEnemyWithinThreeAtPriorityFour`,
+`CombatAiTurnTests.DelayedSticksToSnakes*`, and the updated
+`SleepSpellTests.MirrorImageDoesNotTakePartInSleep` and
+`PoisonSpellTests.AReflectedSpellStillPoisonsTheCombatTarget`.
+
+The remaining caveat is in [pending work](../pending/combat-spells.md#sticks-to-snakes-leftovers).
 
 ## Cause Serious Wounds
 

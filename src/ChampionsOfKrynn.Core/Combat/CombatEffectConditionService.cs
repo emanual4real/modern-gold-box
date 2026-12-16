@@ -509,6 +509,17 @@ public sealed class CombatEffectConditionService
         }
 
         if (condition == 7 &&
+            effect.Id == KnownEffectIds.SticksToSnakes)
+        {
+            // fxengine.pas:406 TriggerEffect(cr, 3) at the turn start
+            // (combat.pas:200 CreatureAction): EffSticksToSnakes
+            // (effhndlr.pas:767-781) on the first effect 3, with its
+            // 'is fighting with snakes' message, then EndActions.
+            session.RunSticksToSnakesHandler(combatant);
+            return true;
+        }
+
+        if (condition == 7 &&
             effect.Id.Value is 27 or 31 or 51 or 52 or 53)
         {
             CombatEffectLifecycleService.ApplyAddition(

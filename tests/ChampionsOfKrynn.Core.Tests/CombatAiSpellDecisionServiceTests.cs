@@ -176,6 +176,31 @@ public sealed class CombatAiSpellDecisionServiceTests
                 .Decide(session, caster, new(66), 3));
     }
 
+    [Theory]
+    // combatai.pas:171-191 DecideCastSpell for 70 Sticks to Snakes
+    // (gdconsts.pas:813-815: aiPriority 4, offensive 1, aiRadius 0, range
+    // base 3, range per level 0). magic.pas:799: CalcSpellRange is 3, so
+    // CountTargets(character, 3) needs an enemy within three cells; with
+    // aiRadius 0 no area save is rolled.
+    [InlineData(4, 4, true)]
+    [InlineData(4, 1, true)]
+    [InlineData(5, 4, false)]
+    [InlineData(4, 5, false)]
+    public void SticksToSnakesNeedsAnEnemyWithinThreeAtPriorityFour(
+        int enemyX,
+        int minimumPriority,
+        bool expected)
+    {
+        var caster = Combatant(1, CombatSide.Enemy, new(1, 1));
+        var enemy = Combatant(2, CombatSide.Player, new(enemyX, 1));
+        var session = Session(caster, enemy);
+
+        Assert.Equal(
+            expected,
+            new CombatAiSpellDecisionService(new FixedRandom(20))
+                .Decide(session, caster, new(70), minimumPriority));
+    }
+
     private static CombatSession Session(
         params CombatantState[] combatants) =>
         new(combatants, new FixedRandom(1));

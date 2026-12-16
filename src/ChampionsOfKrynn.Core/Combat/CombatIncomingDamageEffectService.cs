@@ -44,12 +44,10 @@ public sealed class CombatIncomingDamageEffectService
         // the source before the game's first AddEffectWithMessage, and
         // after a resistance or NullifyAttack zeroes it: there the source
         // lets the next damage-only spell through.
-        // PORT DEFECT: ResolveSpell calls InflictNonWeaponDamage, and so
-        // condition 6, only when damage > 0 (magic.pas:866-867). The
-        // damage == 0 branch below and the condition 6 loop still run for
-        // an effect-only ResolveSpell, so a magic-resistant target draws
-        // an extra d100 before condition 9 and can be resisted twice
-        // (for example SpellFumble's closing ResolveSpell, magic.pas:2220).
+        // ResolveSpell calls this only when damage > 0 (magic.pas:866-867,
+        // ResolveSpellService). The damage == 0 test keeps
+        // CheckSpellResistance's currentDamage = 0 case (fxengine.pas:355)
+        // for any caller that passes no damage with an effect pending.
         if ((damage > 0 &&
              (elementMask & 0x08) != 0) ||
             (damage == 0 && pendingEffect is not null))

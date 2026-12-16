@@ -1300,6 +1300,12 @@ public sealed class CombatScreenSession
                     // at once through CastSpell(spellId, 0, 1), then
                     // EndActions. CastSpell's miscast comes first
                     // (magic.pas:935-941), then the aim menu.
+                    // PORT DEFECT: CreatureAction fires condition 7 and 15
+                    // (combat.pas:200 and 211) before ManualControl casts
+                    // the queued spell; this path skips PrepareTurn, so
+                    // they do not run. Effect 3 cannot reach here (its
+                    // EndActions clears spellCast), but effects 51, 52,
+                    // 53, 31, 27 and the condition-15 effects can.
                     if (coordinator!.ResumeQueuedPlayerSpell(
                             combat,
                             current) is { } miscast)

@@ -161,17 +161,19 @@ public sealed class SleepSpellTests
     }
 
     [Fact]
-    public void MirrorImageRollsButDoesNotAbsorbAnAreaSpell()
+    public void MirrorImageDoesNotTakePartInSleep()
     {
-        // cbtacts.pas:1209 and magic.pas:1331 set multiTarget, so
-        // EffMirrorImage (effhndlr.pas:1006-1007) rolls its die but does
-        // not nullify the spell or lose an image.
+        // magic.pas:1349: SpellSleep's ResolveSpell has damage 0, so
+        // InflictNonWeaponDamage and its condition 6 do not run
+        // (magic.pas:866-867). EffMirrorImage is reached only through
+        // condition 6 here (fxengine.pas:398-402), so it rolls no die and
+        // loses no image; condition 9 does not list effect 28.
         var target = Target(2, "Mage", new(5, 5), level: 1);
         target.Character.AddEffect(
             new(KnownEffectIds.MirrorImage, 10, 0x31, 0));
         var (session, caster, targets) = CreateEncounter(target);
-        // 4d4, then the mirror-image 1d4 roll of 4 (would absorb alone).
-        var random = new SequenceRandom(1, 1, 1, 1, 4);
+        // 4d4 only.
+        var random = new SequenceRandom(1, 1, 1, 1);
 
         var result = Dispatch(session, caster, targets, random);
 

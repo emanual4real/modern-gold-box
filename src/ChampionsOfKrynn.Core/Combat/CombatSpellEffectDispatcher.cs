@@ -1864,10 +1864,8 @@ public sealed class CombatSpellEffectDispatcher
     /// the creature is unaffected ('is Unaffected', line 1045). The
     /// handler call depends only on HasEffect, so a creature that was
     /// unaffected but already had effect 3 still runs it.
-    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): ResolveSpell
-    /// has damage 0, so the source skips condition 6 (magic.pas:866-867);
-    /// the port still runs it, and a magic-resistant target draws an extra
-    /// d100 there.
+    /// ResolveSpell has damage 0, so condition 6 is skipped
+    /// (magic.pas:866-867, ResolveSpellService).
     /// </remarks>
     private CombatSpellEffectResult DispatchSticksToSnakes(
         CombatSession session,
@@ -2098,11 +2096,8 @@ public sealed class CombatSpellEffectDispatcher
     /// source skips the roll whenever an earlier attack or spell left
     /// currentDamage above 0. The port keeps no currentDamage and always
     /// rolls.
-    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): ResolveSpell
-    /// has damage 0, so the source skips condition 6 (magic.pas:866-867);
-    /// the port still runs it. With effect 0 nothing is pending, so it
-    /// draws no magic-resistance d100 here, but a target with effect 71
-    /// draws an extra reflection d10 there.
+    /// ResolveSpell has damage 0, so condition 6 is skipped
+    /// (magic.pas:866-867, ResolveSpellService).
     /// The pick is made when the spell resolves, after the castTime 7
     /// delay, as CastSpell does (magic.pas:946;
     /// CombatSpellCommand.Complete).
@@ -2218,10 +2213,8 @@ public sealed class CombatSpellEffectDispatcher
     /// (cbtacts.pas:1128) and the handler leaves it, so Mirror Image
     /// (effhndlr.pas:1007) sees a single-target spell even with several
     /// snakes.
-    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): ResolveSpell
-    /// has damage 0, so the source skips condition 6 (magic.pas:866-867);
-    /// the port still runs it, and a magic-resistant snake draws an extra
-    /// d100 there.
+    /// ResolveSpell has damage 0, so condition 6 is skipped
+    /// (magic.pas:866-867, ResolveSpellService).
     /// </remarks>
     private CombatSpellEffectResult DispatchSnakeCharm(
         CombatSession session,
@@ -2297,10 +2290,8 @@ public sealed class CombatSpellEffectDispatcher
     /// The pick is made when the spell resolves, after the castTime 4
     /// delay, as CastSpell does (magic.pas:946;
     /// CombatSpellCommand.Complete).
-    /// PORT DEFECT (shared, CombatIncomingDamageEffectService): the
-    /// closing ResolveSpell has damage 0, so the source skips condition 6
-    /// (magic.pas:866-867); the port still runs it, and a magic-resistant
-    /// target draws an extra d100 there.
+    /// ResolveSpell has damage 0, so condition 6 is skipped
+    /// (magic.pas:866-867, ResolveSpellService).
     /// </remarks>
     private CombatSpellEffectResult DispatchFumble(
         CombatSession session,

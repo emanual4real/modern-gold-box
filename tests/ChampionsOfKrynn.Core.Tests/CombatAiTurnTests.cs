@@ -487,6 +487,103 @@ public sealed class CombatAiTurnTests
         return (session, caster, enemy);
     }
 
+    // 70 Sticks to Snakes (gdconsts.pas:813-815: castTime 7, offensive 1,
+    // range base 3, area 4, effect 3). When the queued cast resolves,
+    // SelectSpellTarget's computer branch (cbtacts.pas:1084-1098) takes
+    // AcquireTarget(curChar, CalcSpellRange = 3, 0, 1). Effect 3 is not in
+    // helplessFx (gdconsts.pas:561-562), so a helpless pick is kept.
+    // SpellSticksToSnakes (magic.pas:2040-2049) adds effect 3 to a target
+    // below level 6 and runs EffSticksToSnakes on it at once.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DelayedSticksToSnakesTakesTheEnemyWithinThree(bool helpless)
+    {
+        var (session, caster, enemy) = DelayedSticksToSnakes(new(4, 1));
+        if (helpless)
+        {
+            enemy.Character.AddEffect(
+                new(KnownEffectIds.Paralyzed, 1, 9, 0));
+            Assert.True(enemy.Character.IsHelpless());
+        }
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)),
+                SourceCombatSpellCatalog.Create())
+            .BeginTurn(session));
+
+        var action = Assert.Single(actions);
+        Assert.Equal(enemy.Character.Identity.Id, action.Spell!.Cast.Target);
+        Assert.True(enemy.Character.HasEffect(KnownEffectIds.SticksToSnakes));
+        Assert.Contains(
+            action.Events,
+            combatEvent => combatEvent is CombatEffectMessageEvent
+            {
+                Text: "is fighting with snakes",
+            } message && message.Creature == enemy.Character.Identity.Id);
+        Assert.Equal(0, enemy.Initiative);
+        Assert.Null(caster.QueuedSpell);
+    }
+
+    // The enemy moved out of range 3 during the delay: AcquireTarget finds
+    // no one, so CastSpell (b nonzero) prints 'Spell Aborted' and loses
+    // the spell (magic.pas:983-988).
+    [Fact]
+    public void DelayedSticksToSnakesWithNoEnemyWithinThreeIsAborted()
+    {
+        var (session, caster, enemy) = DelayedSticksToSnakes(new(5, 1));
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)),
+                SourceCombatSpellCatalog.Create())
+            .BeginTurn(session));
+
+        var action = Assert.Single(actions);
+        Assert.Null(action.Spell);
+        Assert.Contains(
+            action.Events,
+            combatEvent => combatEvent is CombatBottomLineEvent
+            {
+                Text: "Spell Aborted",
+            });
+        Assert.False(enemy.Character.HasEffect(KnownEffectIds.SticksToSnakes));
+        Assert.DoesNotContain(
+            caster.Character.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(70));
+    }
+
+    /// <summary>
+    /// A level-7 cleric on quick fight whose Sticks to Snakes (70,
+    /// castTime 7) began on an earlier action: spellCast is set and the
+    /// turn comes back.
+    /// </summary>
+    private static (
+        CombatSession Session,
+        CombatantState Caster,
+        CombatantState Enemy) DelayedSticksToSnakes(
+            CombatPosition enemyAt)
+    {
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        caster.Character.Runtime.QuickFight = 1;
+        caster.InitiativeModifier = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Cleric,
+            7);
+        caster.Character.Abilities[Ability.Wisdom] = new(18, 18);
+        caster.Character.Spells.SetMemorized(0, new(70));
+        var enemy = CreateCombatant(2, enemyAt, CombatSide.Enemy);
+        var session = new CombatSession(
+            [caster, enemy],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound(0);
+        Assert.Same(caster, session.Current);
+        caster.QueuedSpell = new(70);
+        caster.QueuedSpellSource = SpellCastSource.Memorized;
+        return (session, caster, enemy);
+    }
+
     private static List<CombatEncounterAction> Drain(CombatAiTurn turn)
     {
         var actions = new List<CombatEncounterAction>();

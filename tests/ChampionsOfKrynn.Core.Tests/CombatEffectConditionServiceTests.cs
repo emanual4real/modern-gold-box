@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
@@ -1438,8 +1439,11 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Fact]
-    public void ConditionSevenPreservesSourceOrderAndReportsUnsupported()
+    public void ConditionSevenPreservesSourceOrderAndRunsSticksToSnakes()
     {
+        // fxengine.pas:404-407: condition 7 triggers 51, 52, 53, 31, 3, 27
+        // in that order; effect 3 runs EffSticksToSnakes
+        // (effhndlr.pas:767-781).
         var (session, combatant) = Encounter();
         combatant.Character.AddEffect(new(new(51), 0, 1, 0));
         combatant.Character.AddEffect(new(new(3), 0, 1, 0));
@@ -1457,12 +1461,16 @@ public sealed class CombatEffectConditionServiceTests
             [new EffectId(51), new(3), new(27)],
             result.Encountered);
         Assert.Equal(
-            [new EffectId(51), new(27)],
+            [new EffectId(51), new(3), new(27)],
             result.Applied);
-        Assert.Equal(
-            [new EffectId(3)],
-            result.Unsupported);
+        Assert.Empty(result.Unsupported);
         Assert.Equal(0, combatant.Movement);
+        Assert.Contains(
+            session.TakeEvents(),
+            evt => evt is CombatEffectMessageEvent
+            {
+                Text: "is fighting with snakes",
+            });
     }
 
     [Fact]

@@ -211,13 +211,10 @@ Remaining:
 
 ## Fumble leftovers
 
-- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
-  port still runs condition 6 (`CombatIncomingDamageEffectService.Apply`:
-  magic-resistance d100, reflection, effect 59). ResolveSpell calls
-  InflictNonWeaponDamage, and so condition 6, only when damage is above 0
-  (magic.pas:866-867). Against a magic-resistant target, Fumble's closing
-  ResolveSpell draws an extra d100 and can be resisted twice. This came in
-  with condition 6 (commit 39873f82) and has not been changed here.
+- Fixed 2026-12-16 with the Sticks to Snakes leftovers: ResolveSpell no
+  longer runs condition 6 with damage 0, so Fumble's closing ResolveSpell
+  draws no extra d100 (see the
+  [completed doc](../completed/combat-spells.md#sticks-to-snakes)).
 - Effect 27's later behavior (EffHelpless each turn, its removal with
   onRemove 1) and effect 42's (EffSlow) are not re-verified here.
 - Static source reading and unit tests only; no runtime comparison. The
@@ -226,9 +223,8 @@ Remaining:
 
 ## Snake Charm leftovers
 
-- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
-  port still runs condition 6, so a magic-resistant snake draws an extra
-  d100 (see [Fumble leftovers](#fumble-leftovers)).
+- Fixed 2026-12-16: with damage 0 ResolveSpell skips condition 6, so a
+  magic-resistant snake draws no extra d100.
 - Effect 51's later behavior (EffHelpless each turn, effhndlr.pas:2172)
   is not re-verified here; the cast adds it with duration 0 and runs no
   handler.
@@ -242,17 +238,18 @@ Remaining:
 
 ## Sticks to Snakes leftovers
 
-- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
-  port still runs condition 6, so a magic-resistant target draws an extra
-  d100 (see [Fumble leftovers](#fumble-leftovers)).
-- Unimplemented: on the round-setup path (`CombatSession.ApplySticksToSnakes`)
-  EffSticksToSnakes's 'is fighting with snakes' message
-  (effhndlr.pas:777-778) is still not recorded; the cast path records it.
-- Effect 3's later turns (EffSticksToSnakes at round setup) are covered by
-  `CombatSessionTests` and are not re-verified here.
-- Static source reading and unit tests only; no runtime comparison. The
-  AI's choice of target (aiPriority 4, offensive 1) has not been checked
-  in play.
+Finished 2026-12-16; see the
+[completed doc](../completed/combat-spells.md#sticks-to-snakes). Effect 3's
+later turns now run at the turn start (condition 7), with their message;
+ResolveSpell skips condition 6 with damage 0; the AI's choice and aim were
+checked against the source. Caveat:
+
+- Static source reading and unit tests only; no runtime comparison.
+- PORT DEFECT found on the way (not specific to 70): a player's queued
+  spell (`CombatScreenSession`, combat.pas:238-242) resolves without
+  `PrepareTurn`, so condition 7 and 15 (combat.pas:200, 211) do not run
+  first. Effect 3 cannot be on such a creature, but 51, 52, 53, 31, 27
+  and the condition-15 effects can.
 
 ## Cause Serious Wounds leftovers
 
@@ -320,9 +317,8 @@ armor class were fixed on 2026-12-16; see the
   so in the source an earlier attack or spell can switch off magic
   resistance against Poison. The port keeps no currentDamage and always
   rolls.
-- PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
-  port still runs condition 6. Here nothing is pending, so there is no
-  extra d100, but a target with effect 71 draws an extra reflection d10.
+- Fixed 2026-12-16: with damage 0 ResolveSpell skips condition 6, so a
+  target with effect 71 no longer draws an extra reflection d10.
 - SOURCE DEFECT kept (effhndlr.pas:1423, fxengine.pas:607): Poison
   Resistance strength is added to the ShortInt saveMod, which wraps, and
   the result goes into the Byte saveRoll. A strength that takes saveMod

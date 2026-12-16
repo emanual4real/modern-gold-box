@@ -190,11 +190,10 @@ public sealed class PoisonSpellTests
         target.Character.AddEffect(new(KnownEffectIds.ReflectSpell, 0, 0, 0));
         var (session, caster) = CreateEncounter([target], level: 7);
         caster.Character.SavingThrows.Set(0, SaveTarget);
-        // ResolveSpell's save; the shared condition 6 PORT DEFECT's d10
-        // (CombatIncomingDamageEffectService runs condition 6 with damage
-        // 0, magic.pas:866-867 does not); condition 9's d10 of 1; then
-        // PoisonTarget's save.
-        var random = new SequenceRandom(Saves, 2, 1, Fails);
+        // ResolveSpell's save; damage 0 skips condition 6
+        // (magic.pas:866-867); condition 9's d10 of 1; then PoisonTarget's
+        // save.
+        var random = new SequenceRandom(Saves, 1, Fails);
 
         Dispatch(session, caster, target, random);
 
