@@ -38,6 +38,7 @@ Nothing in `completed/` is **Verified** unless it says so.
 | Combat actions, AI, pathing, post-combat | [combat.md](./pending/combat.md) | [combat.md](./completed/combat.md) | [combat-notes.md](./reference/combat-notes.md) |
 | Combat presentation plan | [combat-update-plan.md](./pending/combat-update-plan.md) | [combat-changelog.md](./completed/combat-changelog.md) | [combat-update-plan-background.md](./reference/combat-update-plan-background.md) |
 | Combat spells | [combat-spells.md](./pending/combat-spells.md) | [combat-spells.md](./completed/combat-spells.md) | [combat-spells-notes.md](./reference/combat-spells-notes.md) |
+| Effect handlers (`effhndlr.pas`) | [effect-handlers.md](./pending/effect-handlers.md) | [effect-handlers.md](./completed/effect-handlers.md) | [effect-handlers.md](./reference/effect-handlers.md) |
 | Effect removal handlers | [effect-on-remove.md](./pending/effect-on-remove.md) | [effect-on-remove.md](./completed/effect-on-remove.md) | [effect-on-remove-notes.md](./reference/effect-on-remove-notes.md) |
 | ECL scripts, maps, exploration | [ecl-map.md](./pending/ecl-map.md) | [ecl-map.md](./completed/ecl-map.md) | [ecl-map-notes.md](./reference/ecl-map-notes.md) |
 | Save and world state (M7) | [save-world.md](./pending/save-world.md) | [save-world.md](./completed/save-world.md) | [save-world-evidence.md](./reference/save-world-evidence.md) |

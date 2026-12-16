@@ -101,6 +101,10 @@ public sealed class CombatDefenderDamageEffectService
                     damage >>= 1;
                 }
             }
+            // PORT DEFECT: effhndlr.pas:1976-1977 tests the plus of
+            // FindDamagingWeapon's item (the fired or thrown ammunition when
+            // there is one); NeedsMagicWeapon tests the readied weapon and
+            // ignores damagingItemPlus.
             else if (effectId == KnownEffectIds.NeedMagicWeapon &&
                 NeedsMagicWeapon(attacker))
             {
