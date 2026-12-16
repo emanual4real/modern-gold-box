@@ -6,6 +6,20 @@ Each diff is at the same relative path under `diff/`, with `.diff` appended. Git
 so the links below work only where the diffs have been generated.
 Generated with `git diff --no-index --histogram`; comments and whitespace are included.
 
+## Routine comparisons
+
+- [classcal.pas](classcal.md)
+- [money.pas](money.md)
+- [gametime.pas](gametime.md)
+- [temple.pas](temple.md)
+- [pathing.pas](pathing.md)
+- [cbtmap.pas](cbtmap.md)
+- [postcbt.pas](postcbt.md)
+- [blit.pas](blit.md)
+
+Each comparison ends with a **Decisions** list, to record which game's rule the port uses (CoK, DKK or both)
+and whether to keep or fix each source defect.
+
 ## Pairs that do not compare line by line
 
 - `src/blit.asm`: CoK is written with `PROC` blocks, arguments and comments; DKK uses plain labels
