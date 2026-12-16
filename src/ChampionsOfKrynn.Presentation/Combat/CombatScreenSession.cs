@@ -53,6 +53,10 @@ public sealed class CombatScreenSession
     private Item? castMenuScroll;
     private CharacterViewSession? itemUseView;
     private SpellCastSelection? selectedCast;
+    // True while the player aims a queued spell that resolves after its
+    // cast delay (combat.pas:238-242): leaving the aim asks 'Abort
+    // Spell? ' instead of going back to the menus.
+    private bool resumingQueuedCast;
     private CombatScreenMode manualReturnMode;
     private CombatPosition manualAimPosition;
     private MoveUndoState? moveUndo;
@@ -444,7 +448,8 @@ public sealed class CombatScreenSession
             CombatScreenMode.FleeConfirmation or
                 CombatScreenMode.AllyAttackConfirmation or
                 CombatScreenMode.ContinueBattleConfirmation or
-                CombatScreenMode.FireShieldAbort =>
+                CombatScreenMode.FireShieldAbort or
+                CombatScreenMode.QueuedSpellAbort =>
                 ["Yes", "No"],
             CombatScreenMode.FireShieldFlame => ["Hot", "Cold"],
             CombatScreenMode.Target or
@@ -564,6 +569,8 @@ public sealed class CombatScreenSession
             // magic.pas:2182 and 2197 SpellFireShield.
             CombatScreenMode.FireShieldFlame => "flame type: ",
             CombatScreenMode.FireShieldAbort => "Abort spell? ",
+            // magic.pas:984 CastSpell.
+            CombatScreenMode.QueuedSpellAbort => "Abort Spell? ",
             // cbtacts.pas:1535 AimTargetMenu.
             CombatScreenMode.Target or
                 CombatScreenMode.CastTarget or
@@ -595,6 +602,7 @@ public sealed class CombatScreenSession
             CombatScreenMode.ContinueBattleConfirmation or
             CombatScreenMode.FireShieldFlame or
             CombatScreenMode.FireShieldAbort or
+            CombatScreenMode.QueuedSpellAbort or
             CombatScreenMode.Target or
             CombatScreenMode.CastTarget or
             CombatScreenMode.UseTarget or
@@ -793,6 +801,18 @@ public sealed class CombatScreenSession
                     Status = "Choose flame type.";
                 }
                 return;
+            case CombatScreenMode.QueuedSpellAbort:
+                if (Selection == 0)
+                {
+                    AbortQueuedSpell();
+                }
+                else
+                {
+                    // magic.pas:982-988: any answer but Y leaves ok True,
+                    // so the aim menu runs again.
+                    OpenQueuedSpellAim();
+                }
+                return;
             case CombatScreenMode.Target:
                 ActivateAimCommand();
                 return;
@@ -868,6 +888,11 @@ public sealed class CombatScreenSession
             Status = "Abort spell?";
             return;
         }
+        if (Mode == CombatScreenMode.QueuedSpellAbort)
+        {
+            // menucore.pas:748-750: YesNoMenu repeats until Y or N.
+            return;
+        }
         if (Mode == CombatScreenMode.FireShieldAbort)
         {
             // magic.pas:2198: Escape's #0 is not 'Y'; the flame menu
@@ -903,6 +928,14 @@ public sealed class CombatScreenSession
                 CombatScreenMode.UseTarget &&
             CancelSpellPicks())
         {
+            return;
+        }
+        if (Mode is
+                CombatScreenMode.CastTarget or
+                CombatScreenMode.UseTarget &&
+            resumingQueuedCast)
+        {
+            AskAbortQueuedSpell();
             return;
         }
         if (Mode is
@@ -958,6 +991,14 @@ public sealed class CombatScreenSession
     private void ExitManualTarget()
     {
         var groundCursor = manualAimAllowsGround;
+        if (groundCursor && resumingQueuedCast)
+        {
+            // A queued spell has no spell list to go back to: leaving the
+            // aim is CastSpell's failed pick (magic.pas:982-988).
+            manualAimAllowsGround = false;
+            AskAbortQueuedSpell();
+            return;
+        }
         Mode = manualReturnMode;
         manualAimAllowsGround = false;
         if (!groundCursor &&
@@ -1253,38 +1294,54 @@ public sealed class CombatScreenSession
 
             if (current.IsPartyMember && !automatic)
             {
-                if (current.QueuedSpell is { } queued &&
-                    spellCatalog.TryGet(queued, out var queuedProfile) &&
-                    queuedProfile.TargetMode ==
-                        CombatSpellTargetMode.FireShield)
+                if (current.QueuedSpell is { } queued)
                 {
-                    // combat.pas:238-242 ManualControl resolves spellCast
-                    // at once; SpellFireShield then asks the player
-                    // (magic.pas:2182). The cast completes once answered.
-                    // PORT DEFECT: the source's highlight is the shared
-                    // horizontalChoice, left by whatever menu ran last;
-                    // the port starts on Hot.
-                    Mode = CombatScreenMode.FireShieldFlame;
-                    Selection = 0;
-                    Status = "Choose flame type.";
-                    return;
-                }
-                if (current.QueuedSpell is not null)
-                {
-                    AddActions(
-                        coordinator!.RunCurrentTurn(
+                    // combat.pas:238-242 ManualControl: spellCast resolves
+                    // at once through CastSpell(spellId, 0, 1), then
+                    // EndActions. CastSpell's miscast comes first
+                    // (magic.pas:935-941), then the aim menu.
+                    if (coordinator!.ResumeQueuedPlayerSpell(
                             combat,
-                            new(
-                                MaximumRounds:
-                                    combat.RoundLimit,
-                                HostileMoraleBase:
-                                    hostileMoraleBase,
-                                SurpriseMask:
-                                    encounter.SurpriseMask,
-                                MagicEnabled: MagicEnabled),
-                            prepare: false));
-                    combat.AdvanceTurn();
-                    continue;
+                            current) is { } miscast)
+                    {
+                        AddAction(miscast);
+                        combat.AdvanceTurn();
+                        continue;
+                    }
+                    selectedCast = new SpellCastSelection(
+                        queued,
+                        current.QueuedSpellSource ??
+                            SpellCastSource.Memorized);
+                    resumingQueuedCast = true;
+                    if (spellCatalog.TryGet(queued, out var queuedProfile) &&
+                        queuedProfile.TargetMode ==
+                            CombatSpellTargetMode.FireShield)
+                    {
+                        // SpellFireShield asks the player (magic.pas:2182);
+                        // the cast completes once answered.
+                        // PORT DEFECT: the source's highlight is the shared
+                        // horizontalChoice, left by whatever menu ran last;
+                        // the port starts on Hot.
+                        Mode = CombatScreenMode.FireShieldFlame;
+                        Selection = 0;
+                        Status = "Choose flame type.";
+                        return;
+                    }
+                    if (TargetsCaster(queued))
+                    {
+                        // cbtacts.pas:1131-1135: an area of 0 takes the
+                        // caster with no aim menu.
+                        AddAction(coordinator.CompleteQueuedPlayerSpell(
+                            combat,
+                            current,
+                            current));
+                        selectedCast = null;
+                        resumingQueuedCast = false;
+                        combat.AdvanceTurn();
+                        continue;
+                    }
+                    OpenQueuedSpellAim();
+                    return;
                 }
                 var preparation = combat.PrepareTurn(current);
                 if (!preparation.CanAct)
@@ -1744,6 +1801,18 @@ public sealed class CombatScreenSession
                 {
                     return;
                 }
+                if (resumingQueuedCast &&
+                    Mode is CombatScreenMode.CastTarget or
+                        CombatScreenMode.UseTarget)
+                {
+                    AskAbortQueuedSpell();
+                    return;
+                }
+                // PORT DEFECT: for a spell with no cast delay the source
+                // is already in CastSpell here (cbtacts.pas:1285-1287), so
+                // a failed pick also asks 'Abort Spell? ' (magic.pas:
+                // 982-988); the port returns to the command menu and keeps
+                // the spell.
                 Mode = CombatScreenMode.Commands;
                 Selection = 0;
                 Status = "Choose a combat action.";
@@ -2668,6 +2737,11 @@ public sealed class CombatScreenSession
             EndCastSpellMenu();
             return;
         }
+        if (coordinator!.IsSpellDelayed(selectedCast.Spell))
+        {
+            BeginDelayedCast();
+            return;
+        }
         if (UsesGroundTarget(selectedCast.Spell))
         {
             BeginManualGroundTarget(
@@ -2894,6 +2968,11 @@ public sealed class CombatScreenSession
     private void BeginItemSpellTargeting()
     {
         spellPicks = null;
+        if (coordinator!.IsSpellDelayed(selectedCast!.Spell))
+        {
+            BeginDelayedCast();
+            return;
+        }
         if (UsesGroundTarget(selectedCast.Spell))
         {
             BeginManualGroundTarget(
@@ -3040,13 +3119,20 @@ public sealed class CombatScreenSession
         {
             var casterPrint = new CombatCreatureInfoEvent(
                 CombatCreatureInfoSnapshot.Capture(current));
-            var outcome = coordinator!.ExecutePlayerSpell(
-                combat!,
-                current,
-                target,
-                selection.Spell,
-                selection.Source,
-                picks);
+            var outcome = resumingQueuedCast
+                ? coordinator!.CompleteQueuedPlayerSpell(
+                    combat!,
+                    current,
+                    target,
+                    picks)
+                : coordinator!.ExecutePlayerSpell(
+                    combat!,
+                    current,
+                    target,
+                    selection.Spell,
+                    selection.Source,
+                    picks);
+            resumingQueuedCast = false;
             AddAction(WithCasterPrint(outcome, casterPrint));
             if (selection.Source.Kind ==
                 SpellCastSourceKind.Item)
@@ -3085,13 +3171,18 @@ public sealed class CombatScreenSession
         {
             var casterPrint = new CombatCreatureInfoEvent(
                 CombatCreatureInfoSnapshot.Capture(current));
-            var outcome =
-                coordinator!.ExecutePlayerSpellAt(
+            var outcome = resumingQueuedCast
+                ? coordinator!.CompleteQueuedPlayerSpellAt(
+                    combat!,
+                    current,
+                    manualAimPosition)
+                : coordinator!.ExecutePlayerSpellAt(
                     combat!,
                     current,
                     manualAimPosition,
                     selection.Spell,
                     selection.Source);
+            resumingQueuedCast = false;
             AddAction(WithCasterPrint(outcome, casterPrint));
             Status =
                 $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"} at {manualAimPosition.X},{manualAimPosition.Y}.";
@@ -3116,6 +3207,100 @@ public sealed class CombatScreenSession
         {
             ReportFailedCast(exception);
         }
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1283-1300 CastSpellCombat for a spell with a cast
+    /// delay: 'Begins Casting' with no aim; the aim menu opens when the
+    /// spell resolves on the caster's next turn (OpenQueuedSpellAim).
+    /// </summary>
+    private void BeginDelayedCast()
+    {
+        var current = Current!;
+        var selection = selectedCast!;
+        try
+        {
+            var casterPrint = new CombatCreatureInfoEvent(
+                CombatCreatureInfoSnapshot.Capture(current));
+            AddAction(WithCasterPrint(
+                coordinator!.BeginPlayerDelayedSpell(
+                    combat!,
+                    current,
+                    selection.Spell,
+                    selection.Source),
+                casterPrint));
+            Status =
+                $"Casting {KnownSpellNames.Get(selection.Spell) ?? "spell"}.";
+            CloseCastMenu();
+            Mode = CombatScreenMode.Commands;
+            Selection = 0;
+            castEntries = [];
+            selectedCast = null;
+            FinishPlayerActions();
+        }
+        catch (InvalidOperationException exception)
+        {
+            ReportFailedCast(exception);
+        }
+    }
+
+    /// <summary>
+    /// CastSpell's castTargetMenu for a queued spell (magic.pas:946):
+    /// SelectCombatTargets with the player's aim (cbtacts.pas:1114-1248),
+    /// as the cast menu opens it for a spell with no delay.
+    /// </summary>
+    private void OpenQueuedSpellAim()
+    {
+        var selection = selectedCast!;
+        spellPicks = null;
+        clearedAimCell = null;
+        var usedItem = selection.Source.Kind == SpellCastSourceKind.Item;
+        if (UsesGroundTarget(selection.Spell))
+        {
+            BeginManualGroundTarget(
+                usedItem
+                    ? CombatScreenMode.UseItem
+                    : CombatScreenMode.CastSpell);
+            return;
+        }
+        targets = combat!.Combatants
+            .Where(target => target.IsInPlay)
+            .ToArray();
+        Mode = usedItem
+            ? CombatScreenMode.UseTarget
+            : CombatScreenMode.CastTarget;
+        Selection = 0;
+        targetSelection = 0;
+        Status = "Choose a spell target.";
+    }
+
+    /// <summary>
+    /// magic.pas:982-988: leaving the aim of a queued spell (sel False)
+    /// asks 'Abort Spell? ' (b is 0 for the player).
+    /// </summary>
+    private void AskAbortQueuedSpell()
+    {
+        spellPicks = null;
+        Mode = CombatScreenMode.QueuedSpellAbort;
+        Selection = YesNoDefault;
+        Status = "Abort Spell?";
+    }
+
+    /// <summary>
+    /// magic.pas:985-987: Yes prints 'Spell Aborted' and loses the spell;
+    /// ManualControl's EndActions ends the turn.
+    /// </summary>
+    private void AbortQueuedSpell()
+    {
+        var current = Current!;
+        // The 'Spell Aborted' bottom line comes with the action's events.
+        AddAction(coordinator!.AbortQueuedPlayerSpell(combat!, current));
+        selectedCast = null;
+        resumingQueuedCast = false;
+        Mode = CombatScreenMode.Commands;
+        Selection = 0;
+        Status = "The spell was aborted.";
+        FinishPlayerActions();
     }
 
     /// <summary>
@@ -3175,7 +3360,10 @@ public sealed class CombatScreenSession
         AddAction(coordinator!.CompleteQueuedPlayerSpell(
             combat!,
             current,
-            choice));
+            current,
+            fireShieldChoice: choice));
+        selectedCast = null;
+        resumingQueuedCast = false;
         Mode = CombatScreenMode.Commands;
         Selection = 0;
         Status = choice == FireShieldChoice.Abort

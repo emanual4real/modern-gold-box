@@ -174,10 +174,24 @@ public sealed class ConfusionSpellTests
         caster.Character.Abilities[Ability.Intelligence] = new(18, 18);
         caster.Character.Spells.SetMemorized(0, Confusion);
 
-        var cast = new CombatSpellCommand(
-                SourceCombatSpellCatalog.Create(),
-                new SequenceRandom())
-            .Begin(session, caster, chosen, Confusion, computerCaster: true);
+        var command = new CombatSpellCommand(
+            SourceCombatSpellCatalog.Create(),
+            new SequenceRandom());
+        var cast = command.Begin(
+            session,
+            caster,
+            chosen,
+            Confusion,
+            computerCaster: true);
+        if (cast.Delayed)
+        {
+            // magic.pas:946: the list is built when the spell resolves.
+            while (!ReferenceEquals(session.Current, caster))
+            {
+                Assert.True(session.AdvanceTurn());
+            }
+            cast = command.Complete(session, caster, chosen);
+        }
 
         Assert.NotNull(cast.AreaTargets);
         Assert.Contains(chosen.Character.Identity.Id, cast.AreaTargets!);

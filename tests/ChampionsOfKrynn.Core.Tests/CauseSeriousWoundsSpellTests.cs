@@ -89,7 +89,7 @@ public sealed class CauseSeriousWoundsSpellTests
         {
             Assert.True(session.AdvanceTurn());
         }
-        var outcome = command.Complete(session, caster);
+        var outcome = command.Complete(session, caster, target);
         var random = new SequenceRandom(6, 2);
         var result = new CombatSpellEffectDispatcher(catalog, random)
             .Dispatch(session, outcome);

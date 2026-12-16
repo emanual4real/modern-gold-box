@@ -571,8 +571,7 @@ public sealed class CombatScreenSessionTests
                     fallen.Identity.Id);
         Assert.Same(cleric, caster.Character);
 
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
         SelectOption(screen, "Manual");
         screen.MoveManualTarget(
@@ -600,7 +599,8 @@ public sealed class CombatScreenSessionTests
         // time 5, delay 1) begins casting and moves the caster back in
         // the order; it resolves on the caster's later action and
         // magic.pas:1199-1210 heals the body, which fxengine.pas:1072-1073
-        // makes unconscious.
+        // makes unconscious. The body is aimed at when the spell resolves
+        // (magic.pas:946), not when it begins.
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -639,7 +639,7 @@ public sealed class CombatScreenSessionTests
         Assert.Contains(
             screen.Actions,
             action => action.CastDelayed &&
-                action.Decision.Target == fallen.Identity.Id);
+                action.Decision.Spell == new SpellId(3));
         Assert.Contains(
             screen.Actions,
             action => action.Spell is { AmountApplied: 8 } &&
@@ -1847,8 +1847,7 @@ public sealed class CombatScreenSessionTests
             .Where(combatant => !combatant.IsPartyMember)
             .ToArray();
         Assert.Equal(2, enemies.Length);
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
 
         PickSpellTarget(screen, enemies[0]);
@@ -1902,8 +1901,7 @@ public sealed class CombatScreenSessionTests
         var enemy = screen.Combatants.First(
             combatant => !combatant.IsPartyMember);
         var cell = enemy.Position;
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
         for (var step = 0;
              !ReferenceEquals(screen.FocusedCombatant, enemy);
@@ -1926,10 +1924,12 @@ public sealed class CombatScreenSessionTests
 
         SelectOption(screen, "Target");
 
-        Assert.Equal(cell, caster.QueuedSpellTargetPosition);
-        Assert.Equal(
-            [enemy.Character.Identity.Id],
-            caster.QueuedSpellAreaTargets);
+        var cast = Assert.Single(
+            screen.Actions,
+            action => action.Spell is not null).Spell!.Cast;
+        Assert.Equal(cell, cast.TargetPosition);
+        Assert.Equal([enemy.Character.Identity.Id], cast.AreaTargets);
+        Assert.Null(caster.QueuedSpell);
     }
 
     [Fact]
@@ -1953,8 +1953,7 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         SelectOption(screen, "Manual");
         screen.Cancel();
         Assert.Null(screen.FocusedCombatant);
@@ -1990,8 +1989,7 @@ public sealed class CombatScreenSessionTests
         screen.Activate();
         var enemy = screen.Combatants.Single(
             combatant => !combatant.IsPartyMember);
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
         PickSpellTarget(screen, enemy);
 
@@ -2008,7 +2006,7 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void HoldPersonWithNoPickIsNotCast()
+    public void HoldPersonWithNoPickAsksToAbortTheSpell()
     {
         // cbtacts.pas:1243-1244: no separate pick leaves cast False; a
         // refused pick of the caster is not a pick.
@@ -2029,18 +2027,34 @@ public sealed class CombatScreenSessionTests
 
         screen.Activate();
         var caster = screen.Current!;
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         PickSpellTarget(screen, caster);
         Assert.Equal("Cannot target yourself", screen.TakeBottomLine());
 
         SelectOption(screen, "Exit");
 
-        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        // magic.pas:982-988: the spell resolves after its delay, so a
+        // failed pick (b 0) asks 'Abort Spell? '; No aims again.
+        Assert.Equal(CombatScreenMode.QueuedSpellAbort, screen.Mode);
+        Assert.Equal("Abort Spell? ", screen.MenuQuery);
+        Assert.Equal("No", screen.Options[screen.Selection]);
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        Assert.Equal(new SpellId(23), caster.QueuedSpell);
+
+        // Yes prints 'Spell Aborted' and loses the spell.
+        SelectOption(screen, "Exit");
+        SelectOption(screen, "Yes");
         Assert.Null(caster.QueuedSpell);
-        Assert.Contains(
+        Assert.DoesNotContain(
             cleric.Spells.Memorized,
             slot => slot?.Spell == new SpellId(23));
+        Assert.Contains(
+            screen.Actions.SelectMany(action => action.Events),
+            combatEvent => combatEvent is CombatBottomLineEvent
+            {
+                Text: "Spell Aborted",
+            });
     }
 
     [Fact]
@@ -2069,8 +2083,7 @@ public sealed class CombatScreenSessionTests
 
         screen.Activate();
         var caster = screen.Current!;
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
 
         SelectOption(screen, "Exit");
@@ -2197,7 +2210,7 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void GroundSpellEntersPositionCursorAndQueuesCell()
+    public void DelayedGroundSpellOpensThePositionCursorWhenItResolves()
     {
         // cbtacts.pas:1199-1211 selects a bare cell for area nibbles 8..14.
         var mage = CreateCharacter(
@@ -2216,8 +2229,7 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
-        SelectOption(screen, "Cast");
-        screen.Activate();
+        CastDelayedAndResume(screen);
 
         Assert.Equal(
             CombatScreenMode.ManualTarget,
@@ -2228,9 +2240,11 @@ public sealed class CombatScreenSessionTests
         screen.MoveManualTarget(1, 0);
         screen.Activate();
 
-        Assert.Equal(
-            new CombatPosition(2, 1),
-            screen.Combatants[0].QueuedSpellTargetPosition);
+        var cast = Assert.Single(
+            screen.Actions,
+            action => action.Spell is not null).Spell!.Cast;
+        Assert.Equal(new CombatPosition(2, 1), cast.TargetPosition);
+        Assert.Null(screen.Combatants[0].QueuedSpell);
         Assert.Contains(
             screen.Actions,
             action =>
@@ -3311,6 +3325,31 @@ public sealed class CombatScreenSessionTests
         screen.Activate();
         Assert.Equal(CombatScreenMode.Commands, screen.Mode);
         return screen;
+    }
+
+    /// <summary>
+    /// Casts the spell under the cast menu's highlight, which has a cast
+    /// delay: cbtacts.pas:1283-1300 'Begins Casting' with no aim. The
+    /// enemies sit out the round (initiative 0, as after their actions),
+    /// so no blow interrupts the casting (cbtacts.pas:339-342), and the
+    /// caster's turn comes back to CastSpell's aim (combat.pas:238-242).
+    /// </summary>
+    private static void CastDelayedAndResume(CombatScreenSession screen)
+    {
+        var caster = screen.Current!;
+        foreach (var enemy in screen.Combatants.Where(
+                     combatant => !combatant.IsPartyMember))
+        {
+            enemy.Initiative = 0;
+        }
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Same(caster, screen.Current);
+        Assert.NotNull(caster.QueuedSpell);
+        Assert.Contains(
+            screen.Actions,
+            action => action.CastDelayed &&
+                action.Actor == caster.Character.Identity.Id);
     }
 
     private static void SelectOption(

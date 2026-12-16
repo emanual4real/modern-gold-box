@@ -135,7 +135,7 @@ public sealed class CombatSpellCommandTests
     }
 
     [Fact]
-    public void DelayedGroundCastKeepsAreaSelectionForCompletion()
+    public void DelayedGroundCastIsAimedWhenItResolves()
     {
         var (session, caster, target) = CreateEncounter();
         caster.Character.Progression.SetClassLevel(
@@ -164,22 +164,18 @@ public sealed class CombatSpellCommandTests
                 "Begins Casting",
                 Pause: true)],
             session.TakeEvents());
-        Assert.Equal(
-            target.Position,
-            caster.QueuedSpellTargetPosition);
-        Assert.Equal(
-            [
-                target.Character.Identity.Id,
-                caster.Character.Identity.Id,
-            ],
-            caster.QueuedSpellAreaTargets);
+        // cbtacts.pas:1288-1300: no aim and no list when the cast begins.
+        Assert.Null(begun.TargetPosition);
+        Assert.Null(begun.AreaTargets);
 
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
         }
+        // magic.pas:946: the cell is aimed, and the radius list built
+        // (cbtacts.pas:1201-1210), when the spell resolves.
         var completed =
-            command.Complete(session, caster);
+            command.CompleteAtPosition(session, caster, target.Position);
 
         Assert.Equal(
             target.Position,
@@ -190,10 +186,7 @@ public sealed class CombatSpellCommandTests
                 caster.Character.Identity.Id,
             ],
             completed.AreaTargets);
-        Assert.Null(
-            caster.QueuedSpellTargetPosition);
-        Assert.Null(
-            caster.QueuedSpellAreaTargets);
+        Assert.Null(caster.QueuedSpell);
     }
 
     [Fact]
@@ -288,23 +281,121 @@ public sealed class CombatSpellCommandTests
         caster.Character.Spells.SetMemorized(0, new(15));
         var command = CreateCommand(new(new(15), 6, 6));
 
+        var combatTarget = caster.Target;
         var begun = command.Begin(session, caster, target, new(15));
 
         Assert.True(begun.Delayed);
         Assert.False(begun.Completed);
         Assert.Equal(new SpellId(15), caster.QueuedSpell);
-        Assert.Equal(target.Character.Identity.Id, caster.Target);
+        // cbtacts.pas:1291 sets only spellCast; the aim waits for CastSpell.
+        Assert.Equal(combatTarget, caster.Target);
         Assert.Equal(4, caster.Initiative);
 
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
         }
-        var completed = command.Complete(session, caster);
+        Assert.Null(command.ResumeQueued(session, caster));
+        caster.Target = null;
+        var completed = command.Complete(session, caster, target);
 
         Assert.True(completed.Completed);
+        // cbtacts.pas:1072: the aim leaves the pick in the combat target.
+        Assert.Equal(target.Character.Identity.Id, caster.Target);
         Assert.Null(caster.QueuedSpell);
         Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    // magic.pas:935-941: the effect-74 miscast is rolled in CastSpell,
+    // which a delayed cast reaches only when it resolves (cbtacts.pas:
+    // 1284-1300, combat.pas:238-242): no roll when it begins, then a
+    // miscast before the aim that keeps the spell memorized.
+    [Fact]
+    public void DelayedCastRollsTheMiscastWhenItResolves()
+    {
+        var (session, caster, _) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        caster.Character.AddEffect(
+            new(KnownEffectIds.RandomDispelMagic, 10, 1, 0));
+        var random = new SequenceRandom(1);
+        var command = CreateCommand(new(new(15), 6, 6), random);
+
+        var begun = command.BeginDelayed(session, caster, new(15));
+
+        Assert.True(begun.Delayed);
+        Assert.Equal(1, random.Remaining);
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        var miscast = command.ResumeQueued(session, caster);
+
+        Assert.NotNull(miscast);
+        Assert.False(miscast!.Succeeded);
+        Assert.Equal("The spell miscasts.", miscast.FailureReason);
+        Assert.Equal(0, random.Remaining);
+        Assert.Null(caster.QueuedSpell);
+        Assert.Equal(0, caster.Initiative);
+        Assert.Contains(
+            caster.Character.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(15));
+    }
+
+    // magic.pas:983-988: 'Spell Aborted' on the bottom line, and the
+    // memorized spell is lost.
+    [Fact]
+    public void AbortedQueuedCastLosesTheSpell()
+    {
+        var (session, caster, target) = CreateEncounter();
+        caster.Character.Spells.SetMemorized(0, new(15));
+        var command = CreateCommand(new(new(15), 6, 6));
+        command.Begin(session, caster, target, new(15));
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        _ = session.TakeEvents();
+
+        var aborted = command.AbortQueued(session, caster);
+
+        Assert.True(aborted.Aborted);
+        Assert.Equal(
+            [new CombatBottomLineEvent("Spell Aborted")],
+            session.TakeEvents());
+        Assert.Null(caster.QueuedSpell);
+        Assert.Equal(0, caster.Initiative);
+        Assert.All(caster.Character.Spells.Memorized, slot => Assert.Null(slot));
+    }
+
+    // cbtacts.pas:1201-1210 runs when the spell resolves (magic.pas:946):
+    // a creature that walks into the radius during the delay is hit.
+    [Fact]
+    public void DelayedAreaListIsBuiltWhenTheSpellResolves()
+    {
+        var (session, caster, target) = CreateEncounter();
+        var passer = CreateCombatant(3, new(20, 10), CombatSide.Enemy);
+        session = Restart(caster, target, passer);
+        caster.Initiative = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            5);
+        caster.Character.Spells.SetMemorized(0, new(47));
+        var command = CreateCommand(
+            new(
+                new(47),
+                6,
+                20,
+                EffectKind: CombatSpellEffectKind.Damage));
+        command.Begin(session, caster, target, new(47));
+        passer.MoveTo(new(target.Position.X, target.Position.Y + 1));
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+
+        var completed = command.Complete(session, caster, target);
+
+        Assert.Contains(passer.Character.Identity.Id, completed.AreaTargets!);
     }
 
     [Fact]
@@ -336,8 +427,20 @@ public sealed class CombatSpellCommandTests
         caster.Character.AddEffect(
             new(KnownEffectIds.Invisibility, 10, 1, 0));
 
-        CreateCommand(new(new(15), 6, 6))
-            .Begin(session, caster, target, new(15));
+        var command = CreateCommand(new(new(15), 6, 6));
+        command.Begin(session, caster, target, new(15));
+
+        // cbtacts.pas:1288-1300: a delayed cast only begins; CastSpell's
+        // RemoveInvisibility (magic.pas:963) runs when it resolves.
+        Assert.Equal(
+            2,
+            caster.Character.Effects.Count(
+                effect => effect.Id == KnownEffectIds.Invisibility));
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        command.Complete(session, caster, target);
 
         Assert.DoesNotContain(
             caster.Character.Effects,
@@ -470,7 +573,7 @@ public sealed class CombatSpellCommandTests
         }
 
         var completed = CreateCommand(new(new(15), 6, 6))
-            .Complete(session, caster);
+            .Complete(session, caster, target);
 
         Assert.True(completed.Completed);
         Assert.Empty(caster.Character.Inventory);
@@ -570,9 +673,10 @@ public sealed class CombatSpellCommandTests
         Assert.Equal(first.Position, result.PresentationEvents![2].Destination);
     }
 
-    // A delayed cast keeps its picks until it completes.
+    // magic.pas:946: a delayed cast takes its picks when it resolves;
+    // picks offered when it begins are not used.
     [Fact]
-    public void DelayedCastKeepsItsPicks()
+    public void DelayedCastTakesItsPicksWhenItResolves()
     {
         var (session, caster, first) = CreateEncounter();
         var second = CreateCombatant(3, new(3, 1), CombatSide.Enemy);
@@ -591,17 +695,19 @@ public sealed class CombatSpellCommandTests
             new(15),
             pickedTargets: [first, second]);
         Assert.True(begun.Delayed);
-        Assert.Equal(
-            [first.Character.Identity.Id, second.Character.Identity.Id],
-            caster.QueuedSpellAreaTargets);
+        Assert.Null(begun.AreaTargets);
 
         while (!ReferenceEquals(session.Current, caster))
         {
             Assert.True(session.AdvanceTurn());
         }
-        var completed = command.Complete(session, caster);
+        var completed = command.Complete(
+            session,
+            caster,
+            first,
+            [second, first]);
         Assert.Equal(
-            [first.Character.Identity.Id, second.Character.Identity.Id],
+            [second.Character.Identity.Id, first.Character.Identity.Id],
             completed.AreaTargets);
     }
 
@@ -709,6 +815,8 @@ public sealed class CombatSpellCommandTests
     private sealed class SequenceRandom(params int[] values) : IRandom
     {
         private int index;
+
+        public int Remaining => values.Length - index;
 
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(values[index++], minimumInclusive, maximumInclusive);

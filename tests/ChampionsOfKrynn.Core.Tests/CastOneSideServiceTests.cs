@@ -101,7 +101,7 @@ public sealed class CastOneSideServiceTests
         {
             Assert.True(session.AdvanceTurn());
         }
-        var cast = command.Complete(session, caster);
+        var cast = command.Complete(session, caster, caster);
 
         var result = new CombatSpellEffectDispatcher(
             SourceCombatSpellCatalog.Create(),

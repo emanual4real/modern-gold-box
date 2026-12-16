@@ -63,7 +63,7 @@ public sealed class SpellResistColdTests
         var result = new CombatSpellEffectDispatcher(
             catalog,
             new FixedRandom(1))
-            .Dispatch(session, command.Complete(session, caster));
+            .Dispatch(session, command.Complete(session, caster, target));
 
         Assert.Equal(
             new ActiveEffect(

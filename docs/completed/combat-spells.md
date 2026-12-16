@@ -1281,3 +1281,66 @@ weaker user; duration bounds 50 and 80; silent effect at base 21; base
 not current Strength compared; a second dose appends),
 `CampCastCommandTests` (message; silent branch), `CombatScreenSessionTests`
 (scroll and item use).
+
+## Cast-delay aim timing (every delayed spell)
+
+Done 2026-12-16 (static source reading, focused tests, no runtime
+comparison). A spell with a cast delay (castTime div 3 above 0,
+cbtacts.pas:1284) is now aimed when it resolves, as in the source.
+Before, the port picked the creature, made the picks, and built the
+area or ground list when the cast began, and kept them through the
+delay. This was the shared PORT DEFECT listed under Dispel Magic, Haste
+and Slow, Hold, Confusion, Fumble, Poison, Stinking Cloud, Fireball and
+Sleep.
+
+When the cast begins (cbtacts.pas:1288-1300,
+`CombatSpellCommand.BeginDelayed`, also reached through `Begin` and
+`BeginAtPosition` for a delayed spell):
+
+- 'Begins Casting', spellCast and the initiative delay only. There is no
+  aim, no target list, no effect-74 miscast roll and no invisibility
+  removal, and the combat target is left as it was.
+- `CombatantState.QueuedSpellTargetPosition` and `QueuedSpellAreaTargets`
+  are gone; a queued spell keeps only its spell and source.
+- The player's spell choice begins the cast at once, with no aim menu
+  (`CombatScreenSession.BeginDelayedCast`). The computer makes no picks
+  (`CombatEncounterCoordinator.ExecuteSpell`, `ExecuteItem`).
+
+When it resolves, CastSpell (magic.pas:907-990):
+
+- Lines 935-941: the effect-74 miscast comes first
+  (`CombatSpellCommand.ResumeQueued`). A miscast keeps the spell
+  memorized and ends the turn.
+- Line 946: SelectCombatTargets picks now, then RemoveInvisibility and
+  RemoveSpell (`Complete`, `CompleteAtPosition`). The aim leaves the pick
+  in the caster's combat target (cbtacts.pas:1072, 1087), which
+  SpellPoison reads; an area of 0 leaves it alone.
+- Player (combat.pas:238-242): the turn opens the aim menu, or the ground
+  cursor, or Fire Shield's flame menu, or casts at once on the caster
+  for an area of 0 (`CombatScreenSession.OpenQueuedSpellAim`). It no
+  longer goes through the computer turn's opening and SelectItemToUse
+  (`RunCurrentTurn`). Leaving the aim asks 'Abort Spell? ' (lines
+  982-988, `CombatScreenMode.QueuedSpellAbort`, No highlighted). Yes
+  prints 'Spell Aborted' and loses the spell; No aims again.
+- Computer (combatai.pas:95-98,
+  `CombatEncounterCoordinator.ResumeComputerSpell`): SelectSpellTarget's
+  computer branch (cbtacts.pas:1074-1101) picks: the caster for an area
+  of 0 or a non-offensive spell, FindCureTarget for 3, else
+  AcquireTarget(range, 0, 1). Then the further picks for a spell that
+  takes several. With no pick (b nonzero) it prints 'Spell Aborted' and
+  loses the spell.
+
+Tests: `CombatSpellCommandTests` (`DelayedCastRollsTheMiscastWhenItResolves`,
+`AbortedQueuedCastLosesTheSpell`, `DelayedAreaListIsBuiltWhenTheSpellResolves`,
+`DelayedCastTakesItsPicksWhenItResolves`, `DelayedGroundCastIsAimedWhenItResolves`,
+`AcceptedCombatCastRemovesEveryInvisibilityCopy`),
+`CombatAiTurnTests` (`DelayedComputerCastPicksItsTargetWhenItResolves`,
+`DelayedComputerCastWithNoTargetInRangeIsAborted`) and
+`CombatScreenSessionTests` (`HoldPersonWithNoPickAsksToAbortTheSpell`,
+`DelayedGroundSpellOpensThePositionCursorWhenItResolves`; the aim-menu
+tests for delayed spells now aim on the resumed turn through
+`CastDelayedAndResume`). The other spell tests that complete a delayed
+cast now pass the aim to `Complete`.
+
+Open points are in
+[pending work](../pending/combat-spells.md#cast-delay-aim-leftovers).

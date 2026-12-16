@@ -301,6 +301,100 @@ public sealed class CombatAiTurnTests
         Assert.Equal(new CombatPosition(1, 1), player.Position);
     }
 
+    // combatai.pas:95-98: a queued spell resolves through CastSpell, whose
+    // SelectCombatTargets (magic.pas:946) picks the target now, after the
+    // delay: AcquireTarget(curChar, range, 0, 1) (cbtacts.pas:1087)
+    // ignores the combat target the creature had when it began.
+    [Fact]
+    public void DelayedComputerCastPicksItsTargetWhenItResolves()
+    {
+        var (session, caster, gone, present) = DelayedFireball(
+            presentAt: new(6, 1));
+        caster.Target = gone.Character.Identity.Id;
+        gone.Character.CurrentHitPoints = 0;
+        gone.Character.Status = CreatureStatus.Dead;
+        gone.Character.InPlay = false;
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)),
+                SourceCombatSpellCatalog.Create())
+            .BeginTurn(session));
+
+        var cast = Assert.Single(actions).Spell!.Cast;
+        Assert.Equal(present.Character.Identity.Id, cast.Target);
+        Assert.Contains(present.Character.Identity.Id, cast.AreaTargets!);
+        Assert.Equal(present.Character.Identity.Id, caster.Target);
+        Assert.Null(caster.QueuedSpell);
+        Assert.DoesNotContain(
+            caster.Character.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(47));
+    }
+
+    // magic.pas:983-988: with no pick a computer caster (b nonzero)
+    // prints 'Spell Aborted' and loses the spell; EndActions follows
+    // (combatai.pas:98).
+    [Fact]
+    public void DelayedComputerCastWithNoTargetInRangeIsAborted()
+    {
+        var (session, caster, _, _) = DelayedFireball(
+            presentAt: new(40, 1),
+            goneAt: new(41, 1));
+
+        var actions = Drain(new CombatEncounterCoordinator(
+                new CombatAttackCommand(new FixedRandom(1)),
+                SourceCombatSpellCatalog.Create())
+            .BeginTurn(session));
+
+        var action = Assert.Single(actions);
+        Assert.Null(action.Spell);
+        Assert.Contains(
+            action.Events,
+            combatEvent => combatEvent is CombatBottomLineEvent
+            {
+                Text: "Spell Aborted",
+            });
+        Assert.Null(caster.QueuedSpell);
+        Assert.Equal(0, caster.Initiative);
+        Assert.DoesNotContain(
+            caster.Character.Spells.Memorized,
+            slot => slot?.Spell == new SpellId(47));
+    }
+
+    /// <summary>
+    /// A level-5 mage (Fireball range 10 + 5) on quick fight whose
+    /// Fireball (47, castTime 3) began on an earlier action: spellCast is
+    /// set and the turn comes back.
+    /// </summary>
+    private static (
+        CombatSession Session,
+        CombatantState Caster,
+        CombatantState Gone,
+        CombatantState Present) DelayedFireball(
+            CombatPosition presentAt,
+            CombatPosition? goneAt = null)
+    {
+        var caster = CreateCombatant(1, new(1, 1), CombatSide.Player);
+        caster.Character.Runtime.QuickFight = 1;
+        caster.InitiativeModifier = 10;
+        caster.Character.Progression.SetClassLevel(
+            (int)CharacterClass.Mage,
+            5);
+        caster.Character.Abilities[Ability.Intelligence] = new(18, 18);
+        caster.Character.Spells.SetMemorized(0, new(47));
+        var gone = CreateCombatant(2, goneAt ?? new(3, 1), CombatSide.Enemy);
+        var present = CreateCombatant(3, presentAt, CombatSide.Enemy);
+        var session = new CombatSession(
+            [caster, gone, present],
+            new FixedRandom(1),
+            arenaMap: new OpenArena());
+        session.Start();
+        session.BeginRound(0);
+        Assert.Same(caster, session.Current);
+        caster.QueuedSpell = new(47);
+        caster.QueuedSpellSource = SpellCastSource.Memorized;
+        return (session, caster, gone, present);
+    }
+
     private static List<CombatEncounterAction> Drain(CombatAiTurn turn)
     {
         var actions = new List<CombatEncounterAction>();

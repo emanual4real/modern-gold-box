@@ -24,4 +24,10 @@ public enum CombatScreenMode
 
     /// <summary>magic.pas:2197 SpellFireShield's 'Abort spell? ' Yes No.</summary>
     FireShieldAbort,
+
+    /// <summary>
+    /// magic.pas:984 CastSpell's 'Abort Spell? ' Yes No, when the player
+    /// leaves the aim menu of a spell resolving after its cast delay.
+    /// </summary>
+    QueuedSpellAbort,
 }

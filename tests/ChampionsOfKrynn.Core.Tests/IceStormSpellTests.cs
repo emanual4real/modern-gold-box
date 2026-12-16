@@ -77,18 +77,20 @@ public sealed class IceStormSpellTests
             new(6, 5),
             IceStorm);
         Assert.True(begun.Delayed);
+        // cbtacts.pas:1288-1300: no aim and no list when the cast begins.
+        Assert.Null(begun.AreaTargets);
+        while (!ReferenceEquals(session.Current, caster))
+        {
+            Assert.True(session.AdvanceTurn());
+        }
+        var outcome = command.CompleteAtPosition(session, caster, new(6, 5));
         Assert.Equal(
             [
                 centre.Character.Identity.Id,
                 ally.Character.Identity.Id,
                 edge.Character.Identity.Id,
             ],
-            begun.AreaTargets);
-        while (!ReferenceEquals(session.Current, caster))
-        {
-            Assert.True(session.AdvanceTurn());
-        }
-        var outcome = command.Complete(session, caster);
+            outcome.AreaTargets);
         // Only the three d10: saveEffect 0 skips RollSavingThrow
         // (magic.pas:855-856), and range base 0 is no attack roll.
         var random = new SequenceRandom(7, 8, 9);

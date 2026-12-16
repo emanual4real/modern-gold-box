@@ -156,7 +156,8 @@ public sealed class CombatFireShieldTests
         var completed = command.Complete(
             session,
             caster,
-            FireShieldChoice.Cold);
+            caster,
+            fireShieldChoice: FireShieldChoice.Cold);
 
         Assert.Equal(caster.Character.Identity.Id, completed.Target);
         Assert.Equal(FireShieldChoice.Cold, completed.FireShieldChoice);

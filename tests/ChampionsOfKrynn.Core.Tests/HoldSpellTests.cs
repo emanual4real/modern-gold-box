@@ -284,7 +284,12 @@ public sealed class HoldSpellTests
         {
             Assert.True(session.AdvanceTurn());
         }
-        var completed = command.Complete(session, caster);
+        // magic.pas:946: the picks are made when the spell resolves.
+        var completed = command.Complete(
+            session,
+            caster,
+            second,
+            [first, second]);
         Assert.Equal(
             [first.Character.Identity.Id, second.Character.Identity.Id],
             completed.AreaTargets);

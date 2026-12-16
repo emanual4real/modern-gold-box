@@ -233,7 +233,7 @@ public sealed class FireballSpellTests
         {
             Assert.True(session.AdvanceTurn());
         }
-        var outcome = command.Complete(session, caster);
+        var outcome = command.Complete(session, caster, chosen);
         var random = new SequenceRandom(1, 1, 1, 1, 1, Fails, Fails);
         var result = new CombatSpellEffectDispatcher(catalog, random)
             .Dispatch(session, outcome);

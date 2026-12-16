@@ -97,7 +97,7 @@ public sealed class SilenceNoCreatureFallbackTests
         // spellTbl[25] cast time 5: one initiative step of delay.
         Assert.True(cast.Delayed);
         AdvanceTo(session, caster);
-        cast = command.Complete(session, caster);
+        cast = command.CompleteAtPosition(session, caster, cell);
         Assert.Equal(cell, cast.TargetPosition);
         return (
             cast,

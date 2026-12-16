@@ -366,42 +366,169 @@ public sealed class CombatEncounterCoordinator
     }
 
     /// <summary>
-    /// combat.pas:238-242 ManualControl: a manually played creature with
-    /// spellCast set resolves it at once, CastSpell(spellId, 0, 1, done),
-    /// then EndActions. The presentation calls this for Fire Shield, whose
-    /// handler asks the player Hot or Cold (magic.pas:2182) and so needs
-    /// the answer before it runs.
+    /// Whether the spell waits for a cast delay (cbtacts.pas:1284). The
+    /// player begins such a spell with <see cref="BeginPlayerDelayedSpell"/>,
+    /// with no aim; the aim comes when the spell resolves.
     /// </summary>
-    /// <remarks>
-    /// PORT DEFECT: every other queued spell of a manual creature still
-    /// resolves through <see cref="RunCurrentTurn"/>, which runs the
-    /// computer turn's opening (keystroke check, stance, CheckMorale,
-    /// combatai.pas:72-92) and SelectItemToUse before the spell
-    /// (combatai.pas:93-98); ManualControl runs none of them.
-    /// </remarks>
-    public CombatEncounterAction CompleteQueuedPlayerSpell(
+    public bool IsSpellDelayed(SpellId spellId) =>
+        spell?.IsDelayed(spellId) ?? false;
+
+    /// <summary>
+    /// cbtacts.pas:1283-1300 CastSpellCombat for a player's spell with a
+    /// cast delay: 'Begins Casting' and the delay, with no aim
+    /// (CastSpell, and with it the aim menu, runs when the spell
+    /// resolves).
+    /// </summary>
+    public CombatEncounterAction BeginPlayerDelayedSpell(
         CombatSession session,
         CombatantState caster,
-        FireShieldChoice fireShieldChoice)
+        SpellId spellId,
+        SpellCastSource? source = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
-        if (spell is null || spellEffects is null)
-        {
-            throw new InvalidOperationException(
-                "Spell actions require a spell catalog.");
-        }
+        var command = RequireSpellCommand();
+        var cast = command.BeginDelayed(
+            session,
+            caster,
+            spellId,
+            source);
+        return new(
+            session.Round,
+            caster.Character.Identity.Id,
+            new(
+                source?.Kind == SpellCastSourceKind.Item
+                    ? CombatAiIntent.UseItem
+                    : CombatAiIntent.CastSpell,
+                caster.Character.Identity.Id,
+                spellId,
+                source?.Item),
+            CastDelayed: cast.Delayed);
+    }
+
+    /// <summary>
+    /// combat.pas:238-242 ManualControl: a manually played creature with
+    /// spellCast set clears it and runs CastSpell(spellId, 0, 1, done),
+    /// then EndActions. This is CastSpell's start, before the aim menu:
+    /// the effect-74 miscast (magic.pas:935-941). Returns the miscast
+    /// action, which ends the turn, or null when the player goes on to
+    /// aim (<see cref="CompleteQueuedPlayerSpell"/>,
+    /// <see cref="CompleteQueuedPlayerSpellAt"/> or
+    /// <see cref="AbortQueuedPlayerSpell"/>).
+    /// </summary>
+    public CombatEncounterAction? ResumeQueuedPlayerSpell(
+        CombatSession session,
+        CombatantState caster)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
         var queuedSpell = caster.QueuedSpell ??
             throw new InvalidOperationException(
                 "The combatant has no pending spell to complete.");
-        var completed = spell.Complete(session, caster, fireShieldChoice);
-        var effect = spellEffects.Dispatch(session, completed);
+        var miscast = RequireSpellCommand().ResumeQueued(session, caster);
+        return miscast is null
+            ? null
+            : WithMiscast(
+                new(
+                    session.Round,
+                    caster.Character.Identity.Id,
+                    new(
+                        CombatAiIntent.CastSpell,
+                        caster.Character.Identity.Id,
+                        queuedSpell)),
+                miscast);
+    }
+
+    /// <summary>
+    /// The rest of ManualControl's CastSpell for a queued spell aimed at a
+    /// creature (and the picks the aim menu made), then the handler.
+    /// <paramref name="fireShieldChoice"/> carries Fire Shield's answer
+    /// (magic.pas:2182), which the handler asks for.
+    /// </summary>
+    public CombatEncounterAction CompleteQueuedPlayerSpell(
+        CombatSession session,
+        CombatantState caster,
+        CombatantState target,
+        IReadOnlyList<CombatantState>? pickedTargets = null,
+        FireShieldChoice? fireShieldChoice = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(target);
+        var command = RequireSpellCommand();
+        var queuedSpell = caster.QueuedSpell ??
+            throw new InvalidOperationException(
+                "The combatant has no pending spell to complete.");
+        var completed = command.Complete(
+            session,
+            caster,
+            target,
+            pickedTargets,
+            fireShieldChoice);
+        var effect = spellEffects!.Dispatch(session, completed);
         return new(
             session.Round,
             caster.Character.Identity.Id,
             new(CombatAiIntent.CastSpell, completed.Target, queuedSpell),
             Spell: effect);
     }
+
+    /// <summary>
+    /// <see cref="CompleteQueuedPlayerSpell"/> for a queued spell aimed at
+    /// a cell with the manual cursor.
+    /// </summary>
+    public CombatEncounterAction CompleteQueuedPlayerSpellAt(
+        CombatSession session,
+        CombatantState caster,
+        CombatPosition targetPosition)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        var command = RequireSpellCommand();
+        var queuedSpell = caster.QueuedSpell ??
+            throw new InvalidOperationException(
+                "The combatant has no pending spell to complete.");
+        var completed = command.CompleteAtPosition(
+            session,
+            caster,
+            targetPosition);
+        var effect = spellEffects!.Dispatch(session, completed);
+        return new(
+            session.Round,
+            caster.Character.Identity.Id,
+            new(CombatAiIntent.CastSpell, completed.Target, queuedSpell),
+            Spell: effect);
+    }
+
+    /// <summary>
+    /// magic.pas:983-988: Yes to 'Abort Spell? ' after leaving the aim
+    /// menu prints 'Spell Aborted' and loses the spell; ManualControl's
+    /// EndActions ends the turn.
+    /// </summary>
+    public CombatEncounterAction AbortQueuedPlayerSpell(
+        CombatSession session,
+        CombatantState caster)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        var queuedSpell = caster.QueuedSpell ??
+            throw new InvalidOperationException(
+                "The combatant has no pending spell to complete.");
+        RequireSpellCommand().AbortQueued(session, caster);
+        return new(
+            session.Round,
+            caster.Character.Identity.Id,
+            new(
+                CombatAiIntent.CastSpell,
+                caster.Character.Identity.Id,
+                queuedSpell));
+    }
+
+    private CombatSpellCommand RequireSpellCommand() =>
+        spell is not null && spellEffects is not null
+            ? spell
+            : throw new InvalidOperationException(
+                "Spell actions require a spell catalog.");
 
     // The player's picks were made in the aim menu; an empty marker keeps
     // the computer's pick loop out of a player's single-pick cast.
@@ -422,12 +549,14 @@ public sealed class CombatEncounterCoordinator
             throw new InvalidOperationException(
                 "Spell actions require a spell catalog.");
         }
-        var cast = spell.BeginAtPosition(
-            session,
-            caster,
-            targetPosition,
-            spellId,
-            source);
+        var cast = spell.IsDelayed(spellId)
+            ? spell.BeginDelayed(session, caster, spellId, source)
+            : spell.BeginAtPosition(
+                session,
+                caster,
+                targetPosition,
+                spellId,
+                source);
         var effect =
             cast.Succeeded && cast.Completed
                 ? spellEffects.Dispatch(session, cast)
@@ -523,15 +652,7 @@ public sealed class CombatEncounterCoordinator
 
         if (actor.QueuedSpell is { } queuedSpell)
         {
-            var completed = spell?.Complete(session, actor) ??
-                throw new InvalidOperationException(
-                    "A pending spell cannot complete without a spell command.");
-            var effect = spellEffects!.Dispatch(session, completed);
-            return new(
-                session.Round,
-                actor.Character.Identity.Id,
-                new(CombatAiIntent.CastSpell, completed.Target, queuedSpell),
-                Spell: effect);
+            return ResumeComputerSpell(session, actor, queuedSpell);
         }
 
         if (firstPass &&
@@ -770,6 +891,22 @@ public sealed class CombatEncounterCoordinator
         var spellId = decision.Spell ??
             throw new InvalidOperationException(
                 "The spell decision requires an ID.");
+        if (spell.IsDelayed(spellId))
+        {
+            // cbtacts.pas:1288-1300: a delayed spell is not aimed until it
+            // resolves (ResumeComputerSpell), so no picks are made here.
+            var delayed = spell.BeginDelayed(
+                session,
+                actor,
+                spellId,
+                source,
+                computerCaster);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                decision,
+                CastDelayed: delayed.Delayed);
+        }
         if (ReferenceEquals(pickedTargets, NoComputerPicks))
         {
             pickedTargets = null;
@@ -816,10 +953,11 @@ public sealed class CombatEncounterCoordinator
     /// that takes one pick.
     /// </summary>
     /// <remarks>
-    /// PORT DEFECT: the source makes every pick, the first included, when
-    /// the spell resolves (magic.pas:946, after any casting delay); the
-    /// port picks when the cast begins and keeps the AI's chosen target as
-    /// the first pick.
+    /// PORT DEFECT: for a spell with no cast delay the source's first
+    /// pick is SelectSpellTarget's own AcquireTarget (cbtacts.pas:1087)
+    /// inside CastSpell; the port keeps the AI's chosen target as the
+    /// first pick. A delayed spell makes every pick when it resolves
+    /// (<see cref="ResumeComputerSpell"/>), as the source does.
     /// </remarks>
     private CombatSpellTargetSelection? SelectComputerPicks(
         CombatSession session,
@@ -876,6 +1014,95 @@ public sealed class CombatEncounterCoordinator
         return selection;
     }
 
+    /// <summary>
+    /// combatai.pas:95-98: a computer creature with spellCast set runs
+    /// CastSpell(spellCast, 1, 1), then EndActions. CastSpell
+    /// (magic.pas:907-990) rolls the effect-74 miscast (lines 935-941),
+    /// then SelectCombatTargets(spell, ai) picks the targets now, after
+    /// the delay (line 946): the caster for an area of 0 (cbtacts.pas:
+    /// 1131-1135), else SelectSpellTarget's computer branch
+    /// (lines 1074-1101) and, for a spell taking several picks, the
+    /// further picks. With no pick (b nonzero) it prints 'Spell Aborted'
+    /// and loses the spell (lines 983-988).
+    /// </summary>
+    private CombatEncounterAction ResumeComputerSpell(
+        CombatSession session,
+        CombatantState actor,
+        SpellId queuedSpell)
+    {
+        var command = RequireSpellCommand();
+        var source = actor.QueuedSpellSource ?? SpellCastSource.Memorized;
+        var actorId = actor.Character.Identity.Id;
+        if (command.ResumeQueued(session, actor) is { } miscast)
+        {
+            return WithMiscast(
+                new(
+                    session.Round,
+                    actorId,
+                    new(CombatAiIntent.CastSpell, actorId, queuedSpell)),
+                miscast);
+        }
+
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == queuedSpell);
+        CombatantState? firstPick;
+        if (definition is null || (definition.Area & 0x0F) == 0)
+        {
+            firstPick = actor;
+        }
+        else if (definition.Id.Value == 3)
+        {
+            // cbtacts.pas:1077-1078: Cure Light Wounds takes FindCureTarget's
+            // pick.
+            firstPick = itemSpellDecision.SelectTarget(
+                session,
+                actor,
+                queuedSpell);
+        }
+        else
+        {
+            firstPick = ComputerSpellPick(
+                session,
+                actor,
+                definition,
+                MagicSpellRules.CalculateSpellRange(
+                    actor.Character,
+                    definition,
+                    castByItem:
+                        source.Kind == SpellCastSourceKind.Item),
+                new CombatTargetAcquisitionService(attack.Random));
+        }
+
+        var picks = firstPick is null
+            ? null
+            : SelectComputerPicks(
+                session,
+                actor,
+                firstPick,
+                queuedSpell,
+                source);
+        if (firstPick is null || picks is { Cast: false })
+        {
+            command.AbortQueued(session, actor);
+            return new(
+                session.Round,
+                actorId,
+                new(CombatAiIntent.CastSpell, actorId, queuedSpell));
+        }
+
+        var completed = command.Complete(
+            session,
+            actor,
+            picks?.AimTarget ?? firstPick,
+            picks?.Targets);
+        var effect = spellEffects!.Dispatch(session, completed);
+        return new(
+            session.Round,
+            actorId,
+            new(CombatAiIntent.CastSpell, completed.Target, queuedSpell),
+            Spell: effect);
+    }
+
     /// <summary>cbtacts.pas:1074-1098, SelectSpellTarget's computer branch
     /// for a spell other than Cure Light Wounds.</summary>
     private static CombatantState? ComputerSpellPick(
@@ -928,6 +1155,25 @@ public sealed class CombatEncounterCoordinator
             throw new InvalidOperationException(
                 "The selected item spell has no available target.");
         var itemSource = SpellCastSource.FromItem(selection.Item);
+        if (spell!.IsDelayed(selection.Spell))
+        {
+            // cbtacts.pas:1288-1300 (see the item PORT DEFECT in
+            // CombatSpellCommand.Queue): no aim until the spell resolves.
+            var delayed = spell.BeginDelayed(
+                session,
+                actor,
+                selection.Spell,
+                itemSource);
+            return new(
+                session.Round,
+                actor.Character.Identity.Id,
+                new(
+                    CombatAiIntent.UseItem,
+                    target.Character.Identity.Id,
+                    selection.Spell,
+                    selection.Item),
+                CastDelayed: delayed.Delayed);
+        }
         var picks = SelectComputerPicks(
             session,
             actor,

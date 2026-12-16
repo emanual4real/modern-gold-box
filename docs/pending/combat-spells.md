@@ -47,6 +47,33 @@ The "message only" catalog entries (5, 6, 7, 8, 11, 16, 17, 52, 53, 69,
 101, 103) were checked spell by spell on 2026-12-15; see the completed doc.
 Nothing is left in step 5.
 
+## Cast-delay aim leftovers
+
+Delayed spells are aimed when they resolve since 2026-12-16; see the
+[completed doc](../completed/combat-spells.md#cast-delay-aim-timing-every-delayed-spell).
+Remaining:
+
+- PORT DEFECT: for a computer cast with no delay, the first pick is the
+  AI's chosen target, not SelectSpellTarget's own AcquireTarget
+  (cbtacts.pas:1087) inside CastSpell
+  (`CombatEncounterCoordinator.SelectComputerPicks`).
+- PORT DEFECT: for a player cast with no delay, leaving the aim returns
+  to the command menu and keeps the spell. The source is already in
+  CastSpell there and asks 'Abort Spell? ' (magic.pas:982-988).
+- PORT DEFECT: 'casts' (magic.pas:943-944) comes before the target pick
+  in the source; the port returns it with the facing and flight, after
+  the pick.
+- PORT DEFECT (unchanged): item and scroll casts take the cast delay too
+  (`CombatSpellCommand.Queue`); UseItem casts at once
+  (viewchar.pas:795-806, combatai.pas:240).
+- The player's ground-or-creature choice for an area of 8-14 is still
+  split as before: a spell that `UsesGroundTarget` gets the ground cursor
+  only.
+- Static source reading and unit tests only; no runtime comparison. Not
+  checked in play: a delayed cast interrupted by a hit (cbtacts.pas:
+  339-342), now more visible because the aim waits for the resumed turn,
+  and the AI's choice of target at resolution.
+
 ## Dimension Door leftovers
 
 Remaining:
@@ -67,8 +94,6 @@ Remaining:
 
 ## Dispel Magic leftovers
 
-- The target list and the creature aimed at are taken when the cast
-  begins, not after the cast delay (shared PORT DEFECT; cast time 4 and 3).
 - Removing an effect whose handler needs combat state beyond the
   character (for example Charm's side, effect 11) has the same gaps as
   every other removal path; see the Charm leftovers and
@@ -84,8 +109,6 @@ Remaining:
 
 ## Haste and Slow leftovers
 
-- The target list is taken when the cast begins, not after the cast
-  delay (shared PORT DEFECT; cast time 3).
 - The round-rate path (`RateEffectService`) marks Haste's $10 bit and ages
   the creature without the 'ages' message.
 - Static source reading and unit tests only; no runtime comparison.
@@ -99,14 +122,11 @@ Remaining:
   answer flips the coin. Only the all-computer demo shell
   (`CombatScreenSession` with `automatic`) gets there; the source would
   show the menu (magic.pas:2182).
-- PORT DEFECT (combat.pas:238-242): only a queued Fire Shield resolves
-  through `CompleteQueuedPlayerSpell`. Every other queued spell of a
-  manual creature still resolves through `RunCurrentTurn`, which runs
-  the computer turn's opening and SelectItemToUse first.
 - Camp: no 'Abort spell?' prompt (Escape leaves the flame menu and keeps
   the spell), and the camp runs the effects' add handlers.
-- The area-0 aim change in `CombatSpellCommand.Begin` and the delayed AI
-  cast fix apply to every spell. Only Fire Shield was checked end to end;
+- The area-0 aim change in `CombatSpellCommand.Begin`, the delayed AI
+  cast fix and the cast-delay aim timing (2026-12-16) apply to every
+  spell. Only Fire Shield was checked end to end;
   other area-0 spells (Mirror Image, Blink, Prayer, Strength, Spiritual
   Hammer, Snake Charm, Minor Globe) and delayed AI casts in general have
   not been checked in play.
@@ -124,18 +144,12 @@ Remaining:
 
 ## Sleep leftovers
 
-- Sleep's targets are collected when the cast begins, not when it resolves
-  (shared PORT DEFECT; cast time 1 has no delay, so it does not show here).
 - Static source reading and unit tests only; no runtime comparison. Not
   checked in play: the AI's choice of Sleep target (`CombatAiSpellDecisionService`,
   aiRadius 1) and how the sleeping effect 53 then plays out in later turns.
 
 ## Hold leftovers
 
-- The picks are made when the cast begins, not when it resolves (shared
-  PORT DEFECT, `CombatSpellEffectDispatcher.DispatchEffectToTargets`). All
-  three spells have a cast delay of 1, so a target downed or moved during
-  the delay is still held.
 - The per-bolt `SoundCommand(defaultSpellSound)` (magic.pas:1148) is not
   recorded as an event.
 - Static source reading and unit tests only; no runtime comparison. Not
@@ -164,11 +178,6 @@ Remaining:
 
 ## Confusion leftovers
 
-- PORT DEFECT (shared with every area 8-14 spell): the radius-3 target
-  list is built when the cast begins (`CombatSpellCommand.Begin`), not by
-  CastSpell when the spell resolves (magic.pas:946) after the castTime 4
-  delay. A creature that moves into or out of the area during the delay
-  is counted as it stood when the cast began.
 - The list is BuildTargetList's, so it can hold the caster and its own
   side (cbtacts.pas:1201-1210). Kept as in the source; whether the AI's
   aim avoids its own side (aiRadius 0) has not been checked.
@@ -202,9 +211,6 @@ Remaining:
 
 ## Fumble leftovers
 
-- PORT DEFECT (shared): the pick is made when the cast begins
-  (`CombatSpellCommand.Begin`), not by CastSpell when the spell resolves
-  (magic.pas:946) after the castTime 4 delay.
 - PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
   port still runs condition 6 (`CombatIncomingDamageEffectService.Apply`:
   magic-resistance d100, reflection, effect 59). ResolveSpell calls
@@ -258,10 +264,6 @@ Remaining:
 
 ## Stinking Cloud leftovers
 
-- PORT DEFECT (shared): the aimed creature (no ground pick, as for a
-  computer caster) is chosen when the cast begins
-  (`CombatSpellCommand.Begin`), not in CastSpell after the cast delay
-  (magic.pas:946, cbtacts.pas:1068-1113).
 - PORT DEFECT: a corpse cell under a cloud saves Corpse, not the downed
   creature's own terrain (magic.pas:1493-1498), so a cloud that clears
   after the body is gone puts the corpse overlay back
@@ -280,11 +282,6 @@ Remaining:
 
 ## Fireball leftovers
 
-- PORT DEFECT (shared): the aimed creature is chosen when the cast
-  begins, and on a 3D map the radius-3 list is built then too
-  (`CombatSpellCommand.Begin`). The source does both in CastSpell after
-  the cast delay (magic.pas:946, cbtacts.pas:1068-1113, 1201-1210). Only
-  47 has a delay (cast time 3).
 - PORT DEFECT: the radius-2 list is taken from the in-play combatants
   (`CombatSession.CollectSpellTargets`), not from the arena arrays
   (pathing.pas:245-300).
@@ -317,9 +314,6 @@ Remaining:
 - PORT DEFECT (shared with every ResolveSpell caller): with damage 0 the
   port still runs condition 6. Here nothing is pending, so there is no
   extra d100, but a target with effect 71 draws an extra reflection d10.
-- PORT DEFECT (shared): the pick is made when the cast begins, not after
-  the castTime 7 delay. The combat target the handler reads is the one
-  set at cast begin.
 - SOURCE DEFECT kept (effhndlr.pas:1423, fxengine.pas:607): Poison
   Resistance strength is added to the ShortInt saveMod, which wraps, and
   the result goes into the Byte saveRoll. A strength that takes saveMod

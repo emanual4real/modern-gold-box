@@ -22,6 +22,20 @@ public sealed class CombatSpellCommand
         this.itemUse = itemUse;
     }
 
+    /// <summary>
+    /// Whether <paramref name="spell"/> waits for a cast delay:
+    /// cbtacts.pas:1284 CastSpellCombat delays a spell whose castTime
+    /// div 3 is above 0 (the profile's InitiativeDelay). A delayed spell
+    /// is aimed only when it resolves, so a caller begins it with
+    /// <see cref="BeginDelayed"/> and no target, and finishes it with
+    /// <see cref="ResumeQueued"/> then <see cref="Complete"/> or
+    /// <see cref="CompleteAtPosition"/>. False for a spell with no combat
+    /// profile.
+    /// </summary>
+    public bool IsDelayed(SpellId spell) =>
+        catalog.TryGet(spell, out var profile) &&
+        profile.InitiativeDelay > 0;
+
     public CombatSpellCastOutcome Begin(
         CombatSession session,
         CombatantState caster,
@@ -34,46 +48,26 @@ public sealed class CombatSpellCommand
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(target);
-        if (!ReferenceEquals(session.Current, caster))
-        {
-            throw new InvalidOperationException("Only the current combatant can cast.");
-        }
-
-        if (!CombatActionPolicy.CanCast(caster))
-        {
-            throw new InvalidOperationException("The combatant cannot cast right now.");
-        }
-
-        var policy = SpellActivityPolicy.Check(caster.Character, SpellActivity.Cast);
-        if (!policy.Allowed)
-        {
-            throw new InvalidOperationException(policy.FailureReason);
-        }
-
         source ??= SpellCastSource.Memorized;
-        ValidateSource(caster.Character, source, spell);
-        // The source checks ClassCanCastSpell only when it builds the
-        // player's spell menu (magic.pas:733-737 GenerateSpellList, via
-        // cbtacts.pas:1269-1270 SpellMenu when spell = 0). A computer cast
-        // (combatai.pas:266-272 gathers every memorized spell, line 294
-        // CastSpellCombat(chosenItem, 1) -> cbtacts.pas:1252 ->
-        // magic.pas:907 CastSpell) never checks the class, so it casts.
-        // For a player cast this is a port guard: the menu already filters.
-        if (!computerCaster &&
-            source.Kind == SpellCastSourceKind.Memorized &&
-            !MagicSpellRules.ClassCanCastSpell(
-                caster.Character,
-                spell,
-                inCombat: true))
+        var profile = ValidateCast(
+            session,
+            caster,
+            spell,
+            source,
+            // The source checks ClassCanCastSpell only when it builds the
+            // player's spell menu (magic.pas:733-737 GenerateSpellList, via
+            // cbtacts.pas:1269-1270 SpellMenu when spell = 0). A computer
+            // cast (combatai.pas:266-272 gathers every memorized spell,
+            // line 294 CastSpellCombat(chosenItem, 1) -> cbtacts.pas:1252
+            // -> magic.pas:907 CastSpell) never checks the class, so it
+            // casts. For a player cast this is a port guard: the menu
+            // already filters.
+            checkClass: !computerCaster);
+        // cbtacts.pas:1288-1300: a delayed spell is not aimed here; the
+        // target the caller gave is not used.
+        if (profile.InitiativeDelay > 0)
         {
-            throw new InvalidOperationException(
-                "This character cannot cast that spell in combat.");
-        }
-
-        var profile = catalog.Get(spell);
-        if (!profile.CombatAllowed)
-        {
-            throw new InvalidOperationException("That is a camp-only spell.");
+            return Queue(session, caster, spell, source, profile);
         }
 
         // cbtacts.pas:1131-1135 SelectCombatTargets: an area (and $F) of 0
@@ -84,162 +78,31 @@ public sealed class CombatSpellCommand
             target = caster;
         }
 
-        // PORT DEFECT: the effect-74 miscast roll (magic.pas:935-941) runs
-        // in CastSpell, which a delayed cast reaches only when it resolves
-        // (cbtacts.pas:1284-1300). The port rolls here when the cast
-        // begins, so a delayed spell miscasts at once instead of after
-        // "Begins Casting", and Complete never miscasts.
-        if (caster.Character.HasEffect(KnownEffectIds.RandomDispelMagic) &&
-            random.Next(1, 2) == 1)
+        if (RollMiscast(caster, spell, source, target.Character.Identity.Id) is
+            { } miscast)
         {
-            return new(
-                spell,
-                caster.Character.Identity.Id,
-                target.Character.Identity.Id,
-                false,
-                false,
-                [
-                    new(
-                        SpellPresentationEventKind.CastMessage,
-                        caster.Character.Identity.Id,
-                        spell,
-                        Text: $"{caster.Character.Identity.Name} miscasts " +
-                            (KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"))
-                ],
-                source,
-                Succeeded: false,
-                FailureReason: "The spell miscasts.");
+            return miscast;
         }
 
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
-        var spellRange = definition is null
-            ? profile.Range
-            : MagicSpellRules.CalculateSpellRange(
-                caster.Character,
-                definition,
-                castByItem:
-                    source.Kind == SpellCastSourceKind.Item);
-        var line = session.WalkLine(
-            caster.Character.Identity.Id,
-            target.Position,
-            spellRange);
-        if (!line.Reached)
-        {
-            throw new InvalidOperationException("The spell target is out of range or line of sight.");
-        }
-
-        // cbtacts.pas:1069-1072: the player's spell aim may pick a downed
-        // body with the manual cursor (lines 1646-1653), so a body passes.
-        if (!session.CanTarget(
-                caster.Character.Identity.Id,
-                target.Character.Identity.Id,
-                allowSameSide: true,
-                allowDownedBody: true))
-        {
-            throw new InvalidOperationException("The spell target is unavailable.");
-        }
-
-        // cbtacts.pas:1114-1248 SelectCombatTargets: a spell taking several
-        // picks (CombatSpellTargetSelection) casts on all of them in pick
-        // order, aimed at target (the last pick, or the caster's cell).
-        IReadOnlyList<CharacterId>? areaTargets = null;
-        if (pickedTargets is not null)
-        {
-            foreach (var picked in pickedTargets)
-            {
-                if (!session.WalkLine(
-                        caster.Character.Identity.Id,
-                        picked.Position,
-                        spellRange).Reached ||
-                    !session.CanTarget(
-                        caster.Character.Identity.Id,
-                        picked.Character.Identity.Id,
-                        allowSameSide: true,
-                        allowDownedBody: true))
-                {
-                    throw new InvalidOperationException(
-                        "A picked spell target is unavailable.");
-                }
-            }
-            areaTargets = pickedTargets
-                .Select(picked => picked.Character.Identity.Id)
-                .ToArray();
-        }
-        else if (KnownSpellDefinitions.All.FirstOrDefault(
-                     candidate => candidate.Id == spell) is
-                 { Area: var area } &&
-                 (area & 0x0F) is >= 8 and <= 14)
-        {
-            // cbtacts.pas:1201-1210: an area of 8-14 aimed at a creature
-            // (SelectSpellTarget's computer branch, lines 1094-1107, sets
-            // targetX/Y to its cell) builds the radius (area and 7)
-            // target list there, as BeginAtPosition does for a ground cell.
-            // PORT DEFECT: the source builds the list when the spell
-            // resolves (magic.pas:946, after any cast delay); the port
-            // builds it when the cast begins.
-            areaTargets = session.CollectSpellTargets(
-                    target.Position,
-                    iconSize: 1,
-                    area & 7)
-                .Select(entry => entry.Target.Character.Identity.Id)
-                .ToArray();
-        }
-
-        while (caster.Character.RemoveEffect(
-                   KnownEffectIds.Invisibility))
-        {
-        }
-        if (profile.InitiativeDelay == 0)
-        {
-            ConsumeSpell(caster.Character, spell, source);
-            ClearQueuedGroundTarget(caster);
-            caster.QueuedSpell = null;
-            caster.QueuedSpellSource = null;
-            caster.Initiative = 0;
-            caster.Movement = 0;
-            return new(
-                spell,
-                caster.Character.Identity.Id,
-                target.Character.Identity.Id,
-                false,
-                true,
-                ForSource(
-                    CreatePresentationEvents(caster, target, spell),
-                    source),
-                source,
-                AreaTargets: areaTargets);
-        }
-
-        // PORT DEFECT: an item or scroll cast is delayed here too. The source
-        // delays only CastSpellCombat's casts (cbtacts.pas:1284-1300);
-        // UseItem calls Magic.CastSpell at once (viewchar.pas:795-806,
-        // combatai.pas:240), so an item's spell never "Begins Casting".
-        // cbtacts.pas:1291: 'Begins Casting' with the effect flag, before
-        // spellCast is set.
-        RecordBeginsCasting(session, caster);
-        caster.QueuedSpell = spell;
-        caster.QueuedSpellSource = source;
-        ClearQueuedGroundTarget(caster);
-        caster.QueuedSpellAreaTargets = areaTargets;
-        // cbtacts.pas:1291 keeps only spellCast; a caster-only spell's
-        // target comes from SelectCombatTargets when it resolves
-        // (cbtacts.pas:1131-1135), so the combat target (the AI's enemy
-        // lock) is left as it is.
-        if (!TargetsCaster(spell))
-        {
-            caster.Target = target.Character.Identity.Id;
-        }
-        caster.Initiative = Math.Max(1, caster.Initiative - profile.InitiativeDelay);
-        session.ReorderCurrentAfterCastDelay();
-        return new(
+        var areaTargets = ResolveCreatureTargets(
+            session,
+            caster,
+            target,
             spell,
-            caster.Character.Identity.Id,
-            target.Character.Identity.Id,
-            true,
-            false,
-            Source: source,
-            AreaTargets: areaTargets);
+            source,
+            profile,
+            pickedTargets);
+        SetCombatTarget(caster, target, spell);
+        return Finish(
+            session,
+            caster,
+            spell,
+            source,
+            target,
+            null,
+            areaTargets,
+            delayed: false,
+            fireShieldChoice: null);
     }
 
     public CombatSpellCastOutcome BeginAtPosition(
@@ -251,225 +114,226 @@ public sealed class CombatSpellCommand
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
-        if (!ReferenceEquals(session.Current, caster))
+        source ??= SpellCastSource.Memorized;
+        var profile = ValidateCast(
+            session,
+            caster,
+            spell,
+            source,
+            checkClass: source.Kind == SpellCastSourceKind.Memorized);
+        var definition = RequireGroundDefinition(spell);
+        // cbtacts.pas:1288-1300: a delayed spell is not aimed here.
+        if (profile.InitiativeDelay > 0)
         {
-            throw new InvalidOperationException(
-                "Only the current combatant can cast.");
-        }
-        if (!CombatActionPolicy.CanCast(caster))
-        {
-            throw new InvalidOperationException(
-                "The combatant cannot cast right now.");
-        }
-        var policy = SpellActivityPolicy.Check(
-            caster.Character,
-            SpellActivity.Cast);
-        if (!policy.Allowed)
-        {
-            throw new InvalidOperationException(
-                policy.FailureReason);
+            return Queue(session, caster, spell, source, profile);
         }
 
-        source ??= SpellCastSource.Memorized;
-        ValidateSource(caster.Character, source, spell);
-        if (source.Kind == SpellCastSourceKind.Memorized &&
-            !MagicSpellRules.ClassCanCastSpell(
-                caster.Character,
-                spell,
-                inCombat: true))
+        var targetIds = GroundTargets(
+            session,
+            targetPosition,
+            definition);
+        var fallbackTarget = targetIds.FirstOrDefault(
+            caster.Character.Identity.Id);
+        if (RollMiscast(caster, spell, source, fallbackTarget) is
+            { } miscast)
         {
-            throw new InvalidOperationException(
-                "This character cannot cast that spell in combat.");
+            return miscast with
+            {
+                TargetPosition = targetPosition,
+                AreaTargets = targetIds,
+            };
         }
-        var profile = catalog.Get(spell);
-        if (!profile.CombatAllowed)
-        {
-            throw new InvalidOperationException(
-                "That is a camp-only spell.");
-        }
-        var definition =
-            KnownSpellDefinitions.All.SingleOrDefault(
-                candidate => candidate.Id == spell);
-        if (definition is null ||
-            definition.Area % 16 is < 8)
-        {
-            throw new InvalidOperationException(
-                "That spell does not support a ground area target.");
-        }
-        // cbtacts.pas:1201-1210: an area of 8-14 builds the radius
-        // (area and 7) list at the aimed cell. Area type 15 reaches a cell
-        // only through its no-creature fallback (lines 1189-1197): the
-        // aim confirmed with no creature (combatAddr^.target nil), so
-        // BuildTargetList runs at targetX/Y with radius (area and $F)
-        // shr 4.
-        // SOURCE DEFECT: cbtacts.pas:1190 masks the low nibble before the
-        // shift, so the radius is always 0; Silence's area 31 holds radius
-        // 1 in its high nibble ("15' Radius") and never uses it. Kept: only
-        // a creature on the aimed cell itself is listed.
-        var radius = definition.Area % 16 == 15
-            ? (definition.Area & 0x0F) >> 4
-            : definition.Area & 7;
-        var targetIds = session.CollectSpellTargets(
-                targetPosition,
-                iconSize: 1,
-                radius)
-            .Select(entry =>
-                entry.Target.Character.Identity.Id)
-            .ToArray();
-        var fallbackTarget =
-            targetIds.FirstOrDefault(
-                caster.Character.Identity.Id);
-        // PORT DEFECT: the miscast roll runs when the cast begins, not in
-        // CastSpell after any delay (see Begin).
-        if (caster.Character.HasEffect(
-                KnownEffectIds.RandomDispelMagic) &&
-            random.Next(1, 2) == 1)
-        {
-            return new(
-                spell,
-                caster.Character.Identity.Id,
-                fallbackTarget,
-                false,
-                false,
-                [
-                    new(
-                        SpellPresentationEventKind.CastMessage,
-                        caster.Character.Identity.Id,
-                        spell,
-                        Text: $"{caster.Character.Identity.Name} miscasts " +
-                            (KnownSpellNames.Get(spell) ??
-                             $"spell {spell.Value}"))
-                ],
-                source,
-                Succeeded: false,
-                FailureReason: "The spell miscasts.",
-                TargetPosition: targetPosition,
-                AreaTargets: targetIds);
-        }
-        var range = MagicSpellRules.CalculateSpellRange(
-            caster.Character,
+        RequireGroundRange(
+            session,
+            caster,
+            targetPosition,
             definition,
-            castByItem:
-                source.Kind == SpellCastSourceKind.Item);
-        if (!session.WalkLine(
-                caster.Character.Identity.Id,
-                targetPosition,
-                range)
-            .Reached)
-        {
-            throw new InvalidOperationException(
-                "The spell target is out of range or line of sight.");
-        }
-        while (caster.Character.RemoveEffect(
-                   KnownEffectIds.Invisibility))
-        {
-        }
-        var presentation =
-            CreateGroundPresentationEvents(
-                caster,
-                targetPosition,
-                spell);
-        if (profile.InitiativeDelay == 0)
-        {
-            ConsumeSpell(
-                caster.Character,
-                spell,
-                source);
-            ClearQueuedGroundTarget(caster);
-            caster.Initiative = 0;
-            caster.Movement = 0;
-            return new(
-                spell,
-                caster.Character.Identity.Id,
-                fallbackTarget,
-                false,
-                true,
-                source.Kind == SpellCastSourceKind.Memorized
-                    ? presentation
-                    : null,
-                source,
-                TargetPosition: targetPosition,
-                AreaTargets: targetIds);
-        }
-        // PORT DEFECT: an item or scroll cast is delayed here too. The source
-        // delays only CastSpellCombat's casts (cbtacts.pas:1284-1300);
-        // UseItem calls Magic.CastSpell at once (viewchar.pas:795-806,
-        // combatai.pas:240), so an item's spell never "Begins Casting".
-        // cbtacts.pas:1291.
-        RecordBeginsCasting(session, caster);
-        caster.QueuedSpell = spell;
-        caster.QueuedSpellSource = source;
-        caster.QueuedSpellTargetPosition = targetPosition;
-        caster.QueuedSpellAreaTargets = targetIds;
-        caster.Target = fallbackTarget;
-        caster.Initiative = Math.Max(
-            1,
-            caster.Initiative -
-            profile.InitiativeDelay);
-        session.ReorderCurrentAfterCastDelay();
-        return new(
+            source);
+        return Finish(
+            session,
+            caster,
             spell,
-            caster.Character.Identity.Id,
-            fallbackTarget,
-            true,
-            false,
-            Source: source,
-            TargetPosition: targetPosition,
-            AreaTargets: targetIds);
+            source,
+            session.GetCombatant(fallbackTarget),
+            targetPosition,
+            targetIds,
+            delayed: false,
+            fireShieldChoice: null);
     }
 
+    /// <summary>
+    /// cbtacts.pas:1288-1300 CastSpellCombat for a spell with a cast delay:
+    /// 'Begins Casting', spellCast set and the caster moved back in the
+    /// order. No target is picked: CastSpell picks it when the spell
+    /// resolves (magic.pas:946). Equivalent to <see cref="Begin"/> for a
+    /// delayed spell.
+    /// </summary>
+    public CombatSpellCastOutcome BeginDelayed(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource? source = null,
+        bool computerCaster = false)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        source ??= SpellCastSource.Memorized;
+        var profile = ValidateCast(
+            session,
+            caster,
+            spell,
+            source,
+            checkClass: !computerCaster);
+        if (profile.InitiativeDelay == 0)
+        {
+            throw new InvalidOperationException(
+                "That spell has no cast delay.");
+        }
+        return Queue(session, caster, spell, source, profile);
+    }
+
+    /// <summary>
+    /// The start of magic.pas:907-990 CastSpell for a queued spell, called
+    /// when the caster's turn comes back (combat.pas:238-242 for the
+    /// player, combatai.pas:95-98 for the computer), before any aim:
+    /// lines 935-941, the effect-74 miscast. On a miscast the spell is
+    /// not used up (RemoveSpell runs only once a target is picked) and the
+    /// caller's EndActions ends the turn and clears spellCast. Returns the
+    /// miscast, or null when the caster goes on to aim.
+    /// </summary>
+    public CombatSpellCastOutcome? ResumeQueued(
+        CombatSession session,
+        CombatantState caster)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        var (spell, source) = RequireQueued(session, caster);
+        var miscast = RollMiscast(
+            caster,
+            spell,
+            source,
+            caster.Character.Identity.Id);
+        if (miscast is not null)
+        {
+            caster.EndActions();
+            caster.Movement = 0;
+        }
+        return miscast is null
+            ? null
+            : miscast with { Delayed = true };
+    }
+
+    /// <summary>
+    /// The rest of CastSpell for a queued spell, aimed at a creature now
+    /// that the delay is over: SelectCombatTargets (cbtacts.pas:1114-1248)
+    /// with the given aim and picks, then the facing, RemoveInvisibility,
+    /// RemoveSpell (magic.pas:946-966), and the caller's EndActions.
+    /// <see cref="ResumeQueued"/> must run first for the miscast.
+    /// </summary>
     public CombatSpellCastOutcome Complete(
         CombatSession session,
         CombatantState caster,
+        CombatantState target,
+        IReadOnlyList<CombatantState>? pickedTargets = null,
         FireShieldChoice? fireShieldChoice = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
-        if (!ReferenceEquals(session.Current, caster) ||
-            caster.QueuedSpell is not { } spell)
-        {
-            throw new InvalidOperationException("The combatant has no pending spell to complete.");
-        }
+        ArgumentNullException.ThrowIfNull(target);
+        var (spell, source) = RequireQueued(session, caster);
         // cbtacts.pas:1131-1135: a caster-only spell targets curChar.
-        var target = TargetsCaster(spell)
-            ? caster.Character.Identity.Id
-            : caster.Target ??
-                throw new InvalidOperationException(
-                    "The combatant has no pending spell to complete.");
+        if (TargetsCaster(spell))
+        {
+            target = caster;
+        }
+        var areaTargets = ResolveCreatureTargets(
+            session,
+            caster,
+            target,
+            spell,
+            source,
+            catalog.Get(spell),
+            pickedTargets);
+        SetCombatTarget(caster, target, spell);
+        return Finish(
+            session,
+            caster,
+            spell,
+            source,
+            target,
+            null,
+            areaTargets,
+            delayed: true,
+            fireShieldChoice);
+    }
 
-        var source = caster.QueuedSpellSource ??
-            SpellCastSource.Memorized;
-        var targetPosition =
-            caster.QueuedSpellTargetPosition;
-        var areaTargets =
-            caster.QueuedSpellAreaTargets;
-        ConsumeSpell(caster.Character, spell, source);
-        caster.QueuedSpell = null;
-        caster.QueuedSpellSource = null;
-        ClearQueuedGroundTarget(caster);
-        caster.Initiative = 0;
+    /// <summary>
+    /// <see cref="Complete"/> for a queued spell aimed at a cell
+    /// (cbtacts.pas:1189-1210, as <see cref="BeginAtPosition"/>).
+    /// </summary>
+    public CombatSpellCastOutcome CompleteAtPosition(
+        CombatSession session,
+        CombatantState caster,
+        CombatPosition targetPosition)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        var (spell, source) = RequireQueued(session, caster);
+        var definition = RequireGroundDefinition(spell);
+        var targetIds = GroundTargets(
+            session,
+            targetPosition,
+            definition);
+        RequireGroundRange(
+            session,
+            caster,
+            targetPosition,
+            definition,
+            source);
+        return Finish(
+            session,
+            caster,
+            spell,
+            source,
+            session.GetCombatant(targetIds.FirstOrDefault(
+                caster.Character.Identity.Id)),
+            targetPosition,
+            targetIds,
+            delayed: true,
+            fireShieldChoice: null);
+    }
+
+    /// <summary>
+    /// magic.pas:983-988: a queued spell whose target pick failed. A
+    /// computer caster (b nonzero), or a player who answers Yes to 'Abort
+    /// Spell? ', prints 'Spell Aborted' on the bottom line and loses the
+    /// spell (RemoveSpell unless an item casts it); the caller's
+    /// EndActions ends the turn.
+    /// </summary>
+    public CombatSpellCastOutcome AbortQueued(
+        CombatSession session,
+        CombatantState caster)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(caster);
+        var (spell, source) = RequireQueued(session, caster);
+        session.RecordEvent(new CombatBottomLineEvent("Spell Aborted"));
+        if (source.Kind == SpellCastSourceKind.Memorized)
+        {
+            ConsumeSpell(caster.Character, spell, source);
+        }
+        caster.EndActions();
         caster.Movement = 0;
         return new(
             spell,
             caster.Character.Identity.Id,
-            target,
+            caster.Character.Identity.Id,
             true,
-            true,
-            ForSource(
-                targetPosition is { } position
-                    ? CreateGroundPresentationEvents(
-                        caster,
-                        position,
-                        spell)
-                    : CreatePresentationEvents(
-                        caster,
-                        session.GetCombatant(target),
-                        spell),
-                source),
-            source,
-            TargetPosition: targetPosition,
-            AreaTargets: areaTargets,
-            FireShieldChoice: fireShieldChoice);
+            false,
+            Source: source,
+            Succeeded: false,
+            Aborted: true,
+            FailureReason: "The spell was aborted.");
     }
 
     /// <summary>
@@ -511,7 +375,6 @@ public sealed class CombatSpellCommand
 
         caster.QueuedSpell = null;
         caster.QueuedSpellSource = null;
-        ClearQueuedGroundTarget(caster);
         caster.Initiative = 0;
         caster.Movement = 0;
         return new(
@@ -524,6 +387,364 @@ public sealed class CombatSpellCommand
             Succeeded: false,
             Aborted: true,
             FailureReason: "The spell was aborted.");
+    }
+
+    /// <summary>
+    /// The checks every cast makes before it is begun: the caster's turn,
+    /// CanCast, the spell-activity policy, the source, the class (see
+    /// <see cref="Begin"/>) and combatOk.
+    /// </summary>
+    private CombatSpellProfile ValidateCast(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource source,
+        bool checkClass)
+    {
+        if (!ReferenceEquals(session.Current, caster))
+        {
+            throw new InvalidOperationException("Only the current combatant can cast.");
+        }
+
+        if (!CombatActionPolicy.CanCast(caster))
+        {
+            throw new InvalidOperationException("The combatant cannot cast right now.");
+        }
+
+        var policy = SpellActivityPolicy.Check(caster.Character, SpellActivity.Cast);
+        if (!policy.Allowed)
+        {
+            throw new InvalidOperationException(policy.FailureReason);
+        }
+
+        ValidateSource(caster.Character, source, spell);
+        if (checkClass &&
+            source.Kind == SpellCastSourceKind.Memorized &&
+            !MagicSpellRules.ClassCanCastSpell(
+                caster.Character,
+                spell,
+                inCombat: true))
+        {
+            throw new InvalidOperationException(
+                "This character cannot cast that spell in combat.");
+        }
+
+        var profile = catalog.Get(spell);
+        if (!profile.CombatAllowed)
+        {
+            throw new InvalidOperationException("That is a camp-only spell.");
+        }
+        return profile;
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1288-1300: 'Begins Casting', spellCast and the cast
+    /// delay. The combat target is left as it is: CastSpellCombat keeps
+    /// only spellCast, and SelectSpellTarget sets the target when the
+    /// spell resolves.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: an item or scroll cast is delayed here too. The source
+    /// delays only CastSpellCombat's casts (cbtacts.pas:1284-1300);
+    /// UseItem calls Magic.CastSpell at once (viewchar.pas:795-806,
+    /// combatai.pas:240), so an item's spell never "Begins Casting".
+    /// </remarks>
+    private static CombatSpellCastOutcome Queue(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource source,
+        CombatSpellProfile profile)
+    {
+        RecordBeginsCasting(session, caster);
+        caster.QueuedSpell = spell;
+        caster.QueuedSpellSource = source;
+        caster.Initiative = Math.Max(
+            1,
+            caster.Initiative - profile.InitiativeDelay);
+        session.ReorderCurrentAfterCastDelay();
+        return new(
+            spell,
+            caster.Character.Identity.Id,
+            caster.Character.Identity.Id,
+            true,
+            false,
+            Source: source);
+    }
+
+    private static (SpellId Spell, SpellCastSource Source) RequireQueued(
+        CombatSession session,
+        CombatantState caster)
+    {
+        if (!ReferenceEquals(session.Current, caster) ||
+            caster.QueuedSpell is not { } spell)
+        {
+            throw new InvalidOperationException(
+                "The combatant has no pending spell to complete.");
+        }
+        return (spell, caster.QueuedSpellSource ?? SpellCastSource.Memorized);
+    }
+
+    /// <summary>
+    /// magic.pas:935-941: with effect 74, RollDice(1, 2) = 1 prints
+    /// PrintCastSpellMsg(p, 'miscasts', spell) and CastSpell ends without
+    /// a target pick or the handler.
+    /// </summary>
+    private CombatSpellCastOutcome? RollMiscast(
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource source,
+        CharacterId target)
+    {
+        if (!caster.Character.HasEffect(KnownEffectIds.RandomDispelMagic) ||
+            random.Next(1, 2) != 1)
+        {
+            return null;
+        }
+        return new(
+            spell,
+            caster.Character.Identity.Id,
+            target,
+            false,
+            false,
+            [
+                new(
+                    SpellPresentationEventKind.CastMessage,
+                    caster.Character.Identity.Id,
+                    spell,
+                    Text: $"{caster.Character.Identity.Name} miscasts " +
+                        (KnownSpellNames.Get(spell) ?? $"spell {spell.Value}"))
+            ],
+            source,
+            Succeeded: false,
+            FailureReason: "The spell miscasts.");
+    }
+
+    /// <summary>
+    /// SelectCombatTargets (cbtacts.pas:1114-1248) for a creature aim: the
+    /// range and line to the aim, the picks, and an area of 8-14's
+    /// radius list. Returns the area list, or null for a single target.
+    /// </summary>
+    private IReadOnlyList<CharacterId>? ResolveCreatureTargets(
+        CombatSession session,
+        CombatantState caster,
+        CombatantState target,
+        SpellId spell,
+        SpellCastSource source,
+        CombatSpellProfile profile,
+        IReadOnlyList<CombatantState>? pickedTargets)
+    {
+        var definition = KnownSpellDefinitions.All.FirstOrDefault(
+            candidate => candidate.Id == spell);
+        var spellRange = definition is null
+            ? profile.Range
+            : MagicSpellRules.CalculateSpellRange(
+                caster.Character,
+                definition,
+                castByItem:
+                    source.Kind == SpellCastSourceKind.Item);
+        var line = session.WalkLine(
+            caster.Character.Identity.Id,
+            target.Position,
+            spellRange);
+        if (!line.Reached)
+        {
+            throw new InvalidOperationException("The spell target is out of range or line of sight.");
+        }
+
+        // cbtacts.pas:1069-1072: the player's spell aim may pick a downed
+        // body with the manual cursor (lines 1646-1653), so a body passes.
+        if (!session.CanTarget(
+                caster.Character.Identity.Id,
+                target.Character.Identity.Id,
+                allowSameSide: true,
+                allowDownedBody: true))
+        {
+            throw new InvalidOperationException("The spell target is unavailable.");
+        }
+
+        // cbtacts.pas:1114-1248 SelectCombatTargets: a spell taking several
+        // picks (CombatSpellTargetSelection) casts on all of them in pick
+        // order, aimed at target (the last pick, or the caster's cell).
+        if (pickedTargets is not null)
+        {
+            foreach (var picked in pickedTargets)
+            {
+                if (!session.WalkLine(
+                        caster.Character.Identity.Id,
+                        picked.Position,
+                        spellRange).Reached ||
+                    !session.CanTarget(
+                        caster.Character.Identity.Id,
+                        picked.Character.Identity.Id,
+                        allowSameSide: true,
+                        allowDownedBody: true))
+                {
+                    throw new InvalidOperationException(
+                        "A picked spell target is unavailable.");
+                }
+            }
+            return pickedTargets
+                .Select(picked => picked.Character.Identity.Id)
+                .ToArray();
+        }
+        if (definition is { Area: var area } &&
+            (area & 0x0F) is >= 8 and <= 14)
+        {
+            // cbtacts.pas:1201-1210: an area of 8-14 aimed at a creature
+            // (SelectSpellTarget's computer branch, lines 1083-1101, sets
+            // targetX/Y to its cell) builds the radius (area and 7)
+            // target list there, as GroundTargets does for a cell. For a
+            // delayed spell this runs when it resolves, after the delay,
+            // as in the source (magic.pas:946).
+            return session.CollectSpellTargets(
+                    target.Position,
+                    iconSize: 1,
+                    area & 7)
+                .Select(entry => entry.Target.Character.Identity.Id)
+                .ToArray();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// SelectSpellTarget leaves the pick in the caster's combat target: the
+    /// player's aim at cbtacts.pas:1072, the computer's through
+    /// AcquireTarget (line 1087). With several picks the last one stays.
+    /// An area of 0 takes no pick (lines 1131-1135), so the combat target
+    /// is left as it was. Handlers such as SpellPoison read it.
+    /// </summary>
+    private static void SetCombatTarget(
+        CombatantState caster,
+        CombatantState target,
+        SpellId spell)
+    {
+        if (!TargetsCaster(spell))
+        {
+            caster.Target = target.Character.Identity.Id;
+        }
+    }
+
+    private static SpellDefinition RequireGroundDefinition(SpellId spell)
+    {
+        var definition =
+            KnownSpellDefinitions.All.SingleOrDefault(
+                candidate => candidate.Id == spell);
+        if (definition is null ||
+            definition.Area % 16 is < 8)
+        {
+            throw new InvalidOperationException(
+                "That spell does not support a ground area target.");
+        }
+        return definition;
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1201-1210: an area of 8-14 builds the radius (area and
+    /// 7) list at the aimed cell. Area type 15 reaches a cell only through
+    /// its no-creature fallback (lines 1189-1197): the aim confirmed with
+    /// no creature (combatAddr^.target nil), so BuildTargetList runs at
+    /// targetX/Y with radius (area and $F) shr 4.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: cbtacts.pas:1190 masks the low nibble before the
+    /// shift, so the radius is always 0; Silence's area 31 holds radius 1
+    /// in its high nibble ("15' Radius") and never uses it. Kept: only a
+    /// creature on the aimed cell itself is listed.
+    /// </remarks>
+    private static CharacterId[] GroundTargets(
+        CombatSession session,
+        CombatPosition targetPosition,
+        SpellDefinition definition)
+    {
+        var radius = definition.Area % 16 == 15
+            ? (definition.Area & 0x0F) >> 4
+            : definition.Area & 7;
+        return session.CollectSpellTargets(
+                targetPosition,
+                iconSize: 1,
+                radius)
+            .Select(entry =>
+                entry.Target.Character.Identity.Id)
+            .ToArray();
+    }
+
+    private static void RequireGroundRange(
+        CombatSession session,
+        CombatantState caster,
+        CombatPosition targetPosition,
+        SpellDefinition definition,
+        SpellCastSource source)
+    {
+        var range = MagicSpellRules.CalculateSpellRange(
+            caster.Character,
+            definition,
+            castByItem:
+                source.Kind == SpellCastSourceKind.Item);
+        if (!session.WalkLine(
+                caster.Character.Identity.Id,
+                targetPosition,
+                range)
+            .Reached)
+        {
+            throw new InvalidOperationException(
+                "The spell target is out of range or line of sight.");
+        }
+    }
+
+    /// <summary>
+    /// magic.pas:946-966 once a target is picked: the facing and icon
+    /// flight (presentation), RemoveInvisibility (line 963), RemoveSpell
+    /// unless an item casts it (line 964), and the caller's EndActions.
+    /// The handler is dispatched by <see cref="CombatSpellEffectDispatcher"/>.
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: magic.pas:943-944 prints 'casts' before the target pick
+    /// (line 946); the port returns that line with the facing and flight,
+    /// after the pick.
+    /// </remarks>
+    private CombatSpellCastOutcome Finish(
+        CombatSession session,
+        CombatantState caster,
+        SpellId spell,
+        SpellCastSource source,
+        CombatantState target,
+        CombatPosition? targetPosition,
+        IReadOnlyList<CharacterId>? areaTargets,
+        bool delayed,
+        FireShieldChoice? fireShieldChoice)
+    {
+        while (caster.Character.RemoveEffect(
+                   KnownEffectIds.Invisibility))
+        {
+        }
+        ConsumeSpell(caster.Character, spell, source);
+        caster.QueuedSpell = null;
+        caster.QueuedSpellSource = null;
+        caster.Initiative = 0;
+        caster.Movement = 0;
+        var presentation = targetPosition is { } position
+            ? CreateGroundPresentationEvents(
+                caster,
+                position,
+                spell)
+            : CreatePresentationEvents(
+                caster,
+                target,
+                spell);
+        return new(
+            spell,
+            caster.Character.Identity.Id,
+            target.Character.Identity.Id,
+            delayed,
+            true,
+            // An immediate ground cast by an item showed no steps before
+            // 2026-12-16; ForSource now treats it as every other item cast.
+            ForSource(presentation, source),
+            source,
+            TargetPosition: targetPosition,
+            AreaTargets: areaTargets,
+            FireShieldChoice: fireShieldChoice);
     }
 
     private void ConsumeSpell(
@@ -720,11 +941,4 @@ public sealed class CombatSpellCommand
             caster.Character.Identity.Id,
             "Begins Casting",
             Pause: true));
-
-    private static void ClearQueuedGroundTarget(
-        CombatantState caster)
-    {
-        caster.QueuedSpellTargetPosition = null;
-        caster.QueuedSpellAreaTargets = null;
-    }
 }

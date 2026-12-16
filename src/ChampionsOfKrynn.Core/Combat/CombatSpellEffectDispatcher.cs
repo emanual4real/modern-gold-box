@@ -697,13 +697,11 @@ public sealed class CombatSpellEffectDispatcher
     /// </summary>
     /// <remarks>
     /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
-    /// else the cell of the creature chosen (cbtacts.pas:1094-1107), taken
-    /// when the spell resolves. PORT DEFECT: that creature was chosen when
-    /// the cast began (CombatSpellCommand.Begin); the source chooses it in
-    /// CastSpell after the cast delay (magic.pas:946,
-    /// cbtacts.pas:1068-1113). On a 3D map the kept list is also the one
-    /// built when the cast began (cbtacts.pas:1201-1210), not after the
-    /// delay. The dice and the damage are drawn even
+    /// else the cell of the creature chosen (cbtacts.pas:1083-1107). As in
+    /// CastSpell (magic.pas:946), the creature and, on a 3D map, the kept
+    /// list (cbtacts.pas:1201-1210) are taken when the spell resolves,
+    /// after spell 47's cast delay (CombatSpellCommand.Complete). The dice
+    /// and the damage are drawn even
     /// when no target is left, as the source evaluates
     /// RollDamageDice before ResolveSpell exits. Line 1759's
     /// CbtMap.ScrollView is presentation only and is not modelled.
@@ -735,8 +733,7 @@ public sealed class CombatSpellEffectDispatcher
                 session.GetCombatant(cast.Target).Position;
             // PORT DEFECT: the source builds the list from the arena
             // arrays (pathing.pas:245-300); the port collects the
-            // in-play creatures, as the cast-begin list does
-            // (CombatSpellCommand.Begin).
+            // in-play creatures, as CombatSpellCommand's area list does.
             targetIds = session.CollectSpellTargets(
                     aimed,
                     iconSize: 1,
@@ -775,11 +772,9 @@ public sealed class CombatSpellEffectDispatcher
     /// </summary>
     /// <remarks>
     /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
-    /// else the cell of the creature chosen (cbtacts.pas:1094-1107).
-    /// PORT DEFECT: that creature was chosen when the cast began
-    /// (CombatSpellCommand.Begin); the source chooses it in CastSpell
-    /// after the cast delay (magic.pas:946, cbtacts.pas:1068-1113).
-    /// Line 1505's CbtMap.ScrollView is presentation only and is not
+    /// else the cell of the creature chosen (cbtacts.pas:1083-1107), both
+    /// taken when the spell resolves, after the cast delay, as CastSpell
+    /// does (magic.pas:946; CombatSpellCommand.Complete). Line 1505's CbtMap.ScrollView is presentation only and is not
     /// modelled.
     /// </remarks>
     private CombatSpellEffectResult DispatchStinkingCloud(
@@ -901,11 +896,10 @@ public sealed class CombatSpellEffectDispatcher
     /// </summary>
     /// <remarks>
     /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
-    /// else the cell of the creature chosen (cbtacts.pas:1094-1107).
-    /// PORT DEFECT: the target list and that creature were taken when the
-    /// cast began (CombatSpellCommand.Begin); the source builds them in
-    /// CastSpell after the cast delay (magic.pas:946, cbtacts.pas:
-    /// 1201-1210). Line 1695's CbtMap.ScrollView, run after each cloud
+    /// else the cell of the creature chosen (cbtacts.pas:1083-1107). The
+    /// target list and that creature are taken when the spell resolves,
+    /// after the cast delay, as CastSpell does (magic.pas:946,
+    /// cbtacts.pas:1201-1210; CombatSpellCommand.Complete). Line 1695's CbtMap.ScrollView, run after each cloud
     /// cell, is presentation only and is not modelled.
     /// </remarks>
     private CombatSpellEffectResult DispatchDispelMagic(
@@ -1096,9 +1090,9 @@ public sealed class CombatSpellEffectDispatcher
     /// (effhndlr.pas:1124-1132) on its first Hasted effect, then EffSlow.
     /// </summary>
     /// <remarks>
-    /// PORT DEFECT: the target list was built when the cast began
-    /// (CombatSpellCommand.Begin); the source builds it in CastSpell after
-    /// the cast delay (magic.pas:946, cbtacts.pas:1201-1210).
+    /// The target list is built when the spell resolves, after the cast
+    /// delay, as CastSpell does (magic.pas:946, cbtacts.pas:1201-1210;
+    /// CombatSpellCommand.Complete).
     /// </remarks>
     private CombatSpellEffectResult DispatchHasteSlow(
         CombatSession session,
@@ -1427,10 +1421,9 @@ public sealed class CombatSpellEffectDispatcher
     /// </summary>
     /// <remarks>
     /// targetX/targetY is the ground cell picked (cast.TargetPosition), or
-    /// else the chosen creature's cell. PORT DEFECT: that creature was
-    /// chosen when the cast began (CombatSpellCommand.Begin); the source
-    /// chooses it in CastSpell after any cast delay (magic.pas:946,
-    /// cbtacts.pas:1068-1113). The handlers pass their uninitialised local
+    /// else the chosen creature's cell, taken when the spell resolves,
+    /// after any cast delay, as CastSpell does (magic.pas:946,
+    /// cbtacts.pas:1068-1113; CombatSpellCommand.Complete). The handlers pass their uninitialised local
     /// blocked; LightningAttackAt's result for it is discarded, so it has
     /// no effect, and false is passed. Sound and the icon flights
     /// (magic.pas:957-961) are presentation only.
@@ -1726,11 +1719,10 @@ public sealed class CombatSpellEffectDispatcher
     /// damage condition, so Mirror Image does not take part.
     /// </summary>
     /// <remarks>
-    /// PORT DEFECT: the picks are made when the cast begins
-    /// (CombatSpellCommand.Begin), not by CastSpell when the spell
-    /// resolves (magic.pas:946) after the cast delay, so a target downed
-    /// or moved during the delay is still a target. Hold Person 23 and 49
-    /// and Hold Monsters 94 all have a cast delay (castTime 5, 3, 5).
+    /// The picks are made when the spell resolves, after the cast delay,
+    /// as CastSpell does (magic.pas:946; CombatSpellCommand.Complete).
+    /// Hold Person 23 and 49 and Hold Monsters 94 all have a cast delay
+    /// (castTime 5, 3, 5).
     /// </remarks>
     private CombatSpellEffectResult DispatchEffectToTargets(
         CombatSession session,
@@ -1803,11 +1795,9 @@ public sealed class CombatSpellEffectDispatcher
     /// The area list is the radius-3 BuildTargetList around the aimed
     /// cell (cbtacts.pas:1201-1210), in its order, and can hold the
     /// caster and its own side.
-    /// PORT DEFECT: the list is built when the cast begins
-    /// (CombatSpellCommand), not by CastSpell when the spell resolves
-    /// (magic.pas:946) after the castTime 4 delay, so a creature that
-    /// moves into or out of the area during the delay is counted as it
-    /// stood when the cast began.
+    /// The list is built when the spell resolves, after the castTime 4
+    /// delay, as CastSpell does (magic.pas:946;
+    /// CombatSpellCommand.Complete).
     /// </remarks>
     private CombatSpellEffectResult DispatchConfusion(
         CombatSession session,
@@ -2109,10 +2099,9 @@ public sealed class CombatSpellEffectDispatcher
     /// the port still runs it. With effect 0 nothing is pending, so it
     /// draws no magic-resistance d100 here, but a target with effect 71
     /// draws an extra reflection d10 there.
-    /// PORT DEFECT: the pick is made when the cast begins
-    /// (CombatSpellCommand.Begin), not by CastSpell when the spell resolves
-    /// (magic.pas:946) after the castTime 7 delay (shared with every
-    /// picked spell).
+    /// The pick is made when the spell resolves, after the castTime 7
+    /// delay, as CastSpell does (magic.pas:946;
+    /// CombatSpellCommand.Complete).
     /// </remarks>
     private CombatSpellEffectResult DispatchPoison(
         CombatSession session,
@@ -2301,10 +2290,9 @@ public sealed class CombatSpellEffectDispatcher
     /// clumsy, and one that failed the first roll but saves the second
     /// keeps the first node and also prints "is Unaffected". Kept as in
     /// the source.
-    /// PORT DEFECT: the pick is made when the cast begins
-    /// (CombatSpellCommand.Begin), not by CastSpell when the spell
-    /// resolves (magic.pas:946) after the castTime 4 delay (shared with
-    /// every picked spell).
+    /// The pick is made when the spell resolves, after the castTime 4
+    /// delay, as CastSpell does (magic.pas:946;
+    /// CombatSpellCommand.Complete).
     /// PORT DEFECT (shared, CombatIncomingDamageEffectService): the
     /// closing ResolveSpell has damage 0, so the source skips condition 6
     /// (magic.pas:866-867); the port still runs it, and a magic-resistant

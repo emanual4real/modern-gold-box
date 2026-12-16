@@ -409,7 +409,7 @@ public sealed class CombatResolveSpellProfileTests
         if (cast.Delayed)
         {
             AdvanceTo(session, caster);
-            cast = command.Complete(session, caster);
+            cast = command.CompleteAtPosition(session, caster, new(1, 1));
         }
 
         var result = new CombatSpellEffectDispatcher(catalog, random)
@@ -441,7 +441,7 @@ public sealed class CombatResolveSpellProfileTests
         if (cast.Delayed)
         {
             AdvanceTo(session, caster);
-            cast = command.Complete(session, caster);
+            cast = command.Complete(session, caster, target);
         }
         Assert.True(cast.Completed);
         return new CombatSpellEffectDispatcher(catalog, random)

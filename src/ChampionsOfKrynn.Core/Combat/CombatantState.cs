@@ -35,8 +35,6 @@ public sealed class CombatantState
     public bool IsPartyMember { get; }
     public SpellId? QueuedSpell { get; set; }
     public SpellCastSource? QueuedSpellSource { get; set; }
-    public CombatPosition? QueuedSpellTargetPosition { get; set; }
-    public IReadOnlyList<CharacterId>? QueuedSpellAreaTargets { get; set; }
     public bool CanCast { get; set; }
     public bool ItemUseAllowed { get; set; }
     public int Initiative { get; set; }
@@ -146,8 +144,6 @@ public sealed class CombatantState
     {
         QueuedSpell = null;
         QueuedSpellSource = null;
-        QueuedSpellTargetPosition = null;
-        QueuedSpellAreaTargets = null;
         CanCast = false;
         ItemUseAllowed = false;
         Initiative = 0;
@@ -195,8 +191,6 @@ public sealed class CombatantState
         Initiative = 0;
         QueuedSpell = null;
         QueuedSpellSource = null;
-        QueuedSpellTargetPosition = null;
-        QueuedSpellAreaTargets = null;
         Guarding = false;
         Movement = 0;
         return true;

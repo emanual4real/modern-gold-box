@@ -114,7 +114,7 @@ public sealed class SpellCureWoundsTests
         {
             Assert.True(session.AdvanceTurn());
         }
-        return command.Complete(session, caster);
+        return command.Complete(session, caster, target);
     }
 
     private static (

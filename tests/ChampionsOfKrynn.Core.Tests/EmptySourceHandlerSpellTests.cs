@@ -141,7 +141,7 @@ public sealed class EmptySourceHandlerSpellTests
         {
             Assert.True(session.AdvanceTurn());
         }
-        var completed = command.Complete(session, caster);
+        var completed = command.Complete(session, caster, target);
         var result = new CombatSpellEffectDispatcher(
             SourceCombatSpellCatalog.Create(),
             new ThrowingRandom())

@@ -37,7 +37,7 @@ public sealed class SpellCauseLightWoundsTests
             Assert.True(session.AdvanceTurn());
         }
 
-        var outcome = command.Complete(session, caster);
+        var outcome = command.Complete(session, caster, target);
         var result = new CombatSpellEffectDispatcher(
             catalog,
             new FixedRandom(randomValue))
