@@ -344,6 +344,7 @@ public sealed class EquipmentCommandTests
     [InlineData(29)]
     [InlineData(33)]
     [InlineData(37)]
+    [InlineData(42)]
     [InlineData(45)]
     [InlineData(46)]
     [InlineData(47)]
