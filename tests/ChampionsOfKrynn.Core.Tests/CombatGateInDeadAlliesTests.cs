@@ -257,6 +257,35 @@ public sealed class CombatGateInDeadAlliesTests
             () => Gate(session, creature));
     }
 
+    // effhndlr.pas:1646-1724, viewchar.pas:598-602: unreadying an item that
+    // grants effect 76 below half hit points gates in the removed creature.
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public void ItemRemovalGatesInTheRemovedBelowHalfHitPoints(
+        byte current,
+        bool gated)
+    {
+        var target = Combatant(1, CombatSide.Player, new(10, 10));
+        var creature = Combatant(2, CombatSide.Enemy, new(30, 10));
+        creature.Character.CurrentHitPoints = current;
+        var removed = Removed(3, new(40, 20));
+        var session = Session(new CombatArenaState(), target, creature, removed);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            creature,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.GateInDeadAllies, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.Equal(gated, removed.IsInPlay);
+        Assert.Equal(
+            gated ? CreatureStatus.Okay : CreatureStatus.Removed,
+            removed.Character.Status);
+    }
+
     private static IReadOnlyList<CharacterId> Gate(
         CombatSession session,
         CombatantState creature) =>

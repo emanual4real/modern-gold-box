@@ -2125,6 +2125,26 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.GateInDeadAllies)
+        {
+            // effhndlr.pas:1646-1724 EffGateInDeadAllies ignores the
+            // removed flag: below half its maximum hit points the wielder
+            // gates in the run of removed creatures, exactly as when the
+            // effect fires from condition 15.
+            // SOURCE DEFECT (effhndlr.pas:1721, fxengine.pas:274-302): the
+            // handler ends with RemoveEffect(76, nil). While the item's
+            // node is being removed it is still linked with onRemove True
+            // (viewchar.pas:598-602), so that call runs the handler again
+            // with the same hit points, which ends in the same call:
+            // endless recursion until the stack overflows. C# cannot
+            // follow that, so the port runs the handler once. The port's
+            // node is already unlinked, so the service's own removal of
+            // effect 76 only affects another node of the wielder's, if any.
+            new CombatConditionFifteenTargetService(random)
+                .GateInDeadAllies(this, wielder);
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.ReflectSpell)
         {
             // effhndlr.pas:1579-1597 EffReflectSpell ignores the removed
