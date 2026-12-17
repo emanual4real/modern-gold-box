@@ -35,6 +35,24 @@ public sealed class KrynnWorldStateTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(0x100, true)]
+    public void ReadsAntiMagicFromItsSourceWord(
+        int sourceValue,
+        bool expected)
+    {
+        // c_gbvm.pas:ANTI_MAGIC is $4BE5, byte $1CA of zone 0;
+        // viewchar.pas:485 tests the whole word against zero.
+        var state = new KrynnWorldState();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            state.Zone0Storage.Span.Slice(0x1CA, sizeof(ushort)),
+            checked((ushort)sourceValue));
+
+        Assert.Equal(expected, state.AntiMagic);
+    }
+
+    [Theory]
     [InlineData(1, 1, 1)]
     [InlineData(2, 2, 2)]
     [InlineData(1, 3, 0)]

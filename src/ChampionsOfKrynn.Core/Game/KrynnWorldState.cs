@@ -79,6 +79,13 @@ public sealed class KrynnWorldState
     public bool View3D =>
         ReadWord(zone0, 0x1CC) != 0;
 
+    /// <summary>
+    /// c_gbvm.pas:ANTI_MAGIC ($4BE5): nonzero where magic is forbidden;
+    /// eclmenu.pas:286 clears it when the area changes.
+    /// </summary>
+    public bool AntiMagic =>
+        ReadWord(zone0, 0x1CA) != 0;
+
     public bool AreaLocked =>
         ReadWord(zone0, 0x1F6) != 0;
 

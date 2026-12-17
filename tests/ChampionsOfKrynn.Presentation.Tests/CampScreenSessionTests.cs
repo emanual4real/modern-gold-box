@@ -1254,6 +1254,47 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void CastIsRefusedInAnAntiMagicAreaButMemorizeIsNot()
+    {
+        // camp.pas:CanDoSpellActivity, lines 263-264: a nonzero ANTI_MAGIC
+        // word ($4BE5) refuses only activity 1 (cast); memorize and scribe
+        // still pass.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 1);
+        cleric.Spells.SetKnown(new(1), true);
+        cleric.Spells.SetMemorized(0, new(3));
+        var camp = new CampSession(new Party([cleric]));
+        var world = camp.GetOrCreateWorldState();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            world.Zone0Storage.Span.Slice(0x1CA, sizeof(ushort)),
+            1);
+        camp.RestoreWorldState(world);
+
+        var cast = new CampScreenSession(camp, new FixedRandom());
+        cast.MoveSelection(2);
+        cast.Activate();
+        cast.Activate();
+
+        Assert.Equal(CampScreenMode.Magic, cast.Mode);
+        Assert.Contains(
+            "cannot cast spells in this area",
+            cast.Status);
+        Assert.Equal(new SpellId(3), cleric.Spells.Memorized[0]?.Spell);
+
+        var memorize = new CampScreenSession(camp, new FixedRandom());
+        memorize.MoveSelection(2);
+        memorize.Activate();
+        memorize.MoveSelection(1);
+        memorize.Activate();
+        Assert.Equal(CampScreenMode.Memorize, memorize.Mode);
+    }
+
+    [Fact]
     public void CastSelectsExactMemorizedSourceAndPartyTarget()
     {
         var caster = CreateCharacter(

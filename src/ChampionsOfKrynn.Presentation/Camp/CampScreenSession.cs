@@ -1614,7 +1614,8 @@ public sealed class CampScreenSession
                         Session.Party,
                         current,
                         baseItems,
-                        itemUseAllowed: true);
+                        itemUseAllowed: true,
+                        antiMagic: AntiMagicArea);
                 }
                 Status = string.Empty;
                 return;
@@ -1761,6 +1762,14 @@ public sealed class CampScreenSession
         Status = "Quit canceled.";
     }
 
+    /// <summary>
+    /// c_gbvm.pas:ANTI_MAGIC ($4BE5), the zone-0 word that
+    /// camp.pas:CanDoSpellActivity (line 263) and viewchar.pas:UseItemMenu
+    /// (line 485) test. A camp with no world state has no anti-magic.
+    /// </summary>
+    private bool AntiMagicArea =>
+        Session.WorldState?.AntiMagic ?? false;
+
     private void BeginCast(bool clearLastTarget = true)
     {
         var character = Session.Party.Current;
@@ -1771,7 +1780,8 @@ public sealed class CampScreenSession
         }
         var policy = SpellActivityPolicy.Check(
             character,
-            SpellActivity.Cast);
+            SpellActivity.Cast,
+            AntiMagicArea);
         if (!policy.Allowed)
         {
             Status = $"Cannot cast: {policy.FailureReason}";
@@ -2588,7 +2598,8 @@ public sealed class CampScreenSession
         }
         var policy = SpellActivityPolicy.Check(
             character,
-            activity);
+            activity,
+            AntiMagicArea);
         if (!policy.Allowed)
         {
             Status = $"Cannot {activity.ToString().ToLowerInvariant()}: " +
@@ -2625,7 +2636,8 @@ public sealed class CampScreenSession
         }
         var policy = SpellActivityPolicy.Check(
             character,
-            SpellActivity.Memorize);
+            SpellActivity.Memorize,
+            AntiMagicArea);
         if (!policy.Allowed)
         {
             Status = $"Cannot memorize: {policy.FailureReason}";
@@ -2874,7 +2886,8 @@ public sealed class CampScreenSession
         var character = Session.Party.Current!;
         var policy = SpellActivityPolicy.Check(
             character,
-            SpellActivity.Scribe);
+            SpellActivity.Scribe,
+            AntiMagicArea);
         if (!policy.Allowed)
         {
             Status = $"Cannot scribe: {policy.FailureReason}";

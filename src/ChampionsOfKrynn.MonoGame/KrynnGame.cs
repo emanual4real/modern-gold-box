@@ -401,7 +401,8 @@ public sealed class KrynnGame : Game
                     exploration.TopJunctions,
                     exploration.Clock,
                     exploration.AdvanceTopJunctions,
-                    developerUnlocked);
+                    developerUnlocked,
+                    exploration.CombatAntiMagic);
                 combat.SetTiles(
                     exploration.DungeonCombatTiles,
                     exploration.WildernessCombatTiles,

@@ -200,7 +200,8 @@ public sealed class MonoGameCombat
         GameClock? clock = null,
         Func<(int First, int Second, int Third)>? advanceTopJunctions =
             null,
-        bool developerUnlocked = false)
+        bool developerUnlocked = false,
+        bool antiMagic = false)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         session = new(
@@ -220,7 +221,8 @@ public sealed class MonoGameCombat
             advanceTopJunctions is null
                 ? null
                 : () => this.topJunctions = advanceTopJunctions(),
-            developerUnlocked);
+            developerUnlocked,
+            antiMagic);
         activeWilderness = overland;
         baseItems = itemCatalog;
         viewToast.Reset();

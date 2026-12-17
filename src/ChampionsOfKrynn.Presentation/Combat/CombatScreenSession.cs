@@ -73,6 +73,7 @@ public sealed class CombatScreenSession
     private CombatPosition? clearedAimCell;
     private CombatPosition manualStartPosition;
     private readonly GameClock? clock;
+    private readonly bool antiMagic;
     private readonly Action? clockHourCarried;
     private CombatRoundResult? pendingContinueRound;
     private CombatSpellTargetSelection? spellPicks;
@@ -95,9 +96,13 @@ public sealed class CombatScreenSession
         OverlandFacing? overlandFacing = null,
         GameClock? clock = null,
         Action? clockHourCarried = null,
-        bool developerUnlocked = false)
+        bool developerUnlocked = false,
+        bool antiMagic = false)
     {
         this.clock = clock;
+        // c_gbvm.pas:ANTI_MAGIC ($4BE5), read by viewchar.pas:485 and
+        // combatai.pas:193; no combat path changes it.
+        this.antiMagic = antiMagic;
         this.clockHourCarried = clockHourCarried;
         DeveloperUnlocked = developerUnlocked;
         this.party =
@@ -1473,6 +1478,7 @@ public sealed class CombatScreenSession
             HostileMoraleBase: hostileMoraleBase,
             SurpriseMask: encounter.SurpriseMask,
             MagicEnabled: MagicEnabled,
+            AntiMagic: antiMagic,
             // combatai.pas:397-404: a fleeing creature runs against the
             // party's facing (GDVars.mapState.facing).
             PartyFacing: overland
@@ -2084,7 +2090,8 @@ public sealed class CombatScreenSession
             character,
             baseItems,
             inCombat: true,
-            itemUseAllowed: Current.ItemUseAllowed);
+            itemUseAllowed: Current.ItemUseAllowed,
+            antiMagic: antiMagic);
         Mode = CombatScreenMode.View;
         Selection = 0;
         Status = $"Viewing {character.Identity.Name}.";
@@ -2789,7 +2796,8 @@ public sealed class CombatScreenSession
             baseItems,
             inCombat: true,
             itemUseAllowed: current.ItemUseAllowed,
-            itemMenuOnly: true);
+            itemMenuOnly: true,
+            antiMagic: antiMagic);
         Mode = CombatScreenMode.View;
         Selection = 0;
         Status = $"{current.Character.Identity.Name}'s items.";

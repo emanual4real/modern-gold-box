@@ -73,6 +73,9 @@ public sealed class ExplorationSession
     public bool CombatReviveZone =>
         worldMemory.ReadWord(KrynnZone1Registers.ReviveFlag) != 0;
     public bool CombatDuel => encounter.Duel;
+    /// <summary>c_gbvm.pas:ANTI_MAGIC ($4BE5) in zone 0.</summary>
+    public bool CombatAntiMagic =>
+        worldMemory.ReadWord(0x4BE5) != 0;
     public bool CombatWithholdsExperience =>
         worldMemory.ReadWord(0x4CF5) != 0;
     public bool CombatSuppressesLootItems =>

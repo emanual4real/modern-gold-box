@@ -35,7 +35,6 @@ These affect rules or what a player can do, not only how a screen looks:
       handlers for effects no shipped item grants, and in combat effect 117's
       undead kill and effect 89's stale `gAttackRoll`. No host acts on
       `EffectRemovalResult.HandlerIncomplete` yet.
-- [ ] Apply the anti-magic zone test to item use (`viewchar.UseItemMenu`).
 - [ ] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`).
 - [ ] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
@@ -81,7 +80,7 @@ against the DOS runtime.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `viewchar.UseItemMenu` | Item menu | Partial | `CharacterViewSession` | Debug view, anti-magic zone test, mouse, full recalculation |
+| `viewchar.UseItemMenu` | Item menu | Partial | `CharacterViewSession` | Debug view, mouse, full recalculation |
 | `viewchar.ToggleReadyItem` | Ready/unready | Partial | `EquipmentCommand` | Messages differ; full recalculation |
 | `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Removal handlers for effects no shipped item grants; combat parts of 89 and 117 |
 | `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior; camp-only scroll spells in combat |

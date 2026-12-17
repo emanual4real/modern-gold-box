@@ -23,6 +23,7 @@ public sealed class CharacterViewSession
     private ConfirmationOperation confirmationOperation;
     private readonly bool inCombat;
     private readonly bool itemUseAllowed;
+    private readonly bool antiMagic;
     private readonly bool itemMenuOnly;
     private LabeledVerticalMenu? spellMenu;
     private HorizontalMenuSession? spellCommands;
@@ -40,7 +41,8 @@ public sealed class CharacterViewSession
         ShopSession? shop = null,
         bool inCombat = false,
         bool itemUseAllowed = false,
-        bool itemMenuOnly = false)
+        bool itemMenuOnly = false,
+        bool antiMagic = false)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -61,8 +63,11 @@ public sealed class CharacterViewSession
         this.inCombat = inCombat;
         // viewchar.pas:UseItemMenu lines 485-489: Use needs an interface
         // of CAMPING, OVERLAND or VIEW_3D, or IN_COMBAT with the round's
-        // itemUseAllowed set (and no anti-magic); the host decides that.
+        // itemUseAllowed set; the host decides that.
         this.itemUseAllowed = itemUseAllowed;
+        // viewchar.pas:UseItemMenu line 485: Use is also withheld while
+        // zone 0's ANTI_MAGIC word ($4BE5) is nonzero.
+        this.antiMagic = antiMagic;
         RefreshSheet();
         // combat.pas:257-262: the combat Use command runs UseItemMenu by
         // itself; leaving it returns to the caller, not to a sheet.
@@ -625,7 +630,8 @@ public sealed class CharacterViewSession
         get
         {
             var options = new List<string> { "Ready" };
-            if (itemUseAllowed && Character.InPlay)
+            // viewchar.pas:UseItemMenu lines 485-489.
+            if (Character.InPlay && !antiMagic && itemUseAllowed)
             {
                 options.Add("Use");
             }

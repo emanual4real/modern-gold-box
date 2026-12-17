@@ -206,6 +206,47 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void UseIsWithheldInAnAntiMagicZone()
+    {
+        // viewchar.pas:UseItemMenu line 485: ' Use' needs zone 0's
+        // ANTI_MAGIC word to be zero, in combat and out of it; the other
+        // actions are unaffected.
+        var character = CreateCharacter(1, "Tika");
+        character.AddItem(new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(11), 0))
+        {
+            Equipped = true,
+        });
+        var party = new Party([character]);
+
+        Assert.Equal(
+            ["Ready", "Trade", "Drop", "Halve", "Join", "Exit"],
+            new CharacterViewSession(
+                party,
+                character,
+                itemUseAllowed: true,
+                antiMagic: true).ItemActionOptions);
+        var combat = new CharacterViewSession(
+            party,
+            character,
+            inCombat: true,
+            itemUseAllowed: true,
+            itemMenuOnly: true,
+            antiMagic: true);
+        Assert.Equal(
+            ["Ready", "Drop", "Halve", "Join", "Exit"],
+            combat.ItemActionOptions);
+
+        // MenuVertical only returns keys in its option string, so 'U'
+        // cannot reach the Use handler (lines 520-528).
+        Assert.Equal(CharacterViewResult.Continue, combat.Type('U'));
+        Assert.Null(combat.ItemUseRequest);
+    }
+
+    [Fact]
     public void EnterAndHotkeyReturnTheSameExitResult()
     {
         // viewchar.pas:ViewCharMenu, lines 340 and 366: MenuHorizontal
