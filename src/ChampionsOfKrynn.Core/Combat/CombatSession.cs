@@ -2202,6 +2202,27 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.SlightPoisonAttack)
+        {
+            // effhndlr.pas:1871-1874 EffSlightPoisonAttack ignores the
+            // removed flag: PoisonTarget(creature, 1) (effhndlr.pas:
+            // 1412-1428) makes the wielder's combat target save (type 0,
+            // +1) or be poisoned and killed.
+            // SOURCE DEFECT (effhndlr.pas:1418): target is read with no nil
+            // check; a wielder that never had a target reads a stale
+            // pointer. C# has none, so no target means nothing happens.
+            if (wielder.Target is { } slightPoisonTargetId)
+            {
+                CombatPoisonTarget.Apply(
+                    this,
+                    new SavingThrowService(random),
+                    wielder,
+                    Find(slightPoisonTargetId),
+                    1);
+            }
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.RemoveAcidPool)
         {
             // effhndlr.pas:1767-1800 EffRemoveAcidPool ignores the removed
