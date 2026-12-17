@@ -99,55 +99,79 @@
         - [x] exits too far out back to map
 - Magic
     - [x] Cast - missing header at top with border
+    - Display
+        - [ ] Extra character
 - Spells
-    - [ ] Bless (1)
+    - [ ] After each cast, says number of effects removed
+    - [x] Bless (1)
     - [ ] Cure Light Wounds (3)
-    - [ ] Detect Magic (5)
-    - [ ] Protection From Evil (6)
-    - [ ] Protection from Good (7)
-    - [ ] Resist Cold (8)
-    - [ ] Detect Magic (11)
-    - [ ] Enlarge (12)
-    - [ ] Reduce (13)
-    - [ ] Friends (14)
-    - [ ] Protection From Evil (16)
-    - [ ] Protection From Good (17)
-    - [ ] Read Magic (18)
-    - [ ] Shield (19)
-    - [ ] Find Traps (22)
-    - [ ] Resist Fire (24)
+    - [x] Detect Magic (5)
+    - [x] Protection From Evil (6)
+    - [x] Protection from Good (7)
+    - [x] Resist Cold (8)
+    - [x] Detect Magic (11)
+    - [x] Enlarge (12)
+    - [x] Reduce (13)
+    - [x] Friends (14)
+    - [x] Protection From Evil (16)
+    - [x] Protection From Good (17)
+    - [x] Read Magic (18)
+    - [x] Shield (19)
+    - [x] Find Traps (22)
+    - [x] Resist Fire (24)
     - [ ] Slow Poison (26)
     - [ ] Spiritual Hammer (28)
+        - [ ] Can't equip, not implemented
+        - [ ] Didn't remove from memorized list
     - [ ] Detect Invisibility (29)
-    - [ ] Invisibility (30)
-    - [ ] Mirror Image (32)
-    - [ ] Strength (35)
+        - [ ] Didn't remove from memorized list
+    - [x] Invisibility (30)
+    - [x] Mirror Image (32)
+    - [x] Strength (35)
     - [ ] Animate Dead (36)
-    - [ ] Cure Blindness (37)
-    - [ ] Cure Disease (39)
-    - [ ] Dispel Magic (41)
-    - [ ] Prayer (42)
-    - [ ] Remove Curse (43)
-    - [ ] Dispel Magic (46)
+        - [ ] can't memorize
+    - [x] Cure Blindness (37)
+    - [x] Cure Disease (39)
+    - [x] Dispel Magic (41)
+    - [x] Prayer (42)
+    - [x] Remove Curse (43)
+    - [x] Dispel Magic (46)
     - [ ] Haste (48)
-    - [ ] Invisibility, 10' Radius (50)
-    - [ ] Protection From Evil, 10' Radius (52)
-    - [ ] Protection From Good, 10' Radius (53)
-    - [ ] Protection From Normal Missiles (54)
+        - [ ] Game crashes if cleric or mage casts multiple hastes and then runs out of memorized spells
+        - [ ] Only affected first 3 characters.  cast by player 4.
+    - [x] Invisibility, 10' Radius (50)
+    - [x] Protection From Evil, 10' Radius (52)
+    - [x] Protection From Good, 10' Radius (53)
+    - [x] Protection From Normal Missiles (54)
     - [ ] Restoration (56)
-    - [ ] Cure Serious Wounds (58)
+        - [ ] Player can't memorize it
+    - [x] Cure Serious Wounds (58)
     - [ ] Neutralize Poison (67)
+        - [ ] Says target restored.  Don't know if that is accurate.
     - [ ] Protection Evil, 10' Radius (69)
+        - [ ] Only shows on whom it was cast on
     - [ ] Cure Critical Wounds (71)
+        - [ ] Does nothing
     - [ ] Raise Dead (75)
+        - [ ] Made them dead, but name color didn't change
+        - [ ] Made them dead, but hp didn't go to 0
+        - [ ] Did not remove dead status
     - [ ] Detect Magic (77)
+        - [ ] Player can't memorize it
     - [ ] Invisibility to Animals (80)
+        - [ ] Player can't memorize it
     - [ ] Fire Shield (85)
-    - [ ] Minor Globe Of Invulnerability (88)
+        - [ ] Incorrect menu
+    - [x] Minor Globe Of Invulnerability (88)
+        - [ ] Blocks beneficial spells?
     - [ ] Remove Curse (89)
+        - [ ] Player can't memorize it
     - [ ] Animate Dead (90)
+        - [ ] Player can't memorize it
     - [ ] Protection From Evil 10' Radius (101)
+        - [ ] Player can't memorize it
     - [ ] Detect Magic (103)
+        - [ ] Player can't memorize it
     - [ ] Remove Curse (104)
     - [ ] Bless (105)
     - [ ] Burning Hands (107)
@@ -172,6 +196,7 @@
 - [] The combat speed setting changes only the message pauses, not the attack pose or the flight speed.
 - [] Choosing Auto, or the party quick-fight key (Alt-Q or Alt-A), gives a short pause before the computer starts acting.
 - [x] Press Alt-M twice. Check "Magic On" and then "Magic Off" show in turn.
+- [ ] Crashed System.InvalidOperationException: The defender is not a valid free-attack target.
 - Move
     - [x] Show movement left message in purple
     - [x] Movement is infinite
@@ -318,7 +343,10 @@
     - [ ] Bless (105)
     - [ ] Charm Person (106)
     - [ ] Burning Hands (107)
-
+- Victory
+    - [x] Continue Battle yes/no
+    - [ ] List of turns shows up 
+    - [ ] Treasure
 ## Developer Mode
 - Turning it on
     - [ ] Start with `--developer`. Check that backtick opens the console.

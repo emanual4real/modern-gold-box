@@ -16,6 +16,10 @@ Generated with `git diff --no-index --histogram`; comments and whitespace are in
 - [cbtmap.pas](cbtmap.md)
 - [postcbt.pas](postcbt.md)
 - [blit.pas](blit.md)
+- [charhlp.pas](charhlp.md)
+- [camp.pas](camp.md)
+- [combatst.pas](combatst.md)
+- [shop.pas](shop.md)
 
 Each comparison ends with a **Decisions** list, to record which game's rule the port uses (CoK, DKK or both)
 and whether to keep or fix each source defect.
