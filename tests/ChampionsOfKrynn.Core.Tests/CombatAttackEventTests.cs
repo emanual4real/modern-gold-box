@@ -599,6 +599,43 @@ public sealed class CombatAttackEventTests
         Assert.Equal(!poisoned, enemy.IsInPlay);
     }
 
+    // effhndlr.pas:1880-1885: unreadying an item that grants effect 88
+    // paralyzes a target whose race is above Qualinesti elf unless it saves.
+    [Theory]
+    [InlineData(Race.Human, 1, true)]
+    [InlineData(Race.Human, 20, false)]
+    [InlineData(Race.QualinestiElf, 1, false)]
+    public void GhoulParalysisItemRemovalParalyzesOnlyNonElvenTargets(
+        Race race,
+        int roll,
+        bool paralyzed)
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var enemy = CreateCombatant(
+            2,
+            new(6, 5),
+            CombatSide.Enemy,
+            50,
+            race);
+        var session = new CombatSession(
+            [attacker, enemy],
+            new FixedRandom(roll, []));
+        session.Start();
+        attacker.Target = enemy.Character.Identity.Id;
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.GhoulParalysis, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.Equal(
+            paralyzed,
+            enemy.Character.HasEffect(KnownEffectIds.Paralyzed));
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)
@@ -748,13 +785,14 @@ public sealed class CombatAttackEventTests
         int id,
         CombatPosition position,
         CombatSide side,
-        byte hitPoints) =>
+        byte hitPoints,
+        Race race = Race.Human) =>
         new(
             new Character(
                 new CharacterIdentity(
                     new(id),
                     $"Combatant {id}",
-                    Race.Human,
+                    race,
                     CharacterClass.Fighter,
                     0,
                     0),

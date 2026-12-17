@@ -2223,6 +2223,26 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.GhoulParalysis)
+        {
+            // effhndlr.pas:1880-1885 EffGhoulPara ignores the removed flag:
+            // a wielder's combat target whose race is above Qualinesti elf
+            // is paralyzed for 100 minutes unless it saves (type 0)
+            // (ParalyzeTarget, effhndlr.pas:691-698).
+            // SOURCE DEFECT (effhndlr.pas:1881): target is read with no nil
+            // check; a wielder that never had a target reads a stale
+            // pointer. C# has none, so no target means nothing happens.
+            // PORT DEFECT: no 'is Paralyzed' name animation
+            // (effhndlr.pas:695), and the port also honors the immunity
+            // effects as a paralyzing hit does.
+            if (wielder.Target is { } ghoulTargetId)
+            {
+                new CombatPostHitEffectService(random)
+                    .ApplyGhoulParalysis(Find(ghoulTargetId));
+            }
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.RemoveAcidPool)
         {
             // effhndlr.pas:1767-1800 EffRemoveAcidPool ignores the removed

@@ -62,7 +62,7 @@ public sealed class CombatPostHitEffectService
         return targetParalyzed;
     }
 
-    private bool ApplyGhoulParalysis(CombatantState defender) =>
+    public bool ApplyGhoulParalysis(CombatantState defender) =>
         defender.Character.Identity.Race > Race.QualinestiElf &&
         TryParalyzeTarget(defender);
 
