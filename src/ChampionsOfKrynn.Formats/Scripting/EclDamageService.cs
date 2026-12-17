@@ -72,6 +72,7 @@ public sealed class EclDamageService
                         damage,
                         saveType,
                         saveModifier,
+                        savedCurrent,
                         skipSaves:
                             (attackFlags & 0x20) != 0,
                         damageOnSave:
@@ -97,6 +98,7 @@ public sealed class EclDamageService
                         damage,
                         saveType - 1,
                         saveModifier,
+                        savedCurrent,
                         skipSaves: false,
                         damageOnSave:
                             (attackFlags & 0x10) != 0,
@@ -111,6 +113,7 @@ public sealed class EclDamageService
                     damage,
                     saveType,
                     saveModifier,
+                    savedCurrent,
                     skipSaves: false,
                     damageOnSave:
                         (attackFlags & 0x10) != 0,
@@ -157,15 +160,20 @@ public sealed class EclDamageService
         int damage,
         int saveType,
         int modifier,
+        Character current,
         bool skipSaves,
         bool damageOnSave,
         List<EclDamageApplication> results)
     {
+        // eclvm.pas:1528, 1535 and 1541: RollSavingThrow reads curChar, the
+        // party's current character, as the opposing creature for effects
+        // 8/9/45/46 (effhndlr.pas:809-825).
         var saved = !skipSaves &&
             savingThrows.Roll(
                 target,
                 saveType,
-                modifier).Saved;
+                modifier,
+                current).Saved;
         ApplyDamage(
             target,
             damage,

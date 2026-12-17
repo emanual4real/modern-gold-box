@@ -391,6 +391,40 @@ public sealed class CombatTerrainEffectServiceTests
         Assert.False(owner.Character.HasEffect(KnownEffectIds.Helpless));
     }
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(0, false)]
+    public void CloudSaveReadsCurrentCharacterForProtectionFromEvil(
+        sbyte currentAlignment,
+        bool saved)
+    {
+        // fxengine.pas:521 rolls while curChar is the mover or the cloud's
+        // caster; EffProtEvil (effhndlr.pas:809-815) adds 2 when that
+        // creature is evil.
+        var (session, combatant) = Encounter();
+        session.Terrain.CreateStinkingCloud(
+            new(9),
+            1,
+            combatant.Position);
+        combatant.Character.SavingThrows.Set(0, 12);
+        combatant.Character.AddEffect(new(new(8), 0, 1, 0));
+        var current = new Character(
+            new CharacterIdentity(new(9), "Current", Race.Human,
+                CharacterClass.Fighter, 0, currentAlignment),
+            new(),
+            new());
+
+        var result = new CombatTerrainEffectService(
+            new SequenceRandom(10, 3))
+            .Resolve(
+                session,
+                combatant,
+                allowCloudEffect: true,
+                currentCharacter: current);
+
+        Assert.Equal(saved, result.SavingThrow!.Saved);
+    }
+
     private static (
         CombatSession Session,
         CombatantState Combatant,

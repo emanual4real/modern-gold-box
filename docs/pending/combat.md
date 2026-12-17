@@ -143,9 +143,21 @@ rest.
       from the first node only (`fxengine.pas:422,432`). The handler prints
       nothing and `hostile` is the team byte, so no composition or
       presentation work remains; the cast message is in `SpellPrayer`.
-- [ ] Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saves
-      against matching opposing alignment; damage/nullification and other
-      call-site adapters remain incomplete.
+- [x] Protection From Evil/Good (effects 8/45 and 9/46): `EffProtEvil` and
+      `EffProtGood` (`effhndlr.pas:809-825`) only add 2 to `saveRoll` and
+      subtract 2 from `gAttackRoll` when `curChar` has the matching
+      alignment; they have no damage or nullification. Condition 12 saves
+      and condition 11 armor class are ported, and every save call site
+      passes the source's `curChar` as the opposing character: the
+      attacker for paralysis (`effhndlr.pas:691-698`), the yeller
+      (`fxengine.pas:239`), the Reduce caster (`magic.pas:1290`), the
+      creature itself for confusion (`effhndlr.pas:1105`) and the AI cloud
+      step (`combatai.pas:350`), the breather (`magic.pas:2337`), the mover
+      or Stinking Cloud caster for terrain (`fxengine.pas:521`), and the
+      party's current character for ECL damage (`eclvm.pas:1528-1541`).
+      PORT DEFECT: the effect-60 removal explosion save
+      (`effhndlr.pas:1373`) reads a stale `curChar` the port does not
+      track, so it passes none.
 - [ ] Haste (precedes Slow, byte multiplication wraps): first-trigger aging,
       strength-bit mutation and message remain unported.
 - [ ] Effect 29 (Ray of Enfeeblement): the spell/effect lifecycle and its

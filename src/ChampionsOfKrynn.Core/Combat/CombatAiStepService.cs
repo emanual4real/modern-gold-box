@@ -96,9 +96,13 @@ public sealed class CombatAiStepService
             !creature.Character.HasEffect(
                 KnownEffectIds.MinorGlobe) &&
             !creature.Turned &&
+            // combatai.pas:350: curChar is this creature (combat.pas:204),
+            // so effects 8/9/45/46 compare its own alignment.
             !new SavingThrowService(random).Roll(
                 creature.Character,
-                0).Saved)
+                0,
+                0,
+                creature.Character).Saved)
         {
             return new(destination, direction, false, false);
         }

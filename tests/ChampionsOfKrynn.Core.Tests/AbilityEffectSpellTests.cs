@@ -201,6 +201,33 @@ public sealed class AbilityEffectSpellTests
             position,
             side == CombatSide.Player);
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    public void ReduceSaveReadsCasterAlignmentForProtectionFromEvil(
+        sbyte casterAlignment,
+        bool reduced)
+    {
+        // magic.pas:1290 rolls while curChar is the caster; EffProtEvil
+        // (effhndlr.pas:809-815) adds 2 when the caster is evil.
+        var caster = new Character(
+            new CharacterIdentity(new(9), "Caster", Race.Human,
+                CharacterClass.Mage, 0, casterAlignment),
+            new(),
+            new());
+        var target = Character(1, strength: 10);
+        target.SavingThrows.Set(4, 12);
+        target.AddEffect(new(new(8), 0, 1, 0));
+        target.AddEffectWithLifecycle(new(
+            KnownEffectIds.StrengthBonusTwelve,
+            20,
+            119,
+            1));
+
+        Assert.Equal(reduced, new AbilityEffectSpellService(new FixedRandom(10))
+            .ApplyReduce(target, caster));
+    }
+
     private static Character Character(
         int id,
         byte strength = 10,

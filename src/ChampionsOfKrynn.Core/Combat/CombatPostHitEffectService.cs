@@ -42,11 +42,11 @@ public sealed class CombatPostHitEffectService
             targetParalyzed |= effectId switch
             {
                 var id when id == KnownEffectIds.GhoulParalysis =>
-                    ApplyGhoulParalysis(defender),
+                    ApplyGhoulParalysis(defender, attacker.Character),
                 var id when
                     id == KnownEffectIds.ParalyzingHit ||
                     id == KnownEffectIds.ParalyzingStrike =>
-                    TryParalyzeTarget(defender),
+                    TryParalyzeTarget(defender, attacker.Character),
                 var id when id == KnownEffectIds.StrongPoisonAttack =>
                     ApplyPoison(session, attacker, defender, -2),
                 var id when id == KnownEffectIds.SlightPoisonAttack =>
@@ -62,16 +62,26 @@ public sealed class CombatPostHitEffectService
         return targetParalyzed;
     }
 
-    public bool ApplyGhoulParalysis(CombatantState defender) =>
+    public bool ApplyGhoulParalysis(
+        CombatantState defender,
+        Character? attacker = null) =>
         defender.Character.Identity.Race > Race.QualinestiElf &&
-        TryParalyzeTarget(defender);
+        TryParalyzeTarget(defender, attacker);
 
-    public bool TryParalyzeTarget(CombatantState defender)
+    public bool TryParalyzeTarget(
+        CombatantState defender,
+        Character? attacker = null)
     {
         if (defender.Character.HasEffect(KnownEffectIds.ImmuneParalysis) ||
             defender.Character.HasEffect(
                 KnownEffectIds.ImmuneParalysisPoison) ||
-            savingThrows.Roll(defender.Character, 0).Saved)
+            // RollSavingThrow reads curChar, the attacker, for effects 8/9/45/46
+            // (effhndlr.pas:809-825).
+            savingThrows.Roll(
+                defender.Character,
+                0,
+                0,
+                attacker).Saved)
         {
             return false;
         }

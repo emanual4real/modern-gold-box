@@ -55,10 +55,14 @@ public sealed class CombatConfusionEffectService
             berserkApplied = true;
         }
 
+        // effhndlr.pas:1105: condition 21 runs on the creature's own turn,
+        // so curChar is the confused creature (combat.pas:204, 213) and
+        // effects 8/9/45/46 compare its own alignment.
         if (savingThrows.Roll(
                 target.Character,
                 4,
-                -2).Saved)
+                -2,
+                target.Character).Saved)
         {
             target.Character.RemoveEffect(KnownEffectIds.Confusion);
         }

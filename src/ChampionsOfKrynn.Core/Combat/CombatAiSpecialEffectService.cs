@@ -142,9 +142,13 @@ public sealed class CombatAiSpecialEffectService
 
         if (random.Next(1, 100) <= 25)
         {
+            // magic.pas:2337: curChar is the breathing creature on its own
+            // turn, the opposing creature for effects 8/9/45/46.
             var saved = new SavingThrowService(random).Roll(
                 target.Character,
-                3).Saved;
+                3,
+                0,
+                creature.Character).Saved;
             var damage = saved ? 10 : 20;
             CombatDamageService.Apply(target, damage);
             session.ResolveHitPointZeroEffects(target);

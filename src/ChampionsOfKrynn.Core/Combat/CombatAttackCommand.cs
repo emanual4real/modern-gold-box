@@ -1133,7 +1133,8 @@ public sealed class CombatAttackCommand
 
     public bool TryParalyzeTarget(
         Character defender,
-        ushort minutes)
+        ushort minutes,
+        Character? attacker = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
         if (defender.HasEffect(KnownEffectIds.ImmuneParalysis) ||
@@ -1145,7 +1146,8 @@ public sealed class CombatAttackCommand
         if (new SavingThrowService(random).Roll(
             defender,
             0,
-            0).Saved)
+            0,
+            attacker).Saved)
         {
             return false;
         }
@@ -1160,10 +1162,11 @@ public sealed class CombatAttackCommand
 
     public bool TryParalyzeTarget(
         CombatantState defender,
-        ushort minutes)
+        ushort minutes,
+        Character? attacker = null)
     {
         ArgumentNullException.ThrowIfNull(defender);
-        if (!TryParalyzeTarget(defender.Character, minutes))
+        if (!TryParalyzeTarget(defender.Character, minutes, attacker))
         {
             return false;
         }

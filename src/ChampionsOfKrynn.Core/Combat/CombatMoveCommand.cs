@@ -83,7 +83,8 @@ public sealed class CombatMoveCommand
                 .Resolve(
                     session,
                     mover,
-                    allowCloudEffect: true);
+                    allowCloudEffect: true,
+                    currentCharacter: mover.Character);
         }
 
         return new(true, attacks, terrainEffects)

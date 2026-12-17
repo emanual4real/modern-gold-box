@@ -26,6 +26,10 @@ public sealed class CombatTerrainEffectService
     /// (magic.pas:971-972, 1512), otherwise null for 0, which CastSpell
     /// leaves after every spell (magic.pas:973).
     /// </param>
+    /// <param name="currentCharacter">
+    /// GDVars.curChar when the cloud save rolls: the mover, or the
+    /// Stinking Cloud caster. Null when no save can roll.
+    /// </param>
     /// <param name="usingItem">
     /// GDVars.usingItemFlag, read by GetCasterLevel (charhlp.pas:1516-1517)
     /// for the magic-resistance roll.
@@ -34,6 +38,7 @@ public sealed class CombatTerrainEffectService
         CombatSession session,
         CombatantState combatant,
         bool allowCloudEffect,
+        Character? currentCharacter = null,
         SpellId? currentSpell = null,
         bool usingItem = false)
     {
@@ -85,9 +90,15 @@ public sealed class CombatTerrainEffectService
             !combatant.Character.HasEffect(
                 KnownEffectIds.ImmuneParalysisPoison))
         {
+            // fxengine.pas:521: the save reads curChar for effects
+            // 8/9/45/46: the mover (combat.pas:490, combatai.pas:456) or
+            // the cloud's caster (magic.pas:1512). The round-start call
+            // (combat.pas:380) passes b = 0 and never reaches this save.
             savingThrow = savingThrows.Roll(
                 combatant.Character,
-                0);
+                0,
+                0,
+                currentCharacter);
             var effect = savingThrow.Saved
                 ? KnownEffectIds.Coughing
                 : KnownEffectIds.Helpless;

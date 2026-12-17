@@ -423,7 +423,9 @@ public sealed class CombatSpellEffectDispatcher
                     break;
                 case 13:
                     (applied, abilitySave) =
-                        service.TryApplyReduce(target.Character);
+                        service.TryApplyReduce(
+                            target.Character,
+                            session.GetCombatant(cast.Caster).Character);
                     break;
                 case 14:
                     applied = service.ApplyFriends(
@@ -882,6 +884,7 @@ public sealed class CombatSpellEffectDispatcher
                 session,
                 creature,
                 allowCloudEffect: true,
+                currentCharacter: caster.Character,
                 currentSpell: cast.Spell,
                 usingItem: cast.Source?.Kind == SpellCastSourceKind.Item))
             .ToArray();

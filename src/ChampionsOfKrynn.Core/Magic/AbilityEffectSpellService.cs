@@ -102,14 +102,21 @@ public sealed class AbilityEffectSpellService
         return stronger;
     }
 
-    public bool ApplyReduce(Character target) =>
-        TryApplyReduce(target).Applied;
+    public bool ApplyReduce(Character target, Character? caster = null) =>
+        TryApplyReduce(target, caster).Applied;
 
     public (bool Applied, SavingThrowResult SavingThrow) TryApplyReduce(
-        Character target)
+        Character target,
+        Character? caster = null)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var savingThrow = new SavingThrowService(random).Roll(target, 4);
+        // magic.pas:1290: curChar is the caster, the opposing creature for
+        // effects 8/9/45/46.
+        var savingThrow = new SavingThrowService(random).Roll(
+            target,
+            4,
+            0,
+            caster);
         if (savingThrow.Saved ||
             !target.RemoveEffect(KnownEffectIds.StrengthBonusTwelve))
         {

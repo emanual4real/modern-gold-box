@@ -36,7 +36,9 @@ public sealed class YellTauntService
                 character.Runtime.Hostile ==
                     yeller.Runtime.Hostile ||
                 character.IsHelpless() ||
-                saves.Roll(character, 4).Saved)
+                // fxengine.pas:239: curChar is the yeller (combat.pas:204,
+                // 269), the opposing creature for effects 8/9/45/46.
+                saves.Roll(character, 4, 0, yeller).Saved)
             {
                 continue;
             }

@@ -28,6 +28,33 @@ public sealed class YellTauntServiceTests
             Assert.Single(result.Messages));
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    public void ProtectionFromEvilSaveReadsYellerAlignment(
+        sbyte yellerAlignment,
+        bool taunted)
+    {
+        // fxengine.pas:239 rolls while curChar is the yeller
+        // (combat.pas:204, 269); EffProtEvil (effhndlr.pas:809-815) adds 2
+        // when that creature is evil.
+        var yeller = new Character(
+            new(new(9), "Yeller", Race.Human, CharacterClass.Fighter, 0,
+                yellerAlignment),
+            new(),
+            new());
+        yeller.Runtime.Hostile = 1;
+        var target = CreateCharacter("Target", 2, 10);
+        target.SavingThrows.Set(4, 12);
+        target.AddEffect(new(new(8), 0, 1, 0));
+        var service = new YellTauntService(
+            new SavingThrowService(new FixedRandom(10)));
+
+        var result = service.Execute([target], yeller);
+
+        Assert.Equal(taunted, result.Affected.Count == 1);
+    }
+
     private static Character CreateCharacter(
         string name,
         sbyte hostile,

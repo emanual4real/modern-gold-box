@@ -641,7 +641,7 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell)
     {
         var target = targets[0];
-        if (!new AbilityEffectSpellService(random).ApplyReduce(target))
+        if (!new AbilityEffectSpellService(random).ApplyReduce(target, caster))
         {
             return CampCastResult.Success(spell, 0);
         }

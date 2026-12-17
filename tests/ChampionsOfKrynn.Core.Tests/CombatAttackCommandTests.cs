@@ -631,6 +631,44 @@ public sealed class CombatAttackCommandTests
         Assert.False(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
     }
 
+    [Theory]
+    [InlineData(8, 2, true)]
+    [InlineData(45, 2, true)]
+    [InlineData(9, 0, true)]
+    [InlineData(46, 0, true)]
+    [InlineData(8, 0, false)]
+    [InlineData(9, 2, false)]
+    public void ParalysisSaveSeesAttackerAlignmentForProtectionEffects(
+        byte protectionId,
+        byte attackerAlignment,
+        bool saved)
+    {
+        // effhndlr.pas:688-698 ParalyzeTarget rolls RollSavingThrow(target,
+        // 0, 0) while curChar is the attacker, and EffProtEvil/EffProtGood
+        // (effhndlr.pas:809-825) add 2 against that alignment.
+        var (_, _, defender) = CreateEncounter();
+        var attacker = new Character(
+            new CharacterIdentity(
+                new(99),
+                "Attacker",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                unchecked((sbyte)attackerAlignment)),
+            new(),
+            new());
+        defender.Character.SavingThrows.Set(0, 12);
+        defender.Character.AddEffect(new(new(protectionId), 0, 1, 0));
+
+        var applied = new CombatAttackCommand(new FixedRandom(10))
+            .TryParalyzeTarget(
+                defender.Character,
+                100,
+                attacker);
+
+        Assert.Equal(!saved, applied);
+    }
+
     [Fact]
     public void GhoulTouchParalyzesEligibleRaceAfterFailedSave()
     {

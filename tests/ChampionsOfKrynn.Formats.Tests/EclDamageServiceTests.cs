@@ -158,6 +158,40 @@ public sealed class EclDamageServiceTests
                 party.Current.CurrentHitPoints);
     }
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(0, false)]
+    public void AreaSaveReadsCurrentCharacterForProtectionFromEvil(
+        sbyte currentAlignment,
+        bool protectedSaved)
+    {
+        // eclvm.pas:1528 rolls each member's save while curChar is the
+        // party's current character; EffProtEvil (effhndlr.pas:809-815)
+        // adds 2 when that character is evil.
+        var current = new Character(
+            new CharacterIdentity(new(1), "Hero 1", Race.Human,
+                CharacterClass.Fighter, 0, currentAlignment),
+            new(),
+            new())
+        {
+            CurrentHitPoints = 20,
+            MaximumHitPoints = 20,
+        };
+        current.SavingThrows.Set(0, 20);
+        var protectedMember = Character(2, 20);
+        protectedMember.SavingThrows.Set(0, 12);
+        protectedMember.AddEffect(new(new(8), 0, 1, 0));
+        var party = new Party([current, protectedMember]);
+        party.Select(current.Identity.Id);
+
+        var results = new EclDamageService(new FixedRandom(10))
+            .Apply(party, [0xC0, 1, 6, 0, 0x00]);
+
+        Assert.Equal(2, results.Count);
+        Assert.False(results[0].Saved);
+        Assert.Equal(protectedSaved, results[1].Saved);
+    }
+
     private static Character Character(
         int id,
         byte hitPoints) =>

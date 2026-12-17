@@ -2048,6 +2048,12 @@ public sealed class CombatSession
                 damage,
                 elementMask: 0);
 
+            // PORT DEFECT: effhndlr.pas:1373 RollSavingThrow(nearby, 4, 0)
+            // reads curChar for effects 8/9/45/46 (effhndlr.pas:809-825):
+            // whatever creature last began a turn with initiative > 0
+            // (combat.pas:204) or whichever path removed effect 60. The port
+            // keeps no such stale global, so no opposing character is
+            // passed and those effects add nothing to this save.
             var savingThrow = new SavingThrowService(random).Roll(
                 nearby.Character,
                 4);
@@ -2180,7 +2186,7 @@ public sealed class CombatSession
             if (wielder.Target is { } paralyzeTargetId)
             {
                 new CombatPostHitEffectService(random)
-                    .TryParalyzeTarget(Find(paralyzeTargetId));
+                    .TryParalyzeTarget(Find(paralyzeTargetId), wielder.Character);
             }
             return true;
         }
@@ -2242,7 +2248,7 @@ public sealed class CombatSession
             if (wielder.Target is { } ghoulTargetId)
             {
                 new CombatPostHitEffectService(random)
-                    .ApplyGhoulParalysis(Find(ghoulTargetId));
+                    .ApplyGhoulParalysis(Find(ghoulTargetId), wielder.Character);
             }
             return true;
         }
