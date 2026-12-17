@@ -184,7 +184,7 @@ public static class EffectHandlerDispatcher
     // Not covered: effects whose handler rolls dice, prints a message,
     // changes armor class, movement or morale scratch, or adds, removes or
     // damages anything (for example
-    // 80, 81, 82, 86-88, 112). They stay HandlerIncomplete.
+    // 80, 81, 86-88, 112). They stay HandlerIncomplete.
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
             16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 33 or 36 or 37 or 42 or 45 or

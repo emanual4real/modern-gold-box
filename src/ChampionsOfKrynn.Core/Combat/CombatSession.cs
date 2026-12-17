@@ -2146,6 +2146,21 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.FrightenAllEnemies)
+        {
+            // effhndlr.pas:1839-1865 EffFrightenAllEnemies ignores the
+            // removed flag: every enemy of the wielder without effects 92,
+            // 111 or 119 is terrified (level 3 or below, effect 111, turned)
+            // or, failing a type 4 save, afraid (effect 119).
+            // PORT DEFECT: FrightenAllEnemiesEffectService does not print
+            // 'is terrified' / 'is afraid' (AddEffectWithMessage,
+            // effhndlr.pas:1855, 1860) and the shared service is also used
+            // by condition 8 and 24 casts, which are unchanged.
+            new FrightenAllEnemiesEffectService(random)
+                .Apply(this, wielder);
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.GateInDeadAllies)
         {
             // effhndlr.pas:1646-1724 EffGateInDeadAllies ignores the

@@ -434,6 +434,31 @@ public sealed class CombatAttackEventTests
             session.TakeEvents());
     }
 
+    // effhndlr.pas:1839-1865, viewchar.pas:598-602: unreadying an item that
+    // grants Frighten All Enemies terrifies every enemy of level 3 or below.
+    [Fact]
+    public void FrightenAllEnemiesItemRemovalTerrifiesLowLevelEnemies()
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var enemy = CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50);
+        var session = new CombatSession(
+            [attacker, enemy],
+            new FixedRandom(10, []));
+        session.Start();
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.FrightenAllEnemies, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.True(enemy.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.True(enemy.Turned);
+        Assert.False(attacker.Character.HasEffect(KnownEffectIds.Fear));
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)
