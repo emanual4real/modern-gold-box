@@ -2161,6 +2161,25 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.RemoveAcidPool)
+        {
+            // effhndlr.pas:1767-1800 EffRemoveAcidPool ignores the removed
+            // flag: it finds the wielder's pool whose instance id equals the
+            // node's strength, prints 'The acid drains away..' and puts back
+            // the terrain or a corpse. With no such pool it exits silently.
+            // Unimplemented: redrawing the remaining clouds and pools
+            // (effhndlr.pas:1800 onward) is presentation.
+            // PORT DEFECT: the expiry path (ProcessExpiredTerrainEffect)
+            // drains without printing the line (effhndlr.pas:1782); only
+            // this path records it.
+            if (DrainAcidPool(wielder.Character.Identity.Id, node.Strength))
+            {
+                RecordEvent(new CombatBottomLineEvent(
+                    "The acid drains away.."));
+            }
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.GateInDeadAllies)
         {
             // effhndlr.pas:1646-1724 EffGateInDeadAllies ignores the

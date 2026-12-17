@@ -459,6 +459,32 @@ public sealed class CombatAttackEventTests
         Assert.False(attacker.Character.HasEffect(KnownEffectIds.Fear));
     }
 
+    // effhndlr.pas:1767-1800, viewchar.pas:598-602: unreadying an item that
+    // grants effect 80 drains the wielder's acid pool with that instance id.
+    [Fact]
+    public void RemoveAcidPoolItemRemovalDrainsThePoolAndPrintsTheLine()
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var session = new CombatSession(
+            [attacker, CreateCombatant(2, new(8, 5), CombatSide.Enemy, 50)],
+            new FixedRandom(10, []));
+        session.Start();
+        session.Terrain.CreateAcidPool(attacker.Character.Identity.Id, 7, new(6, 5));
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.RemoveAcidPool, 0, 7, 1),
+                true,
+                true)));
+
+        Assert.False(session.DrainAcidPool(attacker.Character.Identity.Id, 7));
+        Assert.Contains(
+            new CombatBottomLineEvent("The acid drains away.."),
+            session.TakeEvents());
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)
