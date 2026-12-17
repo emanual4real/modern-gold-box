@@ -8,11 +8,19 @@ namespace ChampionsOfKrynn.Core.Magic;
 public sealed class CampSpellHandlerDispatcher
 {
     private readonly IRandom random;
+    private readonly Action<Character>? statsRecalculation;
     private readonly IReadOnlyDictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>> handlers;
 
-    public CampSpellHandlerDispatcher(IRandom random)
+    /// <param name="statsRecalculation">
+    /// CharHlp.RecalcStats for handlers that call it, such as
+    /// EffSpiritualHammer (effhndlr.pas:982); null without an item catalog.
+    /// </param>
+    public CampSpellHandlerDispatcher(
+        IRandom random,
+        Action<Character>? statsRecalculation = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
+        this.statsRecalculation = statsRecalculation;
         handlers = new Dictionary<SpellId, Func<Character, IReadOnlyList<Character>, SpellId, CampCastResult>>
         {
             [new(3)] = CastCureLightWounds,
@@ -254,7 +262,7 @@ public sealed class CampSpellHandlerDispatcher
             [target],
             onRemove: true,
             message: "");
-        if (!SpiritualHammerService.Grant(target))
+        if (!SpiritualHammerService.Grant(target, statsRecalculation))
         {
             return result;
         }

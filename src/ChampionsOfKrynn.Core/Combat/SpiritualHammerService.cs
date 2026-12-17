@@ -22,18 +22,25 @@ public static class SpiritualHammerService
     /// effhndlr.pas:954-980 EffSpiritualHammer with removed False: adds the
     /// hammer when the creature has none and fewer than 16 items.
     /// </summary>
+    /// <param name="recalculate">
+    /// CharHlp.RecalcStats, which ends the handler (line 982).
+    /// </param>
     /// <returns>
     /// True when a hammer was created, which is when the source prints
     /// 'Gains an item' (line 980).
     /// </returns>
-    public static bool Grant(Character character)
+    public static bool Grant(
+        Character character,
+        Action<Character>? recalculate)
     {
         var hadHammer = FindItem(character) is not null;
-        EnsureItem(character);
+        EnsureItem(character, recalculate);
         return !hadHammer && FindItem(character) is not null;
     }
 
-    public static Item? EnsureItem(Character character)
+    public static Item? EnsureItem(
+        Character character,
+        Action<Character>? recalculate)
     {
         ArgumentNullException.ThrowIfNull(character);
         var existing = FindItem(character);
@@ -69,7 +76,24 @@ public static class SpiritualHammerService
             }
         }
 
-        new AbilityRecalculationService().Recalculate(character);
+        // effhndlr.pas:982: RecalcStats, whether or not a hammer was added.
+        // PORT DEFECT: skipped when the caller has no item catalog.
+        recalculate?.Invoke(character);
         return existing;
+    }
+
+    /// <summary>
+    /// effhndlr.pas:951-952 EffSpiritualHammer with removed True: the first
+    /// hammer goes. Its RecalcStats (line 982) is the caller's outer layer
+    /// (CombatEffectLifecycleService, CampSession), which holds the item
+    /// catalog.
+    /// </summary>
+    public static void RemoveItem(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (FindItem(character) is { } hammer)
+        {
+            character.RemoveItem(hammer.Id);
+        }
     }
 }

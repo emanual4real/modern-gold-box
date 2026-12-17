@@ -2569,7 +2569,9 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellCastOutcome cast,
         CombatantState target)
     {
-        return !SpiritualHammerService.Grant(target.Character)
+        return !SpiritualHammerService.Grant(
+                target.Character,
+                target.StatsRecalculation)
             ? null
             : new(
                 SpellPresentationEventKind.TargetMessage,
@@ -3051,7 +3053,9 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellProfile profile)
     {
         AddEffect(target, profile);
-        SpiritualHammerService.EnsureItem(target.Character);
+        SpiritualHammerService.EnsureItem(
+            target.Character,
+            target.StatsRecalculation);
     }
 
     private static void AddEffect(

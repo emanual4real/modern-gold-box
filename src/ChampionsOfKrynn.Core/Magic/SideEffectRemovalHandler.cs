@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Core.Magic;
 
@@ -68,15 +69,10 @@ internal static class SideEffectRemovalHandler
 
         if (id == KnownEffectIds.SpiritualHammer)
         {
-            var hammer = character.Inventory.FirstOrDefault(item =>
-                item.Type == KnownItemTypes.SpiritualHammer &&
-                item.ThirdNameId == 121);
-            if (hammer is not null)
-            {
-                character.RemoveItem(hammer.Id);
-            }
-            new AbilityRecalculationService()
-                .Recalculate(character);
+            // effhndlr.pas:951-952. RecalcStats (line 982) needs the item
+            // catalog, so it is the outer layer's
+            // (EffectHandlerDispatcher.RemovalNeedsOuterLayer).
+            SpiritualHammerService.RemoveItem(character);
             return true;
         }
 

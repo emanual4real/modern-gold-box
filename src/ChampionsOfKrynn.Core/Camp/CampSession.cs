@@ -38,6 +38,13 @@ public sealed class CampSession : IGameTime
     public ushort RestTicks { get; private set; }
     public bool IsActive { get; private set; }
 
+    /// <summary>
+    /// CharHlp.RecalcStats for expiry handlers that call it, such as
+    /// EffSpiritualHammer (effhndlr.pas:982). Set by a host that has the
+    /// item catalog; null without one.
+    /// </summary>
+    public Action<Character>? StatsRecalculation { get; set; }
+
     public KrynnWorldState GetOrCreateWorldState()
     {
         if (WorldState is null)
@@ -358,6 +365,30 @@ public sealed class CampSession : IGameTime
                     (byte)(expired.Strength / 16));
                 SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength);
                 return expired with { HandlerApplied = true };
+            }
+            else if (expired.OnRemove != 0 &&
+                     expired.Id == KnownEffectIds.SpiritualHammer)
+            {
+                // effhndlr.pas:951-952 removes the hammer, then line 982
+                // runs RecalcStats.
+                // PORT DEFECT: skipped without an item catalog, which
+                // leaves the removal incomplete.
+                var handlerApplied = EffectHandlerDispatcher.Call(
+                    member,
+                    expired.Id,
+                    new(
+                        expired.Id,
+                        0,
+                        expired.Strength,
+                        expired.OnRemove),
+                    removed: true);
+                StatsRecalculation?.Invoke(member);
+                return expired with
+                {
+                    HandlerApplied = handlerApplied,
+                    HandlerIncomplete =
+                        !handlerApplied || StatsRecalculation is null,
+                };
             }
             else if (expired.OnRemove != 0 &&
                      expired.Id == KnownEffectIds.EndTransformation &&

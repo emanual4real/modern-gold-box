@@ -305,7 +305,7 @@ public sealed class CombatResolveSpellProfileTests
     public void SpiritualHammerOnHammerHolderPrintsNothing()
     {
         var (session, caster, _) = Arena();
-        var hammer = SpiritualHammerService.EnsureItem(caster.Character);
+        var hammer = SpiritualHammerService.EnsureItem(caster.Character, null);
         var items = caster.Character.Inventory.Count;
         caster.Character.Spells.SetMemorized(0, new(28));
 

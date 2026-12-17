@@ -131,7 +131,6 @@ The rows were not re-audited against the C# code when this list was written.
 | 12, 38 Strength bonus | Strength is recalculated | Complete application and removal behavior |
 | 108 Lasting invisibility | Invisibility is renewed | Full lasting-effect renewal and removal |
 | 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target` | Synchronize `CombatantState.Side` on removal and on condition 15/19 calls |
-| 23 Spiritual Hammer | Generated hammer item is removed | Recalculate production equipment-derived combat stats |
 | 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
 | 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |
 | 107 Confused Berserk | Character side/NPC state restored | Synchronize combatant side and target |
@@ -143,6 +142,10 @@ owns cloud/acid runtime overlays while `CombatArenaState` owns the bounded
 50×25 base terrain IDs and the full 65-row source terrain table. Production
 dungeon/wilderness generation, tile loading, save persistence, and
 presentation still require composition adapters.
+
+ID 23 (Spiritual Hammer) expiry removes the hammer, then runs `RecalcStats`
+(`effhndlr.pas:982`) in `CombatEffectLifecycleService` and `CampSession`,
+and marks the result complete. Without an item catalog it stays incomplete.
 
 ## Done: removal handlers
 

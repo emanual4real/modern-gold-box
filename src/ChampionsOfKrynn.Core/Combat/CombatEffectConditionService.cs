@@ -607,7 +607,8 @@ public sealed class CombatEffectConditionService
             KnownEffectIds.SpiritualHammer)
         {
             SpiritualHammerService.EnsureItem(
-                combatant.Character);
+                combatant.Character,
+                combatant.StatsRecalculation);
             return true;
         }
 

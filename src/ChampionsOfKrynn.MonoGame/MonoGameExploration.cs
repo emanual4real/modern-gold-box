@@ -264,6 +264,15 @@ public sealed class MonoGameExploration
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
+        if (itemCatalog is not null)
+        {
+            // effhndlr.pas:982: effect expiry on the camp clock needs
+            // RecalcStats.
+            var recalculation =
+                new EquipmentRecalculationService(itemCatalog);
+            camp.StatsRecalculation =
+                character => recalculation.Recalculate(character);
+        }
         dungeonCombatTiles = start?.DungeonCombatTiles;
         wildernessCombatTiles = start?.WildernessCombatTiles;
         randomCombatTiles = start?.RandomCombatTiles;

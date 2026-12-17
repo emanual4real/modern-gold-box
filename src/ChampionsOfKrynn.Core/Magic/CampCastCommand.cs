@@ -12,11 +12,16 @@ public sealed class CampCastCommand
 
     public CampCastCommand(
         IRandom random,
-        ItemUseService? itemUse = null)
+        ItemUseService? itemUse = null,
+        EquipmentRecalculationService? statsRecalculation = null)
     {
         this.random = random ?? throw new ArgumentNullException(nameof(random));
         this.itemUse = itemUse;
-        dispatcher = new(random);
+        dispatcher = new(
+            random,
+            statsRecalculation is null
+                ? null
+                : character => statsRecalculation.Recalculate(character));
     }
 
     public CampCastResult Execute(Character caster, Character target, SpellId spell)

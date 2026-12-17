@@ -36,6 +36,10 @@ public static class CombatEffectLifecycleService
                 effect.OnRemove),
             removed: true);
         ApplyRemoval(combatant, effect.Id);
+        // effhndlr.pas:982: the hammer's RecalcStats ran in ApplyAction.
+        outerLayerHandled |=
+            effect.Id == KnownEffectIds.SpiritualHammer &&
+            combatant.StatsRecalculation is not null;
         var completedCombatAction =
             IsCombatActionEffect(effect.Id);
         return effect with
@@ -99,6 +103,13 @@ public static class CombatEffectLifecycleService
         else if (effect == KnownEffectIds.Fear)
         {
             combatant.Turned = false;
+        }
+        else if (effect == KnownEffectIds.SpiritualHammer)
+        {
+            // effhndlr.pas:982: RecalcStats after the hammer is removed
+            // (SideEffectRemovalHandler, lines 951-952).
+            // PORT DEFECT: skipped when the session has no item catalog.
+            combatant.StatsRecalculation?.Invoke(combatant.Character);
         }
         else if (IsActionEndingEffect(effect))
         {

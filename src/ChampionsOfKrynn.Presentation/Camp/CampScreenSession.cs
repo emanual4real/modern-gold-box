@@ -80,7 +80,17 @@ public sealed class CampScreenSession
                 ? null
                 : new ItemUseService(
                     new ItemInventoryService(
-                        new CharacterInventoryCalculator(baseItems))));
+                        new CharacterInventoryCalculator(baseItems))),
+            baseItems is null
+                ? null
+                : new EquipmentRecalculationService(baseItems));
+        if (baseItems is not null)
+        {
+            var recalculation =
+                new EquipmentRecalculationService(baseItems);
+            Session.StatsRecalculation =
+                character => recalculation.Recalculate(character);
+        }
         copyProtection = new(random);
         memorize = new(KnownSpellDefinitions.All);
         scribe = new(KnownSpellDefinitions.All);

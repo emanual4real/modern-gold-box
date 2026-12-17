@@ -404,7 +404,7 @@ public sealed class CampCastCommandTests
     public void SpiritualHammerKeepsExistingHammerSilently()
     {
         var caster = CreateCaster(1, CharacterClass.Cleric);
-        var hammer = SpiritualHammerService.EnsureItem(caster);
+        var hammer = SpiritualHammerService.EnsureItem(caster, null);
         caster.Spells.SetMemorized(0, new(28));
 
         var result = new CampCastCommand(new FixedRandom(1))
