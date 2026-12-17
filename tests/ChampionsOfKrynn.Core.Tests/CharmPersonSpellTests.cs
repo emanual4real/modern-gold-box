@@ -140,6 +140,79 @@ public sealed class CharmPersonSpellTests
         Assert.Equal(0, member.Character.Runtime.QuickFight);
     }
 
+    // effhndlr.pas:837-842, charhlp.pas:1363-1375: when the charm ends in
+    // combat the combatant's side follows the restored hostile byte.
+    [Fact]
+    public void CombatRemovalOfCharmRestoresTheCombatantSide()
+    {
+        var member = Target(2, "Tanis", CombatSide.Player, hostile: 0);
+        var (session, caster) = CreateEncounter(member, casterSide: CombatSide.Enemy);
+        Dispatch(session, caster, new(10), member, new SequenceRandom(Fails));
+        Assert.Equal(CombatSide.Enemy, member.Side);
+        var effect = Assert.Single(
+            member.Character.Effects,
+            candidate => candidate.Id == KnownEffectIds.Charm);
+
+        member.Character.RemoveEffectWithResult(KnownEffectIds.Charm, effect);
+        CombatEffectLifecycleService.ApplyRemoval(member, effect);
+
+        Assert.Equal(CombatSide.Player, member.Side);
+        Assert.Equal(0, member.Character.Runtime.Hostile);
+    }
+
+    [Fact]
+    public void ExpiredCharmRestoresAnEnemyToItsOwnSide()
+    {
+        var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
+        var (session, caster) = CreateEncounter(target);
+        Dispatch(session, caster, new(10), target, new SequenceRandom(Fails));
+        Assert.Equal(CombatSide.Player, target.Side);
+        var effect = Assert.Single(
+            target.Character.Effects,
+            candidate => candidate.Id == KnownEffectIds.Charm);
+
+        target.Character.RemoveEffectWithResult(KnownEffectIds.Charm, effect);
+        CombatEffectLifecycleService.ApplyExpired(
+            target,
+            new AgedEffect(
+                target.Character.Identity.Id,
+                KnownEffectIds.Charm,
+                effect.Strength,
+                effect.OnRemove));
+
+        Assert.Equal(CombatSide.Enemy, target.Side);
+        Assert.Equal(1, target.Character.Runtime.Hostile);
+    }
+
+    // effhndlr.pas:2011-2014: Confused Berserk removal sets hostile to the
+    // node's strength, so the combatant's side follows it.
+    [Theory]
+    [InlineData(0, CombatSide.Player)]
+    [InlineData(1, CombatSide.Enemy)]
+    public void CombatRemovalOfConfusedBerserkRestoresTheCombatantSide(
+        byte strength,
+        CombatSide expected)
+    {
+        var member = Target(2, "Tanis", CombatSide.Player, hostile: 0);
+        var other = expected == CombatSide.Player
+            ? CombatSide.Enemy
+            : CombatSide.Player;
+        member.SetSide(other);
+        var effect = new ActiveEffect(
+            KnownEffectIds.ConfusedBerserk,
+            0,
+            strength,
+            1);
+        member.Character.AddEffect(effect);
+
+        member.Character.RemoveEffectWithResult(
+            KnownEffectIds.ConfusedBerserk,
+            effect);
+        CombatEffectLifecycleService.ApplyRemoval(member, effect);
+
+        Assert.Equal(expected, member.Side);
+    }
+
     [Fact]
     public void ASavedTargetIsUnaffectedAndKeepsItsSide()
     {

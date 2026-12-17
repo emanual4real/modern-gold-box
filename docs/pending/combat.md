@@ -43,10 +43,16 @@ rest.
 
 ### Removal callbacks
 
-- [ ] Charm and Confused Berserk removal restore the character's hostile byte
-      and NPC fields but do not change `CombatantState.Side`. Team counts are
-      live, so they follow `Side`. Only the Charm Person cast moves `Side`
-      (`CombatSpellEffectDispatcher.DispatchCharmPerson`).
+- [x] Charm removal in combat moves `CombatantState.Side` to the restored
+      hostile byte (`CombatEffectLifecycleService.ApplyExpired` and
+      `ApplyRemoval`; effhndlr.pas:835-843). Team counts are live, so they
+      follow `Side`. PORT DEFECT: like the source, removal does not clear
+      the combat target.
+- [x] Confused Berserk removal in combat moves `Side` the same way
+      (effhndlr.pas:2011-2014: hostile is set to the node's strength).
+- [ ] Condition 15/19 calls of the Charm handler
+      (`CombatEffectConditionService`) change the character but do not move
+      `CombatantState.Side` or clear `Target`.
 - [ ] Audit unrelated explicit callers of the shared removal callbacks. Combat
       cleanup now dispatches them.
 - [ ] End-actions removal handlers: combatant adapters exist for HP-zero

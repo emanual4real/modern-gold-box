@@ -130,10 +130,10 @@ The rows were not re-audited against the C# code when this list was written.
 |---|---|---|
 | 12, 38 Strength bonus | Strength is recalculated | Complete application and removal behavior |
 | 108 Lasting invisibility | Invisibility is renewed | Full lasting-effect renewal and removal |
-| 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target` | Synchronize `CombatantState.Side` on removal and on condition 15/19 calls |
+| 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target`; combat removal moves `Side` back | Synchronize `CombatantState.Side` on condition 15/19 calls |
 | 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
 | 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |
-| 107 Confused Berserk | Character side/NPC state restored | Synchronize combatant side and target |
+| 107 Confused Berserk | Character side/NPC state restored; combat removal moves `CombatantState.Side` | Synchronize combatant target |
 | 111 Fear | Character NPC/quick-fight and combat `Turned` state restored | Noncombat callers have no combat action adapter |
 
 Combat expiration now also completes the remaining source state for IDs 80 and

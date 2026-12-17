@@ -75,6 +75,7 @@ public static class CombatEffectLifecycleService
                 effect.OnRemove),
             removed: true);
         ApplyRemoval(combatant, effect.Id);
+        SyncCharmSide(combatant, effect);
         // effhndlr.pas:982: the hammer's RecalcStats ran in ApplyAction.
         outerLayerHandled |=
             effect.Id == KnownEffectIds.SpiritualHammer &&
@@ -163,6 +164,53 @@ public static class CombatEffectLifecycleService
         if (effect.OnRemove != 0)
         {
             ApplyRemoval(combatant, effect.Id);
+            SyncCharmSide(combatant, effect);
+        }
+    }
+
+    /// <summary>
+    /// effhndlr.pas:835-843 EffCharm on removal sets hostile to the node's
+    /// strength bit $40 (the hostile byte saved when the charm began), and
+    /// effhndlr.pas:2011-2014 EffConfusedBerserk on removal sets hostile to
+    /// the node's whole strength byte. CharHlp.CountTeams (charhlp.pas:
+    /// 1363-1375) counts teams from that byte. The portable handler
+    /// (<see cref="SideEffectRemovalHandler"/>) restores only the
+    /// character; this moves <see cref="CombatantState.Side"/> to match, as
+    /// CombatSpellEffectDispatcher.RunCharmHandler does when the charm
+    /// starts. The new side is computed from the node's strength, so it
+    /// does not depend on whether the handler has already run.
+    /// PORT DEFECT: the source's removal does not clear the combat target
+    /// (only the start does, effhndlr.pas:849), and neither does the port.
+    /// </summary>
+    private static void SyncCharmSide(
+        CombatantState combatant,
+        ActiveEffect effect)
+    {
+        if (effect.OnRemove != 0)
+        {
+            SyncRestoredSide(combatant, effect.Id, effect.Strength);
+        }
+    }
+
+    private static void SyncCharmSide(
+        CombatantState combatant,
+        AgedEffect effect) =>
+        SyncRestoredSide(combatant, effect.Id, effect.Strength);
+
+    private static void SyncRestoredSide(
+        CombatantState combatant,
+        EffectId id,
+        byte strength)
+    {
+        byte? hostile =
+            id == KnownEffectIds.Charm ? (byte)((strength & 0x40) / 64) :
+            id == KnownEffectIds.ConfusedBerserk ? strength :
+            null;
+        if (hostile is { } restored)
+        {
+            combatant.SetSide(restored == 0
+                ? CombatSide.Player
+                : CombatSide.Enemy);
         }
     }
 
