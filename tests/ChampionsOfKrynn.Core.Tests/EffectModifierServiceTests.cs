@@ -630,6 +630,27 @@ public sealed class EffectModifierServiceTests
     }
 
     [Theory]
+    [InlineData(300, 33)]
+    [InlineData(255, 192)]
+    [InlineData(256, 0)]
+    public void EnfeeblementReadsSetAttackReplacementAsByte(
+        int replacement,
+        int expected)
+    {
+        // effhndlr.pas:792-806 EffSetAttackDamage stores its sum in the Byte
+        // currentDamage (gdvars.pas:396) before effect 29 runs
+        // (fxengine.pas:388): 300 wraps to 44, which loses 11.
+        var character = CreateCharacter();
+        character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+        character.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
+
+        Assert.Equal(expected, new EffectModifierService().ModifyWeaponDamage(
+            character,
+            10,
+            setAttackReplacement: replacement));
+    }
+
+    [Theory]
     [InlineData(0, 0, 10)]
     [InlineData(8, 5, 15)]
     [InlineData(8, 0, 10)]

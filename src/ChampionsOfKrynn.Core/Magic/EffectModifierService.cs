@@ -193,15 +193,20 @@ public sealed class EffectModifierService
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        // GDVars.currentDamage is a Byte (gdvars.pas:396), so every
+        // condition-4 handler (fxengine.pas:387-391) stores a wrapped value
+        // the next handler reads.
+        damage = unchecked((byte)damage);
         if (setAttackReplacement is { } setReplacement &&
             character.HasEffect(KnownEffectIds.SetAttackDamage))
         {
-            damage = setReplacement;
+            damage = unchecked((byte)setReplacement);
         }
 
         if (character.HasEffect(KnownEffectIds.Enfeebled))
         {
-            // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1.
+            // effhndlr.pas:1016-1018 subtracts (damage shr 1) shr 1 from
+            // the Byte, which cannot go below zero.
             damage -= (damage >> 1) >> 1;
         }
 
@@ -210,7 +215,7 @@ public sealed class EffectModifierService
             defender is not null &&
             (defender.Runtime.TargetFlags & 0x01) != 0)
         {
-            damage = replacement;
+            damage = unchecked((byte)replacement);
         }
 
         if (defender is not null &&
@@ -218,7 +223,8 @@ public sealed class EffectModifierService
             (defender.Identity.CharacterType & 0x08) != 0)
         {
             // effhndlr.pas:1982-1986 adds the ranger class level.
-            damage += character.Progression.ClassLevels[(int)CharacterClass.Ranger];
+            damage = unchecked((byte)(damage +
+                character.Progression.ClassLevels[(int)CharacterClass.Ranger]));
         }
 
         if (defender is not null &&
@@ -226,7 +232,7 @@ public sealed class EffectModifierService
             (defender.Runtime.TargetFlags & 0x01) != 0)
         {
             // effhndlr.pas:2067-2071 replaces damage with wielder current HP.
-            damage = character.CurrentHitPoints;
+            damage = unchecked((byte)character.CurrentHitPoints);
         }
 
         if (defender is not null &&
@@ -234,7 +240,7 @@ public sealed class EffectModifierService
             (defender.Identity.CharacterType & 0x20) != 0)
         {
             // effhndlr.pas:2076-2080 adds 3 to the damage.
-            damage += 3;
+            damage = unchecked((byte)(damage + 3));
         }
 
         if (defender is not null &&
@@ -243,7 +249,7 @@ public sealed class EffectModifierService
             defender.Runtime.LevelUndead == 0)
         {
             // effhndlr.pas:2086-2093 doubles damage for level-zero undead.
-            damage *= 2;
+            damage = unchecked((byte)(damage * 2));
         }
 
         return damage;

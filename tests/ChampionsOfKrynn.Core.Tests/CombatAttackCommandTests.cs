@@ -1423,6 +1423,23 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void OpportunityAttackWrapsNegativeDamageAsByteBeforeEnfeeblement()
+    {
+        // cbtacts.pas:846 runs CalcWeaponDamage (lines 274-279): 1d2 rolling 1, - 3, is
+        // -2 in the Byte currentDamage (gdvars.pas:396), so 254; then
+        // EffEnfeeble (effhndlr.pas:1016-1018) subtracts 63.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 2, DamageModifier: -3));
+        attacker.Character.AddEffect(new(KnownEffectIds.Enfeebled, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.True(result.Hit);
+        Assert.Equal(191, result.DamageRolled);
+    }
+
+    [Fact]
     public void OpportunityAttackStopsWhenTheDefenderLeavesPlay()
     {
         var (session, attacker, defender) = CreateEncounter();

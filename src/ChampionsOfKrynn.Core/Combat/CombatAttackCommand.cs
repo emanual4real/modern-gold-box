@@ -917,12 +917,15 @@ public sealed class CombatAttackCommand
                     weapon,
                     weapon.ToAttackProfile(1),
                     defender);
-                var damage = Math.Max(
-                    0,
+                // cbtacts.pas:274-279 CalcWeaponDamage, as in the ordinary
+                // path: currentDamage is a Byte, so a negative roll plus
+                // modifier wraps before condition 4 instead of clamping.
+                var damage = (int)unchecked((byte)
                     CombatEffectConditionService.ApplyWeaponDamageCondition(
                         attacker.Character,
-                        Roll(damageProfile.Dice, damageProfile.Sides) +
-                            damageProfile.Modifier,
+                        unchecked((byte)(
+                            Roll(damageProfile.Dice, damageProfile.Sides) +
+                            damageProfile.Modifier)),
                         defender.Character,
                         DragonSlayerReplacement(attacker.Character, defender.Character),
                         SetAttackDamageReplacement(attacker, defender, damageProfile.Modifier)));

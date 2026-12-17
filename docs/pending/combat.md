@@ -168,8 +168,15 @@ rest.
       (`fxengine.pas:636-655`), so a generic Haste profile adds the node
       unmarked. PORT DEFECT: the `CombatantState` constructor seeds
       movement without aging, since the source has no trigger there.
-- [ ] Effect 29 (Ray of Enfeeblement): the spell/effect lifecycle and its
-      damage byte context remain partially modeled.
+- [x] Effect 29 (Ray of Enfeeblement): `EffEnfeeble` (`effhndlr.pas:1016-1019`)
+      subtracts `(currentDamage shr 1) shr 1` once, from the first node,
+      in condition 4 after effect 7 (`fxengine.pas:388`). Every
+      condition-4 step stores into the Byte `currentDamage`
+      (`gdvars.pas:396`), and both the ordinary and the guard/opportunity
+      attack paths wrap a negative roll plus modifier as a Byte, as
+      `CalcWeaponDamage` does (`cbtacts.pas:274-279, 846`). Spell 33
+      (`magic.pas:1435-1438`) is a ResolveSpell profile with onRemove
+      False, so no removal handler runs.
 - [ ] Effect 117 (Disruption) doubles weapon damage for level-zero undead;
       leveled undead destruction and Gone-status handling remain unported
       for weapon hits.
