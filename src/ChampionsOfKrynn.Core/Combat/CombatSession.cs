@@ -2125,6 +2125,24 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.ReviveAsMad)
+        {
+            // effhndlr.pas:860-873 EffReviveAsMad ignores the removed flag:
+            // a wielder whose status is not Okay is revived mad, as when
+            // condition 13 fires. An Okay wielder (the usual case) is left
+            // alone.
+            // SOURCE DEFECT (effhndlr.pas:872, fxengine.pas:274-296): the
+            // handler's RemoveEffect(13, handlerData) frees the node being
+            // removed, which the outer RemoveEffect then unlinks, walking
+            // off the list. C# has no freed node; the node is already gone
+            // and no other effect 13 is removed.
+            CombatHitPointZeroEffectService.ApplyReviveAsMad(
+                this,
+                wielder,
+                removeEffect: false);
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.SticksToSnakes)
         {
             // effhndlr.pas:767-781 EffSticksToSnakes ignores the removed

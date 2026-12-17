@@ -226,6 +226,36 @@ public sealed class CombatAttackEventTests
         Assert.Equal(inPlay, defender.IsInPlay);
     }
 
+    // effhndlr.pas:860-873, viewchar.pas:598-602: unreadying an item that
+    // grants Revive as Mad runs EffReviveAsMad with removed True: an Okay
+    // wielder is untouched, a down one is revived mad. Another effect 13
+    // stays, since the source removes only the node being freed.
+    [Theory]
+    [InlineData(CreatureStatus.Okay, false)]
+    [InlineData(CreatureStatus.Dead, true)]
+    public void ReviveAsMadItemRemovalRevivesADownWielder(
+        CreatureStatus status,
+        bool revived)
+    {
+        var (session, attacker, _) = CreateEncounter(defenderHitPoints: 50);
+        attacker.Character.Status = status;
+        attacker.Character.InPlay = status == CreatureStatus.Okay;
+        attacker.Character.CurrentHitPoints = status == CreatureStatus.Okay ? (byte)10 : (byte)0;
+        attacker.Character.AddEffect(new(KnownEffectIds.ReviveAsMad, 0, 255, 0));
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.ReviveAsMad, 0, 255, 1),
+            true,
+            true);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+
+        Assert.Equal(CreatureStatus.Okay, attacker.Character.Status);
+        Assert.Equal(revived, attacker.Character.HasEffect(KnownEffectIds.Animated));
+        Assert.Equal(revived ? 20 : 10, attacker.Character.CurrentHitPoints);
+        Assert.True(attacker.Character.HasEffect(KnownEffectIds.ReviveAsMad));
+    }
+
     // effhndlr.pas:767-781, viewchar.pas:598-602: unreadying an item that
     // grants Sticks to Snakes in combat runs EffSticksToSnakes with removed
     // True: the message, then EndActions. A strength not above the attacks

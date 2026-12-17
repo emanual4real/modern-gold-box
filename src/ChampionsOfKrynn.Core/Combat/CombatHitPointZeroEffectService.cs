@@ -57,9 +57,15 @@ public sealed class CombatHitPointZeroEffectService
         return null;
     }
 
+    /// <param name="removeEffect">
+    /// False when the effect's own node is already gone, as when an item
+    /// that grants it comes off (effhndlr.pas:872 removes handlerData, the
+    /// node being removed, so no other effect 13 may go).
+    /// </param>
     public static void ApplyReviveAsMad(
         CombatSession session,
-        CombatantState target)
+        CombatantState target,
+        bool removeEffect = true)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(target);
@@ -98,7 +104,10 @@ public sealed class CombatHitPointZeroEffectService
             6,
             255,
             1));
-        target.Character.RemoveEffect(KnownEffectIds.ReviveAsMad);
+        if (removeEffect)
+        {
+            target.Character.RemoveEffect(KnownEffectIds.ReviveAsMad);
+        }
         target.Character.Spells.ClearMemorized();
     }
 
