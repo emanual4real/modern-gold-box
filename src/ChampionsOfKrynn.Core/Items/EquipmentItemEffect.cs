@@ -95,9 +95,10 @@ internal static class EquipmentItemEffect
         // layer (EffectHandlerDispatcher.RemovalNeedsOuterLayer), and every
         // removal handler the dispatcher does not port, are not run when an
         // item comes off; the node is still removed and the result carries
-        // HandlerIncomplete. The combat AI's equipment pass hands it to
+        // HandlerIncomplete. The combat AI's equipment pass and the player's
+        // combat item menu (CharacterViewSession) hand it to
         // CombatSession.ApplyItemRemovalOuterLayer, which runs effect 117's
-        // combat part; the player's view (CharacterViewSession) does not yet
+        // combat part; the camp and post-combat views do not act on it
         // (viewchar.pas:598-602, effhndlr.pas:2111-2120, fxengine.pas:286-287).
         return character.RemoveEffectWithResult(effect, null);
     }

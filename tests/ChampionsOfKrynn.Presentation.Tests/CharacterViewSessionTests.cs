@@ -347,6 +347,43 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void UnreadyingADisruptionItemPassesItsIncompleteRemovalToTheHost()
+    {
+        // viewchar.pas:598-602, fxengine.pas:286-287: the removal handler
+        // runs inside the toggle; effect 117's combat part is the host's.
+        var first = CreateCharacter(1, "Tanis");
+        first.Runtime.ClassMask = 0x08;
+        var mace = new Item(
+            new(1),
+            " Yes  4 Mace",
+            new(4),
+            new StandardItemData(0, KnownEffectIds.Disruption, 0x80))
+        {
+            Quantity = 1,
+            Weight = 1,
+        };
+        first.AddItem(mace);
+        var removals = new List<EffectRemovalResult>();
+        var session = new CharacterViewSession(
+            new Party([first]),
+            first,
+            CreateCatalog((4, Definition(slot: 0, hands: 1, classMask: 0x08))),
+            inCombat: true,
+            itemEffectRemoved: removals.Add);
+
+        session.Type('I');
+        session.Type('R');
+        Assert.True(mace.Equipped);
+        Assert.Empty(removals);
+
+        session.Type('R');
+        Assert.False(mace.Equipped);
+        var removal = Assert.Single(removals);
+        Assert.Equal(KnownEffectIds.Disruption, removal.Effect!.Id);
+        Assert.True(removal.HandlerIncomplete);
+    }
+
+    [Fact]
     public void ItemActionsReadyHalveJoinTradeAndDropUseSourceServices()
     {
         // viewchar.pas:460-574,615-694,696-757,392-412.

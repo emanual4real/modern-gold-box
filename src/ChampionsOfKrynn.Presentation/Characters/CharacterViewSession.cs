@@ -22,6 +22,10 @@ public sealed class CharacterViewSession
     private ItemOperation itemOperation;
     private ConfirmationOperation confirmationOperation;
     private readonly bool inCombat;
+    // Receives a removal whose handler the core could not finish, so the
+    // combat host can run its combat part (viewchar.pas:598-602,
+    // fxengine.pas:286-287).
+    private readonly Action<EffectRemovalResult>? itemEffectRemoved;
     private readonly bool itemUseAllowed;
     private readonly bool antiMagic;
     private readonly bool itemMenuOnly;
@@ -42,8 +46,10 @@ public sealed class CharacterViewSession
         bool inCombat = false,
         bool itemUseAllowed = false,
         bool itemMenuOnly = false,
-        bool antiMagic = false)
+        bool antiMagic = false,
+        Action<EffectRemovalResult>? itemEffectRemoved = null)
     {
+        this.itemEffectRemoved = itemEffectRemoved;
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
         Character = character ??
@@ -772,6 +778,12 @@ public sealed class CharacterViewSession
                     _ => "The item could not be readied.",
                 };
                 return;
+            }
+            // The handler runs inside ToggleItemEffect, before the
+            // RecalcStats that ends UseItemMenu (viewchar.pas:565).
+            if (result.EffectRemoval is { HandlerIncomplete: true } removal)
+            {
+                itemEffectRemoved?.Invoke(removal);
             }
             new EquipmentRecalculationService(baseItems)
                 .Recalculate(Character);

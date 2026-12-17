@@ -2082,6 +2082,18 @@ public sealed class CombatScreenSession
         }
     }
 
+    /// <summary>
+    /// The combat part of a removal handler when the current character
+    /// unreadies an item (viewchar.pas:598-602): effect 117's undead kill.
+    /// </summary>
+    private void ApplyItemEffectRemoval(EffectRemovalResult removal)
+    {
+        if (combat is not null && Current is { } wielder)
+        {
+            combat.ApplyItemRemovalOuterLayer(wielder, removal);
+        }
+    }
+
     private void ViewCurrent()
     {
         var character = Current!.Character;
@@ -2091,7 +2103,8 @@ public sealed class CombatScreenSession
             baseItems,
             inCombat: true,
             itemUseAllowed: Current.ItemUseAllowed,
-            antiMagic: antiMagic);
+            antiMagic: antiMagic,
+            itemEffectRemoved: ApplyItemEffectRemoval);
         Mode = CombatScreenMode.View;
         Selection = 0;
         Status = $"Viewing {character.Identity.Name}.";
@@ -2790,7 +2803,8 @@ public sealed class CombatScreenSession
             inCombat: true,
             itemUseAllowed: current.ItemUseAllowed,
             itemMenuOnly: true,
-            antiMagic: antiMagic);
+            antiMagic: antiMagic,
+            itemEffectRemoved: ApplyItemEffectRemoval);
         Mode = CombatScreenMode.View;
         Selection = 0;
         Status = $"{current.Character.Identity.Name}'s items.";

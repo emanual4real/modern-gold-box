@@ -38,10 +38,11 @@ These affect rules or what a player can do, not only how a screen looks:
       45-47, 49, 50, 54, 59, 61, 63, 75, 93, 94, 96-101, 103, 105) are now
       complete. Effect 89's stale
       `gAttackRoll` of -1 is unobservable (documented, no code needed).
-      Effect 117's undead kill runs when the combat AI
-      unreadies the item (`CombatSession.ApplyItemRemovalOuterLayer`, 2026-12-17).
-      The player's `CharacterViewSession` does not act on
-      `EffectRemovalResult.HandlerIncomplete` yet.
+      Effect 117's undead kill runs when
+      the combat AI or the player's combat item menu unreadies the item
+      (`CombatSession.ApplyItemRemovalOuterLayer`, 2026-12-17). The camp
+      and post-combat views do not act on `EffectRemovalResult.HandlerIncomplete`;
+      effect 117 does nothing there (effhndlr.pas:2086-2097).
 - [x] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,
       so a scroll's camp-only spell (14, 18, 22, 26, 31, 35, 39, 67, 75) is
