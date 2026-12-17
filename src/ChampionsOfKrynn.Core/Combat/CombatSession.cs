@@ -2125,6 +2125,18 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.HalfElfResistance)
+        {
+            // effhndlr.pas:900-906 EffHalfElfResistance ignores the removed
+            // flag: RollDice(1, 100) is spent, and a roll of 30 or less
+            // runs NullifyAttack(11) and NullifyAttack(53), which only zero
+            // the scratch currentDamage (and currentEffectId) that each
+            // attack sets again (cbtacts.pas:274-282; fxengine.pas:1042).
+            // The die is the only lasting result, so the port draws it.
+            random.Next(1, 100);
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.PoisonDamage)
         {
             // effhndlr.pas:879-888 EffSlowPoisonHit ignores the removed

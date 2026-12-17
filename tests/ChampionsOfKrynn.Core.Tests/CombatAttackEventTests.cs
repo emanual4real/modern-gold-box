@@ -226,6 +226,30 @@ public sealed class CombatAttackEventTests
         Assert.Equal(inPlay, defender.IsInPlay);
     }
 
+    // effhndlr.pas:900-906, viewchar.pas:598-602: unreadying an item that
+    // grants Half-Elf Resistance runs EffHalfElfResistance with removed
+    // True; its only lasting result is the d100 it spends.
+    [Fact]
+    public void HalfElfResistanceItemRemovalSpendsTheD100()
+    {
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
+        var draws = new List<(int Min, int Max)>();
+        var session = new CombatSession(
+            [attacker, CreateCombatant(2, new(2, 1), CombatSide.Enemy, 50)],
+            new FixedRandom(50, draws));
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.HalfElfResistance, 0, 255, 1),
+            true,
+            true);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+
+        Assert.Equal([(1, 100)], draws);
+        Assert.Empty(session.TakeEvents());
+        Assert.Equal(10, attacker.Character.CurrentHitPoints);
+    }
+
     // effhndlr.pas:879-888, viewchar.pas:598-602: unreadying an item that
     // grants effect 15 runs EffSlowPoisonHit with removed True: a fresh
     // effect 15 (10 minutes, the node's strength) and, above 1 hit point,
