@@ -226,6 +226,33 @@ public sealed class CombatAttackEventTests
         Assert.Equal(inPlay, defender.IsInPlay);
     }
 
+    // effhndlr.pas:879-888, viewchar.pas:598-602: unreadying an item that
+    // grants effect 15 runs EffSlowPoisonHit with removed True: a fresh
+    // effect 15 (10 minutes, the node's strength) and, above 1 hit point,
+    // 1 point of damage.
+    [Theory]
+    [InlineData(10, 9)]
+    [InlineData(1, 1)]
+    public void PoisonDamageItemRemovalAddsAFreshNodeAndHurts(
+        byte hitPoints,
+        int expectedHitPoints)
+    {
+        var (session, attacker, _) = CreateEncounter(defenderHitPoints: 50);
+        attacker.Character.CurrentHitPoints = hitPoints;
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.PoisonDamage, 0, 255, 1),
+            true,
+            true);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+
+        Assert.Equal(
+            new ActiveEffect(KnownEffectIds.PoisonDamage, 10, 255, 1),
+            Assert.Single(attacker.Character.Effects));
+        Assert.Equal(expectedHitPoints, attacker.Character.CurrentHitPoints);
+    }
+
     // effhndlr.pas:860-873, viewchar.pas:598-602: unreadying an item that
     // grants Revive as Mad runs EffReviveAsMad with removed True: an Okay
     // wielder is untouched, a down one is revived mad. Another effect 13

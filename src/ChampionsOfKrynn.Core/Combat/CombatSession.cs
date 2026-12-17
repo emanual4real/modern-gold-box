@@ -2125,6 +2125,32 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.PoisonDamage)
+        {
+            // effhndlr.pas:879-888 EffSlowPoisonHit ignores the removed
+            // flag: AddEffectIfNoLock adds a fresh effect 15 (10 minutes,
+            // the node's strength, onRemove True), and when it was added
+            // and the wielder has more than 1 hit point, element mask 0 and
+            // 1 point of InflictNonWeaponDamage. The poison therefore
+            // outlives the item, as the source leaves it.
+            // Unimplemented: DisplayParty outside combat (line 886) is the
+            // camp's.
+            if (wielder.Character.AddEffectIfNoLock(new(
+                    KnownEffectIds.PoisonDamage,
+                    10,
+                    node.Strength,
+                    1)) &&
+                wielder.Character.CurrentHitPoints > 1)
+            {
+                CombatNonWeaponDamageService.Inflict(
+                    this,
+                    wielder,
+                    1,
+                    elementMask: 0);
+            }
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.ReviveAsMad)
         {
             // effhndlr.pas:860-873 EffReviveAsMad ignores the removed flag:
