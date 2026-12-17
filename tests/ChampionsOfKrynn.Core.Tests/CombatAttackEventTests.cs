@@ -226,6 +226,42 @@ public sealed class CombatAttackEventTests
         Assert.Equal(inPlay, defender.IsInPlay);
     }
 
+    // effhndlr.pas:767-781, viewchar.pas:598-602: unreadying an item that
+    // grants Sticks to Snakes in combat runs EffSticksToSnakes with removed
+    // True: the message, then EndActions. A strength not above the attacks
+    // left removes the first effect 3 (here a cast one ahead of the item's).
+    [Theory]
+    [InlineData(255, false)]
+    [InlineData(1, true)]
+    public void SticksToSnakesItemRemovalEndsTheWielderActions(
+        byte strength,
+        bool removesFirstNode)
+    {
+        var (session, attacker, _) = CreateEncounter(defenderHitPoints: 50);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 0);
+        Assert.True(attacker.GetAttacksRemaining(1) > 0);
+        attacker.Initiative = 5;
+        attacker.Movement = 3;
+        attacker.Character.AddEffect(new(KnownEffectIds.SticksToSnakes, 5, 200, 0));
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.SticksToSnakes, 0, strength, 1),
+            true,
+            true);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+
+        Assert.Equal(0, attacker.Initiative);
+        Assert.Equal(0, attacker.Movement);
+        Assert.Equal(
+            removesFirstNode ? 0 : 1,
+            attacker.Character.Effects.Count(
+                effect => effect.Id == KnownEffectIds.SticksToSnakes));
+        Assert.Contains(
+            new CombatEffectMessageEvent(AttackerId, "is fighting with snakes"),
+            session.TakeEvents());
+    }
+
     // effhndlr.pas:1004-1013, viewchar.pas:598-602: unreadying an item that
     // grants Mirror Image in combat runs EffMirrorImage with removed True:
     // RollDice(1, 255 div 16 + 1) above 1 prints 'lost an image'.

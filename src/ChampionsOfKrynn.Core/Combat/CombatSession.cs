@@ -2125,6 +2125,34 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.SticksToSnakes)
+        {
+            // effhndlr.pas:767-781 EffSticksToSnakes ignores the removed
+            // flag: penalty (a Byte) is phase-one plus phase-two attacks
+            // left. A strength above it comes off the node being freed, a
+            // no-op. Otherwise RemoveEffect(3, nil) removes the first
+            // effect 3 (line 777), then 'is fighting with snakes' and
+            // EndActions run (lines 778-780).
+            // SOURCE DEFECT (effhndlr.pas:777, fxengine.pas:274-296): the
+            // item's node is appended last, so when it is also the first
+            // effect 3 the inner RemoveEffect frees it and the outer one
+            // then unlinks a freed node, walking off the list. C# has no
+            // freed node: the port removes nothing more. When another
+            // effect 3 comes first, that one is removed, as in the source.
+            var penalty = unchecked((byte)(
+                wielder.GetAttacksRemaining(1) +
+                wielder.GetAttacksRemaining(2)));
+            if (node.Strength <= penalty)
+            {
+                wielder.Character.RemoveEffect(KnownEffectIds.SticksToSnakes);
+            }
+            RecordEvent(new CombatEffectMessageEvent(
+                wielder.Character.Identity.Id,
+                "is fighting with snakes"));
+            wielder.EndActions();
+            return true;
+        }
+
         if (node.Id != KnownEffectIds.Disruption)
         {
             return false;
