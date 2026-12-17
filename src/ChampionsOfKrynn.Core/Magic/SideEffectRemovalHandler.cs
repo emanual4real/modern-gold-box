@@ -86,6 +86,22 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        // Effects 27, 31, 51, 52, 53 and 106 (EffHelpless, EffEndActions;
+        // effhndlr.pas:734-740, 1989-1995) ignore `removed` and call
+        // CharHlp.EndActions (charhlp.pas:1439-1446), which writes
+        // combatAddr^. Combat removals end the combatant's actions in
+        // CombatEffectLifecycleService.ApplyRemoval. Camp, temple, dispel
+        // and camp-death removals have no combatant.
+        // SOURCE DEFECT (charhlp.pas:1440-1443): outside combat combatAddr
+        // is nil or stale, so the source writes through a bad pointer;
+        // C# has no such write, so the port runs no combatant step there.
+        // PORT DEFECT: EffectHandlerDispatcher.RemovalNeedsOuterLayer still
+        // flags these ids, so a removal outside combat reports
+        // HandlerIncomplete although nothing observable is left to port.
+        // Silence (effhndlr.pas:916-922) and Coughing write combatAddr^
+        // (itemUseAllowed, castOk), nil or stale outside combat: SOURCE
+        // DEFECT, so nothing is ported here; the combat adapter is
+        // CombatEffectLifecycleService.ApplyRemoval.
         if (id == KnownEffectIds.Silence ||
             id == KnownEffectIds.Coughing ||
             IsCombatActionEffect(id))

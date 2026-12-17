@@ -1473,6 +1473,53 @@ public sealed class CombatEffectConditionServiceTests
             });
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void SilenceHandlerPrintsMessageOnlyWhileItemUseIsAllowed(
+        bool itemUse,
+        int messages)
+    {
+        // effhndlr.pas:918-921: 'is silenced' (color 10, pause) prints only
+        // when itemUseAllowed is still nonzero.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
+        combatant.ItemUseAllowed = itemUse;
+
+        new CombatEffectConditionService(new FixedRandom(1))
+            .Dispatch(session, combatant, 15);
+
+        Assert.Equal(
+            messages,
+            session.TakeEvents().Count(evt => evt is
+                CombatCreatureMessageEvent
+                {
+                    Text: "is silenced",
+                    Pause: true,
+                }));
+        Assert.False(combatant.ItemUseAllowed);
+    }
+
+    [Fact]
+    public void SilenceRemovalAlsoPrintsMessageBecauseHandlerIgnoresRemoved()
+    {
+        // effhndlr.pas:916-922 never reads `removed`.
+        var (session, combatant) = Encounter();
+        combatant.ItemUseAllowed = true;
+
+        CombatEffectLifecycleService.ApplyRemoval(
+            combatant,
+            KnownEffectIds.Silence);
+
+        Assert.Contains(
+            session.TakeEvents(),
+            evt => evt is CombatCreatureMessageEvent
+            {
+                Text: "is silenced",
+            });
+        Assert.False(combatant.ItemUseAllowed);
+    }
+
     [Fact]
     public void ConditionFifteenAppliesOwnedSilenceAndCoughingActions()
     {

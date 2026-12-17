@@ -67,6 +67,10 @@ public sealed class CombatSession
         {
             throw new ArgumentException("Combat requires at least one combatant.", nameof(combatants));
         }
+        foreach (var combatant in this.combatants)
+        {
+            combatant.EventSink = RecordEvent;
+        }
 
         if (this.combatants
             .Select(combatant => combatant.Character.Identity.Id)

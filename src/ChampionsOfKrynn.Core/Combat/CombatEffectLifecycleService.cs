@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -141,6 +142,17 @@ public static class CombatEffectLifecycleService
     {
         if (effect == KnownEffectIds.Silence)
         {
+            // effhndlr.pas:918-921 EffSilence ignores `removed`, so a
+            // removal prints the message too, while item use is still
+            // allowed.
+            if (combatant.ItemUseAllowed)
+            {
+                combatant.EventSink?.Invoke(
+                    new CombatCreatureMessageEvent(
+                        combatant.Character.Identity.Id,
+                        "is silenced",
+                        Pause: true));
+            }
             combatant.ItemUseAllowed = false;
             combatant.CanCast = false;
         }

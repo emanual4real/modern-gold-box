@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
@@ -37,6 +38,14 @@ public sealed class CombatantState
     public SpellCastSource? QueuedSpellSource { get; set; }
     public bool CanCast { get; set; }
     public bool ItemUseAllowed { get; set; }
+
+    /// <summary>
+    /// Where the effect handlers print their creature messages
+    /// (charhlp.pas PrintCreatureMessage); the owning
+    /// <see cref="CombatSession"/> sets it so static handler ports need no
+    /// session argument. Null for a combatant outside a session.
+    /// </summary>
+    internal Action<CombatEvent>? EventSink { get; set; }
     public int Initiative { get; set; }
     public int InitiativeModifier { get; set; }
     public byte AttackPhase { get; set; }

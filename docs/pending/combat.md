@@ -85,12 +85,26 @@ rest.
       (re-adds itself and deals 1 damage) and of 22 (kills a still-poisoned
       creature) runs no handler (`CombatEffectLifecycleService.ApplyExpired`;
       only the camp does, `CampSession.cs:323-330`).
-- [ ] End-actions removal handlers: combatant adapters exist for HP-zero
-      cleanup, timed combat expiry and combat completion; camp death and
-      other removal paths remain unconnected.
-- [ ] Silence removal clears item-use and casting flags in that combat path;
-      the conditional "is silenced" message, other dispatch paths and the
-      camp combat-state adapter remain unported.
+- [x] End-actions removal handlers (effects 27, 31, 51, 52, 53, 106;
+      effhndlr.pas:734-740, 1989-1995) end the combatant's actions on every
+      combat removal path: HP-zero cleanup, timed expiry, post-combat
+      cleanup, and the dispel and cure spells
+      (`CombatEffectLifecycleService.ApplyRemoval`; see the removal audit
+      above). Outside combat (camp death, camp dispel, temple, developer
+      removal) `CharHlp.EndActions` writes through a nil or stale
+      `combatAddr` (charhlp.pas:1440-1443, SOURCE DEFECT), so the port runs
+      no combatant step there. PORT DEFECT: those removals still report
+      `HandlerIncomplete`, because `RemovalNeedsOuterLayer` flags the ids.
+- [x] Silence (effect 21; effhndlr.pas:916-922) clears item-use and casting
+      flags and prints 'is silenced' (pause) only while item use is still
+      allowed, on every combat path that runs the combat adapter (condition
+      15, HP-zero, timed expiry, dispel and cure). The handler ignores
+      `removed`, so a removal prints and clears too. Combatants route the
+      message through `CombatantState.EventSink`, set by `CombatSession`.
+      Applying the spell runs no handler in the source (`AddEffect`,
+      fxengine.pas:637-655), so none runs in the port. Outside combat
+      (camp, temple) the handler writes through a nil or stale `combatAddr`
+      (SOURCE DEFECT, see End-actions above) and the port runs nothing.
 - [ ] Fear removal clears turned state and restores NPC/quick-fight fields
       for NPC `$B3`; other removal paths and application remain unported.
 - [x] Item-unready removal handlers of every flagged effect run in combat
