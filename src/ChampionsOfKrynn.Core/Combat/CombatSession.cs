@@ -2125,6 +2125,27 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.EvilStench)
+        {
+            // effhndlr.pas:1747-1765 EffEvilStench ignores the removed
+            // flag: the wielder prints 'emits an evil stench' (row 10, no
+            // pause), then each adjacent enemy that fails a type 4 saving
+            // throw and lacks effect 118 adds effect 118 to the wielder
+            // (line 1762 names creature, not target, which the shared
+            // service follows).
+            // Unimplemented: the 'is affected' name animation
+            // (effhndlr.pas:1761).
+            // PORT DEFECT: CombatConditionFifteenTargetService.ApplyEvilStench
+            // does not print the 'emits an evil stench' line (effhndlr.pas:1752),
+            // so condition 15 shows it silently; here the line is recorded.
+            RecordEvent(new CombatCreatureMessageEvent(
+                wielder.Character.Identity.Id,
+                "emits an evil stench"));
+            new CombatConditionFifteenTargetService(random)
+                .ApplyEvilStench(this, wielder);
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.GateInDeadAllies)
         {
             // effhndlr.pas:1646-1724 EffGateInDeadAllies ignores the

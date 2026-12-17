@@ -402,6 +402,38 @@ public sealed class CombatAttackEventTests
             session.TakeEvents());
     }
 
+    // effhndlr.pas:1747-1765, viewchar.pas:598-602: unreadying an item that
+    // grants Evil Stench prints the line and, when an adjacent enemy fails
+    // its type 4 save, gives the wielder effect 118.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(20, false)]
+    public void EvilStenchItemRemovalPenalizesTheWielderWhenTheSaveFails(
+        int roll,
+        bool penalized)
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var session = new CombatSession(
+            [attacker, CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50)],
+            new FixedRandom(roll, []));
+        session.Start();
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.EvilStench, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.Equal(
+            penalized,
+            attacker.Character.HasEffect(KnownEffectIds.AttackPenaltyTwo));
+        Assert.Contains(
+            new CombatCreatureMessageEvent(AttackerId, "emits an evil stench"),
+            session.TakeEvents());
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)
