@@ -56,6 +56,32 @@ public sealed class SavingThrowServiceTests
     }
 
     [Fact]
+    public void ShieldRaisesArmorClassToThreeWhenSaving()
+    {
+        // fxengine.pas:432 triggers effect 17; effhndlr.pas:892-895
+        // raises acCur[0] below 57 to 57 (armor class 3).
+        var character = CreateCharacter();
+        character.Runtime.FrontArmorClass = 7;
+        character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+
+        new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+
+        Assert.Equal(3, character.Runtime.FrontArmorClass);
+    }
+
+    [Fact]
+    public void ShieldKeepsBetterArmorClassWhenSaving()
+    {
+        var character = CreateCharacter();
+        character.Runtime.FrontArmorClass = 1;
+        character.AddEffect(new(KnownEffectIds.Shield, 0, 1, 0));
+
+        new SavingThrowService(new FixedRandom(10)).Roll(character, 0);
+
+        Assert.Equal(1, character.Runtime.FrontArmorClass);
+    }
+
+    [Fact]
     public void ConditionTwelveAppliesElementalModifiersAfterImmunity()
     {
         // fxengine.pas:432-437: 99 sets 100 before 54's Fire-save modifier.

@@ -36,7 +36,7 @@ public sealed class SavingThrowService
         // magic-users (zone word 0 subtracts 1, 2 adds 1 to the modifier).
         // Unimplemented: fxengine.pas:608-610 sets GDVars.saveType and
         // runs condition-12 handlers that also write GDVars.currentDamage
-        // (EffResistCold/EffResistFire halving, EffShield spell-15 zero,
+        // (EffResistCold/EffResistFire halving,
         // EffFireVulnerable/EffColdVulnerable doubling); only the roll
         // adjustments are applied here.
         // PORT DEFECT: fxengine.pas:589-616 reads the element from a

@@ -129,8 +129,13 @@ rest.
       source defect where negative totals can succeed. Constitution outside 4-20
       reads an uninitialized bonus in the source (`effhndlr.pas:1907-1919`);
       C# uses 0.
-- [ ] Shield (effect 17) adds 1 to saving throws once per effect ID; its AC
-      floor and spell-15 cancellation remain unported.
+- [x] Shield (effect 17) adds 1 to saving throws once per effect ID and
+      floors armor class at 3 (stored 57) each time a save triggers it. Its
+      spell-15 damage zeroing during a save (`effhndlr.pas:896`) is omitted
+      deliberately: `currentSpell` is 15 only inside the Magic Missile
+      handler, which rolls no save, and every later read of `currentDamage`
+      follows an assignment, so nothing observes it. Magic Missile damage is
+      cancelled in `CombatIncomingDamageEffectService`.
 - [ ] Effect 99 (Immune Paralysis/Poison) sets save type 0 to 100 once per
       non-natural roll; it does not affect natural 1/20 or other save types.
 - [ ] Prayer (effect 49): party/team composition and presented messages

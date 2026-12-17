@@ -56,6 +56,30 @@ public sealed class SavingThrowConditionService
                 continue;
             }
 
+            if (effectId == KnownEffectIds.Shield)
+            {
+                // effhndlr.pas:892-896 EffShield: a stored acCur[0] below
+                // 57 becomes 57 each time condition 12 triggers it. The
+                // port keeps the decoded armor class (60 - acCur[0]), so
+                // an armor class above 3 becomes 3, as on application
+                // (EffectHandlerDispatcher).
+                // effhndlr.pas:896 also zeroes GDVars.currentDamage when
+                // GDVars.currentSpell is 15. The port omits it because it
+                // changes no behavior: currentSpell is 15 only inside the
+                // Magic Missile handler (magic.pas:971-973), whose own
+                // ResolveSpell rolls no save (saveEffect 0, magic.pas:855),
+                // so only a nested handler save (e.g. effhndlr.pas:1373 on
+                // removal) can reach here, and every later read of
+                // currentDamage is preceded by an assignment
+                // (fxengine.pas:980, cbtacts.pas:274-282, 793). Magic
+                // Missile's own Shield cancellation is ported in
+                // CombatIncomingDamageEffectService.
+                character.Runtime.FrontArmorClass = Math.Min(
+                    character.Runtime.FrontArmorClass ??
+                        character.Progression.BaseArmorClass,
+                    60 - 57);
+            }
+
             var kind = ElementalKind(effectId, element);
             if (kind is null)
             {
