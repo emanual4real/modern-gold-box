@@ -447,78 +447,27 @@ public sealed class CampSpellHandlerDispatcher
         SpellId spell) =>
         CampCastResult.Success(spell, 0);
 
+    /// <summary>
+    /// magic.pas:1515-1554 SpellStrength; see
+    /// <see cref="AbilityEffectSpellService.ApplyStrength"/>.
+    /// </summary>
     private CampCastResult CastStrength(
         Character caster,
         IReadOnlyList<Character> targets,
-        SpellId spell)
-    {
-        var target = targets[0];
-        var dice = 0;
-        if (HasActiveLevel(target, CharacterClass.Mage))
+        SpellId spell) =>
+        new AbilityEffectSpellService(random).ApplyStrength(
+                caster,
+                targets[0],
+                inCombat: false) switch
         {
-            dice = random.Next(1, 4);
-        }
-        if (HasActiveLevel(target, CharacterClass.Cleric) ||
-            HasActiveLevel(target, CharacterClass.Thief))
-        {
-            dice = random.Next(1, 6);
-        }
-        if (HasActiveLevel(target, CharacterClass.Fighter))
-        {
-            dice = random.Next(1, 8);
-        }
-        if (dice == 0)
-        {
-            return CampCastResult.Failure(
+            StrengthSpellOutcome.Applied =>
+                CampCastResult.Success(spell, 1),
+            StrengthSpellOutcome.Unchanged =>
+                CampCastResult.Success(spell, 0),
+            _ => CampCastResult.Failure(
                 spell,
-                "The target has no source Strength hit-die class.");
-        }
-
-        var strength = target.Abilities[Ability.Strength].Base + dice;
-        var exceptional = 0;
-        var warrior = HasActiveLevel(target, CharacterClass.Fighter) ||
-            HasActiveLevel(target, CharacterClass.Knight) ||
-            HasActiveLevel(target, CharacterClass.Ranger);
-        if (strength > 18)
-        {
-            if (warrior)
-            {
-                exceptional = Math.Min(
-                    100,
-                    target.Progression.ExceptionalStrength +
-                    (strength - 18) * 10);
-                strength = 18;
-            }
-            else
-            {
-                strength = 18;
-            }
-        }
-
-        var improves =
-            strength > target.Abilities[Ability.Strength].Base ||
-            strength == 18 &&
-            exceptional > target.Progression.BaseExceptionalStrength;
-        if (!improves)
-        {
-            return CampCastResult.Success(spell, 0);
-        }
-
-        var definition = KnownSpellDefinitions.All.Single(
-            candidate => candidate.Id == spell);
-        var duration = MagicSpellRules.CalculateSpellDuration(
-            caster,
-            definition,
-            random,
-            inCombat: false);
-        target.AddEffect(new(
-            KnownEffectIds.StrengthBonus,
-            duration,
-            checked((byte)(dice + 100)),
-            1));
-        new StrengthRecalculationService().Recalculate(target);
-        return CampCastResult.Success(spell, 1);
-    }
+                "The target has no source Strength hit-die class."),
+        };
 
     /// <summary>
     /// magic.pas:1952-1962 SpellGiantStrength; see
@@ -862,6 +811,16 @@ public sealed class CampSpellHandlerDispatcher
             : result;
     }
 
+    /// <summary>
+    /// magic.pas:1589-1595 SpellCureDisease (RemoveDiseaseEffects, lines
+    /// 1574-1587).
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT: each RemoveEffectWithMessage (fxengine.pas:706-716)
+    /// that finds its effect prints 'is Cured', so a target with both
+    /// effect 34 and effect 43 prints it twice; the camp port prints it
+    /// once. CombatSpellEffectDispatcher.DispatchCureDisease prints each.
+    /// </remarks>
     private static CampCastResult CastCureDisease(
         Character caster,
         IReadOnlyList<Character> targets,

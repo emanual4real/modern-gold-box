@@ -149,6 +149,104 @@ public sealed class AbilityEffectSpellService
         return strength;
     }
 
+    /// <summary>
+    /// magic.pas:1515-1554 SpellStrength on spellTargets[1], shared by camp
+    /// and combat: the target's class hit die (1d4 mage, 1d6 cleric or
+    /// thief, 1d8 fighter, the last that applies) is added to its current
+    /// Strength (before 2026-12-17 the camp port added it to the base);
+    /// above 18 a fighter, knight or ranger turns each point
+    /// over into 10% of exceptional Strength (up to 100), others stop at
+    /// 18. When AdjustForNewStrength (fxengine.pas:746-763) accepts the
+    /// result, effect 38 is added at strength die + 100 for
+    /// CalcSpellDuration(35) with onRemove True, then RecalcAbility. No
+    /// message.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: magic.pas:1526-1537 leaves the die (hd) unassigned
+    /// when the target has none of those classes, so the spell adds
+    /// whatever the uninitialized local held. C# requires a defined value:
+    /// the port refuses the spell for such a target
+    /// (<see cref="StrengthSpellOutcome.NoHitDie"/>).
+    /// </remarks>
+    public StrengthSpellOutcome ApplyStrength(
+        Character caster,
+        Character target,
+        bool inCombat,
+        bool usedItem = false)
+    {
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(target);
+        var dice = 0;
+        if (HasActiveLevel(target, CharacterClass.Mage))
+        {
+            dice = random.Next(1, 4);
+        }
+        if (HasActiveLevel(target, CharacterClass.Cleric) ||
+            HasActiveLevel(target, CharacterClass.Thief))
+        {
+            dice = random.Next(1, 6);
+        }
+        if (HasActiveLevel(target, CharacterClass.Fighter))
+        {
+            dice = random.Next(1, 8);
+        }
+        if (dice == 0)
+        {
+            return StrengthSpellOutcome.NoHitDie;
+        }
+
+        // magic.pas:1536 adds the die to the current Strength (stats.cur);
+        // AdjustForNewStrength compares the result with the base.
+        var strength = target.Abilities[Ability.Strength].Current + dice;
+        var exceptional = 0;
+        var warrior = HasActiveLevel(target, CharacterClass.Fighter) ||
+            HasActiveLevel(target, CharacterClass.Knight) ||
+            HasActiveLevel(target, CharacterClass.Ranger);
+        if (strength > 18)
+        {
+            if (warrior)
+            {
+                exceptional = Math.Min(
+                    100,
+                    target.Progression.ExceptionalStrength +
+                    (strength - 18) * 10);
+            }
+            strength = 18;
+        }
+
+        var improves =
+            strength > target.Abilities[Ability.Strength].Base ||
+            strength == 18 &&
+            exceptional > target.Progression.BaseExceptionalStrength;
+        if (!improves)
+        {
+            return StrengthSpellOutcome.Unchanged;
+        }
+
+        target.AddEffect(new(
+            KnownEffectIds.StrengthBonus,
+            MagicSpellRules.CalculateSpellDuration(
+                caster,
+                Definition(new(35)),
+                random,
+                inCombat,
+                usedItem: usedItem),
+            checked((byte)(dice + 100)),
+            1));
+        new StrengthRecalculationService().Recalculate(target);
+        return StrengthSpellOutcome.Applied;
+    }
+
+    private static bool HasActiveLevel(
+        Character character,
+        CharacterClass characterClass)
+    {
+        var index = (int)characterClass;
+        return character.Progression.ClassLevels[index] > 0 ||
+            character.Progression.EarlierClassLevels[index] >
+                character.Progression.DualClassThreshold;
+    }
+
     private int Roll(byte count, byte sides)
     {
         var total = 0;
@@ -166,4 +264,17 @@ public sealed class AbilityEffectSpellService
         strength == 18
             ? checked((byte)(exceptional + 1))
             : checked((byte)(strength + 100));
+}
+
+/// <summary>What <see cref="AbilityEffectSpellService.ApplyStrength"/> did.</summary>
+public enum StrengthSpellOutcome
+{
+    /// <summary>The Strength effect was added.</summary>
+    Applied,
+
+    /// <summary>AdjustForNewStrength refused: no effect.</summary>
+    Unchanged,
+
+    /// <summary>The target has no class with a Strength hit die.</summary>
+    NoHitDie,
 }

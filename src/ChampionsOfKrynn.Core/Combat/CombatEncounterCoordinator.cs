@@ -615,8 +615,20 @@ public sealed class CombatEncounterCoordinator
     /// throws for a spell without a profile, so the AI must not choose one.
     /// With no catalog the coordinator cannot cast at all.
     /// </summary>
+    /// <remarks>
+    /// A camp-only profile (combatOk 0, CombatAllowed false) counts as
+    /// none. The AI's memorized spells never reach one: its priority bands
+    /// stop above aiPriority 0 (combatai.pas:245-301).
+    /// Unimplemented: combatai.pas:199-243 SelectItemToUse can pick an
+    /// equipped non-scroll item whose spell is camp-only (its priority
+    /// check reads another spell, item effects above 56 less 23), and
+    /// UseItem would cast it, followed by EndActions (combatai.pas:95-96).
+    /// The port turns such an item down as a failed pick.
+    /// </remarks>
     private bool HasCombatProfile(SpellId spellId) =>
-        spells is not null && spells.TryGet(spellId, out _);
+        spells is not null &&
+        spells.TryGet(spellId, out var profile) &&
+        profile.CombatAllowed;
 
     private CombatEncounterAction ExecuteTurn(
         CombatAiTurn turn,

@@ -165,4 +165,40 @@ public enum CombatSpellTargetMode
     /// RecalcAbility.
     /// </summary>
     GiantStrength,
+
+    /// <summary>
+    /// magic.pas:1374-1388 SpellSlowPoison (spell 26, combatOk 0) on
+    /// spellTargets[1]: an animated target is dropped; a poisoned one gets
+    /// 1 hit point when at 0, status okay and inPlay 1, then ResolveSpell
+    /// (strength 255, onRemove True, 'is affected': effect 22) and effect
+    /// 15 (poison damage) for 10 at strength 255. Anyone else is left
+    /// alone.
+    /// </summary>
+    SlowPoison,
+
+    /// <summary>
+    /// magic.pas:1515-1554 SpellStrength (spell 35, combatOk 0) on
+    /// spellTargets[1]: a class hit die raises Strength (or exceptional
+    /// Strength for a warrior); when AdjustForNewStrength accepts it,
+    /// effect 38 at strength die + 100 for CalcSpellDuration(35), then
+    /// RecalcAbility. No message.
+    /// </summary>
+    Strength,
+
+    /// <summary>
+    /// magic.pas:1574-1587 RemoveDiseaseEffects for SpellCureDisease
+    /// (spell 39, combatOk 0) on spellTargets[1]: RemoveEffectWithMessage
+    /// of effect 34, then of 43 with effects 44 and 31 and a Strength
+    /// recalculation. Each removal prints 'is Cured'.
+    /// </summary>
+    CureDisease,
+
+    /// <summary>
+    /// magic.pas:2005-2025 SpellNeutralizePoison (spell 67, combatOk 0) on
+    /// spellTargets[1]: an animated target is dropped; a poisoned one gets
+    /// 1 hit point when at 0, loses effects 55, 22 and 15, prints 'is
+    /// unpoisoned' and is put okay and in play; anyone else prints 'is
+    /// unaffected'.
+    /// </summary>
+    NeutralizePoison,
 }

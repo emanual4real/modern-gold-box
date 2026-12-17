@@ -2419,14 +2419,6 @@ public sealed class CombatScreenSessionTests
         // the last spell because member 0 is a label.
         Assert.Equal(4, menu.Selection);
 
-        // PORT DEVIATION: Find Traps (combatOk 0) has no combat handler;
-        // the list stays up with a bottom-line note and nothing is used.
-        Assert.True(screen.ActivateHotkey('C'));
-        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
-        Assert.Equal(
-            "That is a camp-only spell.",
-            screen.TakeBottomLine());
-
         // Exit returns spell 0: UseItem leaves done False and the item
         // menu shows again with no message (viewchar.pas:773-775).
         Assert.True(screen.ActivateHotkey('E'));
@@ -2450,6 +2442,127 @@ public sealed class CombatScreenSessionTests
         Assert.Equal(1, screen.CastSpellMenu!.Selection);
         Assert.True(screen.ActivateHotkey('C'));
         Assert.NotEqual(CombatScreenMode.UseItem, screen.Mode);
+    }
+
+    [Fact]
+    public void CampOnlyScrollSpellIsCastAndEndsTheTurn()
+    {
+        // viewchar.pas:760-824 UseItem never reads combatOk: Find Traps
+        // (22, combatOk 0, castTime 5, area 0; gdconsts.pas:669-671) is
+        // cast at once on the reader through Magic.CastSpell, whose
+        // SpellDetection (magic.pas:1217-1220) adds effect 19 with
+        // 'is affected'. The scroll spell is spent (line 813) and the
+        // turn ends (done True), though EndActions is skipped (lines
+        // 807-809).
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 3);
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(22), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        cleric.AddItem(scroll);
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+        screen.Activate();
+        var round = screen.Round;
+        SelectOption(screen, "Use");
+        ChooseItemAction(screen, 0, "Use");
+        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
+
+        Assert.True(screen.ActivateHotkey('C'));
+
+        Assert.Null(screen.TakeBottomLine());
+        Assert.Single(
+            cleric.Effects,
+            effect => effect.Id == new EffectId(19));
+        Assert.Equal(
+            new SpellId(0),
+            Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Decision.Intent == CombatAiIntent.UseItem &&
+                action.Decision.Spell == new SpellId(22) &&
+                action.Spell is not null &&
+                !action.CastDelayed);
+        // The turn ended: the screen waits for the reader's next turn.
+        Assert.True(screen.Round > round);
+        Assert.Same(cleric, screen.Current?.Character);
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+    }
+
+    [Fact]
+    public void MiscastCampOnlyScrollSpellReturnsToTheItemMenu()
+    {
+        // magic.pas:935-941: with effect 74 a 1 on RollDice(1, 2)
+        // miscasts and leaves sel False. Knock (31) has combatOk 0, so
+        // UseItem does not call EndActions (viewchar.pas:807-809): done
+        // stays False, nothing is spent (lines 812-813) and UseItemMenu
+        // shows the item menu again (lines 531-535); the turn goes on.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.AddEffect(new(KnownEffectIds.RandomDispelMagic, 100, 0, 0));
+        var scroll = new Item(
+            new(10),
+            "Scroll",
+            new(39),
+            new ScrollData(
+                new(new(31), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        };
+        cleric.AddItem(scroll);
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(1));
+        screen.Activate();
+        Assert.Same(cleric, screen.Current?.Character);
+        var round = screen.Round;
+        SelectOption(screen, "Use");
+        var view = screen.CharacterView!;
+        ChooseItemAction(screen, 0, "Use");
+        Assert.Equal(CombatScreenMode.UseItem, screen.Mode);
+
+        Assert.True(screen.ActivateHotkey('C'));
+
+        Assert.Equal(CombatScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.Null(screen.CastSpellMenu);
+        Assert.Equal(
+            new SpellId(31),
+            Assert.IsType<ScrollData>(scroll.Variant).First.Spell);
+        Assert.Equal(round, screen.Round);
+        Assert.Same(cleric, screen.Current?.Character);
+        Assert.Contains(
+            screen.Actions,
+            action => action.MiscastEvents is { Count: > 0 });
     }
 
     [Fact]

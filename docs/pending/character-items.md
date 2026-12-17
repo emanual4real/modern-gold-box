@@ -35,8 +35,26 @@ These affect rules or what a player can do, not only how a screen looks:
       handlers for effects no shipped item grants, and in combat effect 117's
       undead kill and effect 89's stale `gAttackRoll`. No host acts on
       `EffectRemovalResult.HandlerIncomplete` yet.
-- [ ] Give camp-only scroll spells used in combat the source behavior
-      (`viewchar.UseItem`).
+- [x] Give camp-only scroll spells used in combat the source behavior
+      (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,
+      so a scroll's camp-only spell (14, 18, 22, 26, 31, 35, 39, 67, 75) is
+      cast at once through the combat targeting and its source handler
+      (`SourceCombatSpellCatalog.CampOnlyProfiles`, new
+      `CombatSpellEffectDispatcher` modes for 26, 35, 39 and 67). The
+      scroll spell is spent and the turn ends, but EndActions is skipped
+      (viewchar.pas:807-809), so the caster keeps its initiative and
+      movement for the round (`CombatSpellCommand.Finish`). An effect-74
+      miscast spends nothing and shows the item menu again
+      (`CombatScreenSession.EndCampOnlyItemCast`). Tests:
+      `CombatCampOnlySpellTests`,
+      `CombatScreenSessionTests.CampOnlyScrollSpellIsCastAndEndsTheTurn`
+      and `MiscastCampOnlyScrollSpellReturnsToTheItemMenu`.
+- [ ] Camp-only spells of non-scroll effect items in combat
+      (`viewchar.UseItem`): the source casts them as it does scroll spells,
+      and the AI can pick one through `SelectItemToUse` (followed by
+      EndActions, combatai.pas:95-96). The port still refuses them, for the
+      player (`CombatScreenSession.ItemUseEntries`) and the AI
+      (`CombatEncounterCoordinator.HasCombatProfile`).
 - [ ] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
 
 Most other rows are presentation, mouse or joystick work, or await acceptance
@@ -83,7 +101,7 @@ against the DOS runtime.
 | `viewchar.UseItemMenu` | Item menu | Partial | `CharacterViewSession` | Debug view, mouse, full recalculation |
 | `viewchar.ToggleReadyItem` | Ready/unready | Partial | `EquipmentCommand` | Messages differ; full recalculation |
 | `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Removal handlers for effects no shipped item grants; combat parts of 89 and 117 |
-| `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior; camp-only scroll spells in combat |
+| `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior; camp-only spells of non-scroll effect items in combat |
 | `viewchar.ItemTradeMenu` | Trade an item | Partial | `ItemInventoryService` | Mouse, acceptance |
 | `viewchar.CheckItemAvail` | Can the item be given up | Partial | `ItemInventoryService` | Exact message and layout |
 | `viewchar.SellItem` | Sell | Partial | `ItemSaleService` | Mapping note names no rule gap; acceptance |

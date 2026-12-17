@@ -2702,7 +2702,8 @@ public sealed class CombatScreenSession
     /// <summary>
     /// The scroll spell under the highlight goes to CastSpell with the
     /// scroll as its source (viewchar.pas:796-813). The list is kept: a
-    /// ground aim's Exit returns to it.
+    /// ground aim's Exit returns to it. UseItem never reads combatOk, so a
+    /// camp-only spell is cast too (see <see cref="EndCampOnlyItemCast"/>).
     /// </summary>
     private void SelectScrollSpell()
     {
@@ -2715,18 +2716,10 @@ public sealed class CombatScreenSession
         selectedCast = new SpellCastSelection(
             entry.Spell,
             SpellCastSource.FromItem(castMenuScroll!));
-        if (!IsCombatLegal(entry.Spell))
-        {
-            // PORT DEVIATION: UseItem never checks combatOk, so the
-            // source would dispatch a camp-only scroll spell in combat;
-            // CombatSpellCommand has no combat handler for one and
-            // refuses it. Say so on the bottom line and keep the list.
-            bottomLines.Enqueue("That is a camp-only spell.");
-            return;
-        }
-        // A combat-legal spell (combatOk 1 or 2) goes to targeting even
-        // when the port has no combat profile for it yet; the cast's
-        // refusal then reaches the bottom line through ReportFailedCast.
+        // Every scroll spell goes to targeting, camp-only (combatOk 0) or
+        // not. A spell the port has no combat profile for is refused by
+        // the cast, and the refusal reaches the bottom line through
+        // ReportFailedCast.
         BeginItemSpellTargeting();
     }
 
@@ -2836,6 +2829,11 @@ public sealed class CombatScreenSession
                             SpellCastSource.FromItem(entry.Item));
                     }));
         }
+        // Unimplemented: viewchar.pas:771-773 and 805 UseItem casts an
+        // effect item's spell (effect and $7F) without reading combatOk;
+        // an item whose spell is camp-only is still refused here
+        // ("That item cannot be used now."). Camp-only scroll spells are
+        // cast (SelectScrollSpell).
         return selections
             .Where(entry => IsCombatLegal(entry.Spell))
             .ToArray();
@@ -3168,7 +3166,12 @@ public sealed class CombatScreenSession
             // spell resolves when the caster's turn comes up again
             // (ContinueUntilPlayer completes a queued spell). An
             // immediate cast ends the caster's actions.
-            if (current.QueuedSpell is not null ||
+            if (selection.Source.Kind == SpellCastSourceKind.Item &&
+                IsCampOnly(selection.Spell))
+            {
+                EndCampOnlyItemCast(outcome);
+            }
+            else if (current.QueuedSpell is not null ||
                 current.Initiative == 0)
             {
                 FinishPlayerActions();
@@ -3178,6 +3181,31 @@ public sealed class CombatScreenSession
         {
             ReportFailedCast(exception);
         }
+    }
+
+    /// <summary>spellTbl's combatOk is 0 (gdconsts.pas:605-).</summary>
+    private static bool IsCampOnly(SpellId spell) =>
+        KnownSpellDefinitions.All.FirstOrDefault(
+            definition => definition.Id == spell) is { CombatOk: 0 };
+
+    /// <summary>
+    /// viewchar.pas:805-809 UseItem for a camp-only spell: combatOk 0
+    /// skips EndActions, so done is what CastSpell left in sel. A cast
+    /// that reached its handler leaves it True: UseItem spends the scroll
+    /// spell (lines 812-813) and the turn ends (viewchar.pas:531-535 and
+    /// combat.pas:257-261 leave both menus) with the caster's initiative
+    /// and movement kept (CombatSpellCommand.Finish). An effect-74
+    /// miscast (magic.pas:935-941) leaves it False: nothing is spent and
+    /// UseItemMenu shows the item menu again.
+    /// </summary>
+    private void EndCampOnlyItemCast(CombatEncounterAction outcome)
+    {
+        if (outcome.Spell is null)
+        {
+            ReturnToItemUseView();
+            return;
+        }
+        FinishPlayerActions();
     }
 
     private void CastGroundTarget()

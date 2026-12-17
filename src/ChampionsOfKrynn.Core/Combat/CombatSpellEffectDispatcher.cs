@@ -167,6 +167,33 @@ public sealed class CombatSpellEffectDispatcher
                 cast,
                 DispatchCureBlindness(session, cast));
         }
+        // The camp-only handlers (combatOk 0), reached through UseItem. Each
+        // runs before the Minor Globe pre-check below: none of them is
+        // stopped by a globe except through ResolveSpell's condition 9.
+        if (profile.TargetMode == CombatSpellTargetMode.SlowPoison)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchSlowPoison(session, cast));
+        }
+        if (profile.TargetMode == CombatSpellTargetMode.Strength)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchStrength(session, cast));
+        }
+        if (profile.TargetMode == CombatSpellTargetMode.CureDisease)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchCureDisease(session, cast));
+        }
+        if (profile.TargetMode == CombatSpellTargetMode.NeutralizePoison)
+        {
+            return WithPresentationEvents(
+                cast,
+                DispatchNeutralizePoison(session, cast));
+        }
         if (profile.TargetMode == CombatSpellTargetMode.RemoveCurse)
         {
             return WithPresentationEvents(
@@ -1934,6 +1961,248 @@ public sealed class CombatSpellEffectDispatcher
     /// the effect-flash message. A target that is not blind gets nothing,
     /// and the spell is still spent.
     /// </summary>
+    /// <summary>
+    /// spellTargets[1]: the one pick, or the caster for an area of 0
+    /// (cbtacts.pas:1131-1135); null when a pick list is empty.
+    /// </summary>
+    private static CharacterId? FirstSpellTarget(
+        CombatSpellCastOutcome cast) =>
+        cast.AreaTargets is { } picks
+            ? picks.Count == 0 ? null : picks[0]
+            : cast.Target;
+
+    /// <summary>
+    /// magic.pas:1374-1388 SpellSlowPoison in combat.
+    /// </summary>
+    private CombatSpellEffectResult DispatchSlowPoison(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        if (FirstSpellTarget(cast) is not { } id)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        var target = session.GetCombatant(id);
+        var character = target.Character;
+        // Line 1380: an animated target is taken off the list
+        // (spellTargets[1] := nil) and nothing else runs; line 1381: a
+        // target that is not poisoned is left alone.
+        if (character.Status == CreatureStatus.Animated ||
+            !character.HasEffect(KnownEffectIds.Poisoned))
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        // Lines 1382-1384. The source sets inPlay and status only: no
+        // IsValidCreatureLoc, so a downed target's icon is not put back
+        // on the map, and the port leaves it removed too.
+        if (character.CurrentHitPoints == 0)
+        {
+            character.CurrentHitPoints = 1;
+        }
+        character.Status = CreatureStatus.Okay;
+        character.InPlay = true;
+        // Line 1385: ResolveSpell(currentSpell, 255, True, 0, 0,
+        // 'is affected'): effect 22 for CalcSpellDuration(26) = 3780 at
+        // strength 255 through AddEffectWithMessage and its condition 9.
+        var application = new ResolveSpellService(random, session: session)
+            .Resolve(
+                session.GetCombatant(cast.Caster),
+                cast.Spell,
+                [target],
+                effectStrength: 255,
+                onRemove: true,
+                targetMessage: "is affected",
+                usedItem:
+                    cast.Source?.Kind == SpellCastSourceKind.Item)
+            .Applications
+            .Single();
+        // Line 1386: AddEffect(tgt, POISON_DAMAGE, 10, 255, True), the
+        // plain AddEffect (fxengine.pas:636-655: no handler).
+        character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 255, 1));
+        return new(
+            cast,
+            null,
+            0,
+            application.EffectApplied ? 1 : 0,
+            application.EffectApplied ? KnownEffectIds.SlowPoison : null,
+            PresentationEvents: application.PresentationEvents);
+    }
+
+    /// <summary>
+    /// magic.pas:1515-1554 SpellStrength in combat, on spellTargets[1]
+    /// (area 0: the caster); see
+    /// <see cref="AbilityEffectSpellService.ApplyStrength"/>. No message.
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: magic.pas:1526-1537 leaves the die unassigned for a
+    /// target with no mage, cleric, thief or fighter level, and the effect
+    /// takes whatever the uninitialized local held. C# requires a defined
+    /// value: the port adds nothing (the spell is still spent).
+    /// </remarks>
+    private CombatSpellEffectResult DispatchStrength(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        if (FirstSpellTarget(cast) is not { } id)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        var applied = new AbilityEffectSpellService(random)
+            .ApplyStrength(
+                session.GetCombatant(cast.Caster).Character,
+                session.GetCombatant(id).Character,
+                inCombat: true,
+                usedItem:
+                    cast.Source?.Kind == SpellCastSourceKind.Item) ==
+            StrengthSpellOutcome.Applied;
+        return new(
+            cast,
+            null,
+            0,
+            applied ? 1 : 0,
+            applied ? KnownEffectIds.StrengthBonus : null);
+    }
+
+    /// <summary>
+    /// magic.pas:1589-1595 SpellCureDisease, which is
+    /// RemoveDiseaseEffects (lines 1574-1587) on spellTargets[1] (area 0:
+    /// the caster) with effectBusy set: RemoveEffectWithMessage
+    /// (fxengine.pas:706-716) of effect 34, then of 43 followed by the
+    /// plain removal of 44 and 31 and RecalcAbility(target, 0). Each
+    /// RemoveEffectWithMessage that finds its effect prints 'is Cured'
+    /// through PrintCreatureMessage(cr, msg, 10, True) before removing it.
+    /// </summary>
+    private static CombatSpellEffectResult DispatchCureDisease(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        if (FirstSpellTarget(cast) is not { } id)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        var character = session.GetCombatant(id).Character;
+        var removed = 0;
+        var presentation = new List<SpellPresentationEvent>();
+        void Cured()
+        {
+            session.RecordEvent(new CombatCreatureMessageEvent(
+                id,
+                "is Cured",
+                Pause: true));
+            presentation.Add(new(
+                SpellPresentationEventKind.TargetMessage,
+                cast.Caster,
+                cast.Spell,
+                id,
+                Text: $"{character.Identity.Name} is Cured"));
+        }
+        using (character.LockEffects())
+        {
+            if (character.HasEffect(KnownEffectIds.Diseased))
+            {
+                Cured();
+                DiseaseEffectHandler.Remove(
+                    character,
+                    KnownEffectIds.Diseased,
+                    effectLocked: true);
+                removed++;
+            }
+            if (character.HasEffect(KnownEffectIds.DiseaseStrength))
+            {
+                Cured();
+                DiseaseEffectHandler.Remove(
+                    character,
+                    KnownEffectIds.DiseaseStrength,
+                    effectLocked: true);
+                removed++;
+                removed += DiseaseEffectHandler.Remove(
+                    character,
+                    KnownEffectIds.DiseaseHitPoints,
+                    effectLocked: true)
+                    ? 1
+                    : 0;
+                removed += character.RemoveEffect(KnownEffectIds.Helpless)
+                    ? 1
+                    : 0;
+                new StrengthRecalculationService().Recalculate(character);
+            }
+        }
+        return new(
+            cast,
+            null,
+            0,
+            removed,
+            null,
+            PresentationEvents: presentation.Count == 0
+                ? null
+                : presentation);
+    }
+
+    /// <summary>
+    /// magic.pas:2005-2025 SpellNeutralizePoison in combat, on
+    /// spellTargets[1] (area 0: the caster).
+    /// </summary>
+    private static CombatSpellEffectResult DispatchNeutralizePoison(
+        CombatSession session,
+        CombatSpellCastOutcome cast)
+    {
+        if (FirstSpellTarget(cast) is not { } id)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        var character = session.GetCombatant(id).Character;
+        // Lines 2011-2012: an animated target is taken off the list and
+        // nothing prints.
+        if (character.Status == CreatureStatus.Animated)
+        {
+            return new(cast, null, 0, 0, null);
+        }
+        var poisoned = character.HasEffect(KnownEffectIds.Poisoned);
+        var removed = 0;
+        if (poisoned)
+        {
+            // Lines 2014-2019, with effectBusy set around the removals.
+            if (character.CurrentHitPoints == 0)
+            {
+                character.CurrentHitPoints = 1;
+            }
+            using (character.LockEffects())
+            {
+                removed += character.RemoveEffect(KnownEffectIds.Poisoned) ? 1 : 0;
+                removed += character.RemoveEffect(KnownEffectIds.SlowPoison) ? 1 : 0;
+                removed += character.RemoveEffect(KnownEffectIds.PoisonDamage) ? 1 : 0;
+            }
+        }
+        // Lines 2020 and 2024: PrintCreatureMessage(tgt, msg, 10, True).
+        var message = poisoned ? "is unpoisoned" : "is unaffected";
+        session.RecordEvent(new CombatCreatureMessageEvent(
+            id,
+            message,
+            Pause: true));
+        if (poisoned)
+        {
+            // Lines 2021-2022, after the message; as with Slow Poison no
+            // icon is put back on the map.
+            character.InPlay = true;
+            character.Status = CreatureStatus.Okay;
+        }
+        return new(
+            cast,
+            null,
+            0,
+            removed,
+            null,
+            PresentationEvents:
+            [
+                new(
+                    SpellPresentationEventKind.TargetMessage,
+                    cast.Caster,
+                    cast.Spell,
+                    id,
+                    Text: $"{character.Identity.Name} {message}"),
+            ]);
+    }
+
     private static CombatSpellEffectResult DispatchCureBlindness(
         CombatSession session,
         CombatSpellCastOutcome cast)

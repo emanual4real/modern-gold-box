@@ -294,6 +294,7 @@ public static class SourceCombatSpellCatalog
                 EffectMessage: "is friendly"),
             .. ResolveSpellProfiles(),
             .. EmptyHandlerProfiles(),
+            .. CampOnlyProfiles(),
             DimensionDoorProfile(),
             SleepProfile(),
             .. HoldProfiles(),
@@ -786,6 +787,63 @@ public static class SourceCombatSpellCatalog
         // 98) has an empty body.
         EmptyHandler(98, 0, 3),
     ];
+
+    /// <summary>
+    /// The spells with combatOk 0 (gdconsts.pas:645-647, 657-659, 669-671,
+    /// 681-683, 696-698, 708-710, 720-722, 804-806, 828-830; 14 Friends is
+    /// listed with Enlarge and Reduce). CastSpellCombat refuses them
+    /// ('Camp Only Spell', cbtacts.pas:1271-1275), so they are marked
+    /// CombatAllowed false, but viewchar.pas:760-824 UseItem never checks
+    /// combatOk: a scroll or item casts one through Magic.CastSpell, whose
+    /// SelectCombatTargets (cbtacts.pas:1114-1248) aims it by its area and
+    /// whose spellDispatch runs the same handler as in camp. Cast time and
+    /// range are the spellTbl values; UseItem never delays a cast.
+    /// </summary>
+    private static IEnumerable<CombatSpellProfile> CampOnlyProfiles() =>
+    [
+        // magic.pas:1217-1220 SpellDetection (spellDispatch 18 and 22,
+        // magic.pas:2646, 2650): ResolveSpell(currentSpell, 0, False, 0, 0,
+        // 'is affected'). Area 0: the caster. Effects 16 and 19.
+        CampOnly(Resolved(18, 10, 0, "is affected")),
+        CampOnly(Resolved(22, 5, 0, "is affected")),
+        // magic.pas:1374-1388 SpellSlowPoison. Area 4: one pick.
+        CampOnly(new(
+            new(26),
+            1,
+            0,
+            TargetMode: CombatSpellTargetMode.SlowPoison)),
+        // magic.pas:1421-1424 SpellKnock: ResolveSpell(currentSpell, 0,
+        // False, 0, 0, 'Knock-Knock'). spellTbl[31] has effect 0, so
+        // ResolveSpell (magic.pas:868) adds and prints nothing: cast and
+        // spent to no effect.
+        CampOnly(Resolved(31, 1, 0, "Knock-Knock")),
+        // magic.pas:1515-1554 SpellStrength. Area 0: the caster.
+        CampOnly(new(
+            new(35),
+            10,
+            0,
+            TargetMode: CombatSpellTargetMode.Strength)),
+        // magic.pas:1589-1595 SpellCureDisease. Area 0: the caster.
+        CampOnly(new(
+            new(39),
+            100,
+            0,
+            TargetMode: CombatSpellTargetMode.CureDisease)),
+        // magic.pas:2005-2025 SpellNeutralizePoison. Area 0: the caster.
+        CampOnly(new(
+            new(67),
+            7,
+            0,
+            TargetMode: CombatSpellTargetMode.NeutralizePoison)),
+        // SOURCE DEFECT: magic.pas:2065-2070 SpellRaiseDead has an empty
+        // body (spellDispatch 75, magic.pas:2703), so the spell is cast
+        // and spent to no effect, in camp too.
+        CampOnly(EmptyHandler(75, 10, 0)),
+    ];
+
+    private static CombatSpellProfile CampOnly(
+        CombatSpellProfile profile) =>
+        profile with { CombatAllowed = false };
 
     /// <summary>
     /// magic.pas:2128-2145 SpellDimensionDoor (spellDispatch 83,

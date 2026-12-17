@@ -30,10 +30,21 @@ public sealed class CombatSpellCommand
     /// <see cref="BeginDelayed"/> and no target, and finishes it with
     /// <see cref="ResumeQueued"/> then <see cref="Complete"/> or
     /// <see cref="CompleteAtPosition"/>. False for a spell with no combat
-    /// profile.
+    /// profile, and for a camp-only spell (see <see cref="Delays"/>).
     /// </summary>
     public bool IsDelayed(SpellId spell) =>
         catalog.TryGet(spell, out var profile) &&
+        Delays(profile);
+
+    /// <summary>
+    /// cbtacts.pas:1284: CastSpellCombat delays a spell whose castTime div
+    /// 3 is above 0. A camp-only spell (combatOk 0) never gets there:
+    /// CastSpellCombat refuses it (lines 1271-1275), and the only way it
+    /// is cast in combat is viewchar.pas:795-806 UseItem, which calls
+    /// Magic.CastSpell at once.
+    /// </summary>
+    private static bool Delays(CombatSpellProfile profile) =>
+        profile.CombatAllowed &&
         profile.InitiativeDelay > 0;
 
     public CombatSpellCastOutcome Begin(
@@ -65,7 +76,7 @@ public sealed class CombatSpellCommand
             checkClass: !computerCaster);
         // cbtacts.pas:1288-1300: a delayed spell is not aimed here; the
         // target the caller gave is not used.
-        if (profile.InitiativeDelay > 0)
+        if (Delays(profile))
         {
             return Queue(session, caster, spell, source, profile);
         }
@@ -123,7 +134,7 @@ public sealed class CombatSpellCommand
             checkClass: source.Kind == SpellCastSourceKind.Memorized);
         var definition = RequireGroundDefinition(spell);
         // cbtacts.pas:1288-1300: a delayed spell is not aimed here.
-        if (profile.InitiativeDelay > 0)
+        if (Delays(profile))
         {
             return Queue(session, caster, spell, source, profile);
         }
@@ -184,7 +195,7 @@ public sealed class CombatSpellCommand
             spell,
             source,
             checkClass: !computerCaster);
-        if (profile.InitiativeDelay == 0)
+        if (!Delays(profile))
         {
             throw new InvalidOperationException(
                 "That spell has no cast delay.");
@@ -392,7 +403,10 @@ public sealed class CombatSpellCommand
     /// <summary>
     /// The checks every cast makes before it is begun: the caster's turn,
     /// CanCast, the spell-activity policy, the source, the class (see
-    /// <see cref="Begin"/>) and combatOk.
+    /// <see cref="Begin"/>) and combatOk. combatOk is checked only for a
+    /// memorized spell: cbtacts.pas:1271-1275 CastSpellCombat refuses a
+    /// camp-only one, but viewchar.pas:760-824 UseItem never reads
+    /// combatOk, so a scroll or item casts it.
     /// </summary>
     private CombatSpellProfile ValidateCast(
         CombatSession session,
@@ -430,7 +444,8 @@ public sealed class CombatSpellCommand
         }
 
         var profile = catalog.Get(spell);
-        if (!profile.CombatAllowed)
+        if (!profile.CombatAllowed &&
+            source.Kind != SpellCastSourceKind.Item)
         {
             throw new InvalidOperationException("That is a camp-only spell.");
         }
@@ -697,6 +712,13 @@ public sealed class CombatSpellCommand
     /// flight (presentation), RemoveInvisibility (line 963), RemoveSpell
     /// unless an item casts it (line 964), and the caller's EndActions.
     /// The handler is dispatched by <see cref="CombatSpellEffectDispatcher"/>.
+    /// A camp-only spell, which only UseItem casts in combat, skips
+    /// EndActions: viewchar.pas:807-809 calls it only when spellTbl's
+    /// combatOk is set. UseItem still returns done True, so the turn ends
+    /// (combat.pas:257-261 leaves ManualControl's loop) with the caster's
+    /// initiative and movement left as they were; for the rest of the
+    /// round a positive initiative lets it strike at a foe moving away
+    /// whatever its facing (cbtacts.pas:503).
     /// </summary>
     /// <remarks>
     /// PORT DEFECT: magic.pas:943-944 prints 'casts' before the target pick
@@ -721,8 +743,11 @@ public sealed class CombatSpellCommand
         ConsumeSpell(caster.Character, spell, source);
         caster.QueuedSpell = null;
         caster.QueuedSpellSource = null;
-        caster.Initiative = 0;
-        caster.Movement = 0;
+        if (catalog.Get(spell).CombatAllowed)
+        {
+            caster.Initiative = 0;
+            caster.Movement = 0;
+        }
         var presentation = targetPosition is { } position
             ? CreateGroundPresentationEvents(
                 caster,
