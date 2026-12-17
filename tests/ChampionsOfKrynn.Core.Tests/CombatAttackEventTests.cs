@@ -227,10 +227,12 @@ public sealed class CombatAttackEventTests
     }
 
     // effhndlr.pas:900-906, viewchar.pas:598-602: unreadying an item that
-    // grants Half-Elf Resistance runs EffHalfElfResistance with removed
-    // True; its only lasting result is the d100 it spends.
-    [Fact]
-    public void HalfElfResistanceItemRemovalSpendsTheD100()
+    // grants Half-Elf or Elf Resistance (effhndlr.pas:1922-1928) runs the
+    // handler with removed True; its only lasting result is the d100 it spends.
+    [Theory]
+    [InlineData(18)]
+    [InlineData(95)]
+    public void ElfResistanceItemRemovalSpendsTheD100(byte effectId)
     {
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
         var draws = new List<(int Min, int Max)>();
@@ -239,7 +241,7 @@ public sealed class CombatAttackEventTests
             new FixedRandom(50, draws));
         var removal = new EffectRemovalResult(
             true,
-            new(KnownEffectIds.HalfElfResistance, 0, 255, 1),
+            new(new(effectId), 0, 255, 1),
             true,
             true);
 
