@@ -138,8 +138,11 @@ rest.
       cancelled in `CombatIncomingDamageEffectService`.
 - [x] Effect 99 (Immune Paralysis/Poison) sets save type 0 to 100 once per
       non-natural roll; it does not affect natural 1/20 or other save types.
-- [ ] Prayer (effect 49): party/team composition and presented messages
-      remain unported.
+- [x] Prayer (effect 49) adds +1 to attack and save rolls when
+      `hostile` equals strength bit `$10`, otherwise -1 (`effhndlr.pas:1296-1305`),
+      from the first node only (`fxengine.pas:422,432`). The handler prints
+      nothing and `hostile` is the team byte, so no composition or
+      presentation work remains; the cast message is in `SpellPrayer`.
 - [ ] Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saves
       against matching opposing alignment; damage/nullification and other
       call-site adapters remain incomplete.

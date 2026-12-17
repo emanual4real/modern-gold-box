@@ -53,7 +53,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 44 | `EffDiseaseHitPoints` | `DiseaseEffectHandler` | Other conditions, combat interruption |
 | 47 | `EffDwarfGiantDefense` | `CombatEffectConditionService.ApplyDefenderAttackRollCondition` | Complete external target setup |
 | 48 | `EffImmolate` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |
-| 49 | `EffPrayer` | `EffectModifierService` | Party/team composition, presentation |
+| 49 | `EffPrayer` | `EffectModifierService` | None; handler has no message (cast message lives in `SpellPrayer`) |
 | 50 | `EffFireVulnerable` | `EffectModifierService` | Combined element masks, scratch ordering |
 | 54 | `EffColdVulnerable` | `EffectModifierService` | Combined element masks, recentlySaved global |
 | 56 | `EffRenewInvisibility` | `CombatSpellEffectDispatcher` | Other callers, presentation |
