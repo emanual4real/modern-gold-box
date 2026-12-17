@@ -45,7 +45,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 35 | `EffConfusion` | `CombatConfusionEffectService` | AI behavior, presentation |
 | 36 | `EffBestowCurse` | `EffectModifierService` | Scratch side effects, other dispatch paths |
 | 37 | `EffBlinking` | `CombatSpellEffectDispatcher` | Strength-bit round-zero handling, other contexts |
-| 39 | `EffHasted` | `RateEffectService` | The round-rate path ages without the "ages" message |
+| 39 | `EffHasted` | `RateEffectService` | None |
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
 | 41 | `EffProtNormalMissiles` | `CombatDefenderDamageEffectService.Apply` | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |

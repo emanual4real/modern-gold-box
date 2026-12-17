@@ -158,8 +158,16 @@ rest.
       PORT DEFECT: the effect-60 removal explosion save
       (`effhndlr.pas:1373`) reads a stale `curChar` the port does not
       track, so it passes none.
-- [ ] Haste (precedes Slow, byte multiplication wraps): first-trigger aging,
-      strength-bit mutation and message remain unported.
+- [x] Haste (effect 39) precedes Slow (42) in condition 18
+      (`fxengine.pas:459-461`) on the Byte `moveAttackMultiplier`: Haste
+      doubles with wrap, then Slow halves (`effhndlr.pas:1124-1132`,
+      `1240-1243`). The first trigger sets the first node's `$10` bit,
+      ages the Word age by one with wrap, and records 'ages' (pause) on
+      every combat rate path (round movement, primary/secondary attack
+      rates, flee, morale). `AddEffect` runs no handler
+      (`fxengine.pas:636-655`), so a generic Haste profile adds the node
+      unmarked. PORT DEFECT: the `CombatantState` constructor seeds
+      movement without aging, since the source has no trigger there.
 - [ ] Effect 29 (Ray of Enfeeblement): the spell/effect lifecycle and its
       damage byte context remain partially modeled.
 - [ ] Effect 117 (Disruption) doubles weapon damage for level-zero undead;

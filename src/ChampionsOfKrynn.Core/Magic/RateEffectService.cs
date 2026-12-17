@@ -4,10 +4,25 @@ namespace ChampionsOfKrynn.Core.Magic;
 
 public sealed class RateEffectService
 {
+    /// <summary>
+    /// fxengine.pas:459-461 condition 18: EffHasted (effhndlr.pas:1124-1132)
+    /// then EffSlow (effhndlr.pas:1240-1243) on the Byte
+    /// moveAttackMultiplier, so Haste doubles with wrap before Slow halves.
+    /// </summary>
+    /// <param name="onAged">
+    /// Called when this trigger is Haste's first: the source prints
+    /// PrintCreatureMessage(creature, 'ages', 10, True) there.
+    /// </param>
+    /// <param name="applyAging">
+    /// False for a port-only rate query with no source trigger; it leaves
+    /// the strength bit and age untouched.
+    /// </param>
     public int Apply(
         Character character,
         int rate,
-        EffectModifierKind kind)
+        EffectModifierKind kind,
+        Action? onAged = null,
+        bool applyAging = true)
     {
         ArgumentNullException.ThrowIfNull(character);
         if (kind is not (
@@ -26,11 +41,16 @@ public sealed class RateEffectService
         var adjustedRate = (byte)rate;
         if (character.HasEffect(KnownEffectIds.Hasted))
         {
-            if (character.TryMarkEffectStrengthBit(
+            // effhndlr.pas:1126-1130: the first node's strength bit $10
+            // marks the one-time aging; the bit is clear, so adding $10 is
+            // the same as setting it. age is a Word and Inc wraps.
+            if (applyAging &&
+                character.TryMarkEffectStrengthBit(
                     KnownEffectIds.Hasted,
                     0x10))
             {
-                character.Identity.Age = checked((ushort)(
+                onAged?.Invoke();
+                character.Identity.Age = unchecked((ushort)(
                     character.Identity.Age + 1));
             }
 

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -674,7 +675,10 @@ public sealed class CombatSpellEffectDispatcherTests
     [Fact]
     public void HasteSpellEffectAddsTimedHasteEffect()
     {
-        // effhndlr.pas:1124-1131 doubles rate, sets strength $10, and ages.
+        // fxengine.pas:636-655 AddEffect links the node and runs no
+        // handler. EffHasted (effhndlr.pas:1124-1132) then sets strength
+        // $10, prints 'ages' and ages on the first condition-18 trigger
+        // (fxengine.pas:459-461) only.
         var profile = new CombatSpellProfile(
             new(48),
             0,
@@ -692,18 +696,30 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.Equal(KnownEffectIds.Hasted, result.EffectApplied);
-        Assert.True(target.Character.HasEffect(KnownEffectIds.Hasted));
         var haste = Assert.Single(
             target.Character.Effects,
             effect => effect.Id == KnownEffectIds.Hasted);
         Assert.Equal(100, haste.Duration);
-        Assert.Equal(0x11, haste.Strength);
+        Assert.Equal(0x01, haste.Strength);
+        Assert.Equal(0, target.Character.Identity.Age);
+        _ = session.TakeEvents();
+
+        _ = target.CalculateMovementRate();
+        _ = target.CalculateMovementRate();
+
+        Assert.Equal(0x11, Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Hasted).Strength);
         Assert.Equal(1, target.Character.Identity.Age);
+        Assert.Single(
+            session.TakeEvents().OfType<CombatCreatureMessageEvent>(),
+            message => message.Text == "ages");
 
         new CombatSpellEffectDispatcher(
             new([profile]),
             new FixedRandom(1))
             .Dispatch(session, outcome);
+        _ = target.CalculateMovementRate();
         Assert.Equal(1, target.Character.Identity.Age);
         Assert.Equal(2, target.Character.Effects.Count(
             effect => effect.Id == KnownEffectIds.Hasted));

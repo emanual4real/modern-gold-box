@@ -1728,7 +1728,7 @@ public sealed class CombatSession
         var secondaryRate = checked((byte)Math.Min(
             byte.MaxValue,
             CombatEffectConditionService.ApplyRateCondition(
-                combatant.Character,
+                combatant,
                 combatant.SecondaryHalfAttackRate,
                 EffectModifierKind.AttackRate)));
         combatant.ResetAttacks(Round, primaryRate, secondaryRate);
@@ -1892,7 +1892,7 @@ public sealed class CombatSession
         var rate = checked((byte)Math.Min(
             byte.MaxValue,
             CombatEffectConditionService.ApplyRateCondition(
-                combatant.Character,
+                combatant,
                 primaryHalfAttackRate,
                 EffectModifierKind.AttackRate)));
         return (rate, ammunitionLimit);

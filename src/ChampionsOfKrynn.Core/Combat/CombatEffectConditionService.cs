@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ModernGoldBox.Engine;
@@ -193,9 +194,38 @@ public sealed class CombatEffectConditionService
     public static int ApplyRateCondition(
         Character character,
         int rate,
+        EffectModifierKind kind,
+        Action? onAged = null,
+        bool applyAging = true)
+    {
+        return new RateEffectService().Apply(
+            character,
+            rate,
+            kind,
+            onAged,
+            applyAging);
+    }
+
+    /// <summary>
+    /// Condition 18 for a combatant: a first Haste trigger records the
+    /// source's 'ages' creature message (effhndlr.pas:1127) through the
+    /// combatant's session event sink.
+    /// </summary>
+    public static int ApplyRateCondition(
+        CombatantState combatant,
+        int rate,
         EffectModifierKind kind)
     {
-        return new RateEffectService().Apply(character, rate, kind);
+        ArgumentNullException.ThrowIfNull(combatant);
+        return ApplyRateCondition(
+            combatant.Character,
+            rate,
+            kind,
+            () => combatant.EventSink?.Invoke(
+                new CombatCreatureMessageEvent(
+                    combatant.Character.Identity.Id,
+                    "ages",
+                    Pause: true)));
     }
 
     public static int ApplyDamageCondition(

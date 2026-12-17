@@ -163,6 +163,83 @@ public sealed class CombatHasteSlowTests
         Assert.Equal(20, all[0].Character.Identity.Age);
     }
 
+    /// <summary>
+    /// cbtacts.pas:222-238 BeginRound runs condition 18 (fxengine.pas:
+    /// 459-461) for both attack rates and movement. EffHasted
+    /// (effhndlr.pas:1124-1132) ages the creature and prints 'ages' only on
+    /// the first trigger, marking strength bit $10; later triggers only
+    /// double the rate.
+    /// </summary>
+    [Fact]
+    public void FirstRoundTriggerAgesOnceWithMessage()
+    {
+        var combatant = new CombatantState(
+            Character(1),
+            CombatSide.Player,
+            new(1, 1),
+            true);
+        combatant.Character.AddEffect(new(KnownEffectIds.Hasted, 0, 0x01, 0));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        _ = session.TakeEvents();
+
+        session.BeginRound();
+
+        Assert.Equal(
+            ["1: ages (pause)"],
+            Describe(session.TakeEvents().OfType<CombatCreatureMessageEvent>()));
+        Assert.Equal(21, combatant.Character.Identity.Age);
+        Assert.Equal(0x11, Assert.Single(combatant.Character.Effects).Strength);
+
+        while (session.AdvanceTurn())
+        {
+        }
+        session.EndRound();
+        _ = session.TakeEvents();
+        session.BeginRound();
+
+        Assert.DoesNotContain(
+            session.TakeEvents().OfType<CombatCreatureMessageEvent>(),
+            message => message.Text == "ages");
+        Assert.Equal(21, combatant.Character.Identity.Age);
+    }
+
+    /// <summary>
+    /// The source has no condition 18 when a combat record is built, so the
+    /// port's seeded movement must not consume Haste's first trigger.
+    /// </summary>
+    [Fact]
+    public void BuildingCombatantDoesNotAge()
+    {
+        var character = Character(1);
+        character.AddEffect(new(KnownEffectIds.Hasted, 0, 0x01, 0));
+
+        _ = new CombatantState(character, CombatSide.Player, new(1, 1), true);
+
+        Assert.Equal(20, character.Identity.Age);
+        Assert.Equal(0x01, Assert.Single(character.Effects).Strength);
+    }
+
+    /// <summary>effhndlr.pas:1129: Inc on the Word age wraps.</summary>
+    [Fact]
+    public void HasteAgingWrapsWordAge()
+    {
+        var character = Character(1);
+        character.Identity.Age = ushort.MaxValue;
+        character.AddEffect(new(KnownEffectIds.Hasted, 0, 0x01, 0));
+        var aged = 0;
+
+        var rate = new RateEffectService().Apply(
+            character,
+            24,
+            EffectModifierKind.MovementRate,
+            () => aged++);
+
+        Assert.Equal(48, rate);
+        Assert.Equal(1, aged);
+        Assert.Equal(0, character.Identity.Age);
+    }
+
     private static IReadOnlyList<string> Describe(IEnumerable<CombatEvent> events) =>
         events.Select(e => e switch
         {

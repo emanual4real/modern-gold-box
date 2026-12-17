@@ -21,7 +21,14 @@ public sealed class CombatantState
         RearArmorClass =
             character.Runtime.RearArmorClass ??
             character.Progression.BaseArmorClass;
-        Movement = CalculateMovementRate();
+        // PORT DEFECT: the source has no movement calculation when a
+        // combat record is built; BeginRound (cbtacts.pas:238-255) sets it.
+        // The port seeds Movement here without condition 18's Haste aging,
+        // so the first real trigger still ages and prints 'ages'.
+        Movement = CalculateRoundMovement(
+            character,
+            0,
+            applyAging: false);
         PrimaryHalfAttackRate = character.Runtime.Attacks ?? 2;
         SecondaryHalfAttackRate = character.Runtime.SecondaryAttacks;
         SweepBudget = character.Runtime.AttackLevel;
@@ -111,11 +118,18 @@ public sealed class CombatantState
     public byte CalculateMovementRate(ushort partyMovementModifier = 0) =>
         CalculateRoundMovement(
             Character,
-            Side == CombatSide.Player ? partyMovementModifier : (ushort)0);
+            Side == CombatSide.Player ? partyMovementModifier : (ushort)0,
+            onAged: () => EventSink?.Invoke(
+                new CombatCreatureMessageEvent(
+                    Character.Identity.Id,
+                    "ages",
+                    Pause: true)));
 
     public static byte CalculateRoundMovement(
         Character character,
-        ushort partyMovementModifier = 0)
+        ushort partyMovementModifier = 0,
+        Action? onAged = null,
+        bool applyAging = true)
     {
         ArgumentNullException.ThrowIfNull(character);
         // Pascal assigns the word-sized zone sum back to a byte before range validation.
@@ -131,7 +145,9 @@ public sealed class CombatantState
             .ApplyRateCondition(
             character,
             halfSteps,
-            EffectModifierKind.MovementRate));
+            EffectModifierKind.MovementRate,
+            onAged,
+            applyAging));
     }
 
     public void MoveTo(CombatPosition position) => Position = position;

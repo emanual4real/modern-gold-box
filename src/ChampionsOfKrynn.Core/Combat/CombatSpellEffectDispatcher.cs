@@ -32,7 +32,10 @@ public sealed class CombatSpellEffectDispatcher
             [KnownEffectIds.Coughing] = ApplyCoughing,
             [KnownEffectIds.Cursed] = AddEffect,
             [KnownEffectIds.HelplessFiftyThree] = ApplyHelpless,
-            [KnownEffectIds.Hasted] = ApplyHaste,
+            // fxengine.pas:636-655 AddEffect only links the node; EffHasted's
+            // first-trigger aging and 'ages' wait for condition 18
+            // (RateEffectService).
+            [KnownEffectIds.Hasted] = AddEffect,
             [KnownEffectIds.Slowed] = AddEffect,
             [KnownEffectIds.ConfusedBerserk] = AddEffect,
             [KnownEffectIds.RenewInvisibility] = RenewInvisibility,
@@ -3387,32 +3390,6 @@ public sealed class CombatSpellEffectDispatcher
         CombatEffectLifecycleService.ApplyAddition(
             target,
             KnownEffectIds.Coughing);
-    }
-
-    private static void ApplyHaste(
-        CombatantState target,
-        CombatSpellProfile profile)
-    {
-        var first = target.Character.Effects.FirstOrDefault(effect =>
-            effect.Id == KnownEffectIds.Hasted);
-        if (first is null)
-        {
-            target.Character.AddEffect(new(
-                KnownEffectIds.Hasted,
-                profile.EffectDuration,
-                (byte)(profile.EffectStrength | 0x10),
-                profile.OnRemove));
-            target.Character.Identity.Age =
-                checked((ushort)(target.Character.Identity.Age + 1));
-        }
-        else
-        {
-            target.Character.AddEffect(new(
-                KnownEffectIds.Hasted,
-                profile.EffectDuration,
-                (byte)(profile.EffectStrength | 0x10),
-                profile.OnRemove));
-        }
     }
 
     private static void RenewInvisibility(
