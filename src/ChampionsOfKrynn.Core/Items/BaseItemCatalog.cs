@@ -22,6 +22,11 @@ public sealed class BaseItemCatalog
         return definition;
     }
 
+    /// <summary>The class masks of every definition, for RecalcClassStats.</summary>
+    public ItemClassMaskCatalog ToClassMasks() =>
+        new(definitions.Select(pair =>
+            KeyValuePair.Create(pair.Key, pair.Value.ClassMask)));
+
     public bool TryGet(
         ItemTypeId type,
         out BaseItemDefinition definition) =>

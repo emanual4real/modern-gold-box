@@ -47,12 +47,16 @@ public sealed class SavedCharacterAdditionService
             return PartyAdditionFailure.PartyLimit;
         }
 
-        derivedStats.Recalculate(character);
+        // saveload.pas:LoadChar, lines 511-512: RecalcStats, then
+        // RecalcClassStats.
+        // PORT DEFECT (line 511): RecalcStats is skipped without an item
+        // catalog.
         if (loadBaseItems is not null)
         {
             new EquipmentRecalculationService(
                 loadBaseItems()).Recalculate(character);
         }
+        derivedStats.Recalculate(character);
 
         party.Add(character);
         party.Select(character.Identity.Id);

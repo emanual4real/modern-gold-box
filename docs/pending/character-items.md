@@ -37,8 +37,9 @@ These affect rules or what a player can do, not only how a screen looks:
       `EffectRemovalResult.HandlerIncomplete` yet.
 - [ ] Close the `charhlp.RecalcStats` caller gaps found on 2026-12-17.
       Post-combat, ECL ADD NPC and DESTROY ITEMS, turn start
-      (`combat.pas:208`), Modify Character, Add Character and the character
-      sheet (`viewchar.pas:251`, `565`) match. Gaps:
+      (`combat.pas:208`), Modify Character, Add Character, saved-game
+      loading (`saveload.pas:511`) and the character sheet
+      (`viewchar.pas:251`, `565`) match. Gaps:
   - `combatai.pas:860-893`: AI weapon swaps set `Equipped` directly rather
     than through `ToggleReadyItem`, so special-item effects are not
     toggled; the over-handed branch unreadies the wrong item.
@@ -46,7 +47,6 @@ These affect rules or what a player can do, not only how a screen looks:
     and coughing's condition-11 handler does not run at attack time.
   - `effhndlr.pas:982`: Spiritual Hammer runs the ability recalculation,
     not `RecalcStats`.
-  - `saveload.pas:511`: loading a saved game never recalculates.
   - Every call site skips the recalculation without an item catalog.
 - [ ] Finish spell slots and known spells for every caster
       (`classcal.RecalcSpellSlots`).
@@ -91,7 +91,7 @@ against the DOS runtime.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | AI swaps, defender in attacks, Spiritual Hammer, saved-game loading (see gaps above) |
+| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | AI swaps, defender in attacks, Spiritual Hammer (see gaps above) |
 | `charhlp.GetCasterLevel` | Caster level | Partial | `CasterLevelRules` | Mage robe zone modifier is injected |
 
 ## Items and equipment

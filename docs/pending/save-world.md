@@ -59,7 +59,6 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 | Routine | Status | Task |
 |---|---|---|
 | `LoadGame` | Partial | Resource restoration, disk-error dialogs |
-| `LoadChar` | Partial | Saved-game loading skips `RecalcStats` and `RecalcClassStats` (lines 511-512) |
 | `SaveGame` | Partial | Disk-space and error behavior |
 | `SaveChar` | Partial | Original name sanitizer, retry prompts, omitting empty companion files |
 | `DeleteCharacterFiles` | Partial | Decide whether to keep the deliberate safeguards |

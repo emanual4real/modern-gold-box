@@ -9,6 +9,19 @@ public sealed class PartySaveReader
     private const int MaximumManifestLength = 16 * 1024;
     private readonly CharacterSaveReader characterReader = new();
     private readonly ModernPartySaveCodec codec = new();
+    private readonly LoadedCharacterRecalculation? recalculation;
+
+    /// <param name="recalculation">
+    /// Applied to every loaded member, as saveload.pas:LoadGame loads each
+    /// through LoadChar (lines 677-684), which ends with RecalcStats and
+    /// RecalcClassStats (lines 511-512). Leave it null to read a save
+    /// unchanged, as the developer save editor does.
+    /// </param>
+    public PartySaveReader(
+        LoadedCharacterRecalculation? recalculation = null)
+    {
+        this.recalculation = recalculation;
+    }
 
     public IReadOnlyList<char> Discover(string directory)
     {
@@ -134,9 +147,9 @@ public sealed class PartySaveReader
                         Path.GetFileName(legacyGamePath),
                         StringComparison.OrdinalIgnoreCase)))
             {
-                return new LegacyGameSaveReader().Read(
+                return Recalculate(new LegacyGameSaveReader().Read(
                     fullDirectory,
-                    slot).Session;
+                    slot).Session);
             }
             var legacyStem = characterReader.Discover(fullDirectory)
                 .SingleOrDefault(stem =>
@@ -165,7 +178,7 @@ public sealed class PartySaveReader
                     sidecar.SpellPreparationElapsedMinutes);
             }
 
-            return legacySession;
+            return Recalculate(legacySession);
         }
 
         byte[] manifest;
@@ -206,6 +219,19 @@ public sealed class PartySaveReader
             firstSidecar.NaturalHealingElapsedMinutes,
             firstSidecar.SaveCountSinceChallenge,
             firstSidecar.SpellPreparationElapsedMinutes);
+        return Recalculate(session);
+    }
+
+    private CampSession Recalculate(CampSession session)
+    {
+        if (recalculation is not null)
+        {
+            foreach (var member in session.Party.Members)
+            {
+                recalculation.Recalculate(member);
+            }
+        }
+
         return session;
     }
 }

@@ -545,6 +545,21 @@ if (itemsFileIndex >= 0)
     }
 }
 
+if (loadedCamp is not null)
+{
+    // saveload.pas:LoadGame loads each member through LoadChar (lines
+    // 677-684), which ends with RecalcStats and RecalcClassStats (lines
+    // 511-512). The slot is read before the item catalog, so the
+    // recalculation runs here.
+    var loadRecalculation =
+        new ChampionsOfKrynn.Core.Characters.LoadedCharacterRecalculation(
+            itemCatalog);
+    foreach (var member in loadedCamp.Party.Members)
+    {
+        loadRecalculation.Recalculate(member);
+    }
+}
+
 var treasureArchiveIndex = Array.FindIndex(
     args,
     argument => string.Equals(

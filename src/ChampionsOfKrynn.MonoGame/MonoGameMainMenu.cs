@@ -2172,7 +2172,8 @@ public sealed class MonoGameMainMenu
                 saveDirectory);
         var creationSaves = new CreatedCharacterSaveService(directory);
         var partySaves = new PartySaveService(directory);
-        var partyReader = new PartySaveReader();
+        var partyReader = new PartySaveReader(
+            new LoadedCharacterRecalculation(baseItems));
         var characterReader = new CharacterSaveReader();
         // saveload.pas:LoadChar, line 511: RecalcStats, the equipment
         // part of which needs the item catalog.

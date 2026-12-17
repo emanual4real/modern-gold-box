@@ -118,4 +118,5 @@ stored in the repository.
 
 | Routine | C# owner |
 |---|---|
+| `saveload.LoadChar` | `CharacterSaveReader`, `LegacyGameSaveReader`, `LoadedCharacterRecalculation` |
 | `saveload.ScanSaveFiles` | `CharacterSaveReader.Discover`, `PartySaveReader.Discover` |

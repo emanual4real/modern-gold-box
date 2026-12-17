@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
 using ModernGoldBox.Engine;
 
@@ -23,6 +24,43 @@ public sealed class PartySaveServiceTests
 
             Assert.Single(new PartySaveReader().Read(directory, 'A').Party.Members);
             Assert.Empty(Directory.GetFiles(directory, "CHRDATA2.*"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadingRecalculatesEachMemberOnlyWhenAsked()
+    {
+        // saveload.pas:LoadGame, lines 677-684, loads each member through
+        // LoadChar, which ends with RecalcStats then RecalcClassStats
+        // (lines 511-512). charhlp.pas:723-726: with no primary weapon
+        // thac0Adj is thac0Base plus the Strength to-hit adjustment, and
+        // RecalcStats runs before RecalcClassStats can change thac0Base.
+        var directory = CreateDirectory();
+        try
+        {
+            var saved = CreateCharacter(1, "Tika");
+            saved.Runtime.AdjustedThac0 = 99;
+            new PartySaveService(directory).Save(new Party([saved]), 'A', false);
+
+            var unchanged = Assert.Single(
+                new PartySaveReader().Read(directory, 'A').Party.Members);
+            Assert.Equal((byte?)99, unchanged.Runtime.AdjustedThac0);
+            var storedBaseThac0 = unchanged.Progression.BaseThac0;
+
+            var loaded = Assert.Single(
+                new PartySaveReader(
+                        new LoadedCharacterRecalculation(
+                            new BaseItemCatalog([])))
+                    .Read(directory, 'A').Party.Members);
+
+            Assert.Equal(
+                storedBaseThac0 +
+                    CharacterCombatAdjustments.StrengthToHit(loaded),
+                (int)loaded.Runtime.AdjustedThac0!);
         }
         finally
         {
