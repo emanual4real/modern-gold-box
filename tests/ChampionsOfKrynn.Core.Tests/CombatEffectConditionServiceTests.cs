@@ -1500,6 +1500,25 @@ public sealed class CombatEffectConditionServiceTests
         Assert.False(combatant.ItemUseAllowed);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    public void FearRemovalClearsTurnedOnlyWhenTheNodeRunsItsHandler(
+        byte onRemove,
+        bool stillTurned)
+    {
+        // effhndlr.pas:2037-2046 EffFear acts only when removed, and
+        // fxengine.pas:280-287 calls the handler only for an onRemove node.
+        var (_, combatant) = Encounter();
+        combatant.Turned = true;
+
+        CombatEffectLifecycleService.ApplyRemoval(
+            combatant,
+            new ActiveEffect(KnownEffectIds.Fear, 0, 0, onRemove));
+
+        Assert.Equal(stillTurned, combatant.Turned);
+    }
+
     [Fact]
     public void SilenceRemovalAlsoPrintsMessageBecauseHandlerIgnoresRemoved()
     {

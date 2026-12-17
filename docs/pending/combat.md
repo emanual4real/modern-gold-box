@@ -105,8 +105,15 @@ rest.
       fxengine.pas:637-655), so none runs in the port. Outside combat
       (camp, temple) the handler writes through a nil or stale `combatAddr`
       (SOURCE DEFECT, see End-actions above) and the port runs nothing.
-- [ ] Fear removal clears turned state and restores NPC/quick-fight fields
-      for NPC `$B3`; other removal paths and application remain unported.
+- [x] Fear (effect 111; effhndlr.pas:2037-2046) acts only on removal: an
+      NPC `$B3` returns to 0 with quick-fight 0 (`SideEffectRemovalHandler`),
+      and the combatant's turned flag clears
+      (`CombatEffectLifecycleService.ApplyRemoval`). Runs on HP-zero cleanup,
+      timed expiry, and dispel/cure, only for a node with onRemove set.
+      Application has no handler work in the source; the spells that cause
+      fear set turned, target, quick-fight and NPC themselves. Outside
+      combat the turned write goes through a nil or stale `combatAddr`
+      (SOURCE DEFECT, see End-actions above); the NPC half still runs.
 - [x] Item-unready removal handlers of every flagged effect run in combat
       (`CombatSession.ApplyItemRemovalOuterLayer`). Camp and post-combat
       views do not run them; see [character-items](character-items.md).

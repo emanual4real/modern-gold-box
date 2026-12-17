@@ -187,6 +187,12 @@ public static class CombatEffectLifecycleService
         }
         else if (effect == KnownEffectIds.Fear)
         {
+            // effhndlr.pas:2037-2046 EffFear acts only when removed, so
+            // callers must not run this on an addition; the port's Fear
+            // callers (DragonFearEffectService, FrightenAllEnemiesEffect-
+            // Service, CombatConfusionEffectService) set Turned themselves
+            // as their source spell handlers do. The npc/quickFight half
+            // runs in SideEffectRemovalHandler.
             combatant.Turned = false;
         }
         else if (effect == KnownEffectIds.SpiritualHammer)
