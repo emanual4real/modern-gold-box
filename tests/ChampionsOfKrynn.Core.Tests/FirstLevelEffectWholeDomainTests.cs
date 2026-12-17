@@ -285,16 +285,18 @@ public sealed class FirstLevelEffectWholeDomainTests
     [Fact]
     public void ShieldWholeDefenseFloorDomain()
     {
-        // effhndlr.pas:892-898 sets AC to at least 57 and is shielded.
-        for (var initial = 0; initial <= byte.MaxValue; initial++)
+        // effhndlr.pas:894-895 sets a stored acCur[0] below 57 to 57.
+        // Every stored byte 0..255 is decoded as 60 - acCur[0].
+        for (var stored = 0; stored <= byte.MaxValue; stored++)
         {
+            var initial = 60 - stored;
             var character = CreateCharacter();
             character.Runtime.FrontArmorClass = initial;
             character.AddEffectWithLifecycle(
                 new(new(17), 100, 1, 1));
 
             Assert.Equal(
-                Math.Max(initial, 57),
+                stored < 57 ? 3 : initial,
                 character.Runtime.FrontArmorClass);
 
             Assert.True(character.RemoveEffect(new(17)));

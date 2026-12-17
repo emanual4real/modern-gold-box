@@ -1358,7 +1358,10 @@ public sealed class StartupMenuSession
     private void BeginModification()
     {
         var character = selectedCharacter!;
-        var service = new CharacterModificationService();
+        // chargen.pas:1111-1126: RecalcStats, the equipment part of which
+        // needs the item catalog.
+        var service = new CharacterModificationService(
+            baseItems: baseItems);
         modification = service;
         if (!service.CanModify(character))
         {

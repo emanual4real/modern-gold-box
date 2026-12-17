@@ -27,7 +27,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 13 | `EffReviveAsMad` | `CombatHitPointZeroEffectService` | Death and UI callbacks |
 | 14 | `EffFriends` | `EffectHandlerDispatcher` | Mapping covers Charisma recalculation; 2d4 is injected by the caller |
 | 15 | `EffSlowPoisonHit` | `CampSession.AdvanceTime` | Lock-aware general dispatch, combat, presentation |
-| 17 | `EffShield` | `EffectHandlerDispatcher` | Magic Missile cancellation; AC floor is wrong (PORT DEFECT) |
+| 17 | `EffShield` | `EffectHandlerDispatcher` | Magic Missile cancellation |
 | 18 | `EffHalfElfResistance` | `CombatSpellEffectDispatcher` | Full target context |
 | 20 | `EffResistFire` | `EffectModifierService` | Handler timing, duplicate dispatch, byte scratch state |
 | 21 | `EffSilence` | `CombatEffectLifecycleService` | Message and noncombat adapters |

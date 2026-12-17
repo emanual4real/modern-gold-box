@@ -654,6 +654,19 @@ public sealed class CombatSession
         {
             combatant.Initiative = 19;
         }
+        // combat.pas:208: RecalcStats before condition 15, so a cough
+        // (effhndlr.pas:1026-1031) starts again from the recalculated
+        // armor class. The combatant's rear armor class is a copy of
+        // acCur[1] and is refreshed with it.
+        // PORT DEFECT (combat.pas:208): skipped when the session has no
+        // item catalog.
+        if (combatant.StatsRecalculation is { } recalculate)
+        {
+            recalculate(combatant.Character);
+            combatant.RearArmorClass =
+                combatant.Character.Runtime.RearArmorClass ??
+                combatant.Character.Progression.BaseArmorClass;
+        }
         conditions.Add(conditionService.Dispatch(
             this,
             combatant,

@@ -215,10 +215,13 @@ public static class EffectHandlerDispatcher
 
         if (id == new EffectId(17))
         {
-            character.Runtime.FrontArmorClass =
-                character.Runtime.FrontArmorClass is int current
-                    ? Math.Max(current, 57)
-                    : 57;
+            // effhndlr.pas:894-895: a stored acCur[0] below 57 becomes 57.
+            // The port keeps the decoded armor class (60 - acCur[0]), so
+            // an armor class above 3 becomes 3.
+            character.Runtime.FrontArmorClass = Math.Min(
+                character.Runtime.FrontArmorClass ??
+                    character.Progression.BaseArmorClass,
+                60 - 57);
             return true;
         }
 

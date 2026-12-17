@@ -1573,6 +1573,38 @@ public sealed class CombatSessionTests
         Assert.False(player.Character.HasEffect(KnownEffectIds.Confusion));
     }
 
+    [Fact]
+    public void PrepareTurnRecalculatesStatsBeforeConditionFifteen()
+    {
+        // combat.pas:200-208 CreatureAction: a creature with initiative
+        // left runs CharHlp.RecalcStats. charhlp.pas:723-726: with no
+        // primary weapon thac0Adj is thac0Base plus the Strength to-hit
+        // adjustment; line 738: acCur[1] is armorAdjustments[4] + [2] +
+        // [3] - 2, which with no armor is the base armor class worsened
+        // by 2.
+        var combatant = CreateCombatant(1, new(1, 1));
+        var session = new CombatSession(
+            [combatant],
+            new FixedRandom(1),
+            readiedItemQuery: new(new BaseItemCatalog([])));
+        session.Start();
+        session.BeginRound();
+        Assert.NotEqual(0, combatant.Initiative);
+        combatant.Character.Runtime.AdjustedThac0 = 99;
+        combatant.RearArmorClass = -7;
+
+        _ = session.PrepareTurn(combatant);
+
+        var character = combatant.Character;
+        Assert.Equal(
+            character.Progression.BaseThac0 +
+                CharacterCombatAdjustments.StrengthToHit(character),
+            (int)character.Runtime.AdjustedThac0!);
+        Assert.Equal(
+            character.Progression.BaseArmorClass + 2,
+            combatant.RearArmorClass);
+    }
+
     [Theory]
     [InlineData(10, 9, true)]
     [InlineData(4, 3, true)]

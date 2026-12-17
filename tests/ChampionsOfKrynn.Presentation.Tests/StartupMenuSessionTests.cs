@@ -2,6 +2,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
@@ -464,6 +465,29 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void ModificationRecalculatesEquipmentStats()
+    {
+        // chargen.pas:1111-1126 ModifyCharacterMenu runs RecalcStats;
+        // charhlp.pas:723-726: with no primary weapon thac0Adj is
+        // thac0Base plus the Strength to-hit adjustment.
+        var session = CreateSession(baseItems: new BaseItemCatalog([]));
+        CreatePartyMember(session);
+        var character = session.Party.Current!;
+
+        ActivateAction(session, StartupMenuAction.ModifyCharacter);
+        session.Activate();
+        Assert.Equal(StartupMenuMode.ModifyCharacter, session.Mode);
+        character.Runtime.AdjustedThac0 = 99;
+        session.Type('K');
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Equal(
+            character.Progression.BaseThac0 +
+                CharacterCombatAdjustments.StrengthToHit(character),
+            (int)character.Runtime.AdjustedThac0!);
+    }
+
+    [Fact]
     public void TrainingAndPromotionActionsUseCoreServices()
     {
         var session = CreateSession();
@@ -585,7 +609,8 @@ public sealed class StartupMenuSessionTests
         Func<Party, string, PartyAdditionFailure>? addCharacter = null,
         Func<CampSession, char, bool, string>? saveParty = null,
         Func<IReadOnlyList<char>>? discoverPartySaves = null,
-        Func<char, CampSession>? loadParty = null) =>
+        Func<char, CampSession>? loadParty = null,
+        BaseItemCatalog? baseItems = null) =>
         new(
             new FixedRandom(),
             new(
@@ -598,7 +623,8 @@ public sealed class StartupMenuSessionTests
                     ((party, slot, overwrite) => $"SAVGAM{slot}.COK"),
                 discoverPartySaves ?? (() => []),
                 loadParty ??
-                    (slot => new CampSession(new Party()))));
+                    (slot => new CampSession(new Party()))),
+            baseItems);
 
     private static void CreatePartyMember(
         StartupMenuSession session,

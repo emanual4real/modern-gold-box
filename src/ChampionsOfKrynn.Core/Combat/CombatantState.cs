@@ -62,6 +62,11 @@ public sealed class CombatantState
     /// by a session that has an item catalog; null without one.
     /// </summary>
     public Action<Character>? StatsRecalculation { get; set; }
+
+    /// <summary>
+    /// Stored acCur[0] 57 (effhndlr.pas:894-895) as a decoded armor class.
+    /// </summary>
+    public const int ShieldArmorClass = 60 - 57;
     public byte ArtificialIntelligenceStance { get; set; }
     public int FrontArmorClass
     {
@@ -71,12 +76,11 @@ public sealed class CombatantState
                 EffectModifiers.GetModifier(
                     Character,
                     EffectModifierKind.FrontArmorClass);
-            // PORT DEFECT: effhndlr.pas:894-895 raises the stored
-            // acCur[0] to at least 57 (armor class 3), but this value is
-            // decoded (60 - acCur[0]), so the floor should cap it at 3;
-            // as written Shield sets front armor class to 57 or worse.
+            // effhndlr.pas:894-895 raises the stored acCur[0] to at least
+            // 57; this value is decoded (60 - acCur[0]), so Shield makes
+            // the armor class 3 or better.
             return Character.HasEffect(KnownEffectIds.Shield)
-                ? Math.Max(adjusted, 57)
+                ? Math.Min(adjusted, ShieldArmorClass)
                 : adjusted;
         }
     }

@@ -583,9 +583,11 @@ public sealed class CharacterEffectLifecycleTests
             new(KnownEffectIds.Friends, 100, 6, 1)));
         Assert.Equal(18, character.Abilities[Ability.Charisma].Current);
 
+        // effhndlr.pas:894-895: stored acCur[0] 57 is armor class 3.
+        character.Runtime.FrontArmorClass = 10;
         Assert.True(character.AddEffectWithLifecycle(
             new(new(17), 100, 1, 1)));
-        Assert.Equal(57, character.Runtime.FrontArmorClass);
+        Assert.Equal(3, character.Runtime.FrontArmorClass);
     }
 
     [Fact]
