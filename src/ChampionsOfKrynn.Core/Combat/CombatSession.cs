@@ -2097,8 +2097,35 @@ public sealed class CombatSession
         EffectRemovalResult? removal)
     {
         ArgumentNullException.ThrowIfNull(wielder);
-        if (removal is not { HandlerIncomplete: true } ||
-            removal.Effect?.Id != KnownEffectIds.Disruption)
+        if (removal is not { HandlerIncomplete: true, Effect: { } node })
+        {
+            return false;
+        }
+
+        if (node.Id == KnownEffectIds.MirrorImage)
+        {
+            // effhndlr.pas:1004-1013 EffMirrorImage ignores the removed
+            // flag: RollDice(1, strength div 16 + 1) above 1 loses an
+            // image, with NullifyAttack(0) on scratch, the 'lost an image'
+            // message (row 10, pause) and Dec(strength) on the node being
+            // freed. The die is spent whether or not it succeeds. A node
+            // with strength below 32 always rolls 1, so the decrement never
+            // reaches 0 and the nested RemoveEffect(28) (line 1011) cannot
+            // run on the node being removed.
+            // PORT DEFECT (effhndlr.pas:1006): the source also tests
+            // currentSpell <= 0 or multiTarget = 0, stale globals outside a
+            // spell; the port treats no spell as in progress.
+            if (random.Next(1, (node.Strength >> 4) + 1) > 1)
+            {
+                RecordEvent(new CombatCreatureMessageEvent(
+                    wielder.Character.Identity.Id,
+                    "lost an image",
+                    Pause: true));
+            }
+            return true;
+        }
+
+        if (node.Id != KnownEffectIds.Disruption)
         {
             return false;
         }

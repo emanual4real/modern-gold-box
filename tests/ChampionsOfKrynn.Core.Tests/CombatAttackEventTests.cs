@@ -226,6 +226,44 @@ public sealed class CombatAttackEventTests
         Assert.Equal(inPlay, defender.IsInPlay);
     }
 
+    // effhndlr.pas:1004-1013, viewchar.pas:598-602: unreadying an item that
+    // grants Mirror Image in combat runs EffMirrorImage with removed True:
+    // RollDice(1, 255 div 16 + 1) above 1 prints 'lost an image'.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void MirrorImageItemRemovalRollsTheImageDie(int roll, bool lost)
+    {
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
+        var sides = new List<(int Min, int Max)>();
+        var mirrored = new CombatSession(
+            [attacker, CreateCombatant(2, new(2, 1), CombatSide.Enemy, 50)],
+            new FixedRandom(roll, sides));
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.MirrorImage, 0, 255, 1),
+            true,
+            true);
+
+        Assert.True(mirrored.ApplyItemRemovalOuterLayer(attacker, removal));
+
+        Assert.Equal([(1, 16)], sides);
+        Assert.Equal(
+            lost
+                ? [new CombatCreatureMessageEvent(AttackerId, "lost an image", Pause: true)]
+                : Array.Empty<CombatEvent>(),
+            mirrored.TakeEvents());
+    }
+
+    private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
+    {
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            draws.Add((minimumInclusive, maximumInclusive));
+            return value;
+        }
+    }
+
     // effhndlr.pas:2086-2093 EffDisruption: KillCreature "is disrupted"
     // after the hit sound; RollAttacks skips ProcessAttackResult for the
     // out-of-play defender, and the hit counts, so no miss line follows.
