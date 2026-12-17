@@ -64,16 +64,16 @@ public sealed class CharacterDerivedStatCalculator
         ToRows(ClericProgression1),
         EmptyProgression(),
         EmptyProgression(),
+        // gdconsts.pas:1055-1056: knight order 2; levels 2-5 add nothing.
         Rows(
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
+            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
             (1,0,0,0,0),(1,0,0,0,0),(0,1,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0)),
+            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0)),
+        // gdconsts.pas:1058-1059: other knight orders; levels 2-5 add nothing.
         Rows(
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
+            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
             (1,0,0,0,0),(1,0,0,0,0),(0,1,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),
-            (0,0,0,0,0),(0,0,0,0,0)),
+            (0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0)),
         EmptyProgression(),
         Rows(
             (1,0,0,0,0),(0,1,0,0,0),(1,1,0,0,0),
@@ -227,59 +227,103 @@ public sealed class CharacterDerivedStatCalculator
         progression.LevelBucket = bucket;
     }
 
-    private static void RecalculateSpellSlots(Character character)
+    /// <summary>
+    /// classcal.pas:84-170 RecalcSpellSlots. Clears every slot, then walks
+    /// the class levels in class order: cleric, knight, ranger and mage add
+    /// slots and known spells; every equipped item with special $81 then
+    /// doubles the magic-user slots of spell levels 1 to 3.
+    /// </summary>
+    public static void RecalculateSpellSlots(Character character)
     {
+        ArgumentNullException.ThrowIfNull(character);
+
+        // classcal.pas:96: FillChar(slots, SizeOf(slots), 0).
         for (byte spellClass = 0; spellClass < 4; spellClass++)
         {
             for (byte spellLevel = 1; spellLevel <= 5; spellLevel++)
             {
-                character.SpellSlots.Set(
-                    spellClass,
-                    spellLevel,
-                    0);
+                character.SpellSlots.Set(spellClass, spellLevel, 0);
             }
         }
 
-        RecalculateClericSlots(character);
-        AddSpellProgression(
-            character,
-            character.Progression.ClassLevels[7],
-            6,
-            character.Identity.KnightOrder switch
-            {
-                1 => (int?)null,
-                2 => 4,
-                _ => 5,
-            });
-        AddRangerSpellSlots(character);
-        AddMageSpellSlots(character);
-
-        if (character.Inventory.Any(item =>
-                item.Equipped &&
-                item.Variant is StandardItemData standard &&
-                standard.Special == 0x81))
+        // classcal.pas:97-161: one pass over the classes in index order.
+        for (var classIndex = 0; classIndex < 8; classIndex++)
         {
+            int level = character.Progression.ClassLevels[classIndex];
+            if (level <= 0)
+            {
+                continue;
+            }
+
+            switch ((CharacterClass)classIndex)
+            {
+                case CharacterClass.Cleric:
+                    // classcal.pas:102-106 add one first-level slot and the
+                    // progression, then RecalcClericSlots (line 107) zeroes
+                    // spell levels 2-5, sets level 1 afresh and adds the same
+                    // progression again. Nothing else has touched slots[0]
+                    // yet (cleric is class 0), so its result alone is the
+                    // source result.
+                    RecalculateClericSlots(character);
+                    AddClericKnownSpells(character);
+                    break;
+                case CharacterClass.Knight:
+                    AddKnightSpellSlots(character, level);
+                    break;
+                case CharacterClass.Ranger:
+                    AddRangerSpellSlots(character, level);
+                    break;
+                case CharacterClass.Mage:
+                    AddMageSpellSlots(character, level);
+                    break;
+            }
+        }
+
+        // classcal.pas:162-168: every equipped item whose special byte is $81
+        // doubles magic-user slots 1-3, once per such item. The source reads
+        // the special byte without checking the item type, so a scroll's
+        // third spell byte counts too (EquipmentItemEffect.ReadSpecial).
+        foreach (var item in character.Inventory)
+        {
+            if (!item.Equipped ||
+                Items.EquipmentItemEffect.ReadSpecial(item) != 0x81)
+            {
+                continue;
+            }
+
             for (byte spellLevel = 1; spellLevel <= 3; spellLevel++)
             {
+                // classcal.pas:166: Inc on a Byte wraps ({$R-}).
                 character.SpellSlots.Set(
                     3,
                     spellLevel,
-                    checked((byte)(
+                    unchecked((byte)(
                         character.SpellSlots.Get(3, spellLevel) * 2)));
             }
         }
     }
 
-    private static void RecalculateClericSlots(Character character)
+    /// <summary>
+    /// classcal.pas:234-256 RecalcClericSlots. With cleric levels: zeroes
+    /// cleric spell levels 2-5, sets one first-level slot (two under the
+    /// second progression, deity above 4), adds the progression for levels 2
+    /// up, then the Wisdom bonus slots.
+    /// </summary>
+    public static void RecalculateClericSlots(Character character)
     {
-        var level = character.Progression.ClassLevels[0];
+        ArgumentNullException.ThrowIfNull(character);
+        int level = character.Progression.ClassLevels[(int)CharacterClass.Cleric];
         if (level <= 0)
         {
             return;
         }
 
-        var progressionIndex =
-            character.Identity.Deity <= 4 ? 0 : 1;
+        var progressionIndex = character.Identity.Deity <= 4 ? 0 : 1;
+        for (byte spellLevel = 2; spellLevel <= 5; spellLevel++)
+        {
+            character.SpellSlots.Set(0, spellLevel, 0);
+        }
+
         character.SpellSlots.Set(
             0,
             1,
@@ -291,23 +335,26 @@ public sealed class CharacterDerivedStatCalculator
             2,
             SpellProgressions[progressionIndex]);
 
+        // classcal.pas:249-254: stats[2] is Wisdom; each bonus needs Wisdom
+        // strictly above the threshold and a spell level that has slots.
         var wisdom = character.Abilities[Ability.Wisdom].Current;
+        AddWisdomSlot(character, wisdom, 12, 1);
         AddWisdomSlot(character, wisdom, 13, 1);
-        AddWisdomSlot(character, wisdom, 14, 1);
+        AddWisdomSlot(character, wisdom, 14, 2);
         AddWisdomSlot(character, wisdom, 15, 2);
-        AddWisdomSlot(character, wisdom, 16, 2);
-        AddWisdomSlot(character, wisdom, 17, 3);
-        AddWisdomSlot(character, wisdom, 18, 4);
-        AddClericKnownSpells(character);
+        AddWisdomSlot(character, wisdom, 16, 3);
+        AddWisdomSlot(character, wisdom, 17, 4);
     }
 
-    private static void AddSpellProgression(
-        Character character,
-        int level,
-        int firstLevel,
-        int? progressionIndex)
+    /// <summary>
+    /// classcal.pas:119-137: a knight above level 5 outside order 1 adds the
+    /// cleric slots of progression 4 (order 2) or 5 (any other order) for
+    /// levels 6 up, then knows the cleric spells of each level with slots.
+    /// </summary>
+    private static void AddKnightSpellSlots(Character character, int level)
     {
-        if (level < firstLevel || progressionIndex is null)
+        var order = character.Identity.KnightOrder;
+        if (level <= 5 || order == 1)
         {
             return;
         }
@@ -316,14 +363,19 @@ public sealed class CharacterDerivedStatCalculator
             character,
             0,
             level,
-            firstLevel,
-            SpellProgressions[progressionIndex.Value]);
+            6,
+            SpellProgressions[order == 2 ? 4 : 5]);
         AddClericKnownSpells(character);
     }
 
-    private static void AddRangerSpellSlots(Character character)
+    /// <summary>
+    /// classcal.pas:138-152: a ranger above level 7 adds, for levels 8 up,
+    /// progression 6's columns 1-3 as druid slots and columns 4-5 as
+    /// magic-user slots of spell levels 1-2, then knows every spell 1-100
+    /// whose cast class is 1 (druid).
+    /// </summary>
+    private static void AddRangerSpellSlots(Character character, int level)
     {
-        var level = character.Progression.ClassLevels[4];
         if (level <= 7)
         {
             return;
@@ -338,27 +390,29 @@ public sealed class CharacterDerivedStatCalculator
                 AddSlot(character, 1, spellLevel, row[spellLevel - 1]);
             }
 
+            // classcal.pas:143-146: secondarySlotIndex := j - 3.
             AddSlot(character, 3, 1, row[3]);
             AddSlot(character, 3, 2, row[4]);
         }
 
+        // classcal.pas:148-150: spellTbl ids 1 to 100 only.
         foreach (var definition in Magic.KnownSpellDefinitions.All)
         {
-            if (definition.CastClass == 1)
+            if (definition.Id.Value is >= 1 and <= 100 &&
+                definition.CastClass == 1)
             {
                 character.Spells.SetKnown(definition.Id, true);
             }
         }
     }
 
-    private static void AddMageSpellSlots(Character character)
+    /// <summary>
+    /// classcal.pas:153-159: one first-level magic-user slot plus progression
+    /// 7 (robe order 1) or 8 (any other order) for levels 2 up. No spells
+    /// become known here.
+    /// </summary>
+    private static void AddMageSpellSlots(Character character, int level)
     {
-        var level = character.Progression.ClassLevels[5];
-        if (level <= 0)
-        {
-            return;
-        }
-
         AddSlot(character, 3, 1, 1);
         AddProgressionSlots(
             character,
@@ -369,23 +423,31 @@ public sealed class CharacterDerivedStatCalculator
                 character.Identity.RobeOrder == 1 ? 7 : 8]);
     }
 
+    // gdconsts.pas:1103-1106 knownSpellTable[1]: the cleric list per spell
+    // level, each read up to its first 0 (classcal.pas:110-116, 128-134).
+    private static readonly byte[][] ClericKnownSpells =
+    [
+        [1, 3, 5, 6, 8],
+        [22, 23, 24, 25, 26, 27, 28],
+        [37, 39, 41, 42, 43],
+        [67, 70, 58, 69],
+    ];
+
+    /// <summary>
+    /// classcal.pas:108-117 and 126-135: for each spell level 1-4 with
+    /// cleric slots, every spell of knownSpellTable[1] at that level becomes
+    /// known. Known spells are only added, never cleared.
+    /// </summary>
     private static void AddClericKnownSpells(Character character)
     {
-        byte[][] known =
-        [
-            [1,3,5,6,8],
-            [22,23,24,25,26,27,28],
-            [37,39,41,42,43],
-            [67,70,58,69],
-        ];
-        for (var index = 0; index < known.Length; index++)
+        for (var index = 0; index < ClericKnownSpells.Length; index++)
         {
             if (character.SpellSlots.Get(0, (byte)(index + 1)) == 0)
             {
                 continue;
             }
 
-            foreach (var spell in known[index])
+            foreach (var spell in ClericKnownSpells[index])
             {
                 character.Spells.SetKnown(new(spell), true);
             }
@@ -403,6 +465,7 @@ public sealed class CharacterDerivedStatCalculator
              currentLevel <= level;
              currentLevel++)
         {
+            // gdconsts.pas:1041 / types.pas:76: spellSlots[2..12, 1..5].
             var row = progression[currentLevel - 2];
             for (byte spellLevel = 1; spellLevel <= 5; spellLevel++)
             {
@@ -426,10 +489,11 @@ public sealed class CharacterDerivedStatCalculator
             return;
         }
 
+        // Inc on a Byte wraps ({$R-}).
         character.SpellSlots.Set(
             spellClass,
             spellLevel,
-            checked((byte)(
+            unchecked((byte)(
                 character.SpellSlots.Get(spellClass, spellLevel) +
                 amount)));
     }

@@ -31,6 +31,7 @@ the mapping. No row is **Verified**.
 | `chargen.AdvanceKnightOrder` | Change knight order | `KnightPromotionService` |
 | `classcal.RecalcClassStats` | THAC0, attacks, saves, slots | `CharacterDerivedStatCalculator` |
 | `classcal.RecalcClericSlots` | Cleric slots | `CharacterDerivedStatCalculator` |
+| `classcal.RecalcSpellSlots` | Spell slots and known spells for every caster | `CharacterDerivedStatCalculator` |
 | `classcal.RecalcSaves` | Saving throws | `CharacterDerivedStatCalculator` |
 | `classcal.RecalcThiefSkills` | Thief skills | `ThiefSkillCalculator` |
 | `classcal.FirstEarlierClass` | Dual-class helper | `ClassSelectionRules.FirstEarlierClass` |

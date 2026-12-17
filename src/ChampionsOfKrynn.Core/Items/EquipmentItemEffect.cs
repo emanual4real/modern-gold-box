@@ -110,6 +110,21 @@ internal static class EquipmentItemEffect
             _ => throw new ArgumentException($"Unsupported item variant {item.Variant.GetType().Name}.", nameof(item)),
         };
 
+    /// <summary>
+    /// The raw TItemRec.special byte (types.pas:34-39): the third byte of the
+    /// variant part, which a scroll overlays with its third spell. Source
+    /// loops that read item^.special without checking the item type (such as
+    /// classcal.pas:162-168) see that byte for every variant.
+    /// </summary>
+    internal static byte ReadSpecial(Item item) =>
+        item.Variant switch
+        {
+            StandardItemData standard => standard.Special,
+            ScrollData scroll => EncodeScrollSpell(scroll.Third),
+            RandomItemData random => random.Third.Value,
+            _ => throw new ArgumentException($"Unsupported item variant {item.Variant.GetType().Name}.", nameof(item)),
+        };
+
     private static byte EncodeScrollSpell(ScrollSpell spell) =>
         (byte)(spell.Spell.Value | (spell.Pending ? 0x80 : 0));
 }

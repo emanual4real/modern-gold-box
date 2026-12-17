@@ -16,14 +16,14 @@ the mapping. No row is **Verified**.
 | Area | Implemented | Partial | Not started |
 |---|---|---|---|
 | Character creation and party management | 1 | 12 | 4 |
-| Classes, progression and training | 16 | 2 | 1 |
+| Classes, progression and training | 17 | 1 | 1 |
 | Ability scores and derived statistics | 15 | 1 | 0 |
 | Items and equipment | 9 | 9 | 1 |
 | Money and treasure | 19 | 5 | 0 |
 | Character sheet, spells and paladin abilities | 7 | 4 | 0 |
 | Shared combat and roster helpers (charhlp.pas) | 7 | 6 | 0 |
 | Shared display helpers (charhlp.pas) | 1 | 12 | 6 |
-| **Total** | 75 | 51 | 12 |
+| **Total** | 76 | 50 | 12 |
 
 ## Gameplay gaps to take first
 
@@ -35,8 +35,6 @@ These affect rules or what a player can do, not only how a screen looks:
       handlers for effects no shipped item grants, and in combat effect 117's
       undead kill and effect 89's stale `gAttackRoll`. No host acts on
       `EffectRemovalResult.HandlerIncomplete` yet.
-- [ ] Finish spell slots and known spells for every caster
-      (`classcal.RecalcSpellSlots`).
 - [ ] Apply the anti-magic zone test to item use (`viewchar.UseItemMenu`).
 - [ ] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`).
@@ -71,7 +69,6 @@ against the DOS runtime.
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
 | `chargen.KnightPromotionMenu` | Knight order menu | Partial | `KnightPromotionService.Eligibility` | Screen layout, unqualified-knight menu |
-| `classcal.RecalcSpellSlots` | Spell slots and known spells | Partial | `CharacterDerivedStatCalculator` | Known-spell handling for every caster, item semantics |
 | `classcal.PrimeClassCal` | Overlay priming | Not started | – | No .NET equivalent |
 
 ## Ability scores and derived statistics
