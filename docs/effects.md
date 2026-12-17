@@ -105,7 +105,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |
 | – | `PrimeEffHndlr` | `CombatSpellEffectDispatcher` | No overlays in .NET |
-| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers not ported for effects no shipped item grants that roll dice, print or change lasting state (node removed, `HandlerIncomplete` set); scratch-only ones are complete |
+| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers run in combat for every flagged effect (`CombatSession.ApplyItemRemovalOuterLayer`); scratch-only ones need no code. Outside combat (camp, post-combat) they are not run: see the item-removal notes below |
 | – | `ParalyzeTarget` | `CombatAttackCommand.TryParalyzeTarget` | Message |
 | – | `NullifyAttack` | `CombatDamageService.NullifyAttack` | Remaining call sites |
 | – | `AddRollBonus` | `CharacterRuntimeState.AddRollBonus` | Presentation |
@@ -163,6 +163,24 @@ and marks the result complete. Without an item catalog it stays incomplete.
 The camp expiration path now calls the same dispatcher used by explicit
 `RemoveEffect` operations. That closes the previous gap where source no-op
 handlers appeared unimplemented only during camp aging.
+
+### Item removal in combat
+
+Unreadying an item that grants an effect runs the effect's handler with the
+removed flag ignored by the source. The port runs it in combat through
+`CombatSession.ApplyItemRemovalOuterLayer` (the combat AI's equipment pass and
+the player's combat item menu): 3, 13, 15, 18, 28, 71, 76, 79, 80, 81, 82, 86,
+87, 88, 95, 112 and 117. PORT DEFECTS: 73 and 112 read `currentDamage` and the
+element mask as 0 (the port keeps no such globals); 81 and 88 honor the
+paralysis immunities; 82 prints no "is terrified" or "is afraid"; 80's
+expiry path prints no "The acid drains away..". SOURCE DEFECT: 81, 86, 87, 88
+and 117 read the wielder's target with no nil check; with no target, nothing
+happens.
+
+Outside combat these handlers are not run. Effects 3, 13 and 15 and the dice
+and messages of 18, 28, 71 and 95 are Unimplemented there; 76, 79, 81, 82,
+86-88 and 112 read nil or stale combat state in the source, and 80 and 82
+have nothing to act on. Details are in the `EffectHandlerDispatcher` comments.
 
 ## Notes: removal scope and ownership
 

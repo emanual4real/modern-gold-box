@@ -37,75 +37,80 @@ Related: [completed](../completed/combat.md), [notes](../reference/combat-notes.
 
 ## Stubbed prerequisites and unverified behavior
 
+Each box below is one open item. `[x]` marks a part that is done and is kept
+only for context; the Partial rows above and the stand-in table below hold the
+rest.
+
+### Removal callbacks
+
+- [ ] Charm and Confused Berserk removal restore the character's hostile byte
+      and NPC fields but do not change `CombatantState.Side`. Team counts are
+      live, so they follow `Side`. Only the Charm Person cast moves `Side`
+      (`CombatSpellEffectDispatcher.DispatchCharmPerson`).
+- [ ] Audit unrelated explicit callers of the shared removal callbacks. Combat
+      cleanup now dispatches them.
+- [ ] End-actions removal handlers: combatant adapters exist for HP-zero
+      cleanup, timed combat expiry and combat completion; camp death and
+      other removal paths remain unconnected.
+- [ ] Silence removal clears item-use and casting flags in that combat path;
+      the conditional "is silenced" message, other dispatch paths and the
+      camp combat-state adapter remain unported.
+- [ ] Fear removal clears turned state and restores NPC/quick-fight fields
+      for NPC `$B3`; other removal paths and application remain unported.
+- [x] Item-unready removal handlers of every flagged effect run in combat
+      (`CombatSession.ApplyItemRemovalOuterLayer`). Camp and post-combat
+      views do not run them; see [character-items](character-items.md).
+
+### Effect modifiers
+
+- [ ] Saving throws omit other condition-12 effects, handler damage side
+      effects and robe/zone modifiers; aura effects and runtime comparison
+      remain. Combined element masks are not represented. Fire and cold
+      vulnerability each add 2 against the other element, once per effect ID.
+      Non-natural save totals wrap as a byte before comparison, keeping the
+      source defect where negative totals can succeed.
+- [ ] Shield (effect 17) adds 1 to saving throws once per effect ID; its AC
+      floor and spell-15 cancellation remain unported.
+- [ ] Effect 99 (Immune Paralysis/Poison) sets save type 0 to 100 once per
+      non-natural roll; it does not affect natural 1/20 or other save types.
+- [ ] Prayer (effect 49): party/team composition and presented messages
+      remain unported.
+- [ ] Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saves
+      against matching opposing alignment; damage/nullification and other
+      call-site adapters remain incomplete.
+- [ ] Haste (precedes Slow, byte multiplication wraps): first-trigger aging,
+      strength-bit mutation and message remain unported.
+- [ ] Effect 29 (Ray of Enfeeblement): the spell/effect lifecycle and its
+      damage byte context remain partially modeled.
+- [ ] Effect 117 (Disruption) doubles weapon damage for level-zero undead;
+      leveled undead destruction and Gone-status handling remain unported
+      for weapon hits.
+- [ ] Effect 7 (`SetAttackDamage`): complete item-plus and ranged setup
+      remain partial.
+- [ ] Effect 75 (Dragon Slayer): random and Strength integration remain
+      test-bounded.
+- [ ] Effects 118/119 also modify the original global attack-roll scratch on
+      removal; that scratch state and its removal callbacks remain unmodeled.
+- [ ] Audit the other modifier categories for duplicate-node dispatch, aura
+      effects and full source ordering.
+- [x] Attack-roll, AC, saving-throw and movement/attack-rate modifiers invoke
+      each supported effect ID once, as `TriggerEffect` selects the first
+      node; 105, 114 and 115 each apply once to weapon damage.
+
+### Post-combat
+
+- [ ] `PostCombatResolver` tests each party member's side and NPC before
+      removing post-combat effects (`postcbt.pas:180-193`); loot, XP award
+      timing and complete post-combat presentation remain partial.
+- [x] `CombatSession.EndAndCleanup` runs the source HP-zero cleanup first;
+      hostile party-member cleanup and the first-removed-creature bank flag
+      are connected.
+
+### Prerequisites stood in for
+
 Combat was advanced before Step 9 items 1–3 were complete. The headless combat
 slice is reproducible, but it does not yet use the source systems that normally
 construct and populate its combatants:
-
-Charm and Confused Berserk removal restore the character's hostile byte and
-NPC fields, but do not change the separate `CombatantState.Side`. Team
-counts are live, so they follow `Side`. Only the Charm Person cast moves
-`Side` (`CombatSpellEffectDispatcher.DispatchCharmPerson`). Combat cleanup now dispatches the shared removal
-callbacks; unrelated explicit callers still need individual adapter audits.
-The end-actions removal handlers have combatant adapters for HP-zero cleanup,
-timed combat expiry, and combat completion; camp death and other removal paths
-remain unconnected.
-Silence removal in that same combat path clears item-use and casting flags;
-the source's conditional "is silenced" message, other dispatch paths, and
-the camp combat-state adapter remain unported.
-Fear removal there clears turned state and restores NPC/quick-fight fields
-for NPC `$B3`; other removal paths and application remain unported.
-Attack-roll, Armor Class, saving-throw, and movement/attack-rate modifiers
-invoke each supported effect ID once, matching the first node selected by
-`TriggerEffect`.
-For single-element saves, fire vulnerability adds 2 against cold and cold
-vulnerability adds 2 against fire, once per effect ID. Saving throws still
-omit other condition-12 effects, handler damage side effects, and robe/zone
-modifiers; aura effects and runtime comparison remain outstanding. Combined
-element masks are not represented. For the supported
-additive modifiers, non-natural save totals wrap as a byte before comparison,
-preserving the source defect where negative totals can succeed.
-Shield (effect 17) adds 1 to saving throws once per effect ID. Its AC floor
-and spell-15 cancellation remain unported.
-Effect 99 (`Immune Paralysis/Poison`) sets save type 0 to 100 once per
-non-natural roll, preserving duplicate-node dispatch; it does not affect
-natural 1/20 or other save types.
-Prayer (effect 49) adds +1 to attack and saving throws for the matching hostile
-side and -1 otherwise, based on the first effect node's strength $10 bit.
-Party/team composition and presented messages remain unported.
-Protection From Evil/Good (effects 8/45 and 9/46) adds 2 to saving throws
-against matching evil/good opposing alignment. Opposing alignment is supplied
-for combat spell saves; damage/nullification and other call-site adapters
-remain incomplete.
-Haste precedes Slow and its byte multiplication wraps. The Haste handler's
-first-trigger aging, strength-bit mutation, and message remain unported.
-Effect 29 (Ray of Enfeeblement) subtracts `(damage shr 1) shr 1` once for
-weapon-damage resolution, including duplicate nodes; combat hit and sweep
-paths apply it before backstab. The spell/effect lifecycle and its damage
-byte context remain partially modeled.
-Effect 105 (Ranger Damage Bonus) adds the current Ranger level once to weapon
-damage against targets with character type bit `$08`.
-Effect 115 adds 3 to weapon damage once against targets with character type
-bit `$20`.
-Effect 114 (Dragonlance) replaces weapon damage with the wielder's current HP
-once when the defender has target flag bit `$01`.
-Effect 117 (Disruption) doubles weapon damage for level-zero undead with
-character type bit `$02`; leveled undead destruction and Gone-status handling
-remain unported.
-Effect 7 (`SetAttackDamage`) replaces melee/ranged damage with source 1d6
-and 1d4 formulas plus Strength/damage bonuses, and replaces THAC0 adjustment
-with Strength/Dexterity; complete item-plus and ranged setup remain partial.
-Effect 75 (Dragon Slayer) replaces weapon damage with `1d12*3+4+Strength`
-and adds +2 to dragon-target attack rolls. Duplicate nodes dispatch once;
-random and Strength integration remain test-bounded.
-Other modifier categories have not yet been audited for duplicate-node
-dispatch, aura effects, or full source ordering.
-Effects 118/119 also modify the original global attack-roll scratch on removal;
-that scratch state and its removal callbacks remain unmodeled.
-`CombatSession.EndAndCleanup` runs the source HP-zero cleanup first.
-`PostCombatResolver` tests each party member's side and NPC before removing
-that member's post-combat effects, as in `postcbt.pas:180-193`. Hostile
-party-member cleanup and the first-removed-creature bank flag are connected;
-loot, XP award timing, and complete post-combat presentation remain partial.
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
@@ -116,7 +121,7 @@ loot, XP award timing, and complete post-combat presentation remain partial.
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
 | Shops/economy and post-combat loot | Random treasure generation, plus-value XP, NPC shares, pool/share, and the loot menus are ported; see the `money` and `postcbt` mapping rows | Loot list paging, the remaining `PostCombatSummary` and `LootMenu` behavior, complete item ownership, and reference comparison |
 | Production tables and data catalogs | Source turn-undead table, injected weapon/spell catalogs, and deterministic random | Deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
-| Rendering/input/sound | `MonoGameCombat`, `CombatScreenSession`, `CombatViewportState`, `CombatPresentationCueService` | Partial | Aim uses Next/Prev/Manual/Target/Center/Exit with a focused name/HP/AC/status panel, source-ordered main and Done choices render horizontally, Move supports live arrow/diagonal input plus flee/ally prompts and undo, Yell applies taunts, Auto/quickfight and Alt-M magic use combat AI, command-letter shortcuts dispatch, attack budgets refresh after View/Use, Speed persists the source delay word, and natural-size party/enemy icons use source footprint visibility/clipping. Exact target-list scratch, ground one-side/multi-selection policy, cross-encounter yell ownership, full footprint terrain repaint, Tandy/reference audio, and reference capture of the Phase 4 source timing (attack frame Delay(100), missile flights, PauseOnly, Delay(200)) remain |
+| Rendering/input/sound | `MonoGameCombat`, `CombatScreenSession`, `CombatViewportState`, `CombatPresentationCueService` | Aim uses Next/Prev/Manual/Target/Center/Exit with a focused name/HP/AC/status panel, source-ordered main and Done choices render horizontally, Move supports live arrow/diagonal input plus flee/ally prompts and undo, Yell applies taunts, Auto/quickfight and Alt-M magic use combat AI, command-letter shortcuts dispatch, attack budgets refresh after View/Use, Speed persists the source delay word, and natural-size party/enemy icons use source footprint visibility/clipping. Exact target-list scratch, ground one-side/multi-selection policy, cross-encounter yell ownership, full footprint terrain repaint, Tandy/reference audio, and reference capture of the Phase 4 source timing (attack frame Delay(100), missile flights, PauseOnly, Delay(200)) remain |
 
 `EclCombatEventHandler` accepts per-event arena and placement policies. The
 exploration demo uses a GEO-derived arena and the source ring/band placement
@@ -129,21 +134,25 @@ test evidence rather than hidden in the status table.
 
 ## Deferred
 
-- Remaining autonomous AI adapters: scroll reliability, pure-missile
-  re-equipping edge cases, effect-91 yell-target state, production
-  `PartyFacing`/zone ownership, encounter setup, and ECL policy.
-- Full action sound coverage, no-weapon attack-profile sourcing (PORT DEFECT: `CombatWeaponCatalog.Resolve` gives every unarmed creature one catalog-wide profile instead of its own current rolls/dice/modifier),
-  and yell-target-specific ordering for sweep target lists.
-- Encounters requiring map/ECL setup, inventory ammunition selection, and
-  production turn-undead tables.
-- Deity/ClassCal turn-undead level ownership and production catalog wiring.
-- Production base-arena terrain/resource loading, terrain persistence, and
-  complete line-of-sight clearance. Runtime cloud and acid-pool overlays are
-  owned by `CombatTerrainState`.
-- Thrown-item cleanup and weapon-specific ammunition item selection.
-- Full active-effect dispatch, other effect-condition dispatch, damage modifiers, and handlers
-  requiring item, map, animation, or broader combat state.
-- Exact ground multi-selection/one-side policy, ranged/ammunition gates, view scrolling,
-  exact message delay calibration, and
-  reference-audio comparison. Combat status reveal is implemented with a
-  configurable characters-per-second adapter.
+- [ ] Autonomous AI adapters: scroll reliability, pure-missile re-equipping
+      edge cases, effect-91 yell-target state, production
+      `PartyFacing`/zone ownership, encounter setup and ECL policy.
+- [ ] Full action sound coverage.
+- [ ] No-weapon attack-profile sourcing (PORT DEFECT:
+      `CombatWeaponCatalog.Resolve` gives every unarmed creature one
+      catalog-wide profile instead of its own current rolls/dice/modifier).
+- [ ] Yell-target-specific ordering for sweep target lists.
+- [ ] Encounters requiring map/ECL setup, inventory ammunition selection and
+      production turn-undead tables.
+- [ ] Deity/ClassCal turn-undead level ownership and production catalog wiring.
+- [ ] Production base-arena terrain/resource loading, terrain persistence and
+      complete line-of-sight clearance. Runtime cloud and acid-pool overlays
+      are owned by `CombatTerrainState`.
+- [ ] Thrown-item cleanup and weapon-specific ammunition item selection.
+- [ ] Full active-effect dispatch, other effect-condition dispatch, damage
+      modifiers, and handlers requiring item, map, animation or broader
+      combat state.
+- [ ] Exact ground multi-selection/one-side policy, ranged/ammunition gates,
+      view scrolling, exact message delay calibration and reference-audio
+      comparison.
+- [x] Combat status reveal, with a configurable characters-per-second adapter.

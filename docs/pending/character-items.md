@@ -31,18 +31,22 @@ These affect rules or what a player can do, not only how a screen looks:
 
 - [ ] Special item effects (`viewchar.ToggleItemEffect`): every special kind
       now follows the source and no item is refused, and the removal of every
-      special effect in the shipped ITEM1-3.DAX is covered. Left: removal
-      handlers for effects no shipped item grants that roll dice, print, or
-      change lasting state (for example
-      none; effects 3, 13, 15, 18, 28, 71, 76, 79, 80, 81, 82, 86, 87, 88, 95 and 112 run in combat); the 27 scratch-only ones (26, 29, 33, 37, 42, 57, 73,
-      45-47, 49, 50, 54, 59, 61, 63, 75, 93, 94, 96-101, 103, 105) are now
-      complete. Effect 89's stale
+      special effect in the shipped ITEM1-3.DAX is covered. Every removal
+      handler runs in combat (effects 3, 13, 15, 18, 28, 71, 76, 79, 80, 81,
+      82, 86, 87, 88, 95, 112 and 117 through
+      `CombatSession.ApplyItemRemovalOuterLayer`, when the combat AI or the
+      player's combat item menu unreadies the item); the 27 scratch-only
+      ones (26, 29, 33, 37, 42, 57, 73, 45-47, 49, 50, 54, 59, 61, 63, 75,
+      93, 94, 96-101, 103, 105) need no code. Effect 89's stale
       `gAttackRoll` of -1 is unobservable (documented, no code needed).
-      Effect 117's undead kill runs when
-      the combat AI or the player's combat item menu unreadies the item
-      (`CombatSession.ApplyItemRemovalOuterLayer`, 2026-12-17). The camp
-      and post-combat views do not act on `EffectRemovalResult.HandlerIncomplete`;
-      effect 117 does nothing there (effhndlr.pas:2086-2097).
+      The camp and post-combat views do not act on
+      `EffectRemovalResult.HandlerIncomplete`. The analysis of each flagged
+      effect outside combat is in `EffectHandlerDispatcher`: most read nil or
+      stale combat state (SOURCE DEFECT, nothing to port); effect 80 and 82
+      do nothing there. Left (Unimplemented outside combat, by decision on
+      2026-12-17): effect 3's removal of another effect 3, effect 13's
+      revive, effect 15's fresh poison node and 1 damage, and the dice and
+      messages of 18, 28, 71 and 95.
 - [x] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,
       so a scroll's camp-only spell (14, 18, 22, 26, 31, 35, 39, 67, 75) is

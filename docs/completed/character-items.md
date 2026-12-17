@@ -72,6 +72,7 @@ the mapping. No row is **Verified**.
 | `charhlp.HasThrowableWeapon` | Thrown weapon test | `ReadiedItemQuery.HasThrowableWeapon` |
 | `charhlp.FindDamagingRangedWeapon` | Ammunition selection | `ReadiedItemQuery` |
 | `charhlp.HasReadiedHoopak` | Hoopak test | `ReadiedItemQuery.HasReadiedHoopak` |
+| `viewchar.ToggleItemEffect` (combat removal) | Run the handler of every special effect an unreadied item grants | `CombatSession.ApplyItemRemovalOuterLayer`; camp and post-combat removal is pending |
 
 ## Money and treasure
 
