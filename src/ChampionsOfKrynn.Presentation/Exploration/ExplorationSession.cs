@@ -341,6 +341,9 @@ public sealed class ExplorationSession
             equipment: itemCatalog is null
                 ? null
                 : new EquipmentCommand(itemCatalog),
+            recalculation: itemCatalog is null
+                ? null
+                : new EquipmentRecalculationService(itemCatalog),
             fixedTreasureLoader: fixedTreasureLoader);
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         scripts = new EclScriptCoordinator(

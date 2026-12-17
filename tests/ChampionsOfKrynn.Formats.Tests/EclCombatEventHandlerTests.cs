@@ -218,6 +218,39 @@ public sealed class EclCombatEventHandlerTests
     }
 
     [Fact]
+    public void CombatEventRecalculatesPartyAfterCleanup()
+    {
+        // postcbt.pas:PostCombat, lines 655-661; charhlp.pas:RecalcStats,
+        // lines 723-726.
+        var player = CreatePlayer();
+        var party = new Party([player]);
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var handler = new EclCombatEventHandler(
+            party,
+            encounter,
+            new EclCombatEncounterFactory(new RecordingCatalog()),
+            new FlatArena(),
+            new FixedRandom(),
+            (_, _) => new(1, 1),
+            index => new(3 + index, 1),
+            combatant => combatant.IsPartyMember
+                ? new(2, 1, 8)
+                : new(2, 1, 4),
+            readiedItemQuery: new(new BaseItemCatalog([])));
+        player.Runtime.AdjustedThac0 = 99;
+
+        _ = handler.Handle(
+            new(EclEventKind.Combat),
+            CreateSession());
+
+        Assert.Equal(
+            player.Progression.BaseThac0 +
+                CharacterCombatAdjustments.StrengthToHit(player),
+            (int)player.Runtime.AdjustedThac0!);
+    }
+
+    [Fact]
     public void NonCombatEventDelegatesToNextHandler()
     {
         var party = new Party([CreatePlayer()]);

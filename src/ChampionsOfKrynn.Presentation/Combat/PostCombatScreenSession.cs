@@ -113,6 +113,19 @@ public sealed class PostCombatScreenSession
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
+        // postcbt.pas:PostCombat, lines 657-661: every member is
+        // recalculated after the creature cleanup, whatever the outcome.
+        // PORT DEFECT: postcbt.pas:659 runs RecalcStats unconditionally;
+        // the port skips it without an item catalog.
+        if (itemCatalog is not null)
+        {
+            var recalculation =
+                new EquipmentRecalculationService(itemCatalog);
+            foreach (var member in party.Members)
+            {
+                recalculation.Recalculate(member);
+            }
+        }
         var npcShare = NpcTreasureShareService.Share(
             party,
             loot.Money);

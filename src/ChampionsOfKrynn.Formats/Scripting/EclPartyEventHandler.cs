@@ -15,6 +15,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     private readonly EclRobService rob;
     private readonly EclTreasureService treasure;
     private readonly Action<EclEvent, EclSession>? damageCompleted;
+    private readonly EquipmentCommand? equipment;
+    private readonly EquipmentRecalculationService? recalculation;
 
     public EclPartyEventHandler(
         Party party,
@@ -25,13 +27,16 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         Func<byte, IReadOnlyList<Item>>?
             fixedTreasureLoader = null,
         Action<EclEvent, EclSession>? damageCompleted = null,
-        EquipmentCommand? equipment = null)
+        EquipmentCommand? equipment = null,
+        EquipmentRecalculationService? recalculation = null)
     {
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.catalog = catalog;
         this.next = next;
         this.encounter = encounter;
         this.damageCompleted = damageCompleted;
+        this.equipment = equipment;
+        this.recalculation = recalculation;
         var sourceRandom =
             random ?? new SystemRandom();
         damage = new(sourceRandom);
@@ -98,7 +103,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                     party.Current.HasEffect(
                         new(RequireByte(eclEvent, 0))));
             case EclEventKind.DestroyItems:
-                party.DestroyItems(new(RequireByte(eclEvent, 0)));
+                DestroyItems(new(RequireByte(eclEvent, 0)));
                 return null;
             case EclEventKind.AwardExperience:
                 var experience = RequireValues(eclEvent, 2);
@@ -181,6 +186,10 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 character.Identity.SetNpc(
                     (byte)(RequireByte(add[1], eclEvent.Kind) / 2 | 0x80));
                 party.Add(character);
+                // eclvm.pas:EclAddNpc, line 1663.
+                Recalculate(character);
+                // Unimplemented: CharHlp.DisplayParty (eclvm.pas:1664) is
+                // presentation.
                 return null;
             default:
                 if (next is null)
@@ -195,6 +204,55 @@ public sealed class EclPartyEventHandler : IEclEventHandler
 
     public IReadOnlyList<EclDamageApplication>
         DamageApplications { get; private set; } = [];
+
+    /// <summary>
+    /// eclvm.pas:EclDestroyItems, lines 1863-1889: every matching item
+    /// is unreadied through ToggleReadyItem when readied, then removed,
+    /// and every member is recalculated, whether or not it lost an item.
+    /// </summary>
+    private void DestroyItems(ItemTypeId type)
+    {
+        if (equipment is null)
+        {
+            // PORT DEFECT: eclvm.pas:1880. Without an item catalog the
+            // item is unreadied without ToggleReadyItem, so a special
+            // item's effect is not removed (viewchar.pas:625-628).
+            party.DestroyItems(type);
+        }
+        else
+        {
+            foreach (var member in party.Members)
+            {
+                foreach (var item in member.Inventory
+                    .Where(item => item.Type == type)
+                    .ToArray())
+                {
+                    // eclvm.pas:1880. A cursed item stays readied
+                    // (viewchar.pas:623-624) and is removed anyway.
+                    // Unimplemented: the "It's Cursed" bottom line.
+                    if (item.Equipped)
+                    {
+                        equipment.Toggle(member, item);
+                    }
+
+                    member.RemoveItem(item.Id);
+                }
+            }
+        }
+
+        // eclvm.pas:1885.
+        foreach (var member in party.Members)
+        {
+            Recalculate(member);
+        }
+    }
+
+    private void Recalculate(Character character)
+    {
+        // PORT DEFECT: eclvm.pas:1663 and 1885 call CharHlp.RecalcStats
+        // unconditionally; the port skips it without an item catalog.
+        recalculation?.Recalculate(character);
+    }
 
     public IReadOnlyList<EclDamageApplication>
         ConsumeDamageApplications()

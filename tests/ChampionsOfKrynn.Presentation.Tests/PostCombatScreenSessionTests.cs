@@ -32,6 +32,38 @@ public sealed class PostCombatScreenSessionTests
     }
 
     [Fact]
+    public void RecalculatesEveryMemberAfterCreatureCleanup()
+    {
+        // postcbt.pas:PostCombat, lines 655-661: RecalcStats runs on each
+        // party member after PostCombatCreatureCleanup. charhlp.pas:
+        // RecalcStats, lines 723-726: with no primary weapon thac0Adj is
+        // thac0Base plus the Strength to-hit adjustment.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 10);
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Dead, 0);
+        hero.Runtime.AdjustedThac0 = 99;
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+
+        _ = new PostCombatScreenSession(
+            party,
+            combat,
+            combatants,
+            itemCatalog: new BaseItemCatalog([]));
+
+        Assert.Equal(
+            hero.Progression.BaseThac0 +
+                CharacterCombatAdjustments.StrengthToHit(hero),
+            (int)hero.Runtime.AdjustedThac0!);
+    }
+
+    [Fact]
     public void ReviveZoneLostFightWritesDefeatWithoutDestroyingParty()
     {
         // DetermineCombatResults:174-178, 209-222; PostCombatSummary:290-304.

@@ -201,6 +201,19 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 withholdExperience);
         var cleanup = PostCombatResolver.CompleteCreatureCleanup(
             party, combatants, resolution, encounter.Duel, reviveZone);
+        // postcbt.pas:PostCombat, lines 657-661: every member is
+        // recalculated after the creature cleanup, whatever the outcome.
+        // PORT DEFECT: postcbt.pas:659 runs RecalcStats unconditionally;
+        // the port skips it without a readied-item query's catalog.
+        if (readiedItemQuery is not null)
+        {
+            var recalculation =
+                new EquipmentRecalculationService(readiedItemQuery.BaseItems);
+            foreach (var member in party.Members)
+            {
+                recalculation.Recalculate(member);
+            }
+        }
         var npcShare = NpcTreasureShareService.Share(
             party,
             LastLoot.Money);

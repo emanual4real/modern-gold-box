@@ -35,8 +35,13 @@ These affect rules or what a player can do, not only how a screen looks:
       handlers for effects no shipped item grants, and in combat effect 117's
       undead kill and effect 89's stale `gAttackRoll`. No host acts on
       `EffectRemovalResult.HandlerIncomplete` yet.
-- [ ] Recalculate stats at the post-combat and ECL call sites
-      (`charhlp.RecalcStats`).
+- [ ] Audit the remaining `charhlp.RecalcStats` callers. Post-combat
+      (`postcbt.pas:655-661`), ECL ADD NPC (`eclvm.pas:1663`) and DESTROY
+      ITEMS (`eclvm.pas:1885`) now recalculate. Not yet checked:
+      `combat.pas:208`, `combatai.pas:860-893`, `cbtacts.pas:816`,
+      `effhndlr.pas:982`, `magic.pas:858`, `saveload.pas:511`,
+      `chargen.pas:1111-1126` and `viewchar.pas:251` and `565`. Every
+      call site still skips the recalculation without an item catalog.
 - [ ] Finish spell slots and known spells for every caster
       (`classcal.RecalcSpellSlots`).
 - [ ] Apply the anti-magic zone test to item use (`viewchar.UseItemMenu`).
@@ -80,7 +85,7 @@ against the DOS runtime.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | Post-combat and ECL call sites; needs an item catalog |
+| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | Audit of the remaining callers; skipped without an item catalog |
 | `charhlp.GetCasterLevel` | Caster level | Partial | `CasterLevelRules` | Mage robe zone modifier is injected |
 
 ## Items and equipment
