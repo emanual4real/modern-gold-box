@@ -433,6 +433,11 @@ public sealed class EclVirtualMachine
             session,
             instruction.Operands[0]));
         var unitValue = ResolveOperand(session, instruction.Operands[1]);
+        // SOURCE DEFECT: eclvm.pas:1596-1598 passes any unit byte to
+        // AdvanceTime, which indexes the seven-word clock and unitScale with
+        // it (gametime.pas:113, 204); a unit above 6 reads and writes past
+        // them. C# cannot reproduce that out-of-range access, so the unit
+        // is rejected.
         if (!Enum.IsDefined(typeof(GameClockUnit), (byte)unitValue))
         {
             throw new InvalidDataException(

@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Exploration;
+using ChampionsOfKrynn.Core.Game;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Formats.Scripting;
 
@@ -11,29 +12,47 @@ public sealed class ExplorationMoveCommandService
     private readonly ExplorationSearchState search;
     private readonly OverlandMovementState? overland;
     private readonly ExplorationMenuState menu;
+    private readonly IGameTime? gameTime;
 
     public ExplorationMoveCommandService(
         ExplorationMapState map,
         GameClock clock,
         ExplorationSearchState? search = null,
         OverlandMovementState? overland = null,
-        ExplorationMenuState? menu = null)
+        ExplorationMenuState? menu = null,
+        IGameTime? gameTime = null)
     {
         this.map = map ?? throw new ArgumentNullException(nameof(map));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.search = search ?? new();
         this.overland = overland;
         this.menu = menu ?? new();
+        this.gameTime = gameTime;
+    }
+
+    // GameTime.AdvanceTime (gametime.pas:195-210).
+    private void AdvanceTime(byte amount, GameClockUnit unit)
+    {
+        if (gameTime is not null)
+        {
+            gameTime.AdvanceTime(amount, unit);
+            return;
+        }
+        // PORT DEFECT: without a game-time owner (gametime.pas:195-210)
+        // only the clock advances: no year aging, ornament steps or
+        // effect aging. Production callers pass the camp session.
+        clock.Advance(unit, amount);
     }
 
     public ExplorationMoveResult MoveForward(bool searching)
     {
         var result = map.MoveForward();
-        clock.Advance(
+        // explore.pas:277-280.
+        AdvanceTime(
+            1,
             searching
                 ? GameClockUnit.TenMinutes
-                : GameClockUnit.Minute,
-            1);
+                : GameClockUnit.Minute);
         return result;
     }
 
@@ -100,7 +119,10 @@ public sealed class ExplorationMoveCommandService
         }
 
         var move = overland.Move(facing);
-        clock.Advance(GameClockUnit.Hour, move.HoursAdvanced);
+        // explore.pas:306.
+        AdvanceTime(
+            checked((byte)move.HoursAdvanced),
+            GameClockUnit.Hour);
         return inputResult with { Move = move };
     }
 
@@ -125,7 +147,8 @@ public sealed class ExplorationMoveCommandService
     {
         ArgumentNullException.ThrowIfNull(script);
         search.BeginLook();
-        clock.Advance(GameClockUnit.TenMinutes, 1);
+        // explore.pas:365.
+        AdvanceTime(1, GameClockUnit.TenMinutes);
         return new(
             script.EntryPoints[
                 (int)EclEntryPoint.SearchLocation],

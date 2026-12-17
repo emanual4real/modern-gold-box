@@ -250,7 +250,8 @@ public sealed class ExplorationSession
         KrynnWorldState? worldState = null,
         BaseItemCatalog? itemCatalog = null,
         Func<byte, IReadOnlyList<Item>>?
-            fixedTreasureLoader = null)
+            fixedTreasureLoader = null,
+        IGameTime? gameTime = null)
     {
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
@@ -302,7 +303,8 @@ public sealed class ExplorationSession
             Map,
             clock,
             search,
-            overland);
+            overland,
+            gameTime: gameTime);
         if (overland is null)
         {
             movement.Enter3DMovementMode();
@@ -345,7 +347,8 @@ public sealed class ExplorationSession
             new EclVirtualMachine(random),
             clock,
             partyHandler,
-            Map);
+            Map,
+            gameTime);
         coordinator = new(
             doors,
             movement,

@@ -73,11 +73,10 @@ recording a new stand-in here.
 - [ ] Replace the console adapter's batch Rest stand-in with the stepped
       `CampRestProcess`; the current batch adapter still completes pending
       spells from elapsed minutes rather than source five-minute timers.
-- [ ] Step the ornaments and age the party when time passes in exploration.
-      Exploration moves, searching, and ECL delays advance the clock but
-      discard the carry. The source runs `AdvanceTime` for all of them
-      (`explore.pas:278-306`, `eclvm.pas:1598`). Camp rest and combat rounds
-      already step the ornaments.
+- [ ] Show the effects that run out while exploring or during ECL `CLOCK`.
+      `CampSession.AdvanceTime(amount, unit)` returns them, but the
+      exploration and ECL callers discard the result, so a handler message
+      (for example a poison death) is not displayed.
 - [ ] Add a focused MonoGame rest-time drawing test for source columns,
       colors, and highlighted field.
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,

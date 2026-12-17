@@ -1452,6 +1452,121 @@ public sealed class CampSessionTests
         Assert.Equal(0, session.Clock[GameClockUnit.Day]);
     }
 
+    [Fact]
+    public void GameTimeAdvanceAgesEffectsInTenMinuteSteps()
+    {
+        // gametime.pas:195-210: AdvanceTime(3, 2) is thirty minutes,
+        // aged as three steps of ten (gametime.pas:116-158).
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 25, 1, 0));
+        character.AddEffect(new(new(8), 45, 1, 0));
+        var session = new CampSession(new Party([character]));
+
+        var advance = session.AdvanceTime(3, GameClockUnit.TenMinutes);
+
+        Assert.Equal(3, session.Clock[GameClockUnit.TenMinutes]);
+        Assert.Equal(new EffectId(5), Assert.Single(advance.ExpiredEffects).Id);
+        Assert.Equal(15, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
+    public void OverlandHoursAgeEffectsBySixtyMinutesAnHour()
+    {
+        // explore.pas:306 AdvanceTime(12, 3): 12 * 6 * 10 = 720 minutes
+        // (gametime.pas:110-115).
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 700, 1, 0));
+        character.AddEffect(new(new(8), 800, 1, 0));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(12, GameClockUnit.Hour);
+
+        Assert.Equal(12, session.Clock[GameClockUnit.Hour]);
+        Assert.Equal(80, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
+    public void TicksAgeEffectsAsMinutes()
+    {
+        // SOURCE DEFECT: gametime.pas:112 converts only units above
+        // minutes, so five ticks age effects by five minutes.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 10, 1, 0));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(5, GameClockUnit.Tick);
+
+        Assert.Equal(5, session.Clock[GameClockUnit.Tick]);
+        Assert.Equal(0, session.Clock[GameClockUnit.Minute]);
+        Assert.Equal(5, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
+    public void LargeSpansWrapTheWordMinuteTotal()
+    {
+        // gametime.pas:90,113: the span in minutes is a Word. Two months
+        // are 86400 minutes, which wraps to 20864.
+        var character = CreateCharacter();
+        character.AddEffect(new(new(5), 30_000, 1, 0));
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(2, GameClockUnit.Month);
+
+        Assert.Equal(2, session.Clock[GameClockUnit.Month]);
+        Assert.Equal(30_000 - 20_864, Assert.Single(character.Effects).Duration);
+    }
+
+    [Fact]
+    public void GameTimeDayCarriesStepTheOrnaments()
+    {
+        // ValidateClock calls ClockDisplay on each day carry
+        // (gametime.pas:174), whatever advanced the clock.
+        var session = new CampSession(new Party([CreateCharacter()]));
+        var world = session.GetOrCreateWorldState();
+
+        session.AdvanceTime(24, GameClockUnit.Hour);
+        Assert.Equal(2, world.TopJunction(1));
+        session.AdvanceTime(24, GameClockUnit.Hour);
+
+        Assert.Equal(3, world.TopJunction(1));
+        Assert.Equal(2, session.Clock[GameClockUnit.Day]);
+    }
+
+    [Fact]
+    public void GameTimeYearCarryAgesTheParty()
+    {
+        // ValidateClock ages each member on a year carry
+        // (gametime.pas:175-180).
+        var character = CreateCharacter();
+        character.Identity.Age = 20;
+        var session = new CampSession(new Party([character]));
+        session.RestoreModernState(
+            [0, 0, 0, 0, 29, 11, 255],
+            0,
+            0,
+            new Dictionary<int, int>());
+
+        session.AdvanceTime(1, GameClockUnit.Day);
+
+        Assert.Equal(21, character.Identity.Age);
+    }
+
+    [Fact]
+    public void GameTimeDoesNotHeal()
+    {
+        // AdvanceTime has no healing; only camp rest heals
+        // (gametime.pas:195-210, 536).
+        var character = CreateCharacter();
+        character.MaximumHitPoints = 10;
+        character.CurrentHitPoints = 5;
+        var session = new CampSession(new Party([character]));
+
+        session.AdvanceTime(2, GameClockUnit.Day);
+
+        Assert.Equal(5, character.CurrentHitPoints);
+        Assert.Equal(0, session.NaturalHealingElapsedMinutes);
+    }
+
     private static Character CreateCharacter() =>
         new(
             new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Fighter, 0, 0),

@@ -20,8 +20,8 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 
 ## Deferred
 
-- Exploration and ECL time advances discard the ornament and year-aging
-  carries; see "Remaining camp work" in [camp.md](./camp.md).
+- Effects that run out during ECL `CLOCK` are not displayed; see "Remaining
+  camp work" in [camp.md](./camp.md).
 - Zone-1 current-character-name mapping.
 - `ENCOUNTER`, `PARLAY`, `WHO`, `SPRITE OFF`, and `DUMP` have no handler, and
   `ENCOUNTER`/`PARLAY` are also decoded wrongly. See

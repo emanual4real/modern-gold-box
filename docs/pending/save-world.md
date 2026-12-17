@@ -23,8 +23,6 @@ minutes, tens of minutes, hours, days, months and years (`gametime.pas:195-209`,
       source never lowers the year, so every later `ValidateClock` call ages
       the party again (`gametime.pas:169-181`). Marked `PORT DEFECT` in
       `GameClock`; practically unreachable.
-- [ ] Exploration time still discards the ornament and year-aging carries;
-      see "Remaining camp work" in [camp.md](./camp.md).
 
 ### 2. Byte-level fidelity
 

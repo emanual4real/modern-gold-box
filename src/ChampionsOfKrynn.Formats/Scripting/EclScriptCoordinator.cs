@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Core.Game;
 using ModernGoldBox.Engine;
 using ChampionsOfKrynn.Formats.Maps;
 
@@ -9,18 +10,21 @@ public sealed class EclScriptCoordinator
     private readonly GameClock clock;
     private readonly IEclEventHandler? eventHandler;
     private readonly ExplorationMapState? mapState;
+    private readonly IGameTime? gameTime;
 
     public EclScriptCoordinator(
         EclVirtualMachine virtualMachine,
         GameClock clock,
         IEclEventHandler? eventHandler = null,
-        ExplorationMapState? mapState = null)
+        ExplorationMapState? mapState = null,
+        IGameTime? gameTime = null)
     {
         this.virtualMachine = virtualMachine ??
             throw new ArgumentNullException(nameof(virtualMachine));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.eventHandler = eventHandler;
         this.mapState = mapState;
+        this.gameTime = gameTime;
     }
 
     public EclExecutionResult ExecuteNext(EclSession session)
@@ -90,7 +94,21 @@ public sealed class EclScriptCoordinator
                 ClockUnit: { } unit
             })
         {
-            clock.Advance(unit, amount);
+            // EclClock (eclvm.pas:1590-1599) stores the amount in a Byte,
+            // keeping its low byte.
+            var byteAmount = unchecked((byte)amount);
+            if (gameTime is not null)
+            {
+                gameTime.AdvanceTime(byteAmount, unit);
+            }
+            else
+            {
+                // PORT DEFECT: without a game-time owner
+                // (gametime.pas:195-210) only the clock advances: no year
+                // aging, ornament steps or effect aging. Production
+                // callers pass the camp session.
+                clock.Advance(unit, byteAmount);
+            }
         }
 
         if (result.Event is not null)

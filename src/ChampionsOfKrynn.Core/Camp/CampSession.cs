@@ -6,10 +6,13 @@ using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Camp;
 
-public sealed class CampSession
+public sealed class CampSession : IGameTime
 {
     private const int NaturalHealingMinutes = 1_440;
     private const int RestStepMinutes = 5;
+    // GDConsts.unitScale (gdconsts.pas:932), the modulus of each clock
+    // component, tick to year.
+    private static readonly ushort[] UnitScale = [10, 10, 6, 24, 30, 12, 256];
     private int naturalHealingElapsedMinutes;
     private HashSet<Character>? restEffectFlags;
     private GameClock clock;
@@ -119,6 +122,71 @@ public sealed class CampSession
 
     public CampTimeAdvance AdvanceTime(int minutes) => AdvanceTime(minutes, rest: false);
 
+    /// <summary>
+    /// GameTime.AdvanceTime (gametime.pas:195-210), the time step used by
+    /// exploration moves, Look and the ECL CLOCK opcode: the clock first,
+    /// with its year aging and day ornaments, then TimeOutEffects. It does
+    /// not heal or advance spell preparation; camp rest does that.
+    /// </summary>
+    public CampTimeAdvance AdvanceTime(byte amount, GameClockUnit unit)
+    {
+        // gametime.pas:201-208 adds one unit at a time and normalizes
+        // after each; normalizing the sum once gives the same clock and
+        // the same number of day and year carries.
+        var advance = AdvanceClock(unit, amount);
+        var expiredEffects = TimeOutEffects(amount, unit);
+        return new(advance, expiredEffects, []);
+    }
+
+    // TimeOutEffects (gametime.pas:85-159).
+    private List<AgedEffect> TimeOutEffects(byte count, GameClockUnit unit)
+    {
+        var expiredEffects = new List<AgedEffect>();
+        if (!IsActive)
+        {
+            // gametime.pas:99-100: outside camp every member is flagged.
+            restEffectFlags = [.. Party.Members];
+        }
+        else if (restEffectFlags is not { Count: > 0 })
+        {
+            // gametime.pas:101-108: in camp, nothing is aged when no
+            // member is flagged.
+            return expiredEffects;
+        }
+        var flagged = restEffectFlags!;
+        // gametime.pas:110-115 converts the span to minutes in a Word,
+        // which wraps.
+        // SOURCE DEFECT: gametime.pas:112 converts only units above
+        // minutes, so a span of ticks (unit 0) ages effects as that many
+        // minutes, not tenths of a minute.
+        var total = (ushort)count;
+        for (var u = (int)unit; u > 1; u--)
+        {
+            total = unchecked((ushort)(UnitScale[u - 1] * total));
+        }
+        // gametime.pas:116-158: steps of at most ten minutes; a member
+        // whose last timed effect is gone is skipped from the next step.
+        while (total > 0)
+        {
+            var step = total > 10 ? 10 : total;
+            foreach (var member in Party.Members)
+            {
+                if (!flagged.Contains(member))
+                {
+                    continue;
+                }
+                expiredEffects.AddRange(
+                    AdvanceMemberEffects(member, step, out var hasTimedEffects));
+                if (!hasTimedEffects)
+                {
+                    flagged.Remove(member);
+                }
+            }
+            total = (ushort)(total - step);
+        }
+        return expiredEffects;
+    }
+
     public CampTimeAdvance AdvanceRestTime(int minutes) => AdvanceTime(minutes, rest: true);
 
     public void BeginRest() =>
@@ -218,9 +286,14 @@ public sealed class CampSession
         return new(advance, expiredEffects, naturalHealing);
     }
 
-    private GameClockAdvance AdvanceClock(int minutes)
+    private GameClockAdvance AdvanceClock(int minutes) =>
+        AdvanceClock(GameClockUnit.Minute, minutes);
+
+    // ValidateClock (gametime.pas:164-182): a year carry ages the party,
+    // a day carry steps the top-border ornaments (ClockDisplay).
+    private GameClockAdvance AdvanceClock(GameClockUnit unit, long amount)
     {
-        var advance = Clock.Advance(GameClockUnit.Minute, minutes);
+        var advance = Clock.Advance(unit, amount);
         if (advance.YearBoundaryCrossings > 0)
         {
             foreach (var member in Party.Members)

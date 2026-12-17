@@ -33,13 +33,15 @@ public static class ExplorationDemoRunner
         var movementService = new ExplorationMoveCommandService(
             mapState,
             clock,
-            overland: new OverlandMovementState(10, 7));
+            overland: new OverlandMovementState(10, 7),
+            gameTime: campSession);
         var coordinator = new ExplorationLoopCoordinator(
             doorService,
             movementService,
             new EclScriptCoordinator(
                 new EclVirtualMachine(random),
-                clock));
+                clock,
+                gameTime: campSession));
         var gameLoop = new GameLoopSession();
         gameLoop.EnterExploration();
         movementService.Enter3DMovementMode();
