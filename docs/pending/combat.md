@@ -50,9 +50,12 @@ rest.
       the combat target.
 - [x] Confused Berserk removal in combat moves `Side` the same way
       (effhndlr.pas:2011-2014: hostile is set to the node's strength).
-- [ ] Condition 15/19 calls of the Charm handler
-      (`CombatEffectConditionService`) change the character but do not move
-      `CombatantState.Side` or clear `Target`.
+- [x] Conditions 15 and 19 run EffCharm through
+      `CombatEffectLifecycleService.RunCharmHandler`, shared with the spell
+      dispatch: the first call on a node clears `Target` and moves `Side`
+      (effhndlr.pas:835-856). Open: the condition-17 morale call has only
+      the character, so a first call there changes the character but not
+      `Side` or `Target`.
 - [ ] Audit unrelated explicit callers of the shared removal callbacks. Combat
       cleanup now dispatches them.
 - [ ] End-actions removal handlers: combatant adapters exist for HP-zero

@@ -213,6 +213,36 @@ public sealed class CharmPersonSpellTests
         Assert.Equal(expected, member.Side);
     }
 
+    // effhndlr.pas:835-856: conditions 15 and 19 run EffCharm; its first call
+    // on a node (bit 5 clear) clears the target and moves the side.
+    [Theory]
+    [InlineData(15)]
+    [InlineData(19)]
+    public void CharmConditionFirstCallMovesTheSideAndClearsTheTarget(
+        byte condition)
+    {
+        var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
+        var (session, caster) = CreateEncounter(target);
+        target.Target = caster.Character.Identity.Id;
+        // Bit 7 clear: hostile becomes 0; bit 5 clear: a first call.
+        target.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1, 1));
+
+        new CombatEffectConditionService(new SequenceRandom())
+            .Dispatch(session, target, condition);
+
+        Assert.Equal(0, target.Character.Runtime.Hostile);
+        Assert.Equal(CombatSide.Player, target.Side);
+        Assert.Null(target.Target);
+
+        // The node is now marked (bit 5): a second call changes nothing.
+        target.SetSide(CombatSide.Enemy);
+        target.Target = caster.Character.Identity.Id;
+        new CombatEffectConditionService(new SequenceRandom())
+            .Dispatch(session, target, condition);
+        Assert.Equal(CombatSide.Enemy, target.Side);
+        Assert.Equal(caster.Character.Identity.Id, target.Target);
+    }
+
     [Fact]
     public void ASavedTargetIsUnaffectedAndKeepsItsSide()
     {

@@ -596,10 +596,11 @@ public sealed class CombatEffectConditionService
         if ((condition == 15 || condition == 19) &&
             effect.Id == KnownEffectIds.Charm)
         {
-            return combatant.Character.CallEffectHandler(
-                effect.Id,
-                effect,
-                removed: false);
+            // effhndlr.pas:835-856: the first call on a node also clears
+            // the target and moves the side (CountTeams).
+            return CombatEffectLifecycleService.RunCharmHandler(
+                combatant,
+                effect);
         }
 
         if (condition == 19 &&

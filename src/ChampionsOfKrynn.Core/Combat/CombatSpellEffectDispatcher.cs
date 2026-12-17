@@ -1724,22 +1724,9 @@ public sealed class CombatSpellEffectDispatcher
     private static void RunCharmHandler(CombatantState creature)
     {
         if (creature.Character.Effects.FirstOrDefault(effect =>
-                effect.Id == KnownEffectIds.Charm) is not { } first)
+                effect.Id == KnownEffectIds.Charm) is { } first)
         {
-            return;
-        }
-
-        var firstCall = (first.Strength & 0x20) == 0;
-        creature.Character.CallEffectHandler(
-            KnownEffectIds.Charm,
-            first,
-            removed: false);
-        if (firstCall)
-        {
-            creature.Target = null;
-            creature.SetSide(creature.Character.Runtime.Hostile == 0
-                ? CombatSide.Player
-                : CombatSide.Enemy);
+            CombatEffectLifecycleService.RunCharmHandler(creature, first);
         }
     }
 
