@@ -52,7 +52,7 @@ public sealed class CombatMoralePolicy
         }
 
         morale = CombatEffectConditionService.ApplyMoraleCondition(
-            creature.Character,
+            creature,
             morale);
         var ownLoss = creature.Character.MaximumHitPoints == 0
             ? 100
@@ -72,7 +72,7 @@ public sealed class CombatMoralePolicy
         }
 
         var groupMorale = CombatEffectConditionService.ApplyMoraleCondition(
-            creature.Character,
+            creature,
             hostileHitPointPercent);
         var groupCheck = creature.Side == CombatSide.Enemy;
         if (groupCheck &&

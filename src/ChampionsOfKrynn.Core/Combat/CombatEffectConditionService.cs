@@ -118,9 +118,38 @@ public sealed class CombatEffectConditionService
                 nameof(condition)),
         };
 
+    /// <summary>
+    /// Condition 17 (MORALE) for a combatant: as the character overload,
+    /// but EffCharm's first call on a node also clears the combatant's
+    /// target and moves its side (effhndlr.pas:835-856, see
+    /// <see cref="CombatEffectLifecycleService.RunCharmHandler"/>).
+    /// </summary>
+    public static int ApplyMoraleCondition(
+        CombatantState combatant,
+        int morale)
+    {
+        ArgumentNullException.ThrowIfNull(combatant);
+        return ApplyMoraleCondition(
+            combatant.Character,
+            morale,
+            charm => CombatEffectLifecycleService.RunCharmHandler(
+                combatant,
+                charm));
+    }
+
+    /// <remarks>
+    /// Character only: Charm's first call changes the character but not a
+    /// combatant's side or target. Use the combatant overload in combat.
+    /// </remarks>
     public static int ApplyMoraleCondition(
         Character character,
-        int morale)
+        int morale) =>
+        ApplyMoraleCondition(character, morale, null);
+
+    private static int ApplyMoraleCondition(
+        Character character,
+        int morale,
+        Action<ActiveEffect>? runCharm)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentOutOfRangeException.ThrowIfNegative(morale);
@@ -143,10 +172,17 @@ public sealed class CombatEffectConditionService
             }
             else if (effectId == KnownEffectIds.Charm)
             {
-                character.CallEffectHandler(
-                    effectId,
-                    effect,
-                    removed: false);
+                if (runCharm is not null)
+                {
+                    runCharm(effect);
+                }
+                else
+                {
+                    character.CallEffectHandler(
+                        effectId,
+                        effect,
+                        removed: false);
+                }
                 morale = 100;
             }
         }

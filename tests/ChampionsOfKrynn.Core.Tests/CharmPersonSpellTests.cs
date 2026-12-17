@@ -243,6 +243,25 @@ public sealed class CharmPersonSpellTests
         Assert.Equal(caster.Character.Identity.Id, target.Target);
     }
 
+    // effhndlr.pas:835-856: the condition 17 (morale) call of EffCharm sets
+    // morale 100 and, on a first call, clears the target and moves the side.
+    [Fact]
+    public void CharmMoraleConditionFirstCallMovesTheSideAndClearsTheTarget()
+    {
+        var target = Target(2, "Guard", CombatSide.Enemy, hostile: 1);
+        var (_, caster) = CreateEncounter(target);
+        target.Target = caster.Character.Identity.Id;
+        target.Character.AddEffect(new(KnownEffectIds.Charm, 0, 1, 1));
+
+        var morale = CombatEffectConditionService.ApplyMoraleCondition(
+            target,
+            10);
+
+        Assert.Equal(100, morale);
+        Assert.Equal(CombatSide.Player, target.Side);
+        Assert.Null(target.Target);
+    }
+
     [Fact]
     public void ASavedTargetIsUnaffectedAndKeepsItsSide()
     {

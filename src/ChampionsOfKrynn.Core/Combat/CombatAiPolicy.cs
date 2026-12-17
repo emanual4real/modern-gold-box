@@ -231,7 +231,7 @@ public sealed class CombatAiPolicy
         {
             var groupMorale =
                 CombatEffectConditionService.ApplyMoraleCondition(
-                    combatant.Character,
+                    combatant,
                     hostileHitPointPercent);
             if (hostileHitPointPercent >
                 random.Next(1, 100) + groupMorale)
