@@ -310,6 +310,13 @@ public sealed class KrynnWorldState
 
     public Memory<byte> Zone1Storage => zone1;
 
+    // The seven clock words, tick to year, at Zone 0 bytes 0x18C-0x199
+    // (vars[$4BC6..$4BCC], gametime.pas:201-208; types.pas:473-478).
+    public const int ClockOffset = 0x18C;
+
+    public Memory<byte> ClockStorage =>
+        zone0.AsMemory(ClockOffset, 7 * sizeof(ushort));
+
     public Memory<byte> Zone2Storage => zone2;
 
     public ReadOnlySpan<short> WallIds => wallIds;

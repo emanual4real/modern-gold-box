@@ -35,14 +35,26 @@ public sealed class CampSession
     public ushort RestTicks { get; private set; }
     public bool IsActive { get; private set; }
 
-    public KrynnWorldState GetOrCreateWorldState() =>
-        WorldState ??= KrynnWorldState.CreateNewGame();
+    public KrynnWorldState GetOrCreateWorldState()
+    {
+        if (WorldState is null)
+        {
+            WorldState = KrynnWorldState.CreateNewGame();
+            clock.Bind(WorldState.ClockStorage);
+        }
+        return WorldState;
+    }
 
+    // The source has no clock apart from the Zone 0 words
+    // (gametime.pas:201-208), so the session clock is bound to them: the
+    // current clock is written there, and scripts, saves and time
+    // advances then share one copy.
     public void RestoreWorldState(
         KrynnWorldState worldState)
     {
         WorldState = worldState ??
             throw new ArgumentNullException(nameof(worldState));
+        clock.Bind(WorldState.ClockStorage);
         Options.SetGameDelay(WorldState.GameDelay);
         if (WorldState.Difficulty is >= 1 and <= 5)
         {
@@ -333,6 +345,10 @@ public sealed class CampSession
         }
 
         clock = new(clockComponents);
+        if (WorldState is not null)
+        {
+            clock.Bind(WorldState.ClockStorage);
+        }
         naturalHealingElapsedMinutes = healingElapsedMinutes;
         SaveCountSinceChallenge = saveCountSinceChallenge;
         foreach (var member in Party.Members)

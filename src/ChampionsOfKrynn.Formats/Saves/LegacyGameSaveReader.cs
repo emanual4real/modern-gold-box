@@ -68,19 +68,12 @@ public sealed class LegacyGameSaveReader
         CharacterStandaloneFileCleanup.Delete(
             session.Party,
             fullDirectory);
-        // PORT DEFECT: the source clock is seven zone words at bytes
-        // 0x18C-0x198 (gametime.pas:195-209); only minutes, tens of minutes
-        // and hours are restored here, not the tick, day, month or year.
-        var clock = new long[]
-        {
-            0,
-            ReadZone0Word(save, 0x18e),
-            ReadZone0Word(save, 0x190),
-            ReadZone0Word(save, 0x192),
-            0,
-            0,
-            0,
-        };
+        // The seven clock words, tick to year (gametime.pas:201-208).
+        var clock = Enumerable.Range(0, 7)
+            .Select(index => (long)ReadZone0Word(
+                save,
+                0x18C + index * sizeof(ushort)))
+            .ToArray();
         session.RestoreModernState(
             clock,
             healingElapsedMinutes: 0,

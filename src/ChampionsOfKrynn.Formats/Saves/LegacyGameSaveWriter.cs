@@ -241,25 +241,9 @@ public sealed class LegacyGameSaveWriter
         Core.Game.KrynnWorldState world,
         char slot)
     {
-        // PORT DEFECT: the source clock is seven zone words at bytes
-        // 0x18C-0x198 (gametime.pas:195-209); only minutes, tens of minutes
-        // and hours are written here, not the tick, day, month or year.
+        // Zone 0 already holds all seven clock words: CampSession binds
+        // its clock to them (gametime.pas:201-208).
         var zone0 = world.Zone0.ToArray();
-        WriteWord(
-            zone0,
-            0x18E,
-            (ushort)session.Clock[
-                GameClockUnit.Minute]);
-        WriteWord(
-            zone0,
-            0x190,
-            (ushort)session.Clock[
-                GameClockUnit.TenMinutes]);
-        WriteWord(
-            zone0,
-            0x192,
-            (ushort)session.Clock[
-                GameClockUnit.Hour]);
         var zone1 = world.Zone1.ToArray();
         WriteWord(
             zone1,

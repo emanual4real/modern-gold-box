@@ -20,6 +20,41 @@ public sealed class CampSessionTests
     }
 
     [Fact]
+    public void KeepsZoneClockWordsCurrentWhileTimePasses()
+    {
+        // The source clock is the zone 0 words at $18C-$198; AdvanceTime
+        // writes every component back to them (gametime.pas:201-208).
+        var session = new CampSession(new Party([CreateCharacter()]));
+        session.RestoreModernState(
+            [0, 8, 5, 23, 4, 2, 1],
+            0,
+            0,
+            new Dictionary<int, int>());
+        var world = session.GetOrCreateWorldState();
+
+        Assert.Equal(
+            [0, 0, 8, 0, 5, 0, 23, 0, 4, 0, 2, 0, 1, 0],
+            world.Zone0.Slice(0x18C, 14).ToArray());
+
+        session.AdvanceTime(2);
+
+        Assert.Equal(
+            [0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 2, 0, 1, 0],
+            world.Zone0.Slice(0x18C, 14).ToArray());
+    }
+
+    [Fact]
+    public void ReadsClockWordsWrittenToTheWorldState()
+    {
+        var session = new CampSession(new Party([CreateCharacter()]));
+        var world = session.GetOrCreateWorldState();
+
+        world.Zone0Storage.Span[0x192] = 6;
+
+        Assert.Equal(6, session.Clock[GameClockUnit.Hour]);
+    }
+
+    [Fact]
     public void RestFlagCanLeaveASoleRenewedEffectUnagedUntilNextRest()
     {
         // gametime.pas:507,535 resets flags once per rest and advances five minutes;

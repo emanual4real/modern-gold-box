@@ -66,9 +66,8 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
       values is a [port defect](../pending/camp.md).
 - [x] Map active-effects display labels and spell names.
 - [x] Implement the bounded original `SAVGAMx.DAT` load slice. The fixed
-      payload and named `SAV/STF/SFX` party records load read-only, but only the
-      minutes, tens and hours clock words do (**Partial**, see
-      [save-world.md](../pending/save-world.md)); remaining opaque world semantics stay intentionally preserved.
+      payload, named `SAV/STF/SFX` party records and all seven clock words load
+      read-only; remaining opaque world semantics stay intentionally preserved.
 - [x] Add a deterministic acceptance scenario for observable camp messages,
       timing, casting, and multi-slot persistence.
 

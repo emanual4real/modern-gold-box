@@ -126,6 +126,38 @@ public sealed class LegacyGameSaveWriterTests
     }
 
     [Fact]
+    public void RoundTripsAllSevenClockWords()
+    {
+        // gametime.pas:201-208: tick, minutes, tens of minutes, hours,
+        // days, months and years are all zone 0 words, saved with zone 0.
+        var directory = CreateDirectory();
+        try
+        {
+            var session = CreateSession();
+            session.RestoreModernState(
+                [3, 5, 4, 7, 21, 11, 37],
+                0,
+                0,
+                new Dictionary<int, int>());
+            session.AdvanceTime(60);
+
+            new LegacyGameSaveWriter().Write(session, directory, 'C');
+            var loaded = new LegacyGameSaveReader().Read(directory, 'C');
+
+            Assert.Equal(
+                [3L, 5, 4, 8, 21, 11, 37],
+                loaded.Session.Clock.Snapshot());
+            Assert.Equal(
+                [3, 0, 5, 0, 4, 0, 8, 0, 21, 0, 11, 0, 37, 0],
+                loaded.Save.Zone0.AsSpan(0x18C, 14).ToArray());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RefusesProtectedDirectory()
     {
         var directory = Path.Combine(

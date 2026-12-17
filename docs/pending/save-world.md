@@ -12,24 +12,19 @@ state. Original-format save and load are **Partial**, and no M7 status is
 
 ## Tasks
 
-### 1. Clock (port defects)
+### 1. Clock
 
 The source keeps seven clock words in Zone 0, at bytes `0x18C`-`0x198`: tick,
 minutes, tens of minutes, hours, days, months and years (`gametime.pas:195-209`,
-`types.pas:218`).
+`types.pas:218`). The clock work is done; see
+[completed](../completed/save-world.md#clock). What remains:
 
-- [ ] Restore all seven words on load. `LegacyGameSaveReader` reads minutes,
-      tens and hours, and zeroes the rest.
-- [ ] Write all seven on save. `LegacyGameSaveWriter` writes the same three, so
-      the saved day, month and year stay as loaded, and time toward the next
-      year (which ages the party) starts over after a load.
-- [ ] Keep the zone words current during play. No code was found that writes
-      the live clock to them, so a script reading the time would see the loaded
-      value.
-- [ ] Add a round-trip test with nonzero day, month and year.
-
-MonoGame already passes one `GameClock` object from camp to exploration and
-combat.
+- [ ] Year 256: the port wraps the year to 0 and ages the party once. The
+      source never lowers the year, so every later `ValidateClock` call ages
+      the party again (`gametime.pas:169-181`). Marked `PORT DEFECT` in
+      `GameClock`; practically unreachable.
+- [ ] Exploration time still discards the ornament and year-aging carries;
+      see "Remaining camp work" in [camp.md](./camp.md).
 
 ### 2. Byte-level fidelity
 
@@ -65,8 +60,8 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 
 | Routine | Status | Task |
 |---|---|---|
-| `LoadGame` | Partial | Clock words, resource restoration, disk-error dialogs |
-| `SaveGame` | Partial | Clock words, disk-space and error behavior |
+| `LoadGame` | Partial | Resource restoration, disk-error dialogs |
+| `SaveGame` | Partial | Disk-space and error behavior |
 | `SaveChar` | Partial | Original name sanitizer, retry prompts, omitting empty companion files |
 | `DeleteCharacterFiles` | Partial | Decide whether to keep the deliberate safeguards |
 | `ComputePartySaveSize` | Partial | Original DAT size |

@@ -1,9 +1,16 @@
+using System.Buffers.Binary;
+
 namespace ModernGoldBox.Engine;
 
 public sealed class GameClock
 {
+    /// <summary>Bytes of a bound store: seven little-endian words.</summary>
+    public const int StorageLength = 7 * sizeof(ushort);
+
     private static readonly int[] UnitScales = [10, 10, 6, 24, 30, 12];
     private readonly long[] values = new long[7];
+    private Memory<byte> storage;
+    private bool isBound;
 
     public GameClock()
     {
@@ -65,20 +72,80 @@ public sealed class GameClock
         get
         {
             EnsureDefined(unit);
+            Load();
             return values[(int)unit];
         }
+    }
+
+    /// <summary>
+    /// Makes <paramref name="clockStorage"/> the clock's only copy: the
+    /// current values are written into it, and every later read and
+    /// advance goes through it, so other writers of the same storage
+    /// (such as game scripts) see and change the live clock. The source
+    /// keeps its clock only in such words (gametime.pas:201-208).
+    /// </summary>
+    public void Bind(Memory<byte> clockStorage)
+    {
+        if (clockStorage.Length != StorageLength)
+        {
+            throw new ArgumentException(
+                $"A bound clock requires {StorageLength} bytes.",
+                nameof(clockStorage));
+        }
+        Load();
+        storage = clockStorage;
+        isBound = true;
+        Store();
     }
 
     public GameClockAdvance Advance(GameClockUnit unit, long amount)
     {
         EnsureDefined(unit);
         ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        Load();
         var index = (int)unit;
         values[index] = checked(values[index] + amount);
-        return Normalize();
+        var advance = Normalize();
+        Store();
+        return advance;
     }
 
-    public IReadOnlyList<long> Snapshot() => values.ToArray();
+    public IReadOnlyList<long> Snapshot()
+    {
+        Load();
+        return values.ToArray();
+    }
+
+    private void Load()
+    {
+        if (!isBound)
+        {
+            return;
+        }
+        var span = storage.Span;
+        for (var index = 0; index < values.Length; index++)
+        {
+            values[index] = BinaryPrimitives.ReadUInt16LittleEndian(
+                span[(index * sizeof(ushort))..]);
+        }
+    }
+
+    private void Store()
+    {
+        if (!isBound)
+        {
+            return;
+        }
+        var span = storage.Span;
+        for (var index = 0; index < values.Length; index++)
+        {
+            // The source components are Words (types.pas:218); a
+            // normalized value always fits.
+            BinaryPrimitives.WriteUInt16LittleEndian(
+                span[(index * sizeof(ushort))..],
+                checked((ushort)values[index]));
+        }
+    }
 
     private GameClockAdvance Normalize()
     {
@@ -100,6 +167,10 @@ public sealed class GameClock
             }
         }
 
+        // PORT DEFECT: ValidateClock (gametime.pas:169-181) never takes
+        // 256 off the year: once the year reaches 256 it stays there, and
+        // every later ValidateClock call ages the party again. Here the
+        // year wraps to 0 and the party is aged once.
         if (values[(int)GameClockUnit.Year] >= 256)
         {
             yearBoundaryCrossings = 1;

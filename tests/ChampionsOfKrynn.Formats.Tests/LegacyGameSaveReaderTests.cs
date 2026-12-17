@@ -28,11 +28,15 @@ public sealed class LegacyGameSaveReaderTests
                 characterStem);
             File.Move(characterStem + ".who", characterStem + ".sav");
             var save = CreateSave();
-            // types.pas:475-481 maps the source clock words in zone 0 at
-            // byte offsets $18E/$190/$192.
+            // gametime.pas:201-208 keeps the seven clock words, tick to
+            // year, in zone 0 at byte offsets $18C-$198.
+            WriteWord(save.Zone0, 0x18c, 3);
             WriteWord(save.Zone0, 0x18e, 5);
             WriteWord(save.Zone0, 0x190, 4);
             WriteWord(save.Zone0, 0x192, 13);
+            WriteWord(save.Zone0, 0x194, 17);
+            WriteWord(save.Zone0, 0x196, 9);
+            WriteWord(save.Zone0, 0x198, 42);
             WriteWord(save.Zone0, 0x18a, 32);
             WriteWord(save.Zone0, 0x1cc, 1);
             WriteWord(save.Zone0, 0x1f8, 4);
@@ -56,6 +60,9 @@ public sealed class LegacyGameSaveReaderTests
             Assert.Equal(
                 13,
                 result.Session.Clock[GameClockUnit.Hour]);
+            Assert.Equal(
+                [3L, 5, 4, 13, 17, 9, 42],
+                result.Session.Clock.Snapshot());
             Assert.Contains('A', new PartySaveReader().Discover(directory));
             Assert.Equal(
                 "Legacy Hero",
@@ -94,6 +101,14 @@ public sealed class LegacyGameSaveReaderTests
             Assert.Equal(5, result.Session.Clock[GameClockUnit.Minute]);
             Assert.Equal(5, result.Session.Clock[GameClockUnit.TenMinutes]);
             Assert.Equal(14, result.Session.Clock[GameClockUnit.Hour]);
+            // AdvanceTime writes the clock back to its zone words
+            // (gametime.pas:207-208).
+            Assert.Equal(
+                (ushort)14,
+                ReadWord(result.Session.WorldState.Zone0, 0x192));
+            Assert.Equal(
+                (ushort)17,
+                ReadWord(result.Session.WorldState.Zone0, 0x194));
             Assert.True(File.Exists(characterStem + ".sav"));
             Assert.True(File.Exists(
                 Path.Combine(directory, "SAVGAMA.DAT")));
@@ -241,4 +256,10 @@ public sealed class LegacyGameSaveReaderTests
         BinaryPrimitives.WriteUInt16LittleEndian(
             zone.AsSpan(offset, sizeof(ushort)),
             value);
+
+    private static ushort ReadWord(
+        ReadOnlySpan<byte> zone,
+        int offset) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(
+            zone.Slice(offset, sizeof(ushort)));
 }

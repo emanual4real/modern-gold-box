@@ -7,8 +7,7 @@ Related: [pending](../pending/save-world.md), [evidence](../reference/save-world
 M7 connects original-format world state to the active native session:
 
 - `SAVGAMx.DAT` load restores Zone 0/1/2 bytes, source map metadata, wall
-  slots, interface state and party; the clock is **Partial**, restoring only
-  minutes, tens and hours (see the pending list);
+  slots, interface state, party and all seven clock words;
 - a `CampSession` owns one `KrynnWorldState`;
 - every exploration ECL session uses the same `GbvmMemory`, which is a view
   over the `KrynnWorldState` zone storage, so script writes and Camp changes
@@ -18,6 +17,25 @@ M7 connects original-format world state to the active native session:
 - ECL `ROB` updates the same party money and inventory before persistence.
 - ECL `TREASURE` retains source money and random/fixed item state.
 - named Zone 1 combat registers survive save/reload and ECL/combat handoff.
+
+## Clock
+
+The source has no clock apart from the seven Zone 0 words at `0x18C`-`0x198`
+(`gametime.pas:201-208`). `CampSession` binds its `GameClock` to
+`KrynnWorldState.ClockStorage` whenever a world state is attached
+(`RestoreWorldState`, `GetOrCreateWorldState`, or `RestoreModernState` with a
+world present). A bound clock reads and writes those words on every access, so:
+
+- `LegacyGameSaveReader` restores tick, minutes, tens, hours, days, months and
+  years;
+- `LegacyGameSaveWriter` saves them with Zone 0, so the day, month and year
+  advance across a save and reload;
+- every advance (camp, exploration, ECL, combat) updates the zone words, and a
+  script that writes them changes the live clock.
+
+Tests: `GameClockTests` (binding), `CampSessionTests` (zone words during play),
+`LegacyGameSaveReaderTests` and `LegacyGameSaveWriterTests` (seven-word load
+and round trip with nonzero day, month and year).
 
 ## Behavior covered
 

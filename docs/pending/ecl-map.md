@@ -20,9 +20,8 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 
 ## Deferred
 
-- Clock ownership is **Partial**: MonoGame shares one `GameClock` across camp,
-  exploration and combat, but the zone clock words are not kept current; see
-  [save-world.md](./save-world.md).
+- Exploration and ECL time advances discard the ornament and year-aging
+  carries; see "Remaining camp work" in [camp.md](./camp.md).
 - Zone-1 current-character-name mapping.
 - `ENCOUNTER`, `PARLAY`, `WHO`, `SPRITE OFF`, and `DUMP` have no handler, and
   `ENCOUNTER`/`PARLAY` are also decoded wrongly. See
@@ -47,7 +46,7 @@ production slices, but the following prerequisites are still explicit:
 | Complete magic/effects | A partial dispatcher and known effects exist in Core | Spell callbacks, broad effect application/removal, damage semantics, transformations, item-backed effects, and combat/map presentation side effects |
 | Resource and map ownership | MonoGame loads user-supplied GEO, ECL, PIC, WALLDEF, ITEM, and monster archives; tests use synthetic data | Production area/map switching in every case, and original resource lifetime |
 | Combat setup | `EclCombatEventHandler` resolves source-derived dungeon/wilderness arenas per encounter and accepts source ring/band placement from the live demo | Production equipment selection and corpse/removal handling in the headless handler; MonoGame draws combat through its own screen (see above) |
-| Game/session state | One `KrynnWorldState` holds the zones shared by exploration, ECL, camp, and saves; clocks are still separate | Shared clock ownership and remaining zone variables |
+| Game/session state | One `KrynnWorldState` holds the zones shared by exploration, ECL, camp, and saves; the session clock is bound to its Zone 0 clock words | Remaining zone variables |
 | ECL callbacks requiring external subsystems | `TREASURE`, `ROB`, `PROGRAM`, `DAMAGE`, and presentation events are consumed; `ENCOUNTER` and `PARLAY` are only emitted | `ENCOUNTER`/`PARLAY` state transitions and UI, and the Partial parts of the consumed callbacks |
 | Production presentation/input | `ExplorationSession` / `MonoGameExploration` consume ECL text, menu, input, picture, clear, delay, and sound events | Mouse flow, original layout, and original timing |
 
