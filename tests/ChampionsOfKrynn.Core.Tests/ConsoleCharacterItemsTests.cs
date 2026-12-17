@@ -97,8 +97,11 @@ public sealed class ConsoleCharacterItemsTests
     }
 
     [Fact]
-    public void UnsupportedSpecialCallbackIsReportedWithoutMutation()
+    public void SpecialItemIsReadiedEvenWhenItsRemovalHandlerIsNotPorted()
     {
+        // viewchar.pas:598-602, effhndlr.pas:2118-2119: readying a kind 0
+        // item adds its effect (duration 0, strength 255, onRemove True);
+        // ToggleReadyItem never refuses an item for its special kind.
         var character = CreateCharacter();
         var item = AddItem(
             character,
@@ -112,10 +115,12 @@ public sealed class ConsoleCharacterItemsTests
             output,
             () => Catalog());
 
-        Assert.False(item.Equipped);
-        Assert.Empty(character.Effects);
-        Assert.Contains(
-            "This item's special effect is not implemented.",
+        Assert.True(item.Equipped);
+        Assert.Equal(
+            new ActiveEffect(new(13), 0, 255, 1),
+            Assert.Single(character.Effects));
+        Assert.DoesNotContain(
+            "not implemented",
             output.ToString());
     }
 

@@ -763,8 +763,6 @@ public sealed class CharacterViewSession
                         "Wrong Magical Order",
                     EquipmentToggleFailure.KenderOnly =>
                         "Usable Only By Kender",
-                    EquipmentToggleFailure.UnsupportedSpecialEffect =>
-                        "This item's special effect is not implemented.",
                     _ => "The item could not be readied.",
                 };
                 return;

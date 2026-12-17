@@ -35,14 +35,14 @@ public sealed class EquipmentCommand
                     true,
                     EquipmentToggleFailure.Cursed);
             }
-            if (!EquipmentItemEffect.IsSupported(item))
-                return new(false, true, EquipmentToggleFailure.UnsupportedSpecialEffect);
 
             var handsAfterRemoval = CalculateHands(character, item, false);
             item.Equipped = false;
+            EffectRemovalResult? removal;
             try
             {
-                EquipmentItemEffect.Apply(character, item, false);
+                // viewchar.pas:625-627.
+                removal = EquipmentItemEffect.Apply(character, item, false);
             }
             catch (ArgumentException)
             {
@@ -50,7 +50,7 @@ public sealed class EquipmentCommand
                 throw;
             }
             character.Runtime.HandsEquipped = handsAfterRemoval;
-            return new(true, false);
+            return new(true, false, EffectRemoval: removal);
         }
 
         var hands = character.Inventory
@@ -91,13 +91,11 @@ public sealed class EquipmentCommand
             failure = EquipmentToggleFailure.WrongClass;
         if (failure != EquipmentToggleFailure.None)
             return new(false, false, failure, failure == EquipmentToggleFailure.SlotOccupied ? occupying?.Id : null);
-        if (!EquipmentItemEffect.IsSupported(item))
-            return new(false, false, EquipmentToggleFailure.UnsupportedSpecialEffect);
-
         var handsAfterEquipping = CalculateHands(character, item, true);
         item.Equipped = true;
         try
         {
+            // viewchar.pas:658-661.
             EquipmentItemEffect.Apply(character, item, true);
         }
         catch (ArgumentException)

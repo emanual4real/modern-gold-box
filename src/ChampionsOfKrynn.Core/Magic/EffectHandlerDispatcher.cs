@@ -29,7 +29,14 @@ public static class EffectHandlerDispatcher
         id == KnownEffectIds.Coughing ||
         IsCombatActionEffect(id) ||
         id == KnownEffectIds.Fear ||
-        id == KnownEffectIds.ExplodeOnRemoval;
+        id == KnownEffectIds.ExplodeOnRemoval ||
+        // SOURCE DEFECT (effhndlr.pas:2086-2097): EffDisruption ignores the
+        // removed flag, so unreadying a Mace of Disruption in combat
+        // (viewchar.pas:598-602) tests the wielder's current or last target
+        // and, when it is undead with a nonzero levelUndead, kills it with
+        // 'is disrupted'; otherwise it doubles the scratch currentDamage.
+        // Unimplemented: the port does not run that combat part.
+        id == KnownEffectIds.Disruption;
 
     public static bool Call(
         Character character,
@@ -91,10 +98,31 @@ public static class EffectHandlerDispatcher
             node.Strength);
     }
 
+    // Effects 89, 114, 115 and 117 reach removal through the items that
+    // grant them (viewchar.pas:598-602, effhndlr.pas:2111-2120 with onRemove
+    // True). Their handlers ignore the removed flag:
+    // - 89 EffDisplaced (effhndlr.pas:1887-1895) masks the strength of the
+    //   node RemoveEffect frees next (fxengine.pas:288-296), or sets
+    //   gAttackRoll to -1, which the next attack roll overwrites
+    //   (fxengine.pas:552, 568) and combat start clears (combatst.pas:836).
+    // - 114 EffDragonlance and 115 EffTypeDamageBonus (effhndlr.pas:
+    //   2067-2082) change currentDamage, which each attack sets before it
+    //   is read (cbtacts.pas:274-282, 793).
+    // - 117 EffDisruption (effhndlr.pas:2086-2097) does nothing outside
+    //   combat; in combat see RemovalNeedsOuterLayer.
+    // Unimplemented (effhndlr.pas:1887-1895): an effect 89 removal in
+    // combat whose node had bit $10 cleared leaves gAttackRoll at -1 until
+    // the next attack roll, which the port does not keep as a global, so a
+    // Displaced or Blink check before that roll (effhndlr.pas:1116-1122,
+    // 1889) is not affected.
+    // SOURCE DEFECT (effhndlr.pas:2070, 2079): 114 and 115 read
+    // combatAddr^.target, which outside combat is a stale or nil pointer;
+    // C# has no such pointer, and the only write is to currentDamage, so the
+    // port skips the read.
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
-            16 or 17 or 19 or 20 or 24 or 25 or 36 or 55 or 91 or
-            92 or 102 or 109 or 113 or 116;
+            16 or 17 or 19 or 20 or 24 or 25 or 36 or 55 or 89 or 91 or
+            92 or 102 or 109 or 113 or 114 or 115 or 116 or 117;
 
     private static bool IsCombatActionEffect(EffectId id) =>
         id.Value is 27 or 31 or 51 or 52 or 53 or 106;

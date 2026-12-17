@@ -47,7 +47,7 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 
 - [ ] ECL DAMAGE: exact death-message timing and remaining callback families.
 - [ ] NEW ECL graphics and interface redraw.
-- [ ] ECL ROB with no item catalog or an unsupported special item.
+- [ ] ECL ROB with no item catalog.
 - [ ] Missing opcodes that can change the party, such as DUMP; see
       [ecl-opcodes.md](ecl-opcodes.md).
 - [ ] Remaining post-combat cleanup. The demo-duel branch needs no work unless

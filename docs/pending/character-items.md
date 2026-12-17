@@ -29,9 +29,12 @@ the mapping. No row is **Verified**.
 
 These affect rules or what a player can do, not only how a screen looks:
 
-- [ ] Special item effects: implement the remaining callbacks and special kinds,
-      so those items can be readied (`viewchar.ToggleReadyItem`,
-      `viewchar.ToggleItemEffect`).
+- [ ] Special item effects (`viewchar.ToggleItemEffect`): every special kind
+      now follows the source and no item is refused, and the removal of every
+      special effect in the shipped ITEM1-3.DAX is covered. Left: removal
+      handlers for effects no shipped item grants, and in combat effect 117's
+      undead kill and effect 89's stale `gAttackRoll`. No host acts on
+      `EffectRemovalResult.HandlerIncomplete` yet.
 - [ ] Recalculate stats at the post-combat and ECL call sites
       (`charhlp.RecalcStats`).
 - [ ] Finish spell slots and known spells for every caster
@@ -85,8 +88,8 @@ against the DOS runtime.
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
 | `viewchar.UseItemMenu` | Item menu | Partial | `CharacterViewSession` | Debug view, anti-magic zone test, mouse, full recalculation |
-| `viewchar.ToggleReadyItem` | Ready/unready | Partial | `EquipmentCommand` | Unsupported special items are rejected; messages differ |
-| `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Callbacks and special kinds not yet implemented |
+| `viewchar.ToggleReadyItem` | Ready/unready | Partial | `EquipmentCommand` | Messages differ; full recalculation |
+| `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Removal handlers for effects no shipped item grants; combat parts of 89 and 117 |
 | `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior; camp-only scroll spells in combat |
 | `viewchar.ItemTradeMenu` | Trade an item | Partial | `ItemInventoryService` | Mouse, acceptance |
 | `viewchar.CheckItemAvail` | Can the item be given up | Partial | `ItemInventoryService` | Exact message and layout |

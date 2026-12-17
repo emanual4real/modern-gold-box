@@ -84,7 +84,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 86 | `EffStrongPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 87 | `EffSlightPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 88 | `EffGhoulPara` | `CombatAttackCommand` | Message, complete helpless callback |
-| 89 | `EffDisplaced` | `Character.TryMarkEffectStrengthBit` | Zero-roll and round-zero timing |
+| 89 | `EffDisplaced` | `Character.TryMarkEffectStrengthBit` | Zero-roll and round-zero timing; removal in combat can leave `gAttackRoll` at -1 |
 | 91 | `EffTaunted` | `CombatTargetListRules` | AcquireTarget counting, presentation |
 | 93 | `EffHalfPierceBash` | `CombatDefenderDamageEffectService.Apply` | Reads the readied weapon, not the ammunition (PORT DEFECT) |
 | 95 | `EffElfResistance` | `CombatSpellEffectDispatcher` | Other attack/condition contexts |
@@ -100,12 +100,12 @@ The rows were not re-audited against the C# code when this list was written.
 | 111 | `EffFear` | `CombatEffectLifecycleService` | Full spell 84 dispatch, AI presentation |
 | 112 | `EffZapAttacker` | `CombatDefenderDamageEffectService` | Conditions 6 and 20, footprint distance, phase end |
 | 113 | `EffGiantStrength` | `StrengthRecalculationService` | Removal-time recalculation not re-verified |
-| 117 | `EffDisruption` | `EffectModifierService.ModifyWeaponDamage` | Body cleanup |
+| 117 | `EffDisruption` | `EffectModifierService.ModifyWeaponDamage` | Body cleanup; removal in combat (unreadying the mace) can kill the last undead target, SOURCE DEFECT not ported |
 | 118 | `EffAttackPenaltyTwo` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
 | 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |
 | – | `PrimeEffHndlr` | `CombatSpellEffectDispatcher` | No overlays in .NET |
-| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Effects with no implemented removal are rejected |
+| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers not ported for effects no shipped item grants (node removed, `HandlerIncomplete` set) |
 | – | `ParalyzeTarget` | `CombatAttackCommand.TryParalyzeTarget` | Message |
 | – | `NullifyAttack` | `CombatDamageService.NullifyAttack` | Remaining call sites |
 | – | `AddRollBonus` | `CharacterRuntimeState.AddRollBonus` | Presentation |

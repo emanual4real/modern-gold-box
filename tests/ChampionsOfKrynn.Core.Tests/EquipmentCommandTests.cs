@@ -234,27 +234,175 @@ public sealed class EquipmentCommandTests
     }
 
     [Theory]
+    [InlineData(0x84)]
+    [InlineData(0x86)]
+    [InlineData(0x87)]
+    [InlineData(0x8A)]
+    [InlineData(0x8B)]
+    [InlineData(0x8C)]
+    [InlineData(0x8D)]
+    [InlineData(0xFF)]
+    public void SpecialKindsWithoutABranchReadyWithoutEffectOrRecalculation(byte special)
+    {
+        // viewchar.pas:596-609: the case has no else, so these kinds do
+        // nothing; RecalcAbility (fxengine.pas:849-885) reads kinds 6, 10,
+        // 12 and 13, but readying does not run it (SOURCE DEFECT).
+        var character = CreateCharacter();
+        foreach (var ability in Enum.GetValues<Ability>())
+            character.Abilities[ability] = new(10, 10);
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(13), special));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        var readied = command.Toggle(character, item);
+        Assert.True(readied.Succeeded);
+        Assert.True(item.Equipped);
+        Assert.Null(readied.EffectRemoval);
+        var unreadied = command.Toggle(character, item);
+        Assert.True(unreadied.Succeeded);
+        Assert.False(item.Equipped);
+        Assert.Null(unreadied.EffectRemoval);
+        Assert.Empty(character.Effects);
+        foreach (var ability in Enum.GetValues<Ability>())
+            Assert.Equal(10, character.Abilities[ability].Current);
+    }
+
+    [Fact]
+    public void ConstitutionItemIsNotRecalculatedWhenReadied()
+    {
+        // viewchar.pas:596-609 has no branch for kind 6, though
+        // fxengine.pas:849-850 raises Constitution for it (SOURCE DEFECT).
+        var character = CreateCharacter();
+        character.Abilities[Ability.Constitution] = new(12, 12);
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(0), 0x86));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.Equal(12, character.Abilities[Ability.Constitution].Current);
+        new AbilityRecalculationService().Recalculate(character, Ability.Constitution);
+        Assert.Equal(13, character.Abilities[Ability.Constitution].Current);
+    }
+
+    [Theory]
     [InlineData(0x80, 13)]
     [InlineData(0x82, 15)]
-    [InlineData(0x86, 24)]
-    public void UnsupportedSpecialEffectsAreRejectedWithoutMutation(byte special, byte effectId)
+    public void ItemEffectWithUnportedRemovalHandlerIsStillReadiedAndRemoved(byte special, byte effectId)
     {
+        // viewchar.pas:598-602, effhndlr.pas:2111-2120: the effect is added
+        // with onRemove True and removed through RemoveEffect
+        // (fxengine.pas:274-302), whose handler the port does not have for
+        // these ids; the node still goes and the result says so.
         var character = CreateCharacter();
         var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
         character.AddItem(item);
         var command = CreateCommand((3, Definition(0, 1, 0x08)));
 
-        Assert.Equal(EquipmentToggleFailure.UnsupportedSpecialEffect, command.Toggle(character, item).Failure);
+        Assert.True(command.Toggle(character, item).Succeeded);
+        Assert.Equal(new ActiveEffect(new(effectId), 0, 255, 1), Assert.Single(character.Effects));
+        var result = command.Toggle(character, item);
+
+        Assert.True(result.Succeeded);
         Assert.False(item.Equipped);
         Assert.Empty(character.Effects);
-        Assert.Equal(0, character.Runtime.HandsEquipped);
+        Assert.NotNull(result.EffectRemoval);
+        Assert.True(result.EffectRemoval.Removed);
+        Assert.True(result.EffectRemoval.HandlerIncomplete);
+    }
 
-        item.Equipped = true;
-        character.Runtime.HandsEquipped = 1;
-        Assert.Equal(EquipmentToggleFailure.UnsupportedSpecialEffect, command.Toggle(character, item).Failure);
-        Assert.True(item.Equipped);
+    [Theory]
+    [InlineData(0x80, 7)]
+    [InlineData(0x80, 89)]
+    [InlineData(0x80, 114)]
+    [InlineData(0x80, 115)]
+    [InlineData(0x80, 116)]
+    [InlineData(0x82, 77)]
+    public void ShippedItemEffectsAreRemovedCompletely(byte special, byte effectId)
+    {
+        // The special items in ITEM1-3.DAX: Hoopak (7), Cloak (89),
+        // Footman's Dragonlance (114), Long Sword (115), Periapt (116) and
+        // the kind 2 swords (77). Removal runs their handlers
+        // (effhndlr.pas:784-807, 1717-1745, 1887-1895, 2067-2084), which
+        // change no lasting state outside combat but Berserk's side.
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), special));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        var result = command.Toggle(character, item);
+
+        Assert.True(result.Succeeded);
         Assert.Empty(character.Effects);
-        Assert.Equal(1, character.Runtime.HandsEquipped);
+        Assert.NotNull(result.EffectRemoval);
+        Assert.True(result.EffectRemoval.HandlerApplied);
+        Assert.False(result.EffectRemoval.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void BerserkItemRemovalReturnsTheWearerToThePartySide()
+    {
+        // effhndlr.pas:1736-1742 EffBerserk with removed True: npc $B3
+        // becomes 0 with quickFight 0, and hostile becomes PLAYER.
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Berserk sword", new(3), new StandardItemData(0, KnownEffectIds.Berserk, 0x82));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        character.Identity.SetNpc(0xB3);
+        character.Runtime.QuickFight = 1;
+        character.Runtime.Hostile = 1;
+        Assert.True(command.Toggle(character, item).Succeeded);
+
+        Assert.Equal(0, character.Identity.Npc);
+        Assert.Equal(0, character.Runtime.QuickFight);
+        Assert.Equal(0, character.Runtime.Hostile);
+    }
+
+    [Fact]
+    public void DisruptionItemRemovalFlagsItsCombatPartAsIncomplete()
+    {
+        // effhndlr.pas:2086-2097: outside combat nothing happens; the
+        // in-combat kill of an undead target is not ported.
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Mace", new(3), new StandardItemData(0, KnownEffectIds.Disruption, 0x80));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        var result = command.Toggle(character, item);
+
+        Assert.True(result.Succeeded);
+        Assert.Empty(character.Effects);
+        Assert.True(result.EffectRemoval!.HandlerApplied);
+        Assert.True(result.EffectRemoval.HandlerIncomplete);
+    }
+
+    [Fact]
+    public void SpiritualHammerItemRemovesItselfWhenUnreadied()
+    {
+        // The hammer is item type 6 with special $80 and effect 23
+        // (effhndlr.pas:957-962). Unreadying it removes effect 23
+        // (viewchar.pas:598-602, effhndlr.pas:2116-2117), whose handler
+        // removes the hammer (effhndlr.pas:951-952).
+        var character = CreateCharacter();
+        var hammer = new Item(
+            new(3),
+            "Spiritual Hammer",
+            KnownItemTypes.SpiritualHammer,
+            new StandardItemData(0, KnownEffectIds.SpiritualHammer, 0x80),
+            secondNameId: 6,
+            thirdNameId: 121);
+        character.AddItem(hammer);
+        var command = CreateCommand((KnownItemTypes.SpiritualHammer.Value, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, hammer).Succeeded);
+        Assert.True(command.Toggle(character, hammer).Succeeded);
+
+        Assert.Empty(character.Effects);
+        Assert.Empty(character.Inventory);
+        Assert.Equal(0, character.Runtime.HandsEquipped);
     }
 
     [Fact]
@@ -337,7 +485,7 @@ public sealed class EquipmentCommandTests
     }
 
     [Fact]
-    public void NormalValidationPrecedesUnsupportedEffectFailure()
+    public void NormalValidationPrecedesItemEffect()
     {
         // viewchar.pas:632-660 checks class before applying an item effect.
         var character = CreateCharacter();
