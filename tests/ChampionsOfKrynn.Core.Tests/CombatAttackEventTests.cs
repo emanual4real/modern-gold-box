@@ -636,6 +636,31 @@ public sealed class CombatAttackEventTests
             enemy.Character.HasEffect(KnownEffectIds.Paralyzed));
     }
 
+    // effhndlr.pas:2048-2063, viewchar.pas:598-602: unreadying an item that
+    // grants effect 112 prints 'gets zapped' for the wielder.
+    [Fact]
+    public void ZapAttackerItemRemovalPrintsGetsZappedWithoutDamage()
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var session = new CombatSession(
+            [attacker, CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50)],
+            new FixedRandom(10, []));
+        session.Start();
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.ZapAttacker, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.Equal(10, attacker.Character.CurrentHitPoints);
+        Assert.Contains(
+            new CombatCreatureMessageEvent(AttackerId, "gets zapped", Pause: true),
+            session.TakeEvents());
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)

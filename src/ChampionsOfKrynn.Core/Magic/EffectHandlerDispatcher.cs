@@ -181,10 +181,11 @@ public static class EffectHandlerDispatcher
     // out-of-range reads; C# has none, and the only writes are scratch, so
     // the port skips them. EffConSpellSave also leaves bonus uninitialized
     // for a Constitution outside 4..20.
-    // Not covered: effects whose handler rolls dice, prints a message,
+    // Not covered here: effects whose handler rolls dice, prints a message,
     // changes armor class, movement or morale scratch, or adds, removes or
-    // damages anything (for example
-    // 112). They stay HandlerIncomplete.
+    // damages anything. They stay HandlerIncomplete, and
+    // CombatSession.ApplyItemRemovalOuterLayer runs every one of them in
+    // combat (none is left unported).
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
             16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 33 or 36 or 37 or 42 or 45 or

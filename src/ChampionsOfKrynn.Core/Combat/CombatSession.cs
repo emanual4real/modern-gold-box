@@ -2243,6 +2243,34 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.ZapAttacker)
+        {
+            // effhndlr.pas:2048-2063 EffZapAttacker ignores the removed
+            // flag and zaps GDVars.curChar when it is within distance 1 of
+            // the wielder. The item menu's curChar is the wielder (distance
+            // 0), so the wielder prints 'gets zapped' (row 10, pause) and
+            // InflictNonWeaponDamage(curChar, currentDamage * 2, 0, False)
+            // runs with element mask $08.
+            // PORT DEFECT: the port keeps no GDVars.currentDamage; it reads
+            // 0, the value each attack resets it to (cbtacts.pas:278,
+            // 793), so the damage is 0 and nothing is inflicted (lines
+            // 989-990). The source would double whatever the last attack
+            // left behind.
+            // Unimplemented: conditions 6 and 20 on the wielder
+            // (fxengine.pas:980-986), as in CombatDefenderDamageEffectService.
+            RecordEvent(new CombatCreatureMessageEvent(
+                wielder.Character.Identity.Id,
+                "gets zapped",
+                Pause: true));
+            CombatNonWeaponDamageService.Inflict(
+                this,
+                wielder,
+                0,
+                elementMask: 0x08,
+                attacker: wielder);
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.RemoveAcidPool)
         {
             // effhndlr.pas:1767-1800 EffRemoveAcidPool ignores the removed
