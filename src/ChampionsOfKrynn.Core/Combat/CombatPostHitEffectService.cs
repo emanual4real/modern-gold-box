@@ -66,7 +66,7 @@ public sealed class CombatPostHitEffectService
         defender.Character.Identity.Race > Race.QualinestiElf &&
         TryParalyzeTarget(defender);
 
-    private bool TryParalyzeTarget(CombatantState defender)
+    public bool TryParalyzeTarget(CombatantState defender)
     {
         if (defender.Character.HasEffect(KnownEffectIds.ImmuneParalysis) ||
             defender.Character.HasEffect(

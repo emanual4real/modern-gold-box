@@ -485,6 +485,58 @@ public sealed class CombatAttackEventTests
             session.TakeEvents());
     }
 
+    // effhndlr.pas:691-698, 1832-1836: unreadying an item that grants
+    // effect 81 paralyzes the wielder's target unless it saves.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(20, false)]
+    public void ParalyzingStrikeItemRemovalParalyzesTheTargetUnlessItSaves(
+        int roll,
+        bool paralyzed)
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var enemy = CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50);
+        var session = new CombatSession(
+            [attacker, enemy],
+            new FixedRandom(roll, []));
+        session.Start();
+        attacker.Target = enemy.Character.Identity.Id;
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.ParalyzingStrike, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.Equal(
+            paralyzed,
+            enemy.Character.HasEffect(KnownEffectIds.Paralyzed));
+    }
+
+    [Fact]
+    public void ParalyzingStrikeItemRemovalWithoutATargetDoesNothing()
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var enemy = CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50);
+        var session = new CombatSession(
+            [attacker, enemy],
+            new FixedRandom(1, []));
+        session.Start();
+        attacker.Target = null;
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.ParalyzingStrike, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.False(enemy.Character.HasEffect(KnownEffectIds.Paralyzed));
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)

@@ -34,7 +34,7 @@ These affect rules or what a player can do, not only how a screen looks:
       special effect in the shipped ITEM1-3.DAX is covered. Left: removal
       handlers for effects no shipped item grants that roll dice, print, or
       change lasting state (for example
-      81, 86-88, 112; effects 3, 13, 15, 18, 28, 71, 76, 79, 80, 82 and 95 run in combat); the 27 scratch-only ones (26, 29, 33, 37, 42, 57, 73,
+      86-88, 112; effects 3, 13, 15, 18, 28, 71, 76, 79, 80, 81, 82 and 95 run in combat); the 27 scratch-only ones (26, 29, 33, 37, 42, 57, 73,
       45-47, 49, 50, 54, 59, 61, 63, 75, 93, 94, 96-101, 103, 105) are now
       complete. Effect 89's stale
       `gAttackRoll` of -1 is unobservable (documented, no code needed).

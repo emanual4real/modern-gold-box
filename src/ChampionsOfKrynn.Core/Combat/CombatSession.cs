@@ -2161,6 +2161,26 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.ParalyzingStrike)
+        {
+            // effhndlr.pas:1832-1836 EffParalyzingStrike ignores the removed
+            // flag: it zeroes currentDamage (scratch each attack resets) and
+            // ParalyzeTarget (effhndlr.pas:691-698) paralyzes the wielder's
+            // combat target for 100 minutes unless it saves (type 0).
+            // SOURCE DEFECT (effhndlr.pas:692): target is read with no nil
+            // check; a wielder that never had a target reads a stale
+            // pointer. C# has none, so no target means nothing happens.
+            // PORT DEFECT: no 'is Paralyzed' name animation
+            // (effhndlr.pas:695), and the port also honors the immunity
+            // effects as a paralyzing hit does.
+            if (wielder.Target is { } paralyzeTargetId)
+            {
+                new CombatPostHitEffectService(random)
+                    .TryParalyzeTarget(Find(paralyzeTargetId));
+            }
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.RemoveAcidPool)
         {
             // effhndlr.pas:1767-1800 EffRemoveAcidPool ignores the removed
