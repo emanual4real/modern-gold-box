@@ -147,6 +147,24 @@ public sealed class SavingThrowServiceTests
         Assert.Equal(shouldSucceed ? 100 : 2, result.AdjustedRoll);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(20, true)]
+    public void ImmuneParalysisPoisonDoesNotAffectNaturalRolls(
+        int roll,
+        bool shouldSucceed)
+    {
+        // fxengine.pas:593-596: natural 1/20 skip condition 12.
+        var character = CreateCharacter();
+        character.SavingThrows.Set(0, byte.MaxValue);
+        character.AddEffect(new(KnownEffectIds.ImmuneParalysisPoison, 0, 1, 0));
+
+        var result = new SavingThrowService(new FixedRandom(roll)).Roll(character, 0);
+
+        Assert.Equal(shouldSucceed, result.Saved);
+        Assert.Equal(roll, result.AdjustedRoll);
+    }
+
     [Fact]
     public void PrayerSidePenaltyAndBonusWrapInSavingThrow()
     {

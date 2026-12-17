@@ -136,7 +136,7 @@ rest.
       handler, which rolls no save, and every later read of `currentDamage`
       follows an assignment, so nothing observes it. Magic Missile damage is
       cancelled in `CombatIncomingDamageEffectService`.
-- [ ] Effect 99 (Immune Paralysis/Poison) sets save type 0 to 100 once per
+- [x] Effect 99 (Immune Paralysis/Poison) sets save type 0 to 100 once per
       non-natural roll; it does not affect natural 1/20 or other save types.
 - [ ] Prayer (effect 49): party/team composition and presented messages
       remain unported.
