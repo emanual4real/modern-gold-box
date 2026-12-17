@@ -177,9 +177,17 @@ rest.
       `CalcWeaponDamage` does (`cbtacts.pas:274-279, 846`). Spell 33
       (`magic.pas:1435-1438`) is a ResolveSpell profile with onRemove
       False, so no removal handler runs.
-- [ ] Effect 117 (Disruption) doubles weapon damage for level-zero undead;
-      leveled undead destruction and Gone-status handling remain unported
-      for weapon hits.
+- [x] Effect 117 (Disruption): `EffDisruption` (`effhndlr.pas:2086-2093`),
+      the last condition-4 effect (`fxengine.pas:387-391`), doubles the
+      Byte damage for level-zero undead (charType $02) and kills leveled
+      undead Gone with "is disrupted" through `KillCreature`
+      (`fxengine.pas:245-262`). It reads the wielder's target, which
+      `MakeAttack` sets to the defender (`cbtacts.pas:913`). On both the
+      ordinary and the guard/opportunity paths the kill counts as a hit for
+      the miss line, the out-of-play defender's condition-5 effects still
+      run (`cbtacts.pas:280`, e.g. Zap Attacker), and `ProcessAttackResult`
+      is skipped (line 840). The removal-time kill on unreadying the mace
+      is a kept SOURCE DEFECT (`CombatSession.ApplyItemRemovalOuterLayer`).
 - [ ] Effect 7 (`SetAttackDamage`): complete item-plus and ranged setup
       remain partial.
 - [ ] Effect 75 (Dragon Slayer): random and Strength integration remain

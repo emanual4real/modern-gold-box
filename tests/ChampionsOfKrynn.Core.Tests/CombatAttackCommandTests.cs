@@ -737,6 +737,81 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DisruptionKillStillRunsTheDefendersZapAttacker()
+    {
+        // effhndlr.pas:2086-2093 kills from condition 4 (cbtacts.pas:279);
+        // CalcWeaponDamage still runs the defender's condition 5 (line 280).
+        // Zap Attacker (112) is not in hpZeroEffectIds (gdconsts.pas:311),
+        // so it zaps the adjacent attacker for currentDamage * 2
+        // (effhndlr.pas:2048-2063). RollAttacks skips ProcessAttackResult
+        // (cbtacts.pas:840): no attack line.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Identity.SetCharacterType(0x02);
+        defender.Character.Runtime.LevelUndead = 2;
+        defender.Character.AddEffect(new(KnownEffectIds.ZapAttacker, 0, 0, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 3))
+            .Execute(
+                session,
+                attacker,
+                defender,
+                new CombatAttackProfile(1, 1, 8));
+
+        var attackerId = attacker.Character.Identity.Id;
+        var defenderId = defender.Character.Identity.Id;
+        Assert.Equal(
+            new CombatEvent[]
+            {
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                new CombatCreatureMessageEvent(defenderId, "is disrupted"),
+                new CombatCreatureDownedEvent(defenderId),
+                new CombatPauseEvent(),
+                new CombatMessageWindowClearedEvent(),
+                new CombatCreatureMessageEvent(
+                    attackerId,
+                    "gets zapped",
+                    Pause: true),
+                new CombatNonWeaponDamageEvent(attackerId, 6, 0x08),
+                new CombatMessageWindowClearedEvent(),
+            },
+            result.Events.SkipWhile(e => e is not CombatSoundEvent)
+                .Take(8));
+        Assert.DoesNotContain(result.Events, e => e is CombatAttackEvent);
+        Assert.Equal(CreatureStatus.Gone, defender.Character.Status);
+        Assert.Equal(4, attacker.Character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void OpportunityAttackDisruptsLeveledUndeadWithoutAMissLine()
+    {
+        // cbtacts.pas:520 MakeAttack sets the target (line 913), so
+        // EffDisruption (effhndlr.pas:2086-2093) reads the defender and
+        // kills it Gone. The hit sets anyHit (line 837): no miss line.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        defender.Character.Identity.SetCharacterType(0x02);
+        defender.Character.Runtime.LevelUndead = 2;
+        attacker.Character.AddEffect(new(KnownEffectIds.Disruption, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(CreatureStatus.Gone, defender.Character.Status);
+        Assert.False(defender.IsInPlay);
+        Assert.Equal(0, defender.Character.CurrentHitPoints);
+        Assert.Contains(
+            new CombatCreatureMessageEvent(
+                defender.Character.Identity.Id,
+                "is disrupted"),
+            result.Events);
+        Assert.DoesNotContain(result.Events, e => e is CombatAttackEvent);
+        Assert.DoesNotContain(
+            result.Events,
+            e => e is CombatSoundEvent { Cue: CombatSoundCue.Miss });
+    }
+
+    [Fact]
     public void PoisonKillRunsHitPointZeroCleanup()
     {
         // effhndlr.pas:1412-1427 poisons and kills the target after a failed

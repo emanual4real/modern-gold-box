@@ -100,7 +100,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 111 | `EffFear` | `CombatEffectLifecycleService` | Full spell 84 dispatch, AI presentation |
 | 112 | `EffZapAttacker` | `CombatDefenderDamageEffectService` | Conditions 6 and 20, footprint distance, phase end |
 | 113 | `EffGiantStrength` | `StrengthRecalculationService` | Removal-time recalculation not re-verified |
-| 117 | `EffDisruption` | `EffectModifierService.ModifyWeaponDamage` | Body cleanup; removal in combat (unreadying the mace) can kill the last undead target, SOURCE DEFECT not ported |
+| 117 | `EffDisruption` | `EffectModifierService.ModifyWeaponDamage`; `CombatAttackCommand.TryDisrupt`; `CombatSession.ApplyItemRemovalOuterLayer` | None; the removal-time kill (SOURCE DEFECT) is kept |
 | 118 | `EffAttackPenaltyTwo` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
 | 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |

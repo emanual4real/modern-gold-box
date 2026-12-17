@@ -518,22 +518,23 @@ public sealed class CombatAttackCommand
                 ? BackstabMultiplier(attacker)
                 : 1;
 
-            // Unimplemented: Disruption is an attacker condition-4 effect
-            // (cbtacts.pas:279). CalcWeaponDamage still runs the disrupted defender's
-            // condition-5 effects and their messages (line 280).
-            if (attacker.Character.HasEffect(KnownEffectIds.Disruption) &&
-                (defender.Character.Identity.CharacterType & 0x02) != 0 &&
-                defender.Character.Runtime.LevelUndead > 0)
+            if (TryDisrupt(
+                session,
+                attacker,
+                defender,
+                damage,
+                events,
+                damagingItemPlus,
+                out var disruptedMissileAvoided))
             {
-                // effhndlr.pas:2086-2093 EffDisruption: KillCreature with
-                // Gone and "is disrupted"; RollAttacks then skips
-                // ProcessAttackResult for the out-of-play defender.
-                session.KillCreature(
-                    defender,
-                    CreatureStatus.Gone,
-                    "is disrupted",
-                    attacker);
-                events.AddRange(session.TakeEvents());
+                if (disruptedMissileAvoided)
+                {
+                    // effhndlr.pas:1213-1214 AvoidMissile: gAttackRoll := -1;
+                    // its Dec(hitsMade[1]) undoes a hit this swing did not
+                    // count.
+                    missilesAvoided++;
+                    lastAttackRoll = -1;
+                }
                 return;
             }
 
@@ -858,6 +859,7 @@ public sealed class CombatAttackCommand
         var manner = Manner(attacker, defender, fromBehind, backstab);
         var attacksAttempted = 0;
         var hits = 0;
+        var anyHit = false;
         var damageRolled = 0;
         var damageApplied = 0;
         var lastAttackRoll = 0;
@@ -935,13 +937,26 @@ public sealed class CombatAttackCommand
                     ? BackstabMultiplier(attacker)
                     : 1;
 
+                // cbtacts.pas:837: the hit counts for the miss line before
+                // CalcWeaponDamage, so a disruption kill prints no miss.
+                anyHit = true;
+                // Unimplemented: AvoidMissile's Dec(hitsMade[1]) and gAttackRoll := -1
+                // (effhndlr.pas:1213-1214). Avoidance needs distance > 1, so only
+                // multi-cell footprints could reach it.
+                if (TryDisrupt(
+                    session,
+                    attacker,
+                    defender,
+                    damage,
+                    events,
+                    damagingItemPlus: null,
+                    out _))
+                {
+                    continue;
+                }
+
                 hits++;
                 damageRolled += checked(damage * backstabMultiplier);
-                // Unimplemented: AvoidMissile's Dec(hitsMade[1]) and gAttackRoll := -1
-                // (effhndlr.pas:1213-1214).
-                // PORT DEFECT: this path prints its miss line from hits rather than
-                // anyHit. Avoidance needs distance > 1, so only multi-cell footprints
-                // could reach either.
                 var damageResult = ApplyDamage(
                     session,
                     attacker,
@@ -959,7 +974,7 @@ public sealed class CombatAttackCommand
         }
 
         attacker.MadeAttack = true;
-        if (hits == 0)
+        if (!anyHit)
         {
             AddMiss(attacker, defender, manner, events);
         }
@@ -1241,6 +1256,55 @@ public sealed class CombatAttackCommand
         }
 
         return total;
+    }
+
+    /// <summary>
+    /// effhndlr.pas:2086-2093 EffDisruption's leveled-undead branch. It is
+    /// the last attacker condition-4 effect (fxengine.pas:387-391), so it
+    /// sees the finished <paramref name="damage"/>; the level-zero
+    /// doubling is in <see cref="EffectModifierService.ModifyWeaponDamage"/>.
+    /// The source reads the wielder's target, which MakeAttack has just
+    /// set to the defender (cbtacts.pas:913), so the defender is tested.
+    /// KillCreature (fxengine.pas:245-262) sets it Gone with "is
+    /// disrupted". CalcWeaponDamage then still runs the out-of-play
+    /// defender's condition-5 effects on currentDamage (cbtacts.pas:280),
+    /// with their messages, image loss and Zap Attacker; RollAttacks skips
+    /// ProcessAttackResult for it (line 840), so the damage they leave,
+    /// and the backstab multiplier (lines 281-285), go unused.
+    /// </summary>
+    private bool TryDisrupt(
+        CombatSession session,
+        CombatantState attacker,
+        CombatantState defender,
+        int damage,
+        List<CombatEvent> events,
+        sbyte? damagingItemPlus,
+        out bool missileAvoided)
+    {
+        missileAvoided = false;
+        if (!attacker.Character.HasEffect(KnownEffectIds.Disruption) ||
+            (defender.Character.Identity.CharacterType & 0x02) == 0 ||
+            defender.Character.Runtime.LevelUndead == 0)
+        {
+            return false;
+        }
+
+        session.KillCreature(
+            defender,
+            CreatureStatus.Gone,
+            "is disrupted",
+            attacker);
+        events.AddRange(session.TakeEvents());
+        missileAvoided = new CombatDefenderDamageEffectService(random)
+            .Apply(
+                session,
+                attacker,
+                defender,
+                damage,
+                events,
+                damagingItemPlus)
+            .MissileAvoided;
+        return true;
     }
 
     private (
