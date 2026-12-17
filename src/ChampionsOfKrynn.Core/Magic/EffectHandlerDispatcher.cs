@@ -161,6 +161,12 @@ public static class EffectHandlerDispatcher
     //   Every reader sets it first and then triggers MOVE_ATTACK_RATE
     //   (cbtacts.pas:223-226, 252-255, 565-578), so a stale value is never
     //   read.
+    // - 57 EffCombatBonus (effhndlr.pas:1331-1336) adds 2 to gAttackRoll
+    //   (unobservable, as for 89) and to acCur[0] and acCur[1], which lasts
+    //   until the next RecalcStats that every host runs after an item
+    //   comes off. The port applies the +2 as a read-time modifier
+    //   (EffectModifierService.cs:73-74). PORT DEFECT: the +2 that would
+    //   show between the handler and that recalculation is not kept.
     // SOURCE DEFECT (those that read combatAddr^.target, curChar or
     // spellTbl[currentSpell]): outside combat these are nil, stale or
     // out-of-range reads; C# has none, and the only writes are scratch, so
@@ -168,12 +174,12 @@ public static class EffectHandlerDispatcher
     // for a Constitution outside 4..20.
     // Not covered: effects whose handler rolls dice, prints a message,
     // changes armor class, movement or morale scratch, or adds, removes or
-    // damages anything (for example 57, 71,
+    // damages anything (for example 71,
     // 73, 76, 79, 80, 81, 82, 86-88, 112). They stay HandlerIncomplete.
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
             16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 33 or 36 or 37 or 42 or 45 or
-            46 or 47 or 49 or 50 or 54 or 55 or 59 or 61 or 63 or 75 or
+            46 or 47 or 49 or 50 or 54 or 55 or 57 or 59 or 61 or 63 or 75 or
             89 or 91 or 92 or 93 or 94 or 96 or 97 or 98 or 99 or 100 or
             101 or 102 or 103 or 105 or 109 or 113 or 114 or 115 or 116 or
             117;
