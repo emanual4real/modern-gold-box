@@ -322,6 +322,10 @@ public sealed class EffectModifierService
             >= 11 and <= 13 => 3,
             >= 14 and <= 17 => 4,
             >= 18 and <= 20 => 5,
+            // SOURCE DEFECT: effhndlr.pas:1907-1919 EffConSpellSave leaves
+            // the local `bonus` uninitialized (case has no else) when
+            // Constitution is below 4 or above 20. C# requires a defined
+            // value, so this returns 0.
             _ => 0,
         };
 }

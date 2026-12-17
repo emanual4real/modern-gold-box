@@ -120,12 +120,15 @@ rest.
 
 ### Effect modifiers
 
-- [ ] Saving throws omit other condition-12 effects, handler damage side
-      effects and robe/zone modifiers; aura effects and runtime comparison
+- [ ] Saving throws apply the full source condition-12 list in source order
+      (`fxengine.pas:429-436`) but omit handler damage side effects and
+      robe/zone modifiers (`fxengine.pas:601-607`); aura effects and runtime comparison
       remain. Combined element masks are not represented. Fire and cold
       vulnerability each add 2 against the other element, once per effect ID.
       Non-natural save totals wrap as a byte before comparison, keeping the
-      source defect where negative totals can succeed.
+      source defect where negative totals can succeed. Constitution outside 4-20
+      reads an uninitialized bonus in the source (`effhndlr.pas:1907-1919`);
+      C# uses 0.
 - [ ] Shield (effect 17) adds 1 to saving throws once per effect ID; its AC
       floor and spell-15 cancellation remain unported.
 - [ ] Effect 99 (Immune Paralysis/Poison) sets save type 0 to 100 once per

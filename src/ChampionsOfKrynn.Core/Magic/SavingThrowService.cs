@@ -32,6 +32,16 @@ public sealed class SavingThrowService
             return new(true, roll, roll);
         }
 
+        // Unimplemented: fxengine.pas:601-607 robe-order adjustment for
+        // magic-users (zone word 0 subtracts 1, 2 adds 1 to the modifier).
+        // Unimplemented: fxengine.pas:608-610 sets GDVars.saveType and
+        // runs condition-12 handlers that also write GDVars.currentDamage
+        // (EffResistCold/EffResistFire halving, EffShield spell-15 zero,
+        // EffFireVulnerable/EffColdVulnerable doubling); only the roll
+        // adjustments are applied here.
+        // PORT DEFECT: fxengine.pas:589-616 reads the element from a
+        // single DamageElement argument instead of GDVars.elementMask, so
+        // combined masks are not represented.
         var adjusted = conditionEffects.Apply(
             character,
             roll,
