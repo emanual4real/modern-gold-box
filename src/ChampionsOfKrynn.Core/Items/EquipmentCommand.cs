@@ -13,9 +13,18 @@ public sealed class EquipmentCommand
             throw new ArgumentNullException(nameof(baseItems));
     }
 
+    /// <param name="storedState">
+    /// Check hands and slots as viewchar.pas:ToggleReadyItem does
+    /// (lines 632-656): against the stored handsEquipped and equipped[]
+    /// that the last RecalcStats left, which the toggle does not update.
+    /// The AI's equipment pass (combatai.pas:851-896) relies on that. When
+    /// false, the check recomputes them from the inventory and the toggle
+    /// updates HandsEquipped.
+    /// </param>
     public EquipmentToggleResult Toggle(
         Character character,
-        Item item)
+        Item item,
+        bool storedState = false)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(item);
@@ -49,20 +58,25 @@ public sealed class EquipmentCommand
                 item.Equipped = true;
                 throw;
             }
-            character.Runtime.HandsEquipped = handsAfterRemoval;
+            if (!storedState)
+            {
+                character.Runtime.HandsEquipped = handsAfterRemoval;
+            }
             return new(true, false, EffectRemoval: removal);
         }
 
-        var hands = character.Inventory
-            .Where(current => current.Equipped)
-            .Sum(current => baseItems.Require(current.Type).Hands);
+        var hands = storedState
+            ? character.Runtime.HandsEquipped
+            : character.Inventory
+                .Where(current => current.Equipped)
+                .Sum(current => baseItems.Require(current.Type).Hands);
         var failure = EquipmentToggleFailure.None;
         if (hands + definition.Hands > 2)
             failure = EquipmentToggleFailure.HandsFull;
 
-        var occupying = GetOccupyingItem(
-            character,
-            definition);
+        var occupying = storedState
+            ? GetStoredOccupyingItem(character, definition)
+            : GetOccupyingItem(character, definition);
         if (occupying is not null)
             failure = EquipmentToggleFailure.SlotOccupied;
 
@@ -78,8 +92,11 @@ public sealed class EquipmentCommand
 
         if (item.Type.Value is 30 or 12)
         {
-            var specialOccupant = character.Inventory.FirstOrDefault(
-                current => current.Equipped && current.Type == item.Type);
+            // viewchar.pas:648-655: equipped[11] (type 30) or [12] (type 12).
+            var specialOccupant = storedState
+                ? character.Runtime.Equipped[item.Type.Value == 30 ? 11 : 12]
+                : character.Inventory.FirstOrDefault(
+                    current => current.Equipped && current.Type == item.Type);
             if (specialOccupant is not null)
             {
                 occupying = specialOccupant;
@@ -103,9 +120,23 @@ public sealed class EquipmentCommand
             item.Equipped = false;
             throw;
         }
-        character.Runtime.HandsEquipped = handsAfterEquipping;
+        if (!storedState)
+        {
+            character.Runtime.HandsEquipped = handsAfterEquipping;
+        }
         return new(true, true);
     }
+
+    /// <summary>viewchar.pas:636-640: equipped[slot] for slots 0-8, equipped[10] for 9.</summary>
+    private static Item? GetStoredOccupyingItem(
+        Character character,
+        BaseItemDefinition definition) =>
+        definition.Slot switch
+        {
+            <= 8 => character.Runtime.Equipped[definition.Slot],
+            9 => character.Runtime.Equipped[10],
+            _ => null,
+        };
 
     private Item? GetOccupyingItem(
         Character character,

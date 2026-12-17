@@ -7,6 +7,7 @@ public sealed class CombatAiEquipmentService
 {
     private readonly BaseItemCatalog baseItems;
     private readonly EquipmentRecalculationService recalculation;
+    private readonly EquipmentCommand equipment;
     private readonly CombatWeaponPriorityService priorities = new();
 
     public CombatAiEquipmentService(BaseItemCatalog baseItems)
@@ -14,6 +15,7 @@ public sealed class CombatAiEquipmentService
         this.baseItems =
             baseItems ?? throw new ArgumentNullException(nameof(baseItems));
         recalculation = new(baseItems);
+        equipment = new(baseItems);
     }
 
     public CombatAiEquipmentResult Apply(
@@ -101,65 +103,101 @@ public sealed class CombatAiEquipmentService
             (genuineRanged || !adjacentEnemy)
                 ? bestRanged
                 : bestMelee;
+        // combatai.pas:851-896. Every ready and unready goes through
+        // ToggleReadyItem, checked against the stored hands and slots
+        // (EquipmentCommand storedState), so a special item's effect is
+        // toggled and a refused ready (a non-kender's hoopak, hands full)
+        // leaves the item off.
+        // Unimplemented: ToggleReadyItem's refusal messages
+        // (viewchar.pas:665-674); err 3 prints only for a player-controlled
+        // creature in combat.
         var changed = false;
+        // combatai.pas:852-855: no swap only when the readied weapon is the
+        // pick or is cursed; with nothing readied the swap always runs.
         var weaponNeedsSwap =
-            currentWeapon?.Cursed != true &&
-            !ReferenceEquals(currentWeapon, selectedWeapon);
+            currentWeapon is null ||
+            !(ReferenceEquals(currentWeapon, selectedWeapon) ||
+              currentWeapon.Cursed);
         if (weaponNeedsSwap)
         {
             if (currentWeapon is not null)
             {
-                currentWeapon.Equipped = false;
+                Toggle(character, currentWeapon);
+            }
+            // combatai.pas:860.
+            recalculation.Recalculate(character);
+            // combatai.pas:861-864: an uncursed shield's hands stop
+            // counting, so a two-handed pick can be readied and the
+            // shield is shed below.
+            var heldShield = character.Runtime.Equipped[1];
+            if (heldShield is not null && !heldShield.Cursed)
+            {
+                character.Runtime.HandsEquipped = unchecked((byte)(
+                    character.Runtime.HandsEquipped - Hands(heldShield)));
             }
             if (selectedWeapon is not null)
             {
-                selectedWeapon.Equipped = true;
+                Toggle(character, selectedWeapon);
             }
             changed = true;
         }
 
+        // combatai.pas:869. RecalcAttacksLeft (line 870) is the
+        // coordinator's ConfigurePrimaryWeapon.
         recalculation.Recalculate(character);
-        var weapon = character.Runtime.Equipped[0];
+        var equippedShield = character.Runtime.Equipped[1];
         var shieldNeedsSwap =
-            character.Runtime.Equipped[1]?.Cursed != true &&
-            !ReferenceEquals(
-                character.Runtime.Equipped[1],
-                bestShield);
+            equippedShield is null ||
+            !(ReferenceEquals(equippedShield, bestShield) ||
+              equippedShield.Cursed);
         if (character.Runtime.HandsEquipped > 2)
         {
-            var equippedShield = character.Runtime.Equipped[1];
-            if (equippedShield is not null &&
-                !equippedShield.Cursed)
+            if (equippedShield is null || equippedShield.Cursed)
             {
-                equippedShield.Equipped = false;
+                // combatai.pas:879 toggles the pick, not equipped[0]: when
+                // a cursed weapon stayed readied, the pick is not readied
+                // and the toggle tries to ready it, which the full hands
+                // refuse.
+                // SOURCE DEFECT (combatai.pas:879): with no pick the source
+                // dereferences nil; C# cannot, so nothing is toggled.
+                if (selectedWeapon is not null)
+                {
+                    Toggle(character, selectedWeapon);
+                }
             }
-            else if (weapon is not null)
+            else
             {
-                weapon.Equipped = false;
+                Toggle(character, equippedShield);
             }
             changed = true;
         }
         else if (character.Runtime.HandsEquipped < 2 &&
                  shieldNeedsSwap)
         {
-            var equippedShield = character.Runtime.Equipped[1];
             if (equippedShield is not null)
             {
-                equippedShield.Equipped = false;
+                Toggle(character, equippedShield);
             }
+            // combatai.pas:888.
+            recalculation.Recalculate(character);
             if (bestShield is not null)
             {
-                bestShield.Equipped = true;
+                Toggle(character, bestShield);
             }
             changed = true;
         }
 
+        // combatai.pas:893.
         recalculation.Recalculate(character);
         return new(
             character.Runtime.Equipped[0],
             character.Runtime.Equipped[1],
             changed);
     }
+
+    /// <summary>viewchar.pas:613-675 ToggleReadyItem.</summary>
+    private void Toggle(Character character, Item item) =>
+        equipment.Toggle(character, item, storedState: true);
 
     private int Hands(Item? item) =>
         item is null ? 0 : baseItems.Require(item.Type).Hands;

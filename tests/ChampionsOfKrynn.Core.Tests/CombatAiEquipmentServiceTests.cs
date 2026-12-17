@@ -63,6 +63,105 @@ public sealed class CombatAiEquipmentServiceTests
     }
 
     [Fact]
+    public void TwoHandedPickIsReadiedAndTheShieldShed()
+    {
+        // combatai.pas:861-865: the uncursed shield's hands stop counting,
+        // so ToggleReadyItem's hand check (viewchar.pas:632-633) lets the
+        // two-handed pick on; RecalcStats (line 869) counts 3 hands and
+        // lines 876-882 unready the shield.
+        var catalog = Catalog();
+        var combatant = Combatant();
+        var sword = Item(1, 1, plus: 0);
+        var greatsword = Item(2, 4, plus: 0);
+        var shield = Item(3, 3, plus: 0);
+        sword.Equipped = true;
+        shield.Equipped = true;
+        combatant.Character.AddItem(sword);
+        combatant.Character.AddItem(greatsword);
+        combatant.Character.AddItem(shield);
+        new EquipmentRecalculationService(catalog)
+            .Recalculate(combatant.Character);
+
+        var result = new CombatAiEquipmentService(catalog).Apply(
+            combatant,
+            adjacentEnemy: true,
+            targetIsUndead: false);
+
+        Assert.Same(greatsword, result.Weapon);
+        Assert.Null(result.Shield);
+        Assert.False(sword.Equipped);
+        Assert.False(shield.Equipped);
+        Assert.Equal(2, combatant.Character.Runtime.HandsEquipped);
+        Assert.True(result.Changed);
+    }
+
+    [Fact]
+    public void HoopakPickIsRefusedForNonKender()
+    {
+        // combatai.pas:865 readies the pick through ToggleReadyItem, which
+        // refuses a hoopak to a non-kender (viewchar.pas:645-647, err 5);
+        // the weapon slot stays empty.
+        var catalog = Catalog();
+        var combatant = Combatant();
+        var hoopak = Item(1, KnownItemTypes.Hoopak.Value, plus: 0);
+        combatant.Character.AddItem(hoopak);
+
+        var result = new CombatAiEquipmentService(catalog).Apply(
+            combatant,
+            adjacentEnemy: true,
+            targetIsUndead: false);
+
+        Assert.False(hoopak.Equipped);
+        Assert.Null(result.Weapon);
+        Assert.True(result.Changed);
+    }
+
+    [Fact]
+    public void OverHandedCursedPairKeepsTheCursedWeapon()
+    {
+        // combatai.pas:876-880: with a cursed shield the pick is toggled,
+        // not equipped[0]; here the pick is the readied cursed two-hander,
+        // and ToggleReadyItem keeps a cursed item on (viewchar.pas:623-624).
+        var catalog = Catalog();
+        var combatant = Combatant();
+        var greatsword = Item(1, 4, plus: 0, cursed: true);
+        var shield = Item(2, 3, plus: 0, cursed: true);
+        greatsword.Equipped = true;
+        shield.Equipped = true;
+        combatant.Character.AddItem(greatsword);
+        combatant.Character.AddItem(shield);
+        new EquipmentRecalculationService(catalog)
+            .Recalculate(combatant.Character);
+
+        var result = new CombatAiEquipmentService(catalog).Apply(
+            combatant,
+            adjacentEnemy: true,
+            targetIsUndead: false);
+
+        Assert.True(greatsword.Equipped);
+        Assert.True(shield.Equipped);
+        Assert.Same(greatsword, result.Weapon);
+        Assert.True(result.Changed);
+    }
+
+    [Fact]
+    public void NothingReadiedStillCountsAsAChange()
+    {
+        // combatai.pas:852-855: with equipped[0] nil weaponNeedsSwap stays
+        // True, so equipmentChanged is set even with nothing to ready.
+        var catalog = Catalog();
+        var combatant = Combatant();
+
+        var result = new CombatAiEquipmentService(catalog).Apply(
+            combatant,
+            adjacentEnemy: true,
+            targetIsUndead: false);
+
+        Assert.Null(result.Weapon);
+        Assert.True(result.Changed);
+    }
+
+    [Fact]
     public void CoordinatorAppliesCatalogSelectionAndRefreshesWeaponProfile()
     {
         var catalog = Catalog();
@@ -187,6 +286,26 @@ public sealed class CombatAiEquipmentServiceTests
                     rolls: 0,
                     dice: 0,
                     rateOfFire: 0,
+                    range: 0,
+                    properties: 0)),
+            new(
+                new(4),
+                Definition(
+                    slot: 0,
+                    hands: 2,
+                    rolls: 3,
+                    dice: 6,
+                    rateOfFire: 1,
+                    range: 0,
+                    properties: 0)),
+            new(
+                KnownItemTypes.Hoopak,
+                Definition(
+                    slot: 0,
+                    hands: 2,
+                    rolls: 3,
+                    dice: 6,
+                    rateOfFire: 1,
                     range: 0,
                     properties: 0)),
         ]);

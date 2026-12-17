@@ -38,11 +38,9 @@ These affect rules or what a player can do, not only how a screen looks:
 - [ ] Close the `charhlp.RecalcStats` caller gaps found on 2026-12-17.
       Post-combat, ECL ADD NPC and DESTROY ITEMS, turn start
       (`combat.pas:208`), Modify Character, Add Character, saved-game
-      loading (`saveload.pas:511`), Spiritual Hammer (`effhndlr.pas:982`)
-      and the character sheet (`viewchar.pas:251`, `565`) match. Gaps:
-  - `combatai.pas:860-893`: AI weapon swaps set `Equipped` directly rather
-    than through `ToggleReadyItem`, so special-item effects are not
-    toggled; the over-handed branch unreadies the wrong item.
+      loading (`saveload.pas:511`), Spiritual Hammer (`effhndlr.pas:982`),
+      AI weapon swaps (`combatai.pas:860-893`) and the character sheet
+      (`viewchar.pas:251`, `565`) match. Gaps:
   - `cbtacts.pas:816`, `magic.pas:858`: the defender is not recalculated,
     and coughing's condition-11 handler does not run at attack time.
   - Every call site skips the recalculation without an item catalog.
@@ -89,7 +87,7 @@ against the DOS runtime.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | AI swaps, defender in attacks (see gaps above) |
+| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | Defender in attacks (see gaps above) |
 | `charhlp.GetCasterLevel` | Caster level | Partial | `CasterLevelRules` | Mage robe zone modifier is injected |
 
 ## Items and equipment
