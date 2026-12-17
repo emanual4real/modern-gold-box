@@ -144,6 +144,14 @@ public static class EffectHandlerDispatcher
     //   (1296-1306), 50 and 54 the fire and cold vulnerabilities (1308-
     //   1322), 94 EffConSpellSave (1907-1920) and 96-99 the immunities
     //   (1930-1951) adjust saveRoll or gAttackRoll or nullify the attack.
+    // - 33 EffBlind (effhndlr.pas:1056-1062) also lowers acCur[0] and
+    //   acCur[1] by 4, which lasts until the next RecalcStats. Every host
+    //   recalculates straight after an item comes off (the character view
+    //   and combat AI, viewchar.pas:565 and combatai.pas:869, 893; the ECL
+    //   item removals, eclvm.pas:1885; Remove Curse), and the port applies
+    //   Blind's armor class as a read-time modifier of the effect, so the
+    //   node's removal leaves nothing to run. PORT DEFECT: the -4 that
+    //   would show between the handler and that recalculation is not kept.
     // SOURCE DEFECT (those that read combatAddr^.target, curChar or
     // spellTbl[currentSpell]): outside combat these are nil, stale or
     // out-of-range reads; C# has none, and the only writes are scratch, so
@@ -151,11 +159,11 @@ public static class EffectHandlerDispatcher
     // for a Constitution outside 4..20.
     // Not covered: effects whose handler rolls dice, prints a message,
     // changes armor class, movement or morale scratch, or adds, removes or
-    // damages anything (for example 3, 13, 15, 18, 28, 33, 37, 42, 57, 71,
-    // 73, 76, 79, 80, 81, 82, 86-88, 95, 112). They stay HandlerIncomplete.
+    // damages anything (for example 37, 42, 57, 71,
+    // 73, 76, 79, 80, 81, 82, 86-88, 112). They stay HandlerIncomplete.
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
-            16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 36 or 45 or
+            16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 33 or 36 or 45 or
             46 or 47 or 49 or 50 or 54 or 55 or 59 or 61 or 63 or 75 or
             89 or 91 or 92 or 93 or 94 or 96 or 97 or 98 or 99 or 100 or
             101 or 102 or 103 or 105 or 109 or 113 or 114 or 115 or 116 or
