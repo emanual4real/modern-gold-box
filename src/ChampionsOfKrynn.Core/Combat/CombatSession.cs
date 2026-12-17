@@ -2125,6 +2125,28 @@ public sealed class CombatSession
             return true;
         }
 
+        if (node.Id == KnownEffectIds.ReflectSpell)
+        {
+            // effhndlr.pas:1579-1597 EffReflectSpell ignores the removed
+            // flag: RollDice(1, 10) is spent, and on a 1 (with a spell area
+            // below 8) the creature prints 'reflects the spell' (row 10, no
+            // pause). The rest only rewrites scratch (targetX/Y,
+            // spellTargets, the local creature pointer) and animates the
+            // icon.
+            // PORT DEFECT (effhndlr.pas:1581-1582): the source tests
+            // spellTbl[currentSpell].area, a stale global outside a spell
+            // (area above 14 reflects whatever the die shows); the port
+            // treats no spell as in progress, area 0, so only a 1 reflects.
+            // Unimplemented: the icon animation (effhndlr.pas:1590-1594).
+            if (random.Next(1, 10) == 1)
+            {
+                RecordEvent(new CombatCreatureMessageEvent(
+                    wielder.Character.Identity.Id,
+                    "reflects the spell"));
+            }
+            return true;
+        }
+
         if (node.Id == KnownEffectIds.HalfElfResistance ||
             node.Id == KnownEffectIds.ElfResistance)
         {

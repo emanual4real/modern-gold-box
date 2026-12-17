@@ -374,6 +374,34 @@ public sealed class CombatAttackEventTests
             mirrored.TakeEvents());
     }
 
+    // effhndlr.pas:1579-1597: unreadying an item that grants Reflect Spell
+    // in combat spends RollDice(1, 10); a 1 prints 'reflects the spell'.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void ReflectSpellItemRemovalRollsTheReflectDie(int roll, bool reflected)
+    {
+        var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
+        var sides = new List<(int Min, int Max)>();
+        var session = new CombatSession(
+            [attacker, CreateCombatant(2, new(2, 1), CombatSide.Enemy, 50)],
+            new FixedRandom(roll, sides));
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.ReflectSpell, 0, 255, 1),
+            true,
+            true);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+
+        Assert.Equal([(1, 10)], sides);
+        Assert.Equal(
+            reflected
+                ? [new CombatCreatureMessageEvent(AttackerId, "reflects the spell")]
+                : Array.Empty<CombatEvent>(),
+            session.TakeEvents());
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)
