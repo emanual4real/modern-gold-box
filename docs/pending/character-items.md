@@ -59,7 +59,10 @@ These affect rules or what a player can do, not only how a screen looks:
       and `ExecuteItem`). Test:
       `CombatScreenSessionTests.CampOnlyItemSpellIsCastAndEndsTheTurn`;
       the AI path has no test yet.
-- [ ] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
+- [x] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
+      Done 2026-12-17: `PostCombatScreenSession` lists coins Jewelry first,
+      prompts "How Many/How much <type> will you take?" with bounded entry,
+      shows Overloaded, and repeats until the pool is empty, as the shop does.
 
 Most other rows are presentation, mouse or joystick work, or await acceptance
 against the DOS runtime.
@@ -117,7 +120,7 @@ against the DOS runtime.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `money.TakeMoneyMenu` | Take menu | Partial | `PartyMoneyService.Take` | Loot screen uses a simplified flow |
+| `money.TakeMoneyMenu` | Take menu | Partial | `PartyMoneyService.Take`; `ShopScreenSession`; `PostCombatScreenSession` | Mouse, acceptance |
 | `money.InputNumberMax` | Amount entry | Partial | `BoundedNumberInput` | Prompt drawing and keyboard presentation |
 | `money.AppraiseMenu` | Appraise gems and jewelry | Partial | `ItemAppraisalService` | Exact text placement |
 | `viewchar.TradeTreasureMenu` | Trade coins screen | Partial | `PartyMoneyService` | Mouse, acceptance |
