@@ -57,8 +57,34 @@ rest.
       combatant overload of `CombatEffectConditionService.ApplyMoraleCondition`
       (`CombatMoralePolicy`, `CombatAiPolicy`); the character-only overload
       remains for callers outside combat.
-- [ ] Audit unrelated explicit callers of the shared removal callbacks. Combat
-      cleanup now dispatches them.
+- [x] Audit of the explicit removal callers (2026-12-17). Removals that run
+      the combat adapter (`CombatEffectLifecycleService.ApplyRemoval`): timed
+      expiry, HP-zero cleanup (damage, `KillCreature`,
+      `PutOutOfPlayWithStatus`), post-combat cleanup, and the dispel and cure
+      spells (`RemoveEffectInCombat`, the opposing-effect cure). Plain
+      `Character.RemoveEffect` calls in combat that skip it need none: the
+      effects they remove (Invisibility, Slowed 42, Blind 33, Confusion 35,
+      Feebleminded 68, poison 55/22/15, 4, 48, 57, Animated, Immolate, 74/75,
+      78, 76) have no combat adapter. Two cases are left as they are:
+      `CombatSession.EndAndCleanup` runs `RemoveHitPointZeroEffects` with no
+      adapter, because combat is over and the transient state is cleared
+      anyway; Cure Disease removes Helpless (31) with a plain removal,
+      skipping the `EndActions` adapter (magic.pas:1583-1586,
+      effhndlr.pas:734-740), but its target is the caster and a helpless
+      creature cannot cast, so the path is unreachable.
+- [x] Verified the combat poison removals (2026-12-17). Neutralize Poison
+      (magic.pas:2005-2025) removes 55, 22 and 15 under effectBusy: 55's
+      handler is empty (effhndlr.pas:1324); 22's (924-934) ignores `removed`
+      but finds 55 already gone, so no one dies, and removes the first 15;
+      15's (879-888) ignores `removed` but `AddEffectIfNoLock` fails under
+      the lock. The port matches, except when the target has two effect 15
+      nodes: the source removes both (the 22 handler's and line 2018's), the
+      port one (PORT DEFECT comment in `DispatchNeutralizePoison`). Slow
+      Poison (1374-1388) adds 22 and 15 and removes nothing.
+      Unimplemented, found while reading: timed expiry in combat of 15
+      (re-adds itself and deals 1 damage) and of 22 (kills a still-poisoned
+      creature) runs no handler (`CombatEffectLifecycleService.ApplyExpired`;
+      only the camp does, `CampSession.cs:323-330`).
 - [ ] End-actions removal handlers: combatant adapters exist for HP-zero
       cleanup, timed combat expiry and combat completion; camp death and
       other removal paths remain unconnected.

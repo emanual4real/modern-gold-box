@@ -2149,6 +2149,17 @@ public sealed class CombatSpellEffectDispatcher
         if (poisoned)
         {
             // Lines 2014-2019, with effectBusy set around the removals.
+            // Removal handlers: 55 EffPoisoned is empty (effhndlr.pas:1324).
+            // 22 EffSlowPoisonEnd (924-934) ignores the removed flag but
+            // finds effect 55 already gone, so nobody dies; it removes the
+            // first effect 15 under the lock. 15 EffSlowPoisonHit (879-888)
+            // ignores it too, but AddEffectIfNoLock fails under the lock, so
+            // it adds and damages nothing.
+            // PORT DEFECT (effhndlr.pas:933): when effect 22 is present, its
+            // handler removes the first effect 15 and line 2018 then removes
+            // a second one, if the target has two (Slow Poison cast twice
+            // adds a plain 15 each time, magic.pas:1386). The port removes
+            // one of each.
             if (character.CurrentHitPoints == 0)
             {
                 character.CurrentHitPoints = 1;
