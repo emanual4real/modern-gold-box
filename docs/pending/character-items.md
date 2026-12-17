@@ -49,12 +49,16 @@ These affect rules or what a player can do, not only how a screen looks:
       `CombatCampOnlySpellTests`,
       `CombatScreenSessionTests.CampOnlyScrollSpellIsCastAndEndsTheTurn`
       and `MiscastCampOnlyScrollSpellReturnsToTheItemMenu`.
-- [ ] Camp-only spells of non-scroll effect items in combat
-      (`viewchar.UseItem`): the source casts them as it does scroll spells,
-      and the AI can pick one through `SelectItemToUse` (followed by
-      EndActions, combatai.pas:95-96). The port still refuses them, for the
-      player (`CombatScreenSession.ItemUseEntries`) and the AI
-      (`CombatEncounterCoordinator.HasCombatProfile`).
+- [x] Camp-only spells of non-scroll effect items in combat
+      (`viewchar.UseItem`). Done 2026-12-17: the player's Use offers them
+      (`CombatScreenSession.ItemUseEntries`) and a miscast returns to the
+      item menu. The AI reaches one only through item effect 67 or 75,
+      whose priority check reads spell 44 or 52 (the existing SOURCE
+      DEFECT, effect less 23); it casts and then ends its actions
+      (combatai.pas:95-96; `CombatEncounterCoordinator.HasItemProfile`
+      and `ExecuteItem`). Test:
+      `CombatScreenSessionTests.CampOnlyItemSpellIsCastAndEndsTheTurn`;
+      the AI path has no test yet.
 - [ ] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
 
 Most other rows are presentation, mouse or joystick work, or await acceptance
@@ -101,7 +105,7 @@ against the DOS runtime.
 | `viewchar.UseItemMenu` | Item menu | Partial | `CharacterViewSession` | Debug view, mouse, full recalculation |
 | `viewchar.ToggleReadyItem` | Ready/unready | Partial | `EquipmentCommand` | Messages differ; full recalculation |
 | `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Removal handlers for effects no shipped item grants; combat parts of 89 and 117 |
-| `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior; camp-only spells of non-scroll effect items in combat |
+| `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior |
 | `viewchar.ItemTradeMenu` | Trade an item | Partial | `ItemInventoryService` | Mouse, acceptance |
 | `viewchar.CheckItemAvail` | Can the item be given up | Partial | `ItemInventoryService` | Exact message and layout |
 | `viewchar.SellItem` | Sell | Partial | `ItemSaleService` | Mapping note names no rule gap; acceptance |

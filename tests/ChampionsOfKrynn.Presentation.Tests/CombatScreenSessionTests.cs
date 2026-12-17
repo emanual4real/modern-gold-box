@@ -2171,6 +2171,53 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void CampOnlyItemSpellIsCastAndEndsTheTurn()
+    {
+        // viewchar.pas:771-773, 805 UseItem casts an effect item's spell
+        // (effect and $7F) without reading combatOk: Neutralize Poison
+        // (67, combatOk 0, area 0; gdconsts.pas:804-806) cures the user at
+        // once (magic.pas:2005-2025). done is True, so the turn ends,
+        // though EndActions is skipped (lines 807-809).
+        var fighter = CreateCharacter(
+            1,
+            "Fighter",
+            Race.Human,
+            20);
+        fighter.AddEffect(new(KnownEffectIds.Poisoned, 0, 255, 0));
+        fighter.AddItem(new(
+            new(21),
+            "Staff",
+            new(2),
+            new StandardItemData(1, new(67), 0))
+        {
+            Equipped = true,
+        });
+        var screen = new CombatScreenSession(
+            new Party([fighter]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+        screen.Activate();
+        Assert.Same(fighter, screen.Current!.Character);
+        var round = screen.Round;
+        SelectOption(screen, "Use");
+        ChooseItemAction(screen, 0, "Use");
+
+        Assert.False(fighter.HasEffect(KnownEffectIds.Poisoned));
+        Assert.Contains(
+            screen.Actions,
+            action =>
+                action.Decision.Spell == new SpellId(67) &&
+                action.Spell is not null);
+        Assert.Equal(CombatScreenMode.Commands, screen.Mode);
+        Assert.NotNull(screen.Current);
+        Assert.True(
+            screen.Round > round ||
+            !ReferenceEquals(screen.Current!.Character, fighter));
+    }
+
+    [Fact]
     public void ManualSpellAimRejectsOutOfRangeCreature()
     {
         // magic.pas:794-805 supplies range; cbtacts.pas:1596-1684 walks

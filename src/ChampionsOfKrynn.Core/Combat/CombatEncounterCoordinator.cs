@@ -618,17 +618,25 @@ public sealed class CombatEncounterCoordinator
     /// <remarks>
     /// A camp-only profile (combatOk 0, CombatAllowed false) counts as
     /// none. The AI's memorized spells never reach one: its priority bands
-    /// stop above aiPriority 0 (combatai.pas:245-301).
-    /// Unimplemented: combatai.pas:199-243 SelectItemToUse can pick an
-    /// equipped non-scroll item whose spell is camp-only (its priority
-    /// check reads another spell, item effects above 56 less 23), and
-    /// UseItem would cast it, followed by EndActions (combatai.pas:95-96).
-    /// The port turns such an item down as a failed pick.
+    /// stop above aiPriority 0 (combatai.pas:245-301). An item's spell
+    /// does (<see cref="HasItemProfile"/>).
     /// </remarks>
     private bool HasCombatProfile(SpellId spellId) =>
         spells is not null &&
         spells.TryGet(spellId, out var profile) &&
         profile.CombatAllowed;
+
+    /// <summary>
+    /// Whether the port can cast the spell of an equipped item. Unlike a
+    /// memorized spell, a camp-only one counts: viewchar.pas:760-824
+    /// UseItem never reads combatOk. combatai.pas:199-243 SelectItemToUse
+    /// reaches one only for item effect 67 or 75, whose priority check
+    /// reads spell 44 or 52 (effect less 23; the SOURCE DEFECT noted in
+    /// <see cref="CombatAiItemSelectionService"/>); every camp-only spell
+    /// below 57 has aiPriority 0, which its priority bands never accept.
+    /// </summary>
+    private bool HasItemProfile(SpellId spellId) =>
+        spells is not null && spells.TryGet(spellId, out _);
 
     private CombatEncounterAction ExecuteTurn(
         CombatAiTurn turn,
@@ -654,7 +662,7 @@ public sealed class CombatEncounterCoordinator
                         candidate,
                         priority,
                         castByItem: true),
-                HasCombatProfile) is { } selectedItem)
+                HasItemProfile) is { } selectedItem)
         {
             return ExecuteItem(
                 session,
@@ -1202,6 +1210,13 @@ public sealed class CombatEncounterCoordinator
         var effect = spellResult.Succeeded && spellResult.Completed
             ? spellEffects!.Dispatch(session, spellResult)
             : null;
+        if (!HasCombatProfile(selection.Spell))
+        {
+            // combatai.pas:95-96: EndActions follows SelectItemToUse
+            // whatever it cast. UseItem skips its own for a camp-only
+            // spell (viewchar.pas:807-809), so it runs here.
+            actor.EndActions();
+        }
         return WithItemUse(WithMiscast(new(
             session.Round,
             actor.Character.Identity.Id,

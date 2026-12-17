@@ -2829,13 +2829,15 @@ public sealed class CombatScreenSession
                             SpellCastSource.FromItem(entry.Item));
                     }));
         }
-        // Unimplemented: viewchar.pas:771-773 and 805 UseItem casts an
-        // effect item's spell (effect and $7F) without reading combatOk;
-        // an item whose spell is camp-only is still refused here
-        // ("That item cannot be used now."). Camp-only scroll spells are
-        // cast (SelectScrollSpell).
+        // viewchar.pas:771-773 and 805 UseItem casts an effect item's spell
+        // (effect and $7F) without reading combatOk, so a camp-only spell
+        // is offered too (see EndCampOnlyItemCast); only a spell the port
+        // has no profile for is refused.
         return selections
-            .Where(entry => IsCombatLegal(entry.Spell))
+            .Where(entry =>
+                IsCombatLegal(entry.Spell) ||
+                IsCampOnly(entry.Spell) &&
+                spellCatalog.TryGet(entry.Spell, out _))
             .ToArray();
     }
 
@@ -2886,6 +2888,9 @@ public sealed class CombatScreenSession
             return;
         }
         CharacterView = null;
+        // A miscast camp-only cast returns to this item menu
+        // (ReturnToItemUseView), as UseItemMenu shows it again.
+        itemUseView = view;
         castEntries = entries;
         Selection = 0;
         SelectUseItem();
