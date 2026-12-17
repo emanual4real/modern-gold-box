@@ -56,6 +56,7 @@ the mapping. No row is **Verified**.
 | `charhlp.WeightAllowance` | Weight allowance | `MoneyRules.WeightAllowance` |
 | `charhlp.ClassSuborderIndex` | Robe/order index | `ClassSuborderRules` |
 | `charhlp.HasEffect` | Effect lookup | `Character.HasEffect` |
+| `charhlp.RecalcStats` | Recalculate from equipment | `EquipmentRecalculationService` (skipped without an item catalog: PORT DEFECT) |
 
 ## Items and equipment
 

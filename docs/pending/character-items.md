@@ -17,13 +17,13 @@ the mapping. No row is **Verified**.
 |---|---|---|---|
 | Character creation and party management | 1 | 12 | 4 |
 | Classes, progression and training | 16 | 2 | 1 |
-| Ability scores and derived statistics | 14 | 2 | 0 |
+| Ability scores and derived statistics | 15 | 1 | 0 |
 | Items and equipment | 9 | 9 | 1 |
 | Money and treasure | 19 | 5 | 0 |
 | Character sheet, spells and paladin abilities | 7 | 4 | 0 |
 | Shared combat and roster helpers (charhlp.pas) | 7 | 6 | 0 |
 | Shared display helpers (charhlp.pas) | 1 | 12 | 6 |
-| **Total** | 74 | 52 | 12 |
+| **Total** | 75 | 51 | 12 |
 
 ## Gameplay gaps to take first
 
@@ -35,15 +35,6 @@ These affect rules or what a player can do, not only how a screen looks:
       handlers for effects no shipped item grants, and in combat effect 117's
       undead kill and effect 89's stale `gAttackRoll`. No host acts on
       `EffectRemovalResult.HandlerIncomplete` yet.
-- [ ] Close the `charhlp.RecalcStats` caller gaps found on 2026-12-17.
-      Post-combat, ECL ADD NPC and DESTROY ITEMS, turn start
-      (`combat.pas:208`), Modify Character, Add Character, saved-game
-      loading (`saveload.pas:511`), Spiritual Hammer (`effhndlr.pas:982`),
-      AI weapon swaps (`combatai.pas:860-893`) and the character sheet
-      (`viewchar.pas:251`, `565`) match. Gaps:
-  - `cbtacts.pas:816`, `magic.pas:858`: the defender is not recalculated,
-    and coughing's condition-11 handler does not run at attack time.
-  - Every call site skips the recalculation without an item catalog.
 - [ ] Finish spell slots and known spells for every caster
       (`classcal.RecalcSpellSlots`).
 - [ ] Apply the anti-magic zone test to item use (`viewchar.UseItemMenu`).
@@ -87,7 +78,6 @@ against the DOS runtime.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `charhlp.RecalcStats` | Recalculate from equipment | Partial | `EquipmentRecalculationService` | Defender in attacks (see gaps above) |
 | `charhlp.GetCasterLevel` | Caster level | Partial | `CasterLevelRules` | Mage robe zone modifier is injected |
 
 ## Items and equipment

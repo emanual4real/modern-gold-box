@@ -42,6 +42,8 @@ public sealed class CombatAttackCommand
             attacker,
             defender,
             melee: false);
+        // magic.pas:858-859.
+        CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         // fxengine.pas:567 RemoveInvisibility(attacker): CastSpell already
         // removed it before the handler ran (magic.pas:969).
         var roll = random.Next(1, 20);
@@ -422,6 +424,8 @@ public sealed class CombatAttackCommand
                 endActionsWhenSpent,
                 events);
         }
+        // cbtacts.pas:816-817.
+        CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var backstab = IsBackstab(attacker, defender);
         // cbtacts.pas RollAttacks: atkType 1 from behind, 2 backstab.
         var manner = Manner(attacker, defender, fromBehind, backstab);
@@ -705,6 +709,8 @@ public sealed class CombatAttackCommand
         // cbtacts.pas:899 MakeAttack.
         session.ExtendRoundLimit();
         RemoveInvisibility(attacker.Character);
+        // cbtacts.pas:816-817.
+        CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var roll = random.Next(1, 20);
         roll = CombatEffectConditionService
             .ApplyDefenderAttackRollCondition(
@@ -844,6 +850,9 @@ public sealed class CombatAttackCommand
 
         attacker.AttackPhase = (byte)phase;
         var previousTarget = attacker.Target;
+        // cbtacts.pas:816-817: a guard or opportunity attack is a
+        // MakeAttack too (lines 386, 520).
+        CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var backstab = IsBackstab(attacker, defender);
         var events = new List<CombatEvent>();
         var manner = Manner(attacker, defender, fromBehind, backstab);

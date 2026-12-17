@@ -239,9 +239,8 @@ armor class were fixed on 2026-12-16; see the
   GetCasterLevel's mage-robe adjustment is taken as 0
   (charhlp.pas:1503-1507). The move and turn-start paths take
   usingItemFlag as 0.
-- PORT DEFECT: EffCoughing runs only the equipment part of RecalcStats,
-  and only in a session with an item catalog. Without one, a repeated
-  cough drops the armor class again.
+- PORT DEFECT: EffCoughing runs RecalcStats only in a session with an
+  item catalog. Without one, a repeated cough drops the armor class again.
 - Unimplemented: effect 71's "reflects the spell" message, icon flight
   and spellTargets rewrite (effhndlr.pas:1584-1592). EffCoughing's
   "is coughing" on the condition-11/15 and dispatcher paths, and its

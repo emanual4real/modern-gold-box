@@ -14,6 +14,45 @@ public static class CombatEffectLifecycleService
             effect);
     }
 
+    /// <summary>
+    /// cbtacts.pas:816-817 (RollAttacks) and magic.pas:858-859
+    /// (ResolveSpell): RecalcStats on the defender, then its condition 11
+    /// (DEFENDER_ARMOR_CLASS) handlers, before its armor class is read.
+    /// </summary>
+    /// <remarks>
+    /// Of the condition 11 handlers only EffCoughing (effhndlr.pas:1021-
+    /// 1031) writes the armor class, so it runs here; Blind, Shield and
+    /// protection from evil/good are modifiers applied as the armor class
+    /// is read (CombatantState.FrontArmorClass,
+    /// CombatEffectConditionService.ApplyDefenderArmorClassCondition).
+    /// PORT DEFECT (effhndlr.pas:892-895, 1027-1031): the source runs the
+    /// handlers in effect order, so a cough after Shield replaces Shield's
+    /// acCur[0]; the port applies Shield's cap after the cough whatever the
+    /// order.
+    /// PORT DEFECT (cbtacts.pas:816, magic.pas:858): without an item
+    /// catalog nothing is recalculated, and the cough is not run again so
+    /// it does not drop the armor class twice.
+    /// Unimplemented: the cough's 'is coughing' message on this path
+    /// (effhndlr.pas:1023-1024).
+    /// </remarks>
+    public static void PrepareDefenderArmorClass(CombatantState defender)
+    {
+        ArgumentNullException.ThrowIfNull(defender);
+        if (defender.StatsRecalculation is not { } recalculate)
+        {
+            return;
+        }
+
+        recalculate(defender.Character);
+        defender.RearArmorClass =
+            defender.Character.Runtime.RearArmorClass ??
+            defender.Character.Progression.BaseArmorClass;
+        if (defender.Character.HasEffect(KnownEffectIds.Coughing))
+        {
+            ApplyAction(defender, KnownEffectIds.Coughing);
+        }
+    }
+
     public static AgedEffect ApplyExpired(
         CombatantState combatant,
         AgedEffect effect,
@@ -81,8 +120,7 @@ public static class CombatEffectLifecycleService
             // and 50 is armor class 10.
             // effhndlr.pas:1026: RecalcStats first, so a cough run again
             // (condition 11 or 15) starts from the recalculated value.
-            // PORT DEFECT (effhndlr.pas:1026): only the equipment part of
-            // RecalcStats (charhlp RecalcStats is Partial), and only when
+            // PORT DEFECT (effhndlr.pas:1026): RecalcStats runs only when
             // the session has an item catalog; without one the rule starts
             // from the rear armor class the combatant holds, so a second
             // cough drops it again.

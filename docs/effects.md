@@ -38,7 +38,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 27, 31, 51, 52, 53 | `EffHelpless` | `CombatEffectLifecycleService` | Noncombat callers |
 | 28 | `EffMirrorImage` | `CombatDefenderDamageEffectService` | currentSpell test on the weapon path |
 | 29 | `EffEnfeeble` | `EffectModifierService.ModifyWeaponDamage` | Spell application/removal and byte scratch context |
-| 30 | `EffCoughing` | `CombatEffectLifecycleService` | Full RecalcStats (PORT DEFECT), message on other paths, noncombat dispatch |
+| 30 | `EffCoughing` | `CombatEffectLifecycleService` | RecalcStats without an item catalog (PORT DEFECT), message on other paths, noncombat dispatch |
 | 32 | `EffTransformOnDeath` | `CombatHitPointZeroEffectService` | Death presentation, noncombat callbacks |
 | 33 | `EffBlind` | `EffectModifierService` | Scratch side effects, removal callbacks |
 | 34 | `EffDiseased` | `DiseaseEffectHandler` | Damage conditions and other callers |
