@@ -537,6 +537,37 @@ public sealed class CombatAttackEventTests
         Assert.False(enemy.Character.HasEffect(KnownEffectIds.Paralyzed));
     }
 
+    // effhndlr.pas:1412-1428, 1866-1869: unreadying an item that grants
+    // effect 86 makes the wielder's target save against poison or die.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(20, false)]
+    public void StrongPoisonItemRemovalPoisonsTheTargetUnlessItSaves(
+        int roll,
+        bool poisoned)
+    {
+        var attacker = CreateCombatant(1, new(5, 5), CombatSide.Player, 10);
+        var enemy = CreateCombatant(2, new(6, 5), CombatSide.Enemy, 50);
+        var session = new CombatSession(
+            [attacker, enemy],
+            new FixedRandom(roll, []));
+        session.Start();
+        attacker.Target = enemy.Character.Identity.Id;
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            new EffectRemovalResult(
+                true,
+                new(KnownEffectIds.StrongPoisonAttack, 0, 255, 1),
+                true,
+                true)));
+
+        Assert.Equal(
+            poisoned,
+            enemy.Character.HasEffect(KnownEffectIds.Poisoned));
+        Assert.Equal(!poisoned, enemy.IsInPlay);
+    }
+
     private sealed class FixedRandom(int value, List<(int Min, int Max)> draws) : IRandom
     {
         public int Next(int minimumInclusive, int maximumInclusive)
