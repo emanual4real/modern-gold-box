@@ -26,7 +26,7 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
 | Party save coordination | `PartySaveWriter` / `PartySaveReader` | Implemented, modern | A-J manifests, ordered CHRDAT character bundles, selected member, round trip, overwrite and malformed-input guards |
 | Camp acceptance scenario | `CampAcceptanceScenarioTests` | Implemented | Rest timing/messages, spell completion/cast, and distinct A/B save-slot reload |
 | Seven-component game clock | `GameClock` / `CampSession` | Implemented | Source scales, carry reporting, Rest/Fix time advancement; `CampSession.AdvanceTime(amount, unit)` is the source `AdvanceTime` for exploration moves, Look, overland moves and ECL `CLOCK` (clock, year aging, day ornaments, then effect aging; `gametime.pas:195-210`) |
-| Camp effect display labels | `KnownEffectNames` / `ConsoleCampPresentation` | Implemented | Source-visible labels and hidden-effect filtering |
+| Camp effect display labels | `KnownEffectNames` | Implemented | Source-visible labels and hidden-effect filtering. NOOP for now (marked in code): since the console camp adapter was removed, only the developer CLI displays them |
 | Top-level phase state | `GameLoopSession` | Implemented | Camp, Exploration, Combat, PostCombat, Ended transitions with invalid-edge rejection |
 | Character-derived cleric slots and saves | `CharacterDerivedStatCalculator` | Implemented, prerequisite slice | Source THAC0/save tables, current/earlier class participation, cleric slots, Wisdom bonuses, and equipped save item |
 | Inventory-derived state | `CharacterInventoryCalculator` | Implemented, pure slice | Item count, quantity-aware item weight, equipped weight, hands, and coin encumbrance from an injected base-item catalog |

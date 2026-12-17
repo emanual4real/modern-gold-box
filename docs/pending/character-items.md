@@ -52,10 +52,10 @@ against the DOS runtime.
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
 | `chargen.MainMenu` | Main menu | Partial | `GameLoopSession` | Exact assets, mouse, runtime acceptance |
-| `chargen.CreateCharacterMenu` | Character creation | Partial | `ConsoleCharacterCreation` | Icon animation and palette, original spell-choice screen |
-| `chargen.ModifyCharacterMenu` | Modify character | Partial | `ConsoleCharacterModification` | Mouse field selection, name-cursor edge cases |
-| `chargen.AddCharacterMenu` | Add saved character | Partial | `ConsoleMainMenu` | List filtering, mouse, acceptance |
-| `chargen.DropCharacterMenu` | Drop character | Partial | `ConsoleMainMenu` | Farewell text, mouse, some imported-state behavior |
+| `chargen.CreateCharacterMenu` | Character creation | Partial | `CharacterCreationSession` / `StartupMenuSession` | Icon animation and palette, original spell-choice screen |
+| `chargen.ModifyCharacterMenu` | Modify character | Partial | `CharacterModificationService` / `StartupMenuSession` | Mouse field selection, name-cursor edge cases |
+| `chargen.AddCharacterMenu` | Add saved character | Partial | `SavedCharacterAdditionService` / `StartupMenuSession` | List filtering, mouse, acceptance |
+| `chargen.DropCharacterMenu` | Drop character | Partial | `CreatedCharacterSaveService` / `StartupMenuSession` | Farewell text, mouse, some imported-state behavior |
 | `chargen.RemoveCreature` | Unlink a party member | Partial | `Party.RemoveCurrentCreature` | Animation release, party-size counter |
 | `chargen.FreeCreature` | Free a character | Partial | `Party.RemoveCurrentCreature` | Nothing observable; managed memory replaces it |
 | `chargen.CustomizeIcon` | Icon editor | Partial | `CharacterAppearanceSession` | Two-frame animation, CGA and palette modes |
@@ -65,7 +65,7 @@ against the DOS runtime.
 | `chargen.InitMouseJoystick` | Mouse and joystick setup | Not started | – | No port |
 | `chargen.CalibrateJoystickInWindow` | Joystick calibration | Not started | – | No port |
 | `chargen.PrimeCharGen` | Overlay priming | Not started | – | No .NET equivalent |
-| `viewchar.PickCharacter` | Pick a party member | Partial | `ConsolePartyMemberSelection` | Mouse |
+| `viewchar.PickCharacter` | Pick a party member | Partial | `StartupMenuSession` / `MonoGameMainMenu` | Mouse |
 | `viewchar.SelectPrevNextChar` | Previous/next member | Partial | `Party.SelectPrevious` | Mouse, original roster presentation |
 
 ## Classes, progression and training

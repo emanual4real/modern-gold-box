@@ -127,9 +127,8 @@ Use the root solution, `ModernGoldBox.slnx`, and preserve these dependency
 directions:
 
 ```text
-ModernGoldBox.App             -> ChampionsOfKrynn.Console, .Core, .Formats
+ModernGoldBox.App             -> ChampionsOfKrynn.Core, .Formats
                                  ModernGoldBox.Engine, .Formats, .Emulation
-ChampionsOfKrynn.Console      -> ChampionsOfKrynn.Presentation, .Core, .Formats
 ChampionsOfKrynn.MonoGame     -> ChampionsOfKrynn.Presentation, .Core, .Formats
 ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core, .Formats
                                  ModernGoldBox.Presentation

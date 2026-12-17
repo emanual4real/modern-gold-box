@@ -2,7 +2,6 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Characters;
-using ChampionsOfKrynn.Console.Camp;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Tests;
@@ -10,7 +9,7 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class CampAcceptanceScenarioTests
 {
     [Fact]
-    public void RestCastMessagesAndMultipleSaveSlotsRoundTrip()
+    public void RestCastAndMultipleSaveSlotsRoundTrip()
     {
         var directory = Path.Combine(
             Path.GetTempPath(),
@@ -32,21 +31,15 @@ public sealed class CampAcceptanceScenarioTests
             var rest = new CampRestCommand(
                 new CampSpellPreparation(KnownSpellDefinitions.All),
                 new CompleteRestService());
-            var output = new StringWriter();
-            var presentation = new ConsoleCampPresentation(TextReader.Null, output);
 
             var restResult = rest.Execute(session.Party);
             var timeAdvance = session.AdvanceRestTime(restResult.ElapsedMinutes);
-            presentation.WriteRestResult(restResult);
-            presentation.WriteSpellCompletions(restResult.Completions, session.Party);
-            presentation.WriteExpiredEffects(timeAdvance.ExpiredEffects);
 
             var castResult = new CampCastCommand(new FixedRandom(4))
                 .Execute(caster, target, new(3));
             Assert.True(
                 castResult.Succeeded,
                 castResult.FailureReason);
-            presentation.WriteCastResult(castResult);
             new PartySaveWriter().Write(session, directory, 'A');
             target.CurrentHitPoints = 6;
             new PartySaveWriter().Write(session, directory, 'B');
@@ -67,9 +60,6 @@ public sealed class CampAcceptanceScenarioTests
             Assert.Equal(5, loadedA.Clock[GameClockUnit.Minute]);
             Assert.Equal(1, loadedA.Clock[GameClockUnit.TenMinutes]);
             Assert.Equal(4, loadedA.Clock[GameClockUnit.Hour]);
-            Assert.Contains("completed 255 minutes of rest", output.ToString());
-            Assert.Contains("has memorized spell 3", output.ToString());
-            Assert.Contains("restored 4 hit points", output.ToString());
         }
         finally
         {

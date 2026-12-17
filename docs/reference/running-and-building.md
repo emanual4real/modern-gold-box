@@ -13,37 +13,19 @@ copy.
 The devcontainer provides .NET 10, C# tooling, DOSBox-X, and the host utilities
 required by the Pascal reconstruction's `build.sh`.
 
-VS Code tasks: **Build Solution**, **Run Console App**, **Run MonoGame App**,
-and **Run Original DOS Game**. The MonoGame task supplies the workspace's
+VS Code tasks: **Build Solution**, **Run MonoGame App**, and **Run Original
+DOS Game**. The MonoGame task supplies the workspace's
 original-content paths when that development copy is present.
 
-## Console app
+## Developer CLI
+
+`ModernGoldBox.App` only hosts the developer party-save editor; see
+[developer tools](../developer-tools.md). Run without `--dev`, it prints usage
+and exits with code 2.
 
 ```sh
-dotnet run --project src/ModernGoldBox.App
+dotnet run --project src/ModernGoldBox.App -- --dev --save-directory saves --slot A --content "/path/to/original content"
 ```
-
-Run it from the directory where saves should be stored: files are written to
-`saves/` under the current directory, which is ignored by Git.
-
-- The main menu starts without a party. A created character is saved as
-  `.who`, `.stf`, and `.sfx` files named from the first eight ASCII letters,
-  digits, hyphens, or underscores of its name, in uppercase. It is not added to
-  the party automatically; use **Add Character to Party**.
-- Existing files are not overwritten. Saving through a symbolic link or inside
-  `origin source/` or `original content/` is refused.
-- **Save Current Game** / **Load Saved Game** use modern A-J party slots under
-  `saves/`. These are not original DOS saves and hold no original world state.
-
-| Option | Effect |
-|---|---|
-| `--items-file "/path/to/ITEMS"` | Loads the base-item table so View Character can ready and unready items |
-| `--training-mask <n>` | Sets the training mask so **Train Character** and **Knight Change Classes** appear (training halls are not connected yet); `255` allows every class |
-| `--camp-demo` | Runs the camp loop; can load the modern party slots |
-| `--exploration-demo` | Runs the synthetic exploration demo |
-
-Pass options after `--`, for example
-`dotnet run --project src/ModernGoldBox.App -- --training-mask 255`.
 
 ## MonoGame app
 

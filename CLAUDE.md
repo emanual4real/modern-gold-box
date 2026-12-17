@@ -33,11 +33,8 @@ Keep the projects independent:
 - `src/ChampionsOfKrynn.Formats/`: game-specific records and formats.
 - `src/ChampionsOfKrynn.Presentation/`: game-specific screens and interaction
   flow.
-- `src/ChampionsOfKrynn.Console/`: console adapters for the game-specific
-  screens.
 - `src/ChampionsOfKrynn.MonoGame/`: DesktopGL 2D presentation shell.
-- `src/ModernGoldBox.App/`: application composition, lifecycle, and
-  demonstration shells.
+- `src/ModernGoldBox.App/`: developer CLI host (`--dev` party-save editor).
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.

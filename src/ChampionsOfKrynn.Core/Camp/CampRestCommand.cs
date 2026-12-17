@@ -3,6 +3,9 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Camp;
 
+// NOOP: no shell uses this batch rest stand-in since ChampionsOfKrynn.Console
+// was removed; only tests exercise it. MonoGame camp rests through the stepped
+// CampRestProcess. Kept for now; delete or reconnect later.
 public sealed class CampRestCommand
 {
     private readonly CampSpellPreparation preparation;

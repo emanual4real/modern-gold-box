@@ -1,5 +1,8 @@
 namespace ChampionsOfKrynn.Core.Magic;
 
+// NOOP: no camp screen displays these labels since ChampionsOfKrynn.Console was
+// removed; only the developer CLI (DeveloperCommandExecutor) uses them. Kept
+// for now; connect to the MonoGame camp display later.
 public static class KnownEffectNames
 {
     private static readonly IReadOnlyDictionary<byte, string> Names =

@@ -1,57 +1,12 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Characters;
-using ChampionsOfKrynn.Console.MainMenu;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class PartySaveServiceTests
 {
-    [Fact]
-    public void MenuSavesAndReplacesOccupiedSlotWithoutConfirmation()
-    {
-        // saveload.pas:761-764,805-822: choose A-J and save ordered party members.
-        // saveload.pas:767-778,824: an occupied slot is rewritten with no
-        // overwrite prompt, and the bottom line is cleared with no message.
-        var directory = CreateDirectory();
-        try
-        {
-            var first = CreateCharacter(1, "Tika");
-            var second = CreateCharacter(2, "Tanis");
-            var party = new Party([first, second]);
-            party.Select(second.Identity.Id);
-            var saves = new PartySaveService(directory);
-            using var input = new StringReader("7\na\n7\na\n9\ny\n");
-            using var output = new StringWriter();
-            var attempts = new List<bool>();
-            new ConsoleMainMenu((selected, slot, overwrite) =>
-            {
-                attempts.Add(overwrite);
-                if (attempts.Count == 2) first.CurrentHitPoints = 3;
-                return saves.Save(selected, slot, overwrite);
-            }, () => [], _ => throw new InvalidOperationException()).Run(
-                new(GameLoopPhase.MainMenu), party, new SystemRandom(new Random(1)), input, output,
-                (_, _, _) => throw new InvalidOperationException(), (_, _) => throw new InvalidOperationException(),
-                () => [], (_, _) => throw new InvalidOperationException());
-
-            var restored = new PartySaveReader().Read(directory, 'A');
-            Assert.Equal(["Tika", "Tanis"], restored.Party.Members.Select(member => member.Identity.Name));
-            Assert.Equal((byte)3, restored.Party.Members[0].CurrentHitPoints);
-            Assert.Equal("Tanis", restored.Party.Current!.Identity.Name);
-            Assert.Same(second, party.Current);
-            Assert.Equal([false, false, true], attempts);
-            Assert.DoesNotContain("Overwrite", output.ToString());
-            Assert.DoesNotContain("Save canceled.", output.ToString());
-            Assert.DoesNotContain("Saved party to", output.ToString());
-            Assert.DoesNotContain("Save failed", output.ToString());
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
     [Fact]
     public void OverwriteSmallerPartyRemovesOldMemberFiles()
     {

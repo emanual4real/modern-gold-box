@@ -35,7 +35,7 @@ in the pending file was checked against the C# code. No row is **Verified**.
 ## Two setup paths
 
 `CombatScreenSession` (MonoGame) and `EclCombatEventHandler` (headless, used by
-`ExplorationDemoRunner`) each set up encounters. In `CombatScreenSession`
+`UnifiedGameLoopAcceptanceTests`) each set up encounters. In `CombatScreenSession`
 these are connected:
 
 - Weapon profiles and readied items from the loaded item catalog. Without a

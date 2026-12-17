@@ -39,18 +39,9 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
   reverse, left-turn, and right-turn actions. Overland directions use the
   eight-arrow-key directions and carry the resulting position and 12-hour
   clock advance back to the caller.
-- A synthetic `--exploration-demo` application shell runs a phase-owned
-  Camp/Exploration loop with the real map, movement, turn, door, and console
-  camp-menu services. Entering camp opens the camp command menu and Exit returns
-  to exploration.
-- The synthetic exploration shell also runs `B` battle, resolves a dungeon arena
-  from the current GEO/resource state, applies source ring/band placement from
-  current facing/map position, runs a synthetic ECL
-  `LOAD MONSTER`/`COMBAT` script, transitions through Combat/PostCombat, prints
-  the encounter outcome, and returns to Exploration.
-- The synthetic exploration shell discovers A-J party saves at startup, can
-  load an existing party manifest, and writes party saves from the Camp Save
-  command using `PartySaveReader`/`PartySaveWriter`.
+- The synthetic `--exploration-demo` console shell (Camp/Exploration loop,
+  `B` battle through a synthetic ECL `LOAD MONSTER`/`COMBAT` script, and A-J
+  party save/load) was removed with `ChampionsOfKrynn.Console`.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.

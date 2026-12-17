@@ -21,7 +21,7 @@ public static class DeveloperCliRunner
     public const string Flag = "--dev";
     public const string BackupDirectoryName = ".dev-backup";
 
-    private const string Usage =
+    public const string Usage =
         "Usage: --dev --save-directory DIR --slot A-J (--items-file PATH | --content DIR) " +
         "[--dry-run] [-- COMMAND [; COMMAND ...]]";
 
