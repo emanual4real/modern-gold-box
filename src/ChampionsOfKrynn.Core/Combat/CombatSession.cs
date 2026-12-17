@@ -2072,6 +2072,54 @@ public sealed class CombatSession
     }
 
     /// <summary>
+    /// The combat part of a removal handler that an item coming off ran
+    /// outside the combat layer (viewchar.pas:598-602, fxengine.pas:
+    /// 286-287). Returns true when the removal's combat part was run.
+    /// </summary>
+    /// <remarks>
+    /// Only effect 117 EffDisruption has a combat part ported
+    /// (effhndlr.pas:2086-2097): it ignores the removed flag, so it tests
+    /// the wielder's current or last target. An undead target (charType
+    /// bit $02) with a nonzero levelUndead is killed as Gone with 'is
+    /// disrupted'; any other undead target doubles currentDamage, a scratch
+    /// value each attack sets before reading (cbtacts.pas:274-282), so the
+    /// port skips the doubling.
+    /// Effect 89's gAttackRoll := -1 (effhndlr.pas:1887-1895) needs no
+    /// work here: nothing reads it before the next roll (see
+    /// EffectHandlerDispatcher). Unimplemented: the other outer-layer
+    /// removals the dispatcher flags.
+    /// SOURCE DEFECT (effhndlr.pas:2090): target is read with no nil
+    /// check; a wielder that never had a target reads a stale pointer.
+    /// C# has none, so no target means nothing happens.
+    /// </remarks>
+    public bool ApplyItemRemovalOuterLayer(
+        CombatantState wielder,
+        EffectRemovalResult? removal)
+    {
+        ArgumentNullException.ThrowIfNull(wielder);
+        if (removal is not { HandlerIncomplete: true } ||
+            removal.Effect?.Id != KnownEffectIds.Disruption)
+        {
+            return false;
+        }
+
+        if (wielder.Target is { } targetId)
+        {
+            var target = Find(targetId);
+            if ((target.Character.Identity.CharacterType & 0x02) != 0 &&
+                target.Character.Runtime.LevelUndead > 0)
+            {
+                KillCreature(
+                    target,
+                    CreatureStatus.Gone,
+                    "is disrupted",
+                    wielder);
+            }
+        }
+        return true;
+    }
+
+    /// <summary>
     /// fxengine.pas:245-262 KillCreature in combat: the message (no pause),
     /// then, unless the creature is already Stoned, Dead or Gone, the
     /// status, out of play, zero hit points, hit-point-zero removals and

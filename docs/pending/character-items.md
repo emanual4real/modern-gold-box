@@ -32,8 +32,15 @@ These affect rules or what a player can do, not only how a screen looks:
 - [ ] Special item effects (`viewchar.ToggleItemEffect`): every special kind
       now follows the source and no item is refused, and the removal of every
       special effect in the shipped ITEM1-3.DAX is covered. Left: removal
-      handlers for effects no shipped item grants, and in combat effect 117's
-      undead kill and effect 89's stale `gAttackRoll`. No host acts on
+      handlers for effects no shipped item grants that roll dice, print, or
+      change lasting state (for example 3, 13, 15, 18, 28, 33, 37, 42, 57,
+      71, 73, 76, 79-82, 86-88, 95, 112); the 22 scratch-only ones (26, 29,
+      45-47, 49, 50, 54, 59, 61, 63, 75, 93, 94, 96-101, 103, 105) are now
+      complete. Effect 89's stale
+      `gAttackRoll` of -1 is unobservable (documented, no code needed).
+      Effect 117's undead kill runs when the combat AI
+      unreadies the item (`CombatSession.ApplyItemRemovalOuterLayer`, 2026-12-17).
+      The player's `CharacterViewSession` does not act on
       `EffectRemovalResult.HandlerIncomplete` yet.
 - [x] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,

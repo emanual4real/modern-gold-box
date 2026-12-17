@@ -35,7 +35,7 @@ public static class EffectHandlerDispatcher
         // (viewchar.pas:598-602) tests the wielder's current or last target
         // and, when it is undead with a nonzero levelUndead, kills it with
         // 'is disrupted'; otherwise it doubles the scratch currentDamage.
-        // Unimplemented: the port does not run that combat part.
+        // CombatSession.ApplyItemRemovalOuterLayer runs that combat part.
         id == KnownEffectIds.Disruption;
 
     public static bool Call(
@@ -110,19 +110,56 @@ public static class EffectHandlerDispatcher
     //   is read (cbtacts.pas:274-282, 793).
     // - 117 EffDisruption (effhndlr.pas:2086-2097) does nothing outside
     //   combat; in combat see RemovalNeedsOuterLayer.
-    // Unimplemented (effhndlr.pas:1887-1895): an effect 89 removal in
-    // combat whose node had bit $10 cleared leaves gAttackRoll at -1 until
-    // the next attack roll, which the port does not keep as a global, so a
-    // Displaced or Blink check before that roll (effhndlr.pas:1116-1122,
-    // 1889) is not affected.
+    // PORT DEFECT (effhndlr.pas:1887-1895): an effect 89 removal in combat
+    // whose node had bit $10 cleared leaves gAttackRoll at -1 until the
+    // next attack roll; the port keeps no gAttackRoll global. Nothing can
+    // observe the stale value: the only reader that is not preceded by an
+    // assignment is EffDisplaced's 'gAttackRoll = 0' test (effhndlr.pas:
+    // 1889), and effect 89 runs only for condition 8 at combat start, after
+    // combatst.pas:836 has reset the global (combatst.pas:859), and for
+    // condition 16, after every roll has overwritten it (fxengine.pas:
+    // 552-555, 568-572). The Blink check (effhndlr.pas:1116-1122) only
+    // writes it. So the omission changes no behavior.
     // SOURCE DEFECT (effhndlr.pas:2070, 2079): 114 and 115 read
     // combatAddr^.target, which outside combat is a stale or nil pointer;
     // C# has no such pointer, and the only write is to currentDamage, so the
     // port skips the read.
+    // Effects no shipped item grants, whose handlers ignore the removed
+    // flag and write only per-attack scratch (effhndlr.pas): gAttackRoll,
+    // saveRoll, currentDamage and currentEffectId, which each roll or
+    // attack sets before it is read (fxengine.pas:552, 568, 594, 1042;
+    // cbtacts.pas:274-282, 793). They draw no dice, print nothing and keep
+    // no lasting state, so a removal outside the combat layer has nothing
+    // to run:
+    // - 26 EffDwarfHitBonus (effhndlr.pas:994-1002), 47 EffDwarfGiantDefense
+    //   (1270-1276), 75 EffDragonSlayer (1637-1644) and 105
+    //   EffRangerDamageBonus (1982-1987) change gAttackRoll or
+    //   currentDamage from a target or curChar.
+    // - 29 EffEnfeeble (1016-1019), 59 EffCancelDamage (1350-1354), 61
+    //   EffRingFireRes (1382-1393), 63 EffMinorGlobe (1402-1406), 93
+    //   EffHalfPierceBash (1899-1905), 100 EffHalfSlashPierce (1953-1961),
+    //   101 EffHolyWater (1963-1969) and 103 EffNeedMagicWeapon (1973-1980)
+    //   change currentDamage or nullify the attack.
+    // - 45 and 46 EffProtEvil and EffProtGood (809-825), 49 EffPrayer
+    //   (1296-1306), 50 and 54 the fire and cold vulnerabilities (1308-
+    //   1322), 94 EffConSpellSave (1907-1920) and 96-99 the immunities
+    //   (1930-1951) adjust saveRoll or gAttackRoll or nullify the attack.
+    // SOURCE DEFECT (those that read combatAddr^.target, curChar or
+    // spellTbl[currentSpell]): outside combat these are nil, stale or
+    // out-of-range reads; C# has none, and the only writes are scratch, so
+    // the port skips them. EffConSpellSave also leaves bonus uninitialized
+    // for a Constitution outside 4..20.
+    // Not covered: effects whose handler rolls dice, prints a message,
+    // changes armor class, movement or morale scratch, or adds, removes or
+    // damages anything (for example 3, 13, 15, 18, 28, 33, 37, 42, 57, 71,
+    // 73, 76, 79, 80, 81, 82, 86-88, 95, 112). They stay HandlerIncomplete.
     private static bool IsRemovalHandledWithoutStateChange(EffectId id) =>
         id.Value is 1 or 2 or 5 or 6 or 7 or 8 or 9 or 10 or
-            16 or 17 or 19 or 20 or 24 or 25 or 36 or 55 or 89 or 91 or
-            92 or 102 or 109 or 113 or 114 or 115 or 116 or 117;
+            16 or 17 or 19 or 20 or 24 or 25 or 26 or 29 or 36 or 45 or
+            46 or 47 or 49 or 50 or 54 or 55 or 59 or 61 or 63 or 75 or
+            89 or 91 or 92 or 93 or 94 or 96 or 97 or 98 or 99 or 100 or
+            101 or 102 or 103 or 105 or 109 or 113 or 114 or 115 or 116 or
+            117;
 
     private static bool IsCombatActionEffect(EffectId id) =>
         id.Value is 27 or 31 or 51 or 52 or 53 or 106;

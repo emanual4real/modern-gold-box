@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Combat;
 
@@ -112,6 +113,7 @@ public sealed class CombatAiEquipmentService
         // (viewchar.pas:665-674); err 3 prints only for a player-controlled
         // creature in combat.
         var changed = false;
+        var removals = new List<EffectRemovalResult>();
         // combatai.pas:852-855: no swap only when the readied weapon is the
         // pick or is cursed; with nothing readied the swap always runs.
         var weaponNeedsSwap =
@@ -122,7 +124,7 @@ public sealed class CombatAiEquipmentService
         {
             if (currentWeapon is not null)
             {
-                Toggle(character, currentWeapon);
+                Toggle(character, currentWeapon, removals);
             }
             // combatai.pas:860.
             recalculation.Recalculate(character);
@@ -137,7 +139,7 @@ public sealed class CombatAiEquipmentService
             }
             if (selectedWeapon is not null)
             {
-                Toggle(character, selectedWeapon);
+                Toggle(character, selectedWeapon, removals);
             }
             changed = true;
         }
@@ -162,12 +164,12 @@ public sealed class CombatAiEquipmentService
                 // dereferences nil; C# cannot, so nothing is toggled.
                 if (selectedWeapon is not null)
                 {
-                    Toggle(character, selectedWeapon);
+                    Toggle(character, selectedWeapon, removals);
                 }
             }
             else
             {
-                Toggle(character, equippedShield);
+                Toggle(character, equippedShield, removals);
             }
             changed = true;
         }
@@ -176,13 +178,13 @@ public sealed class CombatAiEquipmentService
         {
             if (equippedShield is not null)
             {
-                Toggle(character, equippedShield);
+                Toggle(character, equippedShield, removals);
             }
             // combatai.pas:888.
             recalculation.Recalculate(character);
             if (bestShield is not null)
             {
-                Toggle(character, bestShield);
+                Toggle(character, bestShield, removals);
             }
             changed = true;
         }
@@ -192,12 +194,24 @@ public sealed class CombatAiEquipmentService
         return new(
             character.Runtime.Equipped[0],
             character.Runtime.Equipped[1],
-            changed);
+            changed,
+            removals);
     }
 
     /// <summary>viewchar.pas:613-675 ToggleReadyItem.</summary>
-    private void Toggle(Character character, Item item) =>
-        equipment.Toggle(character, item, storedState: true);
+    private void Toggle(
+        Character character,
+        Item item,
+        List<EffectRemovalResult> removals)
+    {
+        var result = equipment.Toggle(character, item, storedState: true);
+        // The coordinator hands removals with HandlerIncomplete to
+        // CombatSession.ApplyItemRemovalOuterLayer (fxengine.pas:286-287).
+        if (result.EffectRemoval is { HandlerIncomplete: true } removal)
+        {
+            removals.Add(removal);
+        }
+    }
 
     private int Hands(Item? item) =>
         item is null ? 0 : baseItems.Require(item.Type).Hands;

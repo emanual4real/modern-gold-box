@@ -339,6 +339,47 @@ public sealed class EquipmentCommandTests
         Assert.False(result.EffectRemoval.HandlerIncomplete);
     }
 
+    [Theory]
+    [InlineData(26)]
+    [InlineData(29)]
+    [InlineData(45)]
+    [InlineData(46)]
+    [InlineData(47)]
+    [InlineData(49)]
+    [InlineData(50)]
+    [InlineData(54)]
+    [InlineData(59)]
+    [InlineData(61)]
+    [InlineData(63)]
+    [InlineData(75)]
+    [InlineData(93)]
+    [InlineData(94)]
+    [InlineData(96)]
+    [InlineData(97)]
+    [InlineData(98)]
+    [InlineData(99)]
+    [InlineData(100)]
+    [InlineData(101)]
+    [InlineData(103)]
+    [InlineData(105)]
+    public void ScratchOnlyEffectsNoShippedItemGrantsAreRemovedCompletely(byte effectId)
+    {
+        // effhndlr.pas: these handlers ignore the removed flag and write only
+        // per-attack scratch (gAttackRoll, saveRoll, currentDamage), so
+        // removing the node outside the combat layer leaves nothing to run.
+        var character = CreateCharacter();
+        var item = new Item(new(3), "Special", new(3), new StandardItemData(0, new(effectId), 0x80));
+        character.AddItem(item);
+        var command = CreateCommand((3, Definition(0, 1, 0x08)));
+
+        Assert.True(command.Toggle(character, item).Succeeded);
+        var result = command.Toggle(character, item);
+
+        Assert.Empty(character.Effects);
+        Assert.True(result.EffectRemoval!.HandlerApplied);
+        Assert.False(result.EffectRemoval.HandlerIncomplete);
+    }
+
     [Fact]
     public void BerserkItemRemovalReturnsTheWearerToThePartySide()
     {

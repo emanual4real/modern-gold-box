@@ -84,7 +84,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 86 | `EffStrongPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 87 | `EffSlightPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 88 | `EffGhoulPara` | `CombatAttackCommand` | Message, complete helpless callback |
-| 89 | `EffDisplaced` | `Character.TryMarkEffectStrengthBit` | Zero-roll and round-zero timing; removal in combat can leave `gAttackRoll` at -1 |
+| 89 | `EffDisplaced` | `Character.TryMarkEffectStrengthBit` | Zero-roll and round-zero timing; removal in combat leaves `gAttackRoll` at -1 in the source; the port keeps no global because nothing reads it before the next roll (PORT DEFECT, unobservable) |
 | 91 | `EffTaunted` | `CombatTargetListRules` | AcquireTarget counting, presentation |
 | 93 | `EffHalfPierceBash` | `CombatDefenderDamageEffectService.Apply` | Reads the readied weapon, not the ammunition (PORT DEFECT) |
 | 95 | `EffElfResistance` | `CombatSpellEffectDispatcher` | Other attack/condition contexts |
@@ -105,7 +105,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |
 | – | `PrimeEffHndlr` | `CombatSpellEffectDispatcher` | No overlays in .NET |
-| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers not ported for effects no shipped item grants (node removed, `HandlerIncomplete` set) |
+| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers not ported for effects no shipped item grants that roll dice, print or change lasting state (node removed, `HandlerIncomplete` set); scratch-only ones are complete |
 | – | `ParalyzeTarget` | `CombatAttackCommand.TryParalyzeTarget` | Message |
 | – | `NullifyAttack` | `CombatDamageService.NullifyAttack` | Remaining call sites |
 | – | `AddRollBonus` | `CharacterRuntimeState.AddRollBonus` | Presentation |

@@ -697,6 +697,10 @@ public sealed class CombatEncounterCoordinator
                 actor,
                 adjacentEnemy,
                 targetIsUndead);
+            foreach (var removal in swap.Removals ?? [])
+            {
+                session.ApplyItemRemovalOuterLayer(actor, removal);
+            }
             if (swap.Changed)
             {
                 session.ConfigurePrimaryWeapon(

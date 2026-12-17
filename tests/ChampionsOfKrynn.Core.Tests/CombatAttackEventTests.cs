@@ -194,6 +194,38 @@ public sealed class CombatAttackEventTests
             Shown(result));
     }
 
+    // effhndlr.pas:2086-2097, viewchar.pas:598-602: unreadying a Mace of
+    // Disruption in combat runs EffDisruption with removed True, which
+    // ignores the flag and kills an undead current target.
+    [Theory]
+    [InlineData(0x02, 2, CreatureStatus.Gone, false)]
+    [InlineData(0x02, 0, CreatureStatus.Okay, true)]
+    [InlineData(0x00, 2, CreatureStatus.Okay, true)]
+    public void DisruptionItemRemovalKillsAnUndeadTarget(
+        byte characterType,
+        sbyte levelUndead,
+        CreatureStatus expected,
+        bool inPlay)
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        defender.Character.Identity.SetCharacterType(characterType);
+        defender.Character.Runtime.LevelUndead = levelUndead;
+        attacker.Target = DefenderId;
+        var removal = new EffectRemovalResult(
+            true,
+            new(KnownEffectIds.Disruption, 0, 255, 1),
+            true,
+            true);
+
+        Assert.True(session.ApplyItemRemovalOuterLayer(attacker, removal));
+        Assert.False(session.ApplyItemRemovalOuterLayer(
+            attacker,
+            removal with { Effect = new(KnownEffectIds.Berserk, 0, 255, 1) }));
+
+        Assert.Equal(expected, defender.Character.Status);
+        Assert.Equal(inPlay, defender.IsInPlay);
+    }
+
     // effhndlr.pas:2086-2093 EffDisruption: KillCreature "is disrupted"
     // after the hit sound; RollAttacks skips ProcessAttackResult for the
     // out-of-play defender, and the hit counts, so no miss line follows.
