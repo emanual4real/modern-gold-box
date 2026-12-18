@@ -76,8 +76,7 @@ public sealed class CampCastCommand
             };
         }
 
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
+        var definition = KnownSpellDefinitions.Find(spell);
         if (definition is null)
         {
             return CampCastResult.Failure(

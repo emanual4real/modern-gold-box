@@ -23,8 +23,7 @@ public sealed class CombatAiSpellDecisionService
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell) ??
+        var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
                 "The spell has no source definition.");
@@ -102,8 +101,7 @@ public sealed class CombatAiSpellDecisionService
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(caster);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell) ??
+        var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
                 "The spell has no source definition.");

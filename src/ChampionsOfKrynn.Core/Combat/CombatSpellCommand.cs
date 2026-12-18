@@ -352,8 +352,7 @@ public sealed class CombatSpellCommand
     /// SelectCombatTargets takes curChar as the only target.
     /// </summary>
     private static bool TargetsCaster(SpellId spell) =>
-        KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell) is { Area: var area } &&
+        KnownSpellDefinitions.Find(spell) is { Area: var area } &&
         (area & 0x0F) == 0;
 
     public CombatSpellCastOutcome ResolveCanceledTarget(
@@ -549,8 +548,7 @@ public sealed class CombatSpellCommand
         CombatSpellProfile profile,
         IReadOnlyList<CombatantState>? pickedTargets)
     {
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
+        var definition = KnownSpellDefinitions.Find(spell);
         var spellRange = definition is null
             ? profile.Range
             : MagicSpellRules.CalculateSpellRange(

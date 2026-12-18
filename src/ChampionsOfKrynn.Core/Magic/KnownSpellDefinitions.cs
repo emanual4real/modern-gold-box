@@ -112,4 +112,8 @@ public static class KnownSpellDefinitions
         new(new(106), 0, 2, "Charm Person", RangeBase: 12, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 0, SaveEffect: 1, SaveType: 4, Effect: 11, CombatOk: 1, CastTime: 1, AiPriority: 4, Offensive: 1, AiRadius: 0),
         new(new(107), 0, 2, "Burning Hands", RangeBase: 0, RangePerLevel: 0, DurationBase: 0, DurationPerLevel: 0, Area: 4, Targeting: 1, SaveEffect: 0, SaveType: 4, Effect: 0, CombatOk: 1, CastTime: 1, AiPriority: 3, Offensive: 1, AiRadius: 0),
     ];
+
+    /// <summary>The source definition of <paramref name="spell"/>, if any.</summary>
+    public static SpellDefinition? Find(SpellId spell) =>
+        All.FirstOrDefault(candidate => candidate.Id == spell);
 }

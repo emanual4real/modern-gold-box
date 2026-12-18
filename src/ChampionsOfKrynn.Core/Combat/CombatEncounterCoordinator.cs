@@ -990,8 +990,7 @@ public sealed class CombatEncounterCoordinator
         SpellId spellId,
         SpellCastSource? source)
     {
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spellId);
+        var definition = KnownSpellDefinitions.Find(spellId);
         if (definition is null ||
             !CombatSpellTargetSelection.UsesPicks(definition) ||
             CombatSpellTargetSelection.SeparatePickCount(definition) == 1)
@@ -1067,8 +1066,7 @@ public sealed class CombatEncounterCoordinator
                 miscast);
         }
 
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == queuedSpell);
+        var definition = KnownSpellDefinitions.Find(queuedSpell);
         CombatantState? firstPick;
         if (definition is null || (definition.Area & 0x0F) == 0)
         {

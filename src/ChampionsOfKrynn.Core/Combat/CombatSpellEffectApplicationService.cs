@@ -43,11 +43,7 @@ public sealed class CombatSpellEffectApplicationService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
-            candidate.Id == spell) ??
-            throw new ArgumentException(
-                $"Spell {spell.Value} has no source definition.",
-                nameof(spell));
+        var definition = RequireDefinition(spell);
         var effect = new EffectId(definition.Effect);
         var strength = checked((byte)CasterLevelRules.Calculate(
             caster.Character,
@@ -57,10 +53,7 @@ public sealed class CombatSpellEffectApplicationService
         var applications = new List<CombatSpellEffectApplication>();
         for (var index = targets.Count - 1; index >= 0; index--)
         {
-            var target = targets[index] ??
-                throw new ArgumentException(
-                    "Spell targets cannot contain null entries.",
-                    nameof(targets));
+            var target = RequireTarget(targets[index]);
             var presentationEvents = new List<SpellPresentationEvent>();
             if (index < targets.Count - 1)
             {
@@ -146,11 +139,7 @@ public sealed class CombatSpellEffectApplicationService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
-            candidate.Id == spell) ??
-            throw new ArgumentException(
-                $"Spell {spell.Value} has no source definition.",
-                nameof(spell));
+        var definition = RequireDefinition(spell);
         var effect = new EffectId(definition.Effect);
         // Condition 9's magic resistance reads GetCasterLevel
         // (CheckSpellResistance, fxengine.pas:348-365), whatever strength
@@ -162,10 +151,7 @@ public sealed class CombatSpellEffectApplicationService
         var applications = new List<CombatSpellEffectApplication>();
         foreach (var picked in targets)
         {
-            var target = picked ??
-                throw new ArgumentException(
-                    "Spell targets cannot contain null entries.",
-                    nameof(targets));
+            var target = RequireTarget(picked);
             // magic.pas:2123: RollSavingThrow(tgt, 4, 0). SpellConfusion
             // names save type 4 itself; spellTbl[82] has the same type.
             var saved = savingThrows.Roll(
@@ -222,11 +208,7 @@ public sealed class CombatSpellEffectApplicationService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
-            candidate.Id == spell) ??
-            throw new ArgumentException(
-                $"Spell {spell.Value} has no source definition.",
-                nameof(spell));
+        var definition = RequireDefinition(spell);
         // magic.pas:2161 names effect 111 itself; spellTbl[84] has the
         // same effect.
         var effect = new EffectId(definition.Effect);
@@ -239,10 +221,7 @@ public sealed class CombatSpellEffectApplicationService
         var applications = new List<CombatSpellEffectApplication>();
         foreach (var picked in targets)
         {
-            var target = picked ??
-                throw new ArgumentException(
-                    "Spell targets cannot contain null entries.",
-                    nameof(targets));
+            var target = RequireTarget(picked);
             // magic.pas:2159: RollSavingThrow(tgt, 4, 0).
             var saved = savingThrows.Roll(
                 target.Character,
@@ -346,11 +325,7 @@ public sealed class CombatSpellEffectApplicationService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(target);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
-            candidate.Id == spell) ??
-            throw new ArgumentException(
-                $"Spell {spell.Value} has no source definition.",
-                nameof(spell));
+        var definition = RequireDefinition(spell);
         // Condition 9's magic resistance reads GetCasterLevel
         // (CheckSpellResistance, fxengine.pas:348-365).
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
@@ -430,11 +405,7 @@ public sealed class CombatSpellEffectApplicationService
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(candidate =>
-            candidate.Id == spell) ??
-            throw new ArgumentException(
-                $"Spell {spell.Value} has no source definition.",
-                nameof(spell));
+        var definition = RequireDefinition(spell);
         // Condition 9's magic resistance reads GetCasterLevel
         // (CheckSpellResistance, fxengine.pas:348-365).
         var casterLevel = checked((byte)CasterLevelRules.Calculate(
@@ -480,6 +451,18 @@ public sealed class CombatSpellEffectApplicationService
     /// <summary>
     /// fxengine.pas:1035-1055 AddEffectWithMessage.
     /// </summary>
+    private static SpellDefinition RequireDefinition(SpellId spell) =>
+        KnownSpellDefinitions.Find(spell) ??
+        throw new ArgumentException(
+            $"Spell {spell.Value} has no source definition.",
+            nameof(spell));
+
+    private static CombatantState RequireTarget(CombatantState? target) =>
+        target ??
+        throw new ArgumentException(
+            "Spell targets cannot contain null entries.",
+            "targets");
+
     private CombatSpellEffectApplication AddEffectWithMessage(
         CombatantState caster,
         SpellId spell,

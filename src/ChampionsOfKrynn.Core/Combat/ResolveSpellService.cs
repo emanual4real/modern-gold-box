@@ -46,8 +46,7 @@ public sealed class ResolveSpellService
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targets);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell) ??
+        var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
                 $"Spell {spell.Value} has no source definition.");

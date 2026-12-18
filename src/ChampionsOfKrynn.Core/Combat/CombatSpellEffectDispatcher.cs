@@ -101,8 +101,7 @@ public sealed class CombatSpellEffectDispatcher
                     session,
                     DispatchDimensionDoor(session, cast)));
         }
-        var spell = KnownSpellDefinitions.All.FirstOrDefault(definition =>
-            definition.Id == profile.Spell);
+        var spell = KnownSpellDefinitions.Find(profile.Spell);
         if (profile.TargetMode == CombatSpellTargetMode.OneSide)
         {
             var caster = session.GetCombatant(cast.Caster);
@@ -410,8 +409,7 @@ public sealed class CombatSpellEffectDispatcher
         }
         if (profile.TargetMode == CombatSpellTargetMode.AbilityEffect)
         {
-            var usedItem = cast.Source?.Kind ==
-                SpellCastSourceKind.Item;
+            var usedItem = IsItemCast(cast);
             var service = new AbilityEffectSpellService(random);
             SavingThrowResult? abilitySave = null;
             var applied = false;
@@ -493,10 +491,7 @@ public sealed class CombatSpellEffectDispatcher
             // first cures Slow ("is Cured") and then stops.
             // RemoveEffectWithMessage prints through
             // PrintCreatureMessage(cr, 'is Cured', 10, True) (line 712).
-            session.RecordEvent(new CombatCreatureMessageEvent(
-                cast.Target,
-                "is Cured",
-                Pause: true));
+            session.RecordEvent(new CombatCreatureMessageEvent(cast.Target, "is Cured", Pause: true));
             return WithPresentationEvents(
                 cast,
                 new(
@@ -507,18 +502,12 @@ public sealed class CombatSpellEffectDispatcher
                     null,
                     PresentationEvents:
                     [
-                        new(
-                            SpellPresentationEventKind.TargetMessage,
-                            cast.Caster,
-                            cast.Spell,
-                            cast.Target,
-                            Text: $"{target.Character.Identity.Name} is Cured"),
+                        TargetMessage(cast, cast.Target, $"{target.Character.Identity.Name} is Cured"),
                     ]));
         }
         if (profile.TargetMode == CombatSpellTargetMode.ResolvedSingle)
         {
-            var usedItem =
-                cast.Source?.Kind == SpellCastSourceKind.Item;
+            var usedItem = IsItemCast(cast);
             var casterLevel = CasterLevelRules.Calculate(
                 session.GetCombatant(cast.Caster).Character,
                 spell!,
@@ -639,9 +628,7 @@ public sealed class CombatSpellEffectDispatcher
                     [target],
                     damage: checked((byte)rolled),
                     elementMask: profile.ElementMask,
-                    usedItem:
-                        cast.Source?.Kind ==
-                        SpellCastSourceKind.Item,
+                    usedItem: IsItemCast(cast),
                     diceCount: profile.DiceCount);
             var application = SingleApplication(applications.Applications);
             return WithPresentationEvents(
@@ -683,6 +670,35 @@ public sealed class CombatSpellEffectDispatcher
             : throw new InvalidOperationException(
                 "A single-target spell produced an invalid application count.");
 
+    private static bool IsItemCast(CombatSpellCastOutcome cast) =>
+        cast.Source?.Kind == SpellCastSourceKind.Item;
+
+    /// <summary>
+    /// The caster level of <paramref name="cast"/>, which counts the item's
+    /// level when the spell is cast from an item.
+    /// </summary>
+    private static int CasterLevel(
+        Character caster,
+        SpellDefinition spell,
+        CombatSpellCastOutcome cast) =>
+        CasterLevelRules.Calculate(
+            caster,
+            spell,
+            usedItem: IsItemCast(cast));
+
+    private static SpellPresentationEvent TargetMessage(
+        CombatSpellCastOutcome cast,
+        CharacterId target,
+        string text,
+        bool effectAnimation = false) =>
+        new(
+            SpellPresentationEventKind.TargetMessage,
+            cast.Caster,
+            cast.Spell,
+            target,
+            Text: text,
+            EffectAnimation: effectAnimation);
+
     private CombatSpellEffectResult DispatchAreaResolved(
         CombatSession session,
         CombatSpellCastOutcome cast,
@@ -691,8 +707,7 @@ public sealed class CombatSpellEffectDispatcher
         IReadOnlyList<CharacterId> targetIds)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var usedItem =
-            cast.Source?.Kind == SpellCastSourceKind.Item;
+        var usedItem = IsItemCast(cast);
         var casterLevel = CasterLevelRules.Calculate(
             caster.Character,
             spell ?? throw new InvalidOperationException(
@@ -745,10 +760,7 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var casterLevel = CasterLevelRules.Calculate(
-            caster.Character,
-            spell,
-            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item);
+        var casterLevel = CasterLevel(caster.Character, spell, cast);
         // magic.pas:1749-1752: range is a Byte.
         var diceCount = profile.DamageMode ==
             CombatSpellDamageMode.ItemFireballDice
@@ -817,10 +829,7 @@ public sealed class CombatSpellEffectDispatcher
         var caster = session.GetCombatant(cast.Caster);
         var casterId = caster.Character.Identity.Id;
         // magic.pas:1453: lvl is a Byte.
-        var level = unchecked((byte)CasterLevelRules.Calculate(
-            caster.Character,
-            spell,
-            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item));
+        var level = unchecked((byte)CasterLevel(caster.Character, spell, cast));
         // SOURCE DEFECT (magic.pas:1460-1463): the loop tests node^.next
         // before counting node, so the list's last node is never counted.
         // A caster's second cloud while its first is the last node gets
@@ -889,7 +898,7 @@ public sealed class CombatSpellEffectDispatcher
                 allowCloudEffect: true,
                 currentCharacter: caster.Character,
                 currentSpell: cast.Spell,
-                usingItem: cast.Source?.Kind == SpellCastSourceKind.Item))
+                usingItem: IsItemCast(cast)))
             .ToArray();
         return new(
             cast,
@@ -946,10 +955,7 @@ public sealed class CombatSpellEffectDispatcher
     {
         var caster = session.GetCombatant(cast.Caster);
         // magic.pas:1635: casterLevel is a Byte.
-        var casterLevel = unchecked((byte)CasterLevelRules.Calculate(
-            caster.Character,
-            spell,
-            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item));
+        var casterLevel = unchecked((byte)CasterLevel(caster.Character, spell, cast));
         var targets = cast.AreaTargets ?? [cast.Target];
         var dispelled = new List<EffectId>();
         var presentation = new List<SpellPresentationEvent>();
@@ -1147,7 +1153,7 @@ public sealed class CombatSpellEffectDispatcher
             : casterHostile == 0 ? (byte)1 : (byte)0;
         var definition = KnownSpellDefinitions.All.Single(candidate =>
             candidate.Id == cast.Spell);
-        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var usedItem = IsItemCast(cast);
         // magic.pas:1779: casterLevel is a Byte.
         var budget = unchecked((byte)CasterLevelRules.Calculate(
             caster.Character,
@@ -1176,16 +1182,8 @@ public sealed class CombatSpellEffectDispatcher
                 kept[index] = target;
                 continue;
             }
-            session.RecordEvent(new CombatCreatureMessageEvent(
-                picks[index],
-                "is Cured",
-                Pause: true));
-            curedMessages.Add(new(
-                SpellPresentationEventKind.TargetMessage,
-                cast.Caster,
-                cast.Spell,
-                picks[index],
-                Text: $"{target.Character.Identity.Name} is Cured"));
+            session.RecordEvent(new CombatCreatureMessageEvent(picks[index], "is Cured", Pause: true));
+            curedMessages.Add(TargetMessage(cast, picks[index], $"{target.Character.Identity.Name} is Cured"));
             target.Character.RemoveEffectWithResult(opposing, first);
             CombatEffectLifecycleService.ApplyRemoval(target, first);
             cured++;
@@ -1291,7 +1289,7 @@ public sealed class CombatSpellEffectDispatcher
                 caster,
                 cast.Spell,
                 hot: choice == FireShieldChoice.Hot,
-                usedItem: cast.Source?.Kind == SpellCastSourceKind.Item)
+                usedItem: IsItemCast(cast))
             .Select(application => new ResolveSpellApplication(
                 application.Target,
                 application.Saved,
@@ -1379,10 +1377,7 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var casterLevel = CasterLevelRules.Calculate(
-            caster.Character,
-            spell,
-            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item);
+        var casterLevel = CasterLevel(caster.Character, spell, cast);
         // RollDice(a, b: Byte) wraps its Byte total (fxengine.pas:619-628).
         var damage = unchecked((byte)Roll(
             checked((byte)casterLevel),
@@ -1429,10 +1424,7 @@ public sealed class CombatSpellEffectDispatcher
         SpellDefinition spell)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var casterLevel = CasterLevelRules.Calculate(
-            caster.Character,
-            spell,
-            usedItem: cast.Source?.Kind == SpellCastSourceKind.Item);
+        var casterLevel = CasterLevel(caster.Character, spell, cast);
         var damage = checked((byte)(
             Roll(profile.DiceCount, profile.DiceSides) + profile.Modifier));
         return DispatchLightning(
@@ -1546,8 +1538,7 @@ public sealed class CombatSpellEffectDispatcher
         byte diceCount)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var usedItem =
-            cast.Source?.Kind == SpellCastSourceKind.Item;
+        var usedItem = IsItemCast(cast);
         // magic.pas:851: one eff value serves every target of the cast.
         var strength = ResolveStrength(
             caster.Character,
@@ -1676,7 +1667,7 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         var caster = session.GetCombatant(cast.Caster);
-        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var usedItem = IsItemCast(cast);
         var casterLevel = CasterLevelRules.Calculate(
             caster.Character,
             spell,
@@ -1770,8 +1761,7 @@ public sealed class CombatSpellEffectDispatcher
                 targetIds.Select(session.GetCombatant).ToArray(),
                 saveModifier,
                 targetMessage: profile.EffectMessage,
-                usedItem:
-                    cast.Source?.Kind == SpellCastSourceKind.Item,
+                usedItem: IsItemCast(cast),
                 callHandlerOnAdd: !profile.RunsCharmHandler)
             .Select(application => new ResolveSpellApplication(
                 application.Target,
@@ -1842,8 +1832,7 @@ public sealed class CombatSpellEffectDispatcher
                 kept,
                 effectStrength: 0,
                 targetMessage: profile.EffectMessage,
-                usedItem:
-                    cast.Source?.Kind == SpellCastSourceKind.Item)
+                usedItem: IsItemCast(cast))
             .Select(application => new ResolveSpellApplication(
                 application.Target,
                 application.Saved,
@@ -1924,7 +1913,7 @@ public sealed class CombatSpellEffectDispatcher
                 effectStrength: 0,
                 onRemove: false,
                 targetMessage: null,
-                usedItem: cast.Source?.Kind == SpellCastSourceKind.Item,
+                usedItem: IsItemCast(cast),
                 // fxengine.pas:637-655 AddEffect runs no handler; the
                 // spell calls it itself below.
                 callHandlerOnAdd: false);
@@ -2005,8 +1994,7 @@ public sealed class CombatSpellEffectDispatcher
                 effectStrength: 255,
                 onRemove: true,
                 targetMessage: "is affected",
-                usedItem:
-                    cast.Source?.Kind == SpellCastSourceKind.Item)
+                usedItem: IsItemCast(cast))
             .Applications
             .Single();
         // Line 1386: AddEffect(tgt, POISON_DAMAGE, 10, 255, True), the
@@ -2045,8 +2033,7 @@ public sealed class CombatSpellEffectDispatcher
                 session.GetCombatant(cast.Caster).Character,
                 session.GetCombatant(id).Character,
                 inCombat: true,
-                usedItem:
-                    cast.Source?.Kind == SpellCastSourceKind.Item) ==
+                usedItem: IsItemCast(cast)) ==
             StrengthSpellOutcome.Applied;
         return new(
             cast,
@@ -2078,16 +2065,8 @@ public sealed class CombatSpellEffectDispatcher
         var presentation = new List<SpellPresentationEvent>();
         void Cured()
         {
-            session.RecordEvent(new CombatCreatureMessageEvent(
-                id,
-                "is Cured",
-                Pause: true));
-            presentation.Add(new(
-                SpellPresentationEventKind.TargetMessage,
-                cast.Caster,
-                cast.Spell,
-                id,
-                Text: $"{character.Identity.Name} is Cured"));
+            session.RecordEvent(new CombatCreatureMessageEvent(id, "is Cured", Pause: true));
+            presentation.Add(TargetMessage(cast, id, $"{character.Identity.Name} is Cured"));
         }
         using (character.LockEffects())
         {
@@ -2230,10 +2209,7 @@ public sealed class CombatSpellEffectDispatcher
         {
             return new(cast, null, 0, 0, null);
         }
-        session.RecordEvent(new CombatCreatureMessageEvent(
-            id,
-            "is Cured",
-            Pause: true));
+        session.RecordEvent(new CombatCreatureMessageEvent(id, "is Cured", Pause: true));
         target.Character.RemoveEffect(KnownEffectIds.Blind);
         session.RecordEvent(new CombatEffectMessageEvent(id, "can see"));
         return new(
@@ -2244,19 +2220,12 @@ public sealed class CombatSpellEffectDispatcher
             null,
             PresentationEvents:
             [
-                new(
-                    SpellPresentationEventKind.TargetMessage,
-                    cast.Caster,
-                    cast.Spell,
+                TargetMessage(cast, id, $"{target.Character.Identity.Name} is Cured"),
+                TargetMessage(
+                    cast,
                     id,
-                    Text: $"{target.Character.Identity.Name} is Cured"),
-                new(
-                    SpellPresentationEventKind.TargetMessage,
-                    cast.Caster,
-                    cast.Spell,
-                    id,
-                    Text: $"{target.Character.Identity.Name} can see",
-                    EffectAnimation: true),
+                    $"{target.Character.Identity.Name} can see",
+                    effectAnimation: true),
             ]);
     }
 
@@ -2294,10 +2263,7 @@ public sealed class CombatSpellEffectDispatcher
         var cursed = target.Character.HasEffect(KnownEffectIds.Cursed);
         if (cursed)
         {
-            session.RecordEvent(new CombatCreatureMessageEvent(
-                id,
-                "is Cured",
-                Pause: true));
+            session.RecordEvent(new CombatCreatureMessageEvent(id, "is Cured", Pause: true));
         }
         // The item list is not touched when the effect was found, so the
         // shared service matches lines 1713-1729 either way. Clearing the
@@ -2380,7 +2346,7 @@ public sealed class CombatSpellEffectDispatcher
         CombatSpellCastOutcome cast)
     {
         var caster = session.GetCombatant(cast.Caster);
-        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var usedItem = IsItemCast(cast);
         var picks = cast.AreaTargets ?? [cast.Target];
         // magic.pas:2032: ResolveSpell(currentSpell, 0, False, 0, 8, '').
         var resolved = new ResolveSpellService(random, session: session)
@@ -2526,7 +2492,7 @@ public sealed class CombatSpellEffectDispatcher
                 effectStrength: 0,
                 onRemove: false,
                 targetMessage: profile.EffectMessage,
-                usedItem: cast.Source?.Kind == SpellCastSourceKind.Item,
+                usedItem: IsItemCast(cast),
                 multiTarget: false,
                 // fxengine.pas:637-655 AddEffect runs no handler.
                 callHandlerOnAdd: false);
@@ -2582,7 +2548,7 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         var caster = session.GetCombatant(cast.Caster);
-        var usedItem = cast.Source?.Kind == SpellCastSourceKind.Item;
+        var usedItem = IsItemCast(cast);
         var first = new CombatSpellEffectApplicationService(random, session)
             .ApplyFumble(
                 caster,
@@ -2663,8 +2629,7 @@ public sealed class CombatSpellEffectDispatcher
                 cast.Spell,
                 targets,
                 profile.EffectMessage,
-                usedItem:
-                    cast.Source?.Kind == SpellCastSourceKind.Item)
+                usedItem: IsItemCast(cast))
             .Select(application => new ResolveSpellApplication(
                 application.Target,
                 application.Saved,
@@ -3100,12 +3065,7 @@ public sealed class CombatSpellEffectDispatcher
                 profile.DiceCount,
                 profile.ElementMask,
                 null,
-                CasterLevelRules.Calculate(
-                    session.GetCombatant(cast.Caster).Character,
-                    spell,
-                    usedItem:
-                        cast.Source?.Kind ==
-                        SpellCastSourceKind.Item),
+                CasterLevel(session.GetCombatant(cast.Caster).Character, spell, cast),
                 save is { Saved: true },
                 multiTarget: multiTarget);
         var damage = save is { Saved: true } ?
@@ -3140,8 +3100,7 @@ public sealed class CombatSpellEffectDispatcher
         }
 
         var caster = session.GetCombatant(cast.Caster);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == cast.Spell);
+        var definition = KnownSpellDefinitions.Find(cast.Spell);
         if (definition is not null)
         {
             var application =
@@ -3150,12 +3109,7 @@ public sealed class CombatSpellEffectDispatcher
                     caster,
                     definition,
                     effect,
-                    CasterLevelRules.Calculate(
-                        caster.Character,
-                        definition,
-                        usedItem:
-                            cast.Source?.Kind ==
-                            SpellCastSourceKind.Item),
+                    CasterLevel(caster.Character, definition, cast),
                     profile.Element);
             if (application.PendingEffect is null)
             {

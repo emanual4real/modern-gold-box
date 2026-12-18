@@ -8,8 +8,7 @@ public static class MagicSpellRules
     public static bool SpellKnown(Character character, SpellId spell)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
+        var definition = KnownSpellDefinitions.Find(spell);
         if (definition is null ||
             definition.CastClass != 2)
         {
@@ -28,8 +27,7 @@ public static class MagicSpellRules
         bool inCombat)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
+        var definition = KnownSpellDefinitions.Find(spell);
         if (definition is null)
         {
             return false;
@@ -76,8 +74,7 @@ public static class MagicSpellRules
         sbyte mageRobeAdjustment = 0)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
+        var definition = KnownSpellDefinitions.Find(spell);
         if (definition is null)
         {
             return 0;
@@ -136,8 +133,7 @@ public static class MagicSpellRules
         bool usedItem = false)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell);
+        var definition = KnownSpellDefinitions.Find(spell);
         if (definition is null)
         {
             throw new ArgumentOutOfRangeException(
@@ -254,8 +250,7 @@ public static class MagicSpellRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(random);
-        var definition = KnownSpellDefinitions.All.FirstOrDefault(
-            candidate => candidate.Id == spell) ??
+        var definition = KnownSpellDefinitions.Find(spell) ??
             throw new ArgumentOutOfRangeException(
                 nameof(spell),
                 $"Spell {spell.Value} has no source definition.");

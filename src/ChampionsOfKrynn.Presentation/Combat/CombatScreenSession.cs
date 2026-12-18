@@ -1049,8 +1049,7 @@ public sealed class CombatScreenSession
                 CombatScreenMode.UseTarget &&
             spellPicks is null &&
             selectedCast is { } selection &&
-            KnownSpellDefinitions.All.FirstOrDefault(
-                definition => definition.Id == selection.Spell) is
+            KnownSpellDefinitions.Find(selection.Spell) is
                 { Area: var area } &&
             area % 16 >= 8)
         {
@@ -1948,9 +1947,7 @@ public sealed class CombatScreenSession
             return 0;
         }
         var definition =
-            KnownSpellDefinitions.All.FirstOrDefault(
-                candidate =>
-                    candidate.Id == selection.Spell);
+            KnownSpellDefinitions.Find(selection.Spell);
         var range = definition is null
             ? spellCatalog.TryGet(
                     selection.Spell,
@@ -2844,8 +2841,7 @@ public sealed class CombatScreenSession
         selectedCast = new SpellCastSelection(
             entry.Spell,
             SpellCastSource.Memorized);
-        if (KnownSpellDefinitions.All.FirstOrDefault(
-                definition => definition.Id == selectedCast.Spell)
+        if (KnownSpellDefinitions.Find(selectedCast.Spell)
             is { CombatOk: 0 })
         {
             // cbtacts.pas:1271-1275: a spell with combatOk 0 prints
@@ -2953,8 +2949,7 @@ public sealed class CombatScreenSession
         {
             return false;
         }
-        return KnownSpellDefinitions.All.FirstOrDefault(
-                definition => definition.Id == spell) is { } definition
+        return KnownSpellDefinitions.Find(spell) is { } definition
             ? definition.CombatOk != 0
             : hasProfile;
     }
@@ -3187,8 +3182,7 @@ public sealed class CombatScreenSession
     {
         if (selectedCast is not { } selection ||
             Current is not { } current ||
-            KnownSpellDefinitions.All.FirstOrDefault(
-                definition => definition.Id == selection.Spell) is
+            KnownSpellDefinitions.Find(selection.Spell) is
             not { } definition ||
             !CombatSpellTargetSelection.UsesPicks(definition) ||
             CombatSpellTargetSelection.SeparatePickCount(definition) == 1)
@@ -3281,8 +3275,7 @@ public sealed class CombatScreenSession
 
     /// <summary>spellTbl's combatOk is 0 (gdconsts.pas:605-).</summary>
     private static bool IsCampOnly(SpellId spell) =>
-        KnownSpellDefinitions.All.FirstOrDefault(
-            definition => definition.Id == spell) is { CombatOk: 0 };
+        KnownSpellDefinitions.Find(spell) is { CombatOk: 0 };
 
     /// <summary>
     /// viewchar.pas:805-809 UseItem for a camp-only spell: combatOk 0
