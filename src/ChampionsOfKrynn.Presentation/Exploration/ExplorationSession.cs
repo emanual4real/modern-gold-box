@@ -55,6 +55,12 @@ public sealed class ExplorationSession
         new DaxPicture?[3];
     private readonly Func<byte, DaxPicture>? symbolLoader;
     private readonly Func<byte, DaxPicture>? pictureLoader;
+    private readonly Func<byte, DaxSpriteAnimation>? spriteLoader;
+    private readonly Func<byte, DaxPicture>? headLoader;
+    private readonly Func<byte, DaxPicture>? bodyLoader;
+    private readonly EclPortraitSlots portraits = new();
+    private byte? monsterSpriteId;
+    private DaxSpriteAnimation? monsterSprite;
     private readonly Action<ushort>? soundCommand;
     private readonly GbvmMemory worldMemory;
     private readonly KrynnWorldState? worldState;
@@ -345,8 +351,14 @@ public sealed class ExplorationSession
         BaseItemCatalog? itemCatalog = null,
         Func<byte, IReadOnlyList<Item>>?
             fixedTreasureLoader = null,
-        IGameTime? gameTime = null)
+        IGameTime? gameTime = null,
+        Func<byte, DaxSpriteAnimation>? spriteLoader = null,
+        Func<byte, DaxPicture>? headLoader = null,
+        Func<byte, DaxPicture>? bodyLoader = null)
     {
+        this.spriteLoader = spriteLoader;
+        this.headLoader = headLoader;
+        this.bodyLoader = bodyLoader;
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
         this.clock = clock ??
@@ -452,7 +464,8 @@ public sealed class ExplorationSession
             clock,
             partyHandler,
             Map,
-            gameTime);
+            gameTime,
+            encounterHandler.ScriptStopped);
         coordinator = new(
             doors,
             movement,
@@ -495,6 +508,12 @@ public sealed class ExplorationSession
     {
         get
         {
+            // eclvm.pas:EclWho, line 1641: WHO clears rows 17-22 before it
+            // asks.
+            if (InteractionKind == EclEventKind.SelectCharacter)
+            {
+                return string.Empty;
+            }
             if (ActiveEncounterMenu is not { } menu)
             {
                 return sceneText;
@@ -534,7 +553,40 @@ public sealed class ExplorationSession
             ? encounterHandler.ActiveMenu
             : null;
 
-    public DaxPicture? ScenePicture { get; private set; }
+    /// <summary>
+    /// The picture in the view box. Setting it, even to null, hides a
+    /// shown portrait: a picture or a view redraw covers the whole box the
+    /// portrait fills.
+    /// </summary>
+    public DaxPicture? ScenePicture
+    {
+        get => scenePicture;
+        private set
+        {
+            scenePicture = value;
+            PortraitShown = false;
+        }
+    }
+
+    private DaxPicture? scenePicture;
+
+    /// <summary>
+    /// Whether a portrait is on screen (eclmenu.pas:DisplayPortrait,
+    /// lines 370-377): <see cref="PortraitHead"/> at cell 3,3 and
+    /// <see cref="PortraitBody"/> five rows below it
+    /// (portrait.pas:DisplayPortraitBufs, lines 220-227), each opaque and
+    /// either one missing drawn as nothing.
+    /// </summary>
+    public bool PortraitShown { get; private set; }
+
+    /// <summary>The head the shown portrait was drawn with, or null.</summary>
+    public DaxPicture? PortraitHead { get; private set; }
+
+    /// <summary>The body the shown portrait was drawn with, or null.</summary>
+    public DaxPicture? PortraitBody { get; private set; }
+
+    /// <summary>The portrait slots (GDVars.portraits).</summary>
+    public EclPortraitSlots Portraits => portraits;
 
     /// <summary>The PICTURE id of <see cref="ScenePicture"/>, or null.</summary>
     public byte? ScenePictureId { get; private set; }
@@ -600,6 +652,26 @@ public sealed class ExplorationSession
             : pendingInteraction?.EclEvent.Options ?? [];
 
     /// <summary>
+    /// The bottom-row query of a pending WHO, or null when none is
+    /// pending. charhlp.pas:SelectChar, line 1704 asks MenuHorizontal
+    /// with query + ' ' in LightMagenta, then 'Select' (allowExit False,
+    /// line 1699; LightGreen, highlight White). Both pass through a
+    /// TStr40, so the query keeps at most 40 characters
+    /// (eclvm.pas:EclWho, line 1643; charhlp.pas, line 242).
+    /// </summary>
+    public string? CharacterPickQuery =>
+        InteractionKind == EclEventKind.SelectCharacter
+            ? Truncate40(Truncate40(InteractionTitle) + " ")
+            : null;
+
+    /// <summary>The single entry SelectChar offers WHO (line 1699).</summary>
+    public static IReadOnlyList<string> CharacterPickOptions { get; } =
+        ["Select"];
+
+    private static string Truncate40(string value) =>
+        value.Length > 40 ? value[..40] : value;
+
+    /// <summary>
     /// The pending HORIZONTAL MENU as the source shows and answers it, or
     /// null when no horizontal menu is pending.
     /// </summary>
@@ -611,7 +683,8 @@ public sealed class ExplorationSession
                 {
                     EclEvent.Kind:
                         EclEventKind.HorizontalMenu or
-                        EclEventKind.EncounterMenu,
+                        EclEventKind.EncounterMenu or
+                        EclEventKind.Parlay,
                 } interaction ||
                 InteractionOptions.Count == 0)
             {
@@ -627,7 +700,25 @@ public sealed class ExplorationSession
             if (!ReferenceEquals(horizontalMenuSource, interaction) ||
                 horizontalMenuText != options)
             {
-                horizontalMenu = EclHorizontalMenu.Create(InteractionOptions);
+                // PARLAY's menu (eclvm.pas:EclParlay, lines 1432-1433) is
+                // also the one EclHMenu builds from its words, with the
+                // same colors and no Enter alone, after a one-space query.
+                // PORT DEFECT: eclvm.pas:EclParlay, lines 1428-1433 does
+                // not reset GDVars.horizontalChoice as EclHMenu does
+                // (line 662), so its highlight starts where the last
+                // horizontal menu left it (menucore.pas, lines 209-210
+                // reset it only past the last option). The port keeps no
+                // shared highlight and starts on Haughty.
+                // PORT DEFECT: eclvm.pas:EclParlay, lines 1433-1437 leave
+                // the menu on the bottom row after the answer (EclHMenu
+                // clears it, line 686), until something else draws there.
+                // The port draws a menu only while it waits, so PARLAY's
+                // disappears with the answer.
+                horizontalMenu = EclHorizontalMenu.Create(
+                    InteractionOptions,
+                    interaction.EclEvent.Kind == EclEventKind.Parlay
+                        ? EclParlayMenu.Query
+                        : string.Empty);
                 horizontalMenuSource = interaction;
                 horizontalMenuText = options;
             }
@@ -650,6 +741,9 @@ public sealed class ExplorationSession
         }
 
         Ecl.Reset();
+        // eclvm.pas:GameLoop, lines 2079-2081: EclInit before the initial
+        // entry.
+        InitializeScriptGraphics();
         var messages = new List<string>();
         try
         {
@@ -780,7 +874,16 @@ public sealed class ExplorationSession
     /// </summary>
     public void SelectInteractionCharacter(int amount)
     {
-        if (HorizontalMenu is null || amount == 0)
+        // charhlp.pas:SelectChar, lines 1708-1723: during WHO, Down moves
+        // to the next member, wrapping to the first, and Up to the
+        // previous, wrapping to the last. selection is GDVars.curChar
+        // passed by reference (eclvm.pas:EclWho, line 1643), so the
+        // current character changes at once.
+        // Unimplemented: charhlp.pas, lines 1712-1716, Up after a mouse
+        // click on the roster (mouseButtonSeen); the port has no mouse.
+        if ((HorizontalMenu is null &&
+             CharacterPickQuery is null) ||
+            amount == 0)
         {
             return;
         }
@@ -806,6 +909,10 @@ public sealed class ExplorationSession
     /// <returns>True when the key was used.</returns>
     public bool ActivateInteractionHotkey(char key)
     {
+        if (CharacterPickQuery is not null)
+        {
+            return ActivateCharacterPickKey(key);
+        }
         if (HorizontalMenu is not { } menu)
         {
             return false;
@@ -841,9 +948,37 @@ public sealed class ExplorationSession
         return SubmitInteraction(menu.AnswerFor(upper));
     }
 
+    /// <summary>
+    /// A letter or digit key during WHO. charhlp.pas:SelectChar, lines
+    /// 1701-1730, ends only on 'S' or Enter: MenuHorizontal turns Escape
+    /// into key 0 (menucore.pas, lines 272-276), and 'E' matches nothing
+    /// in 'Select', so neither ends a pick without Exit. With
+    /// reinterpret, the digits 1-9 become keypad keys (menucore.pas,
+    /// lines 415-422): 8 is Up and 2 is Down, the rest change nothing.
+    /// </summary>
+    private bool ActivateCharacterPickKey(char key)
+    {
+        switch (char.ToUpperInvariant(key))
+        {
+            case 'S':
+                return SubmitInteraction();
+            case '8':
+                SelectInteractionCharacter(-1);
+                return true;
+            case '2':
+                SelectInteractionCharacter(1);
+                return true;
+            case >= '1' and <= '9':
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public void TypeInteraction(char character)
     {
-        if (!AwaitingEclInput)
+        if (!AwaitingEclInput ||
+            InteractionKind == EclEventKind.SelectCharacter)
         {
             return;
         }
@@ -892,7 +1027,15 @@ public sealed class ExplorationSession
 
         string? encounterOutcomeMessage = null;
         EclEventResponse response;
-        if (ActiveEncounterMenu is { } encounterMenu)
+        if (InteractionKind == EclEventKind.SelectCharacter)
+        {
+            // charhlp.pas:SelectChar, line 1701: Enter makes MenuHorizontal
+            // return the highlighted option's hotkey, 'S' (menucore.pas,
+            // lines 359-363), which ends the pick on the member chosen.
+            // WHO takes no answer; the pick is already current.
+            response = new();
+        }
+        else if (ActiveEncounterMenu is { } encounterMenu)
         {
             if (EncounterWindowPending)
             {
@@ -905,6 +1048,7 @@ public sealed class ExplorationSession
             var step = encounterHandler.AnswerMenu(
                 pendingInteraction.Session,
                 answer);
+            ShowMonsterCloseUp(ApplyMonsterViewRequests());
             if (step.Repeat)
             {
                 // The next pass: the highlight starts on the first entry
@@ -924,7 +1068,8 @@ public sealed class ExplorationSession
         }
         else if (InteractionKind is
             EclEventKind.VerticalMenu or
-            EclEventKind.HorizontalMenu)
+            EclEventKind.HorizontalMenu or
+            EclEventKind.Parlay)
         {
             if (InteractionOptions.Count == 0)
             {
@@ -967,7 +1112,9 @@ public sealed class ExplorationSession
         try
         {
             if (interaction.EclEvent.Kind is
-                EclEventKind.Print or EclEventKind.Damage)
+                EclEventKind.Print or
+                EclEventKind.Damage or
+                EclEventKind.SelectCharacter)
             {
                 scripts.Continue(interaction.Session);
             }
@@ -1116,6 +1263,13 @@ public sealed class ExplorationSession
             EclCombatRouter.Route(encounter, worldMemory) ==
                 EclCombatRoute.Fight;
         pendingInteraction = null;
+        // PORT DEFECT: combatst.pas:CombatStart, lines 823-828 frees the
+        // portrait slots as combat begins; the port frees them as the
+        // script takes the outcome. Nothing reads them in between.
+        if (fought)
+        {
+            portraits.Reset();
+        }
         Ecl.Reset();
         var messages = new List<string>();
         try
@@ -1197,6 +1351,24 @@ public sealed class ExplorationSession
         {
             return;
         }
+        if (action is
+            ExplorationAction.MoveForward or
+            ExplorationAction.TurnLeft or
+            ExplorationAction.TurnRight or
+            ExplorationAction.TurnAround)
+        {
+            // The view is drawn again from the new place or facing, over
+            // the sprite.
+            encounterHandler.MonsterDisplay.ViewRedrawn();
+        }
+        // explore.pas:ResolveMovement, lines 539-543, frees the portrait
+        // slots at the end of each main-loop step (eclvm.pas:GameLoop,
+        // line 2134).
+        // PORT DEFECT: the port frees them as the next command starts,
+        // so they are not yet free for the step's search-location script
+        // (line 2140); a portrait there with a 255 id would still draw
+        // the step's earlier picture.
+        portraits.Reset();
         switch (action)
         {
             case ExplorationAction.MoveForward:
@@ -1607,6 +1779,8 @@ public sealed class ExplorationSession
         }
 
         sceneScript = next;
+        // eclvm.pas:EclNewEcl, line 484: EclInit for the new script.
+        InitializeScriptGraphics();
         newScriptEntryIndex = 0;
         newScriptTransitionActive = true;
         newScriptTransitionCount++;
@@ -1617,9 +1791,152 @@ public sealed class ExplorationSession
         }
     }
 
+    /// <summary>
+    /// The picture part of eclmenu.pas:EclInit (lines 270-283): no portrait
+    /// staged ($7EE1 := 255) and the monster flags cleared.
+    /// </summary>
+    // Unimplemented: EclInit's other resets (see the EclInit mapping row).
+    private void InitializeScriptGraphics()
+    {
+        worldMemory.WriteWord(KrynnZone1Registers.PictureLoading, 255);
+        encounterHandler.MonsterDisplay.ScriptStopped();
+    }
+
+    /// <summary>
+    /// The 3D sprite the encounter shows (portrait.pas:Show3DSprite), or
+    /// null: the SPRIT frame for the monster's distance plus one. A frame
+    /// the animation lacks draws nothing (line 236).
+    /// </summary>
+    public DaxSpriteFrame? MonsterSpriteFrame
+    {
+        get
+        {
+            var display = encounterHandler.MonsterDisplay;
+            if (display.SpriteFrame is not { } frame ||
+                display.SpriteId is not { } id ||
+                spriteLoader is null ||
+                overland is not null)
+            {
+                return null;
+            }
+            if (monsterSpriteId != id)
+            {
+                monsterSpriteId = id;
+                try
+                {
+                    monsterSprite = spriteLoader(id);
+                }
+                catch (KeyNotFoundException)
+                {
+                    // portrait.pas:LoadAnimation, lines 131-134: "PIC not
+                    // found" and no animation.
+                    monsterSprite = null;
+                }
+            }
+            return monsterSprite is { } sprite &&
+                frame <= sprite.Frames.Count
+                    ? sprite.Frames[frame - 1]
+                    : null;
+        }
+    }
+
+    /// <summary>
+    /// The view redraw and automap requests of DisplayMonster, SPRITE OFF,
+    /// PICTURE 255 and COMBAT, applied before the run's ECL picture.
+    /// </summary>
+    // PORT DEFECT: the source draws as each command runs; the port applies
+    // one run's requests in this order: view redraw, the ECL picture, then
+    // a DisplayMonster close-up. The handler drops a close-up a later
+    // PICTURE replaces, so the visible result is the same.
+    private (byte? Picture, (byte Head, byte Body)? Portrait)
+        ApplyMonsterViewRequests()
+    {
+        var (viewRedraw, automapOff, closeUp, portrait) =
+            encounterHandler.MonsterDisplay.ConsumeRequests();
+        if (automapOff)
+        {
+            // eclmenu.pas:DisplayMonster, lines 390-394.
+            AutomapVisible = false;
+        }
+        if (viewRedraw && overland is null)
+        {
+            // mapview.pas:DisplayMapView draws the 3D view over the
+            // picture box.
+            ScenePicture = null;
+            ScenePictureId = null;
+            ScenePictureFrame = 0;
+            nextScenePictureFrame = 0;
+        }
+        return (closeUp, portrait);
+    }
+
+    /// <summary>
+    /// eclmenu.pas:DisplayPortrait (lines 370-377): loads the slots, then
+    /// draws the head at 3,3 and the body below it over the view box. The
+    /// slots are drawn as they are after loading, so a 255 id draws the
+    /// slot's earlier picture.
+    /// </summary>
+    // Unimplemented: line 371's pictureDrawn := 0, which only gates the
+    // menus' portrait animation (eclvm.pas:EclHMenu, line 679); the port
+    // does not animate menus.
+    private void ShowPortrait((byte Head, byte Body) portrait)
+    {
+        if (portraits.Load(
+                portrait.Head,
+                portrait.Body,
+                headLoader,
+                bodyLoader))
+        {
+            // PORT DEFECT: portrait.pas:LoadPortraitBufs, lines 207 and
+            // 214 show the message in yellow and wait for a key
+            // (textrend.pas:displayAndPause); the port reports it in the
+            // status line and goes on.
+            Status = EclPortraitSlots.NotFoundMessage;
+        }
+        ScenePicture = null;
+        ScenePictureId = null;
+        ScenePictureFrame = 0;
+        nextScenePictureFrame = 0;
+        PortraitHead = portraits.Head;
+        PortraitBody = portraits.Body;
+        PortraitShown = true;
+    }
+
+    private void ShowMonsterCloseUp(
+        (byte? Picture, (byte Head, byte Body)? Portrait) closeUp)
+    {
+        if (closeUp.Portrait is { } portrait)
+        {
+            // eclmenu.pas:DisplayMonster, lines 419-423.
+            ShowPortrait(portrait);
+            return;
+        }
+        if (closeUp.Picture is not { } pictureId || pictureLoader is null)
+        {
+            return;
+        }
+        // eclmenu.pas:DisplayMonster, lines 416-418: the first frame of
+        // PIC pictureId at 3,3.
+        // PORT DEFECT: the exploration picture loader reads ids from 112
+        // up from BIGPIC; the source always loads PIC here.
+        try
+        {
+            ScenePicture = pictureLoader(pictureId);
+            ScenePictureId = pictureId;
+        }
+        catch (KeyNotFoundException)
+        {
+            ScenePicture = null;
+            ScenePictureId = null;
+        }
+        ScenePictureFrame = 0;
+        nextScenePictureFrame = 0;
+    }
+
     private void ApplyEclResults(
         List<string> messages)
     {
+        var closeUp = ApplyMonsterViewRequests();
         movementLock = unchecked((byte)worldMemory.ReadWord(
             KrynnZone1Registers.MoveLocked));
         var searching = (worldMemory.ReadWord(
@@ -1675,7 +1992,12 @@ public sealed class ExplorationSession
                         : PositionAndTimeSuffix.None)
                 : null;
         }
-        if (Ecl.PendingPicture is { } picture)
+        if (Ecl.PendingPortrait is { } eclPortrait)
+        {
+            // eclvm.pas:EclPicture, lines 363-364.
+            ShowPortrait(eclPortrait);
+        }
+        else if (Ecl.PendingPicture is { } picture)
         {
             ScenePicture = picture;
             ScenePictureId = Ecl.PendingPictureId;
@@ -1689,6 +2011,7 @@ public sealed class ExplorationSession
             ScenePictureFrame = 0;
             nextScenePictureFrame = 0;
         }
+        ShowMonsterCloseUp(closeUp);
         for (var advance = 0;
              advance < Ecl.PendingPictureFrameAdvances;
              advance++)

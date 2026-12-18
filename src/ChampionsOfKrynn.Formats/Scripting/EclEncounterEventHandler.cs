@@ -31,6 +31,15 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     /// </summary>
     public EclEncounterMenuState? ActiveMenu { get; private set; }
 
+    /// <summary>The monster sprite and close-up (eclmenu.pas:DisplayMonster).</summary>
+    public EclMonsterDisplay MonsterDisplay { get; } = new();
+
+    /// <summary>
+    /// A script stopped (EXIT or NEW ECL), clearing the monster flags.
+    /// </summary>
+    public void ScriptStopped(EclSession session) =>
+        MonsterDisplay.ScriptStopped();
+
     public EclEventResponse? Handle(
         EclEvent eclEvent,
         EclSession session)
@@ -51,10 +60,28 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     mapState,
                     view3d);
                 SynchronizeEncounter(session.Memory);
+                // eclvm.pas:EclSetupMonster, line 223.
+                DisplayMonster(session, inEncounterMenu: false);
                 return null;
             case EclEventKind.Approach:
-                state.Approach();
+                var approached = state.Approach();
                 SynchronizeEncounter(session.Memory);
+                if (approached)
+                {
+                    // eclvm.pas:EclApproach, line 333.
+                    DisplayMonster(session, inEncounterMenu: false);
+                }
+                return null;
+            case EclEventKind.Picture:
+                // eclvm.pas:EclPicture, lines 349-376: the monster flags;
+                // the picture itself is drawn further down the chain.
+                if (eclEvent.Value is { } picture && picture <= byte.MaxValue)
+                {
+                    MonsterDisplay.Picture((byte)picture);
+                }
+                return next?.Handle(eclEvent, session);
+            case EclEventKind.SpriteOff:
+                MonsterDisplay.SpriteOff();
                 return null;
             case EclEventKind.ClearMonsters:
                 state.Clear();
@@ -120,24 +147,29 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 throw new InvalidOperationException(
                     "A 3D encounter menu requires map state.")
             : (byte)2;
-        state.BeginMenu(setup.WantedDistance, open);
+        state.BeginMenu(
+            setup.SpriteId,
+            setup.WantedDistance,
+            setup.PictureId,
+            open);
         // Lines 1269-1271.
         session.Memory.WriteWord(
             KrynnZone1Registers.EncounterDistance,
             state.Distance);
-        // Unimplemented: eclvm.pas:EclEncounter, line 1255 sets
-        // inEncounterMenu, read only by DisplayMonster (eclmenu.pas,
-        // line 412), and line 1256 clears bottomClear, read only by the
+        // Line 1255 sets inEncounterMenu, which DisplayMonster reads
+        // (eclmenu.pas, line 412); the port passes it to each call.
+        // Unimplemented: line 1256 clears bottomClear, read only by the
         // overland main menu (explore.pas, lines 464-467). Line 1257 turns
         // slow text on; the exploration window always reveals text at the
-        // slow-text rate. Line 1272's DisplayMonster is not ported, so no
-        // monster sprite or close-up is drawn.
+        // slow-text rate.
         ActiveMenu = new(
             setup,
             state.Distance,
             view3d,
             fastest,
             slowest);
+        // Line 1272.
+        DisplayMonster(session, inEncounterMenu: true);
     }
 
     /// <summary>
@@ -163,7 +195,11 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         session.Memory.WriteWord(
             KrynnZone1Registers.EncounterDistance,
             step.Distance);
-        // Unimplemented: DisplayMonster when step.RedisplayMonster.
+        if (step.RedisplayMonster)
+        {
+            // Lines 1338, 1349, 1379, 1391 and 1404.
+            DisplayMonster(session, inEncounterMenu: true);
+        }
         if (!step.Repeat)
         {
             // Lines 1412-1414: ClearBottomLine (the menu row) and the
@@ -172,6 +208,17 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         }
         return step;
     }
+
+    private void DisplayMonster(
+        EclSession session,
+        bool inEncounterMenu) =>
+        MonsterDisplay.Display(
+            state.MonsterPicture,
+            state.SetupPicture,
+            state.Distance,
+            view3d,
+            inEncounterMenu,
+            session.Memory.ReadWord(KrynnZone1Registers.PictureLoading));
 
     private void SynchronizeEncounter(GbvmMemory memory)
     {
@@ -215,6 +262,8 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     public void CompleteService(EclSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
+        // eclvm.pas:EclCombat, lines 999-1005.
+        MonsterDisplay.CombatCompleted();
         session.Memory.WriteWord(
             KrynnZone1Registers.SearchFlags,
             (ushort)(session.Memory.ReadWord(KrynnZone1Registers.SearchFlags) & 1));
@@ -270,6 +319,8 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         }
         state.Clear();
         state.SetDuel(false);
+        // eclvm.pas:EclCombat, lines 999-1005.
+        MonsterDisplay.CombatCompleted();
     }
 
     private static byte[] RequireByteValues(

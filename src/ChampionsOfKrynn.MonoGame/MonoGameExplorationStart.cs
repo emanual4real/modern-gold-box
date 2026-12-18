@@ -25,4 +25,7 @@ public sealed record MonoGameExplorationStart(
     DaxPicture? DungeonCombatTiles = null,
     DaxPicture? WildernessCombatTiles = null,
     DaxPicture? RandomCombatTiles = null,
-    MonoGameCombatSpriteResources? CombatSprites = null);
+    MonoGameCombatSpriteResources? CombatSprites = null,
+    Func<byte, DaxSpriteAnimation>? SpriteLoader = null,
+    Func<byte, DaxPicture>? HeadLoader = null,
+    Func<byte, DaxPicture>? BodyLoader = null);

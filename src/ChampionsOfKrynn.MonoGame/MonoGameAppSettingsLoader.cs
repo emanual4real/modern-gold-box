@@ -135,6 +135,11 @@ public sealed class MonoGameAppSettingsLoader
         AddExisting(arguments, directory, "--pic-archive", "PIC1.DAX");
         AddExisting(arguments, directory, "--bigpic-archive", "BIGPIC1.DAX");
         AddExisting(arguments, directory, "--walldef-archive", "WALLDEF1.DAX");
+        AddExisting(arguments, directory, "--sprite-archive", "SPRIT1.DAX");
+        // The game ships no HEAD1 or BODY1; disk 1's scripts stage no
+        // portrait.
+        AddExisting(arguments, directory, "--head-archive", "HEAD1.DAX");
+        AddExisting(arguments, directory, "--body-archive", "BODY1.DAX");
         AddExisting(arguments, directory, "--items-file", "ITEMS");
         AddExisting(arguments, directory, "--treasure-archive", "ITEM1.DAX");
         AddExisting(arguments, directory, "--monster-character-archive", "MON1CHA.DAX");
@@ -167,6 +172,9 @@ public sealed class MonoGameAppSettingsLoader
         }
         AddExisting(arguments, directory, "--demo-monster-special-archive", "MON2SPC.DAX");
         AddExisting(arguments, directory, "--demo-monster-item-archive", "MON2ITM.DAX");
+        AddExisting(arguments, directory, "--demo-sprite-archive", "SPRIT2.DAX");
+        AddExisting(arguments, directory, "--demo-head-archive", "HEAD2.DAX");
+        AddExisting(arguments, directory, "--demo-body-archive", "BODY2.DAX");
     }
 
     private static void AddExisting(

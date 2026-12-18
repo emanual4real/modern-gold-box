@@ -505,6 +505,90 @@ if (wallSetArchiveIndex >= 0)
     }
 }
 
+// portrait.pas:LoadPortraitBufs: the HEAD<n> and BODY<n> pictures of the
+// portraits eclmenu.pas:DisplayPortrait shows.
+foreach (var (option, fileName, isHead) in new[]
+         {
+             ("--head-archive", "HEAD<n>.DAX", true),
+             ("--body-archive", "BODY<n>.DAX", false),
+         })
+{
+    if (Array.FindIndex(
+            args,
+            argument => string.Equals(
+                argument,
+                option,
+                StringComparison.OrdinalIgnoreCase)) < 0)
+    {
+        continue;
+    }
+    var path = Path.GetFullPath(RequiredOptionPath(option, fileName));
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            $"{option} requires a configured --geo-archive.");
+    }
+    try
+    {
+        var archive = ReadBoundedArchive(path);
+        var codec = new DaxPictureCodec();
+        Func<byte, DaxPicture> loader = id => codec.Read(archive, id);
+        explorationStart = isHead
+            ? explorationStart with { HeadLoader = loader }
+            : explorationStart with { BodyLoader = loader };
+        Console.WriteLine($"Loaded original portrait pictures from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the portrait archive at {path}: " +
+            $"{exception.Message} Portraits will report \"head not found\".");
+    }
+}
+
+// portrait.pas:LoadAnimation('SPRIT', ...): the encounter sprites that
+// eclmenu.pas:DisplayMonster shows in the 3D view.
+if (Array.FindIndex(
+        args,
+        argument => string.Equals(
+            argument,
+            "--sprite-archive",
+            StringComparison.OrdinalIgnoreCase)) >= 0)
+{
+    var path = Path.GetFullPath(
+        RequiredOptionPath(
+            "--sprite-archive",
+            "SPRIT<n>.DAX"));
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--sprite-archive requires a configured --geo-archive.");
+    }
+    try
+    {
+        var archive = ReadBoundedArchive(path);
+        var codec = new DaxSpriteAnimationCodec();
+        explorationStart = explorationStart with
+        {
+            SpriteLoader = id => codec.Read(archive, id),
+        };
+        Console.WriteLine(
+            $"Loaded original encounter sprites from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the sprite archive at {path}: " +
+            $"{exception.Message} Encounter sprites will not be drawn.");
+    }
+}
+
 BaseItemCatalog? itemCatalog = null;
 var itemsFileIndex = Array.FindIndex(
     args,
@@ -857,6 +941,12 @@ if (demoGeoIndex >= 0)
         "--demo-monster-special-archive");
     var itemPath = OptionalOptionPath(
         "--demo-monster-item-archive");
+    var demoSpritePath = OptionalOptionPath(
+        "--demo-sprite-archive");
+    var demoHeadPath = OptionalOptionPath(
+        "--demo-head-archive");
+    var demoBodyPath = OptionalOptionPath(
+        "--demo-body-archive");
     try
     {
         var geoArchive = ReadBoundedArchive(geoPath);
@@ -873,6 +963,16 @@ if (demoGeoIndex >= 0)
             : ReadBoundedArchive(itemPath);
         var enemySpriteArchive =
             ReadBoundedArchive(enemySpritePath);
+        var demoSpriteArchive = demoSpritePath is null
+            ? (ReadOnlyMemory<byte>?)null
+            : ReadBoundedArchive(demoSpritePath);
+        var demoHeadArchive = demoHeadPath is null
+            ? (ReadOnlyMemory<byte>?)null
+            : ReadBoundedArchive(demoHeadPath);
+        var demoBodyArchive = demoBodyPath is null
+            ? (ReadOnlyMemory<byte>?)null
+            : ReadBoundedArchive(demoBodyPath);
+        var spriteCodec = new DaxSpriteAnimationCodec();
         var geoCodec = new DaxGeoMapCodec();
         var eclCodec = new DaxEclScriptCodec();
         var pictureAnimationCodec =
@@ -895,6 +995,15 @@ if (demoGeoIndex >= 0)
             Label = "DEMO: ECL2.DAX:57",
             SceneScript = demoScriptLoader(57),
             MapLoader = demoMapLoader,
+            SpriteLoader = demoSpriteArchive is { } demoSprites
+                ? id => spriteCodec.Read(demoSprites.Span, id)
+                : null,
+            HeadLoader = demoHeadArchive is { } demoHeads
+                ? id => pictureCodec.Read(demoHeads.Span, id)
+                : null,
+            BodyLoader = demoBodyArchive is { } demoBodies
+                ? id => pictureCodec.Read(demoBodies.Span, id)
+                : null,
             PictureLoader = id => pictureAnimationCodec.Read(
                 pictureArchive,
                 id),

@@ -56,6 +56,12 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 
     public DaxPicture? PendingPicture { get; private set; }
 
+    /// <summary>
+    /// The portrait PICTURE asked for, as HEAD and BODY ids, or null
+    /// (eclvm.pas:EclPicture, lines 363-364).
+    /// </summary>
+    public (byte Head, byte Body)? PendingPortrait { get; private set; }
+
     /// <summary>The PICTURE id that loaded <see cref="PendingPicture"/>.</summary>
     public byte? PendingPictureId { get; private set; }
     public int PendingPictureFrameAdvances { get; private set; }
@@ -87,6 +93,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         PendingMap = null;
         PendingPicture = null;
         PendingPictureId = null;
+        PendingPortrait = null;
         PendingPictureFrameAdvances = 0;
         PendingScript = null;
         wallSetChanges.Clear();
@@ -171,10 +178,28 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     // replaces the view frame with the row divider.
                     PendingPicture = null;
                     PendingPictureId = null;
+                    PendingPortrait = null;
                     ClearPicture = true;
                     PendingViewFrame = false;
                     return null;
                 }
+                // eclvm.pas:EclPicture, lines 350-351 and 363-364: with a
+                // head staged in the picture-loading word, the picture is
+                // the body of a portrait (eclmenu.pas:DisplayPortrait),
+                // not a PIC or BIGPIC.
+                var loading = session.Memory.ReadWord(
+                    KrynnZone1Registers.PictureLoading);
+                if (loading != 255)
+                {
+                    PendingPortrait = (
+                        unchecked((byte)loading),
+                        (byte)pictureId);
+                    PendingPicture = null;
+                    PendingPictureId = null;
+                    ClearPicture = false;
+                    return null;
+                }
+                PendingPortrait = null;
                 // eclvm.pas:EclPicture, lines 354-356: a big picture
                 // draws the row divider (portrait.pas:DisplayBigPic).
                 if (pictureId >= BigPictureFirstId)
@@ -246,6 +271,8 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
             case EclEventKind.VerticalMenu:
             case EclEventKind.HorizontalMenu:
             case EclEventKind.EncounterMenu:
+            case EclEventKind.Parlay:
+            case EclEventKind.SelectCharacter:
             case EclEventKind.Combat:
                 throw new EclInteractionRequiredException(
                     eclEvent,

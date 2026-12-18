@@ -28,8 +28,8 @@ in the pending file was checked against the C# code. No row is **Verified**.
 - [ ] **Non-party morale.** `CombatScreenSession` never passes `nonPartyMorale`
       to `CombatPlacementService.PlaceAll`, so allies with no morale, or one
       above 102, do not get the zone base morale (`combatst.pas:537-540`).
-- [ ] **Encounter menu.** ENCOUNTER and PARLAY cannot run; see
-      [ecl-opcodes.md](ecl-opcodes.md).
+- [x] **Encounter menu.** ENCOUNTER and PARLAY run as paused menus; their
+      remaining gaps are in [ecl-opcodes.md](ecl-opcodes.md).
 - [ ] **Loot menu.** View cannot drop money into the pool (`postcbt.LootMenu`).
 
 ## Two setup paths

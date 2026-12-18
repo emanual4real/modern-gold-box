@@ -30,8 +30,10 @@ public sealed class EclHorizontalMenu
         (int First, int Last)[] options,
         byte menuColor,
         byte highlightColor,
-        bool acceptsEnter)
+        bool acceptsEnter,
+        string query)
     {
+        Query = query;
         Text = text;
         Hotkeys = hotkeys;
         this.options = options;
@@ -39,6 +41,14 @@ public sealed class EclHorizontalMenu
         HighlightColor = highlightColor;
         AcceptsEnter = acceptsEnter;
     }
+
+    /// <summary>
+    /// The query MenuHorizontal prints at column 0 in LightMagenta before
+    /// the menu, which starts at the query's length (menucore.pas, lines
+    /// 207 and 218-219). Empty for HORIZONTAL MENU (eclvm.pas:EclHMenu,
+    /// line 663); one space for PARLAY (line 1429).
+    /// </summary>
+    public string Query { get; }
 
     /// <summary>
     /// The menu as shown: lowercased, each option's first character
@@ -64,8 +74,11 @@ public sealed class EclHorizontalMenu
     /// <summary>A single option also accepts Enter (line 670).</summary>
     public bool AcceptsEnter { get; }
 
-    public static EclHorizontalMenu Create(IReadOnlyList<string> strings)
+    public static EclHorizontalMenu Create(
+        IReadOnlyList<string> strings,
+        string query = "")
     {
+        ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(strings);
         if (strings.Count == 0)
         {
@@ -93,7 +106,8 @@ public sealed class EclHorizontalMenu
             Parse(text),
             single ? White : LightGreen,
             White,
-            single);
+            single,
+            query);
     }
 
     /// <summary>

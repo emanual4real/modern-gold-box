@@ -223,6 +223,11 @@ public sealed class ExplorationSessionTests
                 [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
                 new byte[1],
                 0));
+        // eclmenu.pas:EclInit, line 283: no portrait staged, so
+        // eclvm.pas:EclPicture, line 350 loads PIC.
+        scriptSession.Memory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
 
         handler.Handle(
             new(EclEventKind.LoadFiles, Values: [12, 0, 0]),
@@ -846,6 +851,12 @@ public sealed class ExplorationSessionTests
                 8 => interruptedPicture,
                 _ => throw new KeyNotFoundException(),
             });
+        // eclmenu.pas:EclInit, line 283 sets $7EE1 to 255 when the area's
+        // ECL loads, before any camp; without it eclvm.pas:EclPicture,
+        // line 350 would take PICTURE as a portrait's body.
+        session.WorldMemory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
 
         Assert.True(session.BeginCamp());
         Assert.True(session.CampEntryReady);

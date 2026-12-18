@@ -487,7 +487,6 @@ public sealed class EclVirtualMachineTests
     [Theory]
     [InlineData(0x27, EclEventKind.Treasure, 8)]
     [InlineData(0x28, EclEventKind.Rob, 3)]
-    [InlineData(0x2C, EclEventKind.Parlay, 6)]
     [InlineData(0x38, EclEventKind.ProgramMenu, 1)]
     public void EmitsExternalDomainEvents(
         byte opcode,
@@ -560,6 +559,39 @@ public sealed class EclVirtualMachineTests
         Assert.Throws<InvalidDataException>(() =>
             new EclVirtualMachine(new FixedRandom(1))
                 .Execute(CreateSession(code.ToArray())));
+    }
+
+    [Fact]
+    public void ParlayTakesRawAddressAndResolvedValues()
+    {
+        // eclvm.pas:EclParlay, lines 1428-1434: arguments 1-5 through
+        // GetEclVar (line 1431), argument 6 the raw operand word
+        // (line 1434), and the fixed attitude menu after a ' ' query.
+        var session = CreateSession(
+        [
+            0x2C,
+            0, 7,
+            1, 0x10, 0x4B,
+            2, 0x34, 0x12,
+            0, 0,
+            0, 9,
+            1, 0x79, 0x7F,
+        ]);
+        session.Memory.WriteWord(0x4B10, 0x0105);
+        session.Memory.WriteWord(0x7F79, 99);
+
+        var result = new EclVirtualMachine(new FixedRandom(1))
+            .Execute(session);
+
+        Assert.Equal(EclEventKind.Parlay, result.Event?.Kind);
+        Assert.Equal((ushort)0x7F79, result.Event?.DestinationAddress);
+        Assert.Equal(" ", result.Event?.Text);
+        Assert.Equal(
+            ["HAUGHTY", "SLY", "NICE", "MEEK", "ABUSIVE"],
+            result.Event?.Options);
+        Assert.Equal(
+            new ushort[] { 7, 0x0105, 0x1234, 0, 9 },
+            result.Event?.Values);
     }
 
     [Fact]

@@ -12,10 +12,10 @@ run.
 
 | Opcode | Name | C# event | Handled | Mapping |
 |---|---|---|---|---|
-| `$29` | ENCOUNTER | `EncounterMenu` (10 values, address, 3 messages) | Yes, `EclEncounterEventHandler` + `ExplorationSession` | Partial (no monster sprite) |
-| `$2C` | PARLAY | `Parlay` (6 values) | No; also a decoding bug | Not started |
-| `$31` | SPRITE OFF | `SpriteOff` | No | Not started |
-| `$39` | WHO | `SelectCharacter` (prompt text) | No | Not started |
+| `$29` | ENCOUNTER | `EncounterMenu` (10 values, address, 3 messages) | Yes, `EclEncounterEventHandler` + `ExplorationSession` | Partial (bottomClear) |
+| `$2C` | PARLAY | `Parlay` (5 values, raw address, menu) | Yes, as a paused horizontal menu | Partial |
+| `$31` | SPRITE OFF | `SpriteOff` | Yes, `EclEncounterEventHandler` | Implemented |
+| `$39` | WHO | `SelectCharacter` (prompt text) | Yes, as a paused roster pick | Implemented |
 | `$3E` | DUMP | `DumpCharacter` | Yes, `EclPartyEventHandler` | Partial (saved character) |
 | `$3B` | SPELL | `FindMemorizedSpell` | Yes, `EclPartyEventHandler` | Implemented |
 
@@ -24,13 +24,16 @@ default case, sets `UnsupportedEvent` and throws `NotSupportedException`
 ("not yet supported by MonoGame exploration"). The script does not continue
 silently.
 
-## Decoding bug in PARLAY (ENCOUNTER fixed)
+## Decoding of ENCOUNTER and PARLAY (both fixed)
 
-`EclVirtualMachine.ValuesEvent` passes every operand through `ResolveOperand`.
-PARLAY's result address (argument 6) is the raw operand word in the source
-(line 1437), but `ResolveOperand` returns the contents at that address, so the
-destination is lost. It needs the address taken raw (`RequireWord`), and
-`EmitsExternalDomainEvents` should then drop PARLAY as it dropped ENCOUNTER.
+Both commands take a result address as the raw operand word, which
+`ValuesEvent` would have resolved to the address's contents.
+
+PARLAY is fixed: `EclVirtualMachine.Parlay` takes argument 6 raw (line 1434)
+as `DestinationAddress` and resolves arguments 1-5 into `Values`. Evidence: the
+six PARLAYs in the shipped scripts (ECL1 #33 at `$85C7`, ECL2 #48, ECL3 #80
+twice, #82, #99, read-only scan) all have byte literals and a type-1 address
+`$7F79`.
 
 ENCOUNTER is fixed: `EclVirtualMachine.Encounter` takes argument 4 raw
 (line 1264) as `DestinationAddress`, resolves arguments 10-12 as strings
@@ -124,13 +127,42 @@ A paused interaction with a five-way menu, repeated redraws at the new
 distance, encounter sprite and picture display, and the current-character keys.
 `EclEncounterState` already holds distance and approach. In `eclmenu`,
 `MaxMonsterDist` and `LoadEclVars` are Partial, `MoveExtremes` is Implemented
-and `DisplayMonster` is Not started (see "eclmenu.pas gaps" in
+and `DisplayMonster` is Partial (see "eclmenu.pas gaps" in
 [ecl-map.md](./ecl-map.md)).
 
-Remaining: `DisplayMonster` (line 1272 and each approach), which draws the
-monster sprite at distance + 1 or its close-up at distance 0, together with
-`inEncounterMenu` (line 1255), which only `DisplayMonster` reads
-(`eclmenu.pas`, line 412). `bottomClear` (line 1256) is read only by the
+### Monster sprite (`DisplayMonster`, `eclmenu.pas`, lines 379-424)
+
+`EclMonsterDisplay` (Formats) ports the decisions and the shared flags
+(`monFlags`, `spriteShown`, `eclGraphics`, `pictureIdShown`).
+`EclEncounterEventHandler` calls it from SETUP MONSTER (line 223), APPROACH
+when the distance falls (line 333), ENCOUNTER's setup (line 1272) and each
+approach in the menu. It also passes PICTURE through it (line 349-376) and
+handles SPRITE OFF. The first call loads `SPRIT<disk>.DAX` (`--sprite-archive`,
+read by `DaxSpriteAnimationCodec`: per-frame size and origin, colour 0
+transparent, 13 drawn black) and turns the automap off; later calls redraw the
+view. `ExplorationSession.MonsterSpriteFrame` is frame distance + 1, and
+MonoGame draws it masked at its origin in the view. A move or turn draws the
+view over it.
+
+Flag resets: EXIT, top-level RETURN and NEW ECL through the coordinator's
+script-stopped callback (lines 63-64, 440, 487); COMBAT's end (line 999);
+EclInit's `$7EE1 := 255` and monFlags reset when the scene script starts and
+on NEW ECL (`eclmenu.pas`, lines 276-283).
+
+At distance 0 outside the menu, with `$7EE1` = 255, the close-up is the first
+frame of PIC `pictureId`, shown as the scene picture. SOURCE DEFECT:
+`monsterPictureCount` is never assigned (`gdvars.pas`, line 218), so line 412
+always exits while the encounter menu is open: the menu never shows the
+close-up, only the sprite. With another value staged in `$7EE1`, the
+close-up is that portrait head with PIC id `pictureId` as its body (lines
+419-423, `DisplayPortrait`; see "Portraits" below). PORT DEFECTs: one 3D flag stands for both
+the VIEW_3D word and the interface state; one script run's requests are
+applied in the order view redraw, ECL picture, close-up; the port's 3D view,
+and so the sprite, sits three rows lower than the source's.
+
+### Remaining
+
+`bottomClear` (line 1256) is read only by the
 overland main menu's window clear (`explore.pas`, lines 464-467), which is
 not modeled. The port has no slow-text flag (line 1257); the exploration
 window always reveals text at the slow-text rate. Not yet run against the
@@ -139,21 +171,59 @@ cleric encounter (ECL1 #33) in the game.
 ## PARLAY (`$2C`, lines 1419-1440)
 
 Offers Haughty, Sly, Nice, Meek and Abusive. Arguments 1-5 are the values for
-those attitudes; the chosen one is written to the address in argument 6. Needs
-a paused menu like HORIZONTAL MENU, plus the decoding fix.
+those attitudes; the chosen one is written to the address in argument 6.
+
+Ported: the event carries the five values, the raw address, the one-space
+query (line 1429) and the five words. `ExplorationSession` shows it through
+`EclHorizontalMenu`, as HORIZONTAL MENU is shown. The menu starts one column
+in after the query, has LightGreen entries with White hotkeys and refuses
+Enter alone (line 1433). Up and Down change the current character. A hotkey
+or Enter answers 0-4, and the coordinator writes the low byte of that value as
+a word (`EclParlayMenu.Value`; `vals` is an array of Byte, lines 1424 and
+1431).
+
+### Remaining
+
+- PORT DEFECT: the source does not reset `horizontalChoice`, so the
+  highlight starts where the last horizontal menu left it; the port starts
+  on Haughty.
+- PORT DEFECT: the source leaves the menu on the bottom row after the
+  answer; the port removes it.
+- Not yet run in the game (the cleric's parlay, ECL1 #33).
 
 ## WHO (`$39`, lines 1632-1645)
 
 Clears rows 17-22, then asks the player to pick a party member with argument 1
 as the prompt. The pick becomes the current character. The command is "Select"
-only, with no Exit (`charhlp.pas:1683`, `allowExit` False). Needs a paused
-roster selection that changes `Party.Current`.
+only, with no Exit (`charhlp.pas:1683`, `allowExit` False).
 
-## SPRITE OFF (`$31`, lines 1578-1586)
+Ported: `EclPartyEventHandler` clears `charNotFound` (line 1639) and passes
+the event on. `ExplorationEclEventHandler` pauses for it, and
+`ExplorationSession` shows an empty window. The bottom row is the query plus a
+space (each a `TStr40`) in LightMagenta, then "Select"
+(`CharacterPickQuery`). `selection` is `curChar` passed by reference, so Up
+and Down (keypad 8 and 2) move `Party.Current` at once, wrapping both ways
+(`charhlp.pas`, lines 1708-1723). S or Enter ends the pick and the script
+continues with no answer. Escape does nothing: MenuHorizontal returns it as
+key 0, which is not in SelectChar's end set without Exit. E does nothing
+either, since "Select" has no E hotkey. Checked read-only against the eight
+shipped WHOs (ECL1 #32, ECL2 #48, three in ECL2 #67, ECL3 #81, #97, #98): all
+inline-string prompts.
+
+### Remaining
+
+- Mouse picks on the roster (`SelectChar`'s `mouseButtonSeen` Up and
+  MenuHorizontal's party hit-test) are not modeled, as elsewhere.
+- PORT DEFECT: a non-string operand is rejected (the source would show a
+  stale `gbStrings[1]`); none ships.
+- Not yet run in the game.
+
+## SPRITE OFF (`$31`, lines 1578-1587)
 
 If a monster sprite is shown: redraw the map view and clear the sprite-shown
-and ECL-graphics flags. Otherwise do nothing. No sprite-shown state was found
-in the C# code, so this depends on the sprite display ENCOUNTER needs.
+and ECL-graphics flags. Otherwise do nothing. Ported as
+`EclMonsterDisplay.SpriteOff`; the redraw also removes a picture in the 3D
+view. Covered by `EclMonsterDisplayTests` and `ExplorationEncounterMenuTests`.
 
 ## DUMP (`$3E`, lines 1834-1842)
 
@@ -174,6 +244,38 @@ Ported: `Party.FindMemorizedSpell` returns the first member and slot, skipping
 pending spells; when none has it, slot 255 and the last member's position are
 written. `EclPartyEventHandlerTests` covers both cases.
 
+## Portraits (`DisplayPortrait`, `eclmenu.pas`, lines 370-377)
+
+A script stages a portrait by writing a HEAD id to `$7EE1`
+(`picLoading`, GBVM `$5C2`); `EclInit` sets it to 255 (none). While it is not
+255, PICTURE takes its id as the BODY and draws the portrait instead of a PIC
+or BIGPIC (`eclvm.pas`, lines 350 and 363-364), and `DisplayMonster` at
+distance 0 does the same with its picture (lines 419-423). Every shipped use
+is the PICTURE form: SAVE head `$44` or `$45` to `$7EE1`, PICTURE `$44`, SAVE
+255 (ECL2 #50 three times, ECL2 #57, ECL3 #80 twice; read-only scan).
+HEAD2/HEAD3 hold heads 68 and 69 (88x40) and BODY2/BODY3 body 68 (88x48),
+together the whole 88x88 view box. There is no HEAD1 or BODY1.
+
+Ported: `EclPortraitSlots` is `LoadPortraitBufs`. Each slot keeps its picture
+for id 255 or for the id already loaded. A missing picture empties the slot
+and reports "head not found", which is also the message for a missing body
+(SOURCE DEFECT). `ExplorationSession` shows the head at cell 3,3 and the body
+at 3,8 and clears the scene picture under them. Any later picture or view
+redraw removes the portrait. The slots are freed after each exploration
+command and after a fought combat. MonoGame takes `--head-archive` /
+`--body-archive` (HEAD1/BODY1, absent from the game) and, for the demo
+(ECL2 #57, a portrait script), `--demo-head-archive` / `--demo-body-archive`
+(HEAD2/BODY2).
+
+### Remaining
+
+- PORT DEFECT: "head not found" goes to the status line with no pause.
+- PORT DEFECT: the slots are freed as the next command starts, not after the
+  step's main script, and after combat rather than at its start.
+- Not ported: the shop/temple redraw of the portrait in a 3D area
+  (`charhlp.pas`, lines 1530-1533); `pictureDrawn` (menu animation).
+- No MonoGame drawing test; not yet seen in the running game.
+
 ## Related
 
 - PROTECTION (`$3C`, lines 1828-1831) is mapped Not started. SOURCE DEFECT
@@ -186,9 +288,10 @@ written. `EclPartyEventHandlerTests` covers both cases.
 - [x] DUMP consumer (saved-character update remains).
 - [x] Fix ENCOUNTER decoding.
 - [x] ENCOUNTER menu rules and `MoveExtremes`.
-- [ ] Fix PARLAY decoding.
-- [ ] PARLAY menu.
-- [ ] WHO roster selection.
+- [x] Fix PARLAY decoding.
+- [x] PARLAY menu (highlight carry-over and leftover menu row remain).
+- [x] WHO roster selection.
 - [x] ENCOUNTER handler, interactive menu and distance writes.
-- [ ] ENCOUNTER monster sprite (`DisplayMonster`).
-- [ ] SPRITE OFF.
+- [x] ENCOUNTER monster sprite (`DisplayMonster`).
+- [x] SPRITE OFF.
+- [x] Portrait close-up (`DisplayPortrait`, HEAD/BODY loading).

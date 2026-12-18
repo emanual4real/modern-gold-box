@@ -70,6 +70,14 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 CharacterWindow.CharacterNotFound =
                     !party.TrySelectIndex(selection);
                 return null;
+            case EclEventKind.SelectCharacter:
+                // eclvm.pas:EclWho, line 1639: WHO clears charNotFound
+                // before the pick, which the next handler pauses for.
+                // GDVars.extendedMode (lines 1637-1638, 1644) only gates
+                // mouse picks in menucore.pas:MenuHorizontal, which the
+                // port does not model.
+                CharacterWindow.CharacterNotFound = false;
+                return next?.Handle(eclEvent, session);
             case EclEventKind.PartyStrength:
                 session.Memory.WriteWord(
                     RequireAddress(eclEvent, 0),

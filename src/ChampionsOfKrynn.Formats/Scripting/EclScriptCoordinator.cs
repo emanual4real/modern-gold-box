@@ -11,14 +11,20 @@ public sealed class EclScriptCoordinator
     private readonly IEclEventHandler? eventHandler;
     private readonly ExplorationMapState? mapState;
     private readonly IGameTime? gameTime;
+    private readonly Action<EclSession>? scriptStopped;
 
+    /// <param name="scriptStopped">
+    /// Called when an instruction stops the script (EXIT or NEW ECL).
+    /// </param>
     public EclScriptCoordinator(
         EclVirtualMachine virtualMachine,
         GameClock clock,
         IEclEventHandler? eventHandler = null,
         ExplorationMapState? mapState = null,
-        IGameTime? gameTime = null)
+        IGameTime? gameTime = null,
+        Action<EclSession>? scriptStopped = null)
     {
+        this.scriptStopped = scriptStopped;
         this.virtualMachine = virtualMachine ??
             throw new ArgumentNullException(nameof(virtualMachine));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -56,7 +62,12 @@ public sealed class EclScriptCoordinator
                 return new(index, true, execution);
             }
 
-            execution.Add(ExecuteNext(session));
+            var result = ExecuteNext(session);
+            execution.Add(result);
+            if (result.Stopped)
+            {
+                scriptStopped?.Invoke(session);
+            }
         }
 
         throw new InvalidOperationException(
@@ -170,6 +181,7 @@ public sealed class EclScriptCoordinator
              EclEventKind.VerticalMenu or
              EclEventKind.HorizontalMenu or
              EclEventKind.EncounterMenu or
+             EclEventKind.Parlay or
              EclEventKind.Combat or
              EclEventKind.FindItem or
              EclEventKind.FindSpecial))
@@ -237,6 +249,27 @@ public sealed class EclScriptCoordinator
                             "ECL encounter menu lacks a result address."),
                     outcome);
             }
+            return;
+        }
+
+        if (eclEvent.Kind == EclEventKind.Parlay)
+        {
+            // eclvm.pas:EclParlay, lines 1433-1437: the menu's answer picks
+            // the value WriteGbvm stores at argument 6's address.
+            if (response?.Number is not { } selection)
+            {
+                throw new InvalidOperationException(
+                    "ECL parlay requires a number response.");
+            }
+            session.Memory.WriteWord(
+                eclEvent.DestinationAddress ??
+                    throw new InvalidOperationException(
+                        "ECL parlay lacks a result address."),
+                EclParlayMenu.Value(
+                    eclEvent.Values ??
+                        throw new InvalidOperationException(
+                            "ECL parlay lacks its values."),
+                    selection));
             return;
         }
 

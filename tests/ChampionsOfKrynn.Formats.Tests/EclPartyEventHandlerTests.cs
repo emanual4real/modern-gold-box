@@ -44,6 +44,32 @@ public sealed class EclPartyEventHandlerTests
     }
 
     [Fact]
+    public void WhoClearsCharacterNotFoundAndPassesThePickOn()
+    {
+        // eclvm.pas:EclWho, lines 1639-1643: charNotFound is cleared, then
+        // SelectChar asks; the pick is left to the next handler.
+        var party = new Party([CreateCharacter(1), CreateCharacter(2)]);
+        var forwarded = new List<EclEventKind>();
+        var handler = new EclPartyEventHandler(
+            party,
+            next: new ForwardRecorder(forwarded));
+        var session = CreateSession();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [5]),
+            session);
+        Assert.True(handler.CharacterWindow.CharacterNotFound);
+
+        handler.Handle(
+            new(EclEventKind.SelectCharacter, Text: "WHO WILL TRY?"),
+            session);
+
+        Assert.False(handler.CharacterWindow.CharacterNotFound);
+        Assert.Equal([EclEventKind.SelectCharacter], forwarded);
+        Assert.Equal(1, session.Memory.ReadWord(0x7D00));
+    }
+
+    [Fact]
     public void LoadCharacterPastThePartyRaisesCharacterNotFound()
     {
         // eclvm.pas:EclLoadCharacter, lines 186-198: the low seven bits
@@ -363,5 +389,17 @@ public sealed class EclPartyEventHandlerTests
     {
         public int Next(int minimumInclusive, int maximumInclusive) =>
             Math.Clamp(value, minimumInclusive, maximumInclusive);
+    }
+
+    private sealed class ForwardRecorder(List<EclEventKind> events)
+        : IEclEventHandler
+    {
+        public EclEventResponse? Handle(
+            EclEvent eclEvent,
+            EclSession session)
+        {
+            events.Add(eclEvent.Kind);
+            return null;
+        }
     }
 }

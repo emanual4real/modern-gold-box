@@ -28,6 +28,10 @@ public sealed class MonoGameExploration
     private GraphicsDevice? graphics;
     private Texture2D? scenePicture;
     private DaxPicture? scenePictureSource;
+    private Texture2D? portraitHeadTexture;
+    private DaxPicture? portraitHeadSource;
+    private Texture2D? portraitBodyTexture;
+    private DaxPicture? portraitBodySource;
     private Texture2D? cursorTexture;
     private DaxPicture? cursorSource;
     private DaxPicture? commonWallSymbols;
@@ -57,6 +61,8 @@ public sealed class MonoGameExploration
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
     private bool overlandMovementMode;
+    private Texture2D? monsterSpriteTexture;
+    private DaxSpriteFrame? monsterSpriteSource;
     private readonly HorizontalMenuSession overlandMenu =
         new("Move Encamp");
     private readonly HorizontalMenuSession overlandExitMenu =
@@ -184,6 +190,10 @@ public sealed class MonoGameExploration
         scenePicture?.Dispose();
         scenePicture = null;
         scenePictureSource = null;
+        DisposePortraitTextures();
+        monsterSpriteTexture?.Dispose();
+        monsterSpriteTexture = null;
+        monsterSpriteSource = null;
         cursorTexture?.Dispose();
         cursorTexture = null;
         cursorSource = null;
@@ -267,7 +277,10 @@ public sealed class MonoGameExploration
             world,
             start?.ItemCatalog,
             start?.FixedTreasureLoader,
-            gameTime: camp);
+            gameTime: camp,
+            spriteLoader: start?.SpriteLoader,
+            headLoader: start?.HeadLoader,
+            bodyLoader: start?.BodyLoader);
         this.automatic = automatic;
         automaticPause.Cancel();
         timeMessagePause.Cancel();
@@ -395,10 +408,12 @@ public sealed class MonoGameExploration
             {
                 return;
             }
-            if (session.HorizontalMenu is not null)
+            if (session.HorizontalMenu is not null ||
+                session.CharacterPickQuery is not null)
             {
                 // eclmenu.pas:MenuHorizontalCharacterSelect: a hotkey
-                // answers at once; Up and Down change the character.
+                // answers at once; Up and Down change the character. WHO
+                // (charhlp.pas:SelectChar) takes the same keys.
                 if (PressedHotkey(keyboard) is { } hotkey)
                 {
                     if (session.ActivateInteractionHotkey(hotkey))
@@ -758,7 +773,8 @@ public sealed class MonoGameExploration
                   EclEventKind.Delay or
                   EclEventKind.AdvancePictureFrame))
         {
-            if (session.ScenePicture is not null)
+            if (session.ScenePicture is not null ||
+                session.PortraitShown)
             {
                 DrawPictureInteraction(
                     spriteBatch,
@@ -813,6 +829,7 @@ public sealed class MonoGameExploration
         {
             DrawBackdrop(spriteBatch);
             DrawViewport(spriteBatch, screen, session);
+            DrawMonsterSprite(spriteBatch, session);
         }
         DrawMap(screen, session);
         DrawScenePicture(spriteBatch, session);
@@ -963,6 +980,10 @@ public sealed class MonoGameExploration
             return;
         }
 
+        if (DrawCharacterPick(screen, session))
+        {
+            return;
+        }
         if (session.InteractionKind == EclEventKind.Print)
         {
             screen.Write(0, 24, 8, 0, "Press any key");
@@ -1019,6 +1040,10 @@ public sealed class MonoGameExploration
         scenePicture?.Dispose();
         scenePicture = null;
         scenePictureSource = null;
+        DisposePortraitTextures();
+        monsterSpriteTexture?.Dispose();
+        monsterSpriteTexture = null;
+        monsterSpriteSource = null;
         commonWallAtlas?.Dispose();
         commonWallAtlas = null;
         commonWallSymbols = null;
@@ -1089,6 +1114,10 @@ public sealed class MonoGameExploration
             Truncate(
                 session.InteractionTitle.ToUpperInvariant(),
                 36));
+        if (DrawCharacterPick(screen, session))
+        {
+            return;
+        }
         if (session.InteractionKind == EclEventKind.Damage)
         {
             var row = 7;
@@ -1157,9 +1186,6 @@ public sealed class MonoGameExploration
     /// 1273-1314): the view, the message window at rows 17-22 in light
     /// green and the menu on row 24.
     /// </summary>
-    // Unimplemented: eclmenu.pas:DisplayMonster (line 1272 and each
-    // approach) draws the monster sprite in the view, or its close-up at
-    // distance 0; no monster is drawn here.
     private void DrawEncounterInteraction(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
@@ -1169,6 +1195,7 @@ public sealed class MonoGameExploration
         {
             DrawBackdrop(spriteBatch);
             DrawViewport(spriteBatch, screen, session);
+            DrawMonsterSprite(spriteBatch, session);
         }
         DrawViewFrame(spriteBatch, screen);
         var row = 17;
@@ -1190,6 +1217,51 @@ public sealed class MonoGameExploration
                 horizontal,
                 session.InteractionSelection);
         }
+    }
+
+    /// <summary>
+    /// portrait.pas:Show3DSprite (lines 229-242): the sprite frame for the
+    /// monster's distance, masked, at its origin in the view
+    /// (BlitTileClipped at originX + 2, originY + 2, as the wall slices are
+    /// put at x + 2, y + 2, view3d.pas, line 207).
+    /// </summary>
+    // PORT DEFECT: the port's 3D view sits three rows lower than the
+    // source's (DrawWallSlice uses row 5 + y); the sprite follows the view.
+    private void DrawMonsterSprite(
+        SpriteBatch spriteBatch,
+        ExplorationSession session)
+    {
+        if (session.MonsterSpriteFrame is not { } frame)
+        {
+            return;
+        }
+        if (!ReferenceEquals(monsterSpriteSource, frame))
+        {
+            monsterSpriteTexture?.Dispose();
+            var pixels = new Color[frame.Image.Pixels.Length];
+            for (var index = 0; index < pixels.Length; index++)
+            {
+                pixels[index] = frame.Image.Transparent[index]
+                    ? Color.Transparent
+                    : EgaPalette.Color(frame.Image.Pixels[index]);
+            }
+            monsterSpriteTexture = new Texture2D(
+                graphics ??
+                    throw new InvalidOperationException(
+                        "Exploration has not been initialized."),
+                frame.PixelWidth,
+                frame.Height);
+            monsterSpriteTexture.SetData(pixels);
+            monsterSpriteSource = frame;
+        }
+        spriteBatch.Draw(
+            monsterSpriteTexture,
+            new Rectangle(
+                (2 + frame.OriginX) * MonoGameTextScreen.CharacterWidth,
+                (5 + frame.OriginY) * MonoGameTextScreen.CharacterHeight,
+                frame.PixelWidth,
+                frame.Height),
+            Color.White);
     }
 
     private void DrawPictureInteraction(
@@ -1215,6 +1287,10 @@ public sealed class MonoGameExploration
                 line);
         }
 
+        if (DrawCharacterPick(screen, session))
+        {
+            return;
+        }
         if (session.HorizontalMenu is { } horizontal)
         {
             DrawEclHorizontalMenu(
@@ -1722,6 +1798,7 @@ public sealed class MonoGameExploration
             scenePicture?.Dispose();
             scenePicture = null;
             scenePictureSource = null;
+            DrawPortrait(spriteBatch, session);
             return;
         }
         if (!ReferenceEquals(
@@ -1761,6 +1838,80 @@ public sealed class MonoGameExploration
             Color.White);
     }
 
+    /// <summary>
+    /// The shown portrait (portrait.pas:DisplayPortraitBufs, lines
+    /// 220-227): Blit.ShowPic draws the head opaque at cell 3,3 and the
+    /// body at cell 3,8 (lines 90-102; blit.pas:ShowPic, lines 741-798,
+    /// ignoring the pictures' origins). A missing slot draws nothing.
+    /// </summary>
+    private void DrawPortrait(
+        SpriteBatch spriteBatch,
+        ExplorationSession session)
+    {
+        if (!session.PortraitShown)
+        {
+            DisposePortraitTextures();
+            return;
+        }
+        DrawPortraitPart(
+            spriteBatch,
+            session.PortraitHead,
+            ref portraitHeadTexture,
+            ref portraitHeadSource,
+            3);
+        DrawPortraitPart(
+            spriteBatch,
+            session.PortraitBody,
+            ref portraitBodyTexture,
+            ref portraitBodySource,
+            3 + 5);
+    }
+
+    private void DrawPortraitPart(
+        SpriteBatch spriteBatch,
+        DaxPicture? picture,
+        ref Texture2D? texture,
+        ref DaxPicture? source,
+        int row)
+    {
+        if (picture is null)
+        {
+            texture?.Dispose();
+            texture = null;
+            source = null;
+            return;
+        }
+        if (!ReferenceEquals(source, picture))
+        {
+            texture?.Dispose();
+            texture = MonoGamePresentationHelpers.RenderPicture(
+                graphics ??
+                    throw new InvalidOperationException(
+                        "Exploration has not been initialized."),
+                picture);
+            source = picture;
+        }
+        spriteBatch.Draw(
+            texture,
+            new Rectangle(
+                3 * MonoGameTextScreen.CharacterWidth,
+                row * MonoGameTextScreen.CharacterHeight,
+                picture.PixelWidth,
+                picture.Height),
+            new Rectangle(0, 0, picture.PixelWidth, picture.Height),
+            Color.White);
+    }
+
+    private void DisposePortraitTextures()
+    {
+        portraitHeadTexture?.Dispose();
+        portraitHeadTexture = null;
+        portraitHeadSource = null;
+        portraitBodyTexture?.Dispose();
+        portraitBodyTexture = null;
+        portraitBodySource = null;
+    }
+
     private bool Pressed(
         KeyboardState _,
         Keys key) =>
@@ -1771,17 +1922,45 @@ public sealed class MonoGameExploration
     /// lines 182-197): the highlighted option inverse, hotkeys in white,
     /// the rest in the menu color.
     /// </summary>
+    /// <summary>
+    /// WHO's bottom row: charhlp.pas:SelectChar, line 1704,
+    /// MenuHorizontal(query + ' ', 'Select', LightMagenta, LightGreen,
+    /// White, ...), with its only option highlighted.
+    /// </summary>
+    private static bool DrawCharacterPick(
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        if (session.CharacterPickQuery is not { } query)
+        {
+            return false;
+        }
+        screen.Write(0, 24, 13, 0, query);
+        MonoGamePresentationHelpers.DrawHorizontalOptions(
+            screen,
+            ExplorationSession.CharacterPickOptions,
+            0,
+            query.Length);
+        return true;
+    }
+
     private static void DrawEclHorizontalMenu(
         MonoGameTextScreen screen,
         EclHorizontalMenu menu,
         int selection)
     {
+        // menucore.pas:MenuHorizontal, lines 207 and 218-219: the query in
+        // LightMagenta at column 0, and the menu after it.
+        if (menu.Query.Length != 0)
+        {
+            screen.Write(0, 24, 13, 0, menu.Query);
+        }
         for (var column = 0; column < menu.Text.Length; column++)
         {
             var (foreground, background) =
                 menu.ColorAt(column, selection);
             screen.Write(
-                column,
+                menu.Query.Length + column,
                 24,
                 foreground,
                 background,

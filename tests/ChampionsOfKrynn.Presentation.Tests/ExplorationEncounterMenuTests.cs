@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ModernGoldBox.Engine;
@@ -108,6 +109,96 @@ public sealed class ExplorationEncounterMenuTests
         Assert.Equal(EclEncounterMenu.Combat, session.WorldMemory.ReadWord(Answer));
     }
 
+    [Fact]
+    public void TheEncounterSpriteNearsWithEachAdvance()
+    {
+        // eclmenu.pas:DisplayMonster: frame distance + 1 (lines 387, 405),
+        // drawn at line 1272 and again on each approach (line 1404).
+        var session = CreateSession(4, "NEAR", "MIDDLE", "FAR");
+
+        Assert.Equal(30, session.MonsterSpriteFrame?.OriginX);
+        session.ActivateInteractionHotkey('A');
+        Assert.Equal(20, session.MonsterSpriteFrame?.OriginX);
+        session.ActivateInteractionHotkey('A');
+        Assert.Equal(10, session.MonsterSpriteFrame?.OriginX);
+        // Line 412: no close-up from the encounter menu.
+        Assert.Null(session.ScenePicture);
+    }
+
+    [Fact]
+    public void SetupMonsterAtDistanceZeroShowsThePicCloseUp()
+    {
+        // eclvm.pas:EclSetupMonster, line 223; eclmenu.pas:DisplayMonster,
+        // lines 410-418, with $7EE1 = 255 from EclInit (eclmenu.pas,
+        // line 283). SETUP MONSTER 35, distance 0, picture 41; then EXIT.
+        var session = CreateScene([0x0C, 0, 35, 0, 0, 0, 41, 0x00]);
+
+        Assert.Equal(10, session.MonsterSpriteFrame?.OriginX);
+        Assert.Equal((byte)41, session.ScenePictureId);
+    }
+
+    [Fact]
+    public void SpriteOffRemovesTheSprite()
+    {
+        // eclvm.pas:EclSpriteOff, lines 1578-1587.
+        var session = CreateScene([0x0C, 0, 35, 0, 2, 0, 41, 0x31, 0x00]);
+
+        Assert.True(session.SceneCompleted, session.Status);
+        Assert.Null(session.MonsterSpriteFrame);
+    }
+
+    [Fact]
+    public void MovingDrawsTheViewOverTheSprite()
+    {
+        var session = CreateScene([0x0C, 0, 35, 0, 2, 0, 41, 0x00]);
+        Assert.NotNull(session.MonsterSpriteFrame);
+
+        session.Execute(ExplorationAction.TurnLeft);
+
+        Assert.Null(session.MonsterSpriteFrame);
+    }
+
+    private static ExplorationSession CreateScene(byte[] body)
+    {
+        var code = new byte[0x60];
+        body.CopyTo(code, 0x20);
+        var session = CreateSession(code);
+        Assert.True(session.InitializeScene(), session.Status);
+        return session;
+    }
+
+    private static ExplorationSession CreateSession(byte[] code) =>
+        new(
+            new Party([Member(1), Member(2)]),
+            new GameClock(),
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            5,
+            5,
+            MapFacing.North,
+            new FixedRandom(),
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
+                code,
+                0),
+            pictureLoader: id => new DaxPicture(1, 1, 0, 0, [new byte[8]]),
+            worldState: new KrynnWorldState(),
+            spriteLoader: Sprite);
+
+    /// <summary>A SPRIT animation whose frame N has origin X of N times 10.</summary>
+    private static DaxSpriteAnimation Sprite(byte id) =>
+        new(Enumerable.Range(1, 3)
+            .Select(frame => new DaxSpriteFrame(
+                1,
+                1,
+                frame * 10,
+                0,
+                new(new byte[8], new bool[8])))
+            .ToArray());
+
     private static ExplorationSession CreateSession(
         byte reaction,
         params string[] messages)
@@ -130,24 +221,7 @@ public sealed class ExplorationEncounterMenuTests
         body.AddRange([0, 9, 0, 12, 0x00]);
         var code = new byte[Math.Max(0x60, 0x20 + body.Count + 0x10)];
         body.CopyTo(code, 0x20);
-        var script = new EclScript(
-            [0x8000, 0x8000, 0x8000, 0x8000, 0x8020],
-            code,
-            0);
-        var session = new ExplorationSession(
-            new Party([Member(1), Member(2)]),
-            new GameClock(),
-            new GeoMap(
-                new byte[256],
-                new byte[256],
-                new byte[256],
-                new byte[256]),
-            5,
-            5,
-            MapFacing.North,
-            new FixedRandom(),
-            script,
-            worldState: new KrynnWorldState());
+        var session = CreateSession(code);
         Assert.True(session.InitializeScene(), session.Status);
         Assert.True(session.AwaitingEclInput, session.Status);
         return session;

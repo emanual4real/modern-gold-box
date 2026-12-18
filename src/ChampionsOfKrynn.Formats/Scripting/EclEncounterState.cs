@@ -68,9 +68,15 @@ public sealed class EclEncounterState
     /// ahead.
     /// </summary>
     public void BeginMenu(
+        byte spriteId,
         ushort requestedDistance,
+        byte pictureId,
         byte maximumOpenDistance)
     {
+        // Lines 1261 and 1263: approachA and approachB, which a later
+        // APPROACH redraws with (line 333).
+        MonsterPicture = spriteId;
+        SetupPicture = pictureId;
         // PORT DEFECT: distReq is a zone-1 Word (line 1262); this state
         // keeps a Byte. The register written by EclEncounterEventHandler
         // keeps the word, and the distance itself is at most 2.
@@ -80,12 +86,18 @@ public sealed class EclEncounterState
             maximumOpenDistance);
     }
 
-    public void Approach()
+    /// <summary>
+    /// One step nearer (eclvm.pas:EclApproach, lines 330-332).
+    /// </summary>
+    /// <returns>True when the distance fell, so the monster is redrawn.</returns>
+    public bool Approach()
     {
         if (Distance > 0)
         {
             Distance--;
+            return true;
         }
+        return false;
     }
 
     public void SetSurpriseModifiers(

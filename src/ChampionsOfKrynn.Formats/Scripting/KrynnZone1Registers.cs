@@ -13,6 +13,11 @@ public static class KrynnZone1Registers
     public static readonly ushort MoveLocked = Address(0x592);
     public static readonly ushort SearchFlags = Address(0x594);
     public static readonly ushort SurpriseMask = Address(0x596);
+    /// <summary>
+    /// zone1^.picLoading (GBVM $7EE1, eclmenu.pas:GBVM_PIC_LOADING): 255
+    /// shows a PIC picture, else the portrait head drawn with it.
+    /// </summary>
+    public static readonly ushort PictureLoading = Address(0x5C2);
     public static readonly ushort EnterTemple = Address(0x5C4);
     public static readonly ushort NoCombatItems = Address(0x5C6);
     public static readonly ushort ReviveFlag = Address(0x5CC);

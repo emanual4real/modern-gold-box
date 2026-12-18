@@ -87,11 +87,7 @@ public sealed class EclVirtualMachine
             0x29 => Encounter(instruction, session),
             0x2A => GetTable(instruction, session),
             0x2B => Menu(instruction, session, vertical: false),
-            0x2C => ValuesEvent(
-                instruction,
-                session,
-                EclEventKind.Parlay,
-                6),
+            0x2C => Parlay(instruction, session),
             0x2D => Call(instruction, session),
             0x2E => ValuesEvent(
                 instruction,
@@ -600,6 +596,32 @@ public sealed class EclVirtualMachine
             values: values);
     }
 
+    /// <summary>
+    /// PARLAY (eclvm.pas:EclParlay, lines 1428-1437). Values carries the
+    /// values for Haughty, Sly, Nice, Meek and Abusive (arguments 1-5,
+    /// GetEclVar, line 1431); argument 6 is the result address, taken raw
+    /// (line 1434, CombineBytesToWord of the operand bytes). Text is the
+    /// query and Options the menu (lines 1429 and 1432).
+    /// </summary>
+    private EclExecutionResult Parlay(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 6);
+        var address = RequireWord(instruction, 5);
+        var values = instruction.Operands
+            .Take(EclParlayMenu.AttitudeCount)
+            .Select(operand => ResolveOperand(session, operand))
+            .ToArray();
+        return Event(
+            instruction,
+            EclEventKind.Parlay,
+            destinationAddress: address,
+            text: EclParlayMenu.Query,
+            options: EclParlayMenu.Attitudes,
+            values: values);
+    }
+
     private EclExecutionResult PartyAddressEvent(
         EclInstruction instruction,
         EclEventKind kind,
@@ -672,11 +694,19 @@ public sealed class EclVirtualMachine
             clear: clear);
     }
 
+    /// <summary>
+    /// WHO (eclvm.pas:EclWho, lines 1640-1643): Text is the query.
+    /// </summary>
     private EclExecutionResult SelectCharacter(
         EclInstruction instruction,
         EclSession session)
     {
         RequireCount(instruction, 1);
+        // PORT DEFECT: eclvm.pas:EclWho, line 1642 asks with gbStrings[1]
+        // whatever the operand type; a non-string operand leaves an
+        // earlier command's string there (eclmenu.pas:LoadEclVars, lines
+        // 223-240). The port requires a string. The eight WHOs in the
+        // shipped scripts all have inline strings.
         return Event(
             instruction,
             EclEventKind.SelectCharacter,
