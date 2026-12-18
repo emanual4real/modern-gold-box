@@ -111,7 +111,7 @@ code.
 | `CampSpellPrepTime` keeps its level totals in bytes, so more than 255 pending levels wrap. | Reproduced; the rest is then shorter than the timers need and the remaining spells stay pending. | Preserved |
 | A rest step always advances five minutes of game time, even when fewer than five minutes of rest time remain. | Reproduced. | Preserved |
 | The rest menu's left/right field cycling cannot be reached, because the horizontal menu keeps those keys to move its own highlight. | Reproduced: left and right move the menu highlight. | Preserved |
-| Rule-book question uses `Random(25) + 1`, leaving journal questions unreachable. | Preserve only when copy-protection compatibility is implemented; keep it behind an optional policy. | Deferred |
+| Rule-book question uses `Random(25) + 1` (`camp.pas:144`), leaving the journal questions 26-39 unreachable. | Reproduced: `RuleBookPromptSession` picks 1-25; `RuleBookTable` keeps 26-39 decodable. | Preserved (SOURCE DEFECT) |
 | Special spell allowance can remain unset without cleric levels. | Do not reproduce uninitialized state. Return explicit failure. | Intentional safety correction |
 | Scribing checks readable items for pending detection but later searches all item records when marking the selected spell (`camp.pas:575-586`). | **PORT DEFECT:** the command searches only `ScrollData`. | Port defect |
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |
@@ -125,3 +125,5 @@ code.
 | Sort puts empty slots first by treating masked ID 0 as sortable. | Reproduced. | Preserved |
 | Level-0 memorized pending spells count as level 1, while level-0 scribed pending spells do not receive that adjustment. | Reproduced. | Preserved |
 | Every tenth camp save requests copy-protection validation. | Cadence reproduced; without an optional verifier, the save now fails closed and is canceled. | Safely implemented |
+| Escape at the rule-book prompt ends `ReadString` and submits the typed text as a try (`textrend.pas:438`). | **PORT DEFECT:** Escape abandons the check and the save. Deliberate: Escape must not submit (user decision, 2026-12-18). | Port defect (deliberate) |
+| A failed rule-book check ends the game (`camp.pas:1164-1165`). | **PORT DEFECT:** the save is canceled and camp continues. | Port defect |

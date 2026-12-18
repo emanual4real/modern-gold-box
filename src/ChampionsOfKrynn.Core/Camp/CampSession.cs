@@ -141,12 +141,16 @@ public sealed class CampSession : IGameTime
         // after each; normalizing the sum once gives the same clock and
         // the same number of day and year carries.
         var advance = AdvanceClock(unit, amount);
-        var expiredEffects = TimeOutEffects(amount, unit);
-        return new(advance, expiredEffects, []);
+        var messages = new List<CreatureMessage>();
+        var expiredEffects = TimeOutEffects(amount, unit, messages);
+        return new(advance, expiredEffects, [], messages);
     }
 
     // TimeOutEffects (gametime.pas:85-159).
-    private List<AgedEffect> TimeOutEffects(byte count, GameClockUnit unit)
+    private List<AgedEffect> TimeOutEffects(
+        byte count,
+        GameClockUnit unit,
+        List<CreatureMessage> messages)
     {
         var expiredEffects = new List<AgedEffect>();
         if (!IsActive)
@@ -183,7 +187,11 @@ public sealed class CampSession : IGameTime
                     continue;
                 }
                 expiredEffects.AddRange(
-                    AdvanceMemberEffects(member, step, out var hasTimedEffects));
+                    AdvanceMemberEffects(
+                        member,
+                        step,
+                        messages,
+                        out var hasTimedEffects));
                 if (!hasTimedEffects)
                 {
                     flagged.Remove(member);
@@ -206,6 +214,7 @@ public sealed class CampSession : IGameTime
                 "A rest must begin before its time advances.");
         var advance = AdvanceClock(RestStepMinutes);
         var expiredEffects = new List<AgedEffect>();
+        var messages = new List<CreatureMessage>();
         foreach (var member in Party.Members)
         {
             if (!flagged.Contains(member))
@@ -216,13 +225,14 @@ public sealed class CampSession : IGameTime
                 AdvanceMemberEffects(
                     member,
                     RestStepMinutes,
+                    messages,
                     out var hasTimedEffects));
             if (!hasTimedEffects)
             {
                 flagged.Remove(member);
             }
         }
-        return new(advance, expiredEffects, []);
+        return new(advance, expiredEffects, [], messages);
     }
 
     public bool? CheckRestingHeal()
@@ -269,6 +279,7 @@ public sealed class CampSession : IGameTime
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         var expiredEffects = new List<AgedEffect>();
         var naturalHealing = new List<NaturalHealing>();
+        var messages = new List<CreatureMessage>();
         var flagged = rest ? new HashSet<Character>(Party.Members) : null;
         var remainingMinutes = minutes;
         while (remainingMinutes > 0)
@@ -279,7 +290,7 @@ public sealed class CampSession : IGameTime
                 if (flagged is not null && !flagged.Contains(member))
                     continue;
 
-                expiredEffects.AddRange(AdvanceMemberEffects(member, step, out var hasTimedEffects));
+                expiredEffects.AddRange(AdvanceMemberEffects(member, step, messages, out var hasTimedEffects));
                 if (!hasTimedEffects)
                     flagged?.Remove(member);
             }
@@ -290,7 +301,7 @@ public sealed class CampSession : IGameTime
         var advance = AdvanceClock(minutes);
         if (!rest)
             AdvanceNaturalHealing(minutes, naturalHealing, rest: false);
-        return new(advance, expiredEffects, naturalHealing);
+        return new(advance, expiredEffects, naturalHealing, messages);
     }
 
     private GameClockAdvance AdvanceClock(int minutes) =>
@@ -316,18 +327,22 @@ public sealed class CampSession : IGameTime
         return advance;
     }
 
-    private IReadOnlyList<AgedEffect> AdvanceMemberEffects(Character member, int step, out bool hasTimedEffects)
+    private IReadOnlyList<AgedEffect> AdvanceMemberEffects(
+        Character member,
+        int step,
+        List<CreatureMessage> messages,
+        out bool hasTimedEffects)
     {
         return member.TimeOutEffects(step, expired =>
         {
             if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.SlowPoison)
             {
-                var incomplete = ApplySlowPoisonEnd(member);
+                var incomplete = ApplySlowPoisonEnd(member, messages);
                 return expired with { HandlerApplied = true, HandlerIncomplete = incomplete };
             }
             else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.PoisonDamage)
             {
-                var damage = ApplyPoisonDamageEnd(member, expired);
+                var damage = ApplyPoisonDamageEnd(member, expired, messages);
                 return expired with
                 {
                     HandlerApplied = true,
@@ -339,7 +354,12 @@ public sealed class CampSession : IGameTime
                  expired.Id == KnownEffectIds.DiseaseStrength ||
                  expired.Id == KnownEffectIds.DiseaseHitPoints))
             {
-                var damage = DiseaseEffectHandler.Apply(member, expired.Id, expired.Strength, effectLocked: false);
+                var damage = DiseaseEffectHandler.Apply(
+                    member,
+                    expired.Id,
+                    expired.Strength,
+                    effectLocked: false,
+                    messages);
                 return expired with
                 {
                     HandlerApplied = true,
@@ -348,7 +368,17 @@ public sealed class CampSession : IGameTime
             }
             else if (expired.OnRemove != 0 && expired.Id == KnownEffectIds.Regeneration)
             {
-                ApplyRegeneration(member, expired.Strength);
+                if (ApplyRegeneration(member, expired.Strength))
+                {
+                    // effhndlr.pas:1398-1399 announces the heal;
+                    // charhlp.pas:1341-1352 AnnounceHealStatus.
+                    messages.Add(new(
+                        member.Identity.Id,
+                        member.CurrentHitPoints == member.MaximumHitPoints
+                            ? "is fully healed"
+                            : "is partially healed",
+                        member.InPlay));
+                }
                 return expired with { HandlerApplied = true };
             }
             else if (expired.OnRemove != 0 &&
@@ -397,17 +427,44 @@ public sealed class CampSession : IGameTime
                 return expired with { HandlerApplied = true };
             }
             else if (expired.OnRemove != 0 &&
-                     expired.Id == KnownEffectIds.ExplodeOnRemoval &&
-                     SideEffectRemovalHandler.TryApply(member, expired.Id, expired.Strength))
+                     expired.Id == KnownEffectIds.ExplodeOnRemoval)
             {
+                // effhndlr.pas:1356-1380 EffExplodeOnRemoval, as it runs
+                // when effect 60 times out outside combat (the end of a
+                // transformation, effhndlr.pas:1342, outlasting the battle).
+                // SOURCE DEFECT: effhndlr.pas:1362-1364 builds the target
+                // list from the combat arena, which CombatDoneCleanup
+                // (combat.pas:64-96) has freed; the neighbour damage and
+                // 'is stunned' of lines 1366-1377 read that freed memory.
+                // C# cannot read it, so outside combat no neighbour is hit.
+                // effhndlr.pas:1365 KillCreature(..., GONE, 'explodes!').
+                var incomplete = KillOutsideCombat(
+                    member,
+                    CreatureStatus.Gone,
+                    "explodes!",
+                    messages);
                 return expired with
                 {
                     HandlerApplied = true,
-                    HandlerIncomplete = true,
+                    HandlerIncomplete = incomplete,
                 };
             }
             else if (expired.OnRemove != 0)
             {
+                // No removal handler that reaches this branch outside combat
+                // prints. The timed effects the source adds with onRemove
+                // set are 11, 12, 14, 15, 22, 27, 34, 38, 40, 43, 44, 58,
+                // 60, 62, 77, 80, 111, 113 and 23 (the Spiritual Hammer)
+                // (effhndlr.pas:730, 870, 1085, 1095, 1342, 1546;
+                // fxengine.pas:956; the ResolveSpell calls of magic.pas with
+                // onRemove True, and magic.pas:1277, 1386, 1468, 1551,
+                // 1960, 2161). Those that print outside combat are handled
+                // above. 11, 14, 27, 77 and 111 print nothing when removed
+                // (effhndlr.pas:734-740, 1738-1744, 2039-2045). 40 and 80 print
+                // their bottom-line texts (effhndlr.pas:1159, 1787) only for
+                // a cloud or pool still listed, and CombatDoneCleanup
+                // (combat.pas:71-80) empties both lists when a battle ends,
+                // so outside combat they exit first (lines 1157, 1784).
                 var handlerApplied = EffectHandlerDispatcher.Call(
                     member,
                     expired.Id,
@@ -462,20 +519,51 @@ public sealed class CampSession : IGameTime
         }
     }
 
-    private static bool ApplySlowPoisonEnd(Character member)
+    // fxengine.pas:245-264 KillCreature outside combat. The message comes
+    // first, whatever the status (fxengine.pas:247); a creature already
+    // stoned, dead or gone is left as it is (lines 248-249). Returns true
+    // when the kill changed state, because the condition-13 triggers and
+    // CreatureDowned of lines 255-257 are not run here.
+    // PORT DEFECT: for a creature already dead, stoned or gone,
+    // fxengine.pas:248-249 skips the pause and the window clear of
+    // fxengine.pas:258-259; here every message is shown for the same pause.
+    // Unimplemented: TriggerEffectsWithCondition(HIT_POINTS_ZERO)
+    // (fxengine.pas:255) outside combat.
+    private static bool KillOutsideCombat(
+        Character member,
+        CreatureStatus status,
+        string text,
+        List<CreatureMessage> messages)
+    {
+        messages.Add(new(member.Identity.Id, text, member.InPlay));
+        if (member.Status is CreatureStatus.Dead or
+            CreatureStatus.Stoned or
+            CreatureStatus.Gone)
+        {
+            return false;
+        }
+
+        member.Status = status;
+        member.CurrentHitPoints = 0;
+        member.InPlay = false;
+        member.RemoveHitPointZeroEffects();
+        return true;
+    }
+
+    // effhndlr.pas:924-935 EffSlowPoisonEnd.
+    private static bool ApplySlowPoisonEnd(
+        Character member,
+        List<CreatureMessage> messages)
     {
         var incomplete = false;
         if (member.HasEffect(KnownEffectIds.Poisoned))
         {
-            if (member.Status is not (
-                CreatureStatus.Dead or CreatureStatus.Stoned or CreatureStatus.Gone))
-            {
-                member.Status = CreatureStatus.Dead;
-                member.CurrentHitPoints = 0;
-                member.InPlay = false;
-                member.RemoveHitPointZeroEffects();
-                incomplete = true;
-            }
+            // effhndlr.pas:929 KillCreature(..., 'dies from poison').
+            incomplete = KillOutsideCombat(
+                member,
+                CreatureStatus.Dead,
+                "dies from poison",
+                messages);
             member.RemoveEffect(KnownEffectIds.Poisoned);
         }
 
@@ -525,18 +613,26 @@ public sealed class CampSession : IGameTime
         }
     }
 
-    private static int ApplyPoisonDamageEnd(Character member, AgedEffect expired)
+    // effhndlr.pas:879-888 EffSlowPoisonHit, the effect 15 handler.
+    private static int ApplyPoisonDamageEnd(
+        Character member,
+        AgedEffect expired,
+        List<CreatureMessage> messages)
     {
         member.AddEffectIfNoLock(new(
             KnownEffectIds.PoisonDamage, 10, expired.Strength, 1));
-        return RecurringNoncombatDamage.Apply(member);
+        var damage = RecurringNoncombatDamage.Apply(member);
+        NoncombatDamageMessages.Add(messages, member, damage);
+        return damage;
     }
 
-    private static void ApplyRegeneration(Character member, byte strength)
+    // effhndlr.pas:1395-1400 EffConRegeneration. Returns whether
+    // fxengine.pas:1058 RestoreHitPoints healed the member.
+    private static bool ApplyRegeneration(Character member, byte strength)
     {
         if (member.Abilities[Ability.Constitution].Current < 20)
         {
-            return;
+            return false;
         }
         member.AddEffectIfNoLock(
             new(KnownEffectIds.Regeneration, 60, strength, 1));
@@ -547,7 +643,7 @@ public sealed class CampSession : IGameTime
                 CreatureStatus.Dying) ||
             member.CurrentHitPoints >= member.MaximumHitPoints)
         {
-            return;
+            return false;
         }
 
         member.CurrentHitPoints = (byte)Math.Min(
@@ -563,6 +659,7 @@ public sealed class CampSession : IGameTime
             member.Status = CreatureStatus.Okay;
             member.InPlay = true;
         }
+        return true;
     }
 
 }

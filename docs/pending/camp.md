@@ -25,6 +25,7 @@ Related: [completed](../completed/camp.md), [notes and defects](../reference/cam
 | Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Partial | Slots, bonus path, unknown spell, empty slot and sorting are implemented. Persistent bonus-world validation and DOS acceptance remain |
+| `RuleBookCheck` | `RuleBookCheck` / `RuleBookPromptSession` / `RuleBookTable` / `CampScreenSession` / `MonoGameCamp` | Partial | Source heading/word tables decoded at run time, one `Random(25) + 1` question for all three tries, `ReadString` upper-casing and key range, window frame with the question on rows 2-8 and the `Enter ` prompt on row 24. **PORT DEFECT:** Escape cancels instead of submitting (`textrend.pas:438`), deliberately; failure cancels the save instead of ending the game (`camp.pas:1164-1165`). Not checked in the running game |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Partial | Lifecycle, request dispatch and exit cleanup are implemented. Timing, graphics effects, the save-then-quit prompt and DOS acceptance remain |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Partial | Round trip and overwrite guards are implemented. `saveload.SaveChar` gaps are listed in [save-world.md](./save-world.md) |
@@ -42,7 +43,6 @@ therefore valid only within these explicit boundaries:
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and generic expiry cleanup | Combat action effects now report their missing action-state adapter explicitly; maps, animation, transformations, and broader character state remain |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
-| Rule-book check content (`camp.pas:98-170`) | The `copyprot.pas` journal questions, asked at the tenth save | The rule-book headings, words and pages; cadence observations |
 | Production presentation/device flow | `CampRequest` values in headless tests | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
 
 These stand-ins make headless camp scenarios deterministic, but they do not
@@ -52,27 +52,33 @@ recording a new stand-in here.
 
 ## Remaining camp work
 
-- [ ] **Copy protection question screen is broken (user-reported,
-      2026-12-16).** Static reading of the code shows two causes, neither
-      reproduced by running the game:
-      - `MonoGameCamp.Draw` draws the question over the camp picture and party
-        roster. The source clears to a window frame first and puts the question
-        on rows 2-8 (`camp.pas:126-157`).
-      - The camp asks the journal questions of `copyprot.pas`, not the
-        rule-book questions of `camp.RuleBookCheck` (`camp.pas:98-170`, called
-        at `camp.pas:1163`), whose tables are not ported.
+- [ ] Rule-book check (`camp.pas:98-170`): confirm the fixed screen in the
+      running game (the 2026-12-16 report was fixed from static reading
+      only), and resolve the remaining PORT DEFECT: a failed check cancels
+      the save instead of ending the game (`camp.pas:1164-1165`). Escape
+      cancelling instead of submitting (`textrend.pas:438`) is deliberate and
+      stays.
 
 - [ ] Accept the rewritten Rest against the DOS runtime. The earlier
       per-tick attempt shared one five-minute step between all party members,
       so only the first caster progressed; `CampRestProcess` now steps every
-      member as `gametime.pas:431-482` does.
+      member as `gametime.pas:431-482` does. **Requires user acceptance**
+      (2026-12-18): the DOS game cannot be driven from the development
+      container (no keyboard injection or screen capture), so the steps and
+      expected rest-time readings are in the Rest section of the root
+      `User Acceptance.md`. `CampRestProcessTests.TwoCastersWithTwoSpellsEachFinishInStepTogether`
+      asserts the same scenario against the port.
 - [ ] Capture DOS acceptance for Rest with a single spell, multiple spells,
       multiple spellcasters, Stop Resting, a full-day heal, an interruption,
       and moon-phase progression. Compare message timing and exact HP/state.
-- [ ] Show the effects that run out while exploring or during ECL `CLOCK`.
-      `CampSession.AdvanceTime(amount, unit)` returns them, but the
-      exploration and ECL callers discard the result, so a handler message
-      (for example a poison death) is not displayed.
+- [ ] Show exploration effect-handler messages while the command runs.
+      Every handler message that can print outside combat is now reported
+      (2026-12-18): poison, disease, regeneration and effect 60's
+      `explodes!`. The stinking-cloud and acid-pool texts cannot print
+      outside combat (`combat.pas:71-80` empties their lists). **PORT
+      DEFECT:** exploration queues them and shows them after the move, Look
+      or ECL `CLOCK` returns; the source prints them mid-command, so after an
+      ECL `CLOCK` they can follow script text the source printed later.
 - [ ] Add a focused MonoGame rest-time drawing test for source columns,
       colors, and highlighted field.
 - [ ] Add reproducible DOS acceptance captures for Cast target cancellation,

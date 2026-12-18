@@ -200,6 +200,91 @@ public sealed class CampRestProcessTests
     }
 
     [Fact]
+    public void TwoCastersWithTwoSpellsEachFinishInStepTogether()
+    {
+        // The DOS acceptance scenario in User Acceptance.md. camp.pas:47-91
+        // gives each member 4 h + 2 x 15 min = 4:30 of rest (54 steps).
+        // gametime.pas:456-476 starts each timer at 3 steps after the
+        // 48th step; gametime.pas:438-450 finishes the first spell of
+        // every member on step 51 (0:15 left) and the second on step 54
+        // (0:00 left), in party order each time.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        first.Spells.SetMemorized(0, LevelOne, true);
+        first.Spells.SetMemorized(1, OtherLevelOne, true);
+        second.Spells.SetMemorized(0, OtherLevelOne, true);
+        second.Spells.SetMemorized(1, LevelOne, true);
+        var session = CreateSession(first, second);
+        var rest = CampRestProcess.BeginSpellPreparation(
+            session,
+            preparation,
+            new NeverRandom());
+        Assert.Equal(4, session.RestTime.Hours);
+        Assert.Equal(30, session.RestTime.Minutes);
+
+        var completions =
+            new List<(int Step, CharacterId Member, SpellId Spell, int Left)>();
+        for (var step = 1; rest.Active; step++)
+        {
+            foreach (var restEvent in rest.Step())
+            {
+                if (restEvent.Completion is { } done)
+                {
+                    completions.Add((
+                        step,
+                        done.Character,
+                        done.Spell,
+                        session.RestTime.Hours * 60 +
+                        session.RestTime.Minutes));
+                }
+            }
+        }
+
+        Assert.Equal(
+            [
+                (51, first.Identity.Id, LevelOne, 15),
+                (51, second.Identity.Id, OtherLevelOne, 15),
+                (54, first.Identity.Id, OtherLevelOne, 0),
+                (54, second.Identity.Id, LevelOne, 0),
+            ],
+            completions);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EffectHandlerMessagesAreReportedAfterTheTimeStep(
+        bool interactive)
+    {
+        // gametime.pas:535 AdvanceTime(5, 1) ages Slow Poison out;
+        // effhndlr.pas:929 prints 'dies from poison' before
+        // gametime.pas:536 checks the heal. The handlers print whether or
+        // not the rest is interactive (Fix rests silently).
+        var caster = CreateCharacter(1);
+        caster.CurrentHitPoints = 5;
+        caster.AddEffect(new(KnownEffectIds.SlowPoison, 5, 1, 1));
+        caster.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        var session = CreateSession(caster);
+        session.RestTime.SetHoursAndMinutes(60);
+        var rest = new CampRestProcess(
+            session,
+            preparation,
+            new NeverRandom(),
+            interactive);
+
+        var events = rest.Step();
+
+        Assert.Equal(
+            [
+                new CampRestEvent(
+                    CampRestEventKind.CreatureMessage,
+                    Message: new(caster.Identity.Id, "dies from poison", true)),
+            ],
+            events);
+        Assert.Equal(CreatureStatus.Dead, caster.Status);
+    }
+
+    [Fact]
     public void SilentRestOnlyRedrawsTheRestTimeForMessages()
     {
         // gametime.pas:531-534 redraws only when interactive, but

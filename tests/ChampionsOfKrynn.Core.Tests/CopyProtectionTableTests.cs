@@ -168,37 +168,17 @@ public sealed class CopyProtectionTableTests
     }
 
     [Fact]
-    public void TenthSaveInvokesRuleBookCheckAndAcceptsDecodedAnswer()
+    public void ReplyIsUpperCasedAsReadStringDoes()
     {
-        var random = new SequenceRandom(0, 1);
-        var ruleBook = new RuleBookCheck(
+        // copyprot.pas:99 reads through TextRend.readString, which
+        // upper-cases the reply (textrend.pas:444-445).
+        var random = new SequenceRandom(0, 2);
+        var challenge = new DocumentationCopyProtectionChallenge(
             random,
-            question => question.Answer);
-        var session = new CampSession(
-            new ChampionsOfKrynn.Core.Characters.Party(
-                [
-                    new(
-                        new ChampionsOfKrynn.Core.Characters.CharacterIdentity(
-                            new(1),
-                            "Test",
-                            ChampionsOfKrynn.Core.Characters.Race.Human,
-                            ChampionsOfKrynn.Core.Characters.CharacterClass.Fighter,
-                            0,
-                            0),
-                        new(),
-                        new())
-                ]));
+            _ => "karl");
 
-        var result = new CampCommandService(ruleBook);
-        for (var count = 0; count < 9; count++)
-        {
-            Assert.True(result.RegisterSave(session).Succeeded);
-        }
-
-        Assert.True(result.RegisterSave(session).Succeeded);
+        Assert.True(challenge.Verify());
         Assert.Equal(2, random.Consumed);
-        Assert.Equal([0, 1, 1, 1, 1],
-            ruleBook.ProtectionMark);
     }
 
     [Fact]

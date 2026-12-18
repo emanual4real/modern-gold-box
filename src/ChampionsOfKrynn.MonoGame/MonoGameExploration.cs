@@ -9,6 +9,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Status;
+using ChampionsOfKrynn.Presentation.Temple;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -62,6 +63,7 @@ public sealed class MonoGameExploration
         new("Exit");
     private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
+    private readonly PresentationPause timeMessagePause = new();
 
     public bool Started => session is not null;
 
@@ -190,6 +192,7 @@ public sealed class MonoGameExploration
         cursorSource = null;
         automatic = false;
         automaticPause.Cancel();
+        timeMessagePause.Cancel();
         input.Reset([]);
     }
 
@@ -262,6 +265,7 @@ public sealed class MonoGameExploration
             gameTime: camp);
         this.automatic = automatic;
         automaticPause.Cancel();
+        timeMessagePause.Cancel();
         mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
@@ -308,6 +312,22 @@ public sealed class MonoGameExploration
         textReveal.Advance(
             gameTime.ElapsedGameTime.TotalSeconds);
         input.Update(keyboard.GetPressedKeys());
+        if (session.TimeMessageWindow is not null)
+        {
+            // textrend.pas:514-517 PauseOnly after each effect handler
+            // message: a timed wait, no key.
+            if (!timeMessagePause.IsWaiting)
+            {
+                timeMessagePause.Start(session.TimeMessagePauseSeconds);
+            }
+            if (timeMessagePause.Advance(
+                    gameTime.ElapsedGameTime.TotalSeconds))
+            {
+                timeMessagePause.Cancel();
+                session.AdvanceTimeMessage();
+            }
+            return;
+        }
         if (session.AwaitingEclInput)
         {
             if (session.InteractionKind !=
@@ -643,6 +663,65 @@ public sealed class MonoGameExploration
             return;
         }
 
+        DrawScreen(spriteBatch, screen, session);
+        if (session.TimeMessageWindow is { } window)
+        {
+            DrawTimeMessage(screen, window);
+        }
+    }
+
+    /// <summary>
+    /// charhlp.pas:973-994 PrintCreatureMessage outside combat: the message
+    /// window (columns 1-38, rows 17-22) is cleared, the name goes on row 18
+    /// and the text, in light green, wraps from row 19.
+    /// </summary>
+    private void DrawTimeMessage(
+        MonoGameTextScreen screen,
+        TempleMessageWindow window)
+    {
+        const byte messageColor = 10;
+        const byte nameColor = 11;
+        const byte outOfPlayNameColor = 12;
+        var width = TempleMessageWindow.Right - TempleMessageWindow.Left + 1;
+        for (var row = 17; row <= TempleMessageWindow.Bottom; row++)
+        {
+            screen.Write(
+                TempleMessageWindow.Left,
+                row,
+                0,
+                0,
+                new string(' ', width));
+        }
+        if (window.CreatureName is { } name)
+        {
+            screen.Write(
+                TempleMessageWindow.Left,
+                18,
+                window.CreatureInPlay ? nameColor : outOfPlayNameColor,
+                0,
+                Truncate(name, width));
+        }
+        var textRow = window.FirstTextRow;
+        foreach (var line in textLayout.Wrap(window.Text, width))
+        {
+            if (textRow > TempleMessageWindow.Bottom)
+            {
+                break;
+            }
+            screen.Write(
+                TempleMessageWindow.Left,
+                textRow++,
+                messageColor,
+                0,
+                line);
+        }
+    }
+
+    private void DrawScreen(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
         screen.Clear();
         if (session.AwaitingEclInput &&
             !session.IsOverland &&

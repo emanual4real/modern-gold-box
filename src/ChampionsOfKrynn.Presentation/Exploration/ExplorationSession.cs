@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -10,12 +11,14 @@ using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Audio;
 using ChampionsOfKrynn.Presentation.Status;
+using ChampionsOfKrynn.Presentation.Temple;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
 public sealed class ExplorationSession
 {
     private readonly Party party;
+    private readonly Queue<CreatureMessage> timeMessages = new();
     private readonly GameClock clock;
     private readonly ExplorationMoveCommandService movement;
     private readonly ExplorationSearchState search = new();
@@ -50,6 +53,39 @@ public sealed class ExplorationSession
 
     public byte CombatGameDelay =>
         worldState?.GameDelay ?? 0;
+
+    /// <summary>
+    /// The first message an effect handler printed while game time passed
+    /// (charhlp.pas:973-994 PrintCreatureMessage, outside combat), or null.
+    /// Shown for <see cref="TimeMessagePauseSeconds"/>, then
+    /// <see cref="AdvanceTimeMessage"/> moves to the next.
+    /// </summary>
+    // PORT DEFECT: the source prints each message while the move, Look or
+    // ECL CLOCK (eclvm.pas:1590-1599) is running. Here they are queued and
+    // shown once that command returns, before any ECL input it stopped on.
+    public TempleMessageWindow? TimeMessageWindow
+    {
+        get
+        {
+            if (!timeMessages.TryPeek(out var message))
+            {
+                return null;
+            }
+
+            var member = party.Members.FirstOrDefault(
+                character => character.Identity.Id == message.Character);
+            return new(
+                member?.Identity.Name ?? string.Empty,
+                message.InPlay,
+                message.Text);
+        }
+    }
+
+    /// <summary>textrend.pas:514-517 PauseOnly: game delay x 100 ms.</summary>
+    public double TimeMessagePauseSeconds => CombatGameDelay * 0.1;
+
+    public void AdvanceTimeMessage() =>
+        timeMessages.TryDequeue(out _);
 
     public (int First, int Second, int Third) TopJunctions =>
         worldState?.TopJunctions ?? (0, 0, 0);
@@ -260,6 +296,9 @@ public sealed class ExplorationSession
             throw new ArgumentNullException(nameof(party));
         this.clock = clock ??
             throw new ArgumentNullException(nameof(clock));
+        gameTime = gameTime is null
+            ? null
+            : new CreatureMessageRecordingGameTime(gameTime, timeMessages);
         this.symbolLoader = symbolLoader;
         this.pictureLoader = pictureLoader;
         this.soundCommand = soundCommand;

@@ -84,7 +84,16 @@ public sealed class CampRestProcess
             displayCounter = 0;
         }
 
-        session.AdvanceRestStep();
+        // gametime.pas:535 AdvanceTime(5, 1): the effect handlers that run
+        // as effects time out print their messages here, before the heal
+        // check, whether or not the rest is interactive (the handlers do
+        // not look at it).
+        foreach (var message in session.AdvanceRestStep().Messages)
+        {
+            events.Add(new(
+                CampRestEventKind.CreatureMessage,
+                Message: message));
+        }
         if (session.CheckRestingHeal() is { } healed)
         {
             if (Interactive)

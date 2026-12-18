@@ -1478,8 +1478,11 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             CampScreenMode.CopyProtection,
             screen.Mode);
-        var question = Assert.IsType<CopyProtectionQuestion>(
+        // camp.pas:1161-1163: the tenth save asks RuleBookCheck's
+        // question; FixedRandom makes camp.pas:144 pick question 1.
+        var question = Assert.IsType<RuleBookQuestion>(
             screen.CopyProtectionQuestion);
+        Assert.Equal("INTRODUCTION", question.Heading);
         foreach (var character in question.Answer)
         {
             screen.Type(character);
@@ -1490,6 +1493,79 @@ public sealed class CampScreenSessionTests
         screen.Activate();
         Assert.True(saved);
         Assert.Equal(0, camp.SaveCountSinceChallenge);
+    }
+
+    [Fact]
+    public void RuleBookCheckKeepsItsQuestionAndAcceptsLowercase()
+    {
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "Saver")]));
+        for (var save = 0; save < 9; save++)
+        {
+            Assert.False(camp.RegisterSave());
+        }
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            services: new((session, slot, overwrite) =>
+                $"SAVGAM{slot}.COK"));
+        screen.Activate();
+        var first = Assert.IsType<RuleBookQuestion>(
+            screen.CopyProtectionQuestion);
+
+        // camp.pas:144 picks the question once; a wrong reply asks it
+        // again (camp.pas:142-165).
+        screen.Type('X');
+        screen.Activate();
+        Assert.Equal(CampScreenMode.CopyProtection, screen.Mode);
+        Assert.Same(first, screen.CopyProtectionQuestion);
+        Assert.Equal(string.Empty, screen.TextInput);
+
+        // textrend.pas:425: keys past 'z' are ignored;
+        // textrend.pas:444-445 upper-cases the reply.
+        screen.Type('{');
+        foreach (var character in first.Answer.ToLowerInvariant())
+        {
+            screen.Type(character);
+        }
+        Assert.Equal(first.Answer.ToLowerInvariant(), screen.TextInput);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+    }
+
+    [Fact]
+    public void ThreeWrongRuleBookRepliesCancelTheSave()
+    {
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "Saver")]));
+        for (var save = 0; save < 9; save++)
+        {
+            Assert.False(camp.RegisterSave());
+        }
+
+        var saved = false;
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            services: new((session, slot, overwrite) =>
+            {
+                saved = true;
+                return $"SAVGAM{slot}.COK";
+            }));
+        screen.Activate();
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            Assert.Equal(CampScreenMode.CopyProtection, screen.Mode);
+            screen.Type('X');
+            screen.Activate();
+        }
+
+        // PORT DEFECT (see CampScreenSession): camp.pas:1164-1165 exits
+        // the game instead.
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.False(saved);
     }
 
     [Fact]
@@ -1664,6 +1740,35 @@ public sealed class CampScreenSessionTests
 
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
         Assert.Equal(0, screen.Selection);
+    }
+
+    [Fact]
+    public void RestShowsEffectHandlerMessages()
+    {
+        // gametime.pas:535 ages Slow Poison out on the first step;
+        // effhndlr.pas:929 KillCreature prints 'dies from poison' with
+        // PrintCreatureMessage (charhlp.pas:973-994) and pauses.
+        var (screen, _, cleric) = CreateRestScreen();
+        cleric.CurrentHitPoints = 5;
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        cleric.AddEffect(new(KnownEffectIds.SlowPoison, 5, 1, 1));
+        cleric.AddEffect(new(KnownEffectIds.Poisoned, 0, 1, 0));
+        OpenRestMenu(screen);
+        screen.Type('R');
+
+        screen.TickRest();
+
+        Assert.Equal(
+            new CampRestMessage(
+                CampRestMessageKind.CreatureMessage,
+                "dies from poison",
+                "Cleric",
+                false),
+            screen.RestMessage);
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
+        screen.AdvanceRestMessage();
+        Assert.Null(screen.RestMessage);
+        Assert.Equal(CampScreenMode.Resting, screen.Mode);
     }
 
     [Fact]

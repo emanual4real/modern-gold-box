@@ -175,6 +175,28 @@
     - [ ] Remove Curse (104)
     - [ ] Bless (105)
     - [ ] Burning Hands (107)
+- Rest (DOS runtime acceptance, requires user acceptance)
+    - Run the original with `python3 tools/run_original_game.py` (it plays a
+      copy outside the repository). Run the port with the same party.
+    - Setup: a party whose first two members can each memorize two
+      first-level spells, with nothing pending and no scrolls being
+      scribed. The area must not interrupt rest; an empty wilderness spot
+      or a town works.
+    - [ ] Two casters, two spells each. Encamp, Magic, Memorize two
+      first-level spells for member 1 and say Yes; switch to member 2 and
+      do the same. Choose Rest from the Magic menu.
+        - [ ] The rest menu shows `Rest Time: 00:04:30` (4 hours plus 15
+          minutes for each first-level spell, `camp.pas:47-91`).
+        - [ ] Choose Rest. When the display reaches `00:00:15`, member 1
+          "has memorized" one spell, then member 2 does
+          (`gametime.pas:431-482`).
+        - [ ] At `00:00:00`, member 1 memorizes the second spell, then
+          member 2. Rest ends and nothing is still pending in either
+          spell list.
+        - [ ] Record any difference, and whether member 2 progresses
+          at all; the earlier port finished only member 1.
+    - [ ] One caster, one first-level spell. The rest time is `00:04:15`,
+      and the spell is memorized at `00:00:00`.
 
 ## Combat
 - [x] Missing hotkeys on menu items

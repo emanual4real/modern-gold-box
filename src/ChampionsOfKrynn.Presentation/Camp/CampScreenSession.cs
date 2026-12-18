@@ -39,7 +39,7 @@ public sealed class CampScreenSession
     private readonly CampMemorizeCommand memorize;
     private readonly CampScribeCommand scribe;
     private readonly CampScreenServices? services;
-    private readonly CopyProtectionPromptSession copyProtection;
+    private readonly RuleBookPromptSession copyProtection;
     private readonly NoncombatSpellTargetService castTargets = new();
     private IReadOnlyList<SpellMenuEntry> spellEntries = [];
     private IReadOnlyList<SpellMenuRow> spellRows = [];
@@ -691,7 +691,8 @@ public sealed class CampScreenSession
                DisplayEntries[index].Heading;
     }
 
-    public CopyProtectionQuestion? CopyProtectionQuestion =>
+    /// <summary>The camp.pas:98-170 RuleBookCheck question being asked.</summary>
+    public RuleBookQuestion? CopyProtectionQuestion =>
         Mode == CampScreenMode.CopyProtection
             ? copyProtection.Question
             : null;
@@ -1243,6 +1244,13 @@ public sealed class CampScreenSession
             }
             if (Mode == CampScreenMode.CopyProtection)
             {
+                // PORT DEFECT: camp.pas:164 reads the reply with
+                // TextRend.readString, where Escape ends the input and
+                // submits what was typed as a try (textrend.pas:438).
+                // Deliberate (user decision, 2026-12-18): Escape must not
+                // submit. It abandons the check and the save, and
+                // CampSession.RegisterSave has already reset the save
+                // count that camp.pas:1166 resets only after a pass.
                 copyProtection.Cancel();
             }
             (Mode, Selection) = Mode switch
@@ -1324,9 +1332,11 @@ public sealed class CampScreenSession
             }
             return;
         }
+        // camp.pas:164 readString(..., 20): ' '..'z', at most 20
+        // characters (textrend.pas:425-426).
         if (Mode == CampScreenMode.CopyProtection &&
             TextInput.Length < 20 &&
-            !char.IsControl(value))
+            ReadStringReply.Accepts(value))
         {
             TextInput += value;
         }
@@ -1864,6 +1874,9 @@ public sealed class CampScreenSession
         TextInput = string.Empty;
         if (!copyProtection.Succeeded)
         {
+            // PORT DEFECT: camp.pas:1164-1165 ends the game
+            // (GameIo.ExitGame) when RuleBookCheck fails. Here only the
+            // save is canceled.
             ReturnFromSave(
                 "Compatibility challenge failed; save canceled.");
             return;
@@ -2141,6 +2154,21 @@ public sealed class CampScreenSession
                     KnownSpellDefinitions.All[
                             completion.Spell.Value - 1]
                         .Name);
+            case CampRestEventKind.CreatureMessage:
+                // An effect handler's PrintCreatureMessage
+                // (charhlp.pas:973-994) as an effect times out during the
+                // rest; shown for the same game-delay pause.
+                var message = restEvent.Message ??
+                    throw new InvalidOperationException(
+                        "A creature message requires its text.");
+                var member = Session.Party.Members.FirstOrDefault(
+                    candidate =>
+                        candidate.Identity.Id == message.Character);
+                return new(
+                    CampRestMessageKind.CreatureMessage,
+                    message.Text,
+                    member?.Identity.Name ?? string.Empty,
+                    !message.InPlay);
             default:
                 throw new InvalidOperationException(
                     $"Rest event {restEvent.Kind} has no message.");

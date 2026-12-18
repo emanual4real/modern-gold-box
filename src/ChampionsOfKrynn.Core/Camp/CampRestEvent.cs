@@ -5,4 +5,5 @@ namespace ChampionsOfKrynn.Core.Camp;
 public sealed record CampRestEvent(
     CampRestEventKind Kind,
     CampSpellCompletion? Completion = null,
-    bool PartyChanged = false);
+    bool PartyChanged = false,
+    CreatureMessage? Message = null);

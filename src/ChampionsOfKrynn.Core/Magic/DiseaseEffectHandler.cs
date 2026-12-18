@@ -15,7 +15,17 @@ internal static class DiseaseEffectHandler
         return character.RemoveEffect(id);
     }
 
-    public static int Apply(Character character, EffectId id, byte strength, bool effectLocked)
+    /// <summary>
+    /// effhndlr.pas:1064-1068 EffDiseased runs the effect 43 and 44
+    /// handlers; effhndlr.pas:1245-1268 are those handlers. Their outside-combat
+    /// messages are added to <paramref name="messages"/> when given.
+    /// </summary>
+    public static int Apply(
+        Character character,
+        EffectId id,
+        byte strength,
+        bool effectLocked,
+        List<CreatureMessage>? messages = null)
     {
         if (!IsDiseaseEffect(id))
             throw new ArgumentOutOfRangeException(nameof(id), id, "Not a disease effect.");
@@ -27,10 +37,17 @@ internal static class DiseaseEffectHandler
             character.AddEffect(new(KnownEffectIds.DiseaseStrength, 60, strength, 1));
             var ability = character.Abilities[Ability.Strength];
             if (ability.Current > 3)
+            {
+                // effhndlr.pas:1251: 'is weakened' before the point is lost.
+                messages?.Add(new(
+                    character.Identity.Id,
+                    "is weakened",
+                    character.InPlay));
                 character.Abilities[Ability.Strength] = ability with
                 {
                     Current = (byte)(ability.Current - 1),
                 };
+            }
             else
                 AddHelpless(character);
         }
@@ -42,7 +59,9 @@ internal static class DiseaseEffectHandler
                 AddHelpless(character);
             else
             {
-                return RecurringNoncombatDamage.Apply(character);
+                var damage = RecurringNoncombatDamage.Apply(character);
+                NoncombatDamageMessages.Add(messages, character, damage);
+                return damage;
             }
         }
 

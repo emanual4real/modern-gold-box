@@ -17,6 +17,7 @@ Related: [pending](../pending/camp.md), [notes and defects](../reference/camp-no
 | `OrderMoveUp` / `OrderMoveDown` | `Party` | Implemented | Wraparound and selected-member movement |
 | `CampDropMenu` rule portion | `CampCommandService.DropCurrent` / `CampScreenSession` | Implemented | Default-No confirmation, cancel relief, removal, active/out-of-play farewell text, and last-member quit flow |
 | `CampDifficultyMenu` rule portion | `CampOptions` / `CampSession` / `KrynnWorldState` | Implemented | Valid 1–5 values load from and persist to source zone-0 word `$4CF4`, including legacy save round trips |
+| `RuleBookCheck.DecodeAnswer` | `RuleBookTable` | Implemented | All 19 headings and 39 words of `gdconsts.pas:155-235` decoded as `camp.pas:104-128` does |
 | `CampSpeedMenu` rule portion | `CampOptions` / `CampSession` / `CampScreenSession` | Implemented | Clamp 0–9, source status text, Up slows/Down speeds, current-member stability, Exit clear, and saved-world synchronization |
 | Pictures/animation toggles | `CampOptions` | Intentionally deferred / Not applicable | DOS-era hardware/performance switches are not needed on current hardware. Compatibility flags remain in state, but no Pics/Animation-dependent rendering behavior will be implemented |
 | Save cadence | `CampSession.RegisterSave` | Implemented | Tenth-save challenge |

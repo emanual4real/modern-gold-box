@@ -2,24 +2,29 @@ using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Camp;
 
-// PORT DEFECT: camp.pas:98-170 RuleBookCheck asks for a word after a
-// rule-book heading. This asks the copyprot.pas:65-106 journal questions.
-public sealed class RuleBookCheck : ICampCopyProtectionChallenge
+/// <summary>
+/// camp.pas:98-170 RuleBookCheck, with the reply read through
+/// <paramref name="replyReader"/>. Unlike copyprot.pas CopyProtection, it
+/// does not touch the protMark watermark.
+/// </summary>
+public sealed class RuleBookCheck(
+    IRandom random,
+    Func<RuleBookQuestion, string?> replyReader) : ICampCopyProtectionChallenge
 {
-    private readonly DocumentationCopyProtectionChallenge challenge;
+    private readonly IRandom random =
+        random ?? throw new ArgumentNullException(nameof(random));
+    private readonly Func<RuleBookQuestion, string?> replyReader =
+        replyReader ?? throw new ArgumentNullException(nameof(replyReader));
 
-    public RuleBookCheck(
-        IRandom random,
-        Func<CopyProtectionQuestion, string?> answerReader)
+    public bool Verify()
     {
-        challenge = new(
-            random,
-            answerReader);
+        var prompt = new RuleBookPromptSession(random);
+        prompt.Start();
+        while (prompt.Question is { } question)
+        {
+            prompt.Submit(replyReader(question));
+        }
+
+        return prompt.Succeeded;
     }
-
-    public IReadOnlyList<byte> ProtectionMark =>
-        challenge.ProtectionMark;
-
-    public bool Verify() =>
-        challenge.Verify();
 }

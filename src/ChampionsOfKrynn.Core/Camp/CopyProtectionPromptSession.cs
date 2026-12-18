@@ -44,10 +44,9 @@ public sealed class CopyProtectionPromptSession
                 "No copy-protection prompt is active.");
         }
 
-        if (answer is not null &&
-            answer.Equals(
-                Question.Answer,
-                StringComparison.Ordinal))
+        // copyprot.pas:99 reads the reply with TextRend.readString, which
+        // upper-cases it (textrend.pas:444-445).
+        if (ReadStringReply.UpCase(answer) == Question.Answer)
         {
             Succeeded = true;
             Complete = true;

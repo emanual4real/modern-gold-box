@@ -24,6 +24,7 @@ public sealed class MonoGameCamp
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly PresentationPause restMessagePause = new();
+    private static readonly TextWindowLayout restMessageLayout = new();
     private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
@@ -468,11 +469,17 @@ public sealed class MonoGameCamp
             session.Mode == CampScreenMode.Display;
         var iconMenu =
             session.Mode == CampScreenMode.Icon;
+        // camp.pas:141 RuleBookCheck starts with
+        // Border.DrawWindowFrame(True), clearing the camp picture and the
+        // party roster.
+        var ruleBook =
+            session.Mode == CampScreenMode.CopyProtection;
         if (session.Mode != CampScreenMode.View &&
             itemUseSheet is null &&
             !spellMenu &&
             !displayMenu &&
-            !iconMenu)
+            !iconMenu &&
+            !ruleBook)
         {
             frameRenderer.DrawViewFrame(
                 spriteBatch,
@@ -503,7 +510,7 @@ public sealed class MonoGameCamp
                 session.TopJunctions.Third);
             DrawSpellMenuTitle(screen);
         }
-        else if (displayMenu || iconMenu)
+        else if (displayMenu || iconMenu || ruleBook)
         {
             frameRenderer.DrawWindowFrame(
                 spriteBatch,
@@ -542,33 +549,7 @@ public sealed class MonoGameCamp
             CampScreenMode.CopyProtection &&
             session.CopyProtectionQuestion is { } question)
         {
-            // PORT DEFECT: camp.pas:126 clears to a window frame
-            // (border.pas:66-73) before the question. This text is drawn over
-            // the camp picture and party roster.
-            screen.Write(
-                2,
-                6,
-                13,
-                0,
-                $"WHAT IS WORD #{question.WordNumber}");
-            screen.Write(
-                2,
-                8,
-                10,
-                0,
-                $"OF JOURNAL ENTRY #{question.EntryNumber}");
-            screen.Write(
-                2,
-                9,
-                10,
-                0,
-                $"(JOURNAL, PAGE {question.PageNumber})?");
-            screen.Write(
-                2,
-                11,
-                7,
-                0,
-                $"> {session.TextInput}");
+            DrawRuleBookQuestion(screen, question);
         }
         else if (session.Mode is
                  CampScreenMode.RestMenu or
@@ -715,7 +696,8 @@ public sealed class MonoGameCamp
                      CampScreenMode.View and not
                      CampScreenMode.Icon and not
                      CampScreenMode.Memorize and not
-                     CampScreenMode.Display)
+                     CampScreenMode.Display and not
+                     CampScreenMode.CopyProtection)
         {
             screen.Write(
                 1,
@@ -952,6 +934,28 @@ public sealed class MonoGameCamp
             Color.White);
     }
 
+    /// <summary>
+    /// camp.pas:146-162: the RuleBookCheck question, in LightGreen.
+    /// </summary>
+    private static void DrawRuleBookQuestion(
+        MonoGameTextScreen screen,
+        RuleBookQuestion question)
+    {
+        const byte lightGreen = 10;
+        screen.Write(3, 2, lightGreen, 0, " what is word # ");
+        screen.Write(19, 2, lightGreen, 0, $"{question.WordNumber}    ");
+        screen.Write(3, 4, lightGreen, 0, " after the heading ");
+        screen.Write(3, 6, lightGreen, 0, $"\"{question.Heading}\"");
+        screen.Write(
+            3,
+            8,
+            lightGreen,
+            0,
+            question.Journal
+                ? $" (journal, page {question.PageNumber})?     "
+                : $" (rule book, page {question.PageNumber})?     ");
+    }
+
     private void DrawRestTime(MonoGameTextScreen screen)
     {
         if (session!.RestTimeDisplay is not { } display)
@@ -992,6 +996,11 @@ public sealed class MonoGameCamp
         MonoGameTextScreen screen,
         CampRestMessage message)
     {
+        if (message.Kind == CampRestMessageKind.CreatureMessage)
+        {
+            DrawRestCreatureMessage(screen, message);
+            return;
+        }
         if (message.Kind != CampRestMessageKind.SpellCompleted)
         {
             screen.Write(
@@ -1021,6 +1030,38 @@ public sealed class MonoGameCamp
             10,
             0,
             message.Spell ?? string.Empty);
+    }
+
+    /// <summary>
+    /// charhlp.pas:973-994 PrintCreatureMessage while resting: CampRest sets
+    /// noBorder (gametime.pas:514), so the window top is row 18
+    /// (charhlp.pas:982-985). Rows 18-22 are cleared, the name goes on row 19
+    /// and the light-green text wraps from row 20.
+    /// </summary>
+    private static void DrawRestCreatureMessage(
+        MonoGameTextScreen screen,
+        CampRestMessage message)
+    {
+        const int width = 38;
+        for (var row = 18; row <= 22; row++)
+        {
+            screen.Write(1, row, 0, 0, new string(' ', width));
+        }
+        screen.Write(
+            1,
+            19,
+            message.CharacterOutOfPlay ? (byte)12 : (byte)11,
+            0,
+            Truncate(message.Character ?? string.Empty, width));
+        var textRow = 20;
+        foreach (var line in restMessageLayout.Wrap(message.Text, width))
+        {
+            if (textRow > 22)
+            {
+                break;
+            }
+            screen.Write(1, textRow++, 10, 0, line);
+        }
     }
 
     public void Dispose()
@@ -1193,6 +1234,22 @@ public sealed class MonoGameCamp
 
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
+        if (session!.Mode == CampScreenMode.CopyProtection)
+        {
+            // camp.pas:164 readString('Enter ', Yellow, Black, 20):
+            // textrend.pas:420-431 writes the query at column 0 of the
+            // prompt row and echoes each key in White from column
+            // Length(query) + 1.
+            const string query = "Enter ";
+            screen.Write(0, 24, 14, 0, query);
+            screen.Write(
+                query.Length + 1,
+                24,
+                15,
+                0,
+                session.TextInput);
+            return;
+        }
         if (session!.Mode == CampScreenMode.Display)
         {
             MonoGamePresentationHelpers.DrawHorizontalOptions(
@@ -1423,8 +1480,6 @@ public sealed class MonoGameCamp
                 ? "Select  Exit"
                 : session.Mode switch
                 {
-                    CampScreenMode.CopyProtection =>
-                        "Type answer Enter Submit Esc Cancel",
                     CampScreenMode.SaveSlot =>
                         "Save in slot A-J  Esc Cancel",
                     _ => "Select  Enter  Esc Exit",

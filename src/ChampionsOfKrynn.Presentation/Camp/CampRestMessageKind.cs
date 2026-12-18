@@ -5,4 +5,5 @@ public enum CampRestMessageKind
     SpellCompleted,
     PartyHealed,
     Interrupted,
+    CreatureMessage,
 }
