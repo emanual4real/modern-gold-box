@@ -37,6 +37,40 @@ public sealed class ExplorationMapState
         WallAhead = GetWallType();
     }
 
+    /// <summary>
+    /// Moves the party as a script write to $C04B/$C04C does
+    /// (eclmenu.pas:WriteGbvm, lines 687-695): the cell's event and the
+    /// wall ahead keep their old values until a refresh.
+    /// </summary>
+    // PORT DEFECT: eclmenu.pas:689, 693 keep any ShortInt in mapState, and
+    // only GetMapEvent (view3d.pas:262-273) and GetWallType bring it back
+    // onto the map, 16 becoming 0 and -1 becoming 15. The port brings the
+    // coordinate onto the map the same way when it is written, so a later
+    // read of $C04B/$C04C returns the corrected value.
+    public void AssignPosition(int? x = null, int? y = null)
+    {
+        if (x is { } newX)
+        {
+            X = OntoMap(newX);
+        }
+
+        if (y is { } newY)
+        {
+            Y = OntoMap(newY);
+        }
+    }
+
+    /// <summary>
+    /// Turns the party as a script write to $C04D does
+    /// (eclmenu.pas:WriteGbvm, lines 697-712), without refreshing the wall
+    /// ahead.
+    /// </summary>
+    public void AssignFacing(MapFacing facing)
+    {
+        EnsureFacing(facing);
+        Facing = facing;
+    }
+
     public MapFacing TurnLeft()
     {
         return Turn(-2);
@@ -199,6 +233,11 @@ public sealed class ExplorationMapState
             _ => throw new InvalidOperationException(),
         };
     }
+
+    // view3d.pas:GetMapEvent, lines 268-270: above 15 becomes 0 and below
+    // 0 becomes 15.
+    private static int OntoMap(int coordinate) =>
+        coordinate > 15 ? 0 : coordinate < 0 ? 15 : coordinate;
 
     private static int WrapCoordinate(int coordinate) =>
         (coordinate & 15);

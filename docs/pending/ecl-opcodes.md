@@ -90,9 +90,10 @@ otherwise.
 
 A paused interaction with a five-way menu, repeated redraws at the new
 distance, encounter sprite and picture display, and the current-character keys.
-`EclEncounterState` already holds distance and approach. `eclmenu`
-`MoveExtremes`, `MaxMonsterDist`, `DisplayMonster` and `LoadEclVars` are mapped
-Not started.
+`EclEncounterState` already holds distance and approach. In `eclmenu`,
+`MaxMonsterDist` and `LoadEclVars` are Partial, and `MoveExtremes` and
+`DisplayMonster` are Not started (see "eclmenu.pas gaps" in
+[ecl-map.md](./ecl-map.md)).
 
 ## PARLAY (`$2C`, lines 1419-1440)
 

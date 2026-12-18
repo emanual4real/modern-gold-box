@@ -7,7 +7,8 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 | Format | C# owner | Status | Boundaries |
 |---|---|---|---|
 | Core ECL opcodes | `EclVirtualMachine` | Partial | EXIT, GOTO, GOSUB/RETURN, numeric/string COMPARE, arithmetic, RANDOM, SAVE, input, PRINT, menus, NEW ECL, SURPRISE, COMBAT, conditional skips, ON GOTO/ON GOSUB, bitwise AND/OR, indexed tables, CLOCK and presentation/state events |
-| ECL map/encounter boundary | `ExplorationMapState` / ECL events | Partial | Cardinal wrapped movement, GEO wall/event/barrier reads, map/piece/monster setup requests, and known CALL routing |
+| ECL map/encounter boundary | `ExplorationMapState` / ECL events | Partial | Cardinal wrapped movement, GEO wall/event/barrier reads, map/piece/monster setup requests, known CALL routing, and script access to the party position through `$C04B`..`$C04F` |
+| GBVM read/write side effects | `GbvmMemory` | Partial | See "eclmenu.pas gaps" below |
 | ECL resource consumer | `EclResourceState` / `EclResourceEventHandler` | Partial | Consumes LOAD FILES/PIECES through injected map/wall loader with 3D, area-graphics, 127, and 255 rules |
 | Original exploration asset activation | `ExplorationEclEventHandler` / `ExplorationSession` | Partial | LOAD PIECES observes zone0 gfx1/gfx2; PICTURE 255 clears/redraws rather than loading a DAX entry, allowing scene 32's WALLDEF 1 multi-block asset set to reach the renderer |
 | Encounter event consumer | `EclEncounterState` / `EclEncounterEventHandler` | Partial | 63-creature cap, zero-count normalization, setup distance, approach, clear, and open-map distance |
@@ -32,6 +33,35 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
   `PARLAY` decode wrongly. `PROTECTION` is mapped Not started; see
   [ecl-opcodes.md](./ecl-opcodes.md).
 - Party surprise modifier ownership is **Partial**.
+
+## eclmenu.pas gaps
+
+From the 2026-12-18 evidence pass. Each routine's state is in its `eclmenu`
+row of the [routine mapping](../pascal-routine-mapping.csv).
+
+- Redraw requests set by script writes are not tracked: `partyMoved`
+  (`eclmenu.pas:688`, `694`, `711`, `1031`), `viewColorsChanged` (716, 721)
+  and `redrawSky` (`$4BFD`/`$4BFE`, 653-654). `CALL $AE11`
+  (`eclvm.pas:1726-1737`) consumes them. The port always refreshes the
+  wall ahead there.
+- A changed VIEW_3D word (`$4BE6`, `eclmenu.pas:655-662`) does not switch
+  the interface between the overland map and the 3D view.
+- The view does not draw with the floor/horizon colour selections written
+  to `$C059`/`$C05F` (`mapview.pas:83-86`).
+- `EclInit` (263-305): only the entry points are read. The state resets, the
+  GBVM starting values (`$7EE1`, `$7ED2`, `$7ED3`, ANTI_MAGIC) and the
+  new-game zeroing of `$4C00`..`$4C1F` and `$7F79`..`$7F82` are not ported.
+- The zone-1 base address (`$7C00`) as the current character's name in
+  `WriteGbvmString` (797-798) and `DerefGbString` (898-899).
+- String operands as numbers in `GetEclVar` (types `$80`/`$81`,
+  258-259), and a COMPARE with one string argument (`eclvm.pas:102-105`).
+  The port rejects both.
+- Not started: `MoveExtremes` (needed by ENCOUNTER, see
+  [ecl-opcodes.md](./ecl-opcodes.md)), `DisplayMonster`, `DisplayPortrait`
+  and `EclVerticalMenu`. VERTICAL MENU is decoded but has no exploration
+  consumer, and no production script uses it.
+- `RobMoney` uses double, where the source uses the 6-byte Real; truncation
+  at exact products is unverified.
 
 ## Stubbed prerequisites and unverified behavior
 

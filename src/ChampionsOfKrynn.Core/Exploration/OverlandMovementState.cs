@@ -54,6 +54,32 @@ public sealed class OverlandMovementState
             12);
     }
 
+    /// <summary>
+    /// Moves the party as a script write to $C04B/$C04C does on the
+    /// overland map (eclmenu.pas:WriteGbvm, lines 687-695).
+    /// </summary>
+    // PORT DEFECT: eclmenu.pas:689, 693 store any ShortInt in mapState; the
+    // port keeps the overland position on the map, as Move does.
+    public void AssignPosition(int? x = null, int? y = null)
+    {
+        if (x is { } newX)
+        {
+            X = ClampX(newX);
+        }
+
+        if (y is { } newY)
+        {
+            Y = ClampY(newY);
+        }
+    }
+
+    /// <summary>
+    /// Turns the party as a script write to $C04D does
+    /// (eclmenu.pas:WriteGbvm, lines 697-712).
+    /// </summary>
+    public void AssignFacing(OverlandFacing facing) =>
+        Facing = facing;
+
     private static int ClampX(int value) =>
         Math.Clamp(value, 0, MaximumX);
 

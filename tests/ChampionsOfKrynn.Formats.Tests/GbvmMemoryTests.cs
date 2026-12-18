@@ -114,17 +114,23 @@ public sealed class GbvmMemoryTests
     [Fact]
     public void ScriptBankIsByteBounded()
     {
+        // eclmenu.pas:673 stores the word in zone 3's byte array
+        // (types.pas:568) with range checks off (TPC.CFG /$R-), keeping
+        // the low byte.
         var memory = new GbvmMemory();
 
         memory.WriteWord(GbvmMemory.Zone3Base, 0x7F);
         Assert.Equal(0x7F, memory.ReadByte(GbvmMemory.Zone3Base));
-        Assert.Throws<OverflowException>(
-            () => memory.WriteWord(GbvmMemory.Zone3Base, 0x100));
+        memory.WriteWord(GbvmMemory.Zone3Base, 0x1234);
+        Assert.Equal(0x34, memory.ReadByte(GbvmMemory.Zone3Base));
     }
 
     [Fact]
     public void RejectsInvalidAndOverlappingLookalikeAddresses()
     {
+        // eclmenu.pas:GbvmZone, lines 445-452, and c_gbvm.pas:8-15:
+        // $4B00..$4EFF, $7C00..$7FFF, $7A00..$7BFF and $8000..$9DFF are
+        // zones 0..3; any other address is zone 4.
         var memory = new GbvmMemory();
 
         Assert.Equal(GbvmBank.Invalid, GbvmMemory.GetBank(0x4AFF));
@@ -178,21 +184,137 @@ public sealed class GbvmMemoryTests
     }
 
     [Fact]
-    public void SupportsSourceDefinedPseudoRegisters()
+    public void MapRegistersReadAndWriteThePartyPosition()
     {
+        // eclmenu.pas:WriteGbvm, lines 687-695, and ReadGbvm, lines
+        // 767-775: $C04B..$C04F are mapState x, y, facing, wallAhead and
+        // event.
+        var map = new GbvmMapRegisters { WallAhead = 3, Event = 9 };
+        var memory = new GbvmMemory { MapWindow = map };
+
+        memory.WriteWord(0xC04B, 12);
+        memory.WriteWord(0xC04C, 7);
+
+        Assert.Equal(12, map.X);
+        Assert.Equal(7, map.Y);
+        Assert.Equal(12, memory.ReadWord(0xC04B));
+        Assert.Equal(7, memory.ReadWord(0xC04C));
+        Assert.Equal(3, memory.ReadWord(0xC04E));
+        Assert.Equal(9, memory.ReadWord(0xC04F));
+    }
+
+    [Theory]
+    // eclmenu.pas:697-712: 4 is taken away until 0..3 remain, which name
+    // North, East, South and West (c_dir.pas:8-14: 0, 2, 4, 6).
+    [InlineData(0, 0)]
+    [InlineData(1, 2)]
+    [InlineData(3, 6)]
+    [InlineData(5, 2)]
+    [InlineData(0xFFFF, 6)]
+    public void FacingWriteKeepsTheFourWayDirection(
+        ushort value,
+        byte facing)
+    {
+        var map = new GbvmMapRegisters();
+        var memory = new GbvmMemory { MapWindow = map };
+
+        memory.WriteWord(0xC04D, value);
+
+        Assert.Equal(facing, map.Facing);
+    }
+
+    [Fact]
+    public void FacingReadHalvesInTheThreeDimensionalView()
+    {
+        // eclmenu.pas:769-773: with VIEW_3D ($4BE6, c_gbvm.pas:21) zero the
+        // facing reads as stored, else divided by 2. $4BEA (lines 741-742)
+        // and $033D (line 760) always read it as stored.
+        var memory = new GbvmMemory
+        {
+            MapWindow = new GbvmMapRegisters { Facing = 6 },
+        };
+
+        Assert.Equal(6, memory.ReadWord(0xC04D));
+        memory.WriteWord(0x4BE6, 1);
+        Assert.Equal(3, memory.ReadWord(0xC04D));
+        Assert.Equal(6, memory.ReadWord(0x4BEA));
+        Assert.Equal(6, memory.ReadWord(0x033D));
+    }
+
+    [Fact]
+    public void PositionIsAShortIntThatSignExtends()
+    {
+        // eclmenu.pas:689 stores the word in a ShortInt (types.pas:600),
+        // and line 767 sign-extends it back to a word.
+        var map = new GbvmMapRegisters();
+        var memory = new GbvmMemory { MapWindow = map };
+
+        memory.WriteWord(0xC04B, 0x01FF);
+
+        Assert.Equal(-1, map.X);
+        Assert.Equal(0xFFFF, memory.ReadWord(0xC04B));
+    }
+
+    [Fact]
+    public void ReadRegistersAreNeverWritten()
+    {
+        // eclmenu.pas:677-679 ignore writes to $FB, $FC and $B1, and
+        // lines 757-759 read readRegister1..3, which nothing writes
+        // (gdvars.pas:643-647). $35F (line 762) and $C059 (line 777) have
+        // empty read branches.
         var memory = new GbvmMemory();
 
-        Assert.Equal(0, memory.ReadWord(0xC04F));
-        memory.WriteWord(0xC04B, 12);
-        memory.WriteWord(0xC04D, 5);
+        foreach (var address in new ushort[] { 0x00FB, 0x00FC, 0x00B1 })
+        {
+            memory.WriteWord(address, 55);
+            Assert.Equal(0, memory.ReadWord(address));
+        }
 
-        Assert.Equal(12, memory.ReadWord(0xC04B));
-        Assert.Equal(1, memory.ReadWord(0xC04D));
+        memory.WriteWord(0xC059, 4);
+        Assert.Equal(0, memory.ReadWord(0xC059));
+        Assert.Equal(0, memory.ReadWord(0x035F));
+    }
+
+    [Fact]
+    public void WriteOnlyRegistersKeepTheirValues()
+    {
+        // eclmenu.pas:680 sets sndEffect; lines 714-722 set the floor and
+        // horizon colour selections, keeping the low byte.
+        var memory = new GbvmMemory();
+
+        memory.WriteWord(0x03DE, 10);
+        memory.WriteWord(0xC059, 0x0141);
+        memory.WriteWord(0xC05F, 9);
+
+        Assert.Equal(10, memory.SoundEffect);
+        Assert.Equal(0x41, memory.FloorColorSelection);
+        Assert.Equal(9, memory.HorizonColorSelection);
+    }
+
+    [Theory]
+    // eclmenu.pas:675-725: writes to unnamed addresses outside the zones
+    // (including $D022, line 724) are accepted and ignored.
+    [InlineData(0xD022)]
+    [InlineData(0x1234)]
+    [InlineData(0xC050)]
+    [InlineData(0x00B8)]
+    public void UnnamedWritesOutsideTheZonesAreIgnored(ushort address)
+    {
+        var map = new GbvmMapRegisters();
+        var memory = new GbvmMemory { MapWindow = map };
+
+        memory.WriteWord(address, 3);
+
+        Assert.Equal(0, map.X);
+        Assert.Equal(0, memory.SoundEffect);
     }
 
     [Fact]
     public void RejectsUnmappedPseudoRegisters()
     {
+        // eclmenu.pas:765-778 has no branch for $C050, so ReadGbvm returns
+        // its uninitialized result; the port rejects the read (SOURCE
+        // DEFECT in GbvmMemory.ReadOutsideZones).
         var memory = new GbvmMemory();
 
         Assert.Throws<ArgumentOutOfRangeException>(

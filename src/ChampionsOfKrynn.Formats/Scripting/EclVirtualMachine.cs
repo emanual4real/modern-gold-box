@@ -613,7 +613,7 @@ public sealed class EclVirtualMachine
             instruction,
             kind,
             kind == EclEventKind.SoundEffect
-                ? session.Memory.ReadWord(0x03DE)
+                ? session.Memory.SoundEffect
                 : null);
     }
 
@@ -723,13 +723,11 @@ public sealed class EclVirtualMachine
         EclInstruction instruction,
         int comparisonIndex)
     {
+        // eclvm.pas:EclIf, lines 462-470: a clear flag skips the next
+        // command as SkipEclCmd measures it.
         if (!comparison[comparisonIndex])
         {
-            var skipped = session.Step();
-            if (skipped.Opcode is not 0x00)
-            {
-                return new(instruction, false);
-            }
+            session.SkipCommand();
         }
 
         return new(instruction, false);

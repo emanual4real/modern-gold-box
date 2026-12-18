@@ -25,7 +25,6 @@ public sealed class GbvmMemory
     private readonly Memory<byte> zone1;
     private readonly Memory<byte> zone2;
     private readonly byte[] zone3 = new byte[Zone3Top - Zone3Base + 1];
-    private readonly Dictionary<ushort, ushort> specialRegisters = [];
 
     public GbvmMemory()
         : this(
@@ -61,15 +60,52 @@ public sealed class GbvmMemory
     /// </summary>
     public IGbvmCharacterWindow? CharacterWindow { get; set; }
 
+    /// <summary>
+    /// The party map position behind $C04B..$C04F, $4BEA and $033D
+    /// (eclmenu.pas:ReadGbvm, lines 754-778, and WriteGbvm, lines
+    /// 675-725). Without an attached map the GBVM keeps its own copy.
+    /// </summary>
+    public IGbvmMapWindow MapWindow { get; set; } = new GbvmMapRegisters();
+
+    /// <summary>
+    /// GDVars.sndEffect, set by a write to $03DE (eclmenu.pas:680) and
+    /// played by CALL $3204 (eclvm.pas:EclCall).
+    /// </summary>
+    public ushort SoundEffect { get; private set; }
+
+    /// <summary>
+    /// GDVars.floorColorSel, set by a write to $C059 (eclmenu.pas:714-717).
+    /// </summary>
+    // Unimplemented: the view does not yet draw with the selected floor
+    // and horizon colours (mapview.pas:83-86), and viewColorsChanged's
+    // redraw request (eclmenu.pas:716, 721; eclvm.pas:1726-1734) is not
+    // tracked; neither are the starting selections of gameinit.pas:181-182
+    // and EclInit (eclmenu.pas:273-274).
+    public byte FloorColorSelection { get; private set; }
+
+    /// <summary>
+    /// GDVars.horizonColorSel, set by a write to $C05F
+    /// (eclmenu.pas:719-722).
+    /// </summary>
+    public byte HorizonColorSelection { get; private set; }
+
     public ushort ReadWord(ushort address)
     {
-        if (IsSpecialReadAddress(address))
+        var bank = GetBank(address);
+        if (bank == GbvmBank.Invalid)
         {
-            return specialRegisters.GetValueOrDefault(address);
+            return ReadOutsideZones(address);
+        }
+
+        // eclmenu.pas:ReadGbvm, lines 741-742: zone-0 word $4BEA reads
+        // the party facing instead of the zone.
+        if (address == 0x4BEA)
+        {
+            return MapWindow.Facing;
         }
 
         if (CharacterWindow is not null &&
-            GetBank(address) == GbvmBank.Zone1 &&
+            bank == GbvmBank.Zone1 &&
             CharacterWindow.TryRead(
                 (ushort)(address - Zone1Base),
                 out var characterValue))
@@ -77,7 +113,7 @@ public sealed class GbvmMemory
             return characterValue;
         }
 
-        return GetBank(address) switch
+        return bank switch
         {
             GbvmBank.Zone0 => ReadZone(zone0, address - Zone0Base),
             GbvmBank.Zone1 => ReadZone(zone1, address - Zone1Base),
@@ -89,14 +125,13 @@ public sealed class GbvmMemory
 
     public void WriteWord(ushort address, ushort value)
     {
-        if (TryWriteSpecial(address, value))
-        {
-            return;
-        }
-
         switch (GetBank(address))
         {
             case GbvmBank.Zone0:
+                // Unimplemented: eclmenu.pas:WriteGbvm, lines 652-662: a
+                // write to $4BFD or $4BFE requests a sky redraw, and a
+                // changed $4BE6 (VIEW_3D) switches the interface between
+                // the overland map and the 3D view.
                 WriteZone(zone0, address - Zone0Base, value);
                 break;
             case GbvmBank.Zone1:
@@ -109,10 +144,14 @@ public sealed class GbvmMemory
                 WriteZone(zone2, address - Zone2Base, value);
                 break;
             case GbvmBank.Script:
-                zone3[address - Zone3Base] = checked((byte)value);
+                // eclmenu.pas:WriteGbvm, line 673: zone 3 is a byte array
+                // (types.pas:568) and range checks are off (TPC.CFG /$R-),
+                // so the word's low byte is stored.
+                zone3[address - Zone3Base] = unchecked((byte)value);
                 break;
             default:
-                throw AddressError(address);
+                WriteOutsideZones(address, value);
+                break;
         }
     }
 
@@ -309,43 +348,89 @@ public sealed class GbvmMemory
         return (ushort)address;
     }
 
-    private static bool IsSpecialReadAddress(ushort address) =>
-        address is
-            0x00B1 or
-            0x00FB or
-            0x00FC or
-            0x033D or
-            0x035F or
-            0x03DE or
-            0xC04B or
-            0xC04C or
-            0xC04D or
-            0xC04E or
-            0xC04F or
-            0xC059;
-
-    private bool TryWriteSpecial(ushort address, ushort value)
+    // eclmenu.pas:ReadGbvm, lines 754-777: the pseudo-registers outside
+    // the four zones.
+    private ushort ReadOutsideZones(ushort address)
     {
-        if (address is not
-            (0x00FB or
-             0x00FC or
-             0x00B1 or
-             0x03DE or
-             0x00B8 or
-             0x00B9 or
-             0xC04B or
-             0xC04C or
-             0xC04D or
-             0xC059 or
-             0xC05F or
-             0xD022))
+        if (address < 0xC04B)
         {
-            return false;
+            return address switch
+            {
+                // readRegister1..3 (gdvars.pas:643-647) are never written,
+                // so they keep their zero start value (lines 757-759).
+                0x00B1 or 0x00FB or 0x00FC => 0,
+                0x033D => MapWindow.Facing,
+                // SOURCE DEFECT: eclmenu.pas:762, $35F's branch is empty
+                // and returns ReadGbvm's uninitialized result. C# requires
+                // a defined value, so it reads 0.
+                0x035F => 0,
+                // SOURCE DEFECT: eclmenu.pas:756-763, any other address
+                // returns the uninitialized function result. C# requires a
+                // defined result; no production script reads one, so the
+                // read is rejected.
+                _ => throw AddressError(address),
+            };
         }
 
-        specialRegisters[address] = address == 0xC04D
-            ? (ushort)(value % 4)
-            : value;
-        return true;
+        return (address - 0xC04B) switch
+        {
+            // Line 767: mapState.x is a ShortInt and sign-extends.
+            0 => unchecked((ushort)(sbyte)MapWindow.X),
+            1 => unchecked((ushort)(sbyte)MapWindow.Y),
+            // Lines 769-773: the 3D view reads the four-way facing.
+            2 => ReadZone(zone0, 0x4BE6 - Zone0Base) == 0
+                ? MapWindow.Facing
+                : (ushort)(MapWindow.Facing / 2),
+            3 => MapWindow.WallAhead,
+            4 => MapWindow.Event,
+            // SOURCE DEFECT: eclmenu.pas:777, $C059's branch is empty and
+            // returns the uninitialized result. C# reads 0.
+            0x0E => 0,
+            // SOURCE DEFECT: as above, other addresses return the
+            // uninitialized result; C# rejects them.
+            _ => throw AddressError(address),
+        };
+    }
+
+    // eclmenu.pas:WriteGbvm, lines 675-725: writes outside the four zones.
+    // Any address not named is accepted and ignored.
+    private void WriteOutsideZones(ushort address, ushort value)
+    {
+        if (address < 0xBF68)
+        {
+            // Lines 677-682: $FB, $FC and $B1 are ignored; $B8 and $B9 set
+            // writeRegister1/2 (gdvars.pas:690-692), which nothing reads.
+            if (address == 0x03DE)
+            {
+                SoundEffect = value;
+            }
+
+            return;
+        }
+
+        switch (address - 0xBF68)
+        {
+            case 0xE3:
+                // Unimplemented: lines 688, 694 and 711 also set partyMoved, the
+                // redraw request consumed by CALL $AE11
+                // (eclvm.pas:1726-1734).
+                // Line 689: mapState.x is a ShortInt and keeps the low byte.
+                MapWindow.X = unchecked((sbyte)value);
+                break;
+            case 0xE4:
+                MapWindow.Y = unchecked((sbyte)value);
+                break;
+            case 0xE5:
+                // Lines 697-712: 4 is taken away until 0..3 remain, then
+                // mapped to North, East, South or West.
+                MapWindow.Facing = (byte)(value % 4 * 2);
+                break;
+            case 0xF1:
+                FloorColorSelection = unchecked((byte)value);
+                break;
+            case 0xF7:
+                HorizonColorSelection = unchecked((byte)value);
+                break;
+        }
     }
 }

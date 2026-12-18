@@ -163,11 +163,15 @@ public sealed class EclScriptCodec
         return new(opcode, address, operands, position - start);
     }
 
+    // eclmenu.pas:ConvGbString, lines 863-873, drops zero characters and
+    // DecodeGameCharacter (lines 434-440) adds 64 below 32. The string is
+    // a gbStrings entry (gdvars.pas:681, String[255]), so Concat keeps at
+    // most 255 characters of the up to 340 that 255 bytes hold.
     private static void AppendGameCharacter(
         StringBuilder text,
         int value)
     {
-        if (value != 0)
+        if (value != 0 && text.Length < byte.MaxValue)
         {
             text.Append((char)(value > 31 ? value : value + 64));
         }
@@ -225,6 +229,9 @@ public sealed class EclScriptCodec
             EclOperandKind.InlineString => ReadInlineString(code, ref position, low),
             EclOperandKind.StringAddress =>
                 new(kind, (ushort)(low | ReadRequired(code, ref position) << 8)),
+            // PORT DEFECT: eclmenu.pas:LoadEclVars, lines 215-238, reads
+            // only the type and low byte of any other type and goes on;
+            // the codec rejects it. No production script uses one.
             _ => throw new InvalidDataException(
                 $"Unsupported ECL operand type 0x{(byte)kind:X2}."),
         };

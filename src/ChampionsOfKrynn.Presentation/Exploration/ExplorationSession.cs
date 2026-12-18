@@ -436,6 +436,9 @@ public sealed class ExplorationSession
                 : new EquipmentRecalculationService(itemCatalog),
             fixedTreasureLoader: fixedTreasureLoader);
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
+        // eclmenu.pas:ReadGbvm/WriteGbvm (lines 741-742, 754-778, 684-712):
+        // the script's $C04B..$C04F registers are the party position.
+        worldMemory.MapWindow = new ExplorationGbvmMapWindow(Map, overland);
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,

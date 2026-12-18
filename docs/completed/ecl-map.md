@@ -9,7 +9,9 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
 | ECL payload prefix/header | `EclScriptCodec` | Implemented | Two-byte discarded prefix, Zone-3 7680-byte bound, five literal-word entry points |
 | DAX resource extraction | `DaxArchiveCodec` / `DaxEclScriptCodec` / `DaxGeoMapCodec` | Implemented for observed layout | 9-byte directory records, bounded RLE decoding, first duplicate ID, ECL and GEO entry extraction |
 | Fixed, string, and computed-count operands | `EclScriptCodec.Decode` | Implemented | Fixed-arity opcode table, packed inline strings, addressed GBVM strings, runtime-count ON GOTO/ON GOSUB and menu lists |
-| GBVM state/session | `GbvmMemory` / `EclRunState` / `EclSession` | Implemented | Raw banks 0-3, byte Zone 3, entry-point IP, bounded return stack, decoded stepping |
+| GBVM state/session | `GbvmMemory` / `EclRunState` / `EclSession` | Implemented | Raw banks 0-3, byte Zone 3 (low byte kept, `eclmenu.pas:673`), entry-point IP, bounded return stack, decoded stepping |
+| Command skip after a false IF | `EclSession.SkipCommand` | Implemented (2026-12-18) | `eclmenu.pas:SkipEclCmd` (1075-1099) table and `LoadEclVars` widths. Its SOURCE DEFECT is kept: CLOCK/ADD NPC skip one of two arguments, and VERTICAL MENU, ON GOTO/GOSUB and HORIZONTAL MENU skip one byte. A scan of the production ECL archives found none of them after an IF. Tests: `EclSkipCommandTests` |
+| Operand primitives | `EclScriptCodec` / `GbvmMemory.GetBank` / `EclVirtualMachine` | Implemented (2026-12-18) | `CombineBytesToWord`, `DecodeGameCharacter`, `ConvGbString` (with the `String[255]` limit), `GbvmZone`, `EclCompareInt`, `EclGosub`. Tests cite `eclmenu.pas` lines |
 | ECL callback boundary | `EclExecutionResult.Event` | Implemented | Emits structured approach, picture, clear, line, delay, and character requests without depending on UI or owned game services |
 | ECL execution coordinator | `EclScriptCoordinator` | Implemented | Advances owned `GameClock`, routes events through `IEclEventHandler`, and bounds total instruction count |
 | Monster DAX catalog | `DaxEclCreatureCatalog` | Implemented with synthetic vectors | Exact 409-byte `MONxCHA`, whole-record `SPC`/`ITM`, fresh character/effect/item instances; missing optional entries are empty |
@@ -45,6 +47,18 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
   only the Look-pending bit and preserves active search.
+- Scripts read and move the party through the GBVM map registers
+  (2026-12-18). `ExplorationGbvmMapWindow` connects `$C04B`..`$C04F`,
+  `$4BEA` and `$033D` to `ExplorationMapState`, or to
+  `OverlandMovementState` on the overland map (`eclmenu.pas:ReadGbvm`
+  741-742 and 754-778, `WriteGbvm` 684-712). X/Y are ShortInts that
+  sign-extend. A facing write keeps the value mod 4 as a C_Dir. The 3D view
+  reads facing halved. A write refreshes neither the cell event nor the wall
+  ahead until `CALL $AE11` does. Read registers `$B1`/`$FB`/`$FC` always
+  read 0, and writes to unnamed addresses outside the zones are ignored.
+  Production scripts use these registers: 22 COMPARE ANDs on facing, and
+  10 SAVEs each to X and Y. Tests: `GbvmMemoryTests`,
+  `ExplorationGbvmMapWindowTests`.
 - `ExplorationLoopCoordinator` resolves movement lock, door options, door
   action, wrapped movement, clock advancement, search ECL execution, and
   Look-state completion as one deterministic result.

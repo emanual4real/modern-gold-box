@@ -122,6 +122,9 @@ public sealed class EclVirtualMachineTests
     [Fact]
     public void GosubAndReturnRestoreInstructionPointer()
     {
+        // eclvm.pas:EclGosubCmd (lines 86-90) loads the argument first, so
+        // eclmenu.pas:EclGosub (lines 1007-1019) pushes the address after
+        // the command ($8018) and jumps to the argument.
         var code = new byte[16];
         new byte[] { 0x02, 2, 0x20, 0x80, 0x00 }.CopyTo(code, 0);
         code[12] = 0x13;
@@ -139,6 +142,8 @@ public sealed class EclVirtualMachineTests
     [Fact]
     public void CompareSetsSixRelationalFlags()
     {
+        // eclmenu.pas:EclCompareInt, lines 998-1004: =, <>, <, >, <=, >=
+        // in flags 0..5.
         var session = CreateSession(
         [
             0x03, 0, 4, 0, 9,
@@ -362,6 +367,8 @@ public sealed class EclVirtualMachineTests
     [Fact]
     public void CompareUsesOrdinalStringOrdering()
     {
+        // eclmenu.pas:EclCompareStr, lines 985-994: Pascal string
+        // comparison orders by character code ("D" before "H").
         var session = CreateSession(
         [
             0x03,
@@ -383,6 +390,10 @@ public sealed class EclVirtualMachineTests
     [Fact]
     public void CompareRejectsMixedStringAndNumericOperands()
     {
+        // PORT DEFECT: eclvm.pas:EclCompare, lines 102-105, compares
+        // gbStrings[1] and [2] when either argument is a string; with one
+        // string the second entry is left over from an earlier command.
+        // The port rejects the comparison.
         var session = CreateSession(
         [
             0x03,

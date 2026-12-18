@@ -166,6 +166,77 @@ public sealed class EclScriptCodecTests
         Assert.Equal(6, instruction.Length);
     }
 
+    [Theory]
+    // eclmenu.pas:ConvGbString, lines 827-875: phase 1 takes the top six
+    // bits of byte 1, phase 2 the low two of byte 1 and top four of byte 2,
+    // phase 3 the low four of byte 2 and top two of byte 3, phase 4 the low
+    // six of byte 3 (lines 848-860); a zero character is dropped (lines
+    // 863, 870). DecodeGameCharacter (lines 434-440) adds 64 below 32.
+    // $04 $20 $C1 holds 1, 2, 3, 1: "ABCA".
+    [InlineData(new byte[] { 0x04, 0x20, 0xC1 }, "ABCA")]
+    // A fourth byte $00 starts phase 1 with a dropped zero character.
+    [InlineData(new byte[] { 0x04, 0x20, 0xC1, 0x00 }, "ABCA")]
+    // $80 is 32 in phase 1, which line 437 keeps as a space.
+    [InlineData(new byte[] { 0x04, 0x20, 0xC1, 0x80 }, "ABCA ")]
+    // Two bytes end in phase 3 with the phase-2 character the last.
+    [InlineData(new byte[] { 0x04, 0x20 }, "AB")]
+    public void DecodesInlineStringsByConvGbStringPhases(
+        byte[] packed,
+        string text)
+    {
+        var data = new byte[25 + packed.Length + 1];
+        CreateScript().AsSpan(0, 22).CopyTo(data);
+        data[22] = 0x11;
+        data[23] = 0x80;
+        data[24] = (byte)packed.Length;
+        packed.CopyTo(data, 25);
+        var codec = new EclScriptCodec();
+
+        var instruction = codec.Decode(codec.Read(data), 0x8014);
+
+        Assert.Equal(text, instruction.Operands[0].Text);
+        Assert.Equal(3 + packed.Length, instruction.Length);
+    }
+
+    [Fact]
+    public void InlineStringKeepsAtMost255Characters()
+    {
+        // eclmenu.pas:865, 872: Concat into a gbStrings entry
+        // (gdvars.pas:681, String[255]) keeps 255 characters; 255 bytes of
+        // $55 hold 340 characters of 21 ("U").
+        var data = new byte[25 + 255 + 1];
+        CreateScript().AsSpan(0, 22).CopyTo(data);
+        data[22] = 0x11;
+        data[23] = 0x80;
+        data[24] = 255;
+        data.AsSpan(25, 255).Fill(0x55);
+        var codec = new EclScriptCodec();
+
+        var instruction = codec.Decode(codec.Read(data), 0x8014);
+
+        Assert.Equal(new string('U', 255), instruction.Operands[0].Text);
+        Assert.Equal(258, instruction.Length);
+    }
+
+    [Fact]
+    public void WordOperandsJoinLowAndHighBytes()
+    {
+        // eclmenu.pas:CombineBytesToWord, lines 426-429: high * 256 + low,
+        // joining the bytes LoadEclVars reads for types 1, 2 and 3
+        // (lines 215-222).
+        var data = CreateScript();
+        data[22] = 0x01;
+        data[23] = 2;
+        data[24] = 0x34;
+        data[25] = 0x80;
+        var codec = new EclScriptCodec();
+
+        var instruction = codec.Decode(codec.Read(data), 0x8014);
+
+        Assert.Equal(0x8034, instruction.Operands[0].Value);
+        Assert.Equal(4, instruction.Length);
+    }
+
     [Fact]
     public void DecodesVariableHorizontalMenuOperands()
     {
