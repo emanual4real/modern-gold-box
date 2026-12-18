@@ -291,21 +291,11 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException next)
         {
-            ApplyEclResults(messages);
-            pendingInteraction = next;
             SceneCompleted = false;
-            ResetInteractionInput();
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
-            SceneText = string.Join(" ", messages);
+            EnterInteraction(next, messages);
             return true;
         }
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             Status = exception.Message;
             SceneText = string.Join(" ", messages);
@@ -779,20 +769,10 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
-            ApplyEclResults(messages);
-            pendingInteraction = interaction;
-            ResetInteractionInput();
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
-            SceneText = string.Join(" ", messages);
+            EnterInteraction(interaction, messages);
             return true;
         }
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             Status = exception.Message;
             SceneText = string.Join(
@@ -1204,23 +1184,11 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException next)
         {
-            ApplyEclResults(messages);
-            pendingInteraction = next;
-            ResetInteractionInput();
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
-            SceneText = string.Join(
-                " ",
-                messages);
+            EnterInteraction(next, messages);
             return true;
         }
 
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             Status = exception.Message;
             SceneText = string.Join(
@@ -1294,11 +1262,7 @@ public sealed class ExplorationSession
             ResetInteractionInput();
             SceneCompleted = false;
         }
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             Status = exception.Message;
             SceneText = string.Join(" ", messages);
@@ -1373,23 +1337,11 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException next)
         {
-            ApplyEclResults(messages);
-            pendingInteraction = next;
             SceneCompleted = false;
-            ResetInteractionInput();
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
-            SceneText = string.Join(
-                " ",
-                messages);
+            EnterInteraction(next, messages);
             return true;
         }
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             Status = exception.Message;
             SceneText = string.Join(
@@ -1567,14 +1519,10 @@ public sealed class ExplorationSession
             }
             catch (EclInteractionRequiredException interaction)
             {
-                SetOverlandInteraction(interaction, messages);
+                EnterInteraction(interaction, messages);
                 return;
             }
-            catch (Exception exception) when (
-                exception is NotSupportedException or
-                    InvalidDataException or
-                    KeyNotFoundException or
-                    InvalidOperationException)
+            catch (Exception exception) when (IsEclFailure(exception))
             {
                 SceneText = string.Join(
                     " ",
@@ -1631,22 +1579,10 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
-            ApplyEclResults(encounterMessages);
-            pendingInteraction = interaction;
-            ResetInteractionInput();
-            SceneText = string.Join(
-                " ",
-                encounterMessages);
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
+            EnterInteraction(interaction, encounterMessages);
             return;
         }
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             SceneText = string.Join(
                 " ",
@@ -1657,20 +1593,39 @@ public sealed class ExplorationSession
         SceneText = string.Join(" ", encounterMessages);
     }
 
-    private void SetOverlandInteraction(
+    /// <summary>
+    /// Holds the scene on a script prompt: applies the script's results,
+    /// remembers the interaction and sets the prompt status.
+    /// The scene text is <paramref name="messages"/>, plus the current
+    /// script messages when <paramref name="includeEclMessages"/> is set.
+    /// </summary>
+    private void EnterInteraction(
         EclInteractionRequiredException interaction,
-        List<string> messages)
+        List<string> messages,
+        bool includeEclMessages = false)
     {
         ApplyEclResults(messages);
         pendingInteraction = interaction;
         ResetInteractionInput();
         SceneText = string.Join(
             " ",
-            messages);
+            includeEclMessages
+                ? messages.Concat(Ecl.Messages)
+                : messages);
         Status = InteractionKind == EclEventKind.Print
             ? "Press any key to continue."
             : $"ECL prompt: {InteractionTitle}";
     }
+
+    /// <summary>
+    /// The failures a script run reports to the player as a status message
+    /// instead of propagating.
+    /// </summary>
+    private static bool IsEclFailure(Exception exception) =>
+        exception is NotSupportedException or
+            InvalidDataException or
+            KeyNotFoundException or
+            InvalidOperationException;
 
     private void Move(DoorAction? doorAction)
     {
@@ -1694,15 +1649,10 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
-            ApplyEclResults(sceneMessages);
-            pendingInteraction = interaction;
-            ResetInteractionInput();
-            SceneText = string.Join(
-                " ",
-                sceneMessages.Concat(Ecl.Messages));
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
+            EnterInteraction(
+                interaction,
+                sceneMessages,
+                includeEclMessages: true);
             return;
         }
         catch (Exception exception) when (
@@ -1866,22 +1816,10 @@ public sealed class ExplorationSession
         }
         catch (EclInteractionRequiredException interaction)
         {
-            ApplyEclResults(messages);
-            pendingInteraction = interaction;
-            ResetInteractionInput();
-            Status = InteractionKind == EclEventKind.Print
-                ? "Press any key to continue."
-                : $"ECL prompt: {InteractionTitle}";
-            SceneText = string.Join(
-                " ",
-                messages);
+            EnterInteraction(interaction, messages);
             return false;
         }
-        catch (Exception exception) when (
-            exception is NotSupportedException or
-                InvalidDataException or
-                KeyNotFoundException or
-                InvalidOperationException)
+        catch (Exception exception) when (IsEclFailure(exception))
         {
             campEntryPending = false;
             Status = exception.Message;

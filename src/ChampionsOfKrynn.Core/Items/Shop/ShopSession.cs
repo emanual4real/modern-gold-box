@@ -3,11 +3,10 @@ using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Items.Shop;
 
-public sealed class ShopSession
+public sealed class ShopSession : TreasureMoneySession
 {
     private readonly ItemAppraisalService appraisal;
     private readonly ItemIdentificationService identification;
-    private readonly PartyMoneyService money = new();
     private readonly ShopPurchaseService purchase;
     private readonly ItemSaleService sale;
 
@@ -16,24 +15,19 @@ public sealed class ShopSession
         BaseItemCatalog catalog,
         Money? pool = null,
         IRandom? random = null)
+        : base(party, pool)
     {
-        Party = party ?? throw new ArgumentNullException(nameof(party));
         ArgumentNullException.ThrowIfNull(catalog);
-        Pool = pool ?? Money.Empty;
         var calculator =
             new CharacterInventoryCalculator(catalog);
         var inventory = new ItemInventoryService(calculator);
         purchase = new(
             inventory,
             new EquipmentRecalculationService(catalog));
-        sale = new(inventory, money);
+        sale = new(inventory, MoneyService);
         identification = new(calculator);
-        appraisal = new(random ?? new SystemRandom(), money);
+        appraisal = new(random ?? new SystemRandom(), MoneyService);
     }
-
-    public Party Party { get; }
-
-    public Money Pool { get; private set; }
 
     /// <summary>
     /// money.pas:387-393 DropMoney in the SHOP_TEMPLE interface state: a
@@ -109,40 +103,6 @@ public sealed class ShopSession
             offer,
             action,
             new(nextId),
-            Pool);
-        Pool = result.Pool;
-        return result;
-    }
-
-    /// <summary>
-    /// Replaces the pool after another service paid from it, as a temple
-    /// cure does (temple.pas:ConfirmCureCost, lines 64-67), so shop and
-    /// temple share the one treasure-money pool of SHOP_TEMPLE.
-    /// </summary>
-    public void ReplacePool(Money pool)
-    {
-        Pool = pool ?? throw new ArgumentNullException(nameof(pool));
-    }
-
-    public void PoolMoney()
-    {
-        Pool = money.Pool(Party, Pool);
-    }
-
-    public void ShareMoney()
-    {
-        Pool = money.Share(Party, Pool);
-    }
-
-    public MoneyTransferResult Take(
-        Character character,
-        CoinType type,
-        long requested)
-    {
-        var result = money.Take(
-            character,
-            type,
-            requested,
             Pool);
         Pool = result.Pool;
         return result;

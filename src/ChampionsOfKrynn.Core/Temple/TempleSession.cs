@@ -4,24 +4,18 @@ using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Temple;
 
-public sealed class TempleSession
+public sealed class TempleSession : TreasureMoneySession
 {
-    private readonly PartyMoneyService money = new();
     private readonly TempleService service;
 
     public TempleSession(
         Party party,
         IRandom random,
         Money? pool = null)
+        : base(party, pool)
     {
-        Party = party ?? throw new ArgumentNullException(nameof(party));
         service = new(random);
-        Pool = pool ?? Money.Empty;
     }
-
-    public Party Party { get; }
-
-    public Money Pool { get; private set; }
 
     public TempleServiceResult Treat(
         Character character,
@@ -35,30 +29,6 @@ public sealed class TempleSession
             Pool,
             acceptPayment,
             acceptCureWithoutCondition);
-        Pool = result.Pool;
-        return result;
-    }
-
-    public void PoolMoney()
-    {
-        Pool = money.Pool(Party, Pool);
-    }
-
-    public void ShareMoney()
-    {
-        Pool = money.Share(Party, Pool);
-    }
-
-    public MoneyTransferResult Take(
-        Character character,
-        CoinType type,
-        long requested)
-    {
-        var result = money.Take(
-            character,
-            type,
-            requested,
-            Pool);
         Pool = result.Pool;
         return result;
     }
