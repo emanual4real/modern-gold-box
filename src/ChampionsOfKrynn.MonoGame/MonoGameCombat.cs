@@ -1382,12 +1382,21 @@ public sealed class MonoGameCombat
 
     private void SyncViewport()
     {
-        if (session?.FocusedPosition is not
-            { } focus)
+        if (session is null ||
+            (Presenting && viewport.Initialized))
         {
             return;
         }
-        if (Presenting && viewport.Initialized)
+        if (viewport.Initialized &&
+            session.TakeViewRecenter() is { } recenter)
+        {
+            // cbtacts.pas:1716, 1874-1890: the aim menus' ScrollView(x, y,
+            // 0, 8); the menu's own DisplayMapViewCentered(target, 3)
+            // follows on its next pass (line 1531).
+            viewport.ScrollTo(recenter, 0);
+        }
+        if (session.FocusedPosition is not
+            { } focus)
         {
             return;
         }

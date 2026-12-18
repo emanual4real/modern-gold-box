@@ -66,10 +66,19 @@ public sealed class CombatScreenSession
     private bool manualAimAllowsGround;
     // cbtacts.pas:1838-1840: after the manual cursor is left with Exit,
     // CombatAimMenu's currentTarget is nil and the aim cell is the one the
-    // cursor started from. Kept only for area type 15, whose
-    // SelectCombatTargets branch has a no-creature fallback
-    // (cbtacts.pas:1189-1197).
+    // cursor started from. Kept only for area types 8-14 and 15, whose
+    // SelectCombatTargets branches take a cell with no creature
+    // (cbtacts.pas:1189-1210).
     private CombatPosition? clearedAimCell;
+    // cbtacts.pas:1816 CombatAimMenu's local 'ground': True when the menu
+    // opens and after Next or Prev (lines 1821, 1827), and otherwise the
+    // 'valid' that ManualAimCursor last left (line 1830 passes it as the
+    // var parameter). AimTargetMenu offers Target only while it is True
+    // (line 1518).
+    private bool aimCellValid = true;
+    // A ScrollView(x, y, 0, 8) the aim menus ask for (cbtmap.pas:386-412):
+    // the view is recentred on the cell unless it is already the centre.
+    private CombatPosition? pendingViewRecenter;
     private CombatPosition manualStartPosition;
     private readonly GameClock? clock;
     private readonly bool antiMagic;
@@ -393,6 +402,24 @@ public sealed class CombatScreenSession
 
     public CombatPosition ManualAimPosition =>
         manualAimPosition;
+
+    /// <summary>
+    /// Takes the cell an aim menu last recentred the view on with
+    /// ScrollView(x, y, 0, 8): Center (cbtacts.pas:1874-1879), Exit
+    /// (lines 1880-1884) and Escape (lines 1885-1890) in CombatAimMenu,
+    /// and leaving ManualAimCursor (line 1716). Null when none is waiting.
+    /// </summary>
+    public CombatPosition? TakeViewRecenter()
+    {
+        var cell = pendingViewRecenter;
+        pendingViewRecenter = null;
+        return cell;
+    }
+
+    /// <summary>CombatAimMenu's aim cell (px, py).</summary>
+    private CombatPosition? AimCell =>
+        clearedAimCell ??
+            targets.ElementAtOrDefault(targetSelection)?.Position;
 
     public CombatantState? ManualAimTarget =>
         manualAimAllowsGround ||
@@ -928,6 +955,17 @@ public sealed class CombatScreenSession
             return;
         }
         if (Mode is
+            CombatScreenMode.Target or
+            CombatScreenMode.CastTarget or
+            CombatScreenMode.UseTarget)
+        {
+            // cbtacts.pas:1885-1890: Escape scrolls back to the cell the
+            // menu opened on (oldPx, oldPy), its first target's: the
+            // aimer (lines 1807-1813).
+            pendingViewRecenter = targets.FirstOrDefault()?.Position;
+            clearedAimCell = null;
+        }
+        if (Mode is
                 CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget &&
             CancelSpellPicks())
@@ -981,39 +1019,40 @@ public sealed class CombatScreenSession
     /// cbtacts.pas:1707-1718, 1834-1857: Exit or Escape leaves the cursor
     /// for the Aim menu with Manual highlighted (horizontalChoice 3).
     /// The source then leaves no creature shown (sel.cr is cleared) and
-    /// may still offer Target (lines 1838-1840, 1858-1871). For a spell
-    /// of area type 15 the port keeps that: the aim is left on the
-    /// starting cell with no creature, and Target takes the type-15
-    /// no-creature fallback.
+    /// may still offer Target (lines 1838-1840, 1858-1871) when the cell
+    /// the cursor was left on was valid: ManualAimCursor's 'valid' comes
+    /// back as the menu's 'ground' (line 1830, <see cref="aimCellValid"/>).
+    /// For a spell of area type 8-14 or 15 the port keeps that: the aim
+    /// is left on the starting cell with no creature, and Target casts at
+    /// the cell (lines 1189-1210).
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: 'valid' belongs to the cell the cursor was left on
+    /// (Escape on a valid cell, or Exit, shown only on an invalid one),
+    /// but Target then confirms the cell the cursor started from
+    /// (lines 1713-1714, 1858-1860).
     /// PORT DEFECT: for any other aim the port shows the target the cursor
     /// started from again. In the source, Target would then confirm nil:
     /// a weapon attack on nil (ConfirmAttackTarget, line 1868), or a spell
     /// pick of nil that SelectCombatTargets keeps as a target
-    /// (cbtacts.pas:1217-1247) or, for an area of 8-14, a cast at the
-    /// cell (lines 1201-1210).
-    /// </summary>
+    /// (cbtacts.pas:1217-1247).
+    /// </remarks>
     private void ExitManualTarget()
     {
-        var groundCursor = manualAimAllowsGround;
-        if (groundCursor && resumingQueuedCast)
-        {
-            // A queued spell has no spell list to go back to: leaving the
-            // aim is CastSpell's failed pick (magic.pas:982-988).
-            manualAimAllowsGround = false;
-            AskAbortQueuedSpell();
-            return;
-        }
+        var leftValid = ManualAimValid;
+        // Line 1716: ScrollView(savedCx, savedCy, 0, 8).
+        pendingViewRecenter = manualStartPosition;
         Mode = manualReturnMode;
         manualAimAllowsGround = false;
-        if (!groundCursor &&
-            Mode is CombatScreenMode.CastTarget or
+        aimCellValid = leftValid;
+        if (Mode is CombatScreenMode.CastTarget or
                 CombatScreenMode.UseTarget &&
             spellPicks is null &&
             selectedCast is { } selection &&
             KnownSpellDefinitions.All.FirstOrDefault(
                 definition => definition.Id == selection.Spell) is
                 { Area: var area } &&
-            area % 16 == 15)
+            area % 16 >= 8)
         {
             clearedAimCell = manualStartPosition;
             Selection = 2;
@@ -1028,6 +1067,11 @@ public sealed class CombatScreenSession
         Status = "Target selection cancelled.";
     }
 
+    /// <summary>
+    /// cbtacts.pas:1831-1836 'M': ManualAimCursor from the aim cell, with
+    /// the aim's groundMode: 1 for a spell of area type 8-14 (line 1199),
+    /// so a bare cell may be chosen.
+    /// </summary>
     public void BeginManualTarget()
     {
         if (Mode is not
@@ -1039,7 +1083,10 @@ public sealed class CombatScreenSession
             return;
         }
         manualReturnMode = Mode;
-        manualAimAllowsGround = false;
+        manualAimAllowsGround =
+            Mode is not CombatScreenMode.Target &&
+            selectedCast is { } selection &&
+            UsesGroundTarget(selection.Spell);
         // cbtacts.pas:1836: the cursor starts on the aim cell (px, py),
         // which is the cleared cell when the aim has no creature.
         manualAimPosition = clearedAimCell ??
@@ -1047,20 +1094,9 @@ public sealed class CombatScreenSession
         manualStartPosition = manualAimPosition;
         clearedAimCell = null;
         Mode = CombatScreenMode.ManualTarget;
-        Status = "Manual target cursor. Enter confirms; Esc cancels.";
-    }
-
-    private void BeginManualGroundTarget(
-        CombatScreenMode returnMode)
-    {
-        manualReturnMode = returnMode;
-        manualAimAllowsGround = true;
-        manualAimPosition = Current?.Position ??
-            throw new InvalidOperationException(
-                "Ground targeting requires a current combatant.");
-        Mode = CombatScreenMode.ManualTarget;
-        Status =
-            "Choose a ground cell. Enter confirms; Esc cancels.";
+        Status = manualAimAllowsGround
+            ? "Choose a ground cell. Enter confirms; Esc cancels."
+            : "Manual target cursor. Enter confirms; Esc cancels.";
     }
 
     public void MoveManualTarget(
@@ -1662,6 +1698,8 @@ public sealed class CombatScreenSession
                 Mode = CombatScreenMode.Target;
                 Selection = 0;
                 targetSelection = 0;
+                clearedAimCell = null;
+                aimCellValid = true;
                 Status = AimStatus();
                 return;
             case "Use":
@@ -1750,8 +1788,10 @@ public sealed class CombatScreenSession
         {
             case "Next":
                 // cbtacts.pas:1817-1826: N and P step from the kept index
-                // and set currentTarget again.
+                // and set currentTarget again; ground is True again
+                // (lines 1821, 1827).
                 clearedAimCell = null;
+                aimCellValid = true;
                 if (targets.Count > 0)
                 {
                     targetSelection =
@@ -1762,6 +1802,7 @@ public sealed class CombatScreenSession
                 return;
             case "Prev":
                 clearedAimCell = null;
+                aimCellValid = true;
                 if (targets.Count > 0)
                 {
                     targetSelection =
@@ -1815,9 +1856,13 @@ public sealed class CombatScreenSession
                 }
                 return;
             case "Center":
+                // cbtacts.pas:1874-1879: ScrollView(px, py, 0, 8).
+                pendingViewRecenter = AimCell;
                 Status = AimStatus("Centered on");
                 return;
             case "Exit":
+                // Lines 1880-1884: ScrollView(px, py, 0, 8).
+                pendingViewRecenter = AimCell;
                 clearedAimCell = null;
                 if (CancelSpellPicks())
                 {
@@ -1854,14 +1899,20 @@ public sealed class CombatScreenSession
     /// <summary>
     /// cbtacts.pas:1508-1527 AimTargetMenu: Target is offered when the
     /// distance, walked with terrain ignored from the aimer's upper-left
-    /// cell to the target's, halved, is within the aim range. A spell
-    /// target (weaponMode 0) needs nothing more; a weapon target must
-    /// not be the aimer, and with a ranged weapon (range above 1) the
-    /// aimer needs something to shoot (FindDamagingRangedWeapon) and,
+    /// cell to the aim cell (px, py), halved, is within the aim range and
+    /// the menu's 'ground' flag is set (<see cref="aimCellValid"/>). A
+    /// spell target (weaponMode 0) needs nothing more, its range being
+    /// CalcSpellRange (SelectSpellTarget, line 1071); a weapon target
+    /// must not be the aimer, and with a ranged weapon (range above 1)
+    /// the aimer needs something to shoot (FindDamagingRangedWeapon) and,
     /// unless the weapon is thrown, no enemy adjacent (CountTargets).
-    /// Spell and item targets keep the port's earlier list, which has no
-    /// range check here yet.
     /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: AimTargetMenu never reads its attackGate, so
+    /// Dimension Door (83, creatureOk 0, line 1070) is offered Target on
+    /// a creature's cell from the list, which ManualAimCursor refuses
+    /// (lines 1662-1664).
+    /// </remarks>
     private bool TargetOffered()
     {
         if (targets.ElementAtOrDefault(targetSelection) is not
@@ -1869,18 +1920,50 @@ public sealed class CombatScreenSession
         {
             return false;
         }
+        if (!aimCellValid)
+        {
+            return false;
+        }
+        var aimCell = clearedAimCell ?? target.Position;
         if (Mode != CombatScreenMode.Target)
         {
-            // Unimplemented: the CalcSpellRange check of AimTargetMenu
-            // (cbtacts.pas:1508-1527), which offers Target only within range. An
-            // out-of-range spell pick is accepted, and with several picks
-            // (SelectCombatTargets) the whole cast is then refused by
-            // CombatSpellCommand and the picks made are lost.
-            return true;
+            return AimDistance(aimCell) <= SpellAimRange();
         }
-        return AimDistance(target.Position) <=
+        return AimDistance(aimCell) <=
                 AimRange(Current!) &&
             WeaponAimAllows(target);
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1071 SelectSpellTarget: the player's spell aim reaches
+    /// ShortInt(CalcSpellRange(spellId)), which CombatAimMenu
+    /// (lines 1799-1806) treats as the weapon aim's range: 255 becomes
+    /// the readied weapon's range minus 1, and 0 or 255 becomes 1.
+    /// </summary>
+    private int SpellAimRange()
+    {
+        if (selectedCast is not { } selection ||
+            Current is not { } current)
+        {
+            return 0;
+        }
+        var definition =
+            KnownSpellDefinitions.All.FirstOrDefault(
+                candidate =>
+                    candidate.Id == selection.Spell);
+        var range = definition is null
+            ? spellCatalog.TryGet(
+                    selection.Spell,
+                    out var profile)
+                ? unchecked((byte)profile.Range)
+                : (byte)0
+            : MagicSpellRules.CalculateSpellRange(
+                current.Character,
+                definition,
+                castByItem:
+                    selection.Source.Kind ==
+                    SpellCastSourceKind.Item);
+        return AimRange(current, range);
     }
 
     /// <summary>
@@ -1922,13 +2005,19 @@ public sealed class CombatScreenSession
             .DoubledDistance >> 1;
 
     /// <summary>
-    /// cbtacts.pas:1799-1806: range 255 becomes the readied weapon's
-    /// range minus 1 (1 with no weapon), and 0 or 255 becomes 1.
+    /// cbtacts.pas:1799-1806: range 255 (the weapon aim's -1) becomes the
+    /// readied weapon's range minus 1 (1 with no weapon), and 0 or 255
+    /// becomes 1.
     /// </summary>
-    private static int AimRange(CombatantState aimer)
+    private static int AimRange(
+        CombatantState aimer,
+        byte range = byte.MaxValue)
     {
-        var range = unchecked(
-            (byte)((aimer.PrimaryWeapon?.Range ?? 0) - 1));
+        if (range == byte.MaxValue)
+        {
+            range = unchecked(
+                (byte)((aimer.PrimaryWeapon?.Range ?? 0) - 1));
+        }
         return range is 0 or 255 ? 1 : range;
     }
 
@@ -2770,25 +2859,12 @@ public sealed class CombatScreenSession
             BeginDelayedCast();
             return;
         }
-        if (UsesGroundTarget(selectedCast.Spell))
-        {
-            BeginManualGroundTarget(
-                CombatScreenMode.CastSpell);
-            return;
-        }
         if (TargetsCaster(selectedCast.Spell))
         {
             CastTarget(Current!);
             return;
         }
-        targets = combat!.Combatants
-            .Where(target => target.IsInPlay)
-            .ToArray();
-        Mode = CombatScreenMode.CastTarget;
-        Selection = 0;
-        targetSelection = 0;
-        clearedAimCell = null;
-        Status = "Choose a spell target.";
+        OpenSpellAim(CombatScreenMode.CastTarget);
     }
 
     /// <summary>
@@ -3013,25 +3089,12 @@ public sealed class CombatScreenSession
             BeginDelayedCast();
             return;
         }
-        if (UsesGroundTarget(selectedCast.Spell))
-        {
-            BeginManualGroundTarget(
-                CombatScreenMode.UseItem);
-            return;
-        }
         if (TargetsCaster(selectedCast.Spell))
         {
             CastTarget(Current!);
             return;
         }
-        targets = combat!.Combatants
-            .Where(target => target.IsInPlay)
-            .ToArray();
-        Mode = CombatScreenMode.UseTarget;
-        Selection = 0;
-        targetSelection = 0;
-        clearedAimCell = null;
-        Status = "Choose an item target.";
+        OpenSpellAim(CombatScreenMode.UseTarget);
     }
 
     /// <summary>
@@ -3043,6 +3106,15 @@ public sealed class CombatScreenSession
     /// </summary>
     private void CastTarget(CombatantState target)
     {
+        if (selectedCast is { } groundCast &&
+            UsesGroundTarget(groundCast.Spell))
+        {
+            // cbtacts.pas:1201-1210: the area is centred on targetX/Y,
+            // the chosen creature's upper-left cell (lines 1103-1105).
+            manualAimPosition = target.Position;
+            CastGroundTarget();
+            return;
+        }
         spellPicks ??= BeginSpellPicks();
         if (spellPicks is { } picks)
         {
@@ -3057,12 +3129,11 @@ public sealed class CombatScreenSession
             }
             if (!picks.Complete)
             {
-                // The aim menu opens again for the next pick.
-                targets = combat!.Combatants
-                    .Where(candidate => candidate.IsInPlay)
-                    .ToArray();
-                Mode = spellPickMode;
-                Selection = 0;
+                // The aim menu opens again for the next pick: each
+                // SelectSpellTarget runs a new CombatAimMenu
+                // (cbtacts.pas:1071-1072), so the list is built again and
+                // starts on the aimer (lines 1807-1809).
+                OpenSpellAim(spellPickMode);
                 Status = "Choose the next spell target.";
                 return;
             }
@@ -3325,23 +3396,34 @@ public sealed class CombatScreenSession
         spellPicks = null;
         clearedAimCell = null;
         var usedItem = selection.Source.Kind == SpellCastSourceKind.Item;
-        if (UsesGroundTarget(selection.Spell))
-        {
-            BeginManualGroundTarget(
-                usedItem
-                    ? CombatScreenMode.UseItem
-                    : CombatScreenMode.CastSpell);
-            return;
-        }
-        targets = combat!.Combatants
-            .Where(target => target.IsInPlay)
-            .ToArray();
-        Mode = usedItem
-            ? CombatScreenMode.UseTarget
-            : CombatScreenMode.CastTarget;
+        OpenSpellAim(
+            usedItem
+                ? CombatScreenMode.UseTarget
+                : CombatScreenMode.CastTarget);
+    }
+
+    /// <summary>
+    /// cbtacts.pas:1069-1072 SelectSpellTarget for the player: CombatAimMenu
+    /// with weaponMode 0, groundMode 1 for area types 8-14 (line 1199)
+    /// and attackGate 0 only for Dimension Door (83, line 1070). The menu
+    /// builds BuildAimTargets' list (lines 1752-1765: radius 127, line of
+    /// sight, SortTargets order, CanTarget) and opens on its first entry,
+    /// the aimer at distance 0 (lines 1807-1809), with ground True (line
+    /// 1816). A ground spell opens this same menu: its Target on a
+    /// creature aims at that creature's cell.
+    /// </summary>
+    private void OpenSpellAim(CombatScreenMode mode)
+    {
+        targets = combat!.GetAimTargets(
+            Current!.Character.Identity.Id);
+        Mode = mode;
         Selection = 0;
         targetSelection = 0;
-        Status = "Choose a spell target.";
+        clearedAimCell = null;
+        aimCellValid = true;
+        Status = mode == CombatScreenMode.UseTarget
+            ? "Choose an item target."
+            : "Choose a spell target.";
     }
 
     /// <summary>
@@ -3579,78 +3661,49 @@ public sealed class CombatScreenSession
                     allowSameSide: true) &&
                 WeaponAimAllows(target);
         }
-        if (selectedCast is not { } selection ||
+        return ReferenceEquals(target, ManualCursorCreature) &&
+            SpellManualCellValid();
+    }
+
+    private bool IsManualGroundAllowed() =>
+        SpellManualCellValid();
+
+    /// <summary>
+    /// cbtacts.pas:1635-1673 ManualAimCursor for a spell aim (weaponMode
+    /// 0): the line from the aimer, walked through terrain from dist 255,
+    /// reaches the cursor (lines 1635-1637) within the aim range (line
+    /// 1660, <see cref="SpellAimRange"/>) onto terrain that is not
+    /// impassable. A creature under the cursor, or a downed body on a
+    /// corpse cell (lines 1645-1653), needs CanTarget and the creature
+    /// gate, which only Dimension Door (83) closes (line 1070); a bare
+    /// cell needs groundMode, set for area types 8-14 (line 1199).
+    /// </summary>
+    private bool SpellManualCellValid()
+    {
+        if (Mode != CombatScreenMode.ManualTarget ||
+            selectedCast is not { } selection ||
             Current is not { } current ||
             combat is not { } activeCombat)
         {
             return false;
         }
-        var definition =
-            KnownSpellDefinitions.All.FirstOrDefault(
-                candidate =>
-                    candidate.Id == selection.Spell);
-        var range = definition is null
-            ? spellCatalog.TryGet(
-                    selection.Spell,
-                    out var profile)
-                ? profile.Range
-                : 0
-            : MagicSpellRules.CalculateSpellRange(
-                current.Character,
-                definition,
-                castByItem:
-                    selection.Source.Kind ==
-                    SpellCastSourceKind.Item);
-        return activeCombat.WalkLine(
-                current.Character.Identity.Id,
-                target.Position,
-                range)
-            .Reached &&
-            activeCombat.CanTarget(
-                current.Character.Identity.Id,
-                target.Character.Identity.Id,
-                allowSameSide: true,
-                allowDownedBody: true);
-    }
-
-    private bool IsManualGroundAllowed()
-    {
-        if (selectedCast is not { } selection ||
-                Current is not { } current ||
-                combat is not { } activeCombat)
+        var line = ManualWeaponLine();
+        if (!line.Reached ||
+            line.DoubledDistance / 2 > SpellAimRange() ||
+            activeCombat.GetMovementCost(manualAimPosition) is null)
         {
-                return false;
+            return false;
         }
-        var definition =
-                KnownSpellDefinitions.All.FirstOrDefault(
-                    candidate =>
-                        candidate.Id == selection.Spell);
-        if (definition is null ||
-                definition.Area % 16 is < 8 or > 14)
+        if (ManualCursorCreature is { } underCursor)
         {
-                return false;
-        }
-        // cbtacts.pas:1070: Dimension Door passes attackGate 0, so
-        // ManualAimCursor (lines 1662-1664) rejects a cell holding a
-        // creature or a downed body (lines 1644-1652).
-        // Unimplemented: for the other ground spells the same lines also reject a
-        // creature CanTarget refuses.
-        if (selection.Spell.Value == 83 &&
-                ManualCursorCreature is not null)
-        {
-                return false;
-        }
-        var range = MagicSpellRules.CalculateSpellRange(
-                current.Character,
-                definition,
-                castByItem:
-                    selection.Source.Kind ==
-                    SpellCastSourceKind.Item);
-        return activeCombat.WalkLine(
+            return selection.Spell.Value != 83 &&
+                activeCombat.CanTarget(
                     current.Character.Identity.Id,
-                    manualAimPosition,
-                    range)
-                .Reached;
+                    underCursor.Character.Identity.Id,
+                    allowSameSide: true,
+                    allowDownedBody: true);
+        }
+        return manualAimAllowsGround;
     }
 
     /// <summary>

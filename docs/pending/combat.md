@@ -381,7 +381,7 @@ construct and populate its combatants:
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
 | Shops/economy and post-combat loot | Random treasure generation, plus-value XP, NPC shares, pool/share, and the loot menus are ported; see the `money` and `postcbt` mapping rows | The remaining `PostCombatSummary` and `LootMenu` behavior, complete item ownership, and reference comparison |
 | Production tables and data catalogs | Source turn-undead table, injected weapon/spell catalogs, and deterministic random | Deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
-| Rendering/input/sound | `MonoGameCombat`, `CombatScreenSession`, `CombatViewportState`, `CombatPresentationCueService` | Aim uses Next/Prev/Manual/Target/Center/Exit with a focused name/HP/AC/status panel, source-ordered main and Done choices render horizontally, Move supports live arrow/diagonal input plus flee/ally prompts and undo, Yell applies taunts, Auto/quickfight and Alt-M magic use combat AI, command-letter shortcuts dispatch, attack budgets refresh after View/Use, Speed persists the source delay word, and natural-size party/enemy icons use source footprint visibility/clipping. Exact target-list scratch, ground one-side/multi-selection policy, full footprint terrain repaint, Tandy/reference audio, and reference capture of the Phase 4 source timing (attack frame Delay(100), missile flights, PauseOnly, Delay(200)) remain |
+| Rendering/input/sound | `MonoGameCombat`, `CombatScreenSession`, `CombatViewportState`, `CombatPresentationCueService` | Aim uses Next/Prev/Manual/Target/Center/Exit with a focused name/HP/AC/status panel, source-ordered main and Done choices render horizontally, Move supports live arrow/diagonal input plus flee/ally prompts and undo, Yell applies taunts, Auto/quickfight and Alt-M magic use combat AI, command-letter shortcuts dispatch, attack budgets refresh after View/Use, Speed persists the source delay word, and natural-size party/enemy icons use source footprint visibility/clipping. Spell/item aims use the source aim list with the CalcSpellRange gate and ground spells aim through it (2026-12-18). Exact target-list scratch, full footprint terrain repaint, Tandy/reference audio, and reference capture of the Phase 4 source timing (attack frame Delay(100), missile flights, PauseOnly, Delay(200)) remain |
 
 `EclCombatEventHandler` accepts per-event arena and placement policies. The
 exploration demo uses a GEO-derived arena and the source ring/band placement
@@ -431,7 +431,28 @@ test evidence rather than hidden in the status table.
 - [ ] Full active-effect dispatch, other effect-condition dispatch, damage
       modifiers, and handlers requiring item, map, animation or broader
       combat state.
-- [ ] Exact ground multi-selection/one-side policy, ranged/ammunition gates,
-      view scrolling, exact message delay calibration and reference-audio
-      comparison.
+- [x] Ground multi-selection/one-side policy, ranged/ammunition gates and
+      aim-view scrolling (2026-12-18). Ground spells (areas 8-14) open the
+      player's `CombatAimMenu` list (`cbtacts.pas:1199`, groundMode 1) and
+      aim at a listed creature's cell or a bare manual cell; `CastOneSide`
+      then filters the area list at that cell (Bless/Curse,
+      `magic.pas:1175-1192`). Spell and item aims use `BuildAimTargets`,
+      gate Target on `CalcSpellRange` and on ManualAimCursor's returned
+      `valid` (line 1830), and the manual cursor checks range, terrain,
+      CanTarget and Dimension Door's closed attackGate (lines 1635-1673).
+      Weapon ranged/ammunition gates were already ported (lines 1517-1526,
+      1665-1670). Center, Exit, Escape and leaving the cursor recentre the
+      view (lines 1716, 1874-1890).
+- [ ] Remaining from the same item: the computer's ground-cell selection
+      (the AI still aims area spells at a creature, as SelectSpellTarget's
+      computer branch does, but no AI-specific ground policy is verified),
+      the `AdvanceAimTarget` moving-icon flight between aim targets, and
+      the target-list scratch buffer.
+- [ ] Reference captures (need the original game run in DOSBox-X through
+      `tools/run_original_game.py`, with `--audio-capture` for audio):
+      exact message delay calibration of PauseOnly/`Delay` against the
+      running original, and reference-audio comparison of the native
+      PC-speaker/Tandy driver output. Neither can be derived from the
+      Pascal source alone; the port uses the source's constants
+      (`CombatTiming`, `textrend.pas:514-517`).
 - [x] Combat status reveal, with a configurable characters-per-second adapter.

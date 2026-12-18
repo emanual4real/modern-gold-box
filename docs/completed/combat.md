@@ -18,6 +18,7 @@ Related: [pending](../pending/combat.md), [notes](../reference/combat-notes.md),
 | Combat action policy | `CombatActionPolicy` | Implemented, portable | Helpless/Silence/Turned vetoes plus one-minute timed-effect aging at round end |
 | Source turn-undead table | `SourceTurnUndeadTable` | Implemented | All 12×13 source requirements, including 99 impossible, zero automatic, and negative destroy entries |
 | Post-combat experience | `PostCombatExperienceCalculator` | Implemented | Duel share, defeated-enemy/coin/plus-item loot share, prime-ability bonuses, and 1/2/3-class awards |
+| Player spell aim | `CombatScreenSession` (`OpenSpellAim`, `TargetOffered`, `SpellManualCellValid`) | Implemented, adapter | `SelectSpellTarget` (`cbtacts.pas:1069-1072`) opens `CombatAimMenu` for every spell and item aim: the `BuildAimTargets` list opening on the aimer, Target gated on `ShortInt(CalcSpellRange)` and the menu's `ground` flag, ground spells (areas 8-14) aimed at a listed creature's cell or a bare manual cell, the manual cursor's range/terrain/CanTarget/attackGate checks, and the aim menus' recentring `ScrollView` calls. Animated target flights remain |
 | Acceptance scenario | `CombatAcceptanceScenarioTests` | Implemented | Move, attack, victory, and cleanup in one deterministic encounter |
 
 Status values are defined in Step 13 of

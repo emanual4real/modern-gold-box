@@ -1875,8 +1875,9 @@ public sealed class CombatScreenSessionTests
     {
         // cbtacts.pas:1834-1857: leaving the manual cursor with Exit sets
         // currentTarget nil and the aim cell back to the starting one; the
-        // Aim menu still offers Target (ground is always True, lines 1816,
-        // 1825, 1831), which confirms the cell with no creature
+        // Aim menu still offers Target while ManualAimCursor's last
+        // 'valid' (line 1830's 'ground') is True, as on the second enemy
+        // the cursor was left on. Target confirms the cell with no creature
         // (lines 1858-1871). Silence (25, area 31) then takes the type-15
         // fallback (lines 1189-1197): the list at that cell, radius 0.
         var cleric = CreateCharacter(
@@ -1964,13 +1965,13 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void RefusedPlayerCastPrintsOnBottomLine()
+    public void SpellAimOffersNoTargetBeyondTheSpellRange()
     {
-        // A cast the port refuses must reach the player: the reason goes
-        // to the bottom line (charhlp.pas:965-971 PrintBottomLine), which
-        // the MonoGame shell draws, not only to Status. Cause Light
-        // Wounds is a touch spell, so an enemy beyond reach is refused
-        // and the spell stays memorized.
+        // cbtacts.pas:1071 passes CalcSpellRange to CombatAimMenu, and
+        // AimTargetMenu (lines 1508-1527) offers Target only when the
+        // terrain-ignoring distance to the aim cell is within it. Cause
+        // Light Wounds is a touch spell, so an enemy beyond reach is never
+        // offered, and the spell stays memorized.
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -1987,22 +1988,221 @@ public sealed class CombatScreenSessionTests
             new FixedRandom(20));
 
         screen.Activate();
+        var caster = screen.Current!;
         var enemy = screen.Combatants.Single(
             combatant => !combatant.IsPartyMember);
         CastDelayedAndResume(screen);
         Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
-        PickSpellTarget(screen, enemy);
+        // Lines 1807-1809: the menu opens on the aimer, at distance 0.
+        Assert.Same(caster, screen.FocusedCombatant);
+        Assert.Contains("Target", screen.Options);
+        for (var step = 0;
+             !ReferenceEquals(screen.FocusedCombatant, enemy);
+             step++)
+        {
+            Assert.True(step < 32, "The target was not listed.");
+            SelectOption(screen, "Next");
+        }
 
-        Assert.Equal(
-            "The spell target is out of range or line of sight.",
-            screen.TakeBottomLine());
-        Assert.Null(screen.TakeBottomLine());
+        Assert.DoesNotContain("Target", screen.Options);
         Assert.Contains(
             cleric.Spells.Memorized,
             slot => slot?.Spell == new SpellId(4));
         Assert.DoesNotContain(
             screen.Actions,
             action => action.Spell is not null);
+    }
+
+    [Fact]
+    public void LeavingTheManualCursorOnAnInvalidCellWithdrawsTarget()
+    {
+        // cbtacts.pas:1830: ManualAimCursor's var 'valid' is CombatAimMenu's
+        // 'ground', which AimTargetMenu needs to offer Target (line 1518);
+        // Next or Prev set it True again (lines 1821, 1827).
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(15));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        SelectOption(screen, "Next");
+        Assert.Contains("Target", screen.Options);
+
+        SelectOption(screen, "Manual");
+        screen.MoveManualTarget(40, 20);
+        Assert.False(screen.ManualAimValid);
+        Assert.Equal(["Exit"], screen.Options);
+        screen.Cancel();
+
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        Assert.DoesNotContain("Target", screen.Options);
+        SelectOption(screen, "Prev");
+        SelectOption(screen, "Next");
+        Assert.Contains("Target", screen.Options);
+    }
+
+    [Fact]
+    public void AimMenusAskTheViewToRecentre()
+    {
+        // cbtacts.pas:1874-1890: Center and Exit recentre on the aim cell
+        // (px, py) and Escape on the cell the menu opened on (the aimer);
+        // leaving ManualAimCursor recentres on its starting cell (line
+        // 1716). Each is ScrollView(x, y, 0, 8).
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(15));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var caster = screen.Current!;
+        SelectOption(screen, "Cast");
+        screen.Activate();
+        Assert.Null(screen.TakeViewRecenter());
+        SelectOption(screen, "Next");
+        var aimed = screen.FocusedCombatant!;
+        SelectOption(screen, "Center");
+        Assert.Equal(aimed.Position, screen.TakeViewRecenter());
+        Assert.Null(screen.TakeViewRecenter());
+
+        SelectOption(screen, "Manual");
+        screen.MoveManualTarget(2, 2);
+        screen.Cancel();
+        Assert.Equal(aimed.Position, screen.TakeViewRecenter());
+
+        screen.Cancel();
+        Assert.Equal(caster.Position, screen.TakeViewRecenter());
+    }
+
+    [Fact]
+    public void GroundSpellAimsAtAListedCreaturesCell()
+    {
+        // cbtacts.pas:1199-1210: an area of 8-14 runs SelectSpellTarget
+        // with groundOk 1, so CombatAimMenu's list opens as for any spell;
+        // Target on a creature sets targetX/Y to its cell (lines
+        // 1103-1105), and the area list is built there.
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(18, 18);
+        mage.Progression.SetClassLevel(5, 7);
+        mage.Spells.SetMemorized(0, new(87));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var enemy = screen.Combatants.Single(
+            combatant => !combatant.IsPartyMember);
+        var cell = enemy.Position;
+        CastDelayedAndResume(screen);
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        PickSpellTarget(screen, enemy);
+
+        var cast = Assert.Single(
+            screen.Actions,
+            action => action.Spell is not null).Spell!.Cast;
+        Assert.Equal(cell, cast.TargetPosition);
+    }
+
+    [Fact]
+    public void BlessAimedAtTheCasterBlessesItsSideAroundTheCell()
+    {
+        // Bless has area 10, so SelectCombatTargets builds the radius-2
+        // list at the aim cell (cbtacts.pas:1199-1210); the aim menu opens
+        // on the caster, and Target aims at its cell. SpellBless
+        // (magic.pas:1189-1192) is CastOneSide on the caster's side
+        // (lines 1175-1187), which drops creatures of the other side and,
+        // for Bless in combat, creatures with an enemy adjacent.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            Race.Human,
+            20,
+            CharacterClass.Cleric);
+        cleric.Abilities[Ability.Wisdom] = new(18, 18);
+        cleric.Progression.SetClassLevel(0, 3);
+        cleric.Spells.SetMemorized(0, new(1));
+        var screen = new CombatScreenSession(
+            new Party([cleric]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        var caster = screen.Current!;
+        CastDelayedAndResume(screen);
+        Assert.Equal(CombatScreenMode.CastTarget, screen.Mode);
+        Assert.Same(caster, screen.FocusedCombatant);
+        SelectOption(screen, "Target");
+
+        var cast = Assert.Single(
+            screen.Actions,
+            action => action.Spell is not null).Spell!.Cast;
+        Assert.Equal(caster.Position, cast.TargetPosition);
+        Assert.True(cleric.HasEffect(KnownEffectIds.Bless));
+        Assert.All(
+            screen.Combatants.Where(
+                combatant => !combatant.IsPartyMember),
+            enemy => Assert.False(
+                enemy.Character.HasEffect(KnownEffectIds.Bless)));
+    }
+
+    [Fact]
+    public void ManualGroundCursorRefusesACellBeyondTheSpellRange()
+    {
+        // cbtacts.pas:1660: a cell beyond the aim range is invalid, bare
+        // or not, even with groundMode 1.
+        var mage = CreateCharacter(
+            1,
+            "Mage",
+            Race.Human,
+            20,
+            CharacterClass.Mage);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Spells.SetMemorized(0, new(87));
+        var screen = new CombatScreenSession(
+            new Party([mage]),
+            CreateEncounter(),
+            new CreatureCatalog(),
+            new FixedRandom(20));
+
+        screen.Activate();
+        CastDelayedAndResume(screen);
+        SelectOption(screen, "Manual");
+        Assert.True(screen.ManualAimValid);
+        screen.MoveManualTarget(0, 10);
+
+        Assert.False(screen.ManualAimValid);
+        Assert.Equal(["Exit"], screen.Options);
     }
 
     [Fact]
@@ -2257,9 +2457,10 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
-    public void DelayedGroundSpellOpensThePositionCursorWhenItResolves()
+    public void DelayedGroundSpellOpensTheAimMenuWhenItResolves()
     {
-        // cbtacts.pas:1199-1211 selects a bare cell for area nibbles 8..14.
+        // cbtacts.pas:1199-1211: area nibbles 8..14 open CombatAimMenu
+        // with groundMode 1, and its Manual cursor may take a bare cell.
         var mage = CreateCharacter(
             1,
             "Mage",
@@ -2278,6 +2479,11 @@ public sealed class CombatScreenSessionTests
         screen.Activate();
         CastDelayedAndResume(screen);
 
+        Assert.Equal(
+            CombatScreenMode.CastTarget,
+            screen.Mode);
+        Assert.Same(screen.Combatants[0], screen.FocusedCombatant);
+        SelectOption(screen, "Manual");
         Assert.Equal(
             CombatScreenMode.ManualTarget,
             screen.Mode);
@@ -2324,6 +2530,13 @@ public sealed class CombatScreenSessionTests
         SelectOption(screen, "Cast");
         screen.Activate();
 
+        // SOURCE DEFECT: AimTargetMenu ignores attackGate, so the list
+        // offers Target on the caster (cbtacts.pas:1517-1519).
+        Assert.Equal(
+            CombatScreenMode.CastTarget,
+            screen.Mode);
+        Assert.Contains("Target", screen.Options);
+        SelectOption(screen, "Manual");
         Assert.Equal(
             CombatScreenMode.ManualTarget,
             screen.Mode);
