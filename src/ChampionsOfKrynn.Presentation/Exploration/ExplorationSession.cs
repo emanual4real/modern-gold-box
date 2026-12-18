@@ -767,7 +767,7 @@ public sealed class ExplorationSession
         BeginEclRun();
         // eclvm.pas:GameLoop, lines 2079-2081: EclInit before the initial
         // entry.
-        InitializeScriptGraphics();
+        InitializeEcl();
         var messages = new List<string>();
         try
         {
@@ -1969,7 +1969,7 @@ public sealed class ExplorationSession
 
         sceneScript = next;
         // eclvm.pas:EclNewEcl, line 484: EclInit for the new script.
-        InitializeScriptGraphics();
+        InitializeEcl();
         // eclvm.pas:NewEclDone, line 2029: each block's scripts start with
         // the current character saved.
         partyHandler.SavedCharacter.Save();
@@ -1984,12 +1984,14 @@ public sealed class ExplorationSession
     }
 
     /// <summary>
-    /// The picture part of eclmenu.pas:EclInit (lines 270-283): no portrait
-    /// staged ($7EE1 := 255) and the monster flags cleared.
+    /// The picture and party parts of eclmenu.pas:EclInit (lines 270-283):
+    /// no portrait staged ($7EE1 := 255), the monster flags cleared, and
+    /// removeCharPending and charNameCleared cleared (lines 271-272).
     /// </summary>
     // Unimplemented: EclInit's other resets (see the EclInit mapping row).
-    private void InitializeScriptGraphics()
+    private void InitializeEcl()
     {
+        partyHandler.InitializeEcl();
         worldMemory.WriteWord(KrynnZone1Registers.PictureLoading, 255);
         encounterHandler.MonsterDisplay.ScriptStopped();
     }

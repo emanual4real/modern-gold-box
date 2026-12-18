@@ -68,6 +68,31 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         SavedCharacter.RestoreIfPending();
 
     /// <summary>
+    /// GDVars.removeCharPending (gdvars.pas, line 694): with
+    /// <see cref="EclCurrentCharacterWindow.CharacterNameCleared"/>, lets
+    /// LOAD CHARACTER with bit 7 set remove the member it selects
+    /// (eclvm.pas:EclLoadCharacter, line 199).
+    /// </summary>
+    /// <remarks>
+    /// SOURCE DEFECT: nothing in the Champions of Krynn source sets
+    /// removeCharPending to True. EclInit (eclmenu.pas, line 271) and the
+    /// removal itself (eclvm.pas, line 204) only clear it, so the removal
+    /// at eclvm.pas, lines 199-206 never runs. The port keeps the flag and
+    /// the removal; nothing in the port sets it either.
+    /// </remarks>
+    public bool RemoveCharacterPending { get; set; }
+
+    /// <summary>
+    /// The party part of eclmenu.pas:EclInit, lines 271-272:
+    /// removeCharPending and charNameCleared are cleared.
+    /// </summary>
+    public void InitializeEcl()
+    {
+        RemoveCharacterPending = false;
+        CharacterWindow.CharacterNameCleared = false;
+    }
+
+    /// <summary>
     /// The zone-1 view of the current character. Attach it to the
     /// script memory so LOAD CHARACTER's not-found flag and the selected
     /// member's fields reach the script.
@@ -85,15 +110,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 // eclvm.pas:EclLoadCharacter, line 182: restoreChar := 1,
                 // so EXIT or PROGRAM selects the saved character again.
                 SavedCharacter.MarkRestorePending();
-                // eclvm.pas:EclLoadCharacter, lines 186-198: a position
-                // past the party keeps the current character and raises
-                // charNotFound.
-                // Unimplemented: removal through bit 7 (lines 199-206),
-                // including its restoreChar := 0 when the removed member
-                // is the saved one (lines 200-201).
-                var selection = RequireValues(eclEvent, 1)[0] & 0x7F;
-                CharacterWindow.CharacterNotFound =
-                    !party.TrySelectIndex(selection);
+                LoadCharacter(RequireValues(eclEvent, 1)[0]);
                 return null;
             case EclEventKind.SelectCharacter:
                 // eclvm.pas:EclWho, line 1639: WHO clears charNotFound
@@ -291,6 +308,47 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     /// when the first was removed) becomes current and is saved, and the
     /// party-size word is decremented.
     /// </summary>
+    /// <summary>
+    /// eclvm.pas:EclLoadCharacter, lines 182-206, after restoreChar is set
+    /// (line 182).
+    /// </summary>
+    private void LoadCharacter(ushort value)
+    {
+        // Lines 186-198: the low seven bits name the position. A position
+        // past the party keeps the current character and raises
+        // charNotFound.
+        var removeRequested = (value & 0x80) != 0;
+        CharacterWindow.CharacterNotFound =
+            !party.TrySelectIndex(value & 0x7F);
+        // Lines 199-206: bit 7 removes the current character when both
+        // flags are set (see RemoveCharacterPending for why they never are
+        // in this source). The removal runs whether or not the position
+        // was found, so a miss removes the character that stayed current.
+        if (!removeRequested ||
+            !RemoveCharacterPending ||
+            !CharacterWindow.CharacterNameCleared)
+        {
+            return;
+        }
+
+        // Lines 200-201: removing the saved character cancels its restore.
+        // Both nil (an empty party) also compare equal.
+        if (ReferenceEquals(SavedCharacter.Saved, party.Current))
+        {
+            SavedCharacter.ClearRestorePending();
+        }
+
+        // Line 202: RemoveCreature(False, True) lowers the party-size word
+        // and frees the icon slot.
+        // PORT DEFECT: chargen.pas, lines 1252 and 1259, free the icon
+        // slot, which the port does not have (see DumpCharacter).
+        party.RemoveCurrentCreature();
+        // PORT DEFECT: line 203, CharHlp.DisplayParty(curChar), is the live
+        // roster the screens draw each frame (see DumpCharacter).
+        RemoveCharacterPending = false;
+        CharacterWindow.CharacterNameCleared = false;
+    }
+
     private void DumpCharacter()
     {
         // chargen.pas, line 1246: an empty party is left as it is.

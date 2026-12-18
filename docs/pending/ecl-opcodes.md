@@ -343,11 +343,36 @@ became current after the removal, not the freed record.
   freed record. C# has no freed record, so the port keeps the current member.
 - PORT DEFECT: the same check keeps the current member when `savedChar` was
   nil (an empty party) and members were added since.
-- Unimplemented: LOAD CHARACTER's bit-7 removal, with its
-  `restoreChar := 0` (lines 199-206).
+- LOAD CHARACTER's bit-7 removal clears `restoreChar` when it removes the
+  saved member (lines 200-201); see "LOAD CHARACTER removal" below.
 
 Covered by `EclPartyEventHandlerTests`, `EclScriptCoordinatorTests` and
 `ExplorationSessionTests`. Not yet run in the game.
+
+## LOAD CHARACTER removal (`$0A`, lines 199-206)
+
+With bit 7 of the index set, and both `removeCharPending` and
+`charNameCleared` set, LOAD CHARACTER removes the member it leaves current
+through `RemoveCreature(False, True)`, after clearing `restoreChar` if that
+member is `savedChar`. It then redraws the roster and clears both flags.
+`charNameCleared` is set by a 0 written to zone-1 offset 0
+(`eclmenu.pas:SpecialWriteZ1`, lines 584-585); EclInit clears both flags
+(`eclmenu.pas`, lines 271-272).
+
+Ported: `EclPartyEventHandler.LoadCharacter`, with the flags as
+`EclPartyEventHandler.RemoveCharacterPending` and
+`EclCurrentCharacterWindow.CharacterNameCleared`.
+`ExplorationSession.InitializeEcl` clears both through
+`EclPartyEventHandler.InitializeEcl` at scene start and on NEW ECL.
+- SOURCE DEFECT: nothing in the CoK source sets `removeCharPending` to True,
+  so the removal never runs in the game. The port keeps it; nothing in the
+  port sets the flag either. DKK replaces both flags (see `docs/dkk/`).
+- The removal does not test `charNotFound`: a position past the party
+  removes the member that stayed current.
+- PORT DEFECTs shared with DUMP: no icon slot to free, and the roster redraw
+  is the live roster.
+
+Covered by `EclPartyEventHandlerTests` and `EclCurrentCharacterWindowTests`.
 
 ## SPELL (`$3B`, lines 1670-1707)
 
@@ -413,3 +438,4 @@ command and after a fought combat. MonoGame takes `--head-archive` /
 - [x] ENCOUNTER monster sprite (`DisplayMonster`).
 - [x] SPRITE OFF.
 - [x] Portrait close-up (`DisplayPortrait`, HEAD/BODY loading).
+- [x] LOAD CHARACTER bit-7 removal (`removeCharPending`, `charNameCleared`).

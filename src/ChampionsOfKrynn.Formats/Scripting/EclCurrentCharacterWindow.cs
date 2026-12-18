@@ -14,11 +14,13 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 /// maximum hit points ($76), the five coin words ($BB..$C3), status ($100),
 /// current hit points ($119), the party position ($2B1, $2B4) and the
 /// party-size word ($33E).
-/// Ported writes: the five coin words, status 1 ($100), current hit
-/// points ($119) and the party-size word ($33E).
+/// Ported writes: the name clear (a 0 at offset 0), the five coin words,
+/// status 1 ($100), current hit points ($119) and the party-size word
+/// ($33E).
 /// </remarks>
 public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 {
+    private const ushort Name = 0x00;
     private const ushort Intelligence = 0x15;
     private const ushort Constitution = 0x18;
     private const ushort Charisma = 0x19;
@@ -59,6 +61,15 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
     /// finds one or WHO runs (eclvm.pas:EclWho, line 1639).
     /// </summary>
     public bool CharacterNotFound { get; set; }
+
+    /// <summary>
+    /// GDVars.charNameCleared: set by a 0 written at zone-1 offset 0
+    /// (eclmenu.pas:SpecialWriteZ1, lines 584-585), cleared by EclInit
+    /// (eclmenu.pas, line 272) and by LOAD CHARACTER's removal
+    /// (eclvm.pas:EclLoadCharacter, line 205). Only that removal reads it
+    /// (line 199).
+    /// </summary>
+    public bool CharacterNameCleared { get; set; }
 
     public bool TryRead(ushort offset, out ushort value)
     {
@@ -115,6 +126,19 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
         if (offset == PartySize)
         {
             party.SizeWord = value;
+            return;
+        }
+
+        // eclmenu.pas:SpecialWriteZ1, lines 584-585: only the flag is set;
+        // the name bytes are the zone word already stored. The case does
+        // not read curChar, so it needs no current character.
+        if (offset == Name)
+        {
+            if (value == 0)
+            {
+                CharacterNameCleared = true;
+            }
+
             return;
         }
 

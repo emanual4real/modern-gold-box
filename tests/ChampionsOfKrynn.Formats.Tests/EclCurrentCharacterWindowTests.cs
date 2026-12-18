@@ -166,6 +166,37 @@ public sealed class EclCurrentCharacterWindowTests
         window.Write(0xC3, 5);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(0x100, false)]
+    public void ZeroAtTheNameOffsetSetsCharacterNameCleared(
+        ushort value,
+        bool expected)
+    {
+        // eclmenu.pas:SpecialWriteZ1, lines 584-585: only a 0 at zone-1
+        // offset 0 sets charNameCleared; it does not read curChar, so an
+        // empty party sets it too.
+        var window = new EclCurrentCharacterWindow(new([]));
+
+        window.Write(0, value);
+
+        Assert.Equal(expected, window.CharacterNameCleared);
+    }
+
+    [Fact]
+    public void NonzeroAtTheNameOffsetKeepsCharacterNameCleared()
+    {
+        // eclmenu.pas:SpecialWriteZ1, line 585 sets the flag and never
+        // clears it.
+        var window = new EclCurrentCharacterWindow(new([CreateCharacter(1)]));
+
+        window.Write(0, 0);
+        window.Write(0, 0x41);
+
+        Assert.True(window.CharacterNameCleared);
+    }
+
     private static Character CreateCharacter(int id) =>
         new(
             new CharacterIdentity(

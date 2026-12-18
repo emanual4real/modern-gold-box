@@ -104,6 +104,177 @@ public sealed class EclPartyEventHandlerTests
     }
 
     [Fact]
+    public void LoadCharacterBitSevenRemovesNoOneWithoutRemovalPending()
+    {
+        // eclvm.pas:EclLoadCharacter, line 199: bit 7 removes only when
+        // removeCharPending is set, which no CoK code does (SOURCE DEFECT
+        // on EclPartyEventHandler.RemoveCharacterPending). A cleared name
+        // alone removes no one and leaves charNameCleared set.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
+        session.Memory.WriteWord(0x7C00, 0);
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0x81]),
+            session);
+
+        Assert.Equal([first, second], party.Members);
+        Assert.Same(second, party.Current);
+        Assert.True(handler.CharacterWindow.CharacterNameCleared);
+    }
+
+    [Fact]
+    public void LoadCharacterBitSevenRemovesNoOneWithoutTheNameCleared()
+    {
+        // eclvm.pas:EclLoadCharacter, line 199 also needs charNameCleared.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party)
+        {
+            RemoveCharacterPending = true,
+        };
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0x81]),
+            CreateSession());
+
+        Assert.Equal([first, second], party.Members);
+        Assert.True(handler.RemoveCharacterPending);
+    }
+
+    [Fact]
+    public void LoadCharacterWithoutBitSevenRemovesNoOne()
+    {
+        // eclvm.pas:EclLoadCharacter, lines 187 and 199: highBit is 0.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party)
+        {
+            RemoveCharacterPending = true,
+        };
+        handler.CharacterWindow.CharacterNameCleared = true;
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [1]),
+            CreateSession());
+
+        Assert.Equal([first, second], party.Members);
+        Assert.True(handler.RemoveCharacterPending);
+        Assert.True(handler.CharacterWindow.CharacterNameCleared);
+    }
+
+    [Fact]
+    public void LoadCharacterBitSevenRemovesTheSelectedMember()
+    {
+        // eclvm.pas:EclLoadCharacter, lines 199-206: with both flags set,
+        // RemoveCreature(False, True) removes the selected member, makes
+        // its predecessor current, lowers the party-size word
+        // (chargen.pas, lines 1248-1256) and clears both flags. The saved
+        // character is another member, so restoreChar stays set.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var third = CreateCharacter(3);
+        var party = new Party([first, second, third]);
+        var handler = new EclPartyEventHandler(party)
+        {
+            RemoveCharacterPending = true,
+        };
+        var session = CreateSession();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
+        session.Memory.WriteWord(0x7F3E, 3);
+        session.Memory.WriteWord(0x7C00, 0);
+        handler.SavedCharacter.Save();
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0x81]),
+            session);
+
+        Assert.Equal([first, third], party.Members);
+        Assert.Same(first, party.Current);
+        Assert.Equal(2, session.Memory.ReadWord(0x7F3E));
+        Assert.False(handler.RemoveCharacterPending);
+        Assert.False(handler.CharacterWindow.CharacterNameCleared);
+        Assert.False(handler.CharacterWindow.CharacterNotFound);
+        Assert.True(handler.SavedCharacter.RestorePending);
+    }
+
+    [Fact]
+    public void LoadCharacterBitSevenRemovingTheSavedMemberCancelsRestore()
+    {
+        // eclvm.pas:EclLoadCharacter, lines 200-201: when the member to
+        // remove is savedChar, restoreChar := 0, so EXIT keeps the member
+        // that became current.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        party.TrySelectIndex(1);
+        var handler = new EclPartyEventHandler(party)
+        {
+            RemoveCharacterPending = true,
+        };
+        handler.CharacterWindow.CharacterNameCleared = true;
+        var session = CreateSession();
+        handler.SavedCharacter.Save();
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0x81]),
+            session);
+        Assert.False(handler.SavedCharacter.RestorePending);
+
+        handler.ScriptExited(session);
+
+        Assert.Equal([first], party.Members);
+        Assert.Same(first, party.Current);
+    }
+
+    [Fact]
+    public void LoadCharacterBitSevenPastThePartyRemovesTheCurrentMember()
+    {
+        // eclvm.pas:EclLoadCharacter, lines 194-202: a position past the
+        // party keeps curChar and sets charNotFound, and line 199 does not
+        // test charNotFound, so the current member is removed.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        party.TrySelectIndex(1);
+        var handler = new EclPartyEventHandler(party)
+        {
+            RemoveCharacterPending = true,
+        };
+        handler.CharacterWindow.CharacterNameCleared = true;
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0x85]),
+            CreateSession());
+
+        Assert.True(handler.CharacterWindow.CharacterNotFound);
+        Assert.Equal([first], party.Members);
+        Assert.Same(first, party.Current);
+    }
+
+    [Fact]
+    public void InitializeEclClearsBothRemovalFlags()
+    {
+        // eclmenu.pas:EclInit, lines 271-272.
+        var handler = new EclPartyEventHandler(new([CreateCharacter(1)]))
+        {
+            RemoveCharacterPending = true,
+        };
+        handler.CharacterWindow.CharacterNameCleared = true;
+
+        handler.InitializeEcl();
+
+        Assert.False(handler.RemoveCharacterPending);
+        Assert.False(handler.CharacterWindow.CharacterNameCleared);
+    }
+
+    [Fact]
     public void WritesStrengthAndRangerSurpriseToGbvm()
     {
         var ranger = CreateCharacter(
