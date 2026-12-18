@@ -302,6 +302,39 @@ public sealed class EclPartyEventHandlerTests
         Assert.Same(second, party.Current);
     }
 
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(0, 0xFFFF)]
+    public void DumpDecrementsThePartySizeWord(ushort before, ushort after)
+    {
+        // chargen.pas:RemoveCreature, lines 1256 and 1264:
+        // Dec(zone1^.partySize), the Word at GBVM $7F3E, wrapping at 0.
+        var party = new Party([CreateCharacter(1), CreateCharacter(2)]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+        session.Memory.WriteWord(0x7F3E, before);
+
+        handler.Handle(new(EclEventKind.DumpCharacter), session);
+
+        Assert.Equal(after, session.Memory.ReadWord(0x7F3E));
+    }
+
+    [Fact]
+    public void DumpOfAnEmptyPartyKeepsThePartySizeAndSavesNoOne()
+    {
+        // chargen.pas:RemoveCreature, line 1246, does nothing without a
+        // party head; eclvm.pas:EclDump, line 1841, still saves curChar.
+        var party = new Party([]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+        session.Memory.WriteWord(0x7F3E, 4);
+
+        handler.Handle(new(EclEventKind.DumpCharacter), session);
+
+        Assert.Equal(4, session.Memory.ReadWord(0x7F3E));
+        Assert.Null(handler.SavedCharacter.Saved);
+    }
+
     [Fact]
     public void DumpSavesTheMemberThatBecameCurrent()
     {

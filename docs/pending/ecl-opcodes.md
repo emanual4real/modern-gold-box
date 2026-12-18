@@ -16,7 +16,7 @@ run.
 | `$2C` | PARLAY | `Parlay` (5 values, raw address, menu) | Yes, as a paused horizontal menu | Implemented |
 | `$31` | SPRITE OFF | `SpriteOff` | Yes, `EclEncounterEventHandler` | Implemented |
 | `$39` | WHO | `SelectCharacter` (prompt text) | Yes, as a paused roster pick | Implemented |
-| `$3E` | DUMP | `DumpCharacter` | Yes, `EclPartyEventHandler` | Partial (presentation) |
+| `$3E` | DUMP | `DumpCharacter` | Yes, `EclPartyEventHandler` | Implemented |
 | `$3B` | SPELL | `FindMemorizedSpell` | Yes, `EclPartyEventHandler` | Implemented |
 
 For the unhandled events, `ExplorationEclEventHandler.Handle` reaches its
@@ -305,9 +305,22 @@ next one if the first was removed), is kept as the saved character, and the
 roster is redrawn.
 
 Ported: `EclPartyEventHandler` removes the member through
-`Party.RemoveCurrentCreature`, which selects the same member, and saves that
-member (line 1841). Remaining: icon release and the roster redraw, which are
-presentation.
+`Party.RemoveCurrentCreature`, which selects the same member. It decrements
+the party-size word, GBVM `$7F3E` (`chargen.pas`, lines 1256 and 1264;
+wrapping at 0), and saves the new current member (line 1841). With an empty
+party nothing is removed or decremented, but the save still runs.
+- PORT DEFECT: `MapTiles.FreeIconAnim` (`chargen.pas`, lines 1252 and 1259)
+  frees the member's order-numbered icon slot. The port has no such slots:
+  combat builds each icon from the member's appearance, so the removed member
+  is simply not drawn.
+- PORT DEFECT: the roster redraw (line 1842) is the live roster the screens
+  draw each frame. The 3D exploration screen does not draw the source roster
+  yet (see the `charhlp` `DisplayParty` mapping row).
+- Depends on `AddCharToParty` (Not started): the source raises `$7F3E` for
+  each member that joins or loads (`saveload.pas`, lines 620 and 676). The
+  port does not, so after a new party or ADD NPC the word DUMP decrements is
+  not the member count. Scripts reading `$7F3E` after DUMP are unverified
+  until that is ported.
 
 ### Saved character (`savedChar`, `restoreChar`, `gdvars.pas`, lines 24-35)
 

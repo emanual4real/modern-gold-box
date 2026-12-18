@@ -199,19 +199,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 FindMemorizedSpell(eclEvent, session);
                 return null;
             case EclEventKind.DumpCharacter:
-                // eclvm.pas:EclDump, lines 1834-1842, through
-                // chargen.pas:RemoveCreature(False, True), lines 1242-1267:
-                // the current member leaves the party, the one before it
-                // (the new head when the first was removed) becomes current
-                // and the party size is the member count.
-                party.RemoveCurrentCreature();
-                // eclvm.pas:EclDump, line 1841: the member that became
-                // current is the one EXIT, PROGRAM and NewEclDone restore,
-                // so they never select the removed record.
-                SavedCharacter.Save();
-                // Unimplemented: MapTiles.FreeIconAnim (chargen.pas:1252,
-                // 1259) and CharHlp.DisplayParty (eclvm.pas:1842) are
-                // presentation.
+                DumpCharacter(session);
                 return null;
             case EclEventKind.AddNpc:
                 var add = RequireValues(eclEvent, 2);
@@ -249,6 +237,44 @@ public sealed class EclPartyEventHandler : IEclEventHandler
 
                 return next.Handle(eclEvent, session);
         }
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclDump, lines 1834-1842, through
+    /// chargen.pas:RemoveCreature(False, True), lines 1242-1267: the
+    /// current member leaves the party, the one before it (the new head
+    /// when the first was removed) becomes current and is saved, and the
+    /// party-size word is decremented.
+    /// </summary>
+    private void DumpCharacter(EclSession session)
+    {
+        // chargen.pas, line 1246: an empty party is left as it is.
+        if (party.RemoveCurrentCreature())
+        {
+            // chargen.pas, lines 1256 and 1264: Dec(zone1^.partySize), the
+            // Word GBVM $7F3E (C_Gbvm.PARTY_SIZE) that scripts read; Dec
+            // wraps at 0 as Pascal's does with range checks off.
+            session.Memory.WriteWord(
+                KrynnZone1Registers.PartySize,
+                unchecked((ushort)(session.Memory.ReadWord(
+                    KrynnZone1Registers.PartySize) - 1)));
+        }
+
+        // eclvm.pas:EclDump, line 1841: the member that became current
+        // is the one EXIT, PROGRAM and NewEclDone restore, so they never
+        // select the removed record.
+        SavedCharacter.Save();
+        // PORT DEFECT: chargen.pas, lines 1252 and 1259,
+        // MapTiles.FreeIconAnim(orderNumber) frees the member's icon slot
+        // (maptiles.pas, lines 90-99). The port has no order-numbered icon
+        // slots: combat builds each member's icon from its appearance
+        // (MonoGameCombat), so the removed member simply is not drawn, and
+        // its decoded pictures stay in the texture cache.
+        // PORT DEFECT: eclvm.pas, line 1842, CharHlp.DisplayParty(curChar)
+        // draws the roster once; the screens that show the roster draw it
+        // from the live party every frame, with Party.Current highlighted
+        // (see the charhlp DisplayParty mapping row for the screens that
+        // do not draw it yet).
     }
 
     public IReadOnlyList<EclDamageApplication>

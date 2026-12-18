@@ -26,9 +26,10 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 - Zone-1 current-character-name mapping.
 - `WHO` is handled (**Implemented**, no mouse picks). `PARLAY` is handled (**Implemented**). `ENCOUNTER`, SETUP MONSTER and APPROACH draw the monster sprite
   (`DisplayMonster`, **Partial**: port defects only), and `SPRITE OFF` is
-  handled. `DUMP` is handled, with the saved character
-  (`savedChar`/`restoreChar`, `EclSavedCharacter`); it is **Partial** only for
-  its icon release and roster redraw. See [ecl-opcodes.md](./ecl-opcodes.md).
+  handled. `DUMP` is **Implemented**, with the saved character
+  (`savedChar`/`restoreChar`, `EclSavedCharacter`) and the `$7F3E`
+  party-size decrement; that word is not raised when members join until
+  `AddCharToParty` is ported. See [ecl-opcodes.md](./ecl-opcodes.md).
 - `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE` are handled but **Partial**; see
   their `eclvm` mapping rows.
 - Every dispatch-listed opcode has a decoder entry. `PROTECTION` stops the script where the source hangs (SOURCE DEFECT); see
