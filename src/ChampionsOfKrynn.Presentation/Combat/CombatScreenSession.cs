@@ -1149,9 +1149,13 @@ public sealed class CombatScreenSession
             weapons: weapons);
         var generated = new CombatArenaState();
         ICombatArenaMap activeArena = generated;
-        // Unimplemented: nonPartyMorale is not passed to either PlaceAll call,
-        // so a player-side non-party creature with no morale or one above 102
-        // does not take the zone base morale (combatst.pas:537-540).
+        // combatst.pas:537-540 InitCreatureCombatData: a player-side
+        // non-party creature with no morale, or one above 102, takes
+        // zone1^.moraleBase, the same field passed in as hostileMoraleBase.
+        // PORT DEFECT: the source applies this to every creature before the
+        // arena is built (combatst.pas:519-542); here it runs inside
+        // PlaceAll, so the arena-less fallback (no map state, not overland)
+        // skips it.
         if (overland)
         {
             generated = new WildernessArenaGenerator(random)
@@ -1164,7 +1168,8 @@ public sealed class CombatScreenSession
                     combatants,
                     (GridDirection)(
                         overlandFacing ?? OverlandFacing.North),
-                    encounter.Distance);
+                    encounter.Distance,
+                    hostileMoraleBase);
             if (unplaced.Count > 0)
             {
                 throw new InvalidOperationException(
@@ -1191,7 +1196,8 @@ public sealed class CombatScreenSession
                 .PlaceAll(
                     combatants,
                     (GridDirection)mapState.Facing,
-                    encounter.Distance);
+                    encounter.Distance,
+                    hostileMoraleBase);
             if (unplaced.Count > 0)
             {
                 throw new InvalidOperationException(

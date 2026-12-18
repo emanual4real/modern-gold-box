@@ -89,6 +89,7 @@ public sealed class EclEncounterAcceptanceTests
             new(),
             new())
         {
+            Runtime = { Hostile = 1 },
             CurrentHitPoints = 2,
             MaximumHitPoints = 2,
             Progression = new()

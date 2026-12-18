@@ -42,6 +42,32 @@ public sealed class EclCombatEncounterFactoryTests
     }
 
     [Fact]
+    public void RecordHostileBytePicksEachLoadedCreaturesSide()
+    {
+        // eclvm.pas:230-279 EclLoadMonster links the record as loaded; a
+        // C_Side.PLAYER (0) record fights beside the party as a non-party
+        // creature (combatst.pas:532-540).
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 2, 3);
+        encounter.LoadMonster(9, 1, 4);
+        var factory = new EclCombatEncounterFactory(
+            new RecordingCatalog(
+                creatureId => creatureId == 7 ? (sbyte)0 : (sbyte)1));
+
+        var combatants = factory.CreateCombatants(
+            encounter,
+            [CreateCombatant(100, 0, CombatSide.Player)],
+            index => new(10 + index, 10));
+
+        Assert.Equal(
+            [CombatSide.Player, CombatSide.Player, CombatSide.Enemy],
+            combatants.Skip(1).Select(combatant => combatant.Side));
+        Assert.All(
+            combatants.Skip(1),
+            combatant => Assert.False(combatant.IsPartyMember));
+    }
+
+    [Fact]
     public void RejectsOverlappingEnemyPlacement()
     {
         var encounter = new EclEncounterState();
@@ -100,7 +126,8 @@ public sealed class EclCombatEncounterFactoryTests
             new(x, 0),
             side == CombatSide.Player);
 
-    private sealed class RecordingCatalog : IEclCreatureCatalog
+    private sealed class RecordingCatalog(
+        Func<byte, sbyte>? hostile = null) : IEclCreatureCatalog
     {
         public List<(byte CreatureId, int Index)> Requests { get; } = [];
 
@@ -121,6 +148,9 @@ public sealed class EclCombatEncounterFactoryTests
                 new(),
                 new())
             {
+                // eclvm.pas:230-279: an enemy record's hostile byte is
+                // C_Side.ENEMY (1) unless the test says otherwise.
+                Runtime = { Hostile = hostile?.Invoke(creatureId) ?? 1 },
                 CurrentHitPoints = 10,
                 MaximumHitPoints = 10,
                 Progression = new()

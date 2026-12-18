@@ -25,9 +25,13 @@ in the pending file was checked against the C# code. No row is **Verified**.
 - [ ] **Natural attacks.** A creature with nothing readied uses one shared
       profile, not its own dice, so monster claws and bites do the wrong damage
       (PORT DEFECT in `CombatWeaponCatalog.Resolve`; `cbtacts.pas:272-278`).
-- [ ] **Non-party morale.** `CombatScreenSession` never passes `nonPartyMorale`
-      to `CombatPlacementService.PlaceAll`, so allies with no morale, or one
-      above 102, do not get the zone base morale (`combatst.pas:537-540`).
+- [x] **Non-party morale.** Loaded creatures now take their side from the
+      record's hostile byte, so friendly records (Sir Ringwald, Maya, Kildirf
+      and others in `MON*CHA.DAX`) fight with the party, and `CombatScreenSession`
+      passes the zone base morale to `PlaceAll` (`combatst.pas:537-540`).
+- [ ] **Enemy hit-point scaling.** `EclLoadMonster` scales an enemy's hit points
+      by (dungeon level + 1) div 4 on dungeon levels 1–5; the port keeps the
+      record's hit points (`eclvm.pas:258-265`).
 - [x] **Encounter menu.** ENCOUNTER and PARLAY run as paused menus; their
       remaining gaps are in [ecl-opcodes.md](ecl-opcodes.md).
 - [ ] **Loot menu.** View cannot drop money into the pool (`postcbt.LootMenu`).
@@ -41,8 +45,9 @@ these are connected:
 - Weapon profiles and readied items from the loaded item catalog. Without a
   catalog it falls back to fixed profiles.
 - Equipment recalculation for every combatant before combat.
-- Surprise mask, zone base morale for hostiles, movement modifier and flee
-  direction from the ECL and exploration state.
+- Surprise mask, zone base morale for hostiles and non-party allies,
+  movement modifier and flee direction from the ECL and exploration state.
+- Each loaded creature's side from its record's hostile byte.
 - Dungeon arenas from the current GEO map and overland arenas with source
   terrain class 15.
 
@@ -54,7 +59,7 @@ play.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `eclvm.EclLoadMonster` | Load a monster group | Partial | `EclEncounterState.LoadMonster` | Synthetic coverage only is recorded |
+| `eclvm.EclLoadMonster` | Load a monster group | Partial | `EclEncounterState.LoadMonster`, `EclCombatEncounterFactory` | Enemy hit-point scaling on dungeon levels 1–5 |
 | `eclvm.EclSetupMonster` | Set up the encounter | Partial | `EclEncounterState.SetupMonster` | Presentation |
 | `eclvm.EclApproach` | Monsters approach | Partial | `EclEncounterState.Approach` | Note names no gap beyond the state; confirm and test |
 | `eclvm.EclClearMonsters` | Clear monsters and treasure | Partial | `EclEncounterState.Clear` | Undead count and icon-slot reset |
@@ -69,7 +74,7 @@ play.
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
 | `combatst.CombatStart` | Start combat | Partial | `CombatSession.Start` | Effect priming and cleanup |
-| `combatst.InitCreatureCombatData` | Per-creature combat state | Partial | `CombatSession.Start` | Non-party morale is not applied in play |
+| `combatst.InitCreatureCombatData` | Per-creature combat state | Partial | `CombatSession.Start`, `CombatPlacementService` | Morale is skipped by the arena-less fallback |
 | `combatst.BuildDungeonArena` | Dungeon arena | Partial | `DungeonArenaGenerator` | Reference comparison |
 | `combatst.DecorateCell` | Dungeon decoration | Partial | `DungeonArenaGenerator` | Wall-corner combinations, observation |
 | `combatst.FillCornerNorthWest` | Dungeon corner | Partial | `DungeonArenaGenerator` | Only representative paths are tested |

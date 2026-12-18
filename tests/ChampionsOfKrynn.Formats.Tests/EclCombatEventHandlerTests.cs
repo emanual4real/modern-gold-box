@@ -331,6 +331,7 @@ public sealed class EclCombatEventHandlerTests
                 new(),
                 new())
             {
+                Runtime = { Hostile = 1 },
                 Status = CreatureStatus.Okay,
                 CurrentHitPoints = 1,
                 MaximumHitPoints = 1,

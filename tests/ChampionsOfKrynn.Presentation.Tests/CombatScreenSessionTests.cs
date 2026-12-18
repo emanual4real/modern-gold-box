@@ -3334,6 +3334,58 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void FriendlyLoadedCreatureTakesZoneMoraleWhenItHasNone()
+    {
+        // combatst.pas:537-540 InitCreatureCombatData: a player-side
+        // non-party creature with morale 0 or above 102 takes
+        // zone1^.moraleBase + NON_PLAYER; others keep theirs.
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(1, 1, 3);
+        encounter.LoadMonster(2, 1, 3);
+        encounter.LoadMonster(3, 1, 3);
+        encounter.LoadMonster(4, 1, 3);
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(
+                1,
+                "Hero",
+                Race.Human,
+                20)]),
+            encounter,
+            new CreatureCatalog(creatureId => creatureId switch
+            {
+                1 => (0, 0x80),
+                2 => (0, 0x80 + 103),
+                3 => (0, 50),
+                _ => (1, 0),
+            }),
+            new FixedRandom(20),
+            new ExplorationMapState(
+                new GeoMap(
+                    new byte[256],
+                    new byte[256],
+                    new byte[256],
+                    new byte[256]),
+                7,
+                13,
+                MapFacing.East),
+            hostileMoraleBase: 40,
+            overland: true);
+
+        screen.Activate();
+
+        var loaded = screen.Combatants
+            .Where(combatant => !combatant.IsPartyMember)
+            .ToArray();
+        Assert.Equal(
+            [CombatSide.Player, CombatSide.Player, CombatSide.Player,
+                CombatSide.Enemy],
+            loaded.Select(combatant => combatant.Side));
+        Assert.Equal(
+            [(byte)(0x80 + 40), 0x80 + 40, 50, 0],
+            loaded.Select(combatant => combatant.Character.Identity.Npc));
+    }
+
+    [Fact]
     public void CaravanNorthFormationUsesSourceTeamRows()
     {
         var party = new Party(Enumerable.Range(1, 6)
@@ -3616,16 +3668,26 @@ public sealed class CombatScreenSessionTests
             },
         };
 
-    private sealed class CreatureCatalog : IEclCreatureCatalog
+    private sealed class CreatureCatalog(
+        Func<byte, (sbyte Hostile, byte Npc)>? record = null)
+        : IEclCreatureCatalog
     {
         public Character Create(
             byte creatureId,
-            int encounterIndex) =>
-            CreateCharacter(
+            int encounterIndex)
+        {
+            var monster = CreateCharacter(
                 1_000 + encounterIndex,
                 "Goblin",
                 Race.Monster,
                 1);
+            // eclvm.pas:230-279: an enemy record's hostile byte is
+            // C_Side.ENEMY (1) unless the test says otherwise.
+            var (hostile, npc) = record?.Invoke(creatureId) ?? (1, 0);
+            monster.Runtime.Hostile = hostile;
+            monster.Identity.SetNpc(npc);
+            return monster;
+        }
     }
 
     private sealed class BlankArmorCreatureCatalog : IEclCreatureCatalog
@@ -3648,6 +3710,7 @@ public sealed class CombatScreenSessionTests
             };
             monster.Runtime.FrontArmorClass = 60;
             monster.Runtime.RearArmorClass = 60;
+            monster.Runtime.Hostile = 1;
             return monster;
         }
     }

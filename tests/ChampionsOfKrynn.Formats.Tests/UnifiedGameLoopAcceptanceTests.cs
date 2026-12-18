@@ -238,6 +238,7 @@ public sealed class UnifiedGameLoopAcceptanceTests
                 new(),
                 new())
             {
+                Runtime = { Hostile = 1 },
                 Status = CreatureStatus.Okay,
                 CurrentHitPoints = 2,
                 MaximumHitPoints = 2,

@@ -39,6 +39,9 @@ public sealed class EclEncounterState
         var count = (byte)Math.Min(
             Math.Max(requestedCount, (byte)1),
             remaining);
+        // Unimplemented: eclvm.pas:258-265 scales an enemy record's current
+        // and maximum hit points by (dungeonLevel + 1) div 4, at least 1, on
+        // dungeon levels 1..5; loaded creatures keep their record hit points.
         monsters.Add(new(creatureId, count, combatPictureId));
         CreatureCount += count;
     }

@@ -54,9 +54,17 @@ public sealed class EclCombatEncounterFactory
                         $"ECL creature catalog {group.CreatureId} could not produce a unique character identity.");
                 }
 
+                // eclvm.pas:230-279 EclLoadMonster links the record as
+                // loaded, so its hostile byte (offset 394) picks the side:
+                // C_Side.PLAYER (0) fights with the party as a non-party
+                // creature (combatst.pas:532-540). Any other value is
+                // treated as an enemy, as CombatEffectLifecycleService does
+                // for Charm.
                 combatants.Add(new(
                     character,
-                    CombatSide.Enemy,
+                    character.Runtime.Hostile == 0
+                        ? CombatSide.Player
+                        : CombatSide.Enemy,
                     enemyPosition(encounterIndex),
                     isPartyMember: false));
                 encounterIndex++;
