@@ -80,6 +80,11 @@ public sealed class TextWindowLayout
             var separator = line.Length > 0
                 ? source[previousTokenEnd..tokenStart]
                 : string.Empty;
+            // PORT DEFECT: textrend.pas:385 counts a word's trailing space
+            // in the width test and its "= lrCol" fallback (lines 386-389)
+            // never runs, so a word ending on the right column before a
+            // space wraps there; here it stays on the line. TextWindowFlow
+            // follows the source.
             if (line.Length > 0 &&
                 line.Length + separator.Length + token.Length > width)
             {

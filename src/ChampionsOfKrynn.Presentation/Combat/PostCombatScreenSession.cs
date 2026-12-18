@@ -173,10 +173,19 @@ public sealed class PostCombatScreenSession
         messageSeconds = Math.Max(
             ShopScreenSession.MinimumMessageSeconds,
             gameDelay / 10.0);
-        // postcbt.pas:PostCombat, lines 681-683.
-        Mode = NpcShareMessages.Count > 0
-            ? PostCombatScreenMode.NpcShare
-            : PostCombatScreenMode.Summary;
+        // postcbt.pas:PostCombat, lines 662-692: a destroyed party (never
+        // in a duel, DetermineCombatResults line 177) skips the NPC share,
+        // the summary and the loot menu for the game-over message.
+        // SOURCE DEFECT: postcbt.pas:684-692 does not free
+        // GDVars.treasureItems on this path (lines 677-683 do on the
+        // other), so ECL treasure pending before the fight stays
+        // allocated in the global list. PORT DEFECT: the port drops it
+        // with this session.
+        Mode = Resolution.PartyDestroyed
+            ? PostCombatScreenMode.PartyDestroyed
+            : NpcShareMessages.Count > 0
+                ? PostCombatScreenMode.NpcShare
+                : PostCombatScreenMode.Summary;
         // postcbt.pas:632 -> shop.pas:106: each weapon BankPoolClone could
         // not give back prints "OverLoaded" on the bottom line with the
         // game-speed pause.
@@ -196,6 +205,18 @@ public sealed class PostCombatScreenSession
     }
 
     public const string OverLoadedMessage = "OverLoaded";
+
+    /// <summary>
+    /// postcbt.pas:689-690: shown in the message window from 2,5 to 37,22.
+    /// </summary>
+    public const string PartyDestroyedMessage =
+        "The monsters rejoice for the party has been destroyed";
+
+    /// <summary>
+    /// postcbt.pas:691 -> textrend.pas:DisplayAndPause (lines 465-472):
+    /// light magenta on the bottom row; any key goes on.
+    /// </summary>
+    public const string AnyKeyPrompt = "Press any key to continue";
 
     public CombatEncounterResult Combat { get; }
     public PostCombatResolution Resolution { get; }
@@ -378,6 +399,7 @@ public sealed class PostCombatScreenSession
     {
         PostCombatScreenMode.NpcShare or
         PostCombatScreenMode.Summary => [ContinuePrompt],
+        PostCombatScreenMode.PartyDestroyed => [],
         PostCombatScreenMode.Menu => MenuOptions,
         PostCombatScreenMode.TakeKind => TakeKindOptions,
         PostCombatScreenMode.TakeCoin => CoinOptions,
@@ -430,12 +452,29 @@ public sealed class PostCombatScreenSession
         }
     }
 
+    /// <summary>
+    /// Any key ends the destroyed-party message (textrend.pas:471,
+    /// GameIo.ReadGameKey).
+    /// </summary>
+    public void PressAnyKey()
+    {
+        if (Mode == PostCombatScreenMode.PartyDestroyed && !ShowingMessage)
+        {
+            AcknowledgeDestroyed();
+        }
+    }
+
+    private void AcknowledgeDestroyed() => ReturnRequested = true;
+
     /// <summary>Left and Right: the bottom-row highlight.</summary>
     public void MoveSelection(int step)
     {
         Message = null;
         switch (Mode)
         {
+            case PostCombatScreenMode.PartyDestroyed:
+                AcknowledgeDestroyed();
+                break;
             case PostCombatScreenMode.Menu:
                 MenuSelection = SelectionCursor.Move(
                     MenuSelection, step, MenuOptions.Count);
@@ -470,8 +509,14 @@ public sealed class PostCombatScreenSession
         Message = null;
         switch (Mode)
         {
+            case PostCombatScreenMode.PartyDestroyed:
+                AcknowledgeDestroyed();
+                break;
+            // eclmenu.pas:MenuHorizontalCharacterSelect, lines 947-951: the
+            // leave question's arrows change the current character too.
             case PostCombatScreenMode.Menu:
             case PostCombatScreenMode.TakeKind:
+            case PostCombatScreenMode.ConfirmLeave:
                 if (step < 0)
                 {
                     party.SelectPrevious();
@@ -506,6 +551,9 @@ public sealed class PostCombatScreenSession
         Message = null;
         switch (Mode)
         {
+            case PostCombatScreenMode.PartyDestroyed:
+                AcknowledgeDestroyed();
+                break;
             case PostCombatScreenMode.NpcShare:
                 Mode = PostCombatScreenMode.Summary;
                 break;
@@ -552,6 +600,11 @@ public sealed class PostCombatScreenSession
     /// <summary>A letter key: the option whose first letter it is.</summary>
     public bool ActivateHotkey(char key)
     {
+        if (Mode == PostCombatScreenMode.PartyDestroyed)
+        {
+            AcknowledgeDestroyed();
+            return true;
+        }
         if (Mode is
             PostCombatScreenMode.NpcShare or
             PostCombatScreenMode.Summary or
@@ -619,6 +672,7 @@ public sealed class PostCombatScreenSession
         Message = null;
         switch (Mode)
         {
+            case PostCombatScreenMode.PartyDestroyed:
             case PostCombatScreenMode.NpcShare:
             case PostCombatScreenMode.Summary:
                 Activate();

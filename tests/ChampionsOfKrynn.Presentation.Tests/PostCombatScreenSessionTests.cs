@@ -164,6 +164,71 @@ public sealed class PostCombatScreenSessionTests
     }
 
     [Fact]
+    public void DestroyedPartyShowsOnlyTheGameOverMessage()
+    {
+        // postcbt.pas:PostCombat, lines 662 and 684-692: a destroyed party
+        // skips NpcTreasureShare, PostCombatSummary and LootMenu, sets
+        // combat result $80 and waits for any key.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Dead, 0);
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Okay, 10);
+        var party = new Party([hero]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerDefeat, 1, 0, 1,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+
+        var screen = new PostCombatScreenSession(party, combat, combatants);
+
+        Assert.True(screen.Resolution.PartyDestroyed);
+        Assert.Equal(PostCombatScreenMode.PartyDestroyed, screen.Mode);
+        Assert.Equal(0x80, screen.SourceCombatResult);
+        Assert.Empty(screen.CurrentOptions);
+        Assert.False(screen.ReturnRequested);
+
+        screen.PressAnyKey();
+
+        Assert.True(screen.ReturnRequested);
+        Assert.Equal(PostCombatScreenMode.PartyDestroyed, screen.Mode);
+    }
+
+    [Fact]
+    public void LeaveQuestionArrowsChangeTheCurrentCharacter()
+    {
+        // eclmenu.pas:MenuHorizontalCharacterSelect, lines 947-951, called
+        // by postcbt.pas:503: an arrow selects the next character and the
+        // question stays.
+        var first = CreateCharacter(1, "First", CreatureStatus.Okay, 20);
+        var second = CreateCharacter(3, "Second", CreatureStatus.Okay, 20);
+        var party = new Party([first, second]);
+        var screen = new PostCombatScreenSession(
+            party,
+            new CombatEncounterResult(
+                new(CombatOutcome.PlayerVictory, 0, 2, 0,
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+                [], []),
+            [
+                new CombatantState(first, CombatSide.Player, new(1, 1), true),
+                new CombatantState(second, CombatSide.Player, new(1, 2), true),
+            ],
+            pendingTreasure: new(Money.Empty with { Copper = 10 }, []));
+        screen.Activate();
+        Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
+        Assert.True(screen.ActivateHotkey('E'));
+        Assert.Equal(PostCombatScreenMode.ConfirmLeave, screen.Mode);
+        Assert.Same(first, screen.CurrentCharacter);
+
+        screen.MoveVertical(1);
+
+        Assert.Same(second, screen.CurrentCharacter);
+        Assert.Equal(PostCombatScreenMode.ConfirmLeave, screen.Mode);
+        Assert.False(screen.ReturnRequested);
+    }
+
+    [Fact]
     public void ResolvesPartyAwardsExperienceAndWaitsForConfirmation()
     {
         var hero = CreateCharacter(

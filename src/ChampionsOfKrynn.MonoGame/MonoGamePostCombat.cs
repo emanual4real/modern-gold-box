@@ -229,6 +229,17 @@ public sealed class MonoGamePostCombat : IDisposable
             characterViewConfirmation.SetText(string.Empty);
         }
 
+        // textrend.pas:DisplayAndPause (line 471): any key ends the
+        // destroyed-party message.
+        if (session.Mode == PostCombatScreenMode.PartyDestroyed)
+        {
+            if (input.AnyPressed)
+            {
+                session.PressAnyKey();
+            }
+            return;
+        }
+
         if (session.Mode is not
             (PostCombatScreenMode.View or PostCombatScreenMode.TakeAmount))
         {
@@ -311,6 +322,9 @@ public sealed class MonoGamePostCombat : IDisposable
             case PostCombatScreenMode.Summary:
                 DrawSummary(spriteBatch, screen, session);
                 break;
+            case PostCombatScreenMode.PartyDestroyed:
+                DrawPartyDestroyed(spriteBatch, screen, session);
+                return;
             case PostCombatScreenMode.TakeCoin:
             case PostCombatScreenMode.TakeAmount:
                 DrawTakeMoney(spriteBatch, screen, session);
@@ -344,19 +358,59 @@ public sealed class MonoGamePostCombat : IDisposable
         PostCombatScreenSession post)
     {
         DrawWindowFrame(spriteBatch, screen);
-        var row = 5;
+        // Lines 599-609: each notice clears the window from its own row,
+        // 5 + 2 per notice, and is printed there by DisplayMessageWindow.
+        var row = 0;
+        var cursor = new TextWindowCursor();
         foreach (var notice in post.NpcShareMessages)
         {
-            var lineRow = row;
-            foreach (var line in Wrap(notice, 30))
-            {
-                if (lineRow > 22)
-                {
-                    break;
-                }
-                screen.Write(5, lineRow++, MessageColor, 0, line);
-            }
+            WriteRuns(
+                screen,
+                TextWindowFlow.Flow(
+                    notice, 5, row + 5, 34, 22, clearFirst: true, cursor),
+                MessageColor);
             row += 2;
+        }
+    }
+
+    /// <summary>postcbt.pas:PostCombat, lines 686-691.</summary>
+    private void DrawPartyDestroyed(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        DrawWindowFrame(spriteBatch, screen);
+        // Lines 687-690 set the cursor to 2,6, which the clearing
+        // DisplayMessageWindow moves back to the window's top left.
+        var cursor = new TextWindowCursor { Column = 2, Row = 6 };
+        WriteRuns(
+            screen,
+            TextWindowFlow.Flow(
+                PostCombatScreenSession.PartyDestroyedMessage,
+                2, 5, 37, 22, clearFirst: true, cursor),
+            MessageColor);
+        if (post.Message is { } message)
+        {
+            screen.Write(0, 24, MessageColor, 0, Truncate(message, 40));
+            return;
+        }
+        // textrend.pas:DisplayAndPause, lines 469-470: light magenta at
+        // column 0 of the prompt row.
+        screen.Write(0, 24, QueryColor, 0, PostCombatScreenSession.AnyKeyPrompt);
+    }
+
+    private static void WriteRuns(
+        MonoGameTextScreen screen,
+        IEnumerable<TextWindowRun> runs,
+        byte color)
+    {
+        foreach (var run in runs)
+        {
+            if (run.Row > 24)
+            {
+                continue;
+            }
+            screen.Write(run.Column, run.Row, color, 0, run.Text);
         }
     }
 
@@ -461,15 +515,19 @@ public sealed class MonoGamePostCombat : IDisposable
         MonoGameTextScreen screen,
         PostCombatScreenSession post)
     {
-        var row = 17;
-        foreach (var line in Wrap(post.LeaveNotice, 38).Take(3))
-        {
-            screen.Write(1, row++, MessageColor, 0, line);
-        }
-        foreach (var line in Wrap(post.LeaveQuestion, 38).Take(2))
-        {
-            screen.Write(1, row++, 15, 0, line);
-        }
+        // The question is printed without clearing, so it goes on from
+        // where the notice's text cursor stopped.
+        var cursor = new TextWindowCursor();
+        WriteRuns(
+            screen,
+            TextWindowFlow.Flow(
+                post.LeaveNotice, 1, 17, 38, 22, clearFirst: true, cursor),
+            MessageColor);
+        WriteRuns(
+            screen,
+            TextWindowFlow.Flow(
+                post.LeaveQuestion, 1, 17, 38, 22, clearFirst: false, cursor),
+            15);
     }
 
     private static void DrawBottomLine(
@@ -596,26 +654,6 @@ public sealed class MonoGamePostCombat : IDisposable
             }
         }
         return 0;
-    }
-
-    private static IEnumerable<string> Wrap(string text, int width)
-    {
-        var line = string.Empty;
-        foreach (var word in text.Split(
-                     ' ',
-                     StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (line.Length > 0 && line.Length + 1 + word.Length > width)
-            {
-                yield return line;
-                line = string.Empty;
-            }
-            line = line.Length == 0 ? word : line + " " + word;
-        }
-        if (line.Length > 0)
-        {
-            yield return line;
-        }
     }
 
     private static string Truncate(string value, int maximum) =>

@@ -39,4 +39,10 @@ public enum PostCombatScreenMode
     /// 487-498).
     /// </summary>
     ConfirmLeave,
+
+    /// <summary>
+    /// The game-over message for a destroyed party (postcbt.pas:PostCombat,
+    /// lines 684-692).
+    /// </summary>
+    PartyDestroyed,
 }
