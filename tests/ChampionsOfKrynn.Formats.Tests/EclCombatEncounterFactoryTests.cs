@@ -67,6 +67,43 @@ public sealed class EclCombatEncounterFactoryTests
             combatant => Assert.False(combatant.IsPartyMember));
     }
 
+    [Theory]
+    // eclvm.pas:258-265: hit points * (dungeonLevel + 1) div 4 for an enemy
+    // on dungeon levels 1..5 only.
+    [InlineData(0, 1, 40, 40, 40, 40)]
+    [InlineData(1, 1, 40, 40, 20, 20)]
+    [InlineData(3, 1, 40, 30, 40, 30)]
+    [InlineData(5, 1, 40, 30, 60, 45)]
+    [InlineData(6, 1, 40, 40, 40, 40)]
+    [InlineData(5, 0, 40, 40, 40, 40)]
+    // A zero result sets both to 1, even when the other was not zero.
+    [InlineData(1, 1, 9, 1, 1, 1)]
+    // SOURCE DEFECT: eclvm.pas:259-260 stores the Word product in a Byte.
+    [InlineData(5, 1, 255, 200, 126, 44)]
+    public void ScalesEnemyHitPointsByDungeonLevel(
+        ushort dungeonLevel,
+        sbyte hostile,
+        byte maximum,
+        byte current,
+        byte expectedMaximum,
+        byte expectedCurrent)
+    {
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3, dungeonLevel);
+        var factory = new EclCombatEncounterFactory(
+            new RecordingCatalog(
+                _ => hostile,
+                (maximum, current)));
+
+        var creature = factory.CreateCombatants(
+            encounter,
+            [CreateCombatant(100, 0, CombatSide.Player)],
+            index => new(10 + index, 10))[1].Character;
+
+        Assert.Equal(expectedMaximum, creature.MaximumHitPoints);
+        Assert.Equal(expectedCurrent, creature.CurrentHitPoints);
+    }
+
     [Fact]
     public void RejectsOverlappingEnemyPlacement()
     {
@@ -127,7 +164,8 @@ public sealed class EclCombatEncounterFactoryTests
             side == CombatSide.Player);
 
     private sealed class RecordingCatalog(
-        Func<byte, sbyte>? hostile = null) : IEclCreatureCatalog
+        Func<byte, sbyte>? hostile = null,
+        (byte Maximum, byte Current)? hitPoints = null) : IEclCreatureCatalog
     {
         public List<(byte CreatureId, int Index)> Requests { get; } = [];
 
@@ -151,8 +189,8 @@ public sealed class EclCombatEncounterFactoryTests
                 // eclvm.pas:230-279: an enemy record's hostile byte is
                 // C_Side.ENEMY (1) unless the test says otherwise.
                 Runtime = { Hostile = hostile?.Invoke(creatureId) ?? 1 },
-                CurrentHitPoints = 10,
-                MaximumHitPoints = 10,
+                CurrentHitPoints = hitPoints?.Current ?? 10,
+                MaximumHitPoints = hitPoints?.Maximum ?? 10,
                 Progression = new()
                 {
                     BaseThac0 = 20,

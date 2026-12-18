@@ -54,6 +54,7 @@ public sealed class EclCombatEncounterFactory
                         $"ECL creature catalog {group.CreatureId} could not produce a unique character identity.");
                 }
 
+                ScaleEnemyHitPoints(character, group.DungeonLevel);
                 // eclvm.pas:230-279 EclLoadMonster links the record as
                 // loaded, so its hostile byte (offset 394) picks the side:
                 // C_Side.PLAYER (0) fights with the party as a non-party
@@ -72,5 +73,35 @@ public sealed class EclCombatEncounterFactory
         }
 
         return combatants;
+    }
+
+    // eclvm.pas:258-265 EclLoadMonster: an enemy record loaded on dungeon
+    // level 1..5 has its current and maximum hit points scaled by
+    // (dungeonLevel + 1) div 4; if either becomes 0, both become 1. The
+    // source scales the record once and copies it, so scaling each copy
+    // from the same record gives the same result.
+    private static void ScaleEnemyHitPoints(
+        Character character,
+        ushort dungeonLevel)
+    {
+        if (character.Runtime.Hostile != 1 ||
+            dungeonLevel is 0 or >= 6)
+        {
+            return;
+        }
+
+        // SOURCE DEFECT: eclvm.pas:259-260 stores the Word product back in
+        // the Byte hpCur/hpMax, so on level 5 a record with more than 170
+        // hit points wraps (255 becomes 382, stored as 126). Kept.
+        character.CurrentHitPoints = unchecked((byte)(
+            character.CurrentHitPoints * (dungeonLevel + 1) / 4));
+        character.MaximumHitPoints = unchecked((byte)(
+            character.MaximumHitPoints * (dungeonLevel + 1) / 4));
+        if (character.CurrentHitPoints == 0 ||
+            character.MaximumHitPoints == 0)
+        {
+            character.CurrentHitPoints = 1;
+            character.MaximumHitPoints = 1;
+        }
     }
 }

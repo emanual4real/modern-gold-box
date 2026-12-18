@@ -62,6 +62,54 @@ public sealed class EclEncounterAcceptanceTests
             action => action.Attack is not null);
     }
 
+    [Fact]
+    public void LoadMonsterScalesEnemyHitPointsByZoneDungeonLevel()
+    {
+        // eclvm.pas:258-265: on dungeon level 5 an enemy's hit points are
+        // multiplied by (5 + 1) div 4, so the record's 2 become 3.
+        var script = CreateScript(
+        [
+            0x0B, 0, 7, 0, 2, 0, 3,
+            0x00,
+        ]);
+        script.Memory.WriteWord(
+            checked((ushort)(GbvmMemory.Zone0Base + 0x3E8 / 2)),
+            5);
+        var encounter = new EclEncounterState();
+        var records = new CharacterSaveMapper().ToRecords(
+            CreateMonster());
+        var catalog = new DaxEclCreatureCatalog(
+            CreateDaxArchive(
+                7,
+                new CharacterRecordCodec().Write(records.Character)),
+            ReadOnlyMemory<byte>.Empty,
+            ReadOnlyMemory<byte>.Empty,
+            (_, index) => new(1_000 + index));
+        var coordinator = new EclScriptCoordinator(
+            new EclVirtualMachine(new FixedRandom()),
+            new GameClock(),
+            new EclEncounterEventHandler(encounter, view3d: false));
+
+        coordinator.Run(script);
+
+        Assert.Equal(5, Assert.Single(encounter.Monsters).DungeonLevel);
+        var enemies = new EclCombatEncounterFactory(catalog)
+            .CreateCombatants(
+                encounter,
+                [CreatePlayer()],
+                index => new(3 + index, 1))
+            .Skip(1)
+            .ToArray();
+        Assert.Equal(2, enemies.Length);
+        Assert.All(
+            enemies,
+            combatant =>
+            {
+                Assert.Equal(3, combatant.Character.CurrentHitPoints);
+                Assert.Equal(3, combatant.Character.MaximumHitPoints);
+            });
+    }
+
     private static EclSession CreateScript(byte[] instructions)
     {
         const int headerLength = 20;

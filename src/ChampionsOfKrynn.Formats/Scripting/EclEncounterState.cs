@@ -28,7 +28,8 @@ public sealed class EclEncounterState
     public void LoadMonster(
         byte creatureId,
         byte requestedCount,
-        byte combatPictureId)
+        byte combatPictureId,
+        ushort dungeonLevel = 0)
     {
         var remaining = MaximumCreatures - CreatureCount;
         if (remaining <= 0)
@@ -39,10 +40,13 @@ public sealed class EclEncounterState
         var count = (byte)Math.Min(
             Math.Max(requestedCount, (byte)1),
             remaining);
-        // Unimplemented: eclvm.pas:258-265 scales an enemy record's current
-        // and maximum hit points by (dungeonLevel + 1) div 4, at least 1, on
-        // dungeon levels 1..5; loaded creatures keep their record hit points.
-        monsters.Add(new(creatureId, count, combatPictureId));
+        // eclvm.pas:258-265: the hit-point scaling reads dungeonLevel at load
+        // time; EclCombatEncounterFactory applies it to each copy.
+        monsters.Add(new(
+            creatureId,
+            count,
+            combatPictureId,
+            dungeonLevel));
         CreatureCount += count;
     }
 

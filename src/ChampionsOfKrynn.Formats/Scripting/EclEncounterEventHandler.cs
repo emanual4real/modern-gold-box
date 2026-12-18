@@ -49,7 +49,13 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         {
             case EclEventKind.LoadMonster:
                 var load = RequireByteValues(eclEvent, 3);
-                state.LoadMonster(load[0], load[1], load[2]);
+                state.LoadMonster(
+                    load[0],
+                    load[1],
+                    load[2],
+                    // zone0^.dungeonLevel, byte offset $3E8 (eclvm.pas:258).
+                    session.Memory.ReadWord(checked((ushort)(
+                        GbvmMemory.Zone0Base + 0x3E8 / 2))));
                 return null;
             case EclEventKind.SetupMonster:
                 var setup = RequireByteValues(eclEvent, 3);

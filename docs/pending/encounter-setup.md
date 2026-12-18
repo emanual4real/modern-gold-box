@@ -29,9 +29,10 @@ in the pending file was checked against the C# code. No row is **Verified**.
       record's hostile byte, so friendly records (Sir Ringwald, Maya, Kildirf
       and others in `MON*CHA.DAX`) fight with the party, and `CombatScreenSession`
       passes the zone base morale to `PlaceAll` (`combatst.pas:537-540`).
-- [ ] **Enemy hit-point scaling.** `EclLoadMonster` scales an enemy's hit points
-      by (dungeon level + 1) div 4 on dungeon levels 1–5; the port keeps the
-      record's hit points (`eclvm.pas:258-265`).
+- [x] **Enemy hit-point scaling.** Enemies loaded by LOAD MONSTER have their
+      hit points scaled by (zone0 `dungeonLevel` + 1) div 4 on levels 1–5,
+      read when the group loads (`eclvm.pas:258-265`). `dungeonLevel` is the
+      difficulty setting (`KrynnWorldState.Difficulty`).
 - [x] **Encounter menu.** ENCOUNTER and PARLAY run as paused menus; their
       remaining gaps are in [ecl-opcodes.md](ecl-opcodes.md).
 - [ ] **Loot menu.** View cannot drop money into the pool (`postcbt.LootMenu`).
@@ -59,7 +60,7 @@ play.
 
 | Routine | What it does | Status | C# owner | Missing |
 |---|---|---|---|---|
-| `eclvm.EclLoadMonster` | Load a monster group | Partial | `EclEncounterState.LoadMonster`, `EclCombatEncounterFactory` | Enemy hit-point scaling on dungeon levels 1–5 |
+| `eclvm.EclLoadMonster` | Load a monster group | Partial | `EclEncounterState.LoadMonster`, `EclCombatEncounterFactory` | Undead count, icon-slot loading |
 | `eclvm.EclSetupMonster` | Set up the encounter | Partial | `EclEncounterState.SetupMonster` | Presentation |
 | `eclvm.EclApproach` | Monsters approach | Partial | `EclEncounterState.Approach` | Note names no gap beyond the state; confirm and test |
 | `eclvm.EclClearMonsters` | Clear monsters and treasure | Partial | `EclEncounterState.Clear` | Undead count and icon-slot reset |
