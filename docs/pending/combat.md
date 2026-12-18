@@ -289,9 +289,19 @@ rest.
       (`postcbt.pas:490`) to treasureMoney. Dropped items are not added.
       `CharacterViewSession` takes a `moneyDropped` pool callback, and the
       loot screen passes `PostCombatLootSession.AddDroppedMoney`.
-- [ ] Loot menu: Detect should go through `Magic.CastSpell` rather than the
-      camp detect handler. The item list still lacks `MenuVertical` Next/Prev
-      paging.
+- [x] Loot menu Detect goes through `Magic.CastSpell` (`postcbt.pas:494`):
+      `PostCombatLootSession.DetectMagic` runs `CampCastCommand` with ai 0
+      (`CampCastDecision.AnnounceCast` false, no "casts" message,
+      `magic.pas:943-944`). `CampMenuChecked` skips the camp Cast menu's
+      activity and class checks, which CastSpell does not make. A miscast
+      keeps the spell. PORT DEFECT: the cast messages show on the bottom
+      line, not in the message window (`magic.pas:2611-2618`).
+- [x] The loot item list pages like `MenuVertical` (`postcbt.pas:355`,
+      `menucore.pas:484-700`). It uses `LabeledVerticalMenu` over 22 rows
+      with Take [Next] [Prev] Exit and Page Up/Page Down. Up/Down wrap
+      within the page. idx and the page top are kept between takes.
+      PORT DEFECT: `Item` has no inUse byte, so no treasure item is drawn
+      as a label. Mouse row picks are not ported.
 - [ ] `BankPoolClone` (`postcbt.pas:617-638`): source copy failure and the
       temporary current-character presentation.
 - [ ] Post-combat screens (NPC share, summary, loot, destroyed party) have
@@ -313,7 +323,7 @@ construct and populate its combatants:
 | Full spell and effect dispatch | Explicit spell profiles and a small `CombatSpellEffectDispatcher` registry | Portable and action-control `OnRemove` behavior is centralized and the remaining unsupported ID set is recorded in [effects.md](../effects.md); other trigger/callback ordering, transformations, clouds/pools, and broad targeting interactions remain |
 | Encounter and arena setup from `combatst.pas` and `cbtmap.pas` | Injected positions, source-compatible raw arena storage, deterministic wilderness/dungeon generation, and icon-size inputs | Production creature placement, live map/resource ownership, visibility, icon footprint occupancy, downed creatures, and view/origin state |
 | Zone/ECL policy | `CombatEncounterOptions`, encounter groups, and injected surprise/morale values | Production encounter thresholds, zone movement/modifier flags, surprise ownership, parlay/flee policy, ECL handoff, and post-combat zone results |
-| Shops/economy and post-combat loot | Random treasure generation, plus-value XP, NPC shares, pool/share, and the loot menus are ported; see the `money` and `postcbt` mapping rows | Loot list paging, the remaining `PostCombatSummary` and `LootMenu` behavior, complete item ownership, and reference comparison |
+| Shops/economy and post-combat loot | Random treasure generation, plus-value XP, NPC shares, pool/share, and the loot menus are ported; see the `money` and `postcbt` mapping rows | The remaining `PostCombatSummary` and `LootMenu` behavior, complete item ownership, and reference comparison |
 | Production tables and data catalogs | Source turn-undead table, injected weapon/spell catalogs, and deterministic random | Deity/ClassCal mapping, full weapon/spell catalogs, and source-compatible `Randomize` behavior |
 | Rendering/input/sound | `MonoGameCombat`, `CombatScreenSession`, `CombatViewportState`, `CombatPresentationCueService` | Aim uses Next/Prev/Manual/Target/Center/Exit with a focused name/HP/AC/status panel, source-ordered main and Done choices render horizontally, Move supports live arrow/diagonal input plus flee/ally prompts and undo, Yell applies taunts, Auto/quickfight and Alt-M magic use combat AI, command-letter shortcuts dispatch, attack budgets refresh after View/Use, Speed persists the source delay word, and natural-size party/enemy icons use source footprint visibility/clipping. Exact target-list scratch, ground one-side/multi-selection policy, cross-encounter yell ownership, full footprint terrain repaint, Tandy/reference audio, and reference capture of the Phase 4 source timing (attack frame Delay(100), missile flights, PauseOnly, Delay(200)) remain |
 

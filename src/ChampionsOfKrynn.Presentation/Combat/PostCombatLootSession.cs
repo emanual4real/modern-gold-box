@@ -23,7 +23,7 @@ public sealed class PostCombatLootSession
     private readonly Party party;
     private readonly PartyMoneyService money = new();
     private readonly ShopPurchaseService? shop;
-    private readonly CampSpellHandlerDispatcher detectionSpells;
+    private readonly CampCastCommand castSpell;
     private readonly List<Item> items;
 
     public PostCombatLootSession(
@@ -37,14 +37,17 @@ public sealed class PostCombatLootSession
         ArgumentNullException.ThrowIfNull(loot);
         Money = loot.Money;
         items = loot.Items.ToList();
-        detectionSpells = new(
-            random ?? new SystemRandom());
+        random ??= new SystemRandom();
+        var recalculation = itemCatalog is null
+            ? null
+            : new EquipmentRecalculationService(itemCatalog);
+        castSpell = new(random, statsRecalculation: recalculation);
         if (itemCatalog is not null)
         {
             shop = new(
                 new ItemInventoryService(
                     new CharacterInventoryCalculator(itemCatalog)),
-                new EquipmentRecalculationService(itemCatalog));
+                recalculation!);
         }
     }
 
@@ -61,6 +64,16 @@ public sealed class PostCombatLootSession
     public bool CanDetectMagic =>
         items.Count > 0 &&
         FindDetectSpell() is not null;
+    /// <summary>
+    /// The messages of the last Detect: the miscast message
+    /// (magic.pas:935-941) and the spell's own target messages.
+    /// </summary>
+    public IReadOnlyList<SpellPresentationEvent> CastEvents
+    {
+        get;
+        private set;
+    } = [];
+
     public bool DetectsMagic =>
         party.Members.Any(member =>
             member.HasEffect(
@@ -144,8 +157,16 @@ public sealed class PostCombatLootSession
             : string.Empty;
     }
 
+    /// <summary>
+    /// postcbt.pas:494: Detect runs Magic.CastSpell(detectSpell, 0, 0, ext)
+    /// with the spell LootMenu found (lines 470-480). The detect spells
+    /// all have targeting 1, so NoncombatCastTargetMenu takes the caster
+    /// (magic.pas:881-885). ai 0 prints no "casts" message (lines
+    /// 943-944); a miscast (lines 935-941) keeps the spell.
+    /// </summary>
     public bool DetectMagic()
     {
+        CastEvents = [];
         if (party.Current is not { } caster ||
             FindDetectSpell() is not { } spell ||
             items.Count == 0)
@@ -154,17 +175,19 @@ public sealed class PostCombatLootSession
             return false;
         }
 
-        if (!caster.Spells.RemoveMemorized(spell))
-        {
-            Status = "No Detect Magic spell.";
-            return false;
-        }
-        detectionSpells.Dispatch(
+        var result = castSpell.Execute(
             caster,
             [caster],
-            spell);
-        Status = "Detect Magic cast.";
-        return true;
+            spell,
+            SpellCastSource.Memorized,
+            new CampCastDecision(
+                AnnounceCast: false,
+                CampMenuChecked: true));
+        CastEvents = result.PresentationEvents ?? [];
+        Status = result.Succeeded
+            ? "Detect Magic cast."
+            : result.FailureReason ?? "Detect Magic failed.";
+        return result.Succeeded;
     }
 
     public bool TakeItem(int index)

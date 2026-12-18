@@ -586,6 +586,90 @@ public sealed class PostCombatScreenSessionTests
         Assert.Equal(PostCombatScreenMode.Menu, screen.Mode);
     }
 
+    [Fact]
+    public void TreasureItemListPagesWithNextAndPrev()
+    {
+        // postcbt.pas:355 MenuVertical(..., 1, 1, 38, 22, ...): 22 rows.
+        // Next shows while count - rows > firstVisibleIndex and Prev
+        // while firstVisibleIndex > 0 (menucore.pas:674-684); MovePage
+        // keeps the highlighted row (lines 594-611); MoveLine wraps
+        // within the page (lines 614-634).
+        var screen = CreateTakingItems(25);
+
+        Assert.Equal(["Take", "Next", "Exit"], screen.CurrentOptions);
+        Assert.Equal(0, screen.ItemFirstVisible);
+        Assert.Equal(0, screen.ItemSelection);
+
+        screen.MoveVertical(-1);
+        Assert.Equal(21, screen.ItemSelection);
+
+        Assert.True(screen.ActivateHotkey('N'));
+        Assert.Equal(3, screen.ItemFirstVisible);
+        Assert.Equal(24, screen.ItemSelection);
+        Assert.Equal(["Take", "Prev", "Exit"], screen.CurrentOptions);
+        Assert.Equal(1, screen.ItemActionSelection);
+        Assert.Equal(PostCombatScreenMode.TakeItem, screen.Mode);
+
+        // Page Down does nothing without Next (menucore.pas:702).
+        screen.TurnItemPage(down: true);
+        Assert.Equal(3, screen.ItemFirstVisible);
+
+        screen.Activate();
+        Assert.Equal(0, screen.ItemFirstVisible);
+        Assert.Equal(21, screen.ItemSelection);
+        Assert.Equal(["Take", "Next", "Exit"], screen.CurrentOptions);
+    }
+
+    [Fact]
+    public void TakingAnItemKeepsTheHighlightAndPageTop()
+    {
+        // LootTakeItemMenu (postcbt.pas:371-397) keeps idx and the global
+        // firstVisibleIndex between takes; MenuVertical sets
+        // horizontalChoice 1, so the command row returns to Take.
+        var screen = CreateTakingItems(25);
+        Assert.True(screen.ActivateHotkey('N'));
+        Assert.Equal(3, screen.ItemSelection);
+
+        Assert.True(screen.ActivateHotkey('T'));
+
+        Assert.Equal(24, screen.Loot.Items.Count);
+        Assert.Equal("Item 4", screen.Loot.Items[3].Name);
+        Assert.Equal(3, screen.ItemFirstVisible);
+        Assert.Equal(3, screen.ItemSelection);
+        Assert.Equal(0, screen.ItemActionSelection);
+        Assert.Equal(["Take", "Prev", "Exit"], screen.CurrentOptions);
+    }
+
+    private static PostCombatScreenSession CreateTakingItems(int count)
+    {
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
+        var items = Enumerable.Range(0, count)
+            .Select(index => new Item(
+                new(index + 1),
+                $"Item {index}",
+                new(1),
+                new StandardItemData(0, new(0), 0)))
+            .ToArray();
+        var screen = new PostCombatScreenSession(
+            new Party([hero]),
+            new CombatEncounterResult(
+                new(
+                    CombatOutcome.PlayerVictory,
+                    0,
+                    1,
+                    0,
+                    new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+                [],
+                []),
+            [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
+            itemCatalog: new BaseItemCatalog([]),
+            pendingTreasure: new(Money.Empty, items));
+        screen.Activate();
+        Assert.True(screen.ActivateHotkey('T'));
+        Assert.Equal(PostCombatScreenMode.TakeItem, screen.Mode);
+        return screen;
+    }
+
     private static Character CreateCharacter(
         int id,
         string name,

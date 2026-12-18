@@ -107,6 +107,63 @@ public sealed class PostCombatLootSessionTests
         Assert.False(session.CanDetectMagic);
     }
 
+    [Fact]
+    public void DetectGoesThroughCastSpellWithNoCastsMessage()
+    {
+        // postcbt.pas:494 Magic.CastSpell(detectSpell, 0, 0, ext): ai 0
+        // prints no "casts" message (magic.pas:943-944), and CastSpell
+        // removes the caster's invisibility (line 966). CastSpell has no
+        // class check, so the fighter casts the memorized spell.
+        var hero = CreateCharacter(1);
+        hero.Spells.SetMemorized(0, new(11));
+        hero.AddEffect(new(KnownEffectIds.Invisibility, 0, 0, 0));
+        var session = new PostCombatLootSession(
+            new Party([hero]),
+            new(Money.Empty, [CreateItem()]),
+            random: new FixedRandom());
+
+        Assert.True(session.DetectMagic());
+
+        Assert.Null(hero.Spells.Memorized[0]);
+        Assert.True(hero.HasEffect(KnownEffectIds.DetectMagic));
+        Assert.False(hero.HasEffect(KnownEffectIds.Invisibility));
+        Assert.DoesNotContain(
+            session.CastEvents,
+            cast => cast.Kind == SpellPresentationEventKind.CastMessage);
+    }
+
+    [Fact]
+    public void DetectMiscastKeepsTheSpell()
+    {
+        // magic.pas:935-941: with effect 74 a 1 on 1d2 prints "miscasts",
+        // clears ok, and CastSpell ends without RemoveSpell.
+        var hero = CreateCharacter(1);
+        hero.Spells.SetMemorized(0, new(5));
+        hero.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 0, 0));
+        var session = new PostCombatLootSession(
+            new Party([hero]),
+            new(Money.Empty, [CreateItem()]),
+            random: new FixedRandom());
+
+        Assert.False(session.DetectMagic());
+
+        Assert.Equal(new SpellId(5), hero.Spells.Memorized[0]!.Spell);
+        Assert.False(hero.HasEffect(KnownEffectIds.DetectMagic));
+        var miscast = Assert.Single(session.CastEvents);
+        Assert.Equal("Hero 1 miscasts Detect Magic", miscast.Text);
+        Assert.True(session.CanDetectMagic);
+    }
+
+    private static Item CreateItem() =>
+        new(
+            new(7),
+            "Magic sword",
+            new(1),
+            new StandardItemData(0, new(0), 0))
+        {
+            Plus = 1,
+        };
+
     private static Character CreateCharacter(int id) =>
         new(
             new(

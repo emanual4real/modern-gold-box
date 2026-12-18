@@ -258,6 +258,14 @@ public sealed class MonoGamePostCombat : IDisposable
         {
             session.MoveVertical(1);
         }
+        if (input.IsPressed(Keys.PageDown))
+        {
+            session.TurnItemPage(down: true);
+        }
+        if (input.IsPressed(Keys.PageUp))
+        {
+            session.TurnItemPage(down: false);
+        }
         if (input.IsPressed(Keys.Back))
         {
             session.Backspace();
@@ -410,7 +418,12 @@ public sealed class MonoGamePostCombat : IDisposable
         }
     }
 
-    /// <summary>postcbt.pas:LootTakeItemSelection, lines 347-356.</summary>
+    /// <summary>
+    /// postcbt.pas:LootTakeItemSelection, lines 347-356: MenuVertical's
+    /// page (menucore.pas:DrawPage, lines 485-512) in the window 1,1 to
+    /// 38,22, with the highlighted item trimmed of spaces and inverse
+    /// (HighlightLine, lines 537-546).
+    /// </summary>
     private void DrawItemList(
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
@@ -418,24 +431,28 @@ public sealed class MonoGamePostCombat : IDisposable
     {
         DrawWindowFrame(spriteBatch, screen);
         var rows = post.ItemRows;
+        const int left = 1;
         const int firstRow = 1;
-        const int visibleRows = 22;
-        var top = Math.Max(
-            0,
-            Math.Min(
-                post.ItemSelection - visibleRows + 1,
-                rows.Count - visibleRows));
+        const int width = 38;
+        var top = post.ItemFirstVisible;
         for (var index = top;
-             index < rows.Count && index - top < visibleRows;
+             index < rows.Count &&
+             index - top < PostCombatScreenSession.ItemWindowRows;
              index++)
         {
-            var active = index == post.ItemSelection;
-            screen.Write(
-                1,
-                firstRow + index - top,
-                active ? (byte)0 : MenuColor,
-                active ? (byte)15 : (byte)0,
-                Truncate(rows[index], 38));
+            var text = Truncate(rows[index], width);
+            var row = firstRow + index - top;
+            if (index != post.ItemSelection)
+            {
+                screen.Write(left, row, MenuColor, 0, text);
+                continue;
+            }
+            var start = text.Length - text.TrimStart().Length;
+            if (start > 0)
+            {
+                screen.Write(left, row, MenuColor, 0, text[..start]);
+            }
+            screen.Write(left + start, row, 0, 15, text.Trim());
         }
     }
 

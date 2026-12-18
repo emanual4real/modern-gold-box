@@ -48,14 +48,17 @@ public sealed class CampCastCommand
             return CampCastResult.Failure(spell, "The spell target selection was canceled.");
         }
 
-        var policy = SpellActivityPolicy.Check(caster, SpellActivity.Cast);
-        if (!policy.Allowed)
-        {
-            return CampCastResult.Failure(spell, policy.FailureReason!);
-        }
-
         source ??= SpellCastSource.Memorized;
         decision ??= new();
+        if (!decision.CampMenuChecked)
+        {
+            var policy = SpellActivityPolicy.Check(caster, SpellActivity.Cast);
+            if (!policy.Allowed)
+            {
+                return CampCastResult.Failure(spell, policy.FailureReason!);
+            }
+        }
+
         var sourceFailure = ValidateSource(
             caster,
             source,
@@ -83,6 +86,7 @@ public sealed class CampCastCommand
         }
 
         if (source.Kind == SpellCastSourceKind.Memorized &&
+            !decision.CampMenuChecked &&
             !MagicSpellRules.ClassCanCastSpell(
                 caster,
                 spell,
@@ -183,7 +187,10 @@ public sealed class CampCastCommand
             spell,
             source,
             decision.FireShieldHot);
-        return source.Kind == SpellCastSourceKind.Memorized
+        // magic.pas:943-944: the "casts" message needs ai <> 0 and a
+        // memorized spell (usingItemFlag 0).
+        return source.Kind == SpellCastSourceKind.Memorized &&
+               decision.AnnounceCast
             ? result.WithPresentationEvents(
                 CastMessage(caster, spell, "casts"))
             : result;

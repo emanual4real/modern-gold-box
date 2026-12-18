@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Characters;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Shop;
 using ModernGoldBox.Presentation;
 
@@ -40,6 +41,13 @@ public sealed class PostCombatScreenSession
     private PostCombatScreenMode takeReturnMode =
         PostCombatScreenMode.Menu;
     private string? message;
+    private readonly Queue<string> pendingMessages = new();
+    // LootTakeItemSelection's MenuVertical (postcbt.pas:355-356) and its
+    // command row. GDVars.firstVisibleIndex and idx are kept between
+    // takes (lines 371-374); the cursor pointer is not needed, since
+    // MenuVertical reads only idx.
+    private LabeledVerticalMenu? itemMenu;
+    private HorizontalMenuSession? itemCommands;
 
     public PostCombatScreenSession(
         Party party,
@@ -192,8 +200,13 @@ public sealed class PostCombatScreenSession
     public int TakeKindSelection { get; private set; }
     public int CoinSelection { get; private set; }
     public int CoinActionSelection { get; private set; }
-    public int ItemSelection { get; private set; }
-    public int ItemActionSelection { get; private set; }
+    /// <summary>The highlighted treasure item (MenuVertical's idx).</summary>
+    public int ItemSelection => itemMenu?.Selection ?? 0;
+
+    /// <summary>The item page's first row (firstVisibleIndex).</summary>
+    public int ItemFirstVisible => itemMenu?.FirstVisible ?? 0;
+
+    public int ItemActionSelection => itemCommands?.Selection ?? 0;
     public int LeaveSelection { get; private set; }
     public CharacterViewSession? CharacterView { get; private set; }
 
@@ -300,7 +313,17 @@ public sealed class PostCombatScreenSession
                 LootSession.DetectsMagic))
             .ToArray();
 
-    public IReadOnlyList<string> ItemOptions { get; } = ["Take", "Exit"];
+    /// <summary>
+    /// menucore.pas:MenuVertical, lines 674-684: Take, then Next and Prev
+    /// when another page exists, then Exit.
+    /// </summary>
+    public IReadOnlyList<string> ItemOptions =>
+        itemCommands?.Options
+            .Select(option => option.Text.TrimEnd())
+            .ToArray() ?? ["Take", "Exit"];
+
+    /// <summary>postcbt.pas:355: the window runs from row 1 to row 22.</summary>
+    public const int ItemWindowRows = 22;
 
     public IReadOnlyList<string> LeaveOptions { get; } = ["Yes", "No"];
 
@@ -375,7 +398,9 @@ public sealed class PostCombatScreenSession
         if (message is not null &&
             messagePause.Advance(elapsedSeconds))
         {
-            message = null;
+            Message = pendingMessages.Count > 0
+                ? pendingMessages.Dequeue()
+                : null;
         }
     }
 
@@ -398,8 +423,7 @@ public sealed class PostCombatScreenSession
                     CoinActionSelection, step, CoinOptions.Count);
                 break;
             case PostCombatScreenMode.TakeItem:
-                ItemActionSelection = SelectionCursor.Move(
-                    ItemActionSelection, step, ItemOptions.Count);
+                itemCommands?.Move(step);
                 break;
             case PostCombatScreenMode.ConfirmLeave:
                 LeaveSelection = SelectionCursor.Move(
@@ -436,9 +460,13 @@ public sealed class PostCombatScreenSession
                 CoinSelection = SelectionCursor.Move(
                     CoinSelection, step, coinChoices.Count);
                 break;
-            case PostCombatScreenMode.TakeItem when HasItems:
-                ItemSelection = SelectionCursor.Move(
-                    ItemSelection, step, LootSession.Items.Count);
+            case PostCombatScreenMode.TakeItem when itemMenu is not null:
+                // MenuVertical MoveLine (menucore.pas:614-634): one line,
+                // wrapping within the page.
+                if (step != 0)
+                {
+                    itemMenu.MoveLine(down: step > 0);
+                }
                 break;
             case PostCombatScreenMode.View:
                 CharacterView?.MoveSelection(step);
@@ -481,14 +509,7 @@ public sealed class PostCombatScreenSession
                 SubmitAmount(canceled: false);
                 break;
             case PostCombatScreenMode.TakeItem:
-                if (ItemActionSelection == 0)
-                {
-                    TakeSelectedItem();
-                }
-                else
-                {
-                    EndTake();
-                }
+                RunItemCommand(ItemOptions[ItemActionSelection][0]);
                 break;
             case PostCombatScreenMode.ConfirmLeave:
                 AnswerLeave(LeaveSelection);
@@ -551,15 +572,8 @@ public sealed class PostCombatScreenSession
                 }
                 break;
             case PostCombatScreenMode.TakeItem:
-                ItemActionSelection = index;
-                if (upper == 'T')
-                {
-                    TakeSelectedItem();
-                }
-                else
-                {
-                    EndTake();
-                }
+                itemCommands?.Select(index);
+                RunItemCommand(upper);
                 break;
             case PostCombatScreenMode.ConfirmLeave:
                 LeaveSelection = index;
@@ -665,6 +679,22 @@ public sealed class PostCombatScreenSession
                 break;
             case 'D':
                 LootSession.DetectMagic();
+                // PORT DEFECT: magic.pas:2611-2618 PrintCastSpellMsg (a
+                // miscast) and the spell's AddEffectWithMessage text are
+                // drawn in the message window (rows 18-22) with
+                // pauseOnly; here each shows in turn on the bottom line
+                // for the message pause.
+                foreach (var cast in LootSession.CastEvents)
+                {
+                    if (cast.Text is { Length: > 0 } text)
+                    {
+                        pendingMessages.Enqueue(text);
+                    }
+                }
+                if (pendingMessages.Count > 0)
+                {
+                    Message = pendingMessages.Dequeue();
+                }
                 ClampMenuSelection();
                 break;
             case 'E':
@@ -779,29 +809,113 @@ public sealed class PostCombatScreenSession
         }
     }
 
+    /// <summary>
+    /// postcbt.pas:LootTakeItemMenu, lines 371-374: idx starts at 0 and
+    /// the cursor on the first item. MenuVertical pulls the page top back
+    /// to idx (menucore.pas:661-664), so the first page shows.
+    /// </summary>
     private void BeginTakeItems(PostCombatScreenMode returnMode)
     {
         takeReturnMode = returnMode;
-        ItemSelection = 0;
-        ItemActionSelection = 0;
+        itemMenu = null;
+        OpenItemMenu(selection: 0, firstVisible: 0);
         Mode = PostCombatScreenMode.TakeItem;
+    }
+
+    /// <summary>
+    /// postcbt.pas:LootTakeItemSelection (lines 347-357): one
+    /// MenuVertical call over the treasure items, in the window 1,1 to
+    /// 38,22 with Take and Exit. MenuVertical sets horizontalChoice 1
+    /// (menucore.pas:650), so the command row starts on Take.
+    /// </summary>
+    private void OpenItemMenu(int selection, int firstVisible)
+    {
+        // PORT DEFECT: Item does not keep the record's inUse byte
+        // (types.pas:22). MenuVertical (menucore.pas:500, 568-591) draws a
+        // treasure item whose inUse is set as a label and skips it; here
+        // every treasure item is a selectable member.
+        var members = ItemRows
+            .Select(row => new LabeledVerticalMenuMember(row, IsLabel: false))
+            .ToArray();
+        // idx is kept after the taken item is freed and may be past the
+        // end; MenuVertical's Inc(idx)/MoveLine(False) (lines 668-669)
+        // brings it back to count - 1, the same as clamping here.
+        itemMenu = new LabeledVerticalMenu(
+            members,
+            ItemWindowRows,
+            commands: "Take",
+            selection: Math.Min(selection, members.Length - 1),
+            firstVisible: firstVisible);
+        itemCommands = new HorizontalMenuSession(itemMenu.CommandText);
+    }
+
+    /// <summary>
+    /// menucore.pas:MenuVertical, lines 699-716, and LootTakeItemMenu
+    /// (lines 376-397): N and P turn the page and the menu runs again; T
+    /// (or Enter on Take) takes the highlighted item; E or Escape ends.
+    /// </summary>
+    private void RunItemCommand(char key)
+    {
+        switch (key)
+        {
+            case 'N':
+                TurnItemPage(down: true);
+                break;
+            case 'P':
+                TurnItemPage(down: false);
+                break;
+            case 'T':
+                TakeSelectedItem();
+                break;
+            default:
+                EndTake();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Page Down and Page Up (menucore.pas:701-702): a page turn when Next
+    /// or Prev is offered.
+    /// </summary>
+    public void TurnItemPage(bool down)
+    {
+        if (Mode != PostCombatScreenMode.TakeItem ||
+            itemMenu is not { } menu ||
+            !(down ? menu.HasNextPage : menu.HasPreviousPage))
+        {
+            return;
+        }
+        Message = null;
+        menu.MovePage(down);
+        // The loop runs MenuHorizontal again over the rebuilt command
+        // row; the highlight stays unless its option is gone.
+        var choice = itemCommands!.Selection;
+        itemCommands = new HorizontalMenuSession(menu.CommandText);
+        if (choice < itemCommands.Options.Count)
+        {
+            itemCommands.Select(choice);
+        }
     }
 
     /// <summary>postcbt.pas:LootTakeItemMenu, lines 375-397.</summary>
     private void TakeSelectedItem()
     {
-        if (!LootSession.TakeItem(ItemSelection))
+        var selection = ItemSelection;
+        var firstVisible = ItemFirstVisible;
+        if (!LootSession.TakeItem(selection))
         {
             Message = LootSession.Status;
-            return;
         }
-        ItemSelection = HasItems
-            ? Math.Min(ItemSelection, LootSession.Items.Count - 1)
-            : 0;
         if (!HasItems)
         {
+            itemMenu = null;
+            itemCommands = null;
             EndTake();
+            return;
         }
+        // The loop calls LootTakeItemSelection again, taken or not
+        // (line 377), keeping idx and the page top.
+        OpenItemMenu(selection, firstVisible);
     }
 
     /// <summary>
