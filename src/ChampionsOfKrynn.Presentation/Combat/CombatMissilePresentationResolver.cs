@@ -7,6 +7,10 @@ namespace ChampionsOfKrynn.Presentation.Combat;
 /// <summary>
 /// cbtacts.pas:1353-1411 AnimateMissile: the moving icon, frame count,
 /// pace (milliseconds per blit) and sound for a weapon's item type.
+/// Line 1362 first starts soundIds[8] for every missile, then each branch
+/// starts its own sound with no wait between them. Starting a sound
+/// silences every voice first (SoundDriverPlayer.Program), so only the
+/// branch's sound is heard and the resolver gives that one.
 /// </summary>
 public sealed class CombatMissilePresentationResolver
 {

@@ -397,7 +397,14 @@ test evidence rather than hidden in the status table.
 - [ ] Autonomous AI adapters: scroll reliability, pure-missile re-equipping
       edge cases, effect-91 yell-target state, production
       `PartyFacing`/zone ownership, encounter setup and ECL policy.
-- [ ] Full action sound coverage.
+- [x] Full action sound coverage. Every combat `SoundCommand` site has a
+      sound: step (`cbtacts.pas:431`), hit, miss and helpless hit (lines
+      796, 844, 861), missiles (lines 1362-1408), CreatureDowned
+      (`cbtmap.pas:543`), PrintNameStringAnim's effect and damage sounds
+      (`charhlp.pas:1268-1271`), the cast sound after the cast line
+      (`magic.pas:957-961`) and each further bolt's `defaultSpellSound`
+      (`magic.pas:1148`). Tandy output and comparison against hardware
+      remain under Rendering/input/sound.
 - [x] No-weapon attack-profile sourcing: `CombatWeaponCatalog.Resolve` uses
       the creature's current phase-1 rolls/dice/modifier (runtime index 0).
       PORT DEFECT: 0 dice or a 1-sided die fall back to the catalog-wide

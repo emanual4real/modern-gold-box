@@ -194,6 +194,22 @@ public static class CombatAttackMessageBuilder
                 return;
             }
             if (presentation.Kind ==
+                    SpellPresentationEventKind.CasterFacesTarget)
+            {
+                // magic.pas:954-961: after SetCreatureFacing, CastSpell
+                // starts soundIds[7] for spell 47, soundIds[4] for spell 51
+                // and defaultSpellSound otherwise, then flies the bolt
+                // (line 964). A spell on the caster's own cell flies
+                // nothing, so the sound goes with the step that follows.
+                sound = presentation.Spell.Value switch
+                {
+                    47 => KrynnSoundCommands.AlternateStep,
+                    51 => KrynnSoundCommands.SpellFiftyOne,
+                    _ => KrynnSoundCommands.DefaultSpell,
+                };
+                return;
+            }
+            if (presentation.Kind ==
                     SpellPresentationEventKind.ProjectileAnimation)
             {
                 // magic.pas:964 (and 1147-1153 for each further target):
@@ -207,6 +223,10 @@ public static class CombatAttackMessageBuilder
                         0,
                         ItemLine: itemLine,
                         Lines: panel.Snapshot(),
+                        // The cast's sound from the facing above; a bolt to
+                        // a further target starts defaultSpellSound
+                        // (magic.pas:1148).
+                        SoundCommand: sound ?? KrynnSoundCommands.DefaultSpell,
                         AttackFrameActor: attackFrame,
                         Missile: new(
                             from,
@@ -215,6 +235,7 @@ public static class CombatAttackMessageBuilder
                             CombatPresentationCueService.SpellMissileFrameCount,
                             CombatPresentationCueService.SpellMissilePace),
                         SpellLine: spellLine));
+                    sound = null;
                 }
                 return;
             }
@@ -402,6 +423,12 @@ public static class CombatAttackMessageBuilder
                     break;
 
                 case CombatNonWeaponDamageEvent damage:
+                    if (sound is not null)
+                    {
+                        // A sound started before keeps its own start
+                        // (a self-cast spell's, magic.pas:957-961).
+                        Step(lastCreature ?? damage.Creature, 0);
+                    }
                     // fxengine.pas:1003 PrintNameStringAnim(cr, 0, s)
                     // (charhlp.pas:1257-1287): damageSnd, the message from
                     // row 10 while the creature is in play, the damage

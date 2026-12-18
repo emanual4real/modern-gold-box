@@ -240,6 +240,107 @@ public sealed class CombatSpellMessageBuilderTests
         Assert.Null(steps[2].SpellLine);
     }
 
+    [Theory]
+    [InlineData(47, KrynnSoundCommands.AlternateStep)]
+    [InlineData(51, KrynnSoundCommands.SpellFiftyOne)]
+    [InlineData(15, KrynnSoundCommands.DefaultSpell)]
+    public void CastSoundStartsWithTheFirstBoltAfterTheCastLine(
+        byte spellId,
+        ushort command)
+    {
+        // magic.pas:944 prints the cast line; lines 954-961 then face the
+        // target and start soundIds[7] (command 11) for spell 47,
+        // soundIds[4] (command 8) for spell 51 and defaultSpellSound
+        // (command 2) otherwise; line 964 flies the bolt.
+        var steps = Build(
+            new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.CastMessage,
+                Goldmoon,
+                new(spellId),
+                Text: "Goldmoon Casts a Spell")),
+            Facing(spellId),
+            Bolt(spellId, Draconian));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Null(steps[0].SoundCommand);
+        Assert.NotNull(steps[1].Missile);
+        Assert.Equal(command, steps[1].SoundCommand);
+    }
+
+    [Fact]
+    public void EachFurtherTargetBoltStartsTheDefaultSpellSound()
+    {
+        // magic.pas:1147-1153 ApplyEffectToTargets: every target but the
+        // last listed gets defaultSpellSound and its own bolt, after the
+        // cast's own sound and bolt (lines 954-964).
+        var other = new CharacterId(1003);
+        var steps = Build(
+            Facing(47),
+            Bolt(47, Draconian),
+            Bolt(47, other));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(KrynnSoundCommands.AlternateStep, steps[0].SoundCommand);
+        Assert.Equal(KrynnSoundCommands.DefaultSpell, steps[1].SoundCommand);
+    }
+
+    [Fact]
+    public void SelfCastSoundStartsBeforeTheDamageSound()
+    {
+        // A spell on the caster's own cell flies nothing
+        // (CombatAnimateMovingIcon needs two path steps), but lines
+        // 957-961 still start its sound; the damage that follows starts
+        // damageSnd through PrintNameStringAnim (charhlp.pas:1268-1271).
+        var steps = Build(
+            Facing(15),
+            new CombatNonWeaponDamageEvent(Goldmoon, 4, 0));
+
+        Assert.Equal(2, steps.Count);
+        Assert.Equal(KrynnSoundCommands.DefaultSpell, steps[0].SoundCommand);
+        Assert.Equal(0, steps[0].Seconds);
+        Assert.Equal(KrynnSoundCommands.Damage, steps[1].SoundCommand);
+        Assert.True(steps[1].DamageAnimation);
+    }
+
+    [Fact]
+    public void SelfCastSoundGoesWithTheEffectMessage()
+    {
+        var steps = Build(
+            Facing(51),
+            new CombatSpellPresentationEvent(new(
+                SpellPresentationEventKind.TargetMessage,
+                Goldmoon,
+                new(51),
+                Goldmoon,
+                Text: "Goldmoon is affected",
+                EffectAnimation: true)));
+
+        var step = Assert.Single(steps);
+        Assert.True(step.EffectAnimation);
+        Assert.Equal(KrynnSoundCommands.SpellFiftyOne, step.SoundCommand);
+    }
+
+    private static CombatSpellPresentationEvent Facing(byte spellId) =>
+        new(new(
+            SpellPresentationEventKind.CasterFacesTarget,
+            Goldmoon,
+            new(spellId),
+            Draconian,
+            Origin: new(1, 1),
+            Destination: new(5, 1),
+            IconFacing: 2));
+
+    private static CombatSpellPresentationEvent Bolt(
+        byte spellId,
+        CharacterId target) =>
+        new(new(
+            SpellPresentationEventKind.ProjectileAnimation,
+            Goldmoon,
+            new(spellId),
+            target,
+            Origin: new(1, 1),
+            Destination: new(5, 1)));
+
     [Fact]
     public void MiscastShowsTheSameCastLine()
     {

@@ -48,18 +48,13 @@ public sealed class CombatPresentationCueService
         // its message steps (CombatAttackMessageBuilder), one per swing
         // as cbtacts.pas RollAttacks starts them; a ranged weapon's sound
         // starts with its missile flight step, after MakeAttack's
-        // Delay(100) (cbtacts.pas:914-916, 1362-1407).
+        // Delay(100) (cbtacts.pas:914-916, 1362-1407). A spell's sound
+        // starts after its cast line, with the caster's facing step
+        // (magic.pas:954-961), so it is a message step too.
         ushort? sound = action.Attack is not null || action.Ranged is not null
             ? null
             : action.Movement is not null
                 ? KrynnSoundCommands.Step
-                : action.Spell is { } spell
-                    ? spell.Cast.Spell.Value switch
-                    {
-                        47 => KrynnSoundCommands.AlternateStep,
-                        51 => KrynnSoundCommands.SpellFiftyOne,
-                        _ => KrynnSoundCommands.DefaultSpell,
-                    }
                 : null;
         var projectile =
             action.Ranged is not null ||

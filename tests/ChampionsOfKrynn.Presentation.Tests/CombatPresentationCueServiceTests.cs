@@ -183,15 +183,14 @@ public sealed class CombatPresentationCueServiceTests
     }
 
     [Theory]
-    [InlineData(47, KrynnSoundCommands.AlternateStep)]
-    [InlineData(51, KrynnSoundCommands.SpellFiftyOne)]
-    [InlineData(11, KrynnSoundCommands.DefaultSpell)]
-    public void SpellUsesSourceCommand(
-        byte spellId,
-        ushort command)
+    [InlineData(47)]
+    [InlineData(51)]
+    [InlineData(11)]
+    public void SpellCueStartsNoSound(byte spellId)
     {
-        // magic.pas:950-959 selects commands 11, 8, or 2 for combat spell
-        // projectile playback.
+        // magic.pas:954-961 starts the spell's sound after the cast line
+        // (line 944), so it goes with the caster-facing message step
+        // (CombatSpellMessageBuilderTests), not with the action's start.
         var caster = new CharacterId(7);
         var target = new CharacterId(9);
         var cue = service.Create(
@@ -215,7 +214,7 @@ public sealed class CombatPresentationCueServiceTests
                     null)));
 
         Assert.Equal(target, cue.Target);
-        Assert.Equal(command, cue.SoundCommand);
+        Assert.Null(cue.SoundCommand);
     }
 
     [Fact]
