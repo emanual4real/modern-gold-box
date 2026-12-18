@@ -46,7 +46,9 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
   party save/load) was removed with `ChampionsOfKrynn.Console`.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
-  only the Look-pending bit and preserves active search.
+  only the Look-pending bit and preserves active search. These are the
+  service rules only (`ExplorationMoveCommandService`): the game cannot
+  choose Look yet, see [pending/map-menu.md](../pending/map-menu.md).
 - Scripts read and move the party through the GBVM map registers
   (2026-12-18). `ExplorationGbvmMapWindow` connects `$C04B`..`$C04F`,
   `$4BEA` and `$033D` to `ExplorationMapState`, or to

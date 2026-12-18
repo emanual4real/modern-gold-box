@@ -1,6 +1,7 @@
 # ECL and map: pending work
 
-Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference/ecl-map-notes.md).
+Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference/ecl-map-notes.md),
+[map menu](./map-menu.md) (`explore.pas:MapMainMenu`, not built in 3D).
 
 ## Partially implemented
 
