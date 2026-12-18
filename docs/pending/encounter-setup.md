@@ -26,7 +26,7 @@ in the pending file was checked against the C# code. No row is **Verified**.
       recalculated phase-1 dice (`cbtacts.pas:272-278`), so an ogre rolls 1d10.
       The runtime damage arrays used index 1 for Pascal phase 1 while the
       record mapper stores it at index 0; every reader now uses index 0.
-      Phase-2 swings (dragon bites) still roll the phase-1 profile; see
+      Phase-2 swings (dragon bites) roll their own phase-2 dice; see
       [combat.md](combat.md).
 - [x] **Non-party morale.** Loaded creatures now take their side from the
       record's hostile byte, so friendly records (Sir Ringwald, Maya, Kildirf

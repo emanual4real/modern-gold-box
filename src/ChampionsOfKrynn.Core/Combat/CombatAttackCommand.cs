@@ -477,11 +477,12 @@ public sealed class CombatAttackCommand
 
             anyHit = true;
             events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
-            // PORT DEFECT: CalcWeaponDamage rolls curRolls/curDice/
-            // curMod[phase] (cbtacts.pas:274-276), so a phase-2 swing
-            // uses the creature's second damage profile; the port rolls
-            // the weapon profile for both phases.
-            var damageProfile = ResolveDamageProfile(
+            // cbtacts.pas:274-276: CalcWeaponDamage rolls curRolls/
+            // curDice/curMod[phase], so a phase-2 swing uses the
+            // creature's second damage profile.
+            var damageProfile = ResolvePhaseDamageProfile(
+                attacker,
+                attacker.AttackPhase,
                 attacker.PrimaryWeapon,
                 profile,
                 defender);
@@ -887,7 +888,11 @@ public sealed class CombatAttackCommand
                 }
 
                 events.Add(new CombatSoundEvent(CombatSoundCue.Hit));
-                var damageProfile = ResolveDamageProfile(
+                // cbtacts.pas:274-276: the phase of this swing picks
+                // curRolls/curDice/curMod[phase].
+                var damageProfile = ResolvePhaseDamageProfile(
+                    attacker,
+                    currentPhase,
                     weapon,
                     weapon.ToAttackProfile(1),
                     defender);
@@ -1122,6 +1127,34 @@ public sealed class CombatAttackCommand
                 defender.Position) == defender.Facing;
     }
 
+    /// <summary>
+    /// cbtacts.pas:274-276: phase 1 rolls curRolls/curDice/curMod[1], which
+    /// WeaponAdjust (charhlp.pas:348-371) and the large-target swap
+    /// (cbtacts.pas:807-815) fill from the readied weapon. Phase 2 rolls
+    /// curRolls/curDice/curMod[2] (runtime index 1), which RecalcStats
+    /// copies from the unarmed phase-2 profile (charhlp.pas:714-718) and
+    /// no weapon changes.
+    /// </summary>
+    private (byte Dice, byte Sides, sbyte Modifier)
+        ResolvePhaseDamageProfile(
+            CombatantState attacker,
+            int phase,
+            CombatWeaponProfile? weapon,
+            CombatAttackProfile fallback,
+            CombatantState defender)
+    {
+        if (phase == 2)
+        {
+            var runtime = attacker.Character.Runtime;
+            return (
+                runtime.CurrentRolls[1],
+                runtime.CurrentDice[1],
+                runtime.CurrentModifiers[1]);
+        }
+
+        return ResolveDamageProfile(weapon, fallback, defender);
+    }
+
     private (byte Dice, byte Sides, sbyte Modifier)
         ResolveDamageProfile(
             CombatWeaponProfile? weapon,
@@ -1320,7 +1353,10 @@ public sealed class CombatAttackCommand
         var total = 0;
         for (var die = 0; die < count; die++)
         {
-            total = checked(total + random.Next(1, sides));
+            // fxengine.pas:627: Random(b) + 1. Turbo Pascal's Random(0)
+            // still draws and returns 0, so a zero-sided die is 1; only a
+            // phase-2 profile can have one.
+            total = checked(total + random.Next(1, Math.Max((int)sides, 1)));
         }
 
         return total;

@@ -52,6 +52,70 @@ public sealed class CombatAttackPhaseLoopTests
             Swings(result));
     }
 
+    // cbtacts.pas:274-276: CalcWeaponDamage rolls curRolls/curDice/
+    // curMod[phase]. The phase-2 swing rolls the creature's second profile
+    // (runtime index 1, copied from unarmed[2] by RecalcStats,
+    // charhlp.pas:714-718), not the readied weapon; phase 1 keeps the
+    // weapon's 1d8.
+    [Fact]
+    public void PhaseTwoSwingRollsTheSecondDamageProfile()
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.SetPrimaryWeapon(new(2, 1, 8));
+        attacker.Character.Runtime.SetCurrentProfile(1, 0, 3, 10, 2);
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 10, 9, 8, 20, 4, 20, 5))
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(3, result.Hits);
+        Assert.Equal(38, result.DamageRolled);
+        Assert.Equal(12, defender.Character.CurrentHitPoints);
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(true, 29),
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(true, 4),
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(true, 5),
+            ],
+            Swings(result));
+    }
+
+    // fxengine.pas:619-629 RollDice: each die adds Random(b) + 1, so a
+    // zero-sided phase-2 die still draws and adds 1; with no rolls only
+    // curMod[2] is dealt (fxengine.pas:625).
+    [Theory]
+    [InlineData(2, 0, 1, new[] { 20, 7, 7, 20, 4, 20, 5 }, 3)]
+    [InlineData(0, 6, 3, new[] { 20, 20, 4, 20, 5 }, 3)]
+    public void PhaseTwoDiceFollowRollDice(
+        byte rolls,
+        byte dice,
+        sbyte modifier,
+        int[] draws,
+        byte phaseTwoDamage)
+    {
+        var (session, attacker, defender) = CreateEncounter(defenderHitPoints: 50);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 4, secondaryHalfAttackRate: 2);
+        attacker.Character.Runtime.SetCurrentProfile(1, 0, rolls, dice, modifier);
+
+        var result = new CombatAttackCommand(new SequenceRandom(draws))
+            .Execute(session, attacker, defender, new CombatAttackProfile(2, 1, 8));
+
+        Assert.Equal(
+            [
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(true, phaseTwoDamage),
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(true, 4),
+                new CombatSoundEvent(CombatSoundCue.Hit),
+                Attack(true, 5),
+            ],
+            Swings(result));
+    }
+
     // Line 831: the while test reads defDowned, so a defender downed in
     // phase 2 ends the loop with the phase-1 attacks unspent.
     [Fact]
@@ -162,6 +226,14 @@ public sealed class CombatAttackPhaseLoopTests
     {
         var attacker = CreateCombatant(1, new(1, 1), CombatSide.Player, 10);
         attacker.InitiativeModifier = 5;
+        // cbtacts.pas:274-276: phase-2 swings roll curRolls/curDice/
+        // curMod[2] (runtime index 1), here the same 1d8 as phase 1.
+        attacker.Character.Runtime.SetCurrentProfile(
+            1,
+            attacker.Character.Runtime.CurrentAttacks[1],
+            1,
+            8,
+            0);
         var defender = CreateCombatant(
             2,
             new(2, 1),

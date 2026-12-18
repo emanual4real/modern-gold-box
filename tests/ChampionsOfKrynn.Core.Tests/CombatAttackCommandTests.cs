@@ -1616,6 +1616,9 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        // cbtacts.pas:274-276: the phase-2 swing rolls curRolls/curDice/
+        // curMod[2] (runtime index 1), here the weapon's 1d4.
+        attacker.Character.Runtime.SetCurrentProfile(1, 0, 1, 4, 0);
 
         // cbtacts.pas:437-528 selects the phase; 773-872 consumes it and
         // lower phases, then ends actions when no attacks remain.
@@ -1632,6 +1635,27 @@ public sealed class CombatAttackCommandTests
         Assert.True(attacker.MadeAttack);
         Assert.Equal(0, attacker.Initiative);
         Assert.Equal(0, attacker.Movement);
+    }
+
+    [Fact]
+    public void OpportunityAttackRollsTheSecondDamageProfileInPhaseTwo()
+    {
+        // cbtacts.pas:846 runs CalcWeaponDamage(att, def, phase), which
+        // rolls curRolls/curDice/curMod[phase] (lines 274-276): 2d6 + 1 for
+        // the phase-2 swing, then the weapon's 1d4 in phase 1.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4));
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        attacker.Character.Runtime.SetCurrentProfile(1, 0, 2, 6, 1);
+        defender.Character.CurrentHitPoints = 50;
+
+        var result = new CombatAttackCommand(
+            new SequenceRandom(20, 6, 5, 20, 2))
+            .ExecuteOpportunity(session, attacker, defender);
+
+        Assert.Equal(2, result.Hits);
+        Assert.Equal(14, result.DamageRolled);
+        Assert.Equal(36, defender.Character.CurrentHitPoints);
     }
 
     [Fact]
@@ -1657,6 +1681,9 @@ public sealed class CombatAttackCommandTests
         var (session, attacker, defender) = CreateEncounter();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        // cbtacts.pas:274-276: the phase-2 swing rolls curRolls/curDice/
+        // curMod[2] (runtime index 1), here the weapon's 1d4.
+        attacker.Character.Runtime.SetCurrentProfile(1, 0, 1, 4, 0);
         defender.Character.CurrentHitPoints = 1;
 
         var result = new CombatAttackCommand(new SequenceRandom(20, 1))

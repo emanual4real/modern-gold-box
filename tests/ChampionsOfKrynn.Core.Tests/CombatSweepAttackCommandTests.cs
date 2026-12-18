@@ -104,6 +104,9 @@ public sealed class CombatSweepAttackCommandTests
         var (session, attacker, weak, other) = CreateSweep();
         attacker.SetPrimaryWeapon(new(2, 1, 4));
         attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 2);
+        // cbtacts.pas:274-276: the phase-2 swing rolls curRolls/curDice/
+        // curMod[2] (runtime index 1), here the weapon's 1d4.
+        attacker.Character.Runtime.SetCurrentProfile(1, 0, 1, 4, 0);
 
         var result = new CombatAttackCommand(new FixedRandom(20))
             .ExecuteSweep(session, attacker, weak);

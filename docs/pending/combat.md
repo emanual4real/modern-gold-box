@@ -402,9 +402,10 @@ test evidence rather than hidden in the status table.
       the creature's current phase-1 rolls/dice/modifier (runtime index 0).
       PORT DEFECT: 0 dice or a 1-sided die fall back to the catalog-wide
       profile.
-- [ ] Phase-2 damage: a phase-2 swing rolls the phase-1 weapon profile, not
-      curRolls/curDice/curMod[2] (PORT DEFECT in `CombatAttackCommand`;
-      `cbtacts.pas:274-276`). Red dragons (3d10) and sivaks (2d6) use it.
+- [x] Phase-2 damage: a phase-2 swing rolls curRolls/curDice/curMod[2]
+      (runtime index 1), not the readied weapon, on the main and
+      opportunity paths (`cbtacts.pas:274-276`). Red dragons (3d10) and
+      sivaks (2d6) use it.
 - [ ] Yell-target-specific ordering for sweep target lists.
 - [ ] Encounters requiring map/ECL setup, inventory ammunition selection and
       production turn-undead tables.
