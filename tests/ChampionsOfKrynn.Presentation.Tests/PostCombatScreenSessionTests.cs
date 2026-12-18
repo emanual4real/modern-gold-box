@@ -700,6 +700,90 @@ public sealed class PostCombatScreenSessionTests
     }
 
     [Fact]
+    public void DetectMiscastShowsInTheMessageWindowForThePause()
+    {
+        // postcbt.pas:494 runs Magic.CastSpell outside combat, so a
+        // miscast (magic.pas:935-941, effect 74 and 1 on 1d2) goes through
+        // PrintCastSpellMsg's noncombat branch (lines 2611-2618): the name
+        // and "miscasts" on row 19, the spell on row 20, then pauseOnly and
+        // ClearMessageWindow. The bottom line is not used.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
+        hero.Spells.SetMemorized(0, new(5));
+        hero.AddEffect(new(KnownEffectIds.RandomDispelMagic, 0, 0, 0));
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+        var screen = new PostCombatScreenSession(
+            new Party([hero]),
+            combat,
+            [new CombatantState(hero, CombatSide.Player, new(1, 1), true)],
+            pendingTreasure: new(
+                Money.Empty,
+                [new(
+                    new(7),
+                    "Magic sword",
+                    new(1),
+                    new StandardItemData(0, new(0), 0))]),
+            random: new MinimumRandom());
+        screen.Activate();
+
+        Assert.True(screen.ActivateHotkey('D'));
+
+        Assert.Equal(
+            (true, "Hero", "miscasts", "Detect Magic", (string?)null),
+            screen.CastMessage);
+        Assert.Null(screen.Message);
+        Assert.True(screen.ShowingMessage);
+
+        screen.AdvanceMessage(60);
+
+        Assert.Null(screen.CastMessage);
+        Assert.False(screen.ShowingMessage);
+    }
+
+    [Fact]
+    public void TakeMenuArrowsChangeTheCurrentCharacter()
+    {
+        // postcbt.pas:LootTakeMenu, lines 415-425: with money and items
+        // left the Money/Items menu repeats, and Up and Down run
+        // ViewChar.SelectPrevNextChar; the menu stays until one kind is
+        // gone or Exit.
+        var first = CreateCharacter(1, "First", CreatureStatus.Okay, 20);
+        var second = CreateCharacter(2, "Second", CreatureStatus.Okay, 20);
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+        var screen = new PostCombatScreenSession(
+            new Party([first, second]),
+            combat,
+            [
+                new CombatantState(first, CombatSide.Player, new(1, 1), true),
+                new CombatantState(second, CombatSide.Player, new(1, 2), true),
+            ],
+            pendingTreasure: new(
+                Money.Empty with { Copper = 10 },
+                [new(
+                    new(7),
+                    "Magic sword",
+                    new(1),
+                    new StandardItemData(0, new(0), 0))]));
+        screen.Activate();
+        Assert.True(screen.ActivateHotkey('T'));
+        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
+        Assert.Same(first, screen.CurrentCharacter);
+
+        screen.MoveVertical(1);
+
+        Assert.Same(second, screen.CurrentCharacter);
+        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
+
+        screen.MoveVertical(-1);
+
+        Assert.Same(first, screen.CurrentCharacter);
+        Assert.Equal(PostCombatScreenMode.TakeKind, screen.Mode);
+    }
+
+    [Fact]
     public void ViewExitHotkeyReturnsToTheLootMenu()
     {
         // viewchar.pas:ViewCharMenu, lines 340 and 366: the loop ends on
@@ -837,4 +921,12 @@ public sealed class PostCombatScreenSessionTests
                 ExperienceAward = experienceAward,
             },
         };
+
+    private sealed class MinimumRandom : ModernGoldBox.Engine.IRandom
+    {
+        public int Next(
+            int minimumInclusive,
+            int maximumInclusive) =>
+            minimumInclusive;
+    }
 }

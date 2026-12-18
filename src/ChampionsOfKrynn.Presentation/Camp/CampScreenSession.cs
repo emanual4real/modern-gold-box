@@ -2452,43 +2452,7 @@ public sealed class CampScreenSession
         string Spell,
         string? Item)> FormatCastMessages(
             IReadOnlyList<SpellPresentationEvent> events) =>
-        events.Select(@event =>
-            {
-                var character = Session.Party.Members.SingleOrDefault(
-                    member => member.Identity.Id ==
-                        (@event.Target ?? @event.Caster));
-                var name = character?.Identity.Name ?? "Unknown";
-                if (@event.Kind ==
-                    SpellPresentationEventKind.CastMessage)
-                {
-                    return (
-                        Cast: true,
-                        Character: name,
-                        Detail: @event.Text?.Contains(
-                            " miscasts ",
-                            StringComparison.Ordinal) == true
-                            ? "miscasts"
-                            : "casts",
-                        Spell: SpellDefinition(@event.Spell).Name,
-                        Item: (string?)null);
-                }
-
-                var detail = @event.Text ?? "is affected";
-                var prefix = $"{name} ";
-                if (detail.StartsWith(
-                        prefix,
-                        StringComparison.Ordinal))
-                {
-                    detail = detail[prefix.Length..];
-                }
-                return (
-                    Cast: false,
-                    Character: name,
-                    Detail: detail,
-                    Spell: string.Empty,
-                    Item: (string?)null);
-            })
-            .ToArray();
+        NoncombatCastMessages.Format(events, Session.Party.Members);
 
     private string FormatCastSuccess(CampCastResult result)
     {

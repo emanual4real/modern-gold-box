@@ -2,9 +2,11 @@ using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Items;
+using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Shop;
+using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
@@ -42,6 +44,18 @@ public sealed class PostCombatScreenSession
         PostCombatScreenMode.Menu;
     private string? message;
     private readonly Queue<string> pendingMessages = new();
+    private readonly Queue<(
+        bool Cast,
+        string Character,
+        string Detail,
+        string Spell,
+        string? Item)> pendingCastMessages = new();
+    private (
+        bool Cast,
+        string Character,
+        string Detail,
+        string Spell,
+        string? Item)? castMessage;
     // LootTakeItemSelection's MenuVertical (postcbt.pas:355-356) and its
     // command row. GDVars.firstVisibleIndex and idx are kept between
     // takes (lines 371-374); the cursor pointer is not needed, since
@@ -59,7 +73,8 @@ public sealed class PostCombatScreenSession
         BaseItemCatalog? itemCatalog = null,
         bool withholdExperience = false,
         PostCombatLoot? pendingTreasure = null,
-        byte gameDelay = 0)
+        byte gameDelay = 0,
+        IRandom? random = null)
     {
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
@@ -167,7 +182,8 @@ public sealed class PostCombatScreenSession
         LootSession = new(
             party,
             loot,
-            itemCatalog);
+            itemCatalog,
+            random);
         // Intentional deviation, as in the shop: a bottom-line message
         // stays at least ShopScreenSession.MinimumMessageSeconds.
         messageSeconds = Math.Max(
@@ -439,15 +455,53 @@ public sealed class PostCombatScreenSession
         }
     }
 
-    public bool ShowingMessage => message is not null;
+    /// <summary>
+    /// A noncombat spell message in the message window (rows 18-22), as
+    /// magic.pas:PrintCastSpellMsg (lines 2611-2618) and the spell's
+    /// creature messages draw it, shown for the message pause.
+    /// </summary>
+    public (
+        bool Cast,
+        string Character,
+        string Detail,
+        string Spell,
+        string? Item)? CastMessage
+    {
+        get => castMessage;
+        private set
+        {
+            castMessage = value;
+            if (value is null)
+            {
+                messagePause.Cancel();
+            }
+            else
+            {
+                messagePause.Start(messageSeconds);
+            }
+        }
+    }
+
+    public bool ShowingMessage =>
+        message is not null || castMessage is not null;
 
     public void AdvanceMessage(double elapsedSeconds)
     {
-        if (message is not null &&
+        if (message is not null)
+        {
+            if (messagePause.Advance(elapsedSeconds))
+            {
+                Message = pendingMessages.Count > 0
+                    ? pendingMessages.Dequeue()
+                    : null;
+            }
+        }
+        else if (castMessage is not null &&
             messagePause.Advance(elapsedSeconds))
         {
-            Message = pendingMessages.Count > 0
-                ? pendingMessages.Dequeue()
+            // CharHlp.ClearMessageWindow after each pause.
+            CastMessage = pendingCastMessages.Count > 0
+                ? pendingCastMessages.Dequeue()
                 : null;
         }
     }
@@ -759,21 +813,21 @@ public sealed class PostCombatScreenSession
                 break;
             case 'D':
                 LootSession.DetectMagic();
-                // PORT DEFECT: magic.pas:2611-2618 PrintCastSpellMsg (a
-                // miscast) and the spell's AddEffectWithMessage text are
-                // drawn in the message window (rows 18-22) with
-                // pauseOnly; here each shows in turn on the bottom line
-                // for the message pause.
-                foreach (var cast in LootSession.CastEvents)
+                // magic.pas:2611-2618 PrintCastSpellMsg (a miscast) and
+                // the spell's AddEffectWithMessage text are drawn in the
+                // message window (rows 18-22) with pauseOnly, one after
+                // another.
+                foreach (var cast in NoncombatCastMessages.Format(
+                             LootSession.CastEvents
+                                 .Where(cast => cast.Text is { Length: > 0 })
+                                 .ToArray(),
+                             party.Members))
                 {
-                    if (cast.Text is { Length: > 0 } text)
-                    {
-                        pendingMessages.Enqueue(text);
-                    }
+                    pendingCastMessages.Enqueue(cast);
                 }
-                if (pendingMessages.Count > 0)
+                if (pendingCastMessages.Count > 0)
                 {
-                    Message = pendingMessages.Dequeue();
+                    CastMessage = pendingCastMessages.Dequeue();
                 }
                 ClampMenuSelection();
                 break;

@@ -338,6 +338,7 @@ public sealed class MonoGamePostCombat : IDisposable
                 {
                     DrawLeaveConfirmation(screen, session);
                 }
+                DrawCastMessage(screen, session);
                 break;
         }
 
@@ -449,6 +450,44 @@ public sealed class MonoGamePostCombat : IDisposable
             post.CurrentCharacter,
             baseItems,
             panelColumn: 17);
+    }
+
+    /// <summary>
+    /// magic.pas:PrintCastSpellMsg, lines 2611-2618, outside combat: the
+    /// message window (1,18)-(38,22) is cleared, the caster's name goes at
+    /// (1,19) with "casts" or "miscasts" after it in light green, and the
+    /// spell's name at (1,20). A spell's creature message puts its text at
+    /// (1,20). The same layout as the camp's cast messages.
+    /// </summary>
+    private static void DrawCastMessage(
+        MonoGameTextScreen screen,
+        PostCombatScreenSession post)
+    {
+        if (post.CastMessage is not { } message)
+        {
+            return;
+        }
+        screen.ClearArea(1, 18, 38, 5);
+        screen.Write(1, 19, 11, 0, message.Character);
+        if (message.Cast)
+        {
+            screen.Write(
+                message.Character.Length + 2,
+                19,
+                MessageColor,
+                0,
+                message.Detail);
+            screen.Write(1, 20, MessageColor, 0, message.Spell);
+        }
+        else
+        {
+            screen.Write(
+                1,
+                20,
+                MessageColor,
+                0,
+                Truncate(message.Detail, 38));
+        }
     }
 
     /// <summary>money.pas:TakeMoneyMenu, lines 475-497.</summary>

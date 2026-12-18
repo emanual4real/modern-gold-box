@@ -38,7 +38,10 @@ in the pending file was checked against the C# code. No row is **Verified**.
       difficulty setting (`KrynnWorldState.Difficulty`).
 - [x] **Encounter menu.** ENCOUNTER and PARLAY run as paused menus; their
       remaining gaps are in [ecl-opcodes.md](ecl-opcodes.md).
-- [ ] **Loot menu.** View cannot drop money into the pool (`postcbt.LootMenu`).
+- [x] **Loot menu.** Money dropped from View joins the treasure; Detect's
+      spell messages show in the message window (`magic.pas:2611-2618`); Up and
+      Down change the character in the Take menu; the item list pages with
+      Next/Prev.
 
 ## Two setup paths
 
@@ -122,8 +125,8 @@ play.
 | `postcbt.NpcTreasureShare` | NPC shares | Partial | `NpcTreasureShareService` | Comparison with the original screen |
 | `postcbt.BankPoolClone` | Return disarmed weapons | Partial | `CombatSession.BankDisarmedWeapon` | Copy-failure path |
 | `postcbt.PostCombatSummary` | Summary screen | Partial | `PostCombatScreenSession.SummaryLines` | Comparison with the original screen |
-| `postcbt.LootMenu` | Loot menu | Partial | `PostCombatScreenSession` | View cannot drop money into the pool; Detect differs |
-| `postcbt.LootTakeMenu` | Take money or items | Partial | `PostCombatScreenSession` | Untested character switching |
+| `postcbt.LootMenu` | Loot menu | Partial | `PostCombatScreenSession`, `NoncombatCastMessages` | Party-list layout and mouse input not compared |
+| `postcbt.LootTakeMenu` | Take money or items | Partial | `PostCombatScreenSession` | Comparison with the original screen |
 | `postcbt.LootTakeItemMenu` | Take items | Partial | `PostCombatScreenSession` | Requires an item catalog |
-| `postcbt.LootTakeItemSelection` | Item list | Partial | `PostCombatScreenSession` | Next/Prev paging |
+| `postcbt.LootTakeItemSelection` | Item list | Partial | `PostCombatScreenSession` | `inUse` labels (Item has no `inUse` byte), mouse picks |
 | `postcbt.PrimePostCbt` | Overlay priming | Not started | – | No .NET equivalent |
