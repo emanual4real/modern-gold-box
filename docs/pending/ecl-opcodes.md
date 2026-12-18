@@ -207,12 +207,11 @@ At distance 0 outside the menu, with `$7EE1` = 255, the close-up is the first
 frame of PIC `pictureId`, shown as the scene picture. SOURCE DEFECT, fixed on
 the user's instruction (2026-12-18): line 412 tests `monsterPictureCount`, which nothing assigns
 (`gdvars.pas`, line 218), so in the source the encounter menu never shows the
-close-up. The port tests the player's pictures option instead
-(`picturesEnabled`, `gdvars.pas`, line 212: on by default, toggled by the camp
-Pics option). Pool of Radiance's version of this routine makes the same check
-against its pictures option (`ovl07.c`, lines 306-308). So the menu shows the
-close-up at distance 0 unless pictures are off. SETUP MONSTER and APPROACH
-show it either way. MonoGame passes the camp `CampOptions.PicturesEnabled`.
+close-up. In the port, pictures always display (user instruction,
+2026-12-18), so the encounter menu, SETUP MONSTER and APPROACH all show the
+close-up at distance 0. Pool of Radiance's version of this routine tests its
+pictures option here (`ovl07.c`, lines 306-308), but the DOS-era Pics option
+(`camp.pas`, lines 941-957) is not implemented, so nothing hides the close-up.
 With another value staged in `$7EE1`, the
 close-up is that portrait head with PIC id `pictureId` as its body (lines
 419-423, `DisplayPortrait`; see "Portraits" below). PORT DEFECTs: one 3D flag stands for both

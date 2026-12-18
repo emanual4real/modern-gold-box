@@ -1099,7 +1099,6 @@ public sealed class MonoGameCamp
             CampScreenMode.PartyOrder or
             CampScreenMode.Difficulty or
             CampScreenMode.Speed or
-            CampScreenMode.Pictures or
             CampScreenMode.DropConfirm or
             CampScreenMode.QuitConfirm or
             CampScreenMode.ConfirmQuitAfterSave or
@@ -1442,7 +1441,6 @@ public sealed class MonoGameCamp
             CampScreenMode.PartyOrder or
             CampScreenMode.Difficulty or
             CampScreenMode.Speed or
-            CampScreenMode.Pictures or
             CampScreenMode.DropConfirm or
             CampScreenMode.QuitConfirm or
             CampScreenMode.ConfirmQuitAfterSave or

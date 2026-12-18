@@ -90,44 +90,6 @@ public sealed class EclMonsterDisplayTests
     }
 
     [Fact]
-    public void WithPicturesOffTheEncounterMenuShowsOnlyTheSprite()
-    {
-        // Line 412: the menu skips the close-up when pictures are off.
-        var display = new EclMonsterDisplay();
-
-        display.Display(
-            35,
-            41,
-            0,
-            true,
-            inEncounterMenu: true,
-            NoPortrait,
-            picturesEnabled: false);
-
-        Assert.Equal(1, display.SpriteFrame);
-        Assert.False(display.CloseUpShown);
-        Assert.Null(display.ConsumeRequests().CloseUpPicture);
-    }
-
-    [Fact]
-    public void WithPicturesOffSetupMonsterStillShowsTheCloseUp()
-    {
-        // Line 412 tests the option only inside the encounter menu.
-        var display = new EclMonsterDisplay();
-
-        display.Display(
-            35,
-            41,
-            0,
-            true,
-            inEncounterMenu: false,
-            NoPortrait,
-            picturesEnabled: false);
-
-        Assert.Equal((byte)41, display.ConsumeRequests().CloseUpPicture);
-    }
-
-    [Fact]
     public void AStagedPortraitAsksForTheHeadWithThePictureAsBody()
     {
         // Lines 413-414 and 419-423: DisplayPortrait(Byte(picLoading),

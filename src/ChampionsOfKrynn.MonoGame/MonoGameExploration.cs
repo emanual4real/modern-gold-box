@@ -280,9 +280,7 @@ public sealed class MonoGameExploration
             gameTime: camp,
             spriteLoader: start?.SpriteLoader,
             headLoader: start?.HeadLoader,
-            bodyLoader: start?.BodyLoader,
-            // GDVars.picturesEnabled, the camp Pics option.
-            picturesEnabled: () => camp.Options.PicturesEnabled);
+            bodyLoader: start?.BodyLoader);
         this.automatic = automatic;
         automaticPause.Cancel();
         timeMessagePause.Cancel();

@@ -115,6 +115,33 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void PicsIsShownButDoesNothing()
+    {
+        // gdconsts.pas:152 lists Pics in the Alter menu; camp.pas:941-957
+        // would open the Pics/Animation toggles. PORT DEFECT on the user's
+        // instruction: pictures always display, so Pics does nothing.
+        var camp = new CampSession(
+            new Party([CreateCharacter(1, "First")]));
+        var screen = new CampScreenSession(camp, new FixedRandom());
+        Assert.True(screen.ActivateHotkey('A'));
+
+        Assert.True(screen.ActivateHotkey('P'));
+
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.Equal(
+            ["Order", "Drop", "Speed", "Icon", "Pics", "Level", "Exit"],
+            screen.Options);
+        Assert.True(camp.Options.PicturesEnabled);
+        Assert.True(camp.Options.AnimationsEnabled);
+
+        screen.MoveSelection(4 - screen.Selection);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Alter, screen.Mode);
+        Assert.True(camp.Options.PicturesEnabled);
+    }
+
+    [Fact]
     public void SourceMenusUseExpectedOrderAndHotkeys()
     {
         var screen = new CampScreenSession(

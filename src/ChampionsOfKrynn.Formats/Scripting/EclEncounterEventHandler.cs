@@ -12,19 +12,14 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     private readonly bool view3d;
     private readonly Party? party;
 
-    private readonly Func<bool> picturesEnabled;
-
     public EclEncounterEventHandler(
         EclEncounterState state,
         bool view3d,
         ExplorationMapState? mapState = null,
         IEclEventHandler? next = null,
-        Party? party = null,
-        Func<bool>? picturesEnabled = null)
+        Party? party = null)
     {
         this.state = state ?? throw new ArgumentNullException(nameof(state));
-        // gameinit.pas, line 150: pictures start on.
-        this.picturesEnabled = picturesEnabled ?? (() => true);
         this.view3d = view3d;
         this.mapState = mapState;
         this.next = next;
@@ -224,8 +219,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             state.Distance,
             view3d,
             inEncounterMenu,
-            session.Memory.ReadWord(KrynnZone1Registers.PictureLoading),
-            picturesEnabled());
+            session.Memory.ReadWord(KrynnZone1Registers.PictureLoading));
 
     private void SynchronizeEncounter(GbvmMemory memory)
     {

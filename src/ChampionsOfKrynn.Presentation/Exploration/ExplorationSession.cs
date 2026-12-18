@@ -354,8 +354,7 @@ public sealed class ExplorationSession
         IGameTime? gameTime = null,
         Func<byte, DaxSpriteAnimation>? spriteLoader = null,
         Func<byte, DaxPicture>? headLoader = null,
-        Func<byte, DaxPicture>? bodyLoader = null,
-        Func<bool>? picturesEnabled = null)
+        Func<byte, DaxPicture>? bodyLoader = null)
     {
         this.spriteLoader = spriteLoader;
         this.headLoader = headLoader;
@@ -441,8 +440,7 @@ public sealed class ExplorationSession
             view3d: overland is null,
             Map,
             Ecl,
-            party,
-            picturesEnabled);
+            party);
         partyHandler = new(
             party,
             creatureCatalog,

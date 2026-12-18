@@ -291,27 +291,9 @@ public sealed class ExplorationEncounterMenuTests
         session.ActivateInteractionHotkey('A');
         Assert.Equal(10, session.MonsterSpriteFrame?.OriginX);
         // Lines 410-418: at distance 0 the menu shows the PIC close-up
-        // (ENCOUNTER's picture, $29); line 412's SOURCE DEFECT is fixed to
-        // test the pictures option, which starts on.
+        // (ENCOUNTER's picture, $29); line 412's SOURCE DEFECT is fixed so
+        // pictures always display.
         Assert.Equal((byte)0x29, session.ScenePictureId);
-    }
-
-    [Fact]
-    public void WithPicturesOffTheMenuKeepsOnlyTheSprite()
-    {
-        // Line 412 with the pictures option off (camp.pas, line 954).
-        var session = CreateSession(
-            picturesEnabled: false,
-            4,
-            "NEAR",
-            "MIDDLE",
-            "FAR");
-
-        session.ActivateInteractionHotkey('A');
-        session.ActivateInteractionHotkey('A');
-
-        Assert.Equal(10, session.MonsterSpriteFrame?.OriginX);
-        Assert.Null(session.ScenePicture);
     }
 
     [Fact]
@@ -415,7 +397,6 @@ public sealed class ExplorationEncounterMenuTests
 
     private static ExplorationSession CreateSession(
         byte[] code,
-        bool picturesEnabled = true,
         bool overland = false) =>
         new(
             new Party([Member(1), Member(2)]),
@@ -435,8 +416,7 @@ public sealed class ExplorationEncounterMenuTests
                 0),
             pictureLoader: id => new DaxPicture(1, 1, 0, 0, [new byte[8]]),
             worldState: overland ? OverlandWorld() : new KrynnWorldState(),
-            spriteLoader: Sprite,
-            picturesEnabled: () => picturesEnabled);
+            spriteLoader: Sprite);
 
     /// <summary>A SPRIT animation whose frame N has origin X of N times 10.</summary>
     private static DaxSpriteAnimation Sprite(byte id) =>
@@ -452,19 +432,13 @@ public sealed class ExplorationEncounterMenuTests
     private static ExplorationSession CreateSession(
         byte reaction,
         params string[] messages) =>
-        CreateSession(true, reaction, messages);
-
-    private static ExplorationSession CreateSession(
-        bool picturesEnabled,
-        byte reaction,
-        params string[] messages) =>
-        CreateSession([], picturesEnabled, reaction, messages, true);
+        CreateSession([], reaction, messages, true);
 
     /// <summary>The ENCOUNTER scene on the overland map (view3dFlag 0).</summary>
     private static ExplorationSession CreateOverlandSession(
         byte reaction,
         params string[] messages) =>
-        CreateSession([], true, reaction, messages, true, overland: true);
+        CreateSession([], reaction, messages, true, overland: true);
 
     /// <summary>A restored world on the overland map at 1, 3.</summary>
     private static KrynnWorldState OverlandWorld()
@@ -496,11 +470,10 @@ public sealed class ExplorationEncounterMenuTests
         byte[] before,
         byte reaction,
         params string[] messages) =>
-        CreateSession(before, true, reaction, messages, false);
+        CreateSession(before, reaction, messages, false);
 
     private static ExplorationSession CreateSession(
         byte[] before,
-        bool picturesEnabled,
         byte reaction,
         string[] messages,
         bool expectEncounter,
@@ -511,7 +484,7 @@ public sealed class ExplorationEncounterMenuTests
         body.Add(0x00);
         var code = new byte[Math.Max(0x60, 0x20 + body.Count + 0x10)];
         body.CopyTo(code, 0x20);
-        var session = CreateSession(code, picturesEnabled, overland);
+        var session = CreateSession(code, overland);
         Assert.True(session.InitializeScene(), session.Status);
         Assert.True(session.AwaitingEclInput, session.Status);
         if (expectEncounter)

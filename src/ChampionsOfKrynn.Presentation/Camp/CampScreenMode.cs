@@ -10,7 +10,6 @@ public enum CampScreenMode
     Difficulty,
     Speed,
     Icon,
-    Pictures,
     Display,
     DropConfirm,
     QuitConfirm,

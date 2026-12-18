@@ -780,21 +780,6 @@ public sealed class CampScreenSession
                 ["Yes", "No"],
             CampScreenMode.ConfirmQuitAfterSave =>
                 ["Yes", "No"],
-            CampScreenMode.Pictures =>
-            new string?[]
-            {
-                Session.Options.PicturesEnabled
-                    ? "Pics on"
-                    : "Pics off",
-                Session.Options.PicturesEnabled
-                    ? Session.Options.AnimationsEnabled
-                        ? "Animation on"
-                        : "Animation off"
-                    : null,
-                "Exit",
-            }.Where(value => value is not null)
-                .Select(value => value!)
-                .ToArray(),
             CampScreenMode.CastSpell =>
                 castRows.Select(row =>
                     CastSpellLabel(row.Selection, row.Count))
@@ -1057,26 +1042,6 @@ public sealed class CampScreenSession
             }
             return;
         }
-        if (Mode == CampScreenMode.Pictures)
-        {
-            var option = Options[Selection];
-            if (option.StartsWith("Pics", StringComparison.Ordinal))
-            {
-                Session.Options.TogglePictures();
-            }
-            else if (option.StartsWith(
-                         "Animation",
-                         StringComparison.Ordinal))
-            {
-                Session.Options.ToggleAnimations();
-            }
-            else
-            {
-                Mode = CampScreenMode.Alter;
-                Selection = 4;
-            }
-            return;
-        }
         if (Mode == CampScreenMode.View)
         {
             if (CharacterView is { } view)
@@ -1291,8 +1256,6 @@ public sealed class CampScreenSession
                     (CampScreenMode.Alter, 0),
                 CampScreenMode.Speed =>
                     (CampScreenMode.Alter, 2),
-                CampScreenMode.Pictures =>
-                    (CampScreenMode.Alter, 4),
                 CampScreenMode.Difficulty =>
                     (CampScreenMode.Alter, 5),
                 _ => (CampScreenMode.Commands, 0),
@@ -1515,8 +1478,7 @@ public sealed class CampScreenSession
             CampScreenMode.Alter or
             CampScreenMode.PartyOrder or
             CampScreenMode.Difficulty or
-            CampScreenMode.Speed or
-            CampScreenMode.Pictures;
+            CampScreenMode.Speed;
 
     private bool UsesExtendedPartyNavigation =>
         SupportsExtendedPartyNavigation;
@@ -1718,8 +1680,12 @@ public sealed class CampScreenSession
                 Status = string.Empty;
                 return;
             case 4:
-                Mode = CampScreenMode.Pictures;
-                Selection = 0;
+                // PORT DEFECT: Pics opens the Pics/Animation toggle menu
+                // (camp.pas, lines 941-957). On the user's instruction
+                // pictures and animation always display, so the entry is
+                // shown but does nothing. GDVars.picturesEnabled and
+                // animationsEnabled keep their loaded values so saves
+                // round-trip; nothing reads them to skip drawing.
                 return;
             case 5:
                 Mode = CampScreenMode.Difficulty;
