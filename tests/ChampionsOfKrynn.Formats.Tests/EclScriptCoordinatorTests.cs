@@ -214,6 +214,52 @@ public sealed class EclScriptCoordinatorTests
         Assert.Equal([EclEventKind.Picture], handler.Events);
     }
 
+    [Theory]
+    [InlineData(0x00, true)]
+    [InlineData(0x13, false)]
+    public void ExitRestoresTheSavedCharacterButTopLevelReturnDoesNot(
+        byte stop,
+        bool restored)
+    {
+        // eclvm.pas:EclLoadCharacter, line 182, sets restoreChar;
+        // EclExit, lines 59-62, restores savedChar. RETURN at the top
+        // level (eclvm.pas, line 440) does not.
+        var first = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Member 1",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+        var second = new Character(
+            new CharacterIdentity(
+                new(2),
+                "Member 2",
+                Race.Human,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+        handler.SavedCharacter.Save();
+        var session = CreateSession([0x0A, 0, 1, stop]);
+        var coordinator = new EclScriptCoordinator(
+            new(new FixedRandom()),
+            new GameClock(),
+            handler,
+            scriptExited: handler.ScriptExited);
+
+        coordinator.Run(session);
+
+        Assert.Same(restored ? first : second, party.Current);
+        Assert.Equal(!restored, handler.SavedCharacter.RestorePending);
+    }
+
     [Fact]
     public void ExecuteNextRequiresHandlerForEvent()
     {

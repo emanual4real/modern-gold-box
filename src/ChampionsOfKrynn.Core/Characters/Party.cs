@@ -94,6 +94,21 @@ public sealed class Party : IEffectAuraScope
             ?? throw new InvalidOperationException($"Character {id.Value} is not in the party.");
     }
 
+    /// <summary>
+    /// Makes <paramref name="character"/> current when it is a member.
+    /// </summary>
+    public bool TrySelect(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (!members.Contains(character))
+        {
+            return false;
+        }
+
+        Current = character;
+        return true;
+    }
+
     public bool TrySelectIndex(int index)
     {
         if ((uint)index >= (uint)members.Count)

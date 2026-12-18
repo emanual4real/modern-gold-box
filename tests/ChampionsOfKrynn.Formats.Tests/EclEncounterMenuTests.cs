@@ -232,8 +232,9 @@ public sealed class EclEncounterMenuTests
         byte reaction,
         int selection)
     {
-        // Lines 1317-1410 match no case; selection 255 is the out-of-range
-        // read the port documents as a source defect (line 1316).
+        // Lines 1317-1410 match no case. Selection 255 cannot come from the
+        // menu (line 1316 always reads resp[0-4]); the port's guard ends
+        // the menu without a result for it.
         var step = Resolve(reaction, selection, distance: 1);
 
         Assert.Null(step.Result);

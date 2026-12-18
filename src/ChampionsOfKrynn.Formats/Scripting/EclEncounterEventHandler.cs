@@ -12,14 +12,19 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     private readonly bool view3d;
     private readonly Party? party;
 
+    private readonly Func<bool> picturesEnabled;
+
     public EclEncounterEventHandler(
         EclEncounterState state,
         bool view3d,
         ExplorationMapState? mapState = null,
         IEclEventHandler? next = null,
-        Party? party = null)
+        Party? party = null,
+        Func<bool>? picturesEnabled = null)
     {
         this.state = state ?? throw new ArgumentNullException(nameof(state));
+        // gameinit.pas, line 150: pictures start on.
+        this.picturesEnabled = picturesEnabled ?? (() => true);
         this.view3d = view3d;
         this.mapState = mapState;
         this.next = next;
@@ -158,8 +163,9 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             state.Distance);
         // Line 1255 sets inEncounterMenu, which DisplayMonster reads
         // (eclmenu.pas, line 412); the port passes it to each call.
-        // Unimplemented: line 1256 clears bottomClear, read only by the
-        // overland main menu (explore.pas, lines 464-467). Line 1257 turns
+        // Line 1256 clears bottomClear, which the main menu reads
+        // (explore.pas, lines 464-467); ExplorationEclEventHandler keeps it,
+        // as this handler passes the menu on to it. Line 1257 turns
         // slow text on; the exploration window always reveals text at the
         // slow-text rate.
         ActiveMenu = new(
@@ -218,7 +224,8 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             state.Distance,
             view3d,
             inEncounterMenu,
-            session.Memory.ReadWord(KrynnZone1Registers.PictureLoading));
+            session.Memory.ReadWord(KrynnZone1Registers.PictureLoading),
+            picturesEnabled());
 
     private void SynchronizeEncounter(GbvmMemory memory)
     {

@@ -8,15 +8,6 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 /// </summary>
 public sealed class EclMonsterDisplay
 {
-    /// <summary>
-    /// GDVars.monsterPictureCount. SOURCE DEFECT: nothing in the source
-    /// assigns it (gdvars.pas, line 218), so it keeps Turbo Pascal's zero
-    /// fill and eclmenu.pas:DisplayMonster, line 412 always returns while
-    /// the encounter menu is open: the close-up is never shown from
-    /// ENCOUNTER MENU, only from SETUP MONSTER and APPROACH.
-    /// </summary>
-    public const byte MonsterPictureCount = 0;
-
     /// <summary>monFlags[0]: the sprite animation is loaded.</summary>
     public bool SpriteLoaded { get; private set; }
 
@@ -88,7 +79,8 @@ public sealed class EclMonsterDisplay
         byte distance,
         bool view3d,
         bool inEncounterMenu,
-        ushort pictureLoading)
+        ushort pictureLoading,
+        bool picturesEnabled = true)
     {
         // Line 387: a Byte sum.
         var distancePlusOne = unchecked((byte)(distance + 1));
@@ -139,7 +131,18 @@ public sealed class EclMonsterDisplay
         {
             return;
         }
-        if (inEncounterMenu && MonsterPictureCount == 0)
+        // SOURCE DEFECT: line 412 tests GDVars.monsterPictureCount, which
+        // nothing in the source assigns (gdvars.pas, line 218), so Turbo
+        // Pascal's zero fill makes the encounter menu never show the
+        // close-up; it comes only from SETUP MONSTER and APPROACH. Fixed
+        // on the user's instruction: the test is the player's pictures
+        // option, GDVars.picturesEnabled (gdvars.pas, line 212; set on by
+        // gameinit.pas, line 150, toggled in camp.pas, line 954). The Pool
+        // of Radiance routine this one follows makes the same check
+        // against its pictures option (poolrad-decomp, ovl07.c, lines
+        // 306-308: SkipCloseUpIfNoPics and ShowMonsterPics), and the
+        // field sits beside picturesEnabled in GDVars.
+        if (inEncounterMenu && !picturesEnabled)
         {
             return;
         }

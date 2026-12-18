@@ -303,6 +303,99 @@ public sealed class EclPartyEventHandlerTests
     }
 
     [Fact]
+    public void DumpSavesTheMemberThatBecameCurrent()
+    {
+        // eclvm.pas:EclDump, line 1841: savedChar := curChar after the
+        // removal, so a later EXIT restores that member, not the removed
+        // one (EclLoadCharacter, line 182; EclExit, lines 59-62).
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var third = CreateCharacter(3);
+        var party = new Party([first, second, third]);
+        party.TrySelectIndex(2);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+        handler.SavedCharacter.Save();
+
+        handler.Handle(
+            new(EclEventKind.DumpCharacter),
+            session);
+        Assert.Same(second, handler.SavedCharacter.Saved);
+
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [0]),
+            session);
+        Assert.Same(first, party.Current);
+        handler.ScriptExited(session);
+
+        Assert.Same(second, party.Current);
+        Assert.False(handler.SavedCharacter.RestorePending);
+    }
+
+    [Fact]
+    public void ExitRestoresOnlyAfterLoadCharacter()
+    {
+        // eclvm.pas:EclExit, lines 59-62: restoreChar is set only by LOAD
+        // CHARACTER (line 182), so a pick that does not use it stays.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+        var session = CreateSession();
+        handler.SavedCharacter.Save();
+
+        party.TrySelectIndex(1);
+        handler.ScriptExited(session);
+
+        Assert.Same(second, party.Current);
+    }
+
+    [Fact]
+    public void ProgramRestoresTheSavedCharacterBeforeRunningTheProgram()
+    {
+        // eclvm.pas:EclProgram, lines 1802-1805: restore and clear
+        // restoreChar, then the program goes to the next handler.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var forwarded = new List<EclEventKind>();
+        var handler = new EclPartyEventHandler(
+            party,
+            next: new ForwardRecorder(forwarded));
+        var session = CreateSession();
+        handler.SavedCharacter.Save();
+        handler.Handle(
+            new(EclEventKind.LoadCharacter, Values: [1]),
+            session);
+
+        handler.Handle(
+            new(EclEventKind.ProgramMenu, Values: [9]),
+            session);
+
+        Assert.Same(first, party.Current);
+        Assert.False(handler.SavedCharacter.RestorePending);
+        Assert.Equal([EclEventKind.ProgramMenu], forwarded);
+    }
+
+    [Fact]
+    public void RestoreKeepsTheCurrentMemberWhenTheSavedOneHasLeft()
+    {
+        // SOURCE DEFECT: eclvm.pas:NewEclDone, line 2043, assigns a freed
+        // savedChar when that member was removed after the save; C# keeps
+        // the current member.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+        handler.SavedCharacter.Save();
+        party.RemoveCurrentCreature();
+
+        handler.SavedCharacter.Restore();
+
+        Assert.Same(second, party.Current);
+    }
+
+    [Fact]
     public void ClearMonstersEmptiesThePendingTreasure()
     {
         // eclvm.pas:EclClearMonsters, lines 703-708, frees the treasure

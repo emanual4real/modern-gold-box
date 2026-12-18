@@ -12,9 +12,14 @@ public sealed class EclScriptCoordinator
     private readonly ExplorationMapState? mapState;
     private readonly IGameTime? gameTime;
     private readonly Action<EclSession>? scriptStopped;
+    private readonly Action<EclSession>? scriptExited;
 
     /// <param name="scriptStopped">
     /// Called when an instruction stops the script (EXIT or NEW ECL).
+    /// </param>
+    /// <param name="scriptExited">
+    /// Called, before <paramref name="scriptStopped"/>, when EXIT ($00)
+    /// stops the script.
     /// </param>
     public EclScriptCoordinator(
         EclVirtualMachine virtualMachine,
@@ -22,9 +27,11 @@ public sealed class EclScriptCoordinator
         IEclEventHandler? eventHandler = null,
         ExplorationMapState? mapState = null,
         IGameTime? gameTime = null,
-        Action<EclSession>? scriptStopped = null)
+        Action<EclSession>? scriptStopped = null,
+        Action<EclSession>? scriptExited = null)
     {
         this.scriptStopped = scriptStopped;
+        this.scriptExited = scriptExited;
         this.virtualMachine = virtualMachine ??
             throw new ArgumentNullException(nameof(virtualMachine));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -66,6 +73,13 @@ public sealed class EclScriptCoordinator
             execution.Add(result);
             if (result.Stopped)
             {
+                // eclvm.pas:EclExit, lines 59-62 (restore the saved
+                // character) run before its flag resets, lines 63-64.
+                if (result.Instruction.Opcode == 0x00)
+                {
+                    scriptExited?.Invoke(session);
+                }
+
                 scriptStopped?.Invoke(session);
             }
         }

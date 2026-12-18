@@ -127,9 +127,11 @@ public static class EclEncounterMenu
             .ToArray();
 
     /// <summary>
-    /// The message window after one pass's display (lines 1276-1309): with
-    /// a message for the distance it shows that message; with none
-    /// (clearW false, an empty string drawn) it keeps what it showed.
+    /// The message window after one pass's display in the 3D view (lines
+    /// 1276-1309): with a message for the distance it shows that message;
+    /// with none (clearW false, an empty string drawn) it keeps what it
+    /// showed. Outside the 3D view the message is typed over the window
+    /// (ChampionsOfKrynn.Presentation's EclEncounterMessageWindow).
     /// </summary>
     public static string WindowText(
         string message,
@@ -137,11 +139,6 @@ public static class EclEncounterMenu
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(previous);
-        // PORT DEFECT: outside the 3D view clearW is false (line 1277), so
-        // eclvm.pas:EclEncounter, line 1309 types the message from row 17,
-        // column 1 (lines 1278-1279) over the window without clearing it,
-        // and the end of a longer earlier text stays visible. The port
-        // shows the message alone.
         return message.Length == 0 ? previous : message;
     }
 
@@ -184,8 +181,8 @@ public static class EclEncounterMenu
 
     /// <summary>
     /// Maps the menu's answer to the reaction index: the fourth entry
-    /// answers 4 (Parlay) when PARLAY is shown (line 1315). Other answers,
-    /// including 255 for a hotkey not in the menu, pass through.
+    /// answers 4 (Parlay) when PARLAY is shown (line 1315). Other answers
+    /// pass through.
     /// </summary>
     public static int NormalizeSelection(
         int selection,
@@ -218,13 +215,18 @@ public static class EclEncounterMenu
                 nameof(setup));
         }
 
-        // SOURCE DEFECT: eclvm.pas:EclEncounter, line 1316 reads
-        // resp[sel] with sel 255 when a letter or digit not in the menu is
-        // pressed (eclmenu.pas:MenuHorizontalCharacterSelect, lines
-        // 961-964), past the end of resp: array[0..4] (line 1238). The
-        // byte read is whatever follows resp on the stack. C# cannot read
-        // it; the port takes it as a reaction no case matches, which ends
-        // the menu without a result, as any reaction above 4 does.
+        // Line 1316 reads resp[sel] from resp: array[0..4] (line 1238).
+        // MenuHorizontalCharacterSelect would answer 255 for a key that is
+        // no hotkey (eclmenu.pas, lines 959-965), but MenuHorizontal only
+        // returns a menu hotkey, an extended key (which
+        // MenuHorizontalCharacterSelect loops on, lines 950-955), or
+        // keys the loop rejects (menucore.pas, lines 245-422; its timer
+        // answer, timerCh, is set only around the title menu,
+        // fixmain.pas, lines 101-104 and 144-147). ENCOUNTER's hotkeys are
+        // distinct and Enter alone is refused (enterOk False, line 1314),
+        // so sel is always 0-4 and the read stays in range. An answer
+        // outside 0-4 is therefore a caller error; the port ends the menu
+        // without a result for it, as for a reaction above 4.
         if (selection is < 0 or > ParlaySelection)
         {
             return new(null, false, distance, null, false);
@@ -339,8 +341,8 @@ public sealed class EclEncounterMenuState
         EclEncounterMenu.SelectMessage(Distance, Setup.Messages);
 
     /// <summary>
-    /// Answers this pass with the menu's answer (the hotkey's place, or
-    /// 255), and moves to the next distance when the monsters approach.
+    /// Answers this pass with the menu's answer (the hotkey's place,
+    /// 0-4), and moves to the next distance when the monsters approach.
     /// </summary>
     public EclEncounterMenuStep Answer(int selection)
     {

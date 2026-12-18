@@ -52,6 +52,21 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 
     public string? UnsupportedEvent { get; private set; }
 
+    /// <summary>
+    /// GDVars.bottomClear: false once PRINT, VERTICAL MENU or ENCOUNTER
+    /// has written the message window (eclvm.pas, lines 415, 616 and
+    /// 1256), until the main menu clears it (explore.pas:MapMainMenu,
+    /// lines 464-467). <see cref="Reset"/> leaves it, as the source keeps
+    /// it from step to step. Starts false, as the source's zeroed global.
+    /// </summary>
+    public bool BottomClear { get; set; }
+
+    /// <summary>
+    /// True once PRINTCLEAR or VERTICAL MENU has cleared the message window
+    /// since <see cref="Reset"/> (eclvm.pas, lines 424 and 630).
+    /// </summary>
+    public bool WindowCleared { get; private set; }
+
     public GeoMap? PendingMap { get; private set; }
 
     public DaxPicture? PendingPicture { get; private set; }
@@ -89,6 +104,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     public void Reset()
     {
         messages.Clear();
+        WindowCleared = false;
         UnsupportedEvent = null;
         PendingMap = null;
         PendingPicture = null;
@@ -112,6 +128,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
         switch (eclEvent.Kind)
         {
             case EclEventKind.Print:
+                // eclvm.pas:EclPrint, line 415.
+                BottomClear = false;
+                WindowCleared |= eclEvent.Clear;
                 if (messages.Write(
                         eclEvent.Text ?? string.Empty,
                         eclEvent.Clear))
@@ -266,11 +285,17 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     return null;
                 }
                 return null;
+            case EclEventKind.VerticalMenu:
+            case EclEventKind.EncounterMenu:
+                // eclvm.pas:EclVMenu, line 616; EclEncounter, line 1256.
+                BottomClear = false;
+                WindowCleared |= eclEvent.Kind == EclEventKind.VerticalMenu;
+                throw new EclInteractionRequiredException(
+                    eclEvent,
+                    session);
             case EclEventKind.InputNumber:
             case EclEventKind.InputString:
-            case EclEventKind.VerticalMenu:
             case EclEventKind.HorizontalMenu:
-            case EclEventKind.EncounterMenu:
             case EclEventKind.Parlay:
             case EclEventKind.SelectCharacter:
             case EclEventKind.Combat:

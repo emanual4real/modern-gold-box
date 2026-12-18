@@ -535,6 +535,98 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void NewScriptRestoresTheSavedCharacterAfterItsSearchScript()
+    {
+        // eclvm.pas:NewEclDone, lines 2029 and 2042-2044: the block saves
+        // the current character before its entry scripts and makes it
+        // current again after them, whatever restoreChar holds (here a
+        // top-level RETURN, which does not restore, ends LOAD CHARACTER's
+        // script).
+        var oldScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8000, 5).ToArray(),
+            new byte[] { 0x20, 0, 12, 0x00 },
+            0);
+        var newCode = new byte[0x20];
+        newCode[0] = 0x13;
+        byte[] initial = [0x0A, 0, 1, 0x13];
+        Array.Copy(initial, 0, newCode, 0x10, initial.Length);
+        var newScript = new EclScript(
+        [
+            0x8000, 0x8000, 0x8000, 0x8000, 0x8010,
+        ], newCode, 0);
+        var (party, first, second) = CreateTwoMemberParty();
+        var session = CreateSession(
+            party, CreateOpenMap(), 0, 0, oldScript, _ => newScript);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.Same(first, party.Current);
+        Assert.NotSame(second, party.Current);
+    }
+
+    [Fact]
+    public void MainMenuStepSavesTheCharacterExitRestores()
+    {
+        // eclvm.pas:GameLoop, line 2104: the character current when the
+        // main menu ends is saved; LOAD CHARACTER (line 182) and EXIT
+        // (lines 59-62) bring it back.
+        var events = new byte[256];
+        events[15 * 16] = 1;
+        var code = new byte[0x40];
+        byte[] search = [0x09, 0, 7, 2, 0, 0x4B, 0x0A, 0, 0, 0x00];
+        Array.Copy(search, 0, code, 0x20, search.Length);
+        var script = new EclScript(
+        [
+            0x8000, 0x8020, 0x8000, 0x8000, 0x8000,
+        ], code, 0);
+        var (party, _, second) = CreateTwoMemberParty();
+        var session = CreateSession(
+            party,
+            new GeoMap(new byte[256], new byte[256], events, new byte[256]),
+            0,
+            0,
+            script);
+        Assert.True(session.InitializeScene(), session.Status);
+        party.TrySelectIndex(1);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal(7, session.WorldMemory.ReadWord(0x4B00));
+        Assert.Same(second, party.Current);
+    }
+
+    private static (Party Party, Character First, Character Second)
+        CreateTwoMemberParty()
+    {
+        Character Member(int id) => new(
+            new(new(id), $"Member {id}", Race.Human,
+                CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        var first = Member(1);
+        var second = Member(2);
+        return (new Party([first, second]), first, second);
+    }
+
+    private static ExplorationSession CreateSession(
+        Party party,
+        GeoMap map,
+        int x,
+        int y,
+        EclScript sceneScript,
+        Func<byte, EclScript>? scriptLoader = null) =>
+        new(
+            party,
+            new GameClock(),
+            map,
+            x,
+            y,
+            MapFacing.North,
+            new FixedRandom(),
+            sceneScript,
+            scriptLoader: scriptLoader);
+
+    [Fact]
     public void NumericEclPromptPausesAndResumesCurrentSession()
     {
         var events = new byte[256];

@@ -280,7 +280,9 @@ public sealed class MonoGameExploration
             gameTime: camp,
             spriteLoader: start?.SpriteLoader,
             headLoader: start?.HeadLoader,
-            bodyLoader: start?.BodyLoader);
+            bodyLoader: start?.BodyLoader,
+            // GDVars.picturesEnabled, the camp Pics option.
+            picturesEnabled: () => camp.Options.PicturesEnabled);
         this.automatic = automatic;
         automaticPause.Cancel();
         timeMessagePause.Cancel();
@@ -329,6 +331,13 @@ public sealed class MonoGameExploration
             1000.0 / (Math.Max(1, (int)session.CombatGameDelay) * 3));
         textReveal.Advance(
             gameTime.ElapsedGameTime.TotalSeconds);
+        if (textReveal.Complete &&
+            session.LeftoverBottomMenu is not null)
+        {
+            // The script has ended (explore.pas:MapMainMenu redraws the
+            // bottom row) once its reply is typed.
+            session.ClearLeftoverBottomMenu();
+        }
         input.Update(keyboard.GetPressedKeys());
         if (session.HasTimeMessage)
         {
@@ -698,6 +707,13 @@ public sealed class MonoGameExploration
         }
 
         DrawScreen(spriteBatch, screen, session);
+        if (session.LeftoverBottomMenu is { } leftover)
+        {
+            // eclvm.pas:EclParlay leaves its menu on row 24 while the
+            // script types its reply.
+            screen.Write(0, 24, 0, 0, new string(' ', 40));
+            DrawEclHorizontalMenu(screen, leftover.Menu, leftover.Selection);
+        }
         if (session.TimeMessageWindow is { } window)
         {
             DrawTimeMessage(screen, window);

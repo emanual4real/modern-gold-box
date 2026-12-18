@@ -275,7 +275,7 @@ public sealed class ExplorationSession
 
         var interaction = pendingInteraction;
         pendingInteraction = null;
-        Ecl.Reset();
+        BeginEclRun();
         var messages = new List<string>();
         try
         {
@@ -354,7 +354,8 @@ public sealed class ExplorationSession
         IGameTime? gameTime = null,
         Func<byte, DaxSpriteAnimation>? spriteLoader = null,
         Func<byte, DaxPicture>? headLoader = null,
-        Func<byte, DaxPicture>? bodyLoader = null)
+        Func<byte, DaxPicture>? bodyLoader = null,
+        Func<bool>? picturesEnabled = null)
     {
         this.spriteLoader = spriteLoader;
         this.headLoader = headLoader;
@@ -440,7 +441,8 @@ public sealed class ExplorationSession
             view3d: overland is null,
             Map,
             Ecl,
-            party);
+            party,
+            picturesEnabled);
         partyHandler = new(
             party,
             creatureCatalog,
@@ -465,7 +467,8 @@ public sealed class ExplorationSession
             partyHandler,
             Map,
             gameTime,
-            encounterHandler.ScriptStopped);
+            encounterHandler.ScriptStopped,
+            partyHandler.ScriptExited);
         coordinator = new(
             doors,
             movement,
@@ -516,12 +519,13 @@ public sealed class ExplorationSession
             }
             if (ActiveEncounterMenu is not { } menu)
             {
-                return sceneText;
+                return Window;
             }
             return encounterNotice ??
-                EclEncounterMenu.WindowText(
+                EclEncounterMessageWindow.Compose(
                     menu.Message,
-                    encounterWindowBase ?? sceneText);
+                    encounterWindowBase ?? Window,
+                    menu.View3D);
         }
         private set => sceneText = value;
     }
@@ -703,17 +707,10 @@ public sealed class ExplorationSession
                 // PARLAY's menu (eclvm.pas:EclParlay, lines 1432-1433) is
                 // also the one EclHMenu builds from its words, with the
                 // same colors and no Enter alone, after a one-space query.
-                // PORT DEFECT: eclvm.pas:EclParlay, lines 1428-1433 does
-                // not reset GDVars.horizontalChoice as EclHMenu does
-                // (line 662), so its highlight starts where the last
-                // horizontal menu left it (menucore.pas, lines 209-210
-                // reset it only past the last option). The port keeps no
-                // shared highlight and starts on Haughty.
-                // PORT DEFECT: eclvm.pas:EclParlay, lines 1433-1437 leave
-                // the menu on the bottom row after the answer (EclHMenu
-                // clears it, line 686), until something else draws there.
-                // The port draws a menu only while it waits, so PARLAY's
-                // disappears with the answer.
+                // Its highlight starts where the last horizontal menu left
+                // it (ResetInteractionInput, SharedHorizontalChoice).
+                // After the answer PARLAY's menu stays on the bottom row
+                // (LeftoverBottomMenu).
                 horizontalMenu = EclHorizontalMenu.Create(
                     InteractionOptions,
                     interaction.EclEvent.Kind == EclEventKind.Parlay
@@ -728,6 +725,27 @@ public sealed class ExplorationSession
 
     public int InteractionSelection { get; private set; }
 
+    /// <summary>
+    /// PARLAY's menu, left on the bottom row with the answer highlighted
+    /// after the script went on and ended, or null. eclvm.pas:EclParlay
+    /// (lines 1433-1437) does not clear the row (EclHMenu does, line 686),
+    /// so the menu stays under the reply the script prints
+    /// (textrend.pas:displayMessageWindow leaves row 24 alone unless the
+    /// window fills), until the main menu redraws the row when the script
+    /// ends (explore.pas:MapMainMenu). The port types the reply after the
+    /// run, so the presentation keeps this row until the reply is shown,
+    /// then calls <see cref="ClearLeftoverBottomMenu"/>. A later pause
+    /// draws its own bottom row, so none is kept then.
+    /// </summary>
+    public (EclHorizontalMenu Menu, int Selection)? LeftoverBottomMenu
+    {
+        get;
+        private set;
+    }
+
+    /// <summary>The bottom row has been drawn over (the main menu).</summary>
+    public void ClearLeftoverBottomMenu() => LeftoverBottomMenu = null;
+
     public string InteractionInput { get; private set; } =
         string.Empty;
 
@@ -740,7 +758,11 @@ public sealed class ExplorationSession
             return true;
         }
 
-        Ecl.Reset();
+        // eclvm.pas:GameLoop, lines 2057 and 2062: the loop starts with the
+        // current character saved and nothing to restore.
+        partyHandler.SavedCharacter.Save();
+        partyHandler.SavedCharacter.ClearRestorePending();
+        BeginEclRun();
         // eclvm.pas:GameLoop, lines 2079-2081: EclInit before the initial
         // entry.
         InitializeScriptGraphics();
@@ -791,6 +813,12 @@ public sealed class ExplorationSession
         }
         campEntryReady = false;
         campEntryPending = true;
+        // explore.pas:MapMainMenu, line 356: Encamp sets horizontalChoice
+        // to 1 before the pre-camp script runs.
+        horizontalChoice = 0;
+        // Encamp ends the main menu (explore.pas, lines 352-356), which
+        // clears the message window by bottomClear (lines 464-467).
+        EndMainMenu();
         if (sceneScript is null)
         {
             campEntryPending = false;
@@ -807,6 +835,10 @@ public sealed class ExplorationSession
     {
         campEntryPending = false;
         campEntryReady = false;
+        // PORT DEFECT: the camp menus' highlight (camp.pas) is not shared
+        // with exploration, so the interrupted-camp script starts with
+        // the first option where the source keeps what camp left.
+        horizontalChoice = 0;
         if (sceneScript is null)
         {
             return true;
@@ -1015,6 +1047,28 @@ public sealed class ExplorationSession
         {
             return false;
         }
+        var parlayMenu =
+            InteractionKind == EclEventKind.Parlay &&
+            HorizontalMenu is { } answeredMenu
+                ? (answeredMenu, InteractionSelection)
+                : ((EclHorizontalMenu, int)?)null;
+        // The answered menu leaves its highlight in horizontalChoice: the
+        // hotkey's option (menucore.pas, lines 401-409) or the one Enter
+        // took (line 363). HORIZONTAL MENU, ENCOUNTER MENU and PARLAY ask
+        // with MenuHorizontal; WHO's one-option 'Select' leaves the first
+        // (charhlp.pas:SelectChar, line 1704; menucore.pas, lines 209-210).
+        if (InteractionKind is
+                EclEventKind.HorizontalMenu or
+                EclEventKind.EncounterMenu or
+                EclEventKind.Parlay &&
+            !EncounterWindowPending)
+        {
+            horizontalChoice = InteractionSelection;
+        }
+        else if (InteractionKind == EclEventKind.SelectCharacter)
+        {
+            horizontalChoice = 0;
+        }
         if (InteractionKind == EclEventKind.Print &&
             Ecl.AdvanceMessagePage())
         {
@@ -1051,8 +1105,9 @@ public sealed class ExplorationSession
             ShowMonsterCloseUp(ApplyMonsterViewRequests());
             if (step.Repeat)
             {
-                // The next pass: the highlight starts on the first entry
-                // again (menucore.pas:MenuHorizontal).
+                // eclvm.pas:EclEncounter, lines 1273-1314 never resets
+                // GDVars.horizontalChoice, so the next pass starts on the
+                // option just answered (ResetInteractionInput).
                 encounterWindowBase = shown;
                 encounterNotice = step.Message;
                 ResetInteractionInput();
@@ -1064,6 +1119,9 @@ public sealed class ExplorationSession
             encounterOutcomeMessage = step.Message;
             encounterWindowBase = null;
             encounterNotice = null;
+            // Every pass typed the window over (lines 1276-1309), so no
+            // earlier line is carried past the menu.
+            ClearCarriedLines();
             response = new(Number: step.Result);
         }
         else if (InteractionKind is
@@ -1103,7 +1161,8 @@ public sealed class ExplorationSession
 
         var interaction = pendingInteraction;
         pendingInteraction = null;
-        Ecl.Reset();
+        LeftoverBottomMenu = null;
+        BeginEclRun();
         var messages = new List<string>();
         if (encounterOutcomeMessage is not null)
         {
@@ -1135,6 +1194,12 @@ public sealed class ExplorationSession
             else
             {
                 RunNewScriptTransitions(messages);
+            }
+            // The script ran on to its end with PARLAY's menu still on
+            // the bottom row; a pause in between would have drawn over it.
+            if (pendingInteraction is null)
+            {
+                LeftoverBottomMenu = parlayMenu;
             }
         }
         catch (EclInteractionRequiredException next)
@@ -1213,7 +1278,7 @@ public sealed class ExplorationSession
 
         var interaction = pendingInteraction;
         pendingInteraction = null;
-        Ecl.Reset();
+        BeginEclRun();
         var messages = new List<string>();
         try
         {
@@ -1263,14 +1328,23 @@ public sealed class ExplorationSession
             EclCombatRouter.Route(encounter, worldMemory) ==
                 EclCombatRoute.Fight;
         pendingInteraction = null;
+        // PORT DEFECT: the combat screen's menus also leave
+        // GDVars.horizontalChoice (combat.pas, lines 246 and 258;
+        // cbtacts.pas, lines 1843 and 1856); its highlight is not shared,
+        // so a menu after combat starts from the first option.
+        horizontalChoice = 0;
         // PORT DEFECT: combatst.pas:CombatStart, lines 823-828 frees the
         // portrait slots as combat begins; the port frees them as the
         // script takes the outcome. Nothing reads them in between.
         if (fought)
         {
             portraits.Reset();
+            // The combat screen and the noncombat interface drawn after it
+            // clear rows 1-22 (border.pas:DrawWindowFrame), so no earlier
+            // line stays in the message window.
+            windowCarry.Clear();
         }
-        Ecl.Reset();
+        BeginEclRun();
         var messages = new List<string>();
         try
         {
@@ -1351,6 +1425,13 @@ public sealed class ExplorationSession
         {
             return;
         }
+        // The main menu has taken the bottom row.
+        LeftoverBottomMenu = null;
+        // explore.pas:MapMainMenu: the step's scripts run after the
+        // movement menu, whose one option ('Exit') brings horizontalChoice
+        // back to 1 (menucore.pas, lines 209-210), and the other commands
+        // that end the menu set it to 1 (explore.pas, lines 347-356, 434).
+        horizontalChoice = 0;
         if (action is
             ExplorationAction.MoveForward or
             ExplorationAction.TurnLeft or
@@ -1470,9 +1551,10 @@ public sealed class ExplorationSession
         // divider (mapview.pas:DisplayMapView, lines 93-95).
         ViewFrameVisible = false;
         PositionAndTime = null;
+        EndMainMenu();
         if (sceneScript is not null)
         {
-            Ecl.Reset();
+            BeginEclRun();
             var messages = new List<string>();
             try
             {
@@ -1536,7 +1618,7 @@ public sealed class ExplorationSession
             return;
         }
 
-        Ecl.Reset();
+        BeginEclRun();
         var encounterMessages = new List<string>();
         try
         {
@@ -1592,7 +1674,8 @@ public sealed class ExplorationSession
 
     private void Move(DoorAction? doorAction)
     {
-        Ecl.Reset();
+        EndMainMenu();
+        BeginEclRun();
         SceneText = string.Empty;
         ExplorationLoopResult result;
         var sceneMessages = new List<string>();
@@ -1671,15 +1754,106 @@ public sealed class ExplorationSession
 
     private void ResetInteractionInput()
     {
-        InteractionSelection = 0;
+        // eclvm.pas:EclParlay, lines 1428-1433 and EclEncounter, lines
+        // 1273-1314 do not reset GDVars.horizontalChoice, so PARLAY's and
+        // each ENCOUNTER pass's highlight starts on the option the last
+        // horizontal menu left (for a later ENCOUNTER pass, the one just
+        // answered), or on the first when that is past the menu's options
+        // (menucore.pas, lines 209-210). The other menus start on the
+        // first.
+        var sharedOptionCount = InteractionKind switch
+        {
+            EclEventKind.Parlay => EclParlayMenu.AttitudeCount,
+            EclEventKind.EncounterMenu => EncounterMenuOptionCount,
+            _ => 0,
+        };
+        InteractionSelection =
+            horizontalChoice < sharedOptionCount ? horizontalChoice : 0;
         InteractionInput = string.Empty;
     }
+
+    /// <summary>
+    /// GDVars.horizontalChoice less one: the option the last bottom-row
+    /// menu left highlighted, shared by every MenuHorizontal call
+    /// (menucore.pas, lines 209-220 and 401-409).
+    /// </summary>
+    public int SharedHorizontalChoice => horizontalChoice;
+
+    private int horizontalChoice;
+
+    /// <summary>
+    /// explore.pas:MapMainMenu, lines 464-467: once the player's command
+    /// ends the main menu, the message window (column 1, row 17 to column
+    /// 38, row 22) is cleared if PRINT, VERTICAL MENU or ENCOUNTER wrote it
+    /// since the last clear (bottomClear 0); otherwise it keeps what it
+    /// shows.
+    /// </summary>
+    private void EndMainMenu()
+    {
+        // eclvm.pas:GameLoop, lines 2104 and 2124: the character current
+        // when the main menu ends is the saved one.
+        partyHandler.SavedCharacter.Save();
+        if (Ecl.BottomClear)
+        {
+            return;
+        }
+        ClearMessageWindow();
+        Ecl.BottomClear = true;
+    }
+
+    // Border.ClearBox(1, 17, 38, 22) (explore.pas, line 465).
+    private void ClearMessageWindow()
+    {
+        ClearCarriedLines();
+        SceneText = string.Empty;
+    }
+
+    private void ClearCarriedLines()
+    {
+        windowCarry.Clear();
+        carriedLinesShown.Clear();
+    }
+
+    /// <summary>
+    /// Starts a script run: the message pager starts empty, and the window
+    /// shows the lines carried from earlier runs ahead of this run's text.
+    /// </summary>
+    private void BeginEclRun()
+    {
+        Ecl.Reset();
+        carriedLinesShown.Clear();
+        carriedLinesShown.AddRange(windowCarry);
+    }
+
+    /// <summary>
+    /// The damage lines typed into the message window since it was last
+    /// cleared (eclmenu.pas:EclInflictDamage, line 1144, which leaves
+    /// bottomClear as it is), so a later run's text follows them. PRINT
+    /// text is not carried: the pager holds it, and PRINT sets bottomClear
+    /// 0, so the next main-menu command clears it.
+    /// </summary>
+    private readonly List<string> windowCarry = [];
+
+    // The carried lines shown ahead of the current run's text.
+    private readonly List<string> carriedLinesShown = [];
+
+    // The message window: the carried lines, then this run's text.
+    private string Window =>
+        carriedLinesShown.Count == 0
+            ? sceneText
+            : string.Join(
+                " ",
+                carriedLinesShown.Append(sceneText)
+                    .Where(text => text.Length > 0));
+
+    // Both ENCOUNTER menus have four options (eclvm.pas, lines 1310-1313).
+    private const int EncounterMenuOptionCount = 4;
 
     private bool RunCampEntryPoint(
         EclEntryPoint entryPoint,
         bool enteredFromCamp)
     {
-        Ecl.Reset();
+        BeginEclRun();
         var messages = new List<string>();
         try
         {
@@ -1738,6 +1912,9 @@ public sealed class ExplorationSession
             if (!newScriptTransitionActive ||
                 newScriptEntryIndex >= NewScriptEntryPoints.Length)
             {
+                // The block's last entry paused and has now ended without
+                // a NEW ECL.
+                CompleteNewScriptTransition();
                 newScriptTransitionActive = false;
                 newScriptEntryIndex = 0;
                 newScriptTransitionCount = 0;
@@ -1756,12 +1933,22 @@ public sealed class ExplorationSession
             if (newScriptEntryIndex >= NewScriptEntryPoints.Length &&
                 Ecl.PendingScript is null)
             {
+                CompleteNewScriptTransition();
                 newScriptTransitionActive = false;
                 newScriptEntryIndex = 0;
                 newScriptTransitionCount = 0;
             }
         }
     }
+
+    /// <summary>
+    /// eclvm.pas:NewEclDone, lines 2042-2044: once the block's search
+    /// script ends without a NEW ECL, the saved character is current
+    /// again, whatever restoreChar holds.
+    /// </summary>
+    // Unimplemented: CharHlp.DisplayParty (line 2044) is presentation.
+    private void CompleteNewScriptTransition() =>
+        partyHandler.SavedCharacter.Restore();
 
     private static readonly EclEntryPoint[] NewScriptEntryPoints =
     [
@@ -1781,6 +1968,9 @@ public sealed class ExplorationSession
         sceneScript = next;
         // eclvm.pas:EclNewEcl, line 484: EclInit for the new script.
         InitializeScriptGraphics();
+        // eclvm.pas:NewEclDone, line 2029: each block's scripts start with
+        // the current character saved.
+        partyHandler.SavedCharacter.Save();
         newScriptEntryIndex = 0;
         newScriptTransitionActive = true;
         newScriptTransitionCount++;
@@ -1946,10 +2136,23 @@ public sealed class ExplorationSession
             search.ToggleSearch();
         }
         Searching = searching;
-        messages.AddRange(
-            partyHandler.ConsumeDamageApplications()
-                .Select(application => application.Message)
-                .OfType<string>());
+        if (Ecl.WindowCleared)
+        {
+            // PRINTCLEAR or VERTICAL MENU cleared the window (eclvm.pas,
+            // lines 424 and 630).
+            // PORT DEFECT: the clear also drops only the earlier steps'
+            // lines; this run's damage lines before it stay in the text.
+            ClearCarriedLines();
+        }
+        var damageLines = partyHandler.ConsumeDamageApplications()
+            .Select(application => application.Message)
+            .OfType<string>()
+            .ToList();
+        messages.AddRange(damageLines);
+        // eclmenu.pas:EclInflictDamage, line 1144 types into the window
+        // without touching bottomClear, so the line stays there until the
+        // main menu next clears it (EndMainMenu).
+        windowCarry.AddRange(damageLines);
         messages.AddRange(Ecl.Messages);
         if (Ecl.PendingMap is { } map)
         {

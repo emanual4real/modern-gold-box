@@ -119,7 +119,7 @@ public sealed class EclVirtualMachine
             0x39 => SelectCharacter(instruction, session),
             0x3A => Event(instruction, EclEventKind.Delay),
             0x3B => FindMemorizedSpell(instruction, session),
-            0x3C => Protection(instruction),
+            0x3C => Protection(instruction, session),
             0x3D => Event(instruction, EclEventKind.ClearBox),
             0x3E => Event(instruction, EclEventKind.DumpCharacter),
             0x3F => ValuesEvent(
@@ -186,11 +186,29 @@ public sealed class EclVirtualMachine
             ]);
     }
 
+    /// <summary>
+    /// PROTECTION (eclvm.pas:EclProtection, lines 1828-1831).
+    /// </summary>
+    // SOURCE DEFECT: eclvm.pas:EclProtection, lines 1828-1831 is empty: it
+    // reads no operands and does not advance GDVars.eclIp, so the
+    // interpreter dispatches the same $3C again forever and the game
+    // hangs. The port does not advance either, but C# requires stopping
+    // rather than spinning without end, so it ends the script with an
+    // error. The skip table disagrees: eclmenu.pas:SkipEclCmd, lines
+    // 1079-1081 passes over one argument for $3C, as if the command took
+    // one; EclSession.SkipCommand keeps that table. No shipped script
+    // reaches PROTECTION (read-only scan of ECL1-3: no $3C decodes as an
+    // instruction).
     private static EclExecutionResult Protection(
-        EclInstruction instruction)
+        EclInstruction instruction,
+        EclSession session)
     {
-        RequireCount(instruction, 1);
-        return new(instruction, false);
+        RequireCount(instruction, 0);
+        // eclIp stays on the $3C, as in the source.
+        session.State.SetInstructionPointer(instruction.Address);
+        throw new InvalidOperationException(
+            "ECL PROTECTION ($3C) never advances in the original game, " +
+            "which hangs there; the script was stopped.");
     }
 
     private EclExecutionResult Exit(
@@ -244,15 +262,14 @@ public sealed class EclVirtualMachine
         var rightIsString = IsString(instruction.Operands[1]);
         if (leftIsString || rightIsString)
         {
-            if (!leftIsString || !rightIsString)
-            {
-                throw new InvalidDataException(
-                    "ECL string comparison requires two string operands.");
-            }
-
+            // eclvm.pas:EclCompare, lines 102-105 compare gbStrings 1 and 2
+            // when either argument is a string. LoadEclVars (eclmenu.pas,
+            // lines 223-237) puts the strings there in order, so with one
+            // string argument, on either side, it is entry 1 and entry 2
+            // is what an earlier command left.
             var comparisonResult = StringComparer.Ordinal.Compare(
-                ResolveString(session, instruction.Operands[0]),
-                ResolveString(session, instruction.Operands[1]));
+                session.StringSlots[0],
+                session.StringSlots[1]);
             SetComparison(
                 comparisonResult == 0,
                 comparisonResult != 0,
@@ -570,18 +587,14 @@ public sealed class EclVirtualMachine
     {
         RequireCount(instruction, 14);
         var address = RequireWord(instruction, 3);
-        // PORT DEFECT: eclvm.pas:EclEncounter, line 1266 copies gbStrings
-        // 1-3 whatever the operand types, and eclmenu.pas:LoadEclVars,
-        // lines 223-240, fills them in the order string operands appear. A
-        // non-string in arguments 10-12 would leave an earlier command's
-        // string there (or shift the next one in); the port requires
-        // arguments 10-12 to be strings. The only ENCOUNTER in the shipped
-        // scripts (ECL1 #33) has three inline strings there.
-        var messages = Enumerable.Range(9, 3)
-            .Select(index => ResolveString(
-                session,
-                instruction.Operands[index]))
-            .ToArray();
+        // eclvm.pas:EclEncounter, line 1266 copies gbStrings 1-3 whatever
+        // the argument types. eclmenu.pas:LoadEclVars, lines 223-237, fills
+        // them with the command's string arguments in order, wherever they
+        // are, so a non-string in arguments 10-12 leaves an earlier
+        // command's string in its entry, or lets a later string move up.
+        // The only ENCOUNTER in the shipped scripts (ECL1 #33) has three
+        // inline strings there.
+        var messages = session.StringSlots.Take(3).ToArray();
         var values = Enumerable.Range(0, 14)
             .Where(index => index is not (3 or 9 or 10 or 11))
             .Select(index => ResolveOperand(
@@ -687,6 +700,9 @@ public sealed class EclVirtualMachine
         var text = operand.Kind is EclOperandKind.InlineString or EclOperandKind.StringAddress
             ? ResolveString(session, operand)
             : ResolveOperand(session, operand).ToString();
+        // eclvm.pas:EclPrint, line 418: a number is printed from gbStrings
+        // entry 1, which keeps it.
+        session.SetStringSlot(1, text);
         return Event(
             instruction,
             EclEventKind.Print,
@@ -702,15 +718,14 @@ public sealed class EclVirtualMachine
         EclSession session)
     {
         RequireCount(instruction, 1);
-        // PORT DEFECT: eclvm.pas:EclWho, line 1642 asks with gbStrings[1]
-        // whatever the operand type; a non-string operand leaves an
-        // earlier command's string there (eclmenu.pas:LoadEclVars, lines
-        // 223-240). The port requires a string. The eight WHOs in the
-        // shipped scripts all have inline strings.
+        // eclvm.pas:EclWho, line 1642 asks with gbStrings[1] whatever the
+        // operand type; a non-string operand leaves an earlier command's
+        // string there (eclmenu.pas:LoadEclVars, lines 223-237). The eight
+        // WHOs in the shipped scripts all have inline strings.
         return Event(
             instruction,
             EclEventKind.SelectCharacter,
-            text: ResolveString(session, instruction.Operands[0]));
+            text: session.StringSlots[0]);
     }
 
     private EclExecutionResult Menu(
@@ -735,6 +750,12 @@ public sealed class EclVirtualMachine
                 StringComparison.OrdinalIgnoreCase))
         {
             options[0] = "PRESS <ENTER>/<RETURN> TO CONTINUE";
+            if (!vertical)
+            {
+                // eclvm.pas:EclHMenu, lines 675-676 rewrite gbStrings
+                // entry 1 itself.
+                session.SetStringSlot(1, options[0]);
+            }
         }
         return Event(
             instruction,

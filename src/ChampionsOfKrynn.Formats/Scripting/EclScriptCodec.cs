@@ -15,7 +15,9 @@ public sealed class EclScriptCodec
             [0x01] = 1, [0x02] = 1, [0x0A] = 1, [0x0E] = 1,
             [0x11] = 1, [0x12] = 1, [0x1D] = 1, [0x20] = 1,
             [0x2D] = 1, [0x32] = 1,
-            [0x38] = 1, [0x39] = 1, [0x3C] = 1, [0x3F] = 1,
+            // PROTECTION ($3C) is absent: eclvm.pas:EclProtection (lines
+            // 1828-1831) reads no operands.
+            [0x38] = 1, [0x39] = 1, [0x3F] = 1,
             [0x40] = 1,
             [0x03] = 2, [0x08] = 2, [0x09] = 2, [0x0F] = 2,
             [0x10] = 2, [0x1F] = 2, [0x22] = 2, [0x34] = 2,
@@ -235,6 +237,17 @@ public sealed class EclScriptCodec
             _ => throw new InvalidDataException(
                 $"Unsupported ECL operand type 0x{(byte)kind:X2}."),
         };
+    }
+
+    /// <summary>
+    /// The text of an inline string's encoded bytes (ConvGbString,
+    /// eclmenu.pas:827-875).
+    /// </summary>
+    internal static string DecodeInlineString(ReadOnlySpan<byte> encoded)
+    {
+        var position = 0;
+        return ReadInlineString(encoded, ref position, encoded.Length).Text ??
+            string.Empty;
     }
 
     private static EclOperand ReadInlineString(

@@ -75,16 +75,56 @@ public sealed class EclMonsterDisplayTests
     }
 
     [Fact]
-    public void TheEncounterMenuNeverShowsTheCloseUp()
+    public void TheEncounterMenuShowsTheCloseUpWithPicturesOn()
     {
-        // Line 412 with monsterPictureCount never assigned (SOURCE DEFECT).
+        // Line 412, with the SOURCE DEFECT fixed: the gate is the player's
+        // pictures option (gdvars.pas, line 212), on by default
+        // (gameinit.pas, line 150).
         var display = new EclMonsterDisplay();
 
         display.Display(35, 41, 0, true, inEncounterMenu: true, NoPortrait);
 
         Assert.Equal(1, display.SpriteFrame);
+        Assert.True(display.CloseUpShown);
+        Assert.Equal((byte)41, display.ConsumeRequests().CloseUpPicture);
+    }
+
+    [Fact]
+    public void WithPicturesOffTheEncounterMenuShowsOnlyTheSprite()
+    {
+        // Line 412: the menu skips the close-up when pictures are off.
+        var display = new EclMonsterDisplay();
+
+        display.Display(
+            35,
+            41,
+            0,
+            true,
+            inEncounterMenu: true,
+            NoPortrait,
+            picturesEnabled: false);
+
+        Assert.Equal(1, display.SpriteFrame);
         Assert.False(display.CloseUpShown);
         Assert.Null(display.ConsumeRequests().CloseUpPicture);
+    }
+
+    [Fact]
+    public void WithPicturesOffSetupMonsterStillShowsTheCloseUp()
+    {
+        // Line 412 tests the option only inside the encounter menu.
+        var display = new EclMonsterDisplay();
+
+        display.Display(
+            35,
+            41,
+            0,
+            true,
+            inEncounterMenu: false,
+            NoPortrait,
+            picturesEnabled: false);
+
+        Assert.Equal((byte)41, display.ConsumeRequests().CloseUpPicture);
     }
 
     [Fact]

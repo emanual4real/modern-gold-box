@@ -45,7 +45,22 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             sourceRandom,
             fixedTreasureLoader);
         CharacterWindow = new(party);
+        SavedCharacter = new(party);
     }
+
+    /// <summary>
+    /// GDVars.savedChar and restoreChar, shared with the exploration loop
+    /// (eclvm.pas:NewEclDone and GameLoop).
+    /// </summary>
+    public EclSavedCharacter SavedCharacter { get; }
+
+    /// <summary>
+    /// eclvm.pas:EclExit, lines 59-62: EXIT restores the saved character
+    /// when restoreChar is set. Pass it to the script coordinator as the
+    /// EXIT callback.
+    /// </summary>
+    public void ScriptExited(EclSession session) =>
+        SavedCharacter.RestoreIfPending();
 
     /// <summary>
     /// The zone-1 view of the current character. Attach it to the
@@ -62,10 +77,15 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         switch (eclEvent.Kind)
         {
             case EclEventKind.LoadCharacter:
+                // eclvm.pas:EclLoadCharacter, line 182: restoreChar := 1,
+                // so EXIT or PROGRAM selects the saved character again.
+                SavedCharacter.MarkRestorePending();
                 // eclvm.pas:EclLoadCharacter, lines 186-198: a position
                 // past the party keeps the current character and raises
                 // charNotFound.
-                // Unimplemented: removal through bit 7 (same lines).
+                // Unimplemented: removal through bit 7 (lines 199-206),
+                // including its restoreChar := 0 when the removed member
+                // is the saved one (lines 200-201).
                 var selection = RequireValues(eclEvent, 1)[0] & 0x7F;
                 CharacterWindow.CharacterNotFound =
                     !party.TrySelectIndex(selection);
@@ -169,6 +189,12 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                         "No ECL event handler is configured for Combat.");
                 Treasure = null;
                 return response;
+            case EclEventKind.ProgramMenu:
+                // eclvm.pas:EclProgram, lines 1802-1805: the saved
+                // character is restored, when restoreChar is set, before
+                // the program is read; the next handler runs it.
+                SavedCharacter.RestoreIfPending();
+                goto default;
             case EclEventKind.FindMemorizedSpell:
                 FindMemorizedSpell(eclEvent, session);
                 return null;
@@ -179,9 +205,10 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 // (the new head when the first was removed) becomes current
                 // and the party size is the member count.
                 party.RemoveCurrentCreature();
-                // Unimplemented: GDVars.savedChar := GDVars.curChar
-                // (eclvm.pas:1841). The port has no saved-character or
-                // restoreChar state for EXIT (eclvm.pas:59-62) to restore.
+                // eclvm.pas:EclDump, line 1841: the member that became
+                // current is the one EXIT, PROGRAM and NewEclDone restore,
+                // so they never select the removed record.
+                SavedCharacter.Save();
                 // Unimplemented: MapTiles.FreeIconAnim (chargen.pas:1252,
                 // 1259) and CharHlp.DisplayParty (eclvm.pas:1842) are
                 // presentation.
