@@ -164,6 +164,20 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             case EclEventKind.FindMemorizedSpell:
                 FindMemorizedSpell(eclEvent, session);
                 return null;
+            case EclEventKind.DumpCharacter:
+                // eclvm.pas:EclDump, lines 1834-1842, through
+                // chargen.pas:RemoveCreature(False, True), lines 1242-1267:
+                // the current member leaves the party, the one before it
+                // (the new head when the first was removed) becomes current
+                // and the party size is the member count.
+                party.RemoveCurrentCreature();
+                // Unimplemented: GDVars.savedChar := GDVars.curChar
+                // (eclvm.pas:1841). The port has no saved-character or
+                // restoreChar state for EXIT (eclvm.pas:59-62) to restore.
+                // Unimplemented: MapTiles.FreeIconAnim (chargen.pas:1252,
+                // 1259) and CharHlp.DisplayParty (eclvm.pas:1842) are
+                // presentation.
+                return null;
             case EclEventKind.AddNpc:
                 var add = RequireValues(eclEvent, 2);
                 if (catalog is null)

@@ -212,6 +212,71 @@ public sealed class EclPartyEventHandlerTests
     }
 
     [Fact]
+    public void MissingMemorizedSpellWritesSlot255AndTheLastPosition()
+    {
+        // eclvm.pas:EclSpell, lines 1683-1705: the search compares the
+        // memorized byte, so a pending spell (bit 7 set) does not match;
+        // with no match the slot is 255 and the position stays at the last
+        // member's.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var third = CreateCharacter(3);
+        first.Spells.SetMemorized(0, new(8));
+        second.Spells.SetMemorized(2, new(9), pending: true);
+        var handler = new EclPartyEventHandler(
+            new([first, second, third]));
+        var session = CreateSession();
+
+        handler.Handle(
+            new(
+                EclEventKind.FindMemorizedSpell,
+                Values: [9, 0x4B00, 0x4B01]),
+            session);
+
+        Assert.Equal(255, session.Memory.ReadWord(0x4B00));
+        Assert.Equal(2, session.Memory.ReadWord(0x4B01));
+    }
+
+    [Fact]
+    public void DumpRemovesTheCurrentMemberAndSelectsThePreviousOne()
+    {
+        // eclvm.pas:EclDump, lines 1834-1842, and
+        // chargen.pas:RemoveCreature, lines 1246-1257.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var third = CreateCharacter(3);
+        var party = new Party([first, second, third]);
+        party.TrySelectIndex(2);
+        var handler = new EclPartyEventHandler(party);
+
+        var response = handler.Handle(
+            new(EclEventKind.DumpCharacter),
+            CreateSession());
+
+        Assert.Null(response);
+        Assert.Equal([first, second], party.Members);
+        Assert.Same(second, party.Current);
+    }
+
+    [Fact]
+    public void DumpOfTheFirstMemberSelectsTheNewHead()
+    {
+        // chargen.pas:RemoveCreature, lines 1258-1264: removing the head
+        // makes the next member both head and current.
+        var first = CreateCharacter(1);
+        var second = CreateCharacter(2);
+        var party = new Party([first, second]);
+        var handler = new EclPartyEventHandler(party);
+
+        handler.Handle(
+            new(EclEventKind.DumpCharacter),
+            CreateSession());
+
+        Assert.Equal([second], party.Members);
+        Assert.Same(second, party.Current);
+    }
+
+    [Fact]
     public void ClearMonstersEmptiesThePendingTreasure()
     {
         // eclvm.pas:EclClearMonsters, lines 703-708, frees the treasure

@@ -13,7 +13,7 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 | Original exploration asset activation | `ExplorationEclEventHandler` / `ExplorationSession` | Partial | LOAD PIECES observes zone0 gfx1/gfx2; PICTURE 255 clears/redraws rather than loading a DAX entry, allowing scene 32's WALLDEF 1 multi-block asset set to reach the renderer |
 | Encounter event consumer | `EclEncounterState` / `EclEncounterEventHandler` | Partial | 63-creature cap, zero-count normalization, setup distance, approach, clear, and open-map distance |
 | Encounter-to-combat bridge | `EclCombatEncounterFactory` | Partial | Expands recorded groups through `IEclCreatureCatalog`; enemy placement remains injected |
-| ECL party consumer | `EclPartyEventHandler` | Partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, and catalog-backed ADD NPC |
+| ECL party consumer | `EclPartyEventHandler` | Partial | Selection, strength, CHECK PARTY, surprise, item/effect search, item destruction, XP, SPELL, DUMP removal, and catalog-backed ADD NPC |
 | End-to-end encounter slice | ECL coordinator + DAX catalog + combat screen | Partial, application-connected | ECL monster group → paused COMBAT state → mapped original/synthetic creatures → deterministic encounter outcome → cleanup → script continuation |
 | MonoGame combat presentation | `CombatScreenSession` / `MonoGameCombat` | Partial | Dedicated combat screen, original ITEMS/MONx/DUNGCOM/RANDCOM resources, six-pair CHEAD/CBODY party color remapping, CPIC enemy frames with COMSPR fallback, source 7x7 camera, timed actor/target feedback, creature and ground-area cursors, item/spell/downed moving icons, and action PC-speaker cues; WILDCOM art, full area/multi-target policy, exact four-facing setup, and reference timing remain |
 | Reusable ECL combat bridge | `EclCombatEventHandler` / `EclCombatArenaProvider` | Partial | Per-event arena resolution from current GEO/resource state or a wilderness terrain policy, encounter-to-party expansion, injected placement/weapon policies, autonomous outcome, and retained arena/terrain state. Production equipment and encounter setup remain unported |
@@ -24,9 +24,10 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 - Effects that run out during ECL `CLOCK` are not displayed; see "Remaining
   camp work" in [camp.md](./camp.md).
 - Zone-1 current-character-name mapping.
-- `ENCOUNTER`, `PARLAY`, `WHO`, `SPRITE OFF`, and `DUMP` have no handler, and
-  `ENCOUNTER`/`PARLAY` are also decoded wrongly. See
-  [ecl-opcodes.md](./ecl-opcodes.md).
+- `ENCOUNTER`, `PARLAY`, `WHO`, and `SPRITE OFF` have no handler, and
+  `ENCOUNTER`/`PARLAY` are also decoded wrongly. `DUMP` is handled but
+  **Partial**: the saved character (`savedChar`/`restoreChar`) is not
+  modeled. See [ecl-opcodes.md](./ecl-opcodes.md).
 - `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE` are handled but **Partial**; see
   their `eclvm` mapping rows.
 - Every dispatch-listed opcode has a decoder entry, but `ENCOUNTER` and

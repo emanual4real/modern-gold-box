@@ -62,6 +62,10 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
 - `ExplorationLoopCoordinator` resolves movement lock, door options, door
   action, wrapped movement, clock advancement, search ECL execution, and
   Look-state completion as one deterministic result.
+- ECL SPELL (`eclvm.pas:EclSpell`, 1670-1707) is Implemented
+  (2026-12-18). It writes the first member and slot holding the spell, or
+  slot 255 and the last member's position. Pending spells do not match.
+  Tests: `EclPartyEventHandlerTests`.
 
 
 

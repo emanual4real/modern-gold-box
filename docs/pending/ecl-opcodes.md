@@ -16,10 +16,10 @@ run.
 | `$2C` | PARLAY | `Parlay` (6 values) | No; also a decoding bug | Not started |
 | `$31` | SPRITE OFF | `SpriteOff` | No | Not started |
 | `$39` | WHO | `SelectCharacter` (prompt text) | No | Not started |
-| `$3E` | DUMP | `DumpCharacter` | No | Not started |
-| `$3B` | SPELL | `FindMemorizedSpell` | Yes, `EclPartyEventHandler` | Partial (test gap only) |
+| `$3E` | DUMP | `DumpCharacter` | Yes, `EclPartyEventHandler` | Partial (saved character) |
+| `$3B` | SPELL | `FindMemorizedSpell` | Yes, `EclPartyEventHandler` | Implemented |
 
-For the five unhandled events, `ExplorationEclEventHandler.Handle` reaches its
+For the four unhandled events, `ExplorationEclEventHandler.Handle` reaches its
 default case, sets `UnsupportedEvent` and throws `NotSupportedException`
 ("not yet supported by MonoGame exploration"). The script does not continue
 silently.
@@ -119,15 +119,19 @@ in the C# code, so this depends on the sprite display ENCOUNTER needs.
 Removes the current character from the party, decrements the party size and
 frees the icon (`chargen.pas:1242`). The previous member becomes current (the
 next one if the first was removed), is kept as the saved character, and the
-roster is redrawn. `Party.RemoveCurrentCreature` selects the same member, so
-this needs only an event consumer and the saved-character update. It is the
-smallest of the five.
+roster is redrawn.
+
+Ported: `EclPartyEventHandler` removes the member through
+`Party.RemoveCurrentCreature`, which selects the same member. Remaining: the
+saved-character update (line 1841). The port has no `savedChar`/`restoreChar`
+state, which EXIT (lines 59-62), NewEclDone (line 2043) and LOAD CHARACTER
+(line 182) also use. Icon release and the redraw are presentation.
 
 ## SPELL (`$3B`, lines 1670-1707)
 
 Ported: `Party.FindMemorizedSpell` returns the first member and slot, skipping
 pending spells; when none has it, slot 255 and the last member's position are
-written. Remaining: `EclPartyEventHandlerTests` covers only the found case.
+written. `EclPartyEventHandlerTests` covers both cases.
 
 ## Related
 
@@ -137,8 +141,8 @@ written. Remaining: `EclPartyEventHandlerTests` covers only the found case.
 
 ## Checklist, smallest first
 
-- [ ] Test SPELL's not-found case and mark it Implemented.
-- [ ] DUMP consumer.
+- [x] Test SPELL's not-found case and mark it Implemented.
+- [x] DUMP consumer (saved-character update remains).
 - [ ] Fix ENCOUNTER and PARLAY decoding.
 - [ ] PARLAY menu.
 - [ ] WHO roster selection.
