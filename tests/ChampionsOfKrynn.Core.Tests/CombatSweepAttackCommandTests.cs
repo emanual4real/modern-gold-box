@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -119,6 +120,75 @@ public sealed class CombatSweepAttackCommandTests
         Assert.Equal(6, other.Character.CurrentHitPoints);
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
         Assert.Equal(1, attacker.AttackPhase);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TauntedSweeperPutsTheYellTargetSecond(bool taunted)
+    {
+        // cbtacts.pas:623 CountTargets(att, 1): a creature under effect 91
+        // has the yell target swapped to slot 1 (charhlp.pas:1406-1419);
+        // lines 637-640 then swap the defender into slot 1, so the yell
+        // target takes the defender's old slot and is swept second.
+        var sweeper = Create(
+            1,
+            new(1, 1),
+            CombatSide.Enemy,
+            level: 3,
+            iconDimensions: 1);
+        sweeper.InitiativeModifier = 10;
+        sweeper.SetPrimaryWeapon(new(2, 1, 4));
+        var first = Create(2, new(2, 1), CombatSide.Player, level: 0, iconDimensions: 1);
+        var defender = Create(3, new(1, 2), CombatSide.Player, level: 0, iconDimensions: 1);
+        var kender = Create(4, new(0, 1), CombatSide.Player, level: 0, iconDimensions: 1);
+        var session = new CombatSession(
+            [sweeper, first, defender, kender],
+            new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        sweeper.SweepBudget = 2;
+        session.YellTarget = kender.Character.Identity.Id;
+        Assert.Equal(
+            [first, defender, kender],
+            session.GetAdjacentEnemyTargets(sweeper.Character.Identity.Id)
+                .Select(entry => entry.Target));
+        if (taunted)
+        {
+            sweeper.Character.AddEffect(new(KnownEffectIds.Taunted, 0, 255, 0));
+        }
+
+        var result = new CombatAttackCommand(new FixedRandom(1)).ExecuteSweep(
+            session,
+            sweeper,
+            defender,
+            new CombatAttackProfile(1, 1, 4));
+
+        Assert.NotNull(result);
+        Assert.Equal(
+            taunted ? [defender, kender] : [defender, first],
+            result.Attacks.Select(attack => attack.Target));
+    }
+
+    [Fact]
+    public void EffectHandlerListsKeepTheirOrderForATauntedCreature()
+    {
+        // effhndlr.pas:1447 and the other handlers call BuildTargetList
+        // directly, without CountTargets' yell swap.
+        var (session, attacker, weak, other) = CreateSweep();
+        attacker.Character.AddEffect(new(KnownEffectIds.Taunted, 0, 255, 0));
+        session.YellTarget = other.Character.Identity.Id;
+
+        Assert.Equal(
+            [weak, other],
+            session.GetAdjacentEnemyTargets(attacker.Character.Identity.Id)
+                .Select(entry => entry.Target));
+        Assert.Equal(
+            [other, weak],
+            session.GetAdjacentEnemyTargets(
+                    attacker.Character.Identity.Id,
+                    countTargets: true)
+                .Select(entry => entry.Target));
     }
 
     [Fact]

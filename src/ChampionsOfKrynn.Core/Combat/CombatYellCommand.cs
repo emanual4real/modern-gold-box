@@ -26,6 +26,8 @@ public sealed class CombatYellCommand
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(yeller);
+        // Line 234: GDVars.yellTarget := cr.
+        session.YellTarget = yeller.Character.Identity.Id;
         // Line 235 walks the whole creature list from partyHead.
         var result = taunts.Execute(
             session.Combatants.Select(combatant => combatant.Character),
@@ -36,6 +38,11 @@ public sealed class CombatYellCommand
         {
             var combatant = session.Combatants.First(candidate =>
                 ReferenceEquals(candidate.Character, affected));
+            // PORT DEFECT: YellTaunt (lines 230-243) does not set the
+            // target; AcquireTarget's first try picks the yell target only
+            // when CountTargets put it first (cbtacts.pas:1931-1936). The
+            // port's acquisition has no yell preference, so the target is
+            // locked to the yeller instead.
             combatant.Target = yellerId;
             var id = affected.Identity.Id;
             taunted.Add(id);

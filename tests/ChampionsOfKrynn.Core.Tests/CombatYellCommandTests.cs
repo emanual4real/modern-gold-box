@@ -44,6 +44,26 @@ public sealed class CombatYellCommandTests
         Assert.False(ally.Character.HasEffect(KnownEffectIds.Taunted));
     }
 
+    // Line 234: GDVars.yellTarget := cr, even when nobody is taunted;
+    // combat start clears it (combatst.pas:841), so a new session has none.
+    [Fact]
+    public void YellSetsTheSessionsYellTarget()
+    {
+        var yeller = CreateCombatant(1, "Tas", 0, 10);
+        var dull = CreateCombatant(2, "Ooze", 1, 3);
+        var session = new CombatSession(
+            [yeller, dull],
+            new FixedRandom(1));
+        Assert.Null(session.YellTarget);
+
+        var result = new CombatYellCommand(
+            new SavingThrowService(new FixedRandom(1)))
+            .Execute(session, yeller);
+
+        Assert.Empty(result.Taunted);
+        Assert.Equal(Id(yeller), session.YellTarget);
+    }
+
     private static CharacterId Id(CombatantState combatant) =>
         combatant.Character.Identity.Id;
 

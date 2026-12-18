@@ -191,8 +191,11 @@ public sealed class CombatAttackCommand
         var targets = CombatSweepRules.SelectTargets(
             attacker,
             defender,
+            // cbtacts.pas:623: CountTargets(att, 1), with its effect-91
+            // yell-target swap (charhlp.pas:1406-1419).
             session.GetAdjacentEnemyTargets(
-                attacker.Character.Identity.Id));
+                attacker.Character.Identity.Id,
+                countTargets: true));
         if (targets.Count == 0)
         {
             return null;

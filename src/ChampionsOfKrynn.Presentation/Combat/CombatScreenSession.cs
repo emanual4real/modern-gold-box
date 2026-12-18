@@ -60,7 +60,6 @@ public sealed class CombatScreenSession
     private CombatScreenMode manualReturnMode;
     private CombatPosition manualAimPosition;
     private MoveUndoState? moveUndo;
-    private CharacterId? yellTarget;
     private CharacterId? pendingAllyTarget;
     private CombatScreenMode pendingAllyReturnMode;
     private int targetSelection;
@@ -1719,7 +1718,7 @@ public sealed class CombatScreenSession
             options.Add("Turn");
         }
         if (current.Character.Identity.Race == Race.Kender &&
-            yellTarget is null)
+            combat?.YellTarget is null)
         {
             options.Add("Yell");
         }
@@ -2168,7 +2167,6 @@ public sealed class CombatScreenSession
         var result = new CombatYellCommand(
             new SavingThrowService(random))
             .Execute(combat!, current);
-        yellTarget = current.Character.Identity.Id;
         AddAction(new(
             combat!.Round,
             current.Character.Identity.Id,

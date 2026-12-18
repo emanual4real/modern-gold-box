@@ -210,8 +210,25 @@ public sealed class CombatSession
     public CombatTeamCounts TeamCounts =>
         CombatTeamRules.Count(combatants);
 
+    /// <summary>
+    /// GDVars.yellTarget (gdvars.pas:623): the kender whose yell taunted
+    /// creatures, set by YellTaunt (fxengine.pas:234). Combat start clears
+    /// it (combatst.pas:841), so a new session has none. The combat menu
+    /// offers Yell only while it is unset (combat.pas:348-350).
+    /// </summary>
+    public CharacterId? YellTarget { get; set; }
+
+    /// <summary>
+    /// The adjacent enemies, in target-list order. With
+    /// <paramref name="countTargets"/> the list is CountTargets(cr, 1)
+    /// (charhlp.pas:1376-1420): a creature under effect 91 has the yell
+    /// target swapped to the front. The effect handlers that build the
+    /// list with BuildTargetList alone (effhndlr.pas:1447 and others)
+    /// leave it unset.
+    /// </summary>
     public IReadOnlyList<GridTargetEntry<CombatantState>> GetAdjacentEnemyTargets(
-        CharacterId attackerId)
+        CharacterId attackerId,
+        bool countTargets = false)
     {
         var attacker = Find(attackerId);
         var targets = GridTargetListBuilder.Build(
@@ -230,7 +247,13 @@ public sealed class CombatSession
                 new(point.X, point.Y)) ?? 0,
             arenaMap?.GetClearance(attacker.Position) ?? int.MaxValue,
             ignoreTerrain: arenaMap is null);
-        return CombatTargetListRules.CountTargets(attacker, targets);
+        return CombatTargetListRules.CountTargets(
+            attacker,
+            targets,
+            countTargets && YellTarget is { } yeller
+                ? combatants.FirstOrDefault(combatant =>
+                    combatant.Character.Identity.Id == yeller)
+                : null);
     }
 
     /// <summary>
