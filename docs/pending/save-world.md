@@ -65,7 +65,9 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 | `ComputePartySaveSize` | Partial | Original DAT size |
 | `gameinit.ResetGameState` | Partial | Reset of graphics, sound, map and other runtime state |
 | `LoadCharlist`, `LoadCharIconAnim`, `MergeIcon` | Not started | Confirm whether existing list and sprite code covers them |
-| `LoadCreatureData`, `AddCreatureToParty`, `AddCharToParty` | Not started | Likely covered by the creature catalog and saved-character addition; confirm, then map |
+| `LoadCreatureData` | Not started | Likely covered by the creature catalog; confirm, then map |
+| `AddCreatureToParty` | Partial | ADD NPC's path (`EclPartyEventHandler.AddNpc`); `LoadIconAnim('CPIC')` (line 590) is not ported |
+| `AddCharToParty` | Implemented | `Party.Add` raises `Party.SizeWord`, zone1^.partySize (GBVM `$7F3E`, line 620); callers select the new member (line 606). PORT DEFECT: no order slot (lines 607-619). DAMAGE, `combatst.pas`:532, `gametime.pas`:107 and `postcbt.pas`:107 still read the member count, not the word |
 | `CheckSaveDir`, `CStrToStr`, `PrimeSaveLoad` | Not started | Likely Not applicable; confirm and record the reason |
 
 ### 6. Acceptance

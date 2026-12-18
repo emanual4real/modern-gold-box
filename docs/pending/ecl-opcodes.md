@@ -316,11 +316,9 @@ party nothing is removed or decremented, but the save still runs.
 - PORT DEFECT: the roster redraw (line 1842) is the live roster the screens
   draw each frame. The 3D exploration screen does not draw the source roster
   yet (see the `charhlp` `DisplayParty` mapping row).
-- Depends on `AddCharToParty` (Not started): the source raises `$7F3E` for
-  each member that joins or loads (`saveload.pas`, lines 620 and 676). The
-  port does not, so after a new party or ADD NPC the word DUMP decrements is
-  not the member count. Scripts reading `$7F3E` after DUMP are unverified
-  until that is ported.
+- The word is `Party.SizeWord`, which `AddCharToParty` raises for each
+  member that joins or loads (`saveload.pas`, lines 620 and 676-683), and
+  scripts read and write it through `EclCurrentCharacterWindow`.
 
 ### Saved character (`savedChar`, `restoreChar`, `gdvars.pas`, lines 24-35)
 

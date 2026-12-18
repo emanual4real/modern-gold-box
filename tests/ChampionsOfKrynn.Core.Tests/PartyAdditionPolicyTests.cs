@@ -18,6 +18,22 @@ public sealed class PartyAdditionPolicyTests
             PartyAdditionPolicy.Check(new([first]), duplicate));
     }
 
+    [Theory]
+    [InlineData(7, PartyAdditionFailure.None)]
+    [InlineData(8, PartyAdditionFailure.PartyLimit)]
+    public void BoundsAnNpcByThePartySizeWord(
+        ushort sizeWord,
+        PartyAdditionFailure expected)
+    {
+        // chargen.pas:AddCharacterMenu, line 1218: an NPC joins while
+        // zone1^.partySize is below 8, whatever the member count.
+        var party = new Party([CreateCharacter(1)]) { SizeWord = sizeWord };
+
+        Assert.Equal(
+            expected,
+            PartyAdditionPolicy.Check(party, CreateCharacter(2, npc: 0x80)));
+    }
+
     [Fact]
     public void EnforcesSixPlayersButEightTotalMembers()
     {

@@ -12,9 +12,10 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 /// <remarks>
 /// Ported reads: Intelligence, Constitution and Charisma ($15, $18, $19),
 /// maximum hit points ($76), the five coin words ($BB..$C3), status ($100),
-/// current hit points ($119) and the party position ($2B1, $2B4).
-/// Ported writes: the five coin words, status 1 ($100) and current hit
-/// points ($119).
+/// current hit points ($119), the party position ($2B1, $2B4) and the
+/// party-size word ($33E).
+/// Ported writes: the five coin words, status 1 ($100), current hit
+/// points ($119) and the party-size word ($33E).
 /// </remarks>
 public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 {
@@ -28,6 +29,11 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
     private const ushort CurrentHitPoints = 0x119;
     private const ushort PartyPosition = 0x2B1;
     private const ushort PartyPositionAlias = 0x2B4;
+
+    // zone1^.partySize, GBVM $7F3E (C_Gbvm.PARTY_SIZE): the zone-1 word
+    // that SpecialReadZ1 returns at line 566. The port keeps it in
+    // Party.SizeWord, which AddCharToParty and RemoveCreature change.
+    private const ushort PartySize = 0x33E;
 
     // eclmenu.pas:SpecialReadZ1, lines 506-510: $BB, $BD, $BF, $C1 and $C3
     // are coinsA[0..4], indexed as Money and CoinType are.
@@ -56,6 +62,13 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 
     public bool TryRead(ushort offset, out ushort value)
     {
+        // eclmenu.pas:SpecialReadZ1, line 566, needs no current character.
+        if (offset == PartySize)
+        {
+            value = party.SizeWord;
+            return true;
+        }
+
         value = 0;
         if (party.Current is not { } character)
         {
@@ -97,6 +110,14 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 
     public void Write(ushort offset, ushort value)
     {
+        // eclmenu.pas:WriteGbvm stores the word in zone1^.vars, which is
+        // zone1^.partySize itself (types.pas, lines 519 and 549).
+        if (offset == PartySize)
+        {
+            party.SizeWord = value;
+            return;
+        }
+
         if (party.Current is not { } character)
         {
             return;

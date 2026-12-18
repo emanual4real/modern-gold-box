@@ -36,6 +36,13 @@ public sealed class SavedCharacterAdditionService
             NextCharacterId(party),
             itemIndex => new(checked(itemIndex + 1)));
 
+        // chargen.pas:AddCharacterMenu, lines 1199-1201: the first member
+        // starts the party-size word again from 0.
+        if (party.Members.Count == 0)
+        {
+            party.SizeWord = 0;
+        }
+
         var failure = PartyAdditionPolicy.Check(party, character);
         if (failure != PartyAdditionFailure.None)
         {
@@ -44,6 +51,9 @@ public sealed class SavedCharacterAdditionService
 
         if (party.Members.Count >= Party.MaximumMembers)
         {
+            // PORT DEFECT: chargen.pas, line 1218 bounds an NPC by the
+            // party-size word only, and a player character by the six
+            // player characters; the port's party holds at most eight.
             return PartyAdditionFailure.PartyLimit;
         }
 
@@ -58,6 +68,8 @@ public sealed class SavedCharacterAdditionService
         }
         derivedStats.Recalculate(character);
 
+        // saveload.pas:AddCharToParty, lines 600-620: appended, current
+        // and counted in Party.SizeWord.
         party.Add(character);
         party.Select(character.Identity.Id);
         return PartyAdditionFailure.None;

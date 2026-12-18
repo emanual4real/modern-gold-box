@@ -184,6 +184,42 @@ public sealed class PartyTests
         Assert.Equal(((byte)12, (byte)6), party.MovementExtremes());
     }
 
+    [Fact]
+    public void SizeWordCountsAddsAndRemovals()
+    {
+        // saveload.pas:LoadGame, lines 676-683, and AddCharToParty, line
+        // 620: a loaded party's word is its member count, and each add
+        // raises it. chargen.pas:RemoveCreature, lines 1256 and 1264, and
+        // camp.pas:CampDropMenu, line 848, lower it.
+        var party = CreateParty();
+        Assert.Equal(3, party.SizeWord);
+
+        party.Add(CreateCharacter(4));
+        Assert.Equal(4, party.SizeWord);
+
+        party.RemoveCurrentCreature();
+        Assert.Equal(3, party.SizeWord);
+
+        party.RemoveCurrentCreature(suppressSizeDecrement: true);
+        Assert.Equal(3, party.SizeWord);
+
+        party.RemoveCurrent();
+        Assert.Equal(2, party.SizeWord);
+    }
+
+    [Fact]
+    public void SizeWordIsACounterThatWraps()
+    {
+        // postcbt.pas, lines 234, 244 and 545 lower it once per removed
+        // member, from whatever it holds; Word arithmetic wraps at 0.
+        var party = CreateParty();
+        party.SizeWord = 1;
+
+        party.RemoveWhere(_ => true);
+
+        Assert.Equal(0xFFFE, party.SizeWord);
+    }
+
     private static Party CreateParty() => new([CreateCharacter(1), CreateCharacter(2), CreateCharacter(3)]);
 
     private static Character CreateCharacter(

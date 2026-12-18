@@ -17,6 +17,9 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     private readonly Action<EclEvent, EclSession>? damageCompleted;
     private readonly EquipmentCommand? equipment;
     private readonly EquipmentRecalculationService? recalculation;
+    // ClassCal.RecalcClassStats for an added NPC (saveload.pas, line 622).
+    // PORT DEFECT: without it, ADD NPC skips the recalculation.
+    private readonly CharacterDerivedStatCalculator? classStats;
 
     public EclPartyEventHandler(
         Party party,
@@ -28,8 +31,10 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             fixedTreasureLoader = null,
         Action<EclEvent, EclSession>? damageCompleted = null,
         EquipmentCommand? equipment = null,
-        EquipmentRecalculationService? recalculation = null)
+        EquipmentRecalculationService? recalculation = null,
+        CharacterDerivedStatCalculator? classStats = null)
     {
+        this.classStats = classStats;
         this.party = party ?? throw new ArgumentNullException(nameof(party));
         this.catalog = catalog;
         this.next = next;
@@ -199,34 +204,10 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 FindMemorizedSpell(eclEvent, session);
                 return null;
             case EclEventKind.DumpCharacter:
-                DumpCharacter(session);
+                DumpCharacter();
                 return null;
             case EclEventKind.AddNpc:
-                var add = RequireValues(eclEvent, 2);
-                if (catalog is null)
-                {
-                    throw new InvalidOperationException(
-                        "ECL ADD NPC requires a creature catalog.");
-                }
-
-                if (party.Members.Count >= Party.MaximumMembers)
-                {
-                    return null;
-                }
-
-                var creatureId = RequireByte(
-                    add[0],
-                    eclEvent.Kind);
-                var character = catalog.Create(
-                    creatureId,
-                    party.Members.Count);
-                character.Identity.SetNpc(
-                    (byte)(RequireByte(add[1], eclEvent.Kind) / 2 | 0x80));
-                party.Add(character);
-                // eclvm.pas:EclAddNpc, line 1663.
-                Recalculate(character);
-                // Unimplemented: CharHlp.DisplayParty (eclvm.pas:1664) is
-                // presentation.
+                AddNpc(eclEvent);
                 return null;
             default:
                 if (next is null)
@@ -240,26 +221,82 @@ public sealed class EclPartyEventHandler : IEclEventHandler
     }
 
     /// <summary>
+    /// eclvm.pas:EclAddNpc, lines 1649-1665, through
+    /// saveload.pas:AddCreatureToParty, lines 577-591, and AddCharToParty,
+    /// lines 593-623.
+    /// </summary>
+    private void AddNpc(EclEvent eclEvent)
+    {
+        var add = RequireValues(eclEvent, 2);
+        if (catalog is null)
+        {
+            throw new InvalidOperationException(
+                "ECL ADD NPC requires a creature catalog.");
+        }
+
+        var creatureId = RequireByte(add[0], eclEvent.Kind);
+        var morale = (byte)(RequireByte(add[1], eclEvent.Kind) / 2 | 0x80);
+        // saveload.pas, line 585: a party-size word above 7 adds no one.
+        // SOURCE DEFECT: eclvm.pas, lines 1660-1663 still run, so the
+        // current member gets the NPC's morale as its NPC byte (making a
+        // player character an NPC) and is recalculated.
+        if (party.SizeWord <= 7)
+        {
+            if (party.Members.Count >= Party.MaximumMembers)
+            {
+                // PORT DEFECT: saveload.pas, line 585 tests only the
+                // party-size word; when it has fallen below the member
+                // count the source adds a ninth member. The port's party
+                // holds at most eight and adds no one, leaving the NPC
+                // byte unchanged.
+                return;
+            }
+
+            var character = catalog.Create(
+                creatureId,
+                party.Members.Count);
+            // saveload.pas:AddCharToParty, lines 600-620: appended, current
+            // and counted in the party-size word.
+            party.Add(character);
+            party.TrySelect(character);
+            // saveload.pas, lines 621-622: RecalcClassStats when the
+            // creature's own NPC byte (before line 1661) is above 127.
+            if (character.Identity.Npc > 127)
+            {
+                classStats?.Recalculate(character);
+            }
+            // Unimplemented: MapTiles.LoadIconAnim('CPIC', ...) (line 590);
+            // combat draws an NPC from its picture without slots.
+        }
+
+        if (party.Current is not { } current)
+        {
+            // Unreachable while the word matches the members: an empty
+            // party has a word of 0. C# cannot follow the nil curChar the
+            // source would write through.
+            return;
+        }
+
+        // eclvm.pas, lines 1660-1663.
+        current.Identity.SetNpc(morale);
+        Recalculate(current);
+        // PORT DEFECT: CharHlp.DisplayParty (eclvm.pas:1664) is the live
+        // roster the screens draw each frame.
+    }
+
+    /// <summary>
     /// eclvm.pas:EclDump, lines 1834-1842, through
     /// chargen.pas:RemoveCreature(False, True), lines 1242-1267: the
     /// current member leaves the party, the one before it (the new head
     /// when the first was removed) becomes current and is saved, and the
     /// party-size word is decremented.
     /// </summary>
-    private void DumpCharacter(EclSession session)
+    private void DumpCharacter()
     {
         // chargen.pas, line 1246: an empty party is left as it is.
-        if (party.RemoveCurrentCreature())
-        {
-            // chargen.pas, lines 1256 and 1264: Dec(zone1^.partySize), the
-            // Word GBVM $7F3E (C_Gbvm.PARTY_SIZE) that scripts read; Dec
-            // wraps at 0 as Pascal's does with range checks off.
-            session.Memory.WriteWord(
-                KrynnZone1Registers.PartySize,
-                unchecked((ushort)(session.Memory.ReadWord(
-                    KrynnZone1Registers.PartySize) - 1)));
-        }
-
+        // Lines 1256 and 1264 lower the party-size word (Party.SizeWord,
+        // GBVM $7F3E).
+        party.RemoveCurrentCreature();
         // eclvm.pas:EclDump, line 1841: the member that became current
         // is the one EXIT, PROGRAM and NewEclDone restore, so they never
         // select the removed record.

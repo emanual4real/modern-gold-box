@@ -28,6 +28,16 @@ public sealed class Party : IEffectAuraScope
 
     public IReadOnlyList<Character> Members => members;
 
+    /// <summary>
+    /// zone1^.partySize (types.pas, line 549), the Word scripts read at
+    /// GBVM $7F3E (C_Gbvm.PARTY_SIZE). It is a counter, not the member
+    /// count: AddCharToParty raises it (saveload.pas, line 620),
+    /// RemoveCreature lowers it unless told not to (chargen.pas, lines 1256
+    /// and 1264), and scripts and combat may overwrite it. Pascal Word
+    /// arithmetic wraps, as here.
+    /// </summary>
+    public ushort SizeWord { get; set; }
+
     public Character? Current { get; private set; }
 
     public void Add(Character character)
@@ -47,6 +57,17 @@ public sealed class Party : IEffectAuraScope
         members.Add(character);
         character.AuraScope = this;
         Current ??= character;
+        // saveload.pas:AddCharToParty, line 620. A party built from a list
+        // (LoadGame, saveload.pas, lines 676-683) starts the counter at 0
+        // and so ends at the member count.
+        // PORT DEFECT: AddCharToParty makes the added character current
+        // (line 606); Add keeps the current character, and the callers
+        // that need the source's choice select it (ADD NPC, the add-
+        // character menu; LoadGame selects the head, line 699).
+        // PORT DEFECT: the order slot (lines 607-619) is not kept: the
+        // port has no order-numbered icon slots, and combat builds each
+        // icon from the character's appearance.
+        SizeWord = unchecked((ushort)(SizeWord + 1));
     }
 
     /// <inheritdoc/>
@@ -159,6 +180,7 @@ public sealed class Party : IEffectAuraScope
         Detach(members[index]);
         members.RemoveAt(index);
         Current ??= members[Math.Min(index, members.Count - 1)];
+        DecrementSize();
         return true;
     }
 
@@ -187,10 +209,18 @@ public sealed class Party : IEffectAuraScope
         Detach(members[index]);
         members.RemoveAt(index);
         Current = members[Math.Min(index, members.Count - 1)];
+        // camp.pas:CampDropMenu, line 848: RemoveCreature(False, True).
+        DecrementSize();
         return true;
     }
 
-    public bool RemoveCurrentCreature()
+    /// <summary>
+    /// chargen.pas:RemoveCreature, lines 1242-1267: the current member
+    /// leaves, the one before it (the new head when the first left)
+    /// becomes current, and <see cref="SizeWord"/> is lowered unless
+    /// <paramref name="suppressSizeDecrement"/> is set.
+    /// </summary>
+    public bool RemoveCurrentCreature(bool suppressSizeDecrement = false)
     {
         if (Current is null)
         {
@@ -205,8 +235,15 @@ public sealed class Party : IEffectAuraScope
             : index == 0
                 ? members[0]
                 : members[index - 1];
+        if (!suppressSizeDecrement)
+        {
+            DecrementSize();
+        }
         return true;
     }
+
+    private void DecrementSize() =>
+        SizeWord = unchecked((ushort)(SizeWord - 1));
 
     public IReadOnlyList<Character> RemoveWhere(
         Func<Character, bool> predicate)
@@ -222,6 +259,11 @@ public sealed class Party : IEffectAuraScope
         {
             members.Remove(member);
             Detach(member);
+            // postcbt.pas, lines 234, 244 and 545: each party member is
+            // removed with RemoveCreature(False, True). Only monsters
+            // (nonPartyMember, line 545; combatst.pas, line 802) skip the
+            // decrement, and they are never party members in the port.
+            DecrementSize();
         }
 
         Current = Current is not null && members.Contains(Current)

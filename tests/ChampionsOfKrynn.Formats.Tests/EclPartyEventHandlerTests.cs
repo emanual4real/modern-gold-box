@@ -312,6 +312,7 @@ public sealed class EclPartyEventHandlerTests
         var party = new Party([CreateCharacter(1), CreateCharacter(2)]);
         var handler = new EclPartyEventHandler(party);
         var session = CreateSession();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
         session.Memory.WriteWord(0x7F3E, before);
 
         handler.Handle(new(EclEventKind.DumpCharacter), session);
@@ -327,6 +328,7 @@ public sealed class EclPartyEventHandlerTests
         var party = new Party([]);
         var handler = new EclPartyEventHandler(party);
         var session = CreateSession();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
         session.Memory.WriteWord(0x7F3E, 4);
 
         handler.Handle(new(EclEventKind.DumpCharacter), session);

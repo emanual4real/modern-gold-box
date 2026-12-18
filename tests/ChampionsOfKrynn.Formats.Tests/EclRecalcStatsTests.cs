@@ -72,6 +72,93 @@ public sealed class EclRecalcStatsTests
         AssertRecalculatedThac0(npc);
     }
 
+    [Fact]
+    public void AddNpcCountsTheNpcAndMakesItCurrent()
+    {
+        // saveload.pas:AddCharToParty, lines 606 and 620: the new member is
+        // current and the party-size word rises.
+        var npc = Character(7);
+        var party = new Party([Character(1)]);
+        var handler = new EclPartyEventHandler(
+            party,
+            new SingleCreatureCatalog(npc));
+        Assert.Equal(1, party.SizeWord);
+
+        handler.Handle(
+            new(EclEventKind.AddNpc, Values: [60, 100]),
+            Session());
+
+        Assert.Equal(2, party.SizeWord);
+        Assert.Same(npc, party.Current);
+    }
+
+    [Theory]
+    [InlineData(0x90, true)]
+    [InlineData(0x10, false)]
+    public void AddNpcRecalculatesClassStatsOnlyForACreatureNpcByteAbove127(
+        byte creatureNpc,
+        bool recalculated)
+    {
+        // saveload.pas:AddCharToParty, lines 621-622: RecalcClassStats when
+        // the creature's own NPC byte, before EclAddNpc sets the morale
+        // (eclvm.pas, line 1661), is above 127.
+        var npc = Character(7);
+        npc.Identity.SetNpc(creatureNpc);
+        npc.Progression.BaseThac0 = 1;
+        var party = new Party([Character(1)]);
+        var handler = new EclPartyEventHandler(
+            party,
+            new SingleCreatureCatalog(npc),
+            classStats: new CharacterDerivedStatCalculator());
+
+        handler.Handle(
+            new(EclEventKind.AddNpc, Values: [60, 100]),
+            Session());
+
+        Assert.Equal(recalculated, npc.Progression.BaseThac0 != 1);
+        Assert.Equal(0x80 | 50, npc.Identity.Npc);
+    }
+
+    [Fact]
+    public void AddNpcAtPartySizeEightChangesTheCurrentMember()
+    {
+        // saveload.pas:AddCreatureToParty, line 585, adds no one when the
+        // party-size word is above 7. SOURCE DEFECT: eclvm.pas, lines
+        // 1660-1663 still give the current member the NPC's morale.
+        var member = Character(1);
+        var npc = Character(7);
+        var party = new Party([member]) { SizeWord = 8 };
+        var handler = new EclPartyEventHandler(
+            party,
+            new SingleCreatureCatalog(npc));
+
+        handler.Handle(
+            new(EclEventKind.AddNpc, Values: [60, 100]),
+            Session());
+
+        Assert.Equal([member], party.Members);
+        Assert.Equal(8, party.SizeWord);
+        Assert.Equal(0x80 | 50, member.Identity.Npc);
+        Assert.Equal(0, npc.Identity.Npc);
+    }
+
+    [Fact]
+    public void PartySizeWordIsReadAndWrittenThroughZoneOne()
+    {
+        // eclmenu.pas:SpecialReadZ1, line 566, reads zone1 $33E, GBVM
+        // $7F3E; a write stores zone1^.partySize itself.
+        var party = new Party([Character(1), Character(2)]);
+        var handler = new EclPartyEventHandler(party);
+        var session = Session();
+        session.Memory.CharacterWindow = handler.CharacterWindow;
+        Assert.Equal(2, session.Memory.ReadWord(0x7F3E));
+
+        session.Memory.WriteWord(0x7F3E, 5);
+
+        Assert.Equal(5, party.SizeWord);
+        Assert.Equal(5, session.Memory.ReadWord(0x7F3E));
+    }
+
     // charhlp.pas:RecalcStats, lines 723-726: with no primary weapon
     // thac0Adj is thac0Base plus the Strength to-hit adjustment.
     private static void AssertRecalculatedThac0(Character character) =>

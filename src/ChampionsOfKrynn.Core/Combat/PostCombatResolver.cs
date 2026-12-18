@@ -29,6 +29,8 @@ public static class PostCombatResolver
         if (partyDefeated)
         {
             var removed = party.RemoveWhere(_ => true);
+            // postcbt.pas, line 249: partySize := 0 after the removals.
+            party.SizeWord = 0;
             removedMembers.AddRange(
                 removed.Select(member => member.Identity.Id));
             return new(

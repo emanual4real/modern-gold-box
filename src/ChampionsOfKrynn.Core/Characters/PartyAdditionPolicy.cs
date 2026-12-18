@@ -23,8 +23,10 @@ public static class PartyAdditionPolicy
             return PartyAdditionFailure.PlayerLimit;
         }
 
+        // chargen.pas:AddCharacterMenu, line 1218: an NPC joins while the
+        // party-size word is below 8.
         if (candidate.Identity.Npc > 0x7F &&
-            party.Members.Count >= Party.MaximumMembers)
+            party.SizeWord >= 8)
         {
             return PartyAdditionFailure.PartyLimit;
         }

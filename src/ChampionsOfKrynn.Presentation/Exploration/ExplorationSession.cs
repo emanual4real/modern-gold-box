@@ -456,7 +456,9 @@ public sealed class ExplorationSession
             recalculation: itemCatalog is null
                 ? null
                 : new EquipmentRecalculationService(itemCatalog),
-            fixedTreasureLoader: fixedTreasureLoader);
+            fixedTreasureLoader: fixedTreasureLoader,
+            classStats: new CharacterDerivedStatCalculator(
+                itemCatalog?.ToClassMasks()));
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         // eclmenu.pas:ReadGbvm/WriteGbvm (lines 741-742, 754-778, 684-712):
         // the script's $C04B..$C04F registers are the party position.
