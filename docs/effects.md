@@ -18,7 +18,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 1 | `EffBless` | `EffectModifierService` | Shared attack-roll scratch |
 | 2 | `EffCurse` | `EffectModifierService` | Shared attack-roll scratch |
 | 3 | `EffSticksToSnakes` | `CombatEffectConditionService` | Flash animation |
-| 7 | `EffSetAttackDamage` | `EffectModifierService.GetSetAttackDamageReplacement` | Complete item-plus sourcing and target setup |
+| 7 | `EffSetAttackDamage` | `CombatAttackCommand.TriggerSetAttackDamage`; `EffectModifierService.GetSetAttackDamageReplacement` | Footprint distance and `diceCount` (PORT DEFECTS); spell-hit target distance |
 | 8, 45 | `EffProtEvil` | `EffectModifierService` | Stale `curChar` in the effect-60 explosion save (PORT DEFECT) |
 | 9, 46 | `EffProtGood` | `EffectModifierService` | Stale `curChar` in the effect-60 explosion save (PORT DEFECT) |
 | 10 | `EffResistCold` | `EffectModifierService` | Handler timing, duplicate dispatch, byte scratch state |

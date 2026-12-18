@@ -188,10 +188,23 @@ rest.
       run (`cbtacts.pas:280`, e.g. Zap Attacker), and `ProcessAttackResult`
       is skipped (line 840). The removal-time kill on unreadying the mace
       is a kept SOURCE DEFECT (`CombatSession.ApplyItemRemovalOuterLayer`).
-- [ ] Effect 7 (`SetAttackDamage`): complete item-plus and ranged setup
-      remain partial.
+- [x] Effect 7 (`SetAttackDamage`): `EffSetAttackDamage`
+      (`effhndlr.pas:784-806`) runs from the attacker's condition 10 (a d20
+      above 1, before condition 16) and condition 4, on every attack path.
+      Each run draws its die (1d6 adjacent, 1d4 at range), measured to the
+      defender (`MakeAttack` sets the target, `cbtacts.pas:913`), and sets
+      the persistent `thac0Adj` to `thac0Base` plus the Strength to-hit or
+      Dexterity missile adjustment, which the hit test then reads. In
+      condition 4 the replacement adds the readied weapon's Byte plus
+      (`equipped[0]`, not the ammunition or the damage modifier), and its
+      die follows the weapon dice and precedes Dragon Slayer's. SOURCE
+      DEFECT: with no readied weapon the plus is uninitialized; the port
+      reads 0. PORT DEFECTS: cell distance instead of footprint
+      `CalcDistance`, no global `diceCount`, and the touch-spell roll
+      measures to the spell target rather than the caster's combat target.
 - [ ] Effect 75 (Dragon Slayer): random and Strength integration remain
-      test-bounded.
+      test-bounded. Its condition-10 run (`fxengine.pas:419-421`) draws a
+      d12 the port does not draw.
 - [ ] Effects 118/119 also modify the original global attack-roll scratch on
       removal; that scratch state and its removal callbacks remain unmodeled.
 - [ ] Audit the other modifier categories for duplicate-node dispatch, aura

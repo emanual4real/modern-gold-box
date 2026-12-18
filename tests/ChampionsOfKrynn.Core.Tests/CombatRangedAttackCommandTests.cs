@@ -42,6 +42,34 @@ public sealed class CombatRangedAttackCommandTests
             result.Attack.Events[^1]);
     }
 
+    [Fact]
+    public void SetAttackDamageAtRangeUsesTheReadiedWeaponPlus()
+    {
+        // effhndlr.pas:784-806 EffSetAttackDamage: two or more cells away it
+        // rolls 1d4 + 1 + equipped[0]^.plus, the bow's 2, not the arrows' 3,
+        // and sets thac0Adj to thac0Base 20 + the Dexterity 17 missile
+        // adjustment 2. Draws: d20 20, condition-10 d4 (4), the bow's 1d6
+        // (6), condition-4 d4 (2): 2 + 1 + 2 = 5.
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(3, 1, 6, 0, Range: 6, Ranged: true,
+            ConsumesAmmunition: true, Plus: 2));
+        attacker.Character.Abilities[Ability.Dexterity] = new(17, 17);
+        attacker.Character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+        session.End();
+        session.Start();
+        session.BeginRound();
+        var ammunition = CreateAmmunition(1, plus: 3);
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(20, 4, 6, 2)))
+            .Execute(session, attacker, defender, ammunition);
+
+        Assert.True(result.Attack.Hit);
+        Assert.Equal(5, result.Attack.DamageApplied);
+        Assert.Equal((byte)22, attacker.Character.Runtime.AdjustedThac0);
+    }
+
     // cbtacts.pas:829-858 RollAttacks swings phase 2 then phase 1 (round 1:
     // rates 4 and 2 give two phase-1 attacks and one phase-2 attack), but
     // MakeAttack spends the arrows by attacksMade[1] alone (line 926):

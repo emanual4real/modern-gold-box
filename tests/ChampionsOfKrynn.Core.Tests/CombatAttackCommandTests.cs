@@ -737,6 +737,64 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void SetAttackDamageDrawsOnTheAttackRollAndReplacesMeleeDamage()
+    {
+        // effhndlr.pas:784-806 EffSetAttackDamage runs from condition 10
+        // (fxengine.pas:571, 419) and condition 4 (cbtacts.pas:279,
+        // fxengine.pas:388). Draws: d20 20, the condition-10 d6 (6, its
+        // damage unused), the weapon's 1d4 (4), the condition-4 d6 (3).
+        // Adjacent, damage is 3 + Strength 0 + 2 + the readied weapon's
+        // plus 2 (equipped[0]^.plus, line 792), not its damage modifier;
+        // thac0Adj is thac0Base + Strength to-hit 0.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 4, DamageModifier: 5, Plus: 2));
+        attacker.Character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 6, 4, 3))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Hit);
+        Assert.Equal(7, result.DamageRolled);
+        Assert.Equal(3, defender.Character.CurrentHitPoints);
+        Assert.Equal((byte)40, attacker.Character.Runtime.AdjustedThac0);
+    }
+
+    [Fact]
+    public void SetAttackDamageThac0StaysSetAndDropsTheWeaponBonus()
+    {
+        // effhndlr.pas:795-801 resets thac0Adj to thac0Base plus the
+        // Strength to-hit adjustment before the hit test (fxengine.pas:
+        // 571, 584), dropping the +3 a recalculation added
+        // (charhlp.pas:369). A d20 of 8 needs thac0Adj 42 against AC 10:
+        // 43 would hit, 40 misses. thac0Adj keeps the value afterward.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.Runtime.AdjustedThac0 = 43;
+        attacker.Character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(8, 6))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.False(result.Hit);
+        Assert.Equal((byte)40, attacker.Character.Runtime.AdjustedThac0);
+    }
+
+    [Fact]
+    public void SetAttackDamageDoesNotRunOnANaturalOne()
+    {
+        // fxengine.pas:569: condition 10 runs only for a d20 above 1, so a
+        // natural 1 draws no die and leaves thac0Adj alone.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.Runtime.AdjustedThac0 = 43;
+        attacker.Character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(1))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.False(result.Hit);
+        Assert.Equal((byte)43, attacker.Character.Runtime.AdjustedThac0);
+    }
+
+    [Fact]
     public void DisruptionKillStillRunsTheDefendersZapAttacker()
     {
         // effhndlr.pas:2086-2093 kills from condition 4 (cbtacts.pas:279);

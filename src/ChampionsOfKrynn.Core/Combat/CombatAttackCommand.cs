@@ -62,9 +62,10 @@ public sealed class CombatAttackCommand
         // changes (Blind's acCur[0] - 4) last, and FrontArmorClass carries
         // those.
         // PORT DEFECT: effect 7's condition-10 handler
-        // (effhndlr.pas:784-806) also draws RollDamageDice and measures
-        // the distance to the attacker's combat target, not this defender;
-        // SetAttackThac0 draws nothing and measures to the defender.
+        // (effhndlr.pas:784-806) measures the distance to the caster's
+        // combat target (combatAddr^.target), which a cast need not have
+        // set to this spell target; the port measures to this defender.
+        _ = TriggerSetAttackDamage(attacker, defender);
         var adjusted = unchecked((sbyte)
             CombatEffectConditionService
                 .ApplyDefenderAttackRollCondition(
@@ -83,7 +84,7 @@ public sealed class CombatAttackCommand
         // the target is acCur[0], the front armor class, with no flank or
         // rear-armor choice (60 - FrontArmorClass is the stored acCur[0]).
         return adjusted >= 0 &&
-            adjusted + SetAttackThac0(attacker, defender) >=
+            adjusted + attacker.EffectiveThac0 >=
                 60 - defender.FrontArmorClass;
     }
 
@@ -458,6 +459,7 @@ public sealed class CombatAttackCommand
         {
             RemoveInvisibility(attacker.Character);
             lastAttackRoll = random.Next(1, 20);
+            TriggerSetAttackDamageOnAttackRoll(attacker, defender, lastAttackRoll);
             lastAttackRoll =
                 CombatEffectConditionService
                     .ApplyDefenderAttackRollCondition(
@@ -495,23 +497,26 @@ public sealed class CombatAttackCommand
                 defender);
             // SOURCE DEFECT: currentDamage is a Pascal Byte. A negative
             // expression wraps before the source's ineffective < 0 test.
+            var weaponRoll = unchecked((byte)(
+                Roll(
+                    damageProfile.Dice,
+                    damageProfile.Sides) +
+                damageProfile.Modifier +
+                effects.GetModifier(
+                    attacker.Character,
+                    EffectModifierKind.WeaponDamage)));
+            // fxengine.pas:388: condition 4 follows the weapon dice
+            // (cbtacts.pas:274-279), and effect 7 runs before effect 75,
+            // so its die is drawn between them.
+            var setAttackReplacement =
+                TriggerSetAttackDamage(attacker, defender);
             var damage = unchecked((byte)(
                 CombatEffectConditionService.ApplyWeaponDamageCondition(
                     attacker.Character,
-                    unchecked((byte)(
-                        Roll(
-                            damageProfile.Dice,
-                            damageProfile.Sides) +
-                        damageProfile.Modifier +
-                        effects.GetModifier(
-                            attacker.Character,
-                            EffectModifierKind.WeaponDamage))),
+                    weaponRoll,
                     defender.Character,
                     DragonSlayerReplacement(attacker.Character, defender.Character),
-                    SetAttackDamageReplacement(
-                        attacker,
-                        defender,
-                        damageProfile.Modifier))));
+                    setAttackReplacement)));
             // cbtacts.pas:280-285: the backstab multiplier follows the
             // defender's condition-5 effects, so ApplyDamage applies it.
             var backstabMultiplier = backstab
@@ -713,6 +718,7 @@ public sealed class CombatAttackCommand
         // cbtacts.pas:816-817.
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var roll = random.Next(1, 20);
+        TriggerSetAttackDamageOnAttackRoll(attacker, defender, roll);
         roll = CombatEffectConditionService
             .ApplyDefenderAttackRollCondition(
                 defender,
@@ -890,6 +896,7 @@ public sealed class CombatAttackCommand
                 remaining--;
                 attacker.AttackPhase = (byte)currentPhase;
                 lastAttackRoll = random.Next(1, 20);
+                TriggerSetAttackDamageOnAttackRoll(attacker, defender, lastAttackRoll);
                 lastAttackRoll =
                     CombatEffectConditionService
                         .ApplyDefenderAttackRollCondition(
@@ -922,15 +929,19 @@ public sealed class CombatAttackCommand
                 // cbtacts.pas:274-279 CalcWeaponDamage, as in the ordinary
                 // path: currentDamage is a Byte, so a negative roll plus
                 // modifier wraps before condition 4 instead of clamping.
+                var weaponRoll = unchecked((byte)(
+                    Roll(damageProfile.Dice, damageProfile.Sides) +
+                    damageProfile.Modifier));
+                // fxengine.pas:388: effect 7's die precedes effect 75's.
+                var setAttackReplacement =
+                    TriggerSetAttackDamage(attacker, defender);
                 var damage = (int)unchecked((byte)
                     CombatEffectConditionService.ApplyWeaponDamageCondition(
                         attacker.Character,
-                        unchecked((byte)(
-                            Roll(damageProfile.Dice, damageProfile.Sides) +
-                            damageProfile.Modifier)),
+                        weaponRoll,
                         defender.Character,
                         DragonSlayerReplacement(attacker.Character, defender.Character),
-                        SetAttackDamageReplacement(attacker, defender, damageProfile.Modifier)));
+                        setAttackReplacement));
                 // cbtacts.pas:280-285: the backstab multiplier follows the
                 // defender's condition-5 effects, so ApplyDamage applies it.
                 var backstabMultiplier = backstab
@@ -985,6 +996,11 @@ public sealed class CombatAttackCommand
                 defender.Character.Identity.Id);
         }
 
+        // PORT DEFECT: only AttacksOfOpportunity saves and restores the
+        // attacker's target around MakeAttack (cbtacts.pas:519-522).
+        // GuardersAttack does not (cbtacts.pas:385-386), so after a guard
+        // attack the target stays the guarded creature, as MakeAttack set
+        // it (cbtacts.pas:913); the port restores it for both.
         attacker.Target = previousTarget;
         attacker.Guarding = false;
         if (attacker.GetAttacksRemaining(1) == 0 &&
@@ -1049,7 +1065,7 @@ public sealed class CombatAttackCommand
         int armorClass,
         int attackModifier = 0) =>
         roll > 1 &&
-        roll + attackModifier + SetAttackThac0(attacker, defender) >=
+        roll + attackModifier + attacker.EffectiveThac0 >=
             60 - armorClass;
 
     private static int EffectiveArmorClass(
@@ -1193,24 +1209,10 @@ public sealed class CombatAttackCommand
         return true;
     }
 
-    private static int SetAttackThac0(
-        CombatantState attacker,
-        CombatantState defender)
-    {
-        if (!attacker.Character.HasEffect(KnownEffectIds.SetAttackDamage))
-        {
-            return attacker.EffectiveThac0;
-        }
-
-        var melee = CombatGeometry.ChebyshevDistance(
-            attacker.Position,
-            defender.Position) < 2;
-        return attacker.Character.Progression.BaseThac0 +
-            (melee
-                ? CharacterCombatAdjustments.StrengthToHit(attacker.Character)
-                : CharacterCombatAdjustments.DexterityMissile(attacker.Character));
-    }
-
+    // Unimplemented: EffDragonSlayer (effhndlr.pas:1637-1643) also runs
+    // last in the attacker's condition 10 (fxengine.pas:419-421), where it
+    // draws its d12 (damage unused) after effect 7's die; the port draws
+    // it only in condition 4.
     private int? DragonSlayerReplacement(
         Character attacker,
         Character defender)
@@ -1226,21 +1228,71 @@ public sealed class CombatAttackCommand
             CharacterCombatAdjustments.StrengthDamage(attacker));
     }
 
-    private int? SetAttackDamageReplacement(
+    /// <summary>
+    /// fxengine.pas:569-571 AttackRoll: the attacker's condition 10, with
+    /// effect 7 first in it (line 419), runs only when the d20 is above 1
+    /// and before the defender's condition 16, so its die is drawn there.
+    /// </summary>
+    private void TriggerSetAttackDamageOnAttackRoll(
         CombatantState attacker,
         CombatantState defender,
-        int itemPlus)
+        int roll)
+    {
+        if (roll > 1)
+        {
+            _ = TriggerSetAttackDamage(attacker, defender);
+        }
+    }
+
+    /// <summary>
+    /// effhndlr.pas:784-806 EffSetAttackDamage, run from the attacker's
+    /// condition 10 (fxengine.pas:419) and condition 4 (line 388). It reads
+    /// the wielder's target, which MakeAttack sets to the defender
+    /// (cbtacts.pas:913). Within two cells (CalcDistance &lt; 2) it rolls
+    /// 1d6 + Strength damage + 2 + the readied weapon's plus and sets
+    /// thac0Adj to thac0Base + the Strength to-hit adjustment; farther it
+    /// rolls 1d4 + 1 + the plus and uses the Dexterity missile adjustment.
+    /// thac0Adj stays set after the attack, dropping the weapon's magic
+    /// and racial bonuses until the next recalculation (charhlp.pas:
+    /// 340-369, 718-729). Both conditions draw the die; only condition 4
+    /// keeps the damage, as currentDamage, which the source stores as a
+    /// Byte (the replacement wraps in ModifyWeaponDamage). Returns null
+    /// without the effect.
+    /// PORT DEFECT: CalcDistance (charhlp.pas:1421-1436) halves the target
+    /// list's distance from the attacker's footprint, ignoring terrain;
+    /// the port measures cell to cell, which matches only for one-cell
+    /// icons.
+    /// PORT DEFECT: RollDamageDice also leaves GDVars.diceCount at 1
+    /// (fxengine.pas:633) for a later EffRingFireRes (effhndlr.pas:1386);
+    /// the port passes each damage roll's dice count explicitly.
+    /// </summary>
+    private int? TriggerSetAttackDamage(
+        CombatantState attacker,
+        CombatantState target)
     {
         if (!attacker.Character.HasEffect(KnownEffectIds.SetAttackDamage))
         {
             return null;
         }
 
+        // effhndlr.pas:791-792: itemPlus is a Byte read from equipped[0],
+        // so a cursed -1 reads as 255; the Byte currentDamage wraps it
+        // back.
+        // SOURCE DEFECT (effhndlr.pas:787-792): with no readied weapon the
+        // local itemPlus is never set and holds whatever the stack held.
+        // C# has no uninitialized locals, so the port reads 0.
+        var itemPlus = unchecked((byte)(attacker.PrimaryWeapon?.Plus ?? 0));
         var melee = CombatGeometry.ChebyshevDistance(
             attacker.Position,
-            defender.Position) < 2;
+            target.Position) < 2;
+        var character = attacker.Character;
+        character.Runtime.AdjustedThac0 = unchecked((byte)(
+            character.Progression.BaseThac0 +
+            (melee
+                ? CharacterCombatAdjustments.StrengthToHit(character)
+                : CharacterCombatAdjustments.DexterityMissile(character))));
         return effects.GetSetAttackDamageReplacement(
-            attacker.Character,
+            character,
             melee,
             melee ? Roll(1, 6) : 0,
             melee ? 0 : Roll(1, 4),
