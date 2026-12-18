@@ -27,6 +27,24 @@ public sealed class PostCombatExperienceCalculatorTests
     }
 
     [Fact]
+    public void DuelShareIsZeroForLevelZero()
+    {
+        // postcbt.pas:57-58: share := curChar^.levelHighest * 100.
+        var character = CreateCharacter(
+            1,
+            CharacterClass.Fighter);
+        character.Progression = new CharacterProgression
+        {
+            HighestLevel = 0,
+        };
+
+        Assert.Equal(
+            0,
+            PostCombatExperienceCalculator.CalculateDuelShare(
+                character));
+    }
+
+    [Fact]
     public void CalculatesLootShareAndRecipientDivision()
     {
         var enemy = CreateCharacter(

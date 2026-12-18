@@ -89,9 +89,14 @@ public static class PostCombatExperienceCalculator
                 recipients);
     }
 
+    /// <summary>
+    /// postcbt.pas:57-58: levelHighest * 100 of the current character; a
+    /// level of 0 (for example a monster left as curChar by BankPoolClone,
+    /// line 629) gives a share of 0.
+    /// </summary>
     public static int CalculateDuelShare(Character current) =>
         checked(
-            current?.Progression.HighestLevel is sbyte and > 0
+            current?.Progression.HighestLevel is sbyte and >= 0
                 ? current.Progression.HighestLevel * 100
                 : throw new ArgumentException(
                     "The current character has no duel level.",
