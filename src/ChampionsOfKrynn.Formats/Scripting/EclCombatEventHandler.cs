@@ -172,7 +172,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             suppressItems:
                 session.Memory.ReadWord(
                     KrynnZone1Registers.NoCombatItems) == 1);
-        if (session.ConsumeTreasure() is { } pending &&
+        var pendingTreasure = session.ConsumeTreasure();
+        if (pendingTreasure is { } pending &&
             !resolution.PartyDestroyed &&
             !resolution.PartyFled)
         {
@@ -214,12 +215,25 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 recalculation.Recalculate(member);
             }
         }
+        // postcbt.pas:PostCombat, lines 662-674: a flight frees only the
+        // treasure items, so NpcTreasureShare still divides treasureMoney,
+        // the ECL treasure pending before the fight. PostCombatSummary
+        // (lines 290-300) then clears what is left when monsters were
+        // fought (PostCombatCreatureCleanup, lines 536-537, sets
+        // monstersKilled for any non-party or hostile creature).
+        var monstersFought = combatants.Any(combatant =>
+            !combatant.IsPartyMember ||
+            combatant.Side == CombatSide.Enemy);
         var npcShare = NpcTreasureShareService.Share(
             party,
-            LastLoot.Money);
+            resolution.PartyFled
+                ? pendingTreasure?.Money ?? Money.Empty
+                : LastLoot.Money);
         LastLoot = LastLoot with
         {
-            Money = npcShare.RemainingMoney,
+            Money = resolution.PartyFled && monstersFought
+                ? Money.Empty
+                : npcShare.RemainingMoney,
         };
         LastNpcShareRecipients = npcShare.Recipients;
         return new(

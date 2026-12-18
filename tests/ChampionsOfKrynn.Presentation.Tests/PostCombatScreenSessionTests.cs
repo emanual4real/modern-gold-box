@@ -302,6 +302,57 @@ public sealed class PostCombatScreenSessionTests
     }
 
     [Fact]
+    public void FleeingNpcStillTakesItsShareOfPendingTreasure()
+    {
+        // postcbt.pas:PostCombat, lines 662-674: a flight frees only the
+        // treasure items, so NpcTreasureShare (lines 570-601) still takes
+        // the NPC's cut of the pending treasureMoney and shows its notice
+        // (the cut leaves treasureMoney; no character receives it);
+        // PostCombatSummary (lines 290-300) then clears the rest.
+        var hero = CreateCharacter(
+            1, "Hero", CreatureStatus.Running, 20);
+        hero.InPlay = false;
+        var npc = CreateCharacter(
+            2, "Kender", CreatureStatus.Running, 20);
+        npc.InPlay = false;
+        npc.Identity.SetNpc(0x81);
+        npc.Runtime.Modified = 1;
+        var enemy = CreateCharacter(
+            3, "Enemy", CreatureStatus.Okay, 10);
+        var combatants = new[]
+        {
+            new CombatantState(
+                hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(
+                npc, CombatSide.Player, new(1, 2), true),
+            new CombatantState(
+                enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(
+                CombatOutcome.Continuing,
+                1,
+                1,
+                0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()),
+            [],
+            []);
+
+        var screen = new PostCombatScreenSession(
+            new Party([hero, npc]),
+            combat,
+            combatants,
+            pendingTreasure: new(Money.Empty with { Silver = 200 }, []));
+
+        Assert.True(screen.Resolution.PartyFled);
+        Assert.Equal(PostCombatScreenMode.NpcShare, screen.Mode);
+        Assert.Equal(Money.Empty, screen.Loot.Money);
+        Assert.Equal(
+            "Kender takes and hides his share.",
+            Assert.Single(screen.NpcShareMessages));
+    }
+
+    [Fact]
     public void WithheldExperienceUsesBankWithdrawalSummary()
     {
         // PostCombatSummary checks mirrorDuel, postcbt.pas:311-324.

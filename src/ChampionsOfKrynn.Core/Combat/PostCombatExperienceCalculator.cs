@@ -25,7 +25,8 @@ public static class PostCombatExperienceCalculator
             ? Award(
                 party,
                 value,
-                withholdExperience)
+                withholdExperience,
+                resolution.ExperienceRecipients)
             : new Dictionary<CharacterId, int>();
     }
 
@@ -52,11 +53,18 @@ public static class PostCombatExperienceCalculator
             return null;
         }
 
-        var recipients = party.Members.Count(member =>
-            member.InPlay &&
-            member.Status != CreatureStatus.Animated);
+        // postcbt.pas:107 divides by partySize - nonAnimCount, counted
+        // before survivors were restored (PostCombatResolution).
+        var recipients = resolution.ExperienceRecipients?.Count ??
+            party.Members.Count(member =>
+                member.InPlay &&
+                member.Status != CreatureStatus.Animated);
         if (recipients == 0)
         {
+            // SOURCE DEFECT (postcbt.pas:107): a battle won with every
+            // standing member animated divides by zero (runtime error
+            // 200). PORT DEFECT: the port awards nothing instead of
+            // stopping the game.
             return null;
         }
 
@@ -124,10 +132,16 @@ public static class PostCombatExperienceCalculator
         return checked(total / survivingRecipientCount);
     }
 
+    /// <param name="recipients">
+    /// The members AwardExperience gives a share to (postcbt.pas:118, in
+    /// play and not animated when it ran); null reads each member's
+    /// current state.
+    /// </param>
     public static IReadOnlyDictionary<CharacterId, int> Award(
         Party party,
         int share,
-        bool withholdExperience)
+        bool withholdExperience,
+        IReadOnlyCollection<CharacterId>? recipients = null)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentOutOfRangeException.ThrowIfNegative(share);
@@ -139,8 +153,10 @@ public static class PostCombatExperienceCalculator
         var awards = new Dictionary<CharacterId, int>();
         foreach (var member in party.Members)
         {
-            if (!member.InPlay ||
-                member.Status == CreatureStatus.Animated)
+            if (recipients is not null
+                    ? !recipients.Contains(member.Identity.Id)
+                    : !member.InPlay ||
+                        member.Status == CreatureStatus.Animated)
             {
                 continue;
             }

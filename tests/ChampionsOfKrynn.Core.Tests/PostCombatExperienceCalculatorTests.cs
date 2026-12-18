@@ -184,6 +184,63 @@ public sealed class PostCombatExperienceCalculatorTests
         Assert.Equal(0, hero.Progression.Experience);
     }
 
+    [Fact]
+    public void ResolvedVictorySharesOnlyAmongMembersStandingBeforeRestoration()
+    {
+        // postcbt.pas:205-207 counts nonAnimCount and lines 196-199 award
+        // experience before survivors are restored (lines 213-251): the
+        // unconscious member with hit points and the running member come
+        // back okay, but the 120 is divided by 1 and only the hero gains.
+        var hero = CreateCharacter(1, CharacterClass.Fighter);
+        hero.Status = CreatureStatus.Okay;
+        var sleeper = CreateCharacter(2, CharacterClass.Fighter);
+        sleeper.Status = CreatureStatus.Unconscious;
+        sleeper.InPlay = false;
+        sleeper.CurrentHitPoints = 5;
+        var runner = CreateCharacter(3, CharacterClass.Fighter);
+        runner.Status = CreatureStatus.Running;
+        runner.InPlay = false;
+        var enemy = CreateCharacter(4, CharacterClass.Fighter);
+        enemy.Progression = new() { ExperienceAward = 120 };
+        enemy.Status = CreatureStatus.Dead;
+        enemy.InPlay = false;
+        var party = new Party([hero, sleeper, runner]);
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(sleeper, CombatSide.Player, new(2, 1), true),
+            new CombatantState(runner, CombatSide.Player, new(3, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(4, 1), false),
+        };
+
+        var resolution = PostCombatResolver.Resolve(
+            party,
+            duel: false,
+            reviveZone: false,
+            combatants);
+        var share = PostCombatExperienceCalculator.CalculateCombatShare(
+            party,
+            resolution,
+            combatants,
+            duel: false);
+        var awards = PostCombatExperienceCalculator.AwardCombat(
+            party,
+            resolution,
+            combatants,
+            duel: false);
+
+        Assert.Equal(CombatOutcome.PlayerVictory, resolution.Outcome);
+        Assert.Equal(CreatureStatus.Okay, sleeper.Status);
+        Assert.True(sleeper.InPlay);
+        Assert.Equal(CreatureStatus.Okay, runner.Status);
+        Assert.Equal([hero.Identity.Id], resolution.ExperienceRecipients);
+        Assert.Equal(120, share);
+        Assert.Equal(120, hero.Progression.Experience);
+        Assert.Equal(0, sleeper.Progression.Experience);
+        Assert.Equal(0, runner.Progression.Experience);
+        Assert.Equal([hero.Identity.Id], awards.Keys);
+    }
+
     private static Character CreateCharacter(
         int id,
         CharacterClass characterClass) =>

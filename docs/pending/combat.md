@@ -267,9 +267,30 @@ rest.
 
 ### Post-combat
 
-- [ ] `PostCombatResolver` tests each party member's side and NPC before
-      removing post-combat effects (`postcbt.pas:180-193`); loot, XP award
-      timing and complete post-combat presentation remain partial.
+- [x] `PostCombatResolver` tests each party member's side and NPC before
+      removing post-combat effects (`postcbt.pas:180-193`). Removal takes the
+      first node of each `clearedEffectIds` entry, in source order.
+- [x] XP award timing: `DetermineCombatResults` awards experience
+      (`postcbt.pas:196-199`) before it restores survivors (lines 213-251).
+      `PostCombatResolution.ExperienceRecipients` snapshots the members in
+      play and not animated during classification (nonAnimCount, lines
+      205-206). The share's divisor and the award use that snapshot, so a
+      member who ends the fight unconscious, dying or running comes back but
+      earns nothing. SOURCE DEFECT: a win with only animated members standing
+      divides by zero (line 107); PORT DEFECT: the port awards nothing.
+- [x] Flight and treasure money: `PostCombat` frees only the treasure items
+      on a flight (lines 662-672). `NpcTreasureShare` then still takes the
+      NPCs' cut of the ECL treasure money pending before the fight, and shows
+      its notice. `PostCombatSummary` clears the rest when monsters were
+      fought (lines 290-300). Both the MonoGame and ECL paths follow this.
+- [ ] Loot menu: View should drop money into the pool only
+      (`postcbt.pas:443-510`; `CharacterViewSession` has no loot pool).
+      Detect should go through `Magic.CastSpell` rather than the camp detect
+      handler. The item list still lacks `MenuVertical` Next/Prev paging.
+- [ ] `BankPoolClone` (`postcbt.pas:617-638`): source copy failure and the
+      temporary current-character presentation.
+- [ ] Post-combat screens (NPC share, summary, loot, destroyed party) have
+      not been compared against the original runtime.
 - [x] `CombatSession.EndAndCleanup` runs the source HP-zero cleanup first;
       hostile party-member cleanup and the first-removed-creature bank flag
       are connected.

@@ -15,8 +15,15 @@ public static class PostCombatResolver
 
         var effectsRemoved =
             new Dictionary<CharacterId, IReadOnlyList<EffectId>>();
+        var experienceRecipients = new List<CharacterId>();
         var (partyFled, partyDefeated, combatWon) =
-            DetermineResults(party, duel, reviveZone, effectsRemoved, combatants);
+            DetermineResults(
+                party,
+                duel,
+                reviveZone,
+                effectsRemoved,
+                combatants,
+                experienceRecipients);
 
         var removedMembers = new List<CharacterId>();
         if (partyDefeated)
@@ -29,7 +36,8 @@ public static class PostCombatResolver
                 partyFled,
                 true,
                 effectsRemoved,
-                removedMembers);
+                removedMembers,
+                experienceRecipients);
         }
 
         if (partyFled)
@@ -60,7 +68,8 @@ public static class PostCombatResolver
             partyFled,
             false,
             effectsRemoved,
-            removedMembers);
+            removedMembers,
+            experienceRecipients);
     }
 
     public static ushort GetSourceCombatResult(
@@ -151,7 +160,8 @@ public static class PostCombatResolver
         bool duel,
         bool reviveZone,
         Dictionary<CharacterId, IReadOnlyList<EffectId>>? effectsRemoved = null,
-        IReadOnlyList<CombatantState>? combatants = null)
+        IReadOnlyList<CombatantState>? combatants = null,
+        List<CharacterId>? experienceRecipients = null)
     {
         var partyFled = party.Members.Any(
             member => member.Status == CreatureStatus.Running);
@@ -182,6 +192,16 @@ public static class PostCombatResolver
             {
                 combatWon = true;
                 partyFled = false;
+            }
+            // postcbt.pas:205-206 counts nonAnimCount here, before this
+            // member's effects go and before survivors are restored, and
+            // AwardExperience (lines 115-121) runs before that restoration
+            // too: a member unconscious, dying or running at the end of the
+            // fight earns nothing and is not in the divisor.
+            if (member.InPlay &&
+                member.Status != CreatureStatus.Animated)
+            {
+                experienceRecipients?.Add(member.Identity.Id);
             }
             if (effectsRemoved is not null)
             {
