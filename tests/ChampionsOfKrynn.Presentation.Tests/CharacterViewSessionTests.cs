@@ -646,6 +646,57 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void ShopDropAddsMoneyToThePool()
+    {
+        // money.pas:387-393 DropMoney: in SHOP_TEMPLE the dropped coins
+        // are added to treasureMoney.
+        var hero = CreateCharacter(1, "Tanis");
+        hero.Money = new(0, 20, 0, 0, 0, 0, 0);
+        hero.Runtime.Encumbrance = 20;
+        var catalog = CreateCatalog((4, Definition(slot: 0, hands: 1)));
+        var party = new Party([hero]);
+        var shop = new ShopSession(party, catalog);
+        var session = new CharacterViewSession(party, hero, catalog, shop);
+
+        DropCopper(session, "5");
+
+        Assert.Equal(15, hero.Money.Copper);
+        Assert.Equal(5, shop.Pool.Copper);
+    }
+
+    [Fact]
+    public void DropReportsMoneyToTheGivenPool()
+    {
+        var hero = CreateCharacter(1, "Tanis");
+        hero.Money = new(0, 20, 0, 0, 0, 0, 0);
+        hero.Runtime.Encumbrance = 20;
+        var dropped = new List<(CoinType, long)>();
+        var session = new CharacterViewSession(
+            new Party([hero]),
+            hero,
+            moneyDropped: (type, amount) => dropped.Add((type, amount)));
+
+        DropCopper(session, "7");
+
+        Assert.Equal(13, hero.Money.Copper);
+        Assert.Equal([(CoinType.Copper, 7L)], dropped);
+    }
+
+    private static void DropCopper(
+        CharacterViewSession session,
+        string amount)
+    {
+        Select(session, "Drop");
+        session.Activate();
+        session.Activate();
+        foreach (var value in amount)
+        {
+            session.Type(value);
+        }
+        session.Activate();
+    }
+
+    [Fact]
     public void ShopViewAddsSellAndIdBeforeExit()
     {
         // viewchar.pas:ItemMenu, lines 498-501: in SHOP_TEMPLE, Sell for

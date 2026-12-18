@@ -13,6 +13,7 @@ public sealed class CharacterViewSession
     private readonly Party party;
     private readonly BaseItemCatalog? baseItems;
     private readonly ShopSession? shop;
+    private readonly Action<CoinType, long>? moneyDropped;
     private readonly CharacterSheetBuilder sheetBuilder = new();
     private readonly PartyMoneyService money = new();
     private Item? selectedItem;
@@ -47,9 +48,15 @@ public sealed class CharacterViewSession
         bool itemUseAllowed = false,
         bool itemMenuOnly = false,
         bool antiMagic = false,
-        Action<EffectRemovalResult>? itemEffectRemoved = null)
+        Action<EffectRemovalResult>? itemEffectRemoved = null,
+        Action<CoinType, long>? moneyDropped = null)
     {
         this.itemEffectRemoved = itemEffectRemoved;
+        // money.pas:387-393 DropMoney: in the LOOT and SHOP_TEMPLE
+        // interface states the dropped coins go into treasureMoney, the
+        // pool; elsewhere they are lost. A shop's pool is the default.
+        this.moneyDropped = moneyDropped ??
+            (shop is not null ? shop.AddDroppedMoney : null);
         this.party = party ??
             throw new ArgumentNullException(nameof(party));
         Character = character ??
@@ -1142,6 +1149,27 @@ public sealed class CharacterViewSession
     private IReadOnlyList<Character> PartyMoneyTargets =>
         party.Members;
 
+    /// <summary>
+    /// viewchar.pas:1057 Money.DropMoney (money.pas:387-393): the coins
+    /// leave the character and, with a pool to receive them (loot or
+    /// shop), are added to it.
+    /// </summary>
+    private bool DropMoney(CoinType type, long amount)
+    {
+        var result = money.Drop(
+            Character,
+            type,
+            amount,
+            Money.Empty,
+            retainInPool: false);
+        if (result.Succeeded)
+        {
+            moneyDropped?.Invoke(type, amount);
+        }
+
+        return result.Succeeded;
+    }
+
     private void BeginMoneyAmount()
     {
         TextInput = string.Empty;
@@ -1176,12 +1204,7 @@ public sealed class CharacterViewSession
                     selectedTarget,
                     type,
                     amount)
-            : money.Drop(
-                Character,
-                type,
-                amount,
-                Money.Empty,
-                retainInPool: false).Succeeded;
+            : DropMoney(type, amount);
         if (!success)
         {
             Status = moneyOperation == MoneyOperation.Trade

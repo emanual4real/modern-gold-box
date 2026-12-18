@@ -199,6 +199,18 @@ public sealed class PostCombatLootSession
         return true;
     }
 
+    /// <summary>
+    /// money.pas:387-393 DropMoney in the LOOT interface state
+    /// (postcbt.pas:654): money a character drops from View
+    /// (postcbt.pas:490, viewchar.pas:1057) is added to treasureMoney.
+    /// Items dropped there are not added to the treasure list.
+    /// </summary>
+    public void AddDroppedMoney(CoinType type, long amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        Money = Money.With(type, checked(Money[type] + amount));
+    }
+
     public void PoolPartyMoney()
     {
         Money = money.Pool(party, Money);

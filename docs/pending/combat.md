@@ -283,10 +283,15 @@ rest.
       NPCs' cut of the ECL treasure money pending before the fight, and shows
       its notice. `PostCombatSummary` clears the rest when monsters were
       fought (lines 290-300). Both the MonoGame and ECL paths follow this.
-- [ ] Loot menu: View should drop money into the pool only
-      (`postcbt.pas:443-510`; `CharacterViewSession` has no loot pool).
-      Detect should go through `Magic.CastSpell` rather than the camp detect
-      handler. The item list still lacks `MenuVertical` Next/Prev paging.
+- [x] Loot menu View drops money into the treasure: `PostCombat` sets
+      interfaceState LOOT (`postcbt.pas:654`), so `Money.DropMoney`
+      (`money.pas:387-393`) adds coins dropped from View
+      (`postcbt.pas:490`) to treasureMoney. Dropped items are not added.
+      `CharacterViewSession` takes a `moneyDropped` pool callback, and the
+      loot screen passes `PostCombatLootSession.AddDroppedMoney`.
+- [ ] Loot menu: Detect should go through `Magic.CastSpell` rather than the
+      camp detect handler. The item list still lacks `MenuVertical` Next/Prev
+      paging.
 - [ ] `BankPoolClone` (`postcbt.pas:617-638`): source copy failure and the
       temporary current-character presentation.
 - [ ] Post-combat screens (NPC share, summary, loot, destroyed party) have

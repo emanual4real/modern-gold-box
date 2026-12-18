@@ -519,6 +519,47 @@ public sealed class PostCombatScreenSessionTests
     }
 
     [Fact]
+    public void MoneyDroppedFromViewJoinsTheTreasure()
+    {
+        // postcbt.pas:654 sets interfaceState LOOT, so money dropped from
+        // View (line 490, viewchar.pas:1057) is added to treasureMoney
+        // (money.pas:391): 100 copper found plus 30 dropped. The view
+        // drops coin types 1-6 only (viewchar.pas:916-1075).
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 20);
+        hero.Money = Money.Empty with { Copper = 50 };
+        hero.Runtime.Encumbrance = 50;
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Dead, 0);
+        enemy.Money = Money.Empty with { Copper = 100 };
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>()), [], []);
+        var screen = new PostCombatScreenSession(
+            new Party([hero]), combat, combatants);
+        screen.Activate();
+        Assert.True(screen.ActivateHotkey('V'));
+        var view = screen.CharacterView!;
+
+        var drop = view.Options
+            .Select((value, index) => (value, index))
+            .First(pair => pair.value.StartsWith("Drop", StringComparison.Ordinal))
+            .index;
+        view.MoveSelection(drop - view.Selection);
+        view.Activate();
+        view.Activate();
+        view.Type('3');
+        view.Type('0');
+        view.Activate();
+
+        Assert.Equal(20, hero.Money.Copper);
+        Assert.Equal(130, screen.Loot.Money.Copper);
+    }
+
+    [Fact]
     public void ViewExitHotkeyReturnsToTheLootMenu()
     {
         // viewchar.pas:ViewCharMenu, lines 340 and 366: the loop ends on

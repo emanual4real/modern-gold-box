@@ -639,7 +639,13 @@ public sealed class PostCombatScreenSession
             case 'V':
                 if (CurrentCharacter is { } current)
                 {
-                    CharacterView = new(party, current, itemCatalog);
+                    // postcbt.pas:490 ViewCharMenu in the LOOT state:
+                    // dropped money joins the treasure (money.pas:391).
+                    CharacterView = new(
+                        party,
+                        current,
+                        itemCatalog,
+                        moneyDropped: LootSession.AddDroppedMoney);
                     Mode = PostCombatScreenMode.View;
                 }
                 break;

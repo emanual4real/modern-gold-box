@@ -28,6 +28,10 @@ identification, pool/share/take, carry checks, and shared session state are
 owned and tested. Remaining work is the screen gaps noted above or depends on the
 broader item-effect prerequisite.
 
+Money a character drops from the shop's View goes into the shop pool
+(`ShopSession.AddDroppedMoney`). This matches `Money.DropMoney` in the
+SHOP_TEMPLE interface state (`money.pas:387-393`).
+
 ## Notes
 
 ### Scope

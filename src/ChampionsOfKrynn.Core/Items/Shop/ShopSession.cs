@@ -35,6 +35,16 @@ public sealed class ShopSession
 
     public Money Pool { get; private set; }
 
+    /// <summary>
+    /// money.pas:387-393 DropMoney in the SHOP_TEMPLE interface state: a
+    /// character's dropped coins are added to treasureMoney, the pool.
+    /// </summary>
+    public void AddDroppedMoney(CoinType type, long amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        Pool = Pool.With(type, checked(Pool[type] + amount));
+    }
+
     public ShopPurchaseResult Buy(
         Character buyer,
         Item stockItem,
