@@ -264,10 +264,11 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void ExplodeOnRemovalMarksCharacterGoneAndLeavesNearbyDamageIncomplete()
+    public void ExplodeOnRemovalMarksCharacterGoneAndCompletesOutsideCombat()
     {
-        // effhndlr.pas:1356-1378: removal kills the creature and damages
-        // adjacent creatures, but this bounded model has no combat target list.
+        // effhndlr.pas:1356-1378: removal kills the creature. The adjacent
+        // damage reads the arena CombatDoneCleanup freed (SOURCE DEFECT),
+        // and KillCreature (fxengine.pas:245-262) has nothing left undone.
         var character = CreateCharacter();
         character.AddEffect(new(KnownEffectIds.ExplodeOnRemoval, 3, 255, 1));
 
@@ -275,7 +276,7 @@ public sealed class CampSessionTests
         var expired = Assert.Single(advance.ExpiredEffects);
 
         Assert.True(expired.HandlerApplied);
-        Assert.True(expired.HandlerIncomplete);
+        Assert.False(expired.HandlerIncomplete);
         Assert.Equal(CreatureStatus.Gone, character.Status);
         Assert.False(character.InPlay);
     }
@@ -412,7 +413,7 @@ public sealed class CampSessionTests
         Assert.Empty(character.Effects);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
-        Assert.True(expired.HandlerIncomplete);
+        Assert.False(expired.HandlerIncomplete);
     }
 
     [Theory]
@@ -450,11 +451,11 @@ public sealed class CampSessionTests
         Assert.Empty(character.Effects);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
-        Assert.Equal(expectedHitPoints == 0, expired.HandlerIncomplete);
+        Assert.False(expired.HandlerIncomplete);
     }
 
     [Fact]
-    public void SlowPoisonDeathRemovesFirstHitPointZeroEffectsAndReportsIncompleteHandlers()
+    public void SlowPoisonDeathRemovesFirstHitPointZeroEffects()
     {
         // fxengine.pas:250-256,687-695 and gdconsts.pas:310-311:
         // KillCreature removes the first matching node for each HP-zero effect.
@@ -476,7 +477,7 @@ public sealed class CampSessionTests
         Assert.Equal(2, character.Effects[0].Strength);
         var expired = Assert.Single(advance.ExpiredEffects);
         Assert.True(expired.HandlerApplied);
-        Assert.True(expired.HandlerIncomplete);
+        Assert.False(expired.HandlerIncomplete);
     }
 
     [Fact]
@@ -498,7 +499,7 @@ public sealed class CampSessionTests
         Assert.Equal(2, character.Runtime.Hostile);
         Assert.Equal(0, character.Identity.Npc);
         Assert.Equal(0, character.Runtime.QuickFight);
-        Assert.True(Assert.Single(result.ExpiredEffects).HandlerIncomplete);
+        Assert.False(Assert.Single(result.ExpiredEffects).HandlerIncomplete);
     }
 
     [Fact]

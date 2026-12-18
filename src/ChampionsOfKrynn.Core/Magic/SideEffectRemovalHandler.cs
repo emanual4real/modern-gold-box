@@ -76,6 +76,10 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
+        // effhndlr.pas:2037-2046. combatAddr^.turned := 0 (line 2044) is
+        // the combat layer's (CombatEffectLifecycleService.ApplyRemoval).
+        // SOURCE DEFECT: outside combat combatAddr is nil or stale; C# has
+        // no such pointer, so nothing is written there.
         if (id == KnownEffectIds.Fear)
         {
             if (character.Identity.Npc == 0xB3)
@@ -95,9 +99,13 @@ internal static class SideEffectRemovalHandler
         // SOURCE DEFECT (charhlp.pas:1440-1443): outside combat combatAddr
         // is nil or stale, so the source writes through a bad pointer;
         // C# has no such write, so the port runs no combatant step there.
-        // PORT DEFECT: EffectHandlerDispatcher.RemovalNeedsOuterLayer still
-        // flags these ids, so a removal outside combat reports
-        // HandlerIncomplete although nothing observable is left to port.
+        // EffectHandlerDispatcher.RemovalNeedsOuterLayer flags these ids
+        // for the combat layer; NoncombatRemovalNeedsOuterLayer does not.
+        // PORT DEFECT: Character.RemoveEffectWithResult does not know
+        // whether it runs in combat, so an explicit removal outside combat
+        // (temple, dispel, item views) still reports HandlerIncomplete for
+        // them, although nothing observable is left to port; camp aging
+        // reports them complete.
         // Silence (effhndlr.pas:916-922) and Coughing write combatAddr^
         // (itemUseAllowed, castOk), nil or stale outside combat: SOURCE
         // DEFECT, so nothing is ported here; the combat adapter is

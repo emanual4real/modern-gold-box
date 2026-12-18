@@ -237,6 +237,11 @@ public sealed class MonoGameExploration
             throw new InvalidDataException(
                 $"Saved map facing {world.Facing} is invalid.");
         }
+        // One random stream for the exploration session and the dice the
+        // camp clock's effect expiry rolls (EffectRandom), as the source
+        // has one RandSeed.
+        var random = new SystemRandom();
+        camp.EffectRandom = random;
         session = new(
             camp.Party,
             camp.Clock,
@@ -249,7 +254,7 @@ public sealed class MonoGameExploration
                 ? world.MapY
                 : start?.Y ?? 8,
             restoredFacing,
-            new SystemRandom(),
+            random,
             restoredScript,
             start?.MapLoader,
             start?.PictureLoader,

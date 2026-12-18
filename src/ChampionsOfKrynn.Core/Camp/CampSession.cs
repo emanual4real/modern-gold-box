@@ -45,6 +45,14 @@ public sealed class CampSession : IGameTime
     /// </summary>
     public Action<Character>? StatsRecalculation { get; set; }
 
+    /// <summary>
+    /// FxEngine.RollDice for expiry handlers that roll outside combat: the
+    /// condition-13 handlers a death during aging runs (EffDisarmAttacker's
+    /// d20, effhndlr.pas:1477; EffCreateAcidPool's 1d6, effhndlr.pas:1538).
+    /// Null leaves those handlers' parts unrun and the expiry incomplete.
+    /// </summary>
+    public IRandom? EffectRandom { get; set; }
+
     public KrynnWorldState GetOrCreateWorldState()
     {
         if (WorldState is null)
@@ -412,12 +420,33 @@ public sealed class CampSession : IGameTime
                         expired.Strength,
                         expired.OnRemove),
                     removed: true);
-                StatsRecalculation?.Invoke(member);
+                var recalculated = ApplyNoncombatRemovalLayer(member, expired.Id);
                 return expired with
                 {
                     HandlerApplied = handlerApplied,
-                    HandlerIncomplete =
-                        !handlerApplied || StatsRecalculation is null,
+                    HandlerIncomplete = !handlerApplied || !recalculated,
+                };
+            }
+            else if (expired.OnRemove != 0 &&
+                     expired.Id == KnownEffectIds.Coughing)
+            {
+                // effhndlr.pas:1021-1035 EffCoughing ignores the removed
+                // flag. SideEffectRemovalHandler covers the combatAddr^
+                // half; the RecalcStats and armor class half runs here.
+                var handlerApplied = EffectHandlerDispatcher.Call(
+                    member,
+                    expired.Id,
+                    new(
+                        expired.Id,
+                        0,
+                        expired.Strength,
+                        expired.OnRemove),
+                    removed: true);
+                var recalculated = ApplyNoncombatRemovalLayer(member, expired.Id);
+                return expired with
+                {
+                    HandlerApplied = handlerApplied,
+                    HandlerIncomplete = !handlerApplied || !recalculated,
                 };
             }
             else if (expired.OnRemove != 0 &&
@@ -474,13 +503,16 @@ public sealed class CampSession : IGameTime
                         expired.Strength,
                         expired.OnRemove),
                     removed: true);
+                // The combat-only half of 11, 21, 27, 31, 51-53, 106, 107
+                // and 111 has nothing to act on here
+                // (EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer).
                 return expired with
                 {
                     HandlerApplied = handlerApplied,
                     HandlerIncomplete =
                         !handlerApplied ||
-                        EffectHandlerDispatcher.RemovalNeedsOuterLayer(
-                            expired.Id),
+                        EffectHandlerDispatcher
+                            .NoncombatRemovalNeedsOuterLayer(expired.Id),
                 };
             }
 
@@ -521,15 +553,18 @@ public sealed class CampSession : IGameTime
 
     // fxengine.pas:245-264 KillCreature outside combat. The message comes
     // first, whatever the status (fxengine.pas:247); a creature already
-    // stoned, dead or gone is left as it is (lines 248-249). Returns true
-    // when the kill changed state, because the condition-13 triggers and
-    // CreatureDowned of lines 255-257 are not run here.
+    // stoned, dead or gone is left as it is (lines 248-249). Then
+    // RemoveEffectsHp0 (fxengine.pas:254, 687-697) and the condition-13
+    // triggers (fxengine.pas:255) run. Returns true when part of that could
+    // not run: a RecalcStats without an item catalog, or a condition-13
+    // die without EffectRandom.
     // PORT DEFECT: for a creature already dead, stoned or gone,
     // fxengine.pas:248-249 skips the pause and the window clear of
     // fxengine.pas:258-259; here every message is shown for the same pause.
-    // Unimplemented: TriggerEffectsWithCondition(HIT_POINTS_ZERO)
-    // (fxengine.pas:255) outside combat.
-    private static bool KillOutsideCombat(
+    // Unimplemented: CreatureDowned's sound outside combat (fxengine.pas:
+    // 256-257, cbtmap.pas:529-531), and DisplayParty (fxengine.pas:260-261);
+    // the host redraws the party after the messages.
+    private bool KillOutsideCombat(
         Character member,
         CreatureStatus status,
         string text,
@@ -546,12 +581,66 @@ public sealed class CampSession : IGameTime
         member.Status = status;
         member.CurrentHitPoints = 0;
         member.InPlay = false;
-        member.RemoveHitPointZeroEffects();
-        return true;
+        // RemoveEffectsHp0 removes 23 and 30, whose handlers call
+        // RecalcStats (effhndlr.pas:982, 1026).
+        // PORT DEFECT (fxengine.pas:692-693): the port runs those
+        // recalculations after the whole list is removed, in list order,
+        // where the source runs each inside its own RemoveEffect. The later
+        // removals (31-119 in gdconsts.pas:311) change no value RecalcStats
+        // reads, so the result is the same.
+        var recalculations = new List<EffectId>();
+        member.RemoveHitPointZeroEffects(effect =>
+        {
+            if (effect.Id == KnownEffectIds.SpiritualHammer ||
+                effect.Id == KnownEffectIds.Coughing)
+            {
+                recalculations.Add(effect.Id);
+            }
+        });
+        var incomplete = false;
+        foreach (var id in recalculations)
+        {
+            incomplete |= !ApplyNoncombatRemovalLayer(member, id);
+        }
+        incomplete |= NoncombatHitPointZeroEffects.Trigger(
+            member,
+            EffectRandom,
+            messages);
+        return incomplete;
+    }
+
+    // The part of a removal handler outside combat that needs RecalcStats.
+    // Returns false when no item catalog was supplied.
+    // - 23 EffSpiritualHammer: RecalcStats after the hammer is taken
+    //   (effhndlr.pas:982); PORT DEFECT: skipped without an item catalog.
+    // - 30 EffCoughing (effhndlr.pas:1026-1031): RecalcStats, then acCur[1]
+    //   drops by 2 when above 52, else becomes 50, and acCur[0] takes it,
+    //   as CombatEffectLifecycleService does in combat.
+    //   SOURCE DEFECT (effhndlr.pas:1023-1025): 'is coughing' is printed
+    //   when combatAddr^.itemUseAllowed is nonzero, and both writes go
+    //   through combatAddr^, a nil or stale pointer outside combat; C# has
+    //   no such pointer, so there is no message.
+    //   PORT DEFECT (effhndlr.pas:1026): without an item catalog the armor
+    //   class is adjusted from the stored value, not a recalculated one.
+    //   Unimplemented: CombatPrintCreatureInfo for curChar
+    //   (effhndlr.pas:1032-1033), a combat panel the camp view does not
+    //   show.
+    private bool ApplyNoncombatRemovalLayer(Character member, EffectId id)
+    {
+        StatsRecalculation?.Invoke(member);
+        if (id == KnownEffectIds.Coughing)
+        {
+            var rear = CombatEffectLifecycleService.CoughedArmorClass(
+                member.Runtime.RearArmorClass ??
+                member.Progression.BaseArmorClass);
+            member.Runtime.FrontArmorClass = rear;
+            member.Runtime.RearArmorClass = rear;
+        }
+        return StatsRecalculation is not null;
     }
 
     // effhndlr.pas:924-935 EffSlowPoisonEnd.
-    private static bool ApplySlowPoisonEnd(
+    private bool ApplySlowPoisonEnd(
         Character member,
         List<CreatureMessage> messages)
     {

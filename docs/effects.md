@@ -119,7 +119,7 @@ The rows were not re-audited against the C# code when this list was written.
 | Source ID | C# owner | Missing scope |
 |---|---|---|
 | 15 | `CampSession.ApplyPoisonDamageEnd` | Combat interruption and full damage callback ordering |
-| 22 | `CampSession.ApplySlowPoisonEnd` | Broader HP-zero cleanup and combat/presentation adapters |
+| 22 | `CampSession.ApplySlowPoisonEnd` | Combat caller (`effhndlr.pas:929` in combat) and the `CreatureDowned` sound; the noncombat kill is complete |
 | 34, 43, 44 | `DiseaseEffectHandler` | Other removal callers and presentation |
 | 62 | `CampSession.ApplyRegeneration` | Full effect/clock dispatch outside camp aging |
 | 80 | `CombatTerrainState` through `CampSession` / `CombatSession` | Production base-arena and persistence ownership |
@@ -130,11 +130,11 @@ The rows were not re-audited against the C# code when this list was written.
 |---|---|---|
 | 12, 38 Strength bonus | Strength is recalculated | Complete application and removal behavior |
 | 108 Lasting invisibility | Invisibility is renewed | Full lasting-effect renewal and removal |
-| 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target`; combat removal moves `Side` back; conditions 15, 17 and 19 move `Side` and clear `Target` on a first call | Complete for combat |
+| 11 Charm | Character hostile/NPC state restored; the Charm Person cast moves `CombatantState.Side` and clears `Target`; combat removal moves `Side` back; conditions 15, 17 and 19 move `Side` and clear `Target` on a first call | Complete for combat and for camp-clock expiry |
 | 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
-| 60 Explode On Removal | Character becomes Gone | Adjacent 3d6 damage, saves, stun, and exploding-creature cleanup |
-| 107 Confused Berserk | Character side/NPC state restored; combat removal moves `CombatantState.Side` | Synchronize combatant target |
-| 111 Fear | Character NPC/quick-fight and combat `Turned` state restored | Noncombat callers have no combat action adapter |
+| 60 Explode On Removal | Character becomes Gone; outside combat the kill, its hit-point-zero removals and condition 13 run (`NoncombatHitPointZeroEffects`) and the expiry completes | In combat: adjacent 3d6 damage, saves, stun, and exploding-creature cleanup. Outside combat the neighbours come from the freed arena (SOURCE DEFECT) |
+| 107 Confused Berserk | Character side/NPC state restored; combat removal moves `CombatantState.Side`; camp-clock expiry completes | Synchronize combatant target |
+| 111 Fear | Character NPC/quick-fight and combat `Turned` state restored; camp-clock expiry completes (`turned` is a nil or stale write outside combat, SOURCE DEFECT) | Explicit noncombat removals still report `HandlerIncomplete` (PORT DEFECT, see below) |
 
 Combat expiration now also completes the remaining source state for IDs 80 and
 62 through `CombatSession` and marks the result applied. `CombatTerrainState`
@@ -160,6 +160,9 @@ and marks the result complete. Without an item catalog it stays incomplete.
 | 110 | `SideEffectRemovalHandler` | Implemented character runtime update |
 | 118, 119 | `SideEffectRemovalHandler` | Implemented: the removal changes only the global `gAttackRoll`, which nothing reads before the next roll overwrites it |
 | 21, 27, 30, 31, 51, 52, 53, 106 | `CombatEffectLifecycleService` | Implemented combat action-state removal |
+| 11, 21, 27, 31, 51, 52, 53, 106, 107, 111 | `EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer` / `CampSession` | Camp-clock expiry completes: the outer layer is combat state only |
+| 30 | `CampSession.ApplyNoncombatRemovalLayer` | Camp-clock expiry and noncombat death run `RecalcStats` and the armor-class change; incomplete without an item catalog |
+| Condition 13 outside combat (68, 67, 13, 32, 70) | `NoncombatHitPointZeroEffects` | Deaths during camp-clock aging (22, 60) run them; 67 and 70 need `CampSession.EffectRandom` |
 
 The camp expiration path now calls the same dispatcher used by explicit
 `RemoveEffect` operations. That closes the previous gap where source no-op
@@ -242,6 +245,35 @@ character-state handlers. A portable handler can therefore also report an
 outer-layer requirement when its surrounding combat or camp state must be
 updated. Fourteen additional portable handlers report this synchronization
 requirement: `11, 21, 23, 27, 30, 31, 40, 51, 52, 53, 60, 106, 107, 111`.
+
+### Removal outside combat
+
+`EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer` is the
+outer-layer test for a removal outside combat. It drops 11, 21, 27, 31,
+51-53, 106, 107, 111, 40 and 117, whose outer layer is combat state that a
+noncombat removal has nothing to act on (writes through a nil or stale
+`combatAddr`, SOURCE DEFECT, or an empty cloud list). 23 and 30 still need
+`RecalcStats` and 60 its kill; `CampSession` supplies them. Camp-clock
+expiry (`CampSession.AdvanceTime`, the Rest loop) uses this test.
+
+`KillCreature` outside combat (`CampSession.KillOutsideCombat`) now runs
+condition 13 (`fxengine.pas:255`, effects 68, 67, 13, 32, 70) through
+`NoncombatHitPointZeroEffects`, and the `RecalcStats` of 23 and 30 after
+`RemoveEffectsHp0`. Outside combat `ReviveDeadCreature` always succeeds
+(`cbtmap.pas:586, 616`), so 13 and 32 revive the creature. 67 draws its d20
+and stops (the distance reads the freed arena, SOURCE DEFECT). 70 adds
+effect 80 and prints "dissolves into acid!"; its pool node reads and writes
+the freed arena (SOURCE DEFECT). PORT DEFECT: without that node a later
+noncombat effect 80 expiry prints no "The acid drains away..".
+
+Still open outside combat:
+
+- PORT DEFECT: `Character.RemoveEffectWithResult` does not know whether it
+  runs in combat, so explicit removals outside combat (temple, dispel,
+  item views) still report `HandlerIncomplete` for the combat-only IDs.
+- `CreatureDowned`'s sound and `DisplayParty` after a noncombat kill.
+- Item removal outside combat still does not run 3, 13 and 15 or the dice
+  and messages of 18, 28, 71 and 95 (see "Item removal in combat").
 
 `EffectHandlerDispatcherTests` asserts that every registered ID is either
 portable or owned by an outer layer, and asserts the gaps in the original

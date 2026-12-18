@@ -91,6 +91,8 @@ public sealed class CampScreenSession
             Session.StatsRecalculation =
                 character => recalculation.Recalculate(character);
         }
+        // Dice the rest loop's effect expiry rolls (CampSession.EffectRandom).
+        Session.EffectRandom ??= random;
         copyProtection = new(random);
         memorize = new(KnownSpellDefinitions.All);
         scribe = new(KnownSpellDefinitions.All);

@@ -260,7 +260,7 @@ public sealed class TimedEffectMessageTests
         Assert.Equal(CreatureStatus.Gone, character.Status);
         Assert.Equal(0, character.CurrentHitPoints);
         Assert.False(character.InPlay);
-        Assert.True(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
+        Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
     [Fact]

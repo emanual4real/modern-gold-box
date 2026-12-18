@@ -38,6 +38,40 @@ public static class EffectHandlerDispatcher
         // CombatSession.ApplyItemRemovalOuterLayer runs that combat part.
         id == KnownEffectIds.Disruption;
 
+    /// <summary>
+    /// <see cref="RemovalNeedsOuterLayer"/> for a removal outside combat.
+    /// The outer layer of these ids is combat state only, which a removal
+    /// outside combat has nothing to act on, so the portable handler
+    /// completes them:
+    /// - 11 EffCharm and 107 EffConfusedBerserk (effhndlr.pas:835-843,
+    ///   2011-2014) restore only the character on removal; the combat
+    ///   layer moves the port's CombatantState.Side to match.
+    /// - 21 EffSilence and 30's combat half (effhndlr.pas:916-922,
+    ///   1023-1025), 27, 31, 51, 52, 53 and 106 through EndActions
+    ///   (charhlp.pas:1439-1446), and 111 EffFear's 'turned' (effhndlr.pas:
+    ///   2044) write through combatAddr^. SOURCE DEFECT: outside combat
+    ///   that pointer is nil or stale; C# has no such pointer, so nothing is
+    ///   written (see SideEffectRemovalHandler).
+    /// - 40 EffClearStinkingCloud (effhndlr.pas:1138-1160) exits on the
+    ///   empty cloud list CombatDoneCleanup leaves (combat.pas:71-75).
+    /// - 117 EffDisruption does nothing outside combat (see
+    ///   RemovalNeedsOuterLayer).
+    /// 23 EffSpiritualHammer and 30 EffCoughing still need RecalcStats
+    /// (effhndlr.pas:982, 1026), and 60 EffExplodeOnRemoval its kill
+    /// (effhndlr.pas:1365); CampSession supplies those.
+    /// </summary>
+    public static bool NoncombatRemovalNeedsOuterLayer(EffectId id) =>
+        RemovalNeedsOuterLayer(id) && !IsCombatOnlyOuterLayer(id);
+
+    private static bool IsCombatOnlyOuterLayer(EffectId id) =>
+        id == KnownEffectIds.Charm ||
+        id == KnownEffectIds.ConfusedBerserk ||
+        id == KnownEffectIds.Silence ||
+        IsCombatActionEffect(id) ||
+        id == KnownEffectIds.Fear ||
+        id == KnownEffectIds.ClearStinkingCloud ||
+        id == KnownEffectIds.Disruption;
+
     public static bool Call(
         Character character,
         EffectId id,
@@ -190,8 +224,10 @@ public static class EffectHandlerDispatcher
     //   combatAddr^, a nil or stale pointer outside combat.
     //   SOURCE DEFECT; Unimplemented: the lasting effect 3 removal.
     // - 13 EffReviveAsMad (860-873) revives a wielder whose status is not
-    //   Okay through ReviveDeadCreature, which places it in the combat
-    //   arena. Unimplemented: no arena outside combat.
+    //   Okay through ReviveDeadCreature, which outside combat always
+    //   succeeds (IsValidCreatureLoc, cbtmap.pas:586, 616). The death
+    //   path runs it (NoncombatHitPointZeroEffects).
+    //   Unimplemented: the revival when the item comes off outside combat.
     // - 15 EffSlowPoisonHit (879-888) adds a fresh effect 15 and inflicts
     //   1 damage, which is lasting state. Unimplemented outside combat
     //   (no non-combat InflictNonWeaponDamage path yet).

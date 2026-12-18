@@ -128,6 +128,14 @@ public static class CombatEffectLifecycleService
         return handled;
     }
 
+    /// <summary>
+    /// effhndlr.pas:1027-1030: the rear armor class after a cough. acCur
+    /// holds 60 minus the armor class, so acCur[1] above 52 dropping by 2
+    /// is an armor class below 8 rising by 2, and 50 is armor class 10.
+    /// </summary>
+    internal static int CoughedArmorClass(int rearArmorClass) =>
+        rearArmorClass < 8 ? rearArmorClass + 2 : 10;
+
     public static void ApplyRemoval(
         CombatantState combatant,
         EffectId effect)
@@ -178,9 +186,7 @@ public static class CombatEffectLifecycleService
                     combatant.Character.Runtime.RearArmorClass ??
                     combatant.Character.Progression.BaseArmorClass;
             }
-            var rear = combatant.RearArmorClass < 8
-                ? combatant.RearArmorClass + 2
-                : 10;
+            var rear = CoughedArmorClass(combatant.RearArmorClass);
             combatant.Character.Runtime.FrontArmorClass = rear;
             combatant.Character.Runtime.RearArmorClass = rear;
             combatant.RearArmorClass = rear;
