@@ -317,12 +317,18 @@ public sealed class MonoGameExploration
         textReveal.Advance(
             gameTime.ElapsedGameTime.TotalSeconds);
         input.Update(keyboard.GetPressedKeys());
-        if (session.TimeMessageWindow is not null)
+        if (session.HasTimeMessage)
         {
             // textrend.pas:514-517 PauseOnly after each effect handler
-            // message: a timed wait, no key.
+            // message, bottom line or CreatureDowned sound: a timed wait,
+            // no key. The sound plays as its pause starts
+            // (cbtmap.pas:530-531).
             if (!timeMessagePause.IsWaiting)
             {
+                if (session.TimeMessageSound is { } sound)
+                {
+                    soundCommand?.Invoke(sound);
+                }
                 timeMessagePause.Start(session.TimeMessagePauseSeconds);
             }
             if (timeMessagePause.Advance(
@@ -672,6 +678,13 @@ public sealed class MonoGameExploration
         if (session.TimeMessageWindow is { } window)
         {
             DrawTimeMessage(screen, window);
+        }
+        if (session.TimeBottomLine is { } bottomLine)
+        {
+            // charhlp.pas:965-971 PrintBottomLine: row 24 cleared, the text
+            // in light green from column 0.
+            screen.Write(0, 24, 0, 0, new string(' ', 40));
+            screen.Write(0, 24, 10, 0, Truncate(bottomLine, 40));
         }
     }
 

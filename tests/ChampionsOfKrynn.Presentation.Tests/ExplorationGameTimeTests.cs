@@ -85,9 +85,60 @@ public sealed class ExplorationGameTimeTests
         Assert.Equal(0.4, session.TimeMessagePauseSeconds, 6);
         Assert.Equal(CreatureStatus.Dead, character.Status);
 
+        Assert.Null(session.TimeMessageSound);
+
         session.AdvanceTimeMessage();
 
+        // fxengine.pas:256-257, cbtmap.pas:529-531: CreatureDowned plays
+        // soundIds[1] and pauses with the kill message still shown.
+        Assert.True(session.HasTimeMessage);
+        Assert.Equal((ushort)5, session.TimeMessageSound);
+        Assert.Equal("dies from poison", session.TimeMessageWindow!.Text);
+
+        session.AdvanceTimeMessage();
+
+        Assert.False(session.HasTimeMessage);
         Assert.Null(session.TimeMessageWindow);
+    }
+
+    [Fact]
+    public void AnAcidPoolDrainingDuringAMoveShowsTheBottomLine()
+    {
+        // effhndlr.pas:1787 PrintBottomLine (charhlp.pas:965-971): row 24,
+        // no message window.
+        var character = new Character(
+            new(new(1), "Hero", Race.Human, CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        var camp = new CampSession(new Party([character]));
+        var instance = camp.NoncombatAcidPools.Add(character.Identity.Id);
+        character.AddEffect(new ActiveEffect(
+            KnownEffectIds.RemoveAcidPool, 1, instance, 1));
+        var world = camp.GetOrCreateWorldState();
+        var session = new ExplorationSession(
+            camp.Party,
+            camp.Clock,
+            new GeoMap(
+                new byte[256],
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            5,
+            5,
+            MapFacing.North,
+            new FixedRandom(),
+            worldState: world,
+            gameTime: camp);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.True(session.HasTimeMessage);
+        Assert.Equal("The acid drains away..", session.TimeBottomLine);
+        Assert.Null(session.TimeMessageWindow);
+        Assert.Null(session.TimeMessageSound);
+        session.AdvanceTimeMessage();
+        Assert.False(session.HasTimeMessage);
+        Assert.Null(session.TimeBottomLine);
     }
 
     private sealed class FixedRandom : IRandom

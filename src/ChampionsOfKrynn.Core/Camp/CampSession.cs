@@ -17,6 +17,9 @@ public sealed class CampSession : IGameTime
     private HashSet<Character>? restEffectFlags;
     private GameClock clock;
     private readonly CombatTerrainState terrain;
+    private readonly NoncombatAcidPoolList noncombatAcidPools = new();
+    // GDConsts.soundIds[1] (gdconsts.pas:465-466), CreatureDowned's sound.
+    private const ushort CreatureDownedSound = 5;
 
     public CampSession(Party party, CombatTerrainState? terrain = null)
     {
@@ -32,6 +35,19 @@ public sealed class CampSession : IGameTime
     public GameClock Clock => clock;
     public KrynnWorldState? WorldState { get; private set; }
     public CombatTerrainState Terrain => terrain;
+
+    /// <summary>
+    /// The acid pools EffCreateAcidPool links in outside combat
+    /// (effhndlr.pas:1529-1546), until <see cref="BeginCombat"/>.
+    /// </summary>
+    public NoncombatAcidPoolList NoncombatAcidPools => noncombatAcidPools;
+
+    /// <summary>
+    /// combatst.pas:839 at combat start: GDVars.acidPoolHead := nil, which
+    /// drops the pools created outside combat. A host calls this when a
+    /// battle begins.
+    /// </summary>
+    public void BeginCombat() => noncombatAcidPools.Clear();
     public int SaveCountSinceChallenge { get; private set; }
     public int NaturalHealingElapsedMinutes => naturalHealingElapsedMinutes;
     public RestTime RestTime { get; }
@@ -392,7 +408,25 @@ public sealed class CampSession : IGameTime
             else if (expired.OnRemove != 0 &&
                      expired.Id == KnownEffectIds.RemoveAcidPool)
             {
-                terrain.DrainAcidPool(member.Identity.Id, expired.Strength);
+                // effhndlr.pas:1767-1787 EffRemoveAcidPool: the owner's node
+                // with the strength as its instance id; with none the
+                // handler exits silently (line 1784), else it prints its
+                // bottom line. Outside combat only a node EffCreateAcidPool
+                // linked in after the last battle can be there.
+                // SOURCE DEFECT (effhndlr.pas:1788-1797, 1806-1832): the
+                // corpse check and the arena writes read and write the freed
+                // combat arena; C# cannot, so nothing else is done.
+                var drained =
+                    terrain.DrainAcidPool(member.Identity.Id, expired.Strength) |
+                    noncombatAcidPools.TryDrain(
+                        member.Identity.Id,
+                        expired.Strength);
+                if (drained)
+                {
+                    messages.Add(CreatureMessage.BottomLine(
+                        member.Identity.Id,
+                        "The acid drains away.."));
+                }
                 return expired with { HandlerApplied = true };
             }
             else if (expired.OnRemove != 0 &&
@@ -489,11 +523,12 @@ public sealed class CampSession : IGameTime
                 // onRemove True, and magic.pas:1277, 1386, 1468, 1551,
                 // 1960, 2161). Those that print outside combat are handled
                 // above. 11, 14, 27, 77 and 111 print nothing when removed
-                // (effhndlr.pas:734-740, 1738-1744, 2039-2045). 40 and 80 print
-                // their bottom-line texts (effhndlr.pas:1159, 1787) only for
-                // a cloud or pool still listed, and CombatDoneCleanup
-                // (combat.pas:71-80) empties both lists when a battle ends,
-                // so outside combat they exit first (lines 1157, 1784).
+                // (effhndlr.pas:734-740, 1738-1744, 2039-2045). 40 and 80,
+                // handled above, print their bottom-line texts
+                // (effhndlr.pas:1159, 1787) only for a cloud or pool still
+                // listed. CombatDoneCleanup (combat.pas:71-80) empties both
+                // lists when a battle ends; outside combat only
+                // EffCreateAcidPool adds to one (NoncombatAcidPoolList).
                 var handlerApplied = EffectHandlerDispatcher.Call(
                     member,
                     expired.Id,
@@ -561,9 +596,12 @@ public sealed class CampSession : IGameTime
     // PORT DEFECT: for a creature already dead, stoned or gone,
     // fxengine.pas:248-249 skips the pause and the window clear of
     // fxengine.pas:258-259; here every message is shown for the same pause.
-    // Unimplemented: CreatureDowned's sound outside combat (fxengine.pas:
-    // 256-257, cbtmap.pas:529-531), and DisplayParty (fxengine.pas:260-261);
-    // the host redraws the party after the messages.
+    // CreatureDowned outside combat (fxengine.pas:256-257,
+    // cbtmap.pas:529-531) plays soundIds[1] and pauses, for a creature
+    // still out of play and not exploded; it is reported as a Sound
+    // message.
+    // Unimplemented: DisplayParty (fxengine.pas:260-261); the host redraws
+    // the party after the messages.
     private bool KillOutsideCombat(
         Character member,
         CreatureStatus status,
@@ -605,39 +643,20 @@ public sealed class CampSession : IGameTime
         incomplete |= NoncombatHitPointZeroEffects.Trigger(
             member,
             EffectRandom,
+            noncombatAcidPools,
             messages);
+        if (!member.InPlay && member.Status != CreatureStatus.Exploded)
+        {
+            messages.Add(CreatureMessage.SoundCommand(
+                member.Identity.Id,
+                CreatureDownedSound));
+        }
         return incomplete;
     }
 
-    // The part of a removal handler outside combat that needs RecalcStats.
-    // Returns false when no item catalog was supplied.
-    // - 23 EffSpiritualHammer: RecalcStats after the hammer is taken
-    //   (effhndlr.pas:982); PORT DEFECT: skipped without an item catalog.
-    // - 30 EffCoughing (effhndlr.pas:1026-1031): RecalcStats, then acCur[1]
-    //   drops by 2 when above 52, else becomes 50, and acCur[0] takes it,
-    //   as CombatEffectLifecycleService does in combat.
-    //   SOURCE DEFECT (effhndlr.pas:1023-1025): 'is coughing' is printed
-    //   when combatAddr^.itemUseAllowed is nonzero, and both writes go
-    //   through combatAddr^, a nil or stale pointer outside combat; C# has
-    //   no such pointer, so there is no message.
-    //   PORT DEFECT (effhndlr.pas:1026): without an item catalog the armor
-    //   class is adjusted from the stored value, not a recalculated one.
-    //   Unimplemented: CombatPrintCreatureInfo for curChar
-    //   (effhndlr.pas:1032-1033), a combat panel the camp view does not
-    //   show.
-    private bool ApplyNoncombatRemovalLayer(Character member, EffectId id)
-    {
-        StatsRecalculation?.Invoke(member);
-        if (id == KnownEffectIds.Coughing)
-        {
-            var rear = CombatEffectLifecycleService.CoughedArmorClass(
-                member.Runtime.RearArmorClass ??
-                member.Progression.BaseArmorClass);
-            member.Runtime.FrontArmorClass = rear;
-            member.Runtime.RearArmorClass = rear;
-        }
-        return StatsRecalculation is not null;
-    }
+    // NoncombatRemovalLayer with this session's item catalog.
+    private bool ApplyNoncombatRemovalLayer(Character member, EffectId id) =>
+        NoncombatRemovalLayer.Apply(member, id, StatsRecalculation);
 
     // effhndlr.pas:924-935 EffSlowPoisonEnd.
     private bool ApplySlowPoisonEnd(

@@ -5,4 +5,5 @@ public sealed record CampRestMessage(
     string Text,
     string? Character = null,
     bool CharacterOutOfPlay = false,
-    string? Spell = null);
+    string? Spell = null,
+    ushort? Sound = null);

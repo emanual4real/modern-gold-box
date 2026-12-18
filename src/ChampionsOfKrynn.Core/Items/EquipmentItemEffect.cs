@@ -98,7 +98,8 @@ internal static class EquipmentItemEffect
         // HandlerIncomplete. The combat AI's equipment pass and the player's
         // combat item menu (CharacterViewSession) hand it to
         // CombatSession.ApplyItemRemovalOuterLayer, which runs effect 117's
-        // combat part; the camp and post-combat views do not act on it
+        // combat part; the camp and post-combat views read
+        // NoncombatHandlerIncomplete instead and do not act on it
         // (viewchar.pas:598-602, effhndlr.pas:2111-2120, fxengine.pas:286-287).
         return character.RemoveEffectWithResult(effect, null);
     }

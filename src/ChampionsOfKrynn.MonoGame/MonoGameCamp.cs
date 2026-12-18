@@ -24,6 +24,7 @@ public sealed class MonoGameCamp
     private readonly TextRevealState characterViewConfirmation =
         new(60);
     private readonly PresentationPause restMessagePause = new();
+    private Action<ushort>? soundCommand;
     private static readonly TextWindowLayout restMessageLayout = new();
     private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
@@ -36,6 +37,9 @@ public sealed class MonoGameCamp
     private bool textInputChangedMode;
 
     public bool Started => session is not null;
+
+    public void SetSoundCommand(Action<ushort>? command) =>
+        soundCommand = command;
 
     public bool ExitRequested =>
         session?.ExitRequested == true;
@@ -194,10 +198,16 @@ public sealed class MonoGameCamp
                 }
             }
 
-            if (session.RestMessage is not null)
+            if (session.RestMessage is { } pendingMessage)
             {
                 if (!restMessagePause.IsWaiting)
                 {
+                    // cbtmap.pas:530-531: CreatureDowned plays its sound,
+                    // then pauses.
+                    if (pendingMessage.Sound is { } sound)
+                    {
+                        soundCommand?.Invoke(sound);
+                    }
                     restMessagePause.Start(
                         session.MessagePauseSeconds);
                 }
@@ -996,9 +1006,18 @@ public sealed class MonoGameCamp
         MonoGameTextScreen screen,
         CampRestMessage message)
     {
-        if (message.Kind == CampRestMessageKind.CreatureMessage)
+        if (message.Kind is CampRestMessageKind.CreatureMessage or
+            CampRestMessageKind.Sound)
         {
             DrawRestCreatureMessage(screen, message);
+            return;
+        }
+        if (message.Kind == CampRestMessageKind.BottomLine)
+        {
+            // charhlp.pas:965-971 PrintBottomLine: row 24 cleared, the text
+            // in light green from column 0.
+            screen.Write(0, 24, 0, 0, new string(' ', 40));
+            screen.Write(0, 24, 10, 0, Truncate(message.Text, 40));
             return;
         }
         if (message.Kind != CampRestMessageKind.SpellCompleted)

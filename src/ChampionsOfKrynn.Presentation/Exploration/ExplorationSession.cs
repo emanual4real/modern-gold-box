@@ -19,6 +19,7 @@ public sealed class ExplorationSession
 {
     private readonly Party party;
     private readonly Queue<CreatureMessage> timeMessages = new();
+    private CreatureMessage? lastTimeCreatureMessage;
     private readonly GameClock clock;
     private readonly ExplorationMoveCommandService movement;
     private readonly ExplorationSearchState search = new();
@@ -63,29 +64,76 @@ public sealed class ExplorationSession
     // PORT DEFECT: the source prints each message while the move, Look or
     // ECL CLOCK (eclvm.pas:1590-1599) is running. Here they are queued and
     // shown once that command returns, before any ECL input it stopped on.
+    // A Sound entry keeps the window of the creature message before it
+    // (CreatureDowned plays and pauses with the kill message still shown,
+    // fxengine.pas:247, 256-259); a bottom line shows no window.
     public TempleMessageWindow? TimeMessageWindow
     {
         get
         {
-            if (!timeMessages.TryPeek(out var message))
+            if (!timeMessages.TryPeek(out var message) ||
+                message.Kind == CreatureMessageKind.BottomLine)
             {
                 return null;
             }
 
+            var shown = message.Kind == CreatureMessageKind.Sound
+                ? lastTimeCreatureMessage
+                : message;
+            if (shown is null)
+            {
+                return null;
+            }
             var member = party.Members.FirstOrDefault(
-                character => character.Identity.Id == message.Character);
+                character => character.Identity.Id == shown.Character);
             return new(
                 member?.Identity.Name ?? string.Empty,
-                message.InPlay,
-                message.Text);
+                shown.InPlay,
+                shown.Text);
         }
     }
+
+    /// <summary>
+    /// The bottom-line text an effect handler printed while game time
+    /// passed (charhlp.pas:965-971 PrintBottomLine: row 24, light green,
+    /// for one PauseOnly), or null.
+    /// </summary>
+    public string? TimeBottomLine =>
+        timeMessages.TryPeek(out var message) &&
+        message.Kind == CreatureMessageKind.BottomLine
+            ? message.Text
+            : null;
+
+    /// <summary>
+    /// The sound command to play as the current time message starts
+    /// (CbtMap.CreatureDowned outside combat, cbtmap.pas:529-531), or null.
+    /// </summary>
+    public ushort? TimeMessageSound =>
+        timeMessages.TryPeek(out var message) &&
+        message.Kind == CreatureMessageKind.Sound
+            ? message.Sound
+            : null;
+
+    /// <summary>
+    /// True while a time message, bottom line or sound pause is pending.
+    /// </summary>
+    public bool HasTimeMessage => timeMessages.Count > 0;
 
     /// <summary>textrend.pas:514-517 PauseOnly: game delay x 100 ms.</summary>
     public double TimeMessagePauseSeconds => CombatGameDelay * 0.1;
 
-    public void AdvanceTimeMessage() =>
-        timeMessages.TryDequeue(out _);
+    public void AdvanceTimeMessage()
+    {
+        if (timeMessages.TryDequeue(out var message) &&
+            message.Kind == CreatureMessageKind.Creature)
+        {
+            lastTimeCreatureMessage = message;
+        }
+        if (timeMessages.Count == 0)
+        {
+            lastTimeCreatureMessage = null;
+        }
+    }
 
     public (int First, int Second, int Third) TopJunctions =>
         worldState?.TopJunctions ?? (0, 0, 0);

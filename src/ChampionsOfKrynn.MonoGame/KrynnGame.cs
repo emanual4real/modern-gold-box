@@ -383,6 +383,10 @@ public sealed class KrynnGame : Game
             {
                 exploration.SetCombatAttackedAlly(false);
                 menu.EnterCombat();
+                // combatst.pas:839: combat setup drops the acid pools
+                // created outside combat. The no-monster path above skips
+                // combat setup (eclvm.pas:954-966), so it keeps them.
+                menu.CampSession.BeginCombat();
                 combat.Start(
                     exploration.CombatParty,
                     exploration.CombatEncounter,
@@ -757,6 +761,8 @@ public sealed class KrynnGame : Game
                 soundSession.Send);
             combat.SetSoundCommand(
                 soundSession.Send);
+            camp.SetSoundCommand(
+                soundSession.Send);
         }
         catch (Microsoft.Xna.Framework.Audio.NoAudioHardwareException exception)
         {
@@ -767,6 +773,7 @@ public sealed class KrynnGame : Game
             soundSession = null;
             exploration.SetSoundCommand(null);
             combat.SetSoundCommand(null);
+            camp.SetSoundCommand(null);
         }
     }
 }

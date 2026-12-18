@@ -119,7 +119,7 @@ The rows were not re-audited against the C# code when this list was written.
 | Source ID | C# owner | Missing scope |
 |---|---|---|
 | 15 | `CampSession.ApplyPoisonDamageEnd` | Combat interruption and full damage callback ordering |
-| 22 | `CampSession.ApplySlowPoisonEnd` | Combat caller (`effhndlr.pas:929` in combat) and the `CreatureDowned` sound; the noncombat kill is complete |
+| 22 | `CampSession.ApplySlowPoisonEnd` | Combat caller (`effhndlr.pas:929` in combat); the noncombat kill, including the `CreatureDowned` sound, is complete |
 | 34, 43, 44 | `DiseaseEffectHandler` | Other removal callers and presentation |
 | 62 | `CampSession.ApplyRegeneration` | Full effect/clock dispatch outside camp aging |
 | 80 | `CombatTerrainState` through `CampSession` / `CombatSession` | Production base-arena and persistence ownership |
@@ -134,7 +134,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 40 Clear Stinking Cloud | Owned runtime terrain clears its cloud and answers casting probes | Production base-arena and persistence ownership |
 | 60 Explode On Removal | Character becomes Gone; outside combat the kill, its hit-point-zero removals and condition 13 run (`NoncombatHitPointZeroEffects`) and the expiry completes | In combat: adjacent 3d6 damage, saves, stun, and exploding-creature cleanup. Outside combat the neighbours come from the freed arena (SOURCE DEFECT) |
 | 107 Confused Berserk | Character side/NPC state restored; combat removal moves `CombatantState.Side`; camp-clock expiry completes | Synchronize combatant target |
-| 111 Fear | Character NPC/quick-fight and combat `Turned` state restored; camp-clock expiry completes (`turned` is a nil or stale write outside combat, SOURCE DEFECT) | Explicit noncombat removals still report `HandlerIncomplete` (PORT DEFECT, see below) |
+| 111 Fear | Character NPC/quick-fight and combat `Turned` state restored; camp-clock expiry completes (`turned` is a nil or stale write outside combat, SOURCE DEFECT) | Complete outside combat |
 
 Combat expiration now also completes the remaining source state for IDs 80 and
 62 through `CombatSession` and marks the result applied. `CombatTerrainState`
@@ -261,17 +261,34 @@ condition 13 (`fxengine.pas:255`, effects 68, 67, 13, 32, 70) through
 `NoncombatHitPointZeroEffects`, and the `RecalcStats` of 23 and 30 after
 `RemoveEffectsHp0`. Outside combat `ReviveDeadCreature` always succeeds
 (`cbtmap.pas:586, 616`), so 13 and 32 revive the creature. 67 draws its d20
-and stops (the distance reads the freed arena, SOURCE DEFECT). 70 adds
-effect 80 and prints "dissolves into acid!"; its pool node reads and writes
-the freed arena (SOURCE DEFECT). PORT DEFECT: without that node a later
-noncombat effect 80 expiry prints no "The acid drains away..".
+and stops (the distance reads the freed arena, SOURCE DEFECT). 70 links a pool
+node into `CampSession.NoncombatAcidPools` (owner and instance id only;
+its cell and terrain come from the freed arena, SOURCE DEFECT), adds effect
+80 and prints "dissolves into acid!". A later effect 80 expiry outside
+combat finds the node and prints the bottom line "The acid drains away.."
+(`effhndlr.pas:1787`); combat start drops the list (`combatst.pas:839`,
+`CampSession.BeginCombat`). A creature the kill leaves out of play and not
+exploded gets `CreatureDowned`'s sound, `soundIds[1]` = 5, and a pause
+(`fxengine.pas:256-257`, `cbtmap.pas:529-531`).
+
+`CreatureMessage.Kind` carries these in order with the creature
+messages: `BottomLine` (`charhlp.pas:965-971`, drawn on row 24) and `Sound`
+(played as its pause starts, with the kill message still in the window).
+Exploration and the camp Rest loop show both.
+
+Explicit removals outside combat read
+`EffectRemovalResult.NoncombatHandlerIncomplete`, which applies the same
+test (2026-12-18). The character view out of combat passes only those
+removals to its host. Camp Dispel Magic (`magic.pas:1650`) runs
+`NoncombatRemovalLayer` for a removed 23 or 30, as camp aging does. The
+temple, Remove Curse and the other camp spells remove nodes through
+`RemoveEffect` and discard the result. None of them removes 23, 30 or 60
+with `onRemove` set.
 
 Still open outside combat:
 
-- PORT DEFECT: `Character.RemoveEffectWithResult` does not know whether it
-  runs in combat, so explicit removals outside combat (temple, dispel,
-  item views) still report `HandlerIncomplete` for the combat-only IDs.
-- `CreatureDowned`'s sound and `DisplayParty` after a noncombat kill.
+- `DisplayParty` after a noncombat kill (the hosts redraw the party after
+  the messages).
 - Item removal outside combat still does not run 3, 13 and 15 or the dice
   and messages of 18, 28, 71 and 95 (see "Item removal in combat").
 

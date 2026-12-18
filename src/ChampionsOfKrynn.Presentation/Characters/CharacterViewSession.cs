@@ -787,8 +787,14 @@ public sealed class CharacterViewSession
                 return;
             }
             // The handler runs inside ToggleItemEffect, before the
-            // RecalcStats that ends UseItemMenu (viewchar.pas:565).
-            if (result.EffectRemoval is { HandlerIncomplete: true } removal)
+            // RecalcStats that ends UseItemMenu (viewchar.pas:565). Outside
+            // combat the combat-only layers have nothing to act on, so the
+            // noncombat test decides (EffectRemovalResult
+            // .NoncombatHandlerIncomplete).
+            if (result.EffectRemoval is { } removal &&
+                (inCombat
+                    ? removal.HandlerIncomplete
+                    : removal.NoncombatHandlerIncomplete))
             {
                 itemEffectRemoved?.Invoke(removal);
             }

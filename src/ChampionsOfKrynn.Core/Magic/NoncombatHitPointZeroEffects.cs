@@ -26,8 +26,10 @@ internal static class NoncombatHitPointZeroEffects
     public static bool Trigger(
         Character creature,
         IRandom? random,
+        NoncombatAcidPoolList acidPools,
         List<CreatureMessage> messages)
     {
+        ArgumentNullException.ThrowIfNull(acidPools);
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(messages);
         var incomplete = false;
@@ -63,7 +65,7 @@ internal static class NoncombatHitPointZeroEffects
             }
             else
             {
-                CreateAcidPool(creature, random, messages);
+                CreateAcidPool(creature, random, acidPools, messages);
             }
         }
         return incomplete;
@@ -159,33 +161,33 @@ internal static class NoncombatHitPointZeroEffects
     }
 
     // effhndlr.pas:1522-1577 EffCreateAcidPool outside combat: a fallen
-    // creature gets effect 80 for 1d6 minutes and 'dissolves into acid!'.
-    // SOURCE DEFECT (effhndlr.pas:1541-1572): the pool node takes its cell
-    // from combatAddr^ and its terrain from GDVars.arena, which
-    // CombatDoneCleanup (combat.pas:64-96) has freed, and line 1572 writes
-    // into that arena. C# cannot read or write freed memory, so the port
-    // creates no pool node outside combat.
-    // PORT DEFECT (effhndlr.pas:1529-1537, 1784-1786): the source links
-    // the node into GDVars.acidPoolHead, which combat start resets
-    // (combatst.pas:839). Until then a later effect 80 expiry finds it and
-    // prints 'The acid drains away..' (effhndlr.pas:1787); without the
-    // node the port's expiry prints nothing. For the same reason the
-    // strength (ownedPoolCount) is always 0, where the source counts this
-    // creature's earlier noncombat nodes except the last.
+    // creature's pool node is linked into GDVars.acidPoolHead, with the
+    // count of its earlier nodes as the instance id, and the creature gets
+    // effect 80 for 1d6 minutes with that strength and 'dissolves into
+    // acid!'. A later effect 80 expiry finds the node and prints 'The acid
+    // drains away..' (effhndlr.pas:1787; CampSession).
+    // SOURCE DEFECT (effhndlr.pas:1541-1572): the node's cell comes from
+    // combatAddr^ and its terrain from GDVars.arena, which CombatDoneCleanup
+    // (combat.pas:64-96) has freed, and line 1572 writes into that arena.
+    // C# cannot read or write freed memory, so the port keeps only the
+    // owner and instance id (NoncombatAcidPoolList).
+    // effhndlr.pas:1538 draws the die before line 1539 fills the node.
     private static void CreateAcidPool(
         Character creature,
         IRandom random,
+        NoncombatAcidPoolList acidPools,
         List<CreatureMessage> messages)
     {
         if (creature.CurrentHitPoints > 0 && creature.InPlay)
         {
             return;
         }
+        var instanceId = acidPools.Add(creature.Identity.Id);
         var duration = (byte)random.Next(1, 6);
         creature.AddEffect(new(
             KnownEffectIds.RemoveAcidPool,
             duration,
-            0,
+            instanceId,
             1));
         // SOURCE DEFECT (effhndlr.pas:1573-1574): ScrollView
         // (cbtmap.pas:386-400) builds the combat view from the freed arena

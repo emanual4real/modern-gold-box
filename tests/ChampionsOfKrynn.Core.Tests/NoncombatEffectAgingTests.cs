@@ -295,6 +295,115 @@ public sealed class NoncombatEffectAgingTests
         Assert.False(Assert.Single(advance.ExpiredEffects).HandlerIncomplete);
     }
 
+    // effhndlr.pas:1529-1546 links the pool into acidPoolHead outside
+    // combat; when effect 80 runs out, effhndlr.pas:1776-1787 finds it and
+    // prints 'The acid drains away..' with PrintBottomLine.
+    [Fact]
+    public void NoncombatAcidPoolDrainsWithItsBottomLine()
+    {
+        var character = PoisonedToDie();
+        character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
+        var session = new CampSession(new Party([character]))
+        {
+            EffectRandom = new RecordingRandom(2),
+        };
+        session.AdvanceTime(10);
+        Assert.Equal(1, session.NoncombatAcidPools.Count);
+
+        var advance = session.AdvanceTime(2);
+
+        Assert.Equal(
+            [CreatureMessage.BottomLine(character.Identity.Id, "The acid drains away..")],
+            advance.Messages);
+        Assert.Equal(0, session.NoncombatAcidPools.Count);
+        Assert.False(character.HasEffect(KnownEffectIds.RemoveAcidPool));
+    }
+
+    // combatst.pas:839: combat start sets acidPoolHead to nil, so the
+    // later expiry finds no pool and exits silently (effhndlr.pas:1784).
+    [Fact]
+    public void CombatStartDropsTheNoncombatAcidPool()
+    {
+        var character = PoisonedToDie();
+        character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
+        var session = new CampSession(new Party([character]))
+        {
+            EffectRandom = new RecordingRandom(2),
+        };
+        session.AdvanceTime(10);
+
+        session.BeginCombat();
+        var advance = session.AdvanceTime(2);
+
+        Assert.Empty(advance.Messages);
+        Assert.Equal(0, session.NoncombatAcidPools.Count);
+    }
+
+    // effhndlr.pas:1533-1537: the owner count skips the last node, so the
+    // first two pools of one owner both get instance id 0.
+    [Fact]
+    public void NoncombatAcidPoolInstanceIdSkipsTheLastNode()
+    {
+        var pools = new NoncombatAcidPoolList();
+        var owner = new CharacterId(1);
+        var other = new CharacterId(2);
+
+        Assert.Equal(0, pools.Add(owner));
+        Assert.Equal(0, pools.Add(owner));
+        Assert.Equal(0, pools.Add(other));
+        Assert.Equal(2, pools.Add(owner));
+        Assert.True(pools.TryDrain(owner, 0));
+        Assert.True(pools.TryDrain(owner, 0));
+        Assert.False(pools.TryDrain(owner, 0));
+        Assert.Equal(2, pools.Count);
+    }
+
+    // fxengine.pas:256-257: CreatureDowned only for a creature still out of
+    // play and not Exploded.
+    [Fact]
+    public void NoDownedSoundForAnExplodedMember()
+    {
+        var character = PoisonedToDie();
+        character.AddEffect(new(KnownEffectIds.Feebleminded, 0, 255, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.DoesNotContain(
+            advance.Messages,
+            message => message.Kind == CreatureMessageKind.Sound);
+    }
+
+    [Fact]
+    public void NoDownedSoundForARevivedMember()
+    {
+        var character = PoisonedToDie();
+        character.AddEffect(new(KnownEffectIds.Animated, 0, 255, 0));
+
+        var advance = new CampSession(new Party([character])).AdvanceTime(10);
+
+        Assert.DoesNotContain(
+            advance.Messages,
+            message => message.Kind == CreatureMessageKind.Sound);
+    }
+
+    [Fact]
+    public void PoisonDeathPlaysTheDownedSoundAfterTheConditionThirteenMessages()
+    {
+        var character = PoisonedToDie();
+        character.AddEffect(new(KnownEffectIds.CreateAcidPool, 0, 255, 0));
+        var session = new CampSession(new Party([character]))
+        {
+            EffectRandom = new RecordingRandom(3),
+        };
+
+        var advance = session.AdvanceTime(10);
+
+        Assert.Equal(
+            CreatureMessage.SoundCommand(character.Identity.Id, 5),
+            advance.Messages[^1]);
+        Assert.Equal("dissolves into acid!", advance.Messages[1].Text);
+    }
+
     private static Character PoisonedToDie()
     {
         var character = CreateCharacter();

@@ -19,7 +19,9 @@ public sealed class TimedEffectMessageTests
     {
         // effhndlr.pas:929 KillCreature(..., 'dies from poison');
         // fxengine.pas:247 prints it before the status changes, so the
-        // name is drawn as in play.
+        // name is drawn as in play. fxengine.pas:256-257 then runs
+        // CreatureDowned, which outside combat plays soundIds[1] (5) and
+        // pauses (cbtmap.pas:529-531, gdconsts.pas:465-466).
         var character = CreateCharacter(1);
         character.CurrentHitPoints = 5;
         character.AddEffect(new(KnownEffectIds.SlowPoison, 10, 1, 1));
@@ -29,7 +31,10 @@ public sealed class TimedEffectMessageTests
         var advance = session.AdvanceTime(1, GameClockUnit.TenMinutes);
 
         Assert.Equal(
-            [new CreatureMessage(character.Identity.Id, "dies from poison", true)],
+            [
+                new CreatureMessage(character.Identity.Id, "dies from poison", true),
+                CreatureMessage.SoundCommand(character.Identity.Id, 5),
+            ],
             advance.Messages);
         Assert.Equal(CreatureStatus.Dead, character.Status);
     }
@@ -254,8 +259,13 @@ public sealed class TimedEffectMessageTests
 
         var advance = session.AdvanceTime(3, GameClockUnit.Minute);
 
+        // fxengine.pas:256-257: Gone and out of play, so CreatureDowned's
+        // sound follows (cbtmap.pas:529-531).
         Assert.Equal(
-            [new CreatureMessage(character.Identity.Id, "explodes!", true)],
+            [
+                new CreatureMessage(character.Identity.Id, "explodes!", true),
+                CreatureMessage.SoundCommand(character.Identity.Id, 5),
+            ],
             advance.Messages);
         Assert.Equal(CreatureStatus.Gone, character.Status);
         Assert.Equal(0, character.CurrentHitPoints);

@@ -182,6 +182,8 @@ public sealed class CampScreenSession
     public (int First, int Second, int Third) TopJunctions =>
         Session.WorldState?.TopJunctions ?? (2, 2, 2);
     public CampRestMessage? RestMessage { get; private set; }
+
+    private CampRestMessage? lastRestCreatureMessage;
     public bool CampEntryMessageVisible { get; private set; } = true;
     public bool RestMenuVisible =>
         Mode == CampScreenMode.RestMenu ||
@@ -2163,14 +2165,30 @@ public sealed class CampScreenSession
                 var message = restEvent.Message ??
                     throw new InvalidOperationException(
                         "A creature message requires its text.");
+                if (message.Kind == CreatureMessageKind.BottomLine)
+                {
+                    return new(CampRestMessageKind.BottomLine, message.Text);
+                }
+                if (message.Kind == CreatureMessageKind.Sound)
+                {
+                    // The kill message stays in the window while the sound
+                    // plays and the game pauses (fxengine.pas:247, 256-259).
+                    return (lastRestCreatureMessage ??
+                            new(CampRestMessageKind.CreatureMessage, string.Empty)) with
+                    {
+                        Kind = CampRestMessageKind.Sound,
+                        Sound = message.Sound,
+                    };
+                }
                 var member = Session.Party.Members.FirstOrDefault(
                     candidate =>
                         candidate.Identity.Id == message.Character);
-                return new(
+                lastRestCreatureMessage = new(
                     CampRestMessageKind.CreatureMessage,
                     message.Text,
                     member?.Identity.Name ?? string.Empty,
                     !message.InPlay);
+                return lastRestCreatureMessage;
             default:
                 throw new InvalidOperationException(
                     $"Rest event {restEvent.Kind} has no message.");

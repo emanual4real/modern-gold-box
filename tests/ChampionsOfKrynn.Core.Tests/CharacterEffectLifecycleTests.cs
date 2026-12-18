@@ -517,14 +517,19 @@ public sealed class CharacterEffectLifecycleTests
         Assert.Empty(character.Effects);
     }
 
+    // The combat layer of 11, 40, 107 and 111 has nothing to act on outside
+    // combat (effhndlr.pas:835-843, 1138-1160, 2011-2014, 2044); 23 and 60
+    // still need RecalcStats and the kill (effhndlr.pas:982, 1365).
     [Theory]
-    [InlineData(11)]
-    [InlineData(23)]
-    [InlineData(40)]
-    [InlineData(60)]
-    [InlineData(107)]
-    [InlineData(111)]
-    public void DirectRemovalRecordsOuterLayerHandlerRequirements(byte effectId)
+    [InlineData(11, false)]
+    [InlineData(23, true)]
+    [InlineData(40, false)]
+    [InlineData(60, true)]
+    [InlineData(107, false)]
+    [InlineData(111, false)]
+    public void DirectRemovalRecordsOuterLayerHandlerRequirements(
+        byte effectId,
+        bool noncombatIncomplete)
     {
         var character = CreateCharacter();
         var node = new ActiveEffect(new(effectId), 0, 1, 1);
@@ -535,6 +540,19 @@ public sealed class CharacterEffectLifecycleTests
         Assert.True(result.Removed);
         Assert.True(result.HandlerApplied);
         Assert.True(result.HandlerIncomplete);
+        Assert.Equal(noncombatIncomplete, result.NoncombatHandlerIncomplete);
+    }
+
+    [Fact]
+    public void UnknownRemovalHandlerIsIncompleteOutsideCombatToo()
+    {
+        var character = CreateCharacter();
+        var node = new ActiveEffect(new((byte)254), 0, 1, 1);
+        character.AddEffect(node);
+
+        var result = character.RemoveEffectWithResult(new(254), node);
+
+        Assert.True(result.NoncombatHandlerIncomplete);
     }
 
     [Fact]

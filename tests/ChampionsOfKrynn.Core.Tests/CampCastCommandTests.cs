@@ -650,6 +650,28 @@ public sealed class CampCastCommandTests
             effect => effect.Id == new EffectId(24));
     }
 
+    [Fact]
+    public void DispelMagicRemovingCoughingRunsItsArmorClassChange()
+    {
+        // magic.pas:1650 RemoveEffect runs EffCoughing (effhndlr.pas:
+        // 1026-1031): RecalcStats, then an armor class below 8 rises by 2.
+        // Without an item catalog the stored armor class is used.
+        var caster = CreateCaster(1, CharacterClass.Cleric);
+        var target = CreateCaster(2, CharacterClass.Fighter);
+        target.Runtime.RearArmorClass = 5;
+        target.AddEffect(new(KnownEffectIds.Coughing, 3, 1, 1));
+        caster.Spells.SetMemorized(0, new(41));
+
+        var result = new CampCastCommand(new FixedRandom(50))
+            .Execute(caster, target, new(41));
+
+        Assert.True(result.Succeeded, result.FailureReason);
+        Assert.Equal(1, result.EffectsRemoved);
+        Assert.False(target.HasEffect(KnownEffectIds.Coughing));
+        Assert.Equal(7, target.Runtime.RearArmorClass);
+        Assert.Equal(7, target.Runtime.FrontArmorClass);
+    }
+
     [Theory]
     [InlineData(true, 50)]
     [InlineData(false, 54)]

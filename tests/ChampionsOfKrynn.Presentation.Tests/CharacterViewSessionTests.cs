@@ -384,6 +384,41 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void UnreadyingADisruptionItemOutsideCombatPassesNothingToTheHost()
+    {
+        // effhndlr.pas:2086-2097: outside combat EffDisruption has no target
+        // to test, so the removal is complete and the host gets nothing.
+        var first = CreateCharacter(1, "Tanis");
+        first.Runtime.ClassMask = 0x08;
+        var mace = new Item(
+            new(1),
+            " Yes  4 Mace",
+            new(4),
+            new StandardItemData(0, KnownEffectIds.Disruption, 0x80))
+        {
+            Quantity = 1,
+            Weight = 1,
+        };
+        first.AddItem(mace);
+        var removals = new List<EffectRemovalResult>();
+        var session = new CharacterViewSession(
+            new Party([first]),
+            first,
+            CreateCatalog((4, Definition(slot: 0, hands: 1, classMask: 0x08))),
+            inCombat: false,
+            itemEffectRemoved: removals.Add);
+
+        session.Type('I');
+        session.Type('R');
+        Assert.True(mace.Equipped);
+        Assert.Empty(removals);
+
+        session.Type('R');
+        Assert.False(mace.Equipped);
+        Assert.Empty(removals);
+    }
+
+    [Fact]
     public void ItemActionsReadyHalveJoinTradeAndDropUseSourceServices()
     {
         // viewchar.pas:460-574,615-694,696-757,392-412.

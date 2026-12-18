@@ -516,9 +516,25 @@ public sealed class CampSpellHandlerDispatcher
                     ? 50 - (effectLevel - casterLevel) * 2
                     : 50;
             if (random.Next(1, 100) <=
-                unchecked((byte)chance) &&
-                target.RemoveEffect(effect.Id, effect))
+                unchecked((byte)chance))
             {
+                // magic.pas:1650 RemoveEffect(tgt, eff^.id, eff) runs the
+                // node's removal handler. Outside combat the combat-only
+                // layers have nothing to act on, and 23 and 30 still need
+                // RecalcStats (EffectRemovalResult
+                // .NoncombatHandlerIncomplete, NoncombatRemovalLayer).
+                var removal = target.RemoveEffectWithResult(effect.Id, effect);
+                if (!removal.Removed)
+                {
+                    continue;
+                }
+                if (removal.NoncombatHandlerIncomplete)
+                {
+                    NoncombatRemovalLayer.Apply(
+                        target,
+                        effect.Id,
+                        statsRecalculation);
+                }
                 removed++;
             }
         }

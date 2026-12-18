@@ -279,6 +279,10 @@ public sealed class CampRestProcessTests
                 new CampRestEvent(
                     CampRestEventKind.CreatureMessage,
                     Message: new(caster.Identity.Id, "dies from poison", true)),
+                // fxengine.pas:256-257, cbtmap.pas:529-531: CreatureDowned.
+                new CampRestEvent(
+                    CampRestEventKind.CreatureMessage,
+                    Message: CreatureMessage.SoundCommand(caster.Identity.Id, 5)),
             ],
             events);
         Assert.Equal(CreatureStatus.Dead, caster.Status);

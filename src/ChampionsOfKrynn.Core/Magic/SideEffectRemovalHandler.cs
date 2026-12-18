@@ -101,11 +101,10 @@ internal static class SideEffectRemovalHandler
         // C# has no such write, so the port runs no combatant step there.
         // EffectHandlerDispatcher.RemovalNeedsOuterLayer flags these ids
         // for the combat layer; NoncombatRemovalNeedsOuterLayer does not.
-        // PORT DEFECT: Character.RemoveEffectWithResult does not know
-        // whether it runs in combat, so an explicit removal outside combat
-        // (temple, dispel, item views) still reports HandlerIncomplete for
-        // them, although nothing observable is left to port; camp aging
-        // reports them complete.
+        // A removal outside combat reads EffectRemovalResult
+        // .NoncombatHandlerIncomplete (the character view out of combat)
+        // or AgedEffect.HandlerIncomplete from camp aging, both of which
+        // report them complete.
         // Silence (effhndlr.pas:916-922) and Coughing write combatAddr^
         // (itemUseAllowed, castOk), nil or stale outside combat: SOURCE
         // DEFECT, so nothing is ported here; the combat adapter is

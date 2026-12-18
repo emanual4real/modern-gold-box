@@ -1767,6 +1767,17 @@ public sealed class CampScreenSessionTests
             screen.RestMessage);
         Assert.Equal(CampScreenMode.Resting, screen.Mode);
         screen.AdvanceRestMessage();
+        // fxengine.pas:256-257, cbtmap.pas:529-531: CreatureDowned plays
+        // soundIds[1] and pauses with the kill message still shown.
+        Assert.Equal(
+            new CampRestMessage(
+                CampRestMessageKind.Sound,
+                "dies from poison",
+                "Cleric",
+                false,
+                Sound: 5),
+            screen.RestMessage);
+        screen.AdvanceRestMessage();
         Assert.Null(screen.RestMessage);
         Assert.Equal(CampScreenMode.Resting, screen.Mode);
     }
