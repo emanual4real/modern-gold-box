@@ -795,6 +795,81 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void DragonSlayerDrawsOnTheAttackRollAndReplacesDamage()
+    {
+        // effhndlr.pas:1637-1643 EffDragonSlayer runs last in condition 10
+        // (fxengine.pas:419-421): against targetFlags $01 it adds 2 to
+        // gAttackRoll and draws a d12 whose damage CalcWeaponDamage
+        // overwrites. A d20 of 8 + thac0Adj 40 needs 50 against AC 10, so
+        // only the +2 makes it hit. Condition 4 (line 388) draws again
+        // after the weapon's 1d4: 5 * 3 + 4 + Strength 16's 1 = 20.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.MaximumHitPoints = 50;
+        defender.Character.CurrentHitPoints = 50;
+        defender.Character.Runtime.TargetFlags = 0x01;
+        attacker.Character.Progression.UsesStrength = true;
+        attacker.Character.Abilities[Ability.Strength] = new(16, 16);
+        attacker.Character.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(8, 1, 4, 5))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.True(result.Hit);
+        Assert.Equal(20, result.DamageRolled);
+        Assert.Equal(30, defender.Character.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void DragonSlayerDrawsNothingAgainstANonDragon()
+    {
+        // effhndlr.pas:1640: without targetFlags bit $01 the handler rolls
+        // nothing, so only the d20 and the weapon's 1d4 are drawn.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Runtime.TargetFlags = 0xfe;
+        attacker.Character.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 4))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.Equal(4, result.DamageRolled);
+    }
+
+    [Fact]
+    public void SetAttackDamageDieComesBeforeDragonSlayers()
+    {
+        // fxengine.pas:419-421: in condition 10 effect 7's d6 (6) comes
+        // first and effect 75's d12 (1) last. fxengine.pas:388: after the
+        // weapon's 1d4 (4), condition 4 draws effect 7's d6 (2) before
+        // effect 75's d12 (5), whose 5 * 3 + 4 + Strength 0 = 19 replaces
+        // effect 7's damage.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.MaximumHitPoints = 50;
+        defender.Character.CurrentHitPoints = 50;
+        defender.Character.Runtime.TargetFlags = 0x01;
+        attacker.Character.AddEffect(new(KnownEffectIds.SetAttackDamage, 0, 1, 0));
+        attacker.Character.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 6, 1, 4, 2, 5))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.Equal(19, result.DamageRolled);
+    }
+
+    [Fact]
+    public void DragonSlayerDoesNotDrawOnANaturalOne()
+    {
+        // fxengine.pas:569: condition 10 runs only for a d20 above 1.
+        var (session, attacker, defender) = CreateEncounter();
+        defender.Character.Runtime.TargetFlags = 0x01;
+        attacker.Character.AddEffect(new(KnownEffectIds.DragonSlayer, 0, 1, 0));
+
+        var result = new CombatAttackCommand(new SequenceRandom(1))
+            .Execute(session, attacker, defender, new CombatAttackProfile(1, 1, 4));
+
+        Assert.False(result.Hit);
+    }
+
+    [Fact]
     public void DisruptionKillStillRunsTheDefendersZapAttacker()
     {
         // effhndlr.pas:2086-2093 kills from condition 4 (cbtacts.pas:279);

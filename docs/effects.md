@@ -361,7 +361,7 @@ carrier (`fxengine.pas:309-342`).
 | 72 | `EffDragonFear` | 1599 | 15 | Adjacent enemies save or are terrified |
 | 73 | `EffImmuneBreath` | 1624 | 6 | Cancels breath weapons |
 | 74 | `EffRandomDispelMagic` | 1632 | 14 | 1 in 20: casts Dispel Magic |
-| 75 | `EffDragonSlayer` | 1637 | 4, 10 | Against dragons: damage 3d12+4+Strength, +2 attack |
+| 75 | `EffDragonSlayer` | 1637 | 4, 10 | Against dragons (targetFlags $01): damage 1d12×3+4+Strength, +2 attack; both conditions draw the d12 |
 | 76 | `EffGateInDeadAllies` | 1646 | 15 | Below half HP: removed allies return. SOURCE DEFECT: can loop forever at the arena edge |
 | 77 | `EffBerserk` | 1717 | 15 | AI control against the nearest creature; removal restores |
 | 79 | `EffEvilStench` | 1747 | 15 | Adjacent enemies save or "are affected". SOURCE DEFECT: penalty goes on the emitter |

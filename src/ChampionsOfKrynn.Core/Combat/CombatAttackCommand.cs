@@ -65,7 +65,8 @@ public sealed class CombatAttackCommand
         // (effhndlr.pas:784-806) measures the distance to the caster's
         // combat target (combatAddr^.target), which a cast need not have
         // set to this spell target; the port measures to this defender.
-        _ = TriggerSetAttackDamage(attacker, defender);
+        // EffDragonSlayer (effhndlr.pas:1637-1643) reads that target too.
+        TriggerAttackRollDraws(attacker, defender, roll);
         var adjusted = unchecked((sbyte)
             CombatEffectConditionService
                 .ApplyDefenderAttackRollCondition(
@@ -459,7 +460,7 @@ public sealed class CombatAttackCommand
         {
             RemoveInvisibility(attacker.Character);
             lastAttackRoll = random.Next(1, 20);
-            TriggerSetAttackDamageOnAttackRoll(attacker, defender, lastAttackRoll);
+            TriggerAttackRollDraws(attacker, defender, lastAttackRoll);
             lastAttackRoll =
                 CombatEffectConditionService
                     .ApplyDefenderAttackRollCondition(
@@ -718,7 +719,7 @@ public sealed class CombatAttackCommand
         // cbtacts.pas:816-817.
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var roll = random.Next(1, 20);
-        TriggerSetAttackDamageOnAttackRoll(attacker, defender, roll);
+        TriggerAttackRollDraws(attacker, defender, roll);
         roll = CombatEffectConditionService
             .ApplyDefenderAttackRollCondition(
                 defender,
@@ -896,7 +897,7 @@ public sealed class CombatAttackCommand
                 remaining--;
                 attacker.AttackPhase = (byte)currentPhase;
                 lastAttackRoll = random.Next(1, 20);
-                TriggerSetAttackDamageOnAttackRoll(attacker, defender, lastAttackRoll);
+                TriggerAttackRollDraws(attacker, defender, lastAttackRoll);
                 lastAttackRoll =
                     CombatEffectConditionService
                         .ApplyDefenderAttackRollCondition(
@@ -1209,10 +1210,20 @@ public sealed class CombatAttackCommand
         return true;
     }
 
-    // Unimplemented: EffDragonSlayer (effhndlr.pas:1637-1643) also runs
-    // last in the attacker's condition 10 (fxengine.pas:419-421), where it
-    // draws its d12 (damage unused) after effect 7's die; the port draws
-    // it only in condition 4.
+    /// <summary>
+    /// effhndlr.pas:1637-1643 EffDragonSlayer, from the attacker's
+    /// condition 10 (fxengine.pas:419-421, last) and condition 4 (line 388,
+    /// after effects 7 and 29). Against a target with targetFlags bit $01
+    /// it rolls RollDice(1, 12) * 3 + 4 + the Strength damage adjustment
+    /// (RollDice, so diceCount is untouched) and adds 2 to gAttackRoll.
+    /// The target is the wielder's, which MakeAttack sets to the defender
+    /// (cbtacts.pas:913). Returns null, drawing nothing, otherwise. The
+    /// effectScratch.other it writes is rewritten before every read.
+    /// The condition-10 +2 is <see cref="EffectModifierService.GetModifier"/>'s
+    /// attack-roll modifier; the condition-4 +2 lands after the hit test,
+    /// and nothing reads gAttackRoll again before the next roll
+    /// (fxengine.pas:552, 568), so the port omits it.
+    /// </summary>
     private int? DragonSlayerReplacement(
         Character attacker,
         Character defender)
@@ -1229,11 +1240,16 @@ public sealed class CombatAttackCommand
     }
 
     /// <summary>
-    /// fxengine.pas:569-571 AttackRoll: the attacker's condition 10, with
-    /// effect 7 first in it (line 419), runs only when the d20 is above 1
-    /// and before the defender's condition 16, so its die is drawn there.
+    /// fxengine.pas:569-571 AttackRoll: the attacker's condition 10 runs
+    /// only when the d20 is above 1, before the defender's condition 16.
+    /// Of its handlers (fxengine.pas:419-421) only effect 7, first, and
+    /// effect 75, last, draw dice; the damage each sets in currentDamage
+    /// is overwritten by CalcWeaponDamage (cbtacts.pas:274). Their
+    /// attack-roll changes are read-time modifiers
+    /// (<see cref="CombatEffectConditionService.ApplyAttackerAttackRollCondition"/>
+    /// and the stored thac0Adj).
     /// </summary>
-    private void TriggerSetAttackDamageOnAttackRoll(
+    private void TriggerAttackRollDraws(
         CombatantState attacker,
         CombatantState defender,
         int roll)
@@ -1241,6 +1257,7 @@ public sealed class CombatAttackCommand
         if (roll > 1)
         {
             _ = TriggerSetAttackDamage(attacker, defender);
+            _ = DragonSlayerReplacement(attacker.Character, defender.Character);
         }
     }
 

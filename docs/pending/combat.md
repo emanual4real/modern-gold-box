@@ -202,9 +202,16 @@ rest.
       reads 0. PORT DEFECTS: cell distance instead of footprint
       `CalcDistance`, no global `diceCount`, and the touch-spell roll
       measures to the spell target rather than the caster's combat target.
-- [ ] Effect 75 (Dragon Slayer): random and Strength integration remain
-      test-bounded. Its condition-10 run (`fxengine.pas:419-421`) draws a
-      d12 the port does not draw.
+- [x] Effect 75 (Dragon Slayer): `EffDragonSlayer` (`effhndlr.pas:1637-1643`)
+      against a target with targetFlags $01 runs last in the attacker's
+      condition 10 (`fxengine.pas:419-421`, a d20 above 1): +2 to the attack
+      roll and a d12 whose damage is overwritten. In condition 4 (line 388,
+      after the weapon dice and effect 7's die) it replaces the damage with
+      `RollDice(1, 12) * 3 + 4 + StrDamageAdjust` as a Byte. Against other
+      targets it draws nothing. The target is the defender (`MakeAttack`,
+      `cbtacts.pas:913`). Its condition-4 +2 lands after the hit test and
+      nothing reads `gAttackRoll` before the next roll; `effectScratch.other`
+      is rewritten before every read.
 - [ ] Effects 118/119 also modify the original global attack-roll scratch on
       removal; that scratch state and its removal callbacks remain unmodeled.
 - [ ] Audit the other modifier categories for duplicate-node dispatch, aura
