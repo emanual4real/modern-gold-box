@@ -51,9 +51,10 @@ public sealed class CombatEffectConditionService
 
         foreach (var effectId in GetEffectIds(condition))
         {
-            var effect = combatant.Character.Effects
-                .FirstOrDefault(candidate =>
-                    candidate.Id == effectId);
+            // fxengine.pas:309-342 TriggerEffect: the first own node, or for
+            // Silence (condition 15), protection 10' (11, 12) and Prayer
+            // (10, 12) the first in-range carrier's node.
+            var effect = combatant.Character.FindTriggerNode(effectId);
             if (effect is null)
             {
                 continue;
@@ -334,6 +335,12 @@ public sealed class CombatEffectConditionService
         return false;
     }
 
+    /// <summary>
+    /// fxengine.pas:419-421 condition 10: the change the attacker's handlers
+    /// make to gAttackRoll, in source order, each ID once from its trigger
+    /// node (fxengine.pas:309-342, so Prayer may come from an in-range
+    /// carrier's aura and gives that carrier's side).
+    /// </summary>
     public static int ApplyAttackerAttackRollCondition(
         Character attacker,
         Character defender)
@@ -344,7 +351,8 @@ public sealed class CombatEffectConditionService
         var modifiers = new EffectModifierService();
         foreach (var effectId in GetEffectIds(10))
         {
-            if (!attacker.HasEffect(effectId))
+            var node = attacker.FindTriggerNode(effectId);
+            if (node is null)
             {
                 continue;
             }
@@ -353,12 +361,29 @@ public sealed class CombatEffectConditionService
                 attacker,
                 effectId,
                 EffectModifierKind.AttackRoll,
-                opposingCharacter: defender);
+                opposingCharacter: defender,
+                node: node);
         }
 
         return modifier;
     }
 
+    /// <summary>
+    /// fxengine.pas:424-426 condition 11: the change the defender's handlers
+    /// make to gAttackRoll (Blind -4, effhndlr.pas:1056-1058; protection
+    /// from evil/good -2 against the matching alignment, lines 809-825),
+    /// each ID once from its trigger node; 45 and 46 may come from an
+    /// in-range carrier's aura (fxengine.pas:322-338).
+    /// </summary>
+    /// <remarks>
+    /// Callers must not add this to an attack roll: both source call sites
+    /// (cbtacts.pas:817, magic.pas:859) run condition 11 before AttackRoll
+    /// draws a fresh gAttackRoll (fxengine.pas:568), so the change never
+    /// reaches a hit test.
+    /// SOURCE DEFECT (cbtacts.pas:817, magic.pas:859, fxengine.pas:568):
+    /// protection from evil/good therefore never penalises an attack
+    /// roll, and Blind only through the armor class it lowers. Kept.
+    /// </remarks>
     public static int ApplyDefenderArmorClassCondition(
         Character defender,
         Character attacker)
@@ -368,7 +393,7 @@ public sealed class CombatEffectConditionService
         var modifier = 0;
         foreach (var effectId in GetEffectIds(11))
         {
-            if (!defender.HasEffect(effectId))
+            if (defender.FindTriggerNode(effectId) is null)
             {
                 continue;
             }

@@ -293,7 +293,10 @@ removal or a direct call, or is a helper.
 
 Conditions 6 and 9 first run `CheckSpellResistance` (`fxengine.pas:348-366`).
 `TriggerEffect` also applies effects 21, 45, 46 and 49 as auras from a nearby
-carrier (`fxengine.pas:309-342`).
+carrier (`fxengine.pas:309-342`). The port resolves them through
+`Character.FindTriggerNode`. In combat that is `CombatEffectAuraScope`:
+partyHead order, BuildTargetList range 6 for Prayer and 1 otherwise, and the
+carrier's node. Outside combat it is `Party`, where any member counts.
 
 ### Handlers in `effhndlr.pas`
 

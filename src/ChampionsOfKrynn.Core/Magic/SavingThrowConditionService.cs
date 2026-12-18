@@ -43,7 +43,10 @@ public sealed class SavingThrowConditionService
         var effects = new EffectModifierService();
         foreach (var effectId in EffectIds)
         {
-            if (!character.HasEffect(effectId))
+            // fxengine.pas:309-342 TriggerEffect: the first own node, or for
+            // 45, 46 and 49 an aura carrier's (Character.AuraScope).
+            var node = character.FindTriggerNode(effectId);
+            if (node is null)
             {
                 continue;
             }
@@ -92,7 +95,8 @@ public sealed class SavingThrowConditionService
                     effectId,
                     kind.Value,
                     saveType,
-                    opposingCharacter)));
+                    opposingCharacter,
+                    node)));
         }
 
         return adjusted;

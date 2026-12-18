@@ -18,15 +18,22 @@ public sealed class EffectModifierService
             ? character.Effects.DistinctBy(effect => effect.Id)
             : character.Effects;
         return effects.Sum(effect =>
-            GetModifier(effect.Id, kind, character, saveType, opposingCharacter));
+            GetModifier(effect.Id, kind, character, saveType, opposingCharacter, null));
     }
 
+    /// <param name="node">
+    /// The node TriggerEffect passes the handler (fxengine.pas:341): the
+    /// character's own first node, or an aura carrier's
+    /// (<see cref="Character.FindTriggerNode"/>). Null reads the
+    /// character's own first node. Only Prayer (49) reads it.
+    /// </param>
     public int GetEffectModifier(
         Character character,
         EffectId effect,
         EffectModifierKind kind,
         int? saveType = null,
-        Character? opposingCharacter = null)
+        Character? opposingCharacter = null,
+        ActiveEffect? node = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         return GetModifier(
@@ -34,7 +41,8 @@ public sealed class EffectModifierService
             kind,
             character,
             saveType,
-            opposingCharacter);
+            opposingCharacter,
+            node);
     }
 
     private static int GetModifier(
@@ -42,7 +50,8 @@ public sealed class EffectModifierService
         EffectModifierKind kind,
         Character character,
         int? saveType,
-        Character? opposingCharacter) =>
+        Character? opposingCharacter,
+        ActiveEffect? node) =>
         effect.Value switch
         {
             1 when kind == EffectModifierKind.AttackRoll => 1,
@@ -60,10 +69,12 @@ public sealed class EffectModifierService
             // effhndlr.pas:1296-1305 EffPrayer: on the prayer's side
             // AddRollBonus (lines 746-750) adds 1 to gAttackRoll and
             // saveRoll, the per-roll globals; otherwise it takes 1 from each.
+            // The side is the handler node's strength bit $10, so an aura
+            // node from a carrier (fxengine.pas:322-338) gives its side.
             49 when kind == EffectModifierKind.AttackRoll =>
-                PrayerSideMatches(character) ? 1 : -1,
+                PrayerSideMatches(character, node) ? 1 : -1,
             49 when kind == EffectModifierKind.SavingThrow =>
-                PrayerSideMatches(character) ? 1 : -1,
+                PrayerSideMatches(character, node) ? 1 : -1,
             57 when kind == EffectModifierKind.AttackRoll => 2,
             57 when kind is EffectModifierKind.FrontArmorClass or
                 EffectModifierKind.RearArmorClass => -2,
@@ -131,6 +142,15 @@ public sealed class EffectModifierService
             : damage;
     }
 
+    /// <remarks>
+    /// PORT DEFECT (fxengine.pas:394-397, 464-466): this summary walks every
+    /// node in effect-list order, so a duplicate resistance halves twice
+    /// and the order is the list's, not condition 6's or 20's. No combat
+    /// or ECL path calls it: condition 6 is
+    /// <see cref="ChampionsOfKrynn.Core.Combat.CombatIncomingDamageEffectService"/>
+    /// (source order, first node per ID) and condition 20 is
+    /// <see cref="ElementVulnerabilityService"/>.
+    /// </remarks>
     public int ModifyDamage(
         Character character,
         int damage,
@@ -162,7 +182,7 @@ public sealed class EffectModifierService
                 continue;
             }
 
-            var modifier = GetModifier(effect.Id, modifierKind.Value, character, null, null);
+            var modifier = GetModifier(effect.Id, modifierKind.Value, character, null, null, null);
             if (modifier < 0)
             {
                 damage = effect.Id.Value == 61
@@ -307,9 +327,12 @@ public sealed class EffectModifierService
             _ => 0,
         };
 
-    private static bool PrayerSideMatches(Character character)
+    private static bool PrayerSideMatches(
+        Character character,
+        ActiveEffect? node)
     {
-        var prayer = character.Effects.FirstOrDefault(effect => effect.Id.Value == 49);
+        var prayer = node ??
+            character.Effects.FirstOrDefault(effect => effect.Id.Value == 49);
         return prayer is not null &&
             character.Runtime.Hostile == ((prayer.Strength & 0x10) >> 4);
     }

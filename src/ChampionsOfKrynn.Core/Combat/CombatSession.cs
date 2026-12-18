@@ -40,6 +40,8 @@ public sealed class CombatSession
     private readonly List<Item> thrownTreasure = [];
     private readonly GameClock? clock;
     private int currentIndex;
+    private readonly List<IEffectAuraScope?> previousAuraScopes = [];
+    private readonly CombatEffectAuraScope auraScope;
 
     public CombatSession(
         IEnumerable<CombatantState> combatants,
@@ -67,9 +69,15 @@ public sealed class CombatSession
         {
             throw new ArgumentException("Combat requires at least one combatant.", nameof(combatants));
         }
+        // fxengine.pas:322-338: in combat TriggerEffect's aura search walks
+        // the combatants. The scopes the characters had (their party's)
+        // return when the session ends.
+        auraScope = new CombatEffectAuraScope(this);
         foreach (var combatant in this.combatants)
         {
             combatant.EventSink = RecordEvent;
+            previousAuraScopes.Add(combatant.Character.AuraScope);
+            combatant.Character.AuraScope = auraScope;
         }
 
         if (this.combatants
@@ -1655,6 +1663,16 @@ public sealed class CombatSession
         IsActive = false;
         order.Clear();
         currentIndex = -1;
+        for (var index = 0; index < combatants.Count; index++)
+        {
+            if (ReferenceEquals(
+                    combatants[index].Character.AuraScope,
+                    auraScope))
+            {
+                combatants[index].Character.AuraScope =
+                    previousAuraScopes[index];
+            }
+        }
     }
 
     public CombatEndResult EndAndCleanup(CombatOutcome outcome)

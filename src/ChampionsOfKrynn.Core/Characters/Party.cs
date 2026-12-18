@@ -3,7 +3,13 @@ using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Characters;
 
-public sealed class Party
+/// <remarks>
+/// The party is the aura scope of its members outside combat
+/// (fxengine.pas:322-338): with <c>interfaceState</c> not IN_COMBAT any
+/// member carrying effect 21, 45, 46 or 49 reaches every creature, the
+/// first such member in party order supplying the node.
+/// </remarks>
+public sealed class Party : IEffectAuraScope
 {
     public const int MaximumMembers = 8;
 
@@ -39,7 +45,35 @@ public sealed class Party
         }
 
         members.Add(character);
+        character.AuraScope = this;
         Current ??= character;
+    }
+
+    /// <inheritdoc/>
+    public ActiveEffect? FindAuraCarrierNode(
+        Character creature,
+        EffectId effectId)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        foreach (var member in members)
+        {
+            var node = member.Effects.FirstOrDefault(
+                effect => effect.Id == effectId);
+            if (node is not null)
+            {
+                return node;
+            }
+        }
+
+        return null;
+    }
+
+    private void Detach(Character character)
+    {
+        if (ReferenceEquals(character.AuraScope, this))
+        {
+            character.AuraScope = null;
+        }
     }
 
     public PartyAdditionFailure TryAddSourceCompatible(
@@ -107,6 +141,7 @@ public sealed class Party
             return false;
         }
 
+        Detach(members[index]);
         members.RemoveAt(index);
         Current ??= members[Math.Min(index, members.Count - 1)];
         return true;
@@ -134,6 +169,7 @@ public sealed class Party
             return false;
         }
 
+        Detach(members[index]);
         members.RemoveAt(index);
         Current = members[Math.Min(index, members.Count - 1)];
         return true;
@@ -147,6 +183,7 @@ public sealed class Party
         }
 
         var index = GetCurrentIndex();
+        Detach(members[index]);
         members.RemoveAt(index);
         Current = members.Count == 0
             ? null
@@ -169,6 +206,7 @@ public sealed class Party
         foreach (var member in removed)
         {
             members.Remove(member);
+            Detach(member);
         }
 
         Current = Current is not null && members.Contains(Current)

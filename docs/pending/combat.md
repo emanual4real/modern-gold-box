@@ -122,8 +122,9 @@ rest.
 
 - [ ] Saving throws apply the full source condition-12 list in source order
       (`fxengine.pas:429-436`) but omit handler damage side effects and
-      robe/zone modifiers (`fxengine.pas:601-607`); aura effects and runtime comparison
-      remain. Combined element masks are not represented. Fire and cold
+      robe/zone modifiers (`fxengine.pas:601-607`); runtime comparison
+      remains. Effects 45, 46 and 49 also apply as auras (see the audit
+      below). Combined element masks are not represented. Fire and cold
       vulnerability each add 2 against the other element, once per effect ID.
       Non-natural save totals wrap as a byte before comparison, keeping the
       source defect where negative totals can succeed. Constitution outside 4-20
@@ -222,8 +223,44 @@ rest.
       and the port's former lasting +2/+1 attack bonus after removal
       (`AttackRollPenaltyAdjustment`) is gone. Only 119 is added with
       onRemove set (`effhndlr.pas:1864`).
-- [ ] Audit the other modifier categories for duplicate-node dispatch, aura
-      effects and full source ordering.
+- [x] Audit of the other modifier categories (conditions 1, 4, 5, 6, 10,
+      11, 15, 16, 17, 18, 20) for duplicate-node dispatch, auras and
+      source ordering:
+      - Duplicate nodes: every condition path takes each ID once, from its
+        first node (`TriggerEffect`, `fxengine.pas:309-342`). The one
+        exception, `EffectModifierService.ModifyDamage`, walks every node in
+        list order; no production path calls it (condition 6 is
+        `CombatIncomingDamageEffectService`, condition 20
+        `ElementVulnerabilityService`), and it is marked PORT DEFECT.
+      - Auras (`fxengine.pas:322-338`): `Character.FindTriggerNode` gives
+        effects 21, 45, 46 and 49 a carrier's node when the creature has none.
+        In combat `CombatEffectAuraScope` walks the combatants in partyHead
+        order and takes the first carrier whose BuildTargetList (range 6 for
+        Prayer, 1 otherwise) holds the creature. Out-of-play carriers and
+        creatures are excluded (icon size 0). Outside combat `Party` takes
+        its first member carrying the effect. The session installs its scope
+        and restores the party's when it ends. Conditions 10 (Prayer),
+        11 (45/46), 12 (45/46/49) and 15 (Silence) all resolve through it,
+        and Prayer reads the carrier's side bit, so enemies within 6 cells
+        lose 1.
+      - Ordering, weapon attacks (`cbtacts.pas:816-842`,
+        `fxengine.pas:562-585`): every weapon swing now uses the source
+        `AttackRoll`. Only the natural d20 is tested for 1 (the port used to
+        test the adjusted roll). The attacker's condition 10 runs before the
+        defender's condition 16, and a hit needs gAttackRoll ≥ 0. The defense
+        value is read once after condition 11. Condition 11's own gAttackRoll
+        changes are no longer added: the source overwrites them when it
+        redraws gAttackRoll at line 568. SOURCE DEFECT, kept: protection from
+        evil/good never penalises an attack roll.
+      - Ordering, attackerless rolls (`fxengine.pas:548-559`): only condition
+        16 runs. The port no longer adds the defender's own condition-10
+        modifiers.
+      - Kept PORT DEFECT: effect 57's -2 armor class is applied whenever the
+        armor class is read. In the source it comes only from the creature's
+        own condition 10, and the defender's RecalcStats clears it before
+        condition 11 (`effhndlr.pas:1331-1336`, `cbtacts.pas:816`).
+      - Conditions 4, 5, 6, 16, 17, 18 and 20 already followed the source
+        lists' order.
 - [x] Attack-roll, AC, saving-throw and movement/attack-rate modifiers invoke
       each supported effect ID once, as `TriggerEffect` selects the first
       node; 105, 114 and 115 each apply once to weapon damage.

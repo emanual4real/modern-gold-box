@@ -45,6 +45,13 @@ public sealed class Character
     public CreatureStatus Status { get; set; }
     public bool InPlay { get; set; } = true;
     public Func<Character, EffectId, ActiveEffect?, bool, bool>? EffectHandlerOverride { get; set; }
+
+    /// <summary>
+    /// Where TriggerEffect looks for an aura carrier (fxengine.pas:322-338):
+    /// set by <see cref="Party"/> outside combat and by the combat session
+    /// while it runs. Null means no other creature is searched.
+    /// </summary>
+    public IEffectAuraScope? AuraScope { get; set; }
     public byte CurrentHitPoints { get; set; }
     public byte MaximumHitPoints { get; set; }
     public IReadOnlyList<Item> Inventory => inventory;
@@ -474,6 +481,26 @@ public sealed class Character
 
     public bool HasEffect(EffectId id) =>
         effects.Any(effect => effect.Id == id);
+
+    /// <summary>
+    /// The effects TriggerEffect also applies as an aura from a nearby
+    /// carrier (fxengine.pas:322): Silence 15' (21), Protection from Evil
+    /// 10' (45), Protection from Good 10' (46) and Prayer (49).
+    /// </summary>
+    public static bool IsAuraEffect(EffectId id) =>
+        id.Value is 21 or 45 or 46 or 49;
+
+    /// <summary>
+    /// fxengine.pas:309-342 TriggerEffect: the node whose handler runs for
+    /// <paramref name="id"/> on this creature. The creature's own first node
+    /// (CharHlp.HasEffect), otherwise for an aura effect the carrier's first
+    /// node from <see cref="AuraScope"/>; null when the handler does not run.
+    /// </summary>
+    public ActiveEffect? FindTriggerNode(EffectId id) =>
+        effects.FirstOrDefault(effect => effect.Id == id) ??
+        (IsAuraEffect(id)
+            ? AuraScope?.FindAuraCarrierNode(this, id)
+            : null);
 
     public bool IsHelpless() =>
         HelplessEffectIds.Any(HasEffect);

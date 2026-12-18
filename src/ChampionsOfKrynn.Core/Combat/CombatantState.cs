@@ -88,6 +88,13 @@ public sealed class CombatantState
     {
         get
         {
+            // PORT DEFECT (effhndlr.pas:1331-1336, fxengine.pas:420,
+            // cbtacts.pas:816-817): EffCombatBonus (57) raises acCur only
+            // from the creature's own condition 10, and the RecalcStats
+            // before a defender's condition 11 (57 is not in it) clears
+            // that; the port applies 57's -2 whenever the armor class is
+            // read, so it also protects a defender. Blind's +4 matches the
+            // condition-11 write (effhndlr.pas:1059-1060), read after it.
             var adjusted = GetFrontArmorClass() +
                 EffectModifiers.GetModifier(
                     Character,

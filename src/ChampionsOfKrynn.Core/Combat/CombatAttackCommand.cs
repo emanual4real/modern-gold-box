@@ -107,9 +107,9 @@ public sealed class CombatAttackCommand
                     defender,
                     null,
                     adjustedRoll);
-        adjustedRoll += effects.GetModifier(
-            defender.Character,
-            EffectModifierKind.AttackRoll);
+        // fxengine.pas:548-559 AttackRollNoAttacker runs only the defender's
+        // condition 16; the defender's own attack modifiers (condition 10)
+        // do not apply.
         // PORT DEFECT: FrontArmorClass is decoded (60 - acCur[0]), but it
         // is compared here as the stored acCur[0]; RollHits converts with
         // 60 - armorClass. As written these rolls hit far too often.
@@ -429,6 +429,11 @@ public sealed class CombatAttackCommand
         // cbtacts.pas:816-817.
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var backstab = IsBackstab(attacker, defender);
+        // cbtacts.pas:818-828: `defense` is read once, after condition 11,
+        // and every swing compares against it.
+        var defense = checked(
+            EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
+            armorClassPenalty);
         // cbtacts.pas RollAttacks: atkType 1 from behind, 2 backstab.
         var manner = Manner(attacker, defender, fromBehind, backstab);
         var anyHit = false;
@@ -459,29 +464,12 @@ public sealed class CombatAttackCommand
         void SwingOnce()
         {
             RemoveInvisibility(attacker.Character);
-            lastAttackRoll = random.Next(1, 20);
-            TriggerAttackRollDraws(attacker, defender, lastAttackRoll);
-            lastAttackRoll =
-                CombatEffectConditionService
-                    .ApplyDefenderAttackRollCondition(
-                        defender,
-                        attacker.Character,
-                        lastAttackRoll);
             attacks++;
-            if (!RollHits(
-                lastAttackRoll,
+            if (!AttackRoll(
                 attacker,
                 defender,
-                checked(EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
-                    armorClassPenalty),
-                CombatEffectConditionService
-                    .ApplyAttackerAttackRollCondition(
-                        attacker.Character,
-                        defender.Character) +
-                    CombatEffectConditionService
-                        .ApplyDefenderArmorClassCondition(
-                            defender.Character,
-                            attacker.Character)))
+                defense,
+                out lastAttackRoll))
             {
                 return;
             }
@@ -718,26 +706,11 @@ public sealed class CombatAttackCommand
         RemoveInvisibility(attacker.Character);
         // cbtacts.pas:816-817.
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
-        var roll = random.Next(1, 20);
-        TriggerAttackRollDraws(attacker, defender, roll);
-        roll = CombatEffectConditionService
-            .ApplyDefenderAttackRollCondition(
-                defender,
-                attacker.Character,
-                roll);
-        var hit = RollHits(
-            roll,
+        var hit = AttackRoll(
             attacker,
             defender,
             EffectiveArmorClass(attacker, defender, fromBehind: false),
-            CombatEffectConditionService
-                .ApplyAttackerAttackRollCondition(
-                    attacker.Character,
-                    defender.Character) +
-            CombatEffectConditionService
-                .ApplyDefenderArmorClassCondition(
-                    defender.Character,
-                    attacker.Character));
+            out var roll);
         if (consumeActions)
         {
             attacker.Initiative = 0;
@@ -862,6 +835,12 @@ public sealed class CombatAttackCommand
         // MakeAttack too (lines 386, 520).
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var backstab = IsBackstab(attacker, defender);
+        // cbtacts.pas:818-828: `defense` is read once, after condition 11.
+        var defense = EffectiveArmorClass(
+            attacker,
+            defender,
+            fromBehind,
+            backstab);
         var events = new List<CombatEvent>();
         var manner = Manner(attacker, defender, fromBehind, backstab);
         var attacksAttempted = 0;
@@ -896,28 +875,12 @@ public sealed class CombatAttackCommand
 
                 remaining--;
                 attacker.AttackPhase = (byte)currentPhase;
-                lastAttackRoll = random.Next(1, 20);
-                TriggerAttackRollDraws(attacker, defender, lastAttackRoll);
-                lastAttackRoll =
-                    CombatEffectConditionService
-                        .ApplyDefenderAttackRollCondition(
-                            defender,
-                            attacker.Character,
-                            lastAttackRoll);
                 attacksAttempted++;
-                if (!RollHits(
-                    lastAttackRoll,
+                if (!AttackRoll(
                     attacker,
                     defender,
-                    EffectiveArmorClass(attacker, defender, fromBehind, backstab),
-                    CombatEffectConditionService
-                        .ApplyAttackerAttackRollCondition(
-                            attacker.Character,
-                            defender.Character) +
-                        CombatEffectConditionService
-                            .ApplyDefenderArmorClassCondition(
-                                defender.Character,
-                                attacker.Character)))
+                    defense,
+                    out lastAttackRoll))
                 {
                     continue;
                 }
@@ -1059,15 +1022,50 @@ public sealed class CombatAttackCommand
         }
     }
 
-    private static bool RollHits(
-        int roll,
+    /// <summary>
+    /// fxengine.pas:562-586 AttackRoll for a weapon swing (cbtacts.pas:842)
+    /// against <paramref name="armorClass"/>, the decoded `defense` the
+    /// caller read after condition 11. A natural 1 misses before any
+    /// condition runs; 20 counts as 100; the attacker's condition 10 then
+    /// the defender's condition 16 change the ShortInt gAttackRoll, and the
+    /// swing hits when that is not negative and, with thac0Adj, reaches
+    /// 60 - armor class. <paramref name="attackRoll"/> is the final
+    /// gAttackRoll (1 on a natural 1).
+    /// Condition 11's own gAttackRoll changes are not added: the source
+    /// ran it before this roll replaced gAttackRoll (see
+    /// <see cref="CombatEffectConditionService.ApplyDefenderArmorClassCondition"/>).
+    /// Unimplemented: fxengine.pas:573-582 zone1's modPartyThac0 or
+    /// modMonThac0 (the light-level cases never match); taken as 0.
+    /// </summary>
+    private bool AttackRoll(
         CombatantState attacker,
         CombatantState defender,
         int armorClass,
-        int attackModifier = 0) =>
-        roll > 1 &&
-        roll + attackModifier + attacker.EffectiveThac0 >=
-            60 - armorClass;
+        out int attackRoll)
+    {
+        var roll = random.Next(1, 20);
+        TriggerAttackRollDraws(attacker, defender, roll);
+        if (roll == 1)
+        {
+            attackRoll = 1;
+            return false;
+        }
+
+        attackRoll = unchecked((sbyte)
+            CombatEffectConditionService
+                .ApplyDefenderAttackRollCondition(
+                    defender,
+                    attacker.Character,
+                    roll,
+                    attackerModifier:
+                        CombatEffectConditionService
+                            .ApplyAttackerAttackRollCondition(
+                                attacker.Character,
+                                defender.Character)));
+        return attackRoll >= 0 &&
+            attackRoll + attacker.EffectiveThac0 >=
+                60 - armorClass;
+    }
 
     private static int EffectiveArmorClass(
         CombatantState attacker,

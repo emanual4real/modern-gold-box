@@ -57,8 +57,12 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(expected, result);
     }
 
+    // fxengine.pas:548-559 AttackRollNoAttacker: only the defender's
+    // condition 16 adjusts the roll; effect 118 is a condition-10 handler
+    // (fxengine.pas:419) and does not run. 12 + 18 = 30 is not above 30;
+    // 12 + 19 is.
     [Fact]
-    public void AttackerlessRollUsesStrictComparisonAndDefenderModifier()
+    public void AttackerlessRollUsesStrictComparisonAndOnlyConditionSixteen()
     {
         var (_, _, defender) = CreateEncounter();
         defender.Character.Progression = new()
@@ -73,8 +77,8 @@ public sealed class CombatAttackCommandTests
         var command = new CombatAttackCommand(
             new FixedRandom(12));
 
-        Assert.False(command.RollNoAttacker(defender, 20));
-        Assert.True(command.RollNoAttacker(defender, 21));
+        Assert.False(command.RollNoAttacker(defender, 18));
+        Assert.True(command.RollNoAttacker(defender, 19));
     }
 
     [Fact]
@@ -1695,6 +1699,56 @@ public sealed class CombatAttackCommandTests
         Assert.Equal(0, defender.Character.Runtime.QuickFight);
     }
 
+    // fxengine.pas:569-585 AttackRoll: only the natural d20 is tested for
+    // 1. Natural 5 less 4 (effect 47 against a giant-type attacker,
+    // condition 16) leaves gAttackRoll 1, which is not negative, so
+    // 1 + THAC0 40 >= 60 - AC 20 hits.
+    [Fact]
+    public void AdjustedRollOfOneStillHits()
+    {
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.Character.Identity.CharacterType = 0x04;
+        defender.Character.Progression = new()
+        {
+            BaseArmorClass = 20,
+        };
+        defender.Character.AddEffect(new(
+            KnownEffectIds.DwarfGiantDefense,
+            0,
+            0,
+            0));
+
+        var result = Execute(session, attacker, defender, 4, 5);
+
+        Assert.True(result.Hit);
+    }
+
+    // cbtacts.pas:817 runs the defender's condition 11 before AttackRoll
+    // draws a fresh gAttackRoll (fxengine.pas:568), so protection from
+    // evil's -2 (effhndlr.pas:809-816) never reaches the hit test:
+    // 10 + 40 >= 60 - 10 hits against an evil attacker.
+    [Fact]
+    public void ProtectionFromEvilDoesNotPenaliseAWeaponRoll()
+    {
+        var attacker = CreateCombatant(
+            1,
+            new(1, 1),
+            CombatSide.Player,
+            alignment: 2);
+        attacker.InitiativeModifier = 5;
+        var defender = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        var session = new CombatSession(
+            [attacker, defender],
+            new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        defender.Character.AddEffect(new(new(8), 0, 0, 0));
+
+        var result = Execute(session, attacker, defender, 4, 10);
+
+        Assert.True(result.Hit);
+    }
+
     private static CombatAttackResult Execute(
         CombatSession session,
         CombatantState attacker,
@@ -1724,7 +1778,8 @@ public sealed class CombatAttackCommandTests
     private static CombatantState CreateCombatant(
         int id,
         CombatPosition position,
-        CombatSide side) =>
+        CombatSide side,
+        sbyte alignment = 0) =>
         new(
             new Character(
                 new CharacterIdentity(
@@ -1733,7 +1788,7 @@ public sealed class CombatAttackCommandTests
                     Race.Human,
                     CharacterClass.Fighter,
                     0,
-                    0),
+                    alignment),
                 new(),
                 new())
             {
