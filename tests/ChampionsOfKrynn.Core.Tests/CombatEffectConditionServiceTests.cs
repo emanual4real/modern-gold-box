@@ -693,7 +693,6 @@ public sealed class CombatEffectConditionServiceTests
         attacker.Character.AddEffect(new(KnownEffectIds.Bless, 0, 2, 0));
         attacker.Character.AddEffect(new(KnownEffectIds.Blind, 0, 1, 0));
         attacker.Character.AddEffect(new(KnownEffectIds.CombatBonus, 0, 1, 0));
-        attacker.Character.Runtime.AttackRollPenaltyAdjustment = 1;
 
         var result = new CombatEffectConditionService(
             new FixedRandom(1))
@@ -713,7 +712,8 @@ public sealed class CombatEffectConditionServiceTests
             ],
             result.Applied);
         Assert.Empty(result.Unsupported);
-        Assert.Equal(-1, modifier);
+        // effhndlr.pas: CombatBonus +2, Bless +1, Curse -1, Blind -4.
+        Assert.Equal(-2, modifier);
     }
 
     [Fact]

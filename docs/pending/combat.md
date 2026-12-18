@@ -212,8 +212,16 @@ rest.
       `cbtacts.pas:913`). Its condition-4 +2 lands after the hit test and
       nothing reads `gAttackRoll` before the next roll; `effectScratch.other`
       is rewritten before every read.
-- [ ] Effects 118/119 also modify the original global attack-roll scratch on
-      removal; that scratch state and its removal callbacks remain unmodeled.
+- [x] Effects 118/119: `EffAttackPenaltyTwo/One` (`effhndlr.pas:2099-2107`)
+      take 2 or 1 from the attack roll once per id in condition 10. They
+      ignore the removed flag, so a removal takes 2 or 1 from the global
+      `gAttackRoll`, which every roll overwrites (`fxengine.pas:552, 568`);
+      its one other reader, `EffDisplaced` (`effhndlr.pas:1889`), runs at
+      combat start just after the reset (`combatst.pas:836-860`, no removal
+      in between) or after a roll. The removal therefore changes nothing,
+      and the port's former lasting +2/+1 attack bonus after removal
+      (`AttackRollPenaltyAdjustment`) is gone. Only 119 is added with
+      onRemove set (`effhndlr.pas:1864`).
 - [ ] Audit the other modifier categories for duplicate-node dispatch, aura
       effects and full source ordering.
 - [x] Attack-roll, AC, saving-throw and movement/attack-rate modifiers invoke

@@ -14,7 +14,6 @@ public sealed class EffectModifierService
         var runtimeAdjustment = kind switch
         {
             EffectModifierKind.AttackRoll =>
-                character.Runtime.AttackRollPenaltyAdjustment +
                 character.Runtime.AttackRollScratchAdjustment,
             EffectModifierKind.SavingThrow =>
                 character.Runtime.SavingThrowScratchAdjustment,

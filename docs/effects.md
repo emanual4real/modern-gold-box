@@ -101,8 +101,8 @@ The rows were not re-audited against the C# code when this list was written.
 | 112 | `EffZapAttacker` | `CombatDefenderDamageEffectService` | Conditions 6 and 20, footprint distance, phase end |
 | 113 | `EffGiantStrength` | `StrengthRecalculationService` | Removal-time recalculation not re-verified |
 | 117 | `EffDisruption` | `EffectModifierService.ModifyWeaponDamage`; `CombatAttackCommand.TryDisrupt`; `CombatSession.ApplyItemRemovalOuterLayer` | None; the removal-time kill (SOURCE DEFECT) is kept |
-| 118 | `EffAttackPenaltyTwo` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
-| 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier` | Scratch comparison against the source |
+| 118 | `EffAttackPenaltyTwo` | `EffectModifierService.GetModifier`; `SideEffectRemovalHandler` | None |
+| 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier`; `SideEffectRemovalHandler` | None |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |
 | – | `PrimeEffHndlr` | `CombatSpellEffectDispatcher` | No overlays in .NET |
 | override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers run in combat for every flagged effect (`CombatSession.ApplyItemRemovalOuterLayer`); scratch-only ones need no code. Outside combat (camp, post-combat) they are not run: see the item-removal notes below |
@@ -157,7 +157,8 @@ and marks the result complete. Without an item catalog it stays incomplete.
 | 14 | `EffectHandlerDispatcher` / `AbilityRecalculationService` | Implemented |
 | 56 | `SideEffectRemovalHandler` | Implemented visibility renewal |
 | 58 | `SideEffectRemovalHandler` | Implemented transformation cleanup |
-| 110, 118, 119 | `SideEffectRemovalHandler` | Implemented character runtime update |
+| 110 | `SideEffectRemovalHandler` | Implemented character runtime update |
+| 118, 119 | `SideEffectRemovalHandler` | Implemented: the removal changes only the global `gAttackRoll`, which nothing reads before the next roll overwrites it |
 | 21, 27, 30, 31, 51, 52, 53, 106 | `CombatEffectLifecycleService` | Implemented combat action-state removal |
 
 The camp expiration path now calls the same dispatcher used by explicit

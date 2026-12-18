@@ -269,21 +269,24 @@ public sealed class CharacterEffectLifecycleTests
     }
 
     [Theory]
-    [InlineData(118, 2)]
-    [InlineData(119, 1)]
-    public void AttackPenaltyRemovalRestoresAttackRollScratch(
-        byte id,
-        int expectedAdjustment)
+    [InlineData(118)]
+    [InlineData(119)]
+    public void AttackPenaltyRemovalLeavesNoLastingAttackRollChange(byte id)
     {
-        // effhndlr.pas:2099-2105 decrements the global attack-roll
-        // scratch on removal; remove callbacks map that to runtime adjustment.
+        // effhndlr.pas:2099-2107: the handlers ignore the removed flag and
+        // take 2 or 1 from the global gAttackRoll, which the next attack
+        // roll overwrites (fxengine.pas:552, 568). Both ids are hit-point-
+        // zero effects (gdconsts.pas:311); the creature's later attack
+        // rolls carry no change.
         var character = CreateCharacter();
         character.AddEffect(new(new(id), 0, 1, 1));
 
         character.RemoveHitPointZeroEffects();
 
-        Assert.Equal(expectedAdjustment,
-            character.Runtime.AttackRollPenaltyAdjustment);
+        Assert.False(character.HasEffect(new(id)));
+        Assert.Equal(0, new EffectModifierService().GetModifier(
+            character,
+            EffectModifierKind.AttackRoll));
     }
 
     [Fact]

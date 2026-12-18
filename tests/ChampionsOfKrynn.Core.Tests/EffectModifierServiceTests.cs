@@ -89,15 +89,11 @@ public sealed class EffectModifierServiceTests
         character.RemoveEffect(new(id));
         Assert.Equal(expected, service.GetModifier(character, EffectModifierKind.AttackRoll));
         character.RemoveEffect(new(id));
-        var expectedAfterSecondRemoval = id switch
-        {
-            118 => 2,
-            119 => 1,
-            _ => 0,
-        };
-        Assert.Equal(
-            expectedAfterSecondRemoval,
-            service.GetModifier(character, EffectModifierKind.AttackRoll));
+        // The second node has onRemove set. For 118 and 119 its handler
+        // (effhndlr.pas:2099-2107) takes 2 or 1 from the global gAttackRoll,
+        // which the next roll overwrites (fxengine.pas:552, 568), so no
+        // modifier is left.
+        Assert.Equal(0, service.GetModifier(character, EffectModifierKind.AttackRoll));
     }
 
     [Fact]

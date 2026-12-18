@@ -340,9 +340,7 @@ public sealed class CombatEffectConditionService
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(defender);
-        var modifier =
-            attacker.Runtime.AttackRollPenaltyAdjustment +
-            attacker.Runtime.AttackRollScratchAdjustment;
+        var modifier = attacker.Runtime.AttackRollScratchAdjustment;
         var modifiers = new EffectModifierService();
         foreach (var effectId in GetEffectIds(10))
         {

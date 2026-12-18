@@ -109,15 +109,20 @@ internal static class SideEffectRemovalHandler
             return true;
         }
 
-        if (id == KnownEffectIds.AttackPenaltyTwo)
+        // effhndlr.pas:2099-2107 EffAttackPenaltyTwo/One ignore the removed
+        // flag, so a removal takes 2 or 1 from the global gAttackRoll, not
+        // from the creature. Every attack roll overwrites it first
+        // (fxengine.pas:552, 568); its only other reader, EffDisplaced's
+        // 'gAttackRoll = 0' test (effhndlr.pas:1889), runs for condition 8
+        // at combat start right after combatst.pas:836 resets it, with no
+        // effect removal in between (combatst.pas:836-860), and for
+        // condition 16 after a roll. So the removal changes nothing
+        // observable and the port keeps no gAttackRoll. Only effect 119 is
+        // added with onRemove set (effhndlr.pas:1864); effect 118 is added
+        // without it (line 1762).
+        if (id == KnownEffectIds.AttackPenaltyTwo ||
+            id == KnownEffectIds.AttackPenaltyOne)
         {
-            character.Runtime.AttackRollPenaltyAdjustment += 2;
-            return true;
-        }
-
-        if (id == KnownEffectIds.AttackPenaltyOne)
-        {
-            character.Runtime.AttackRollPenaltyAdjustment += 1;
             return true;
         }
 
