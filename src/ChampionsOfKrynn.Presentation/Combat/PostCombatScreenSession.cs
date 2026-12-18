@@ -101,6 +101,12 @@ public sealed class PostCombatScreenSession
                 loot,
                 combat.Outcome.ThrownTreasure);
         }
+        // postcbt.pas:629: BankPoolClone leaves GDVars.curChar on the last
+        // bank owner, which a duel's share reads (lines 57-58).
+        var bankCurrent = combat.Outcome.LastBankOwner is { } bankOwner
+            ? combatants.First(combatant =>
+                combatant.Character.Identity.Id == bankOwner).Character
+            : null;
         ExperienceShare =
             PostCombatExperienceCalculator.CalculateCombatShare(
                 party,
@@ -108,7 +114,8 @@ public sealed class PostCombatScreenSession
                 combatants,
                 duel,
                 loot.Money,
-                loot.ExperienceItems) ?? 0;
+                loot.ExperienceItems,
+                bankCurrent) ?? 0;
         ExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
@@ -117,7 +124,8 @@ public sealed class PostCombatScreenSession
                 duel,
                 loot.Money,
                 loot.ExperienceItems,
-                withholdExperience);
+                withholdExperience,
+                bankCurrent);
         (SourceCombatResult, MonstersDefeated, BankFlagRaised) =
             PostCombatResolver.CompleteCreatureCleanup(
                 party, combatants, Resolution, duel, reviveZone);
@@ -169,7 +177,25 @@ public sealed class PostCombatScreenSession
         Mode = NpcShareMessages.Count > 0
             ? PostCombatScreenMode.NpcShare
             : PostCombatScreenMode.Summary;
+        // postcbt.pas:632 -> shop.pas:106: each weapon BankPoolClone could
+        // not give back prints "OverLoaded" on the bottom line with the
+        // game-speed pause.
+        // PORT DEFECT (postcbt.pas:649): the source prints these before
+        // the results are worked out and over the combat screen; the port
+        // shows them over the first post-combat screen, taking no input
+        // until they have passed.
+        foreach (var _ in combat.Outcome.BankReturns
+                     .Where(bankReturn => bankReturn.Failed))
+        {
+            pendingMessages.Enqueue(OverLoadedMessage);
+        }
+        if (pendingMessages.Count > 0)
+        {
+            Message = pendingMessages.Dequeue();
+        }
     }
+
+    public const string OverLoadedMessage = "OverLoaded";
 
     public CombatEncounterResult Combat { get; }
     public PostCombatResolution Resolution { get; }

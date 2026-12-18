@@ -191,6 +191,15 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 LastLoot,
                 LastEncounter.Outcome.ThrownTreasure);
         }
+        // postcbt.pas:629: BankPoolClone leaves GDVars.curChar on the last
+        // bank owner, which a duel's share reads (lines 57-58).
+        // Unimplemented: the "OverLoaded" bottom line (shop.pas:106) for a
+        // weapon the owner could not carry; this headless path has no
+        // bottom line.
+        var bankCurrent = LastEncounter.Outcome.LastBankOwner is { } bankOwner
+            ? combatants.First(combatant =>
+                combatant.Character.Identity.Id == bankOwner).Character
+            : null;
         LastExperienceAwards =
             PostCombatExperienceCalculator.AwardCombat(
                 party,
@@ -199,7 +208,8 @@ public sealed class EclCombatEventHandler : IEclEventHandler
                 encounter.Duel,
                 LastLoot.Money,
                 LastLoot.ExperienceItems,
-                withholdExperience);
+                withholdExperience,
+                bankCurrent);
         var cleanup = PostCombatResolver.CompleteCreatureCleanup(
             party, combatants, resolution, encounter.Duel, reviveZone);
         // postcbt.pas:PostCombat, lines 657-661: every member is

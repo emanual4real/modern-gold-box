@@ -1486,10 +1486,98 @@ public sealed class CombatSessionTests
         session.Start();
         session.BankDisarmedWeapon(attacker.Character.Identity.Id, weapon);
 
-        session.EndAndCleanup(CombatOutcome.PlayerVictory);
+        var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
 
         Assert.Contains(weapon, attacker.Character.Inventory);
+        Assert.False(Assert.Single(result.BankReturns).Failed);
+        Assert.Equal(attacker.Character.Identity.Id, result.LastBankOwner);
     }
+
+    [Fact]
+    public void BankPoolReturnsWeaponsInDisarmOrderAndLeavesLastOwnerCurrent()
+    {
+        // effhndlr.pas:1481-1494 appends each node to GDVars.bankHead;
+        // postcbt.pas:626-636 walks it in that order and sets curChar to
+        // each owner (line 629), leaving it on the last.
+        var first = CreateCombatant(1, new(1, 1));
+        var second = CreateCombatant(2, new(2, 1));
+        var enemy = CreateCombatant(3, new(3, 1), CombatSide.Enemy);
+        var catalog = new BaseItemCatalog([]);
+        var session = new CombatSession(
+            [first, second, enemy],
+            new FixedRandom(1),
+            readiedItemQuery: new ReadiedItemQuery(catalog));
+        session.Start();
+        session.BankDisarmedWeapon(first.Character.Identity.Id, CreateBankItem(10));
+        session.BankDisarmedWeapon(second.Character.Identity.Id, CreateBankItem(11));
+        session.BankDisarmedWeapon(first.Character.Identity.Id, CreateBankItem(12));
+
+        var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        Assert.Equal(
+            [
+                first.Character.Identity.Id,
+                second.Character.Identity.Id,
+                first.Character.Identity.Id,
+            ],
+            result.BankReturns.Select(bankReturn => bankReturn.OwnerId));
+        Assert.Equal(first.Character.Identity.Id, result.LastBankOwner);
+        Assert.Equal(2, first.Character.Inventory.Count);
+        Assert.Single(second.Character.Inventory);
+    }
+
+    [Fact]
+    public void BankPoolLosesWeaponTheOwnerCannotCarry()
+    {
+        // postcbt.pas:632-636: Shop.GiveItemCopyToCreature refuses an owner
+        // holding 16 items (viewchar.pas:CannotCarryItem; shop.pas:105-107),
+        // and the bank node is freed regardless, so the weapon is gone.
+        var owner = CreateCombatant(1, new(1, 1));
+        var enemy = CreateCombatant(2, new(2, 1), CombatSide.Enemy);
+        for (var index = 0; index < 16; index++)
+        {
+            owner.Character.AddItem(CreateBankItem(index));
+        }
+        var weapon = CreateBankItem(40);
+        var session = new CombatSession(
+            [owner, enemy],
+            new FixedRandom(1),
+            readiedItemQuery: new ReadiedItemQuery(new BaseItemCatalog([])));
+        session.Start();
+        session.BankDisarmedWeapon(owner.Character.Identity.Id, weapon);
+
+        var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        var bankReturn = Assert.Single(result.BankReturns);
+        Assert.True(bankReturn.Failed);
+        Assert.Same(weapon, bankReturn.Item);
+        Assert.Equal(16, owner.Character.Inventory.Count);
+        Assert.DoesNotContain(
+            owner.Character.Inventory,
+            item => item.Id == weapon.Id);
+        // The failed owner is still left as curChar (line 629).
+        Assert.Equal(owner.Character.Identity.Id, result.LastBankOwner);
+    }
+
+    [Fact]
+    public void EmptyBankPoolLeavesNoBankOwner()
+    {
+        var player = CreateCombatant(1, new(1, 1));
+        var session = new CombatSession([player], new FixedRandom(1));
+        session.Start();
+
+        var result = session.EndAndCleanup(CombatOutcome.PlayerVictory);
+
+        Assert.Empty(result.BankReturns);
+        Assert.Null(result.LastBankOwner);
+    }
+
+    private static Item CreateBankItem(int id) =>
+        new(
+            new(id),
+            $"Bank item {id}",
+            new(3),
+            new StandardItemData(0, new(0), 0));
 
     [Fact]
     public void EndAndCleanupClearsOnlyTransientCombatState()

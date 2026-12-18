@@ -12,7 +12,8 @@ public static class PostCombatExperienceCalculator
         bool duel,
         Money? lootMoney = null,
         IEnumerable<Item>? treasureItems = null,
-        bool withholdExperience = false)
+        bool withholdExperience = false,
+        Character? currentCharacter = null)
     {
         var share = CalculateCombatShare(
             party,
@@ -20,7 +21,8 @@ public static class PostCombatExperienceCalculator
             combatants,
             duel,
             lootMoney,
-            treasureItems);
+            treasureItems,
+            currentCharacter);
         return share is { } value
             ? Award(
                 party,
@@ -42,7 +44,8 @@ public static class PostCombatExperienceCalculator
         IReadOnlyList<CombatantState> combatants,
         bool duel,
         Money? lootMoney = null,
-        IEnumerable<Item>? treasureItems = null)
+        IEnumerable<Item>? treasureItems = null,
+        Character? currentCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(resolution);
@@ -69,7 +72,12 @@ public static class PostCombatExperienceCalculator
         }
 
         return duel
+            // postcbt.pas:57-58 reads GDVars.curChar: the last bank owner
+            // when BankPoolClone gave anything back
+            // (CombatEndResult.LastBankOwner), else the party's current
+            // character.
             ? CalculateDuelShare(
+                currentCharacter ??
                 party.Current ??
                 throw new InvalidOperationException(
                     "A duel requires a current character."))

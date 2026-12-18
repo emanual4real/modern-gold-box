@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ModernGoldBox.Engine;
@@ -34,7 +35,9 @@ public sealed class CombatSession
     // not been returned to it since.
     private readonly HashSet<CharacterId> iconRemoved = [];
     private readonly List<CombatEvent> pendingEvents = [];
-    private readonly Dictionary<CharacterId, List<Item>> disarmedWeapons = [];
+    // GDVars.bankHead (effhndlr.pas:1481-1494): weapons knocked from their
+    // owners' hands, appended in disarm order across all owners.
+    private readonly List<(CharacterId OwnerId, Item Item)> bankPool = [];
     // cbtacts.pas:930-946: copies of thrown weapons that ran out, in the
     // order they were thrown (the tail of GDVars.treasureItems).
     private readonly List<Item> thrownTreasure = [];
@@ -1496,13 +1499,7 @@ public sealed class CombatSession
     {
         ArgumentNullException.ThrowIfNull(item);
         Find(ownerId);
-        if (!disarmedWeapons.TryGetValue(ownerId, out var bank))
-        {
-            bank = [];
-            disarmedWeapons[ownerId] = bank;
-        }
-
-        bank.Add(item);
+        bankPool.Add((ownerId, item));
     }
 
     public void ConfigurePrimaryWeapon(
@@ -1703,18 +1700,10 @@ public sealed class CombatSession
                 effectsRemoved[combatant.Character.Identity.Id] = [];
             }
 
-            if (disarmedWeapons.Remove(
-                combatant.Character.Identity.Id,
-                out var weapons))
-            {
-                foreach (var weapon in weapons)
-                {
-                    combatant.Character.AddItem(weapon);
-                }
-            }
-
             combatant.ClearTransientState();
         }
+
+        var bankReturns = ReturnBankPool();
 
         var result = new CombatEndResult(
             outcome,
@@ -1724,9 +1713,67 @@ public sealed class CombatSession
             effectsRemoved)
         {
             ThrownTreasure = thrownTreasure.ToArray(),
+            BankReturns = bankReturns,
         };
         End();
         return result;
+    }
+
+    /// <summary>
+    /// postcbt.pas:617-638 BankPoolClone: each banked weapon, in bank
+    /// order, is given back to its owner through
+    /// Shop.GiveItemCopyToCreature (shop.pas:100-125). An owner who cannot
+    /// carry it (viewchar.pas:69 CannotCarryItem) loses it: the bank node
+    /// is freed either way (lines 633-636) and "OverLoaded" goes to the
+    /// bottom line (shop.pas:106), which the caller presents from
+    /// <see cref="CombatEndResult.BankReturns"/>.
+    /// </summary>
+    /// <remarks>
+    /// The source sets GDVars.curChar to each owner (line 629) and leaves
+    /// it on the last one; <see cref="CombatEndResult.LastBankOwner"/>
+    /// carries that so the post-combat duel share can read it
+    /// (postcbt.pas:57-58).
+    /// </remarks>
+    private IReadOnlyList<CombatBankReturn> ReturnBankPool()
+    {
+        if (bankPool.Count == 0)
+        {
+            return [];
+        }
+
+        var baseItems = readiedItemQuery?.BaseItems;
+        var giver = baseItems is null
+            ? null
+            : new ShopPurchaseService(
+                new ItemInventoryService(
+                    new CharacterInventoryCalculator(baseItems)),
+                new EquipmentRecalculationService(baseItems));
+        var returns = new List<CombatBankReturn>(bankPool.Count);
+        foreach (var (ownerId, item) in bankPool)
+        {
+            var owner = Find(ownerId).Character;
+            if (giver is not null)
+            {
+                var given = giver.GiveItemCopyToCreature(
+                    owner,
+                    item,
+                    out var copy);
+                returns.Add(new(ownerId, copy ?? item, !given));
+            }
+            else
+            {
+                // PORT DEFECT (shop.pas:105-124): without a base-item
+                // catalog the session cannot run CannotCarryItem or
+                // RecalcStats, so the weapon is always returned and the
+                // owner's stats are not recomputed.
+                owner.AddItem(item);
+                returns.Add(new(ownerId, item, false));
+            }
+        }
+
+        // postcbt.pas:638.
+        bankPool.Clear();
+        return returns;
     }
 
     private void ResetForRound(CombatantState combatant, byte surpriseMask)

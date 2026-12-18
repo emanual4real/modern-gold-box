@@ -302,8 +302,19 @@ rest.
       within the page. idx and the page top are kept between takes.
       PORT DEFECT: `Item` has no inUse byte, so no treasure item is drawn
       as a label. Mouse row picks are not ported.
-- [ ] `BankPoolClone` (`postcbt.pas:617-638`): source copy failure and the
-      temporary current-character presentation.
+- [x] `BankPoolClone` (`postcbt.pas:617-638`): `CombatSession.EndAndCleanup`
+      returns the bank in disarm order (`effhndlr.pas:1481-1494`) through
+      `ShopPurchaseService.GiveItemCopyToCreature` (carry check, copy,
+      recalculation, `shop.pas:100-125`). A weapon the owner cannot carry
+      is lost with its node and reported in `CombatEndResult.BankReturns`;
+      `PostCombatScreenSession` queues one "OverLoaded" bottom line per
+      loss. `CombatEndResult.LastBankOwner` is the curChar the routine
+      leaves (line 629), which the duel experience share reads
+      (`postcbt.pas:57-58`) in the screen and ECL paths. PORT DEFECTs:
+      without a base-item catalog the weapon is always returned and stats
+      are not recomputed; the "OverLoaded" lines show over the first
+      post-combat screen, not over the combat screen before results; the
+      ECL path has no bottom line for them.
 - [ ] Post-combat screens (NPC share, summary, loot, destroyed party) have
       not been compared against the original runtime.
 - [x] `CombatSession.EndAndCleanup` runs the source HP-zero cleanup first;

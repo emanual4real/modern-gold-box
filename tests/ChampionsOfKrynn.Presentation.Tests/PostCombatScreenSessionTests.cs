@@ -32,6 +32,81 @@ public sealed class PostCombatScreenSessionTests
     }
 
     [Fact]
+    public void UnreturnedBankWeaponShowsOverLoaded()
+    {
+        // postcbt.pas:632 -> shop.pas:106 PrintBottomLine('OverLoaded').
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 10);
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Dead, 0);
+        var weapon = new Item(
+            new(5),
+            "Sword",
+            new(3),
+            new StandardItemData(0, new(0), 0));
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>())
+            {
+                BankReturns =
+                [
+                    new(hero.Identity.Id, weapon, Failed: true),
+                    new(hero.Identity.Id, weapon, Failed: false),
+                    new(hero.Identity.Id, weapon, Failed: true),
+                ],
+            },
+            [],
+            []);
+
+        var screen = new PostCombatScreenSession(
+            new Party([hero]), combat, combatants);
+
+        Assert.Equal(PostCombatScreenSession.OverLoadedMessage, screen.Message);
+        screen.AdvanceMessage(60);
+        Assert.Equal(PostCombatScreenSession.OverLoadedMessage, screen.Message);
+        screen.AdvanceMessage(60);
+        Assert.False(screen.ShowingMessage);
+    }
+
+    [Fact]
+    public void DuelShareReadsLastBankOwner()
+    {
+        // postcbt.pas:629 leaves curChar on the last bank owner, and
+        // DetermineLootExp (lines 57-58) gives a duel levelHighest * 100 of
+        // curChar.
+        var hero = CreateCharacter(1, "Hero", CreatureStatus.Okay, 10);
+        hero.Progression.HighestLevel = 3;
+        var enemy = CreateCharacter(2, "Enemy", CreatureStatus.Dead, 0);
+        enemy.Progression.HighestLevel = 7;
+        var weapon = new Item(
+            new(5),
+            "Claw",
+            new(3),
+            new StandardItemData(0, new(0), 0));
+        var combatants = new[]
+        {
+            new CombatantState(hero, CombatSide.Player, new(1, 1), true),
+            new CombatantState(enemy, CombatSide.Enemy, new(2, 1), false),
+        };
+        var combat = new CombatEncounterResult(
+            new(CombatOutcome.PlayerVictory, 1, 1, 0,
+                new Dictionary<CharacterId, IReadOnlyList<EffectId>>())
+            {
+                BankReturns = [new(enemy.Identity.Id, weapon, Failed: false)],
+            },
+            [],
+            []);
+
+        var screen = new PostCombatScreenSession(
+            new Party([hero]), combat, combatants, duel: true);
+
+        Assert.Equal(700, screen.ExperienceShare);
+    }
+
+    [Fact]
     public void RecalculatesEveryMemberAfterCreatureCleanup()
     {
         // postcbt.pas:PostCombat, lines 655-661: RecalcStats runs on each
