@@ -6,7 +6,7 @@ Related: [completed](../completed/camp.md), [notes and defects](../reference/cam
 
 | Pascal routine/concept | C# owner | Status | Tests |
 |---|---|---|---|
-| `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time redraw is not drawn and DOS acceptance is pending |
+| `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time line is printed after every rest, interrupted or not (`camp.pas:430`), and keeps the pre-rest time while resting, as `CampRest` never prints it. DOS acceptance is pending |
 | `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix now uses the same silent stepped process; DOS acceptance is pending |
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | **PORT DEFECT:** marking searches only scroll data, not all items (`camp.pas:575-586`). Known/pending checks, slot access and first matching scroll are implemented |
 | `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | **PORT DEFECT:** the previous member's cure minutes are not repeated for a member who cannot cast (`camp.pas:1046-1077`). Cure rolls, party-order healing and the Fix rest loop are implemented |
@@ -41,9 +41,9 @@ therefore valid only within these explicit boundaries:
 | Effect and item callbacks behind `magic.pas` spells | Every camp-capable spell definition has a handler or an exact source no-op (`CampSpellHandlerDispatcher`) | Remaining item-backed callback kinds, caster state, animation, and stat recalculation after effects |
 | Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; readiness, Remove Curse, and camp callback paths share the implemented item-effect grant/removal dispatcher; Scribe examines `ScrollData`; save/load preserves supported record bytes | Unimplemented item-effect handlers and full ability recalculation, scroll-item edge cases, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
-| Full effect aging dispatch from `effhndlr.pas` | `CampSession.AdvanceTime` handles poison, disease, regeneration, invisibility renewal, and generic expiry cleanup | Combat-only removal layers complete outside combat (`EffectHandlerDispatcher.NoncombatRemovalNeedsOuterLayer`); Coughing's recalculation and the noncombat condition-13 handlers run (2026-12-18). Explicit noncombat removals read `EffectRemovalResult.NoncombatHandlerIncomplete`, and camp Dispel Magic runs the Coughing/Spiritual Hammer recalculation |
+| Effect aging dispatch from `effhndlr.pas` | No stand-in since 2026-12-18: `CampSession.AdvanceTime` handles poison, disease, regeneration and invisibility renewal, and every timed removal completes outside combat | DOS acceptance of aging results; message timing (see the effect-handler message item below) |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
-| Production presentation/device flow | `CampRequest` values in headless tests | Screen timing, sound, portrait/audio reload, graphics, DOS input, and original menu transitions |
+| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | Screen timing, sound, portrait/audio reload, Pics/Animation rendering (deliberately deferred), mouse/joystick and DOS input, and DOS acceptance of menu transitions |
 
 These stand-ins make headless camp scenarios deterministic, but they do not
 justify claiming complete `camp.pas` behavior. Adding a new camp command
@@ -108,14 +108,15 @@ recording a new stand-in here.
 
 ## State of the slice
 
-The headless camp flow and console adapter are executable and deterministic.
-Camp-time effect expiry now covers the portable poison, disease, regeneration,
-and invisibility-renewal behaviors. Every camp-capable spell definition has a handler (mapping row
-`camp.NoncombatCastMenu`, not **Verified**). M2's headless deterministic
-boundary is
-complete. Camp-clock removal callbacks now complete outside combat (2026-12-18).
-Remaining work is outer composition: explicit noncombat removal reporting,
-production item-catalog injection, opaque world-state semantics,
-original-runtime acceptance, and the deliberately deferred graphics/audio UI.
+The headless camp flow and the MonoGame camp adapter are executable and
+deterministic; the console adapter has been removed. Camp-time effect expiry
+covers poison, disease, regeneration and invisibility renewal, and every
+camp-clock removal callback completes outside combat, including explicit
+noncombat removal reporting (2026-12-18). Every camp-capable spell definition
+has a handler (mapping row `camp.NoncombatCastMenu`, not **Verified**). M2's
+headless deterministic boundary is complete.
+Remaining work is outer composition: production item-catalog injection, opaque
+world-state semantics, original-runtime acceptance, and the deliberately
+deferred graphics/audio UI.
 Party coordination is available through modern `.COK` and original-layout load
 paths.

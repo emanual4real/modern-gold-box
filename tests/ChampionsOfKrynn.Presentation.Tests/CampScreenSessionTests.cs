@@ -1862,6 +1862,98 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void PositionAndTimeKeepsThePreRestTimeUntilTheRestEnds()
+    {
+        // gametime.pas:484-557: CampRest never prints the line, so it
+        // keeps the pre-rest time; camp.pas:430 prints it once the rest
+        // is over.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        OpenRestMenu(screen);
+        screen.Type('R');
+        screen.TickRest();
+        screen.TickRest();
+
+        Assert.Equal(1, camp.Clock[GameClockUnit.TenMinutes]);
+        Assert.EndsWith(" 00:00 camping", screen.PositionAndTime);
+
+        while (screen.Mode == CampScreenMode.Resting)
+        {
+            screen.TickRest();
+            screen.AdvanceRestMessage();
+        }
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.EndsWith(ClockText(camp), screen.PositionAndTime);
+        Assert.DoesNotContain(" 00:00 ", screen.PositionAndTime);
+    }
+
+    [Fact]
+    public void InterruptedRestStillPrintsPositionAndTime()
+    {
+        // camp.pas:428-430: RestForSpellPrep prints the line after
+        // CampRest whether or not it was interrupted.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.Spells.SetMemorized(0, new(3), pending: true);
+        camp.GetOrCreateWorldState().SetRestInterruption(1, 100);
+        OpenRestMenu(screen);
+        screen.Type('R');
+        screen.TickRest();
+
+        Assert.Equal(
+            CampRestMessageKind.Interrupted,
+            screen.RestMessage!.Kind);
+        Assert.EndsWith(" 00:00 camping", screen.PositionAndTime);
+
+        screen.AdvanceRestMessage();
+
+        Assert.True(screen.RestInterrupted);
+        Assert.EndsWith(" 00:05 camping", screen.PositionAndTime);
+    }
+
+    [Fact]
+    public void FixPrintsPositionAndTimeOnlyWhenNotInterrupted()
+    {
+        // camp.pas:1120-1126: an uninterrupted Fix prints the line after
+        // healing; an interrupted one leaves the pre-rest time showing.
+        var (screen, camp, cleric) = CreateRestScreen();
+        cleric.MaximumHitPoints = 10;
+        cleric.CurrentHitPoints = 9;
+        cleric.SpellSlots.Set(0, 1, 1);
+        screen.ActivateHotkey('F');
+        screen.TickRest();
+
+        Assert.EndsWith(" 00:00 camping", screen.PositionAndTime);
+
+        screen.TickRest();
+
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.EndsWith(" 00:10 camping", screen.PositionAndTime);
+
+        var (interruptedScreen, interruptedCamp, interruptedCleric) =
+            CreateRestScreen();
+        interruptedCleric.MaximumHitPoints = 10;
+        interruptedCleric.CurrentHitPoints = 9;
+        interruptedCleric.SpellSlots.Set(0, 1, 1);
+        interruptedCamp.GetOrCreateWorldState()
+            .SetRestInterruption(1, 100);
+        interruptedScreen.ActivateHotkey('F');
+        interruptedScreen.TickRest();
+        interruptedScreen.AdvanceRestMessage();
+
+        Assert.True(interruptedScreen.RestInterrupted);
+        Assert.Equal(5, interruptedCamp.Clock[GameClockUnit.Minute]);
+        Assert.EndsWith(
+            " 00:00 camping",
+            interruptedScreen.PositionAndTime);
+    }
+
+    private static string ClockText(CampSession camp) =>
+        $" {camp.Clock[GameClockUnit.Hour]:00}:" +
+        $"{camp.Clock[GameClockUnit.TenMinutes] * 10 + camp.Clock[GameClockUnit.Minute]:00}" +
+        " camping";
+
+    [Fact]
     public void RestWithNoTimeEndsAtOnce()
     {
         // gametime.pas:520-521: the loop needs rest time left.

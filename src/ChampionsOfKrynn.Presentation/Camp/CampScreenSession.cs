@@ -102,7 +102,8 @@ public sealed class CampScreenSession
         {
             Session.Enter();
         }
-
+        // charhlp.pas:1546-1549: the CAMPING interface draws the line.
+        PrintPositionAndTime();
     }
 
     public void MoveMemorizeAction(int amount)
@@ -191,23 +192,36 @@ public sealed class CampScreenSession
     public double MessagePauseSeconds =>
         Session.Options.GameDelay * 0.1;
 
-    public string PositionAndTime
+    /// <summary>
+    /// The position and time line as last printed. The source prints it
+    /// only at set points (charhlp.pas:1546-1549 on entry, camp.pas:430
+    /// after RestForSpellPrep, camp.pas:1116 and 1125 after an
+    /// uninterrupted Fix), and gametime.pas:CampRest (lines 484-557)
+    /// never prints it, so the time stays at its pre-rest value until the
+    /// rest ends. Other redraws in camp (DisplayNoncombatInterface) print
+    /// the same text, because only CampRest moves the clock in camp.
+    /// </summary>
+    public string PositionAndTime { get; private set; } = string.Empty;
+
+    // charhlp.pas:PrintPositionAndTime, lines 1562-1598, in the CAMPING
+    // interface.
+    private void PrintPositionAndTime() =>
+        PositionAndTime = FormatPositionAndTime();
+
+    private string FormatPositionAndTime()
     {
-        get
-        {
-            var world = Session.WorldState;
-            return PositionAndTimeLine.Format(
-                world?.MapX ?? 0,
-                world?.MapY ?? 0,
-                world?.Facing ?? 0,
-                world?.FacingOffset ?? 0,
-                world?.View3D ?? false,
-                world?.AreaLocked ?? true,
-                Session.Clock[GameClockUnit.Hour],
-                Session.Clock[GameClockUnit.TenMinutes] * 10 +
-                    Session.Clock[GameClockUnit.Minute],
-                PositionAndTimeSuffix.Camping);
-        }
+        var world = Session.WorldState;
+        return PositionAndTimeLine.Format(
+            world?.MapX ?? 0,
+            world?.MapY ?? 0,
+            world?.Facing ?? 0,
+            world?.FacingOffset ?? 0,
+            world?.View3D ?? false,
+            world?.AreaLocked ?? true,
+            Session.Clock[GameClockUnit.Hour],
+            Session.Clock[GameClockUnit.TenMinutes] * 10 +
+                Session.Clock[GameClockUnit.Minute],
+            PositionAndTimeSuffix.Camping);
     }
 
     public void TickRest()
@@ -2208,6 +2222,9 @@ public sealed class CampScreenSession
                 new(process.ElapsedMinutes, process.Interrupted));
             if (!process.Interrupted)
             {
+                // camp.pas:1122-1126: only an uninterrupted Fix redraws
+                // the line.
+                PrintPositionAndTime();
                 Session.RestTime.Restore(
                     savedFixRestTime ??
                     throw new InvalidOperationException(
@@ -2220,6 +2237,10 @@ public sealed class CampScreenSession
         else
         {
             process.CompleteSpellPreparation();
+            // camp.pas:429-430: after clearing the rest time,
+            // RestForSpellPrep redraws the line whether or not the rest
+            // was interrupted.
+            PrintPositionAndTime();
             Status = string.Empty;
         }
 
