@@ -124,7 +124,7 @@ public sealed class CombatSweepAttackCommandTests
         // cbtacts.pas:274-276: curRolls[1] d curDice[1] + curMod[1];
         // maximum rolls of 2d3 + 1 are 7.
         var (session, attacker, weak, other) = CreateSweep();
-        attacker.Character.Runtime.SetCurrentProfile(1, 1, 2, 3, 1);
+        attacker.Character.Runtime.SetCurrentProfile(0, 1, 2, 3, 1);
 
         var result = new CombatAttackCommand(new FixedRandom(20))
             .ExecuteSweep(session, attacker, weak);
@@ -144,7 +144,7 @@ public sealed class CombatSweepAttackCommandTests
         // (cbtacts.pas:272-278); a profile with no rolls is not
         // representable, so the port does not sweep.
         var (session, attacker, weak, other) = CreateSweep();
-        attacker.Character.Runtime.SetCurrentProfile(1, 1, 0, 0, 1);
+        attacker.Character.Runtime.SetCurrentProfile(0, 1, 0, 0, 1);
 
         var result = new CombatAttackCommand(new FixedRandom(20))
             .ExecuteSweep(session, attacker, weak);

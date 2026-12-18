@@ -39,12 +39,26 @@ public sealed class CombatWeaponCatalog
             return profile with { Plus = equipped.Plus };
         }
 
-        // PORT DEFECT: with nothing readied the source rolls the creature's
-        // own current profile (cbtacts.pas:272-278 CalcWeaponDamage,
-        // curRolls/curDice/curMod copied from the unarmed fields by
-        // RecalcStats), so a monster's natural attack keeps its dice; this
-        // one catalog-wide profile replaces it for every creature, in
-        // ordinary attacks and sweeps alike.
+        // cbtacts.pas:272-278 CalcWeaponDamage: with nothing readied the
+        // source rolls the creature's own current phase-1 profile,
+        // curRolls/curDice/curMod[1] (runtime index 0), which RecalcStats
+        // copies from the unarmed fields and adds strength damage to
+        // (charhlp.pas:714-731). A monster's natural attack keeps its dice.
+        var rolls = character.Runtime.CurrentRolls[0];
+        var dice = character.Runtime.CurrentDice[0];
+        if (rolls > 0 && dice >= 2)
+        {
+            return new(
+                unarmed.HalfAttackRate,
+                rolls,
+                dice,
+                character.Runtime.CurrentModifiers[0]);
+        }
+
+        // PORT DEFECT: a current profile with no dice, or one-sided dice,
+        // is not a valid CombatWeaponProfile; the source still rolls it
+        // (cbtacts.pas:274-276: 0 dice give only curMod[1], a 1-sided die
+        // gives 1 a roll). This catalog-wide profile is used instead.
         return unarmed;
     }
 

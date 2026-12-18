@@ -1121,6 +1121,21 @@ public sealed class CombatScreenSession
                 combatant.Character.Identity.Id] =
                 enemyPictureIds[enemyIndex++];
         }
+        // combatst.pas:524-528 InitCreatureCombatData: every creature's
+        // statistics are recalculated before combat. Monster records store
+        // 0 in their current armor class bytes (397-398), so without this a
+        // creature the AI never re-equips keeps a decoded armor class of 60.
+        // It runs before the weapons are resolved: with nothing readied the
+        // weapon is the recalculated current phase-1 profile
+        // (CombatWeaponCatalog.Resolve).
+        if (baseItems is not null)
+        {
+            var recalculation = new EquipmentRecalculationService(baseItems);
+            foreach (var combatant in expanded)
+            {
+                recalculation.Recalculate(combatant.Character);
+            }
+        }
         foreach (var combatant in expanded)
         {
             combatant.SetPrimaryWeapon(
@@ -1206,19 +1221,6 @@ public sealed class CombatScreenSession
             }
         }
         arena = generated;
-        // combatst.pas:524-528 InitCreatureCombatData: every creature's
-        // statistics are recalculated before combat. Monster records store
-        // 0 in their current armor class bytes (397-398), so without this a
-        // creature the AI never re-equips keeps a decoded armor class of 60.
-        if (baseItems is not null)
-        {
-            var recalculation = new EquipmentRecalculationService(baseItems);
-            foreach (var combatant in combatants)
-            {
-                recalculation.Recalculate(combatant.Character);
-            }
-        }
-
         combat = new(
             combatants,
             random,

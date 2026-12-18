@@ -140,8 +140,8 @@ public sealed class CharacterCreationInitializationServiceTests
         Assert.Equal(12, character.Progression.MovementBase);
         Assert.Equal(42, character.Progression.BaseExceptionalStrength);
         Assert.Equal<byte?>(2, character.Runtime.Attacks);
-        Assert.Equal(1, character.Runtime.UnarmedRolls[1]);
-        Assert.Equal(2, character.Runtime.UnarmedDice[1]);
+        Assert.Equal(1, character.Runtime.UnarmedRolls[0]);
+        Assert.Equal(2, character.Runtime.UnarmedDice[0]);
         Assert.All(
             new byte[] { 1, 3, 5, 6, 8, 11, 12, 15, 18, 21 },
             spell => Assert.True(character.Spells.Known[spell - 1]));

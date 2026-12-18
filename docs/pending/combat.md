@@ -398,9 +398,13 @@ test evidence rather than hidden in the status table.
       edge cases, effect-91 yell-target state, production
       `PartyFacing`/zone ownership, encounter setup and ECL policy.
 - [ ] Full action sound coverage.
-- [ ] No-weapon attack-profile sourcing (PORT DEFECT:
-      `CombatWeaponCatalog.Resolve` gives every unarmed creature one
-      catalog-wide profile instead of its own current rolls/dice/modifier).
+- [x] No-weapon attack-profile sourcing: `CombatWeaponCatalog.Resolve` uses
+      the creature's current phase-1 rolls/dice/modifier (runtime index 0).
+      PORT DEFECT: 0 dice or a 1-sided die fall back to the catalog-wide
+      profile.
+- [ ] Phase-2 damage: a phase-2 swing rolls the phase-1 weapon profile, not
+      curRolls/curDice/curMod[2] (PORT DEFECT in `CombatAttackCommand`;
+      `cbtacts.pas:274-276`). Red dragons (3d10) and sivaks (2d6) use it.
 - [ ] Yell-target-specific ordering for sweep target lists.
 - [ ] Encounters requiring map/ECL setup, inventory ammunition selection and
       production turn-undead tables.

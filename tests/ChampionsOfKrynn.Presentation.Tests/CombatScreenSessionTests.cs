@@ -2920,6 +2920,30 @@ public sealed class CombatScreenSessionTests
     }
 
     [Fact]
+    public void MonsterWithNothingReadiedAttacksWithItsOwnNaturalDice()
+    {
+        // combatst.pas:524-528 RecalcStats copies unarmedRolls/Dice/Mod[1]
+        // into curRolls/curDice/curMod[1] (charhlp.pas:714-718), and
+        // cbtacts.pas:272-278 rolls those with nothing readied: an ogre's
+        // record gives 1d10, not a shared unarmed profile.
+        var screen = new CombatScreenSession(
+            new Party([CreateCharacter(1, "Hero", Race.Human, 20)]),
+            CreateEncounter(),
+            new NaturalAttackCreatureCatalog(),
+            new FixedRandom(20),
+            baseItems: CreateWandCatalog());
+
+        screen.Activate();
+
+        var weapon = screen.Combatants
+            .Single(candidate => !candidate.IsPartyMember)
+            .PrimaryWeapon!;
+        Assert.Equal(1, weapon.DamageDice);
+        Assert.Equal(10, weapon.DamageSides);
+        Assert.Equal(3, weapon.DamageModifier);
+    }
+
+    [Fact]
     public void ViewSheetAndItemMenusAnswerTheirHotkeys()
     {
         // viewchar.pas:ViewCharMenu (lines 366-374) and UseItemMenu
@@ -3686,6 +3710,25 @@ public sealed class CombatScreenSessionTests
             var (hostile, npc) = record?.Invoke(creatureId) ?? (1, 0);
             monster.Runtime.Hostile = hostile;
             monster.Identity.SetNpc(npc);
+            return monster;
+        }
+    }
+
+    private sealed class NaturalAttackCreatureCatalog : IEclCreatureCatalog
+    {
+        public Character Create(
+            byte creatureId,
+            int encounterIndex)
+        {
+            var monster = CreateCharacter(
+                1_000 + encounterIndex,
+                "Ogre",
+                Race.Monster,
+                10);
+            monster.Runtime.Hostile = 1;
+            monster.Progression.UsesStrength = false;
+            monster.Runtime.SetUnarmedProfile(0, 1, 10, 3);
+            monster.Runtime.SetUnarmedProfile(1, 2, 4, 0);
             return monster;
         }
     }

@@ -166,15 +166,16 @@ public sealed class CombatAttackCommand
     private static CombatAttackProfile? CurrentDamageProfile(
         Character character)
     {
-        var rolls = character.Runtime.CurrentRolls[1];
-        var dice = character.Runtime.CurrentDice[1];
+        // Pascal curRolls/curDice/curMod[1] are runtime index 0.
+        var rolls = character.Runtime.CurrentRolls[0];
+        var dice = character.Runtime.CurrentDice[0];
         return rolls == 0 || dice < 2
             ? null
             : new(
                 1,
                 rolls,
                 dice,
-                character.Runtime.CurrentModifiers[1]);
+                character.Runtime.CurrentModifiers[0]);
     }
 
     public CombatSweepAttackResult? ExecuteSweep(

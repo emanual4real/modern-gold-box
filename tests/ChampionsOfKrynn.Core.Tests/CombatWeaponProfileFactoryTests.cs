@@ -251,6 +251,63 @@ public sealed class CombatWeaponProfileFactoryTests
         Assert.Equal(2, profile.DamageDice);
     }
 
+    [Fact]
+    public void ResolvesNaturalAttackFromCurrentPhaseOneProfile()
+    {
+        // cbtacts.pas:272-278 CalcWeaponDamage: with nothing readied a
+        // creature rolls curRolls/curDice/curMod[1] (runtime index 0), not
+        // its phase-2 profile or a shared one. A red dragon's records hold
+        // 1d8 for phase 1 and 3d10 for phase 2.
+        var catalog = CombatWeaponCatalog.FromBaseItems(
+            new BaseItemCatalog([new(new(3), WeaponDefinition())]),
+            [new(3)],
+            new(2, 1, 3));
+        var monster = Monster();
+        monster.Runtime.SetCurrentProfile(0, 4, 2, 8, 1);
+        monster.Runtime.SetCurrentProfile(1, 2, 3, 10, 0);
+
+        var profile = catalog.Resolve(monster);
+
+        Assert.Equal(2, profile.DamageDice);
+        Assert.Equal(8, profile.DamageSides);
+        Assert.Equal(1, profile.DamageModifier);
+        Assert.Null(profile.ItemType);
+    }
+
+    [Theory]
+    // PORT DEFECT: the source rolls 0 dice or a 1-sided die too
+    // (cbtacts.pas:274-276); no CombatWeaponProfile can hold them.
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    public void FallsBackToCatalogUnarmedProfileForAnInvalidNaturalProfile(
+        byte rolls,
+        byte dice)
+    {
+        var catalog = CombatWeaponCatalog.FromBaseItems(
+            new BaseItemCatalog([new(new(3), WeaponDefinition())]),
+            [new(3)],
+            new(2, 1, 3));
+        var monster = Monster();
+        monster.Runtime.SetCurrentProfile(0, 2, rolls, dice, 0);
+
+        var profile = catalog.Resolve(monster);
+
+        Assert.Equal(1, profile.DamageDice);
+        Assert.Equal(3, profile.DamageSides);
+    }
+
+    private static Character Monster() =>
+        new(
+            new(
+                new(1),
+                "Monster",
+                Race.Monster,
+                CharacterClass.Fighter,
+                0,
+                0),
+            new(),
+            new());
+
     private static BaseItemDefinition WeaponDefinition() =>
         new(
             0, 1, 1, 4, 0, 2, 0, 0,

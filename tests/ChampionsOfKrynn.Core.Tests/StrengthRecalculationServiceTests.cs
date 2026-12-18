@@ -173,11 +173,11 @@ public sealed class StrengthRecalculationServiceTests
         Assert.True(command.Toggle(character, gauntlets).Succeeded);
         recalculation.Recalculate(character);
         Assert.Equal<byte?>(43, character.Runtime.AdjustedThac0);
-        Assert.Equal(6, character.Runtime.CurrentModifiers[1]);
+        Assert.Equal(6, character.Runtime.CurrentModifiers[0]);
         Assert.True(command.Toggle(character, gauntlets).Succeeded);
         recalculation.Recalculate(character);
         Assert.Equal<byte?>(40, character.Runtime.AdjustedThac0);
-        Assert.Equal(0, character.Runtime.CurrentModifiers[1]);
+        Assert.Equal(0, character.Runtime.CurrentModifiers[0]);
     }
 
     [Fact]

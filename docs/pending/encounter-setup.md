@@ -22,9 +22,12 @@ in the pending file was checked against the C# code. No row is **Verified**.
 
 ## Gameplay gaps to take first
 
-- [ ] **Natural attacks.** A creature with nothing readied uses one shared
-      profile, not its own dice, so monster claws and bites do the wrong damage
-      (PORT DEFECT in `CombatWeaponCatalog.Resolve`; `cbtacts.pas:272-278`).
+- [x] **Natural attacks.** A creature with nothing readied attacks with its own
+      recalculated phase-1 dice (`cbtacts.pas:272-278`), so an ogre rolls 1d10.
+      The runtime damage arrays used index 1 for Pascal phase 1 while the
+      record mapper stores it at index 0; every reader now uses index 0.
+      Phase-2 swings (dragon bites) still roll the phase-1 profile; see
+      [combat.md](combat.md).
 - [x] **Non-party morale.** Loaded creatures now take their side from the
       record's hostile byte, so friendly records (Sir Ringwald, Maya, Kildirf
       and others in `MON*CHA.DAX`) fight with the party, and `CombatScreenSession`

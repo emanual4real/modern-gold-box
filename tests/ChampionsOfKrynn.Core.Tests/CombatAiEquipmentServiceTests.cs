@@ -14,7 +14,7 @@ public sealed class CombatAiEquipmentServiceTests
         var catalog = Catalog();
         var combatant = Combatant();
         combatant.Character.Runtime.SetUnarmedProfile(
-            1,
+            0,
             2,
             6,
             0);
@@ -167,7 +167,7 @@ public sealed class CombatAiEquipmentServiceTests
         var catalog = Catalog();
         var combatant = Combatant();
         combatant.Character.Runtime.SetUnarmedProfile(
-            1,
+            0,
             2,
             6,
             0);

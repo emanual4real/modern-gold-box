@@ -29,9 +29,9 @@ public sealed class WeaponAdjustmentServiceTests
 
         Assert.True(adjusted);
         Assert.Equal<byte?>(29, character.Runtime.AdjustedThac0);
-        Assert.Equal(2, character.Runtime.CurrentRolls[1]);
-        Assert.Equal(6, character.Runtime.CurrentDice[1]);
-        Assert.Equal(9, character.Runtime.CurrentModifiers[1]);
+        Assert.Equal(2, character.Runtime.CurrentRolls[0]);
+        Assert.Equal(6, character.Runtime.CurrentDice[0]);
+        Assert.Equal(9, character.Runtime.CurrentModifiers[0]);
     }
 
     [Fact]
@@ -49,9 +49,9 @@ public sealed class WeaponAdjustmentServiceTests
         service.Adjust(kender);
 
         Assert.Equal<byte?>(22, elf.Runtime.AdjustedThac0);
-        Assert.Equal(1, elf.Runtime.CurrentModifiers[1]);
+        Assert.Equal(1, elf.Runtime.CurrentModifiers[0]);
         Assert.Equal<byte?>(23, kender.Runtime.AdjustedThac0);
-        Assert.Equal(1, kender.Runtime.CurrentModifiers[1]);
+        Assert.Equal(1, kender.Runtime.CurrentModifiers[0]);
     }
 
     [Fact]

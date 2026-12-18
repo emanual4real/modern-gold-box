@@ -40,13 +40,15 @@ public sealed class EquipmentRecalculationService
                 (character.Runtime.AdjustedThac0 ??
                     character.Progression.BaseThac0) +
                 CharacterCombatAdjustments.StrengthToHit(character)));
+            // charhlp.pas:727-731 curMod[1]: Pascal phase 1 is runtime
+            // index 0.
             character.Runtime.SetCurrentProfile(
-                1,
-                character.Runtime.CurrentAttacks[1],
-                character.Runtime.CurrentRolls[1],
-                character.Runtime.CurrentDice[1],
+                0,
+                character.Runtime.CurrentAttacks[0],
+                character.Runtime.CurrentRolls[0],
+                character.Runtime.CurrentDice[0],
                 checked((sbyte)(
-                    character.Runtime.CurrentModifiers[1] +
+                    character.Runtime.CurrentModifiers[0] +
                     CharacterCombatAdjustments.StrengthDamage(character))));
         }
 

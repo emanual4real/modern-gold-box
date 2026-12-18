@@ -68,9 +68,11 @@ public sealed class WeaponAdjustmentService
 
         character.Runtime.AdjustedThac0 = checked(
             (byte)(thac0 + magicBonus));
+        // charhlp.pas:348-371 curMod/curRolls/curDice[1]: Pascal phase 1
+        // is runtime index 0.
         character.Runtime.SetCurrentProfile(
-            1,
-            character.Runtime.CurrentAttacks[1],
+            0,
+            character.Runtime.CurrentAttacks[0],
             definition.SmallDamageRolls,
             definition.SmallDamageDice,
             modifier);

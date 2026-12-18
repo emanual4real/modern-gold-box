@@ -37,7 +37,7 @@ public sealed class CharacterViewSessionTests
         character.Runtime.AdjustedThac0 = 20;
         character.Runtime.CurrentMovement = 8;
         character.Runtime.Encumbrance = 456;
-        character.Runtime.SetCurrentProfile(1, 2, 3, 8, 4);
+        character.Runtime.SetCurrentProfile(0, 2, 3, 8, 4);
         character.AddEffect(new(
             KnownEffectIds.Hasted,
             1,

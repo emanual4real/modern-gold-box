@@ -206,8 +206,10 @@ public static class CharacterCreationInitializationService
         character.Progression.MovementBase = 12;
         character.Progression.RolledHitPoints = 0;
         character.Runtime.Attacks = 2;
-        character.Runtime.SetUnarmedProfile(1, 1, 2, 0);
-        character.Runtime.SetCurrentProfile(1, 2, 1, 2, 0);
+        // chargen.pas:732-733 unarmedRolls[1]/unarmedDice[1]: Pascal
+        // phase 1 is runtime index 0.
+        character.Runtime.SetUnarmedProfile(0, 1, 2, 0);
+        character.Runtime.SetCurrentProfile(0, 2, 1, 2, 0);
         if (character.Progression.ClassLevels[0] > 0)
         {
             foreach (byte spell in new byte[] { 1, 3, 5, 6, 8 })

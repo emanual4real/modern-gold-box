@@ -39,11 +39,13 @@ public sealed class CombatAiEquipmentService
         Item? bestMelee = null;
         Item? bestShield = null;
         byte bestRangedPriority = 1;
+        // combatai.pas:781-783 unarmed*[1]: Pascal phase 1 is runtime
+        // index 0.
         var unarmedModifier =
-            character.Runtime.UnarmedModifiers[1];
+            character.Runtime.UnarmedModifiers[0];
         var bestMeleePriority = unchecked((byte)(
-            character.Runtime.UnarmedDice[1] *
-            character.Runtime.UnarmedRolls[1] +
+            character.Runtime.UnarmedDice[0] *
+            character.Runtime.UnarmedRolls[0] +
             (unarmedModifier > 0
                 ? unarmedModifier * 2
                 : 0)));

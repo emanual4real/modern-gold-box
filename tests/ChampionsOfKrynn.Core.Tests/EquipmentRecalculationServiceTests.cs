@@ -26,8 +26,8 @@ public sealed class EquipmentRecalculationServiceTests
         Assert.Equal(2, character.Runtime.RearArmorClass);
         Assert.Equal<byte?>(9, character.Runtime.CurrentMovement);
         Assert.Equal<byte?>(20, character.Runtime.AdjustedThac0);
-        Assert.Equal(1, character.Runtime.CurrentRolls[1]);
-        Assert.Equal(8, character.Runtime.CurrentDice[1]);
+        Assert.Equal(1, character.Runtime.CurrentRolls[0]);
+        Assert.Equal(8, character.Runtime.CurrentDice[0]);
         Assert.Equal(3, character.Runtime.AttackLevel);
     }
 
@@ -82,13 +82,13 @@ public sealed class EquipmentRecalculationServiceTests
         };
         character.Abilities[Ability.Strength] = new(18, 18);
         character.Progression.ExceptionalStrength = 100;
-        character.Runtime.SetUnarmedProfile(1, 1, 4, 1);
+        character.Runtime.SetUnarmedProfile(0, 1, 4, 1);
         var service = CreateService();
 
         service.Recalculate(character);
 
         Assert.Equal<byte?>(23, character.Runtime.AdjustedThac0);
-        Assert.Equal(7, character.Runtime.CurrentModifiers[1]);
+        Assert.Equal(7, character.Runtime.CurrentModifiers[0]);
     }
 
     private static EquipmentRecalculationService CreateService(
@@ -134,7 +134,7 @@ public sealed class EquipmentRecalculationServiceTests
         character.Abilities[Ability.Strength] = new(10, 10);
         character.Abilities[Ability.Dexterity] = new(10, 10);
         character.Progression.SetClassLevel(2, 3);
-        character.Runtime.SetUnarmedProfile(1, 1, 3, 0);
+        character.Runtime.SetUnarmedProfile(0, 1, 3, 0);
         return character;
     }
 
