@@ -62,6 +62,24 @@ public sealed class EclEncounterState
         Distance = (byte)Math.Min(requestedDistance, maximum);
     }
 
+    /// <summary>
+    /// ENCOUNTER MENU's setup (eclvm.pas:EclEncounter, lines 1262 and
+    /// 1269-1271): the requested distance, capped by the open distance
+    /// ahead.
+    /// </summary>
+    public void BeginMenu(
+        ushort requestedDistance,
+        byte maximumOpenDistance)
+    {
+        // PORT DEFECT: distReq is a zone-1 Word (line 1262); this state
+        // keeps a Byte. The register written by EclEncounterEventHandler
+        // keeps the word, and the distance itself is at most 2.
+        RequestedDistance = unchecked((byte)requestedDistance);
+        Distance = (byte)EclEncounterMenu.StartingDistance(
+            requestedDistance,
+            maximumOpenDistance);
+    }
+
     public void Approach()
     {
         if (Distance > 0)

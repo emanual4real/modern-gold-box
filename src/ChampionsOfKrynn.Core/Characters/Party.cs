@@ -244,6 +244,52 @@ public sealed class Party : IEffectAuraScope
         return null;
     }
 
+    /// <summary>
+    /// The fastest and slowest movement in the party, a Hasted member's
+    /// doubled and a Slowed one's halved (eclmenu.pas:MoveExtremes,
+    /// lines 1101-1120). Haste wins when a member has both (line 1112).
+    /// </summary>
+    public (byte Maximum, byte Minimum) MovementExtremes()
+    {
+        // eclmenu.pas:MoveExtremes, lines 1107-1109 dereference the party
+        // head unchecked; C# cannot read a missing member, so an empty
+        // party is rejected.
+        if (members.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "Cannot measure an empty party.");
+        }
+
+        // Lines 1108-1109 seed both extremes with the first member's
+        // movement before its Haste or Slow is applied.
+        var maximum = CurrentMovement(members[0]);
+        var minimum = maximum;
+        foreach (var member in members)
+        {
+            var movement = CurrentMovement(member);
+            if (member.HasEffect(KnownEffectIds.Hasted))
+            {
+                // Line 1113: a Byte product stored unchecked ({$R-}).
+                movement = unchecked((byte)(movement * 2));
+            }
+            else if (member.HasEffect(KnownEffectIds.Slowed))
+            {
+                movement = (byte)(movement / 2);
+            }
+
+            maximum = Math.Max(maximum, movement);
+            minimum = Math.Min(minimum, movement);
+        }
+
+        return (maximum, minimum);
+    }
+
+    // movementCur, as the port reads it elsewhere (EclPartyEventHandler,
+    // CHECK PARTY $9F; CombatantState).
+    private static byte CurrentMovement(Character member) =>
+        member.Runtime.CurrentMovement ??
+        member.Progression.MovementBase;
+
     public PartyMetric Measure(Func<Character, byte> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);

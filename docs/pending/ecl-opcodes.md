@@ -12,32 +12,34 @@ run.
 
 | Opcode | Name | C# event | Handled | Mapping |
 |---|---|---|---|---|
-| `$29` | ENCOUNTER | `EncounterMenu` (14 values) | No; also a decoding bug | Not started |
+| `$29` | ENCOUNTER | `EncounterMenu` (10 values, address, 3 messages) | Yes, `EclEncounterEventHandler` + `ExplorationSession` | Partial (no monster sprite) |
 | `$2C` | PARLAY | `Parlay` (6 values) | No; also a decoding bug | Not started |
 | `$31` | SPRITE OFF | `SpriteOff` | No | Not started |
 | `$39` | WHO | `SelectCharacter` (prompt text) | No | Not started |
 | `$3E` | DUMP | `DumpCharacter` | Yes, `EclPartyEventHandler` | Partial (saved character) |
 | `$3B` | SPELL | `FindMemorizedSpell` | Yes, `EclPartyEventHandler` | Implemented |
 
-For the four unhandled events, `ExplorationEclEventHandler.Handle` reaches its
+For the unhandled events, `ExplorationEclEventHandler.Handle` reaches its
 default case, sets `UnsupportedEvent` and throws `NotSupportedException`
 ("not yet supported by MonoGame exploration"). The script does not continue
 silently.
 
-## Decoding bug in ENCOUNTER and PARLAY
+## Decoding bug in PARLAY (ENCOUNTER fixed)
 
 `EclVirtualMachine.ValuesEvent` passes every operand through `ResolveOperand`.
+PARLAY's result address (argument 6) is the raw operand word in the source
+(line 1437), but `ResolveOperand` returns the contents at that address, so the
+destination is lost. It needs the address taken raw (`RequireWord`), and
+`EmitsExternalDomainEvents` should then drop PARLAY as it dropped ENCOUNTER.
 
-- ENCOUNTER arguments 10-12 are message strings. `ResolveOperand` throws
-  `NotSupportedException` for string operands, so a real script fails while
-  decoding.
-- The result address (ENCOUNTER argument 4, PARLAY argument 6) is the raw
-  operand word in the source (lines 1269, 1437). `ResolveOperand` returns the
-  contents at that address, so the destination is lost.
-
-Both events need strings resolved as text and the address taken raw
-(`RequireWord`). The existing `EmitsExternalDomainEvents` test should be
-rechecked against this.
+ENCOUNTER is fixed: `EclVirtualMachine.Encounter` takes argument 4 raw
+(line 1264) as `DestinationAddress`, resolves arguments 10-12 as strings
+(line 1266) into `Options`, and puts the other ten arguments, in order, in
+`Values`. `EclEncounterMenuSetup.FromEvent` reads that event. Evidence: the
+only ENCOUNTER in the shipped scripts (ECL1 #33, the cleric, at `$851E`) has a
+type-1 address `$7F79`, three inline strings, and byte literals elsewhere
+(read-only scan of `ECL1-3.DAX`). PORT DEFECT: a non-string argument 10-12 is
+rejected; the source would show a stale `gbStrings` entry.
 
 ## ENCOUNTER (`$29`, lines 1235-1416)
 
@@ -78,22 +80,61 @@ redraws and shows the menu again.
 |---:|---|---|---|---|---|
 | 0 | 1 | 1 | 2 if slowest >= arg 13, else 1 | 1 | 1 |
 | 1 | 1 | "Both sides wait." | 2 | approach, or "Both sides wait." at 0 | 3 at 0, else approach |
-| 2 | 0 if arg 14 <= fastest movement, else 1 | 0 | 0 | 0 | 0 |
+| 2 | 0 if arg 14 > fastest movement, else 1 | 0 | 0 | 0 | 0 |
 | 3 | 1 | approach, or "Both sides wait." at 0 | 2 | approach, or "Both sides wait." at 0 | 3 at 0, else approach |
 | 4 | 1 | 3 at 0, else approach | 2 | 3 at 0, else approach | 3 at 0, else approach |
 
 Reaction 2 against Combat writes 0 ("The monsters flee.") only when argument 14
-is **greater** than the fastest member's movement (lines 1356-1362), and 1
-otherwise.
+is **greater** than the fastest member's movement (lines 1356-1363), and 1
+otherwise. A reaction above 4 matches no case: nothing is written and the menu
+ends. SOURCE DEFECT: a letter or digit not in the menu answers 255 and line
+1316 reads `resp[255]`, past `resp[0..4]`; the port treats it as a reaction no
+case matches.
+
+### Ported
+
+- Setup and answers: `EclEncounterEventHandler` takes the party's movement
+  extremes, writes `distReq` ($580) and `monsterDist` ($582), keeps
+  `EclEncounterState.Distance` in step (combat reads it), and holds the
+  running `EclEncounterMenuState`. `AnswerMenu` resolves one answer and lowers
+  the zone distance on an approach. `EclScriptCoordinator.Resume` writes the
+  outcome to the result address, or nothing when no case matched.
+- Interaction: `ExplorationEclEventHandler` pauses on `EncounterMenu`.
+  `ExplorationSession` shows the menu as an `EclHorizontalMenu` (rebuilt when
+  ADVANCE becomes PARLAY), so hotkeys, Enter on the highlight and the
+  character keys work as in HORIZONTAL MENU. The message window is
+  `SceneText`: the distance's message each pass, "Both sides wait." typed
+  first (`EncounterWindowPending`, then `ShowEncounterWindow`), and "The
+  monsters flee." left after the menu. MonoGame draws the 3D view, the window
+  at rows 17-22 and the menu on row 24. `EclEncounterMenuHandlerTests` and
+  `ExplorationEncounterMenuTests` cover it.
+- `EclEncounterMenu` (Formats): `StartingDistance`, `Menu`/`ShowsParlay`,
+  `SelectMessage`, `NormalizeSelection` and `Resolve`, which returns the value
+  written, whether the menu repeats, the new distance, the message and whether
+  the monster is redrawn. `EclEncounterMenuTests` covers every row above.
+- `Party.MovementExtremes` (Core): `MoveExtremes`, covered by `PartyTests`.
+
+PORT DEFECT: outside the 3D view `clearW` is false (line 1277), so the source
+types the message over the window from row 17 without clearing it; the port
+shows the message alone.
 
 ### Needs
 
 A paused interaction with a five-way menu, repeated redraws at the new
 distance, encounter sprite and picture display, and the current-character keys.
 `EclEncounterState` already holds distance and approach. In `eclmenu`,
-`MaxMonsterDist` and `LoadEclVars` are Partial, and `MoveExtremes` and
-`DisplayMonster` are Not started (see "eclmenu.pas gaps" in
+`MaxMonsterDist` and `LoadEclVars` are Partial, `MoveExtremes` is Implemented
+and `DisplayMonster` is Not started (see "eclmenu.pas gaps" in
 [ecl-map.md](./ecl-map.md)).
+
+Remaining: `DisplayMonster` (line 1272 and each approach), which draws the
+monster sprite at distance + 1 or its close-up at distance 0, together with
+`inEncounterMenu` (line 1255), which only `DisplayMonster` reads
+(`eclmenu.pas`, line 412). `bottomClear` (line 1256) is read only by the
+overland main menu's window clear (`explore.pas`, lines 464-467), which is
+not modeled. The port has no slow-text flag (line 1257); the exploration
+window always reveals text at the slow-text rate. Not yet run against the
+cleric encounter (ECL1 #33) in the game.
 
 ## PARLAY (`$2C`, lines 1419-1440)
 
@@ -143,8 +184,11 @@ written. `EclPartyEventHandlerTests` covers both cases.
 
 - [x] Test SPELL's not-found case and mark it Implemented.
 - [x] DUMP consumer (saved-character update remains).
-- [ ] Fix ENCOUNTER and PARLAY decoding.
+- [x] Fix ENCOUNTER decoding.
+- [x] ENCOUNTER menu rules and `MoveExtremes`.
+- [ ] Fix PARLAY decoding.
 - [ ] PARLAY menu.
 - [ ] WHO roster selection.
-- [ ] ENCOUNTER menu, sprites and distance.
+- [x] ENCOUNTER handler, interactive menu and distance writes.
+- [ ] ENCOUNTER monster sprite (`DisplayMonster`).
 - [ ] SPRITE OFF.

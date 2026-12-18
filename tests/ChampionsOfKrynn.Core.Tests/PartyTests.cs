@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Core.Tests;
 
@@ -154,6 +155,33 @@ public sealed class PartyTests
         Assert.True(party.HasClass((int)CharacterClass.Thief));
         character.Progression.SetClassLevel(2, 4);
         Assert.False(party.HasClass((int)CharacterClass.Thief));
+    }
+
+    [Fact]
+    public void MovementExtremesDoubleHasteAndHalveSlow()
+    {
+        // eclmenu.pas:MoveExtremes, lines 1101-1120.
+        var party = CreateParty();
+        party.Members[0].Runtime.CurrentMovement = 12;
+        party.Members[1].Runtime.CurrentMovement = 9;
+        party.Members[1].AddEffect(new(KnownEffectIds.Hasted, 0, 1, 0));
+        party.Members[2].Runtime.CurrentMovement = 9;
+        party.Members[2].AddEffect(new(KnownEffectIds.Slowed, 0, 1, 0));
+
+        Assert.Equal(((byte)18, (byte)4), party.MovementExtremes());
+    }
+
+    [Fact]
+    public void MovementExtremesPreferHasteAndSeedFromFirstUnadjusted()
+    {
+        // Lines 1108-1109 seed both extremes with the first member's
+        // movement before Haste (line 1112) is applied; Haste wins over Slow.
+        var party = new Party([CreateCharacter(1)]);
+        party.Members[0].Runtime.CurrentMovement = 6;
+        party.Members[0].AddEffect(new(KnownEffectIds.Hasted, 0, 1, 0));
+        party.Members[0].AddEffect(new(KnownEffectIds.Slowed, 0, 1, 0));
+
+        Assert.Equal(((byte)12, (byte)6), party.MovementExtremes());
     }
 
     private static Party CreateParty() => new([CreateCharacter(1), CreateCharacter(2), CreateCharacter(3)]);

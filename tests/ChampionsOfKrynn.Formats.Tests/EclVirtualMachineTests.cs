@@ -487,7 +487,6 @@ public sealed class EclVirtualMachineTests
     [Theory]
     [InlineData(0x27, EclEventKind.Treasure, 8)]
     [InlineData(0x28, EclEventKind.Rob, 3)]
-    [InlineData(0x29, EclEventKind.EncounterMenu, 14)]
     [InlineData(0x2C, EclEventKind.Parlay, 6)]
     [InlineData(0x38, EclEventKind.ProgramMenu, 1)]
     public void EmitsExternalDomainEvents(
@@ -506,6 +505,61 @@ public sealed class EclVirtualMachineTests
 
         Assert.Equal(kind, result.Event?.Kind);
         Assert.Equal(count, result.Event?.Values?.Count);
+    }
+
+    [Fact]
+    public void EncounterMenuTakesRawAddressAndStringMessages()
+    {
+        // eclvm.pas:EclEncounter, lines 1260-1268: argument 4 is the raw
+        // operand word (line 1264) and arguments 10-12 are gbStrings 1-3
+        // (line 1266). Operand types follow ECL1 #33, the cleric encounter.
+        var session = CreateSession(
+        [
+            0x29,
+            0, 0x23,
+            0, 2,
+            0, 0x29,
+            1, 0x79, 0x7F,
+            0, 0, 0, 3, 0, 0, 0, 3, 0, 4,
+            0x81, 0x10, 0x4B,
+            0x81, 0x20, 0x4B,
+            0x81, 0x30, 0x4B,
+            0, 12,
+            0, 12,
+        ]);
+        session.Memory.WriteWord(0x7F79, 99);
+        session.Memory.WriteString(0x4B10, "NEAR");
+        session.Memory.WriteString(0x4B20, string.Empty);
+        session.Memory.WriteString(0x4B30, "FAR");
+
+        var result = new EclVirtualMachine(new FixedRandom(1))
+            .Execute(session);
+
+        Assert.Equal(EclEventKind.EncounterMenu, result.Event?.Kind);
+        Assert.Equal((ushort)0x7F79, result.Event?.DestinationAddress);
+        Assert.Equal(["NEAR", "", "FAR"], result.Event?.Options);
+        Assert.Equal(
+            new ushort[] { 0x23, 2, 0x29, 0, 3, 0, 3, 4, 12, 12 },
+            result.Event?.Values);
+        var setup = EclEncounterMenuSetup.FromEvent(result.Event!);
+        Assert.Equal((ushort)0x7F79, setup.ResultAddress);
+        Assert.Equal(new byte[] { 0, 3, 0, 3, 4 }, setup.Reactions);
+    }
+
+    [Fact]
+    public void EncounterMenuRejectsNumericMessageOperand()
+    {
+        // PORT DEFECT (eclvm.pas:EclEncounter, line 1266): the source would
+        // show a stale gbStrings entry; the port requires strings.
+        var code = new List<byte> { 0x29 };
+        for (byte index = 1; index <= 14; index++)
+        {
+            code.AddRange(index == 4 ? [1, 0x79, 0x7F] : [0, index]);
+        }
+
+        Assert.Throws<InvalidDataException>(() =>
+            new EclVirtualMachine(new FixedRandom(1))
+                .Execute(CreateSession(code.ToArray())));
     }
 
     [Fact]

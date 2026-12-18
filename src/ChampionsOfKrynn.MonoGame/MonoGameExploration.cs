@@ -347,6 +347,14 @@ public sealed class MonoGameExploration
             {
                 return;
             }
+            if (session.EncounterWindowPending)
+            {
+                // eclvm.pas:EclEncounter, lines 1331 and 1309: "Both sides
+                // wait." is typed, then the next pass clears the window
+                // for its own message with no key between.
+                session.ShowEncounterWindow();
+                return;
+            }
             if (automatic &&
                 session.InteractionKind is
                     EclEventKind.Print or
@@ -758,6 +766,11 @@ public sealed class MonoGameExploration
                     session);
                 return;
             }
+            if (session.InteractionKind == EclEventKind.EncounterMenu)
+            {
+                DrawEncounterInteraction(spriteBatch, screen, session);
+                return;
+            }
             DrawViewFrame(spriteBatch, screen);
             DrawInteraction(screen, session);
             return;
@@ -1137,6 +1150,46 @@ public sealed class MonoGameExploration
             8,
             0,
             "TYPE RESPONSE  ENTER CONFIRM");
+    }
+
+    /// <summary>
+    /// ENCOUNTER MENU in the 3D view (eclvm.pas:EclEncounter, lines
+    /// 1273-1314): the view, the message window at rows 17-22 in light
+    /// green and the menu on row 24.
+    /// </summary>
+    // Unimplemented: eclmenu.pas:DisplayMonster (line 1272 and each
+    // approach) draws the monster sprite in the view, or its close-up at
+    // distance 0; no monster is drawn here.
+    private void DrawEncounterInteraction(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        if (!session.AutomapVisible)
+        {
+            DrawBackdrop(spriteBatch);
+            DrawViewport(spriteBatch, screen, session);
+        }
+        DrawViewFrame(spriteBatch, screen);
+        var row = 17;
+        foreach (var line in textReveal.VisibleText
+                     .Split('\n')
+                     .SelectMany(
+                         paragraph =>
+                             textLayout.Wrap(paragraph, 38))
+                     .Take(6))
+        {
+            screen.Write(1, row++, 10, 0, line);
+        }
+        if (textReveal.Complete &&
+            !session.EncounterWindowPending &&
+            session.HorizontalMenu is { } horizontal)
+        {
+            DrawEclHorizontalMenu(
+                screen,
+                horizontal,
+                session.InteractionSelection);
+        }
     }
 
     private void DrawPictureInteraction(

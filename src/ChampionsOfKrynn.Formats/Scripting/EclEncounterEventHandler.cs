@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
@@ -9,18 +10,26 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     private readonly EclEncounterState state;
     private readonly ExplorationMapState? mapState;
     private readonly bool view3d;
+    private readonly Party? party;
 
     public EclEncounterEventHandler(
         EclEncounterState state,
         bool view3d,
         ExplorationMapState? mapState = null,
-        IEclEventHandler? next = null)
+        IEclEventHandler? next = null,
+        Party? party = null)
     {
         this.state = state ?? throw new ArgumentNullException(nameof(state));
         this.view3d = view3d;
         this.mapState = mapState;
         this.next = next;
+        this.party = party;
     }
+
+    /// <summary>
+    /// The ENCOUNTER MENU waiting for an answer, or null.
+    /// </summary>
+    public EclEncounterMenuState? ActiveMenu { get; private set; }
 
     public EclEventResponse? Handle(
         EclEvent eclEvent,
@@ -50,6 +59,11 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             case EclEventKind.ClearMonsters:
                 state.Clear();
                 return null;
+            case EclEventKind.EncounterMenu:
+                BeginMenu(eclEvent, session);
+                return next?.Handle(eclEvent, session) ??
+                    throw new InvalidOperationException(
+                        "No ECL event handler is configured for EncounterMenu.");
             case EclEventKind.Surprise:
                 if (eclEvent.Value is not { } surprise ||
                     surprise > byte.MaxValue)
@@ -82,6 +96,81 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 }
                 return next.Handle(eclEvent, session);
         }
+    }
+
+    /// <summary>
+    /// ENCOUNTER MENU's setup (eclvm.pas:EclEncounter, lines 1255-1272).
+    /// </summary>
+    private void BeginMenu(
+        EclEvent eclEvent,
+        EclSession session)
+    {
+        var setup = EclEncounterMenuSetup.FromEvent(eclEvent);
+        // Line 1258, before the arguments are read.
+        var (fastest, slowest) = (party ??
+            throw new InvalidOperationException(
+                "ENCOUNTER MENU requires the party.")).MovementExtremes();
+        // Line 1262.
+        session.Memory.WriteWord(
+            KrynnZone1Registers.EncounterDistanceRequest,
+            setup.WantedDistance);
+        // eclmenu.pas:MaxMonsterDist, lines 343-368: 2 outside the 3D view.
+        var open = view3d
+            ? mapState?.MaximumOpenDistance() ??
+                throw new InvalidOperationException(
+                    "A 3D encounter menu requires map state.")
+            : (byte)2;
+        state.BeginMenu(setup.WantedDistance, open);
+        // Lines 1269-1271.
+        session.Memory.WriteWord(
+            KrynnZone1Registers.EncounterDistance,
+            state.Distance);
+        // Unimplemented: eclvm.pas:EclEncounter, line 1255 sets
+        // inEncounterMenu, read only by DisplayMonster (eclmenu.pas,
+        // line 412), and line 1256 clears bottomClear, read only by the
+        // overland main menu (explore.pas, lines 464-467). Line 1257 turns
+        // slow text on; the exploration window always reveals text at the
+        // slow-text rate. Line 1272's DisplayMonster is not ported, so no
+        // monster sprite or close-up is drawn.
+        ActiveMenu = new(
+            setup,
+            state.Distance,
+            view3d,
+            fastest,
+            slowest);
+    }
+
+    /// <summary>
+    /// Answers the active menu (eclvm.pas:EclEncounter, lines 1316-1410).
+    /// An approach lowers the zone's monster distance (lines 1337, 1348,
+    /// 1378, 1390 and 1403). When the menu ends it is no longer active and
+    /// <see cref="EclEncounterMenuStep.Result"/> is the value for the
+    /// result address, which the caller resumes the script with.
+    /// </summary>
+    public EclEncounterMenuStep AnswerMenu(
+        EclSession session,
+        int selection)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var menu = ActiveMenu ??
+            throw new InvalidOperationException(
+                "No ENCOUNTER MENU is waiting for an answer.");
+        var step = menu.Answer(selection);
+        while (state.Distance > step.Distance)
+        {
+            state.Approach();
+        }
+        session.Memory.WriteWord(
+            KrynnZone1Registers.EncounterDistance,
+            step.Distance);
+        // Unimplemented: DisplayMonster when step.RedisplayMonster.
+        if (!step.Repeat)
+        {
+            // Lines 1412-1414: ClearBottomLine (the menu row) and the
+            // flags; the port's menu row goes with the interaction.
+            ActiveMenu = null;
+        }
+        return step;
     }
 
     private void SynchronizeEncounter(GbvmMemory memory)

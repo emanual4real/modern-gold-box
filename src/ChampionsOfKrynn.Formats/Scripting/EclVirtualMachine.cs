@@ -84,11 +84,7 @@ public sealed class EclVirtualMachine
                 session,
                 EclEventKind.Rob,
                 3),
-            0x29 => ValuesEvent(
-                instruction,
-                session,
-                EclEventKind.EncounterMenu,
-                14),
+            0x29 => Encounter(instruction, session),
             0x2A => GetTable(instruction, session),
             0x2B => Menu(instruction, session, vertical: false),
             0x2C => ValuesEvent(
@@ -560,6 +556,48 @@ public sealed class EclVirtualMachine
             .Select(operand => ResolveOperand(session, operand))
             .ToArray();
         return Event(instruction, kind, values: values);
+    }
+
+    /// <summary>
+    /// ENCOUNTER MENU (eclvm.pas:EclEncounter, lines 1260-1268). Values
+    /// carries, in order, the monster sprite (argument 1), the wanted
+    /// distance (2), the monster picture (3), the reactions to Combat, Wait,
+    /// Flee, Advance and Parlay (5-9), the party's flee movement (13) and the
+    /// monsters' flee movement (14). Argument 4 is the result address, taken
+    /// raw (line 1264, CombineBytesToWord of the operand bytes), and
+    /// arguments 10-12 are the messages for distances 0, 1 and 2
+    /// (line 1266, gbStrings 1-3).
+    /// </summary>
+    private EclExecutionResult Encounter(
+        EclInstruction instruction,
+        EclSession session)
+    {
+        RequireCount(instruction, 14);
+        var address = RequireWord(instruction, 3);
+        // PORT DEFECT: eclvm.pas:EclEncounter, line 1266 copies gbStrings
+        // 1-3 whatever the operand types, and eclmenu.pas:LoadEclVars,
+        // lines 223-240, fills them in the order string operands appear. A
+        // non-string in arguments 10-12 would leave an earlier command's
+        // string there (or shift the next one in); the port requires
+        // arguments 10-12 to be strings. The only ENCOUNTER in the shipped
+        // scripts (ECL1 #33) has three inline strings there.
+        var messages = Enumerable.Range(9, 3)
+            .Select(index => ResolveString(
+                session,
+                instruction.Operands[index]))
+            .ToArray();
+        var values = Enumerable.Range(0, 14)
+            .Where(index => index is not (3 or 9 or 10 or 11))
+            .Select(index => ResolveOperand(
+                session,
+                instruction.Operands[index]))
+            .ToArray();
+        return Event(
+            instruction,
+            EclEventKind.EncounterMenu,
+            destinationAddress: address,
+            options: messages,
+            values: values);
     }
 
     private EclExecutionResult PartyAddressEvent(

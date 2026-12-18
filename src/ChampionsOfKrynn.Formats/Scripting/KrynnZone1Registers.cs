@@ -3,6 +3,9 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 public static class KrynnZone1Registers
 {
     public static readonly ushort TrainingMask = Address(0x550);
+    /// <summary>zone1^.distReq, the distance ENCOUNTER MENU asks for.</summary>
+    public static readonly ushort EncounterDistanceRequest = Address(0x580);
+    /// <summary>zone1^.monsterDist, the encounter distance.</summary>
     public static readonly ushort EncounterDistance = Address(0x582);
     public static readonly ushort EncounterMorale = Address(0x58C);
     public static readonly ushort CombatResult = Address(0x58E);

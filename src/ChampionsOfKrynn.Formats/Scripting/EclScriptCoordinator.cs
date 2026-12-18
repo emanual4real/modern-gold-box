@@ -169,6 +169,7 @@ public sealed class EclScriptCoordinator
              EclEventKind.InputString or
              EclEventKind.VerticalMenu or
              EclEventKind.HorizontalMenu or
+             EclEventKind.EncounterMenu or
              EclEventKind.Combat or
              EclEventKind.FindItem or
              EclEventKind.FindSpecial))
@@ -216,6 +217,26 @@ public sealed class EclScriptCoordinator
             }
 
             virtualMachine.SetComparisonResult(found);
+            return;
+        }
+
+        if (eclEvent.Kind == EclEventKind.EncounterMenu)
+        {
+            // eclvm.pas:EclEncounter, lines 1316-1410: the menu writes its
+            // outcome with WriteGbvm, or nothing when no case matches.
+            if (response is null)
+            {
+                throw new InvalidOperationException(
+                    "ECL encounter menu requires a response.");
+            }
+            if (response.Number is { } outcome)
+            {
+                session.Memory.WriteWord(
+                    eclEvent.DestinationAddress ??
+                        throw new InvalidOperationException(
+                            "ECL encounter menu lacks a result address."),
+                    outcome);
+            }
             return;
         }
 

@@ -24,14 +24,15 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 - Effects that run out during ECL `CLOCK` are not displayed; see "Remaining
   camp work" in [camp.md](./camp.md).
 - Zone-1 current-character-name mapping.
-- `ENCOUNTER`, `PARLAY`, `WHO`, and `SPRITE OFF` have no handler, and
-  `ENCOUNTER`/`PARLAY` are also decoded wrongly. `DUMP` is handled but
+- `PARLAY`, `WHO`, and `SPRITE OFF` have no handler, and `PARLAY` is also
+  decoded wrongly. `ENCOUNTER` is handled and interactive but **Partial**: no
+  monster sprite is drawn (`DisplayMonster`). `DUMP` is handled but
   **Partial**: the saved character (`savedChar`/`restoreChar`) is not
   modeled. See [ecl-opcodes.md](./ecl-opcodes.md).
 - `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE` are handled but **Partial**; see
   their `eclvm` mapping rows.
-- Every dispatch-listed opcode has a decoder entry, but `ENCOUNTER` and
-  `PARLAY` decode wrongly. `PROTECTION` is mapped Not started; see
+- Every dispatch-listed opcode has a decoder entry, but `PARLAY` decodes
+  wrongly. `PROTECTION` is mapped Not started; see
   [ecl-opcodes.md](./ecl-opcodes.md).
 - Party surprise modifier ownership is **Partial**.
 
@@ -57,8 +58,9 @@ row of the [routine mapping](../pascal-routine-mapping.csv).
 - String operands as numbers in `GetEclVar` (types `$80`/`$81`,
   258-259), and a COMPARE with one string argument (`eclvm.pas:102-105`).
   The port rejects both.
-- Not started: `MoveExtremes` (needed by ENCOUNTER, see
-  [ecl-opcodes.md](./ecl-opcodes.md)), `DisplayMonster`, `DisplayPortrait`
+- `MoveExtremes` is Implemented as `Party.MovementExtremes`, used by
+  ENCOUNTER (see [ecl-opcodes.md](./ecl-opcodes.md)).
+- Not started: `DisplayMonster`, `DisplayPortrait`
   and `EclVerticalMenu`. VERTICAL MENU is decoded but has no exploration
   consumer, and no production script uses it.
 - `RobMoney` uses double, where the source uses the 6-byte Real; truncation
@@ -78,7 +80,7 @@ production slices, but the following prerequisites are still explicit:
 | Resource and map ownership | MonoGame loads user-supplied GEO, ECL, PIC, WALLDEF, ITEM, and monster archives; tests use synthetic data | Production area/map switching in every case, and original resource lifetime |
 | Combat setup | `EclCombatEventHandler` resolves source-derived dungeon/wilderness arenas per encounter and accepts source ring/band placement from the live demo | Production equipment selection and corpse/removal handling in the headless handler; MonoGame draws combat through its own screen (see above) |
 | Game/session state | One `KrynnWorldState` holds the zones shared by exploration, ECL, camp, and saves; the session clock is bound to its Zone 0 clock words | Remaining zone variables |
-| ECL callbacks requiring external subsystems | `TREASURE`, `ROB`, `PROGRAM`, `DAMAGE`, and presentation events are consumed; `ENCOUNTER` and `PARLAY` are only emitted | `ENCOUNTER`/`PARLAY` state transitions and UI, and the Partial parts of the consumed callbacks |
+| ECL callbacks requiring external subsystems | `TREASURE`, `ROB`, `PROGRAM`, `DAMAGE`, and presentation events are consumed; `ENCOUNTER` is handled without its monster sprite; `PARLAY` is only emitted | `PARLAY` state transitions and UI, the ENCOUNTER sprite, and the Partial parts of the consumed callbacks |
 | Production presentation/input | `ExplorationSession` / `MonoGameExploration` consume ECL text, menu, input, picture, clear, delay, and sound events | Mouse flow, original layout, and original timing |
 
 The production opcode scan and synthetic acceptance scenarios do **not**

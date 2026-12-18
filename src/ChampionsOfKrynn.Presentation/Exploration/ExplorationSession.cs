@@ -36,6 +36,13 @@ public sealed class ExplorationSession
     private EclInteractionRequiredException? pendingInteraction;
     private EclInteractionRequiredException? horizontalMenuSource;
     private EclHorizontalMenu? horizontalMenu;
+    private string? horizontalMenuText;
+    private string sceneText = string.Empty;
+    // The encounter menu's message window: what it showed before this
+    // pass's display, and a step message ("Both sides wait.") typed before
+    // the pass clears it (eclvm.pas:EclEncounter, lines 1331 and 1309).
+    private string? encounterWindowBase;
+    private string? encounterNotice;
     private bool campEntryPending;
     private bool campEntryReady;
     private bool mainMenuEntryReady;
@@ -420,7 +427,8 @@ public sealed class ExplorationSession
             encounter,
             view3d: overland is null,
             Map,
-            Ecl);
+            Ecl,
+            party);
         partyHandler = new(
             party,
             creatureCatalog,
@@ -479,7 +487,52 @@ public sealed class ExplorationSession
     public string Status { get; private set; } =
         "Use W/A/D to explore. M toggles the map.";
 
-    public string SceneText { get; private set; } = string.Empty;
+    /// <summary>
+    /// The message window's text. During ENCOUNTER MENU it is the window
+    /// the menu shows (eclvm.pas:EclEncounter, lines 1276-1309).
+    /// </summary>
+    public string SceneText
+    {
+        get
+        {
+            if (ActiveEncounterMenu is not { } menu)
+            {
+                return sceneText;
+            }
+            return encounterNotice ??
+                EclEncounterMenu.WindowText(
+                    menu.Message,
+                    encounterWindowBase ?? sceneText);
+        }
+        private set => sceneText = value;
+    }
+
+    /// <summary>
+    /// True while a step message of the encounter menu is shown; the
+    /// window moves on to the next pass's message once it has been typed
+    /// (<see cref="ShowEncounterWindow"/>).
+    /// </summary>
+    public bool EncounterWindowPending => encounterNotice is not null;
+
+    /// <summary>
+    /// The encounter menu's next pass after a step message: the window
+    /// shows this pass's message, or keeps the step message when there is
+    /// none (eclvm.pas:EclEncounter, lines 1273-1309).
+    /// </summary>
+    public void ShowEncounterWindow()
+    {
+        if (encounterNotice is null)
+        {
+            return;
+        }
+        encounterWindowBase = encounterNotice;
+        encounterNotice = null;
+    }
+
+    private EclEncounterMenuState? ActiveEncounterMenu =>
+        pendingInteraction?.EclEvent.Kind == EclEventKind.EncounterMenu
+            ? encounterHandler.ActiveMenu
+            : null;
 
     public DaxPicture? ScenePicture { get; private set; }
 
@@ -542,7 +595,9 @@ public sealed class ExplorationSession
         "ECL INPUT";
 
     public IReadOnlyList<string> InteractionOptions =>
-        pendingInteraction?.EclEvent.Options ?? [];
+        ActiveEncounterMenu is { } encounterMenu
+            ? encounterMenu.Options
+            : pendingInteraction?.EclEvent.Options ?? [];
 
     /// <summary>
     /// The pending HORIZONTAL MENU as the source shows and answers it, or
@@ -554,16 +609,27 @@ public sealed class ExplorationSession
         {
             if (pendingInteraction is not
                 {
-                    EclEvent.Kind: EclEventKind.HorizontalMenu,
+                    EclEvent.Kind:
+                        EclEventKind.HorizontalMenu or
+                        EclEventKind.EncounterMenu,
                 } interaction ||
                 InteractionOptions.Count == 0)
             {
                 return null;
             }
-            if (!ReferenceEquals(horizontalMenuSource, interaction))
+            // ENCOUNTER MENU's entries change between passes (ADVANCE
+            // becomes PARLAY at distance 0), so the menu is rebuilt when
+            // they do. Its '~' menu (eclvm.pas:EclEncounter, lines
+            // 1310-1313) is the one EclHMenu would build from the same
+            // words, with the same colors (line 1314) and no Enter alone
+            // (enterOk False).
+            var options = string.Join(' ', InteractionOptions);
+            if (!ReferenceEquals(horizontalMenuSource, interaction) ||
+                horizontalMenuText != options)
             {
                 horizontalMenu = EclHorizontalMenu.Create(InteractionOptions);
                 horizontalMenuSource = interaction;
+                horizontalMenuText = options;
             }
             return horizontalMenu;
         }
@@ -824,8 +890,39 @@ public sealed class ExplorationSession
             return true;
         }
 
+        string? encounterOutcomeMessage = null;
         EclEventResponse response;
-        if (InteractionKind is
+        if (ActiveEncounterMenu is { } encounterMenu)
+        {
+            if (EncounterWindowPending)
+            {
+                return false;
+            }
+            var shown = SceneText;
+            var answer = menuAnswer ??
+                HorizontalMenu?.AnswerForSelection(InteractionSelection) ??
+                EclHorizontalMenu.NoOption;
+            var step = encounterHandler.AnswerMenu(
+                pendingInteraction.Session,
+                answer);
+            if (step.Repeat)
+            {
+                // The next pass: the highlight starts on the first entry
+                // again (menucore.pas:MenuHorizontal).
+                encounterWindowBase = shown;
+                encounterNotice = step.Message;
+                ResetInteractionInput();
+                Status = $"ECL prompt: {InteractionTitle}";
+                return true;
+            }
+            // "The monsters flee." stays in the window after the menu
+            // (lines 1359-1361, 1367-1369).
+            encounterOutcomeMessage = step.Message;
+            encounterWindowBase = null;
+            encounterNotice = null;
+            response = new(Number: step.Result);
+        }
+        else if (InteractionKind is
             EclEventKind.VerticalMenu or
             EclEventKind.HorizontalMenu)
         {
@@ -863,6 +960,10 @@ public sealed class ExplorationSession
         pendingInteraction = null;
         Ecl.Reset();
         var messages = new List<string>();
+        if (encounterOutcomeMessage is not null)
+        {
+            messages.Add(encounterOutcomeMessage);
+        }
         try
         {
             if (interaction.EclEvent.Kind is
