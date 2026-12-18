@@ -11,21 +11,13 @@ public sealed class EffectModifierService
         Character? opposingCharacter = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        var runtimeAdjustment = kind switch
-        {
-            EffectModifierKind.AttackRoll =>
-                character.Runtime.AttackRollScratchAdjustment,
-            EffectModifierKind.SavingThrow =>
-                character.Runtime.SavingThrowScratchAdjustment,
-            _ => 0,
-        };
         IEnumerable<ActiveEffect> effects = kind is EffectModifierKind.AttackRoll or
             EffectModifierKind.FrontArmorClass or EffectModifierKind.RearArmorClass or
             EffectModifierKind.SavingThrow or EffectModifierKind.FireSave or
             EffectModifierKind.ColdSave
             ? character.Effects.DistinctBy(effect => effect.Id)
             : character.Effects;
-        return runtimeAdjustment + effects.Sum(effect =>
+        return effects.Sum(effect =>
             GetModifier(effect.Id, kind, character, saveType, opposingCharacter));
     }
 
@@ -65,6 +57,9 @@ public sealed class EffectModifierService
                 opposingCharacter is not null &&
                 (opposingCharacter.Identity.CharacterType & 0x80) != 0 => 1,
             17 when kind == EffectModifierKind.SavingThrow => 1,
+            // effhndlr.pas:1296-1305 EffPrayer: on the prayer's side
+            // AddRollBonus (lines 746-750) adds 1 to gAttackRoll and
+            // saveRoll, the per-roll globals; otherwise it takes 1 from each.
             49 when kind == EffectModifierKind.AttackRoll =>
                 PrayerSideMatches(character) ? 1 : -1,
             49 when kind == EffectModifierKind.SavingThrow =>

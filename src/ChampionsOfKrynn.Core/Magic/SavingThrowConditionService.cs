@@ -39,8 +39,7 @@ public sealed class SavingThrowConditionService
         var adjusted = unchecked((byte)(
             roll +
             character.SavingThrows.Bonus +
-            modifier +
-            character.Runtime.SavingThrowScratchAdjustment));
+            modifier));
         var effects = new EffectModifierService();
         foreach (var effectId in EffectIds)
         {
