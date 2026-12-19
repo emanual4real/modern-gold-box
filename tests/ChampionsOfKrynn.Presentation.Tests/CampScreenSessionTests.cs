@@ -1115,6 +1115,11 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             CampScreenMode.MemorizePendingConfirm,
             screen.Mode);
+        // camp.pas:468: SpellMenu(5, 0) waits in MenuVertical; Exit
+        // leaves it and YesNoMenu follows.
+        Assert.NotNull(screen.PendingMenu);
+        screen.Activate();
+        Assert.Null(screen.PendingMenu);
         screen.MoveSelection(1);
         screen.Activate();
         Assert.Equal(CampScreenMode.Memorize, screen.Mode);
@@ -1125,6 +1130,10 @@ public sealed class CampScreenSessionTests
         Assert.Equal(
             CampScreenMode.MemorizeConfirm,
             screen.Mode);
+        // camp.pas:505: the list again, then the prompt.
+        Assert.NotNull(screen.PendingMenu);
+        screen.Activate();
+        Assert.Null(screen.PendingMenu);
         screen.Activate();
         Assert.Equal(CampScreenMode.Magic, screen.Mode);
         Assert.Contains(
@@ -1647,6 +1656,105 @@ public sealed class CampScreenSessionTests
         Assert.DoesNotContain(
             screen.SpellEntries,
             entry => entry.Spell == new SpellId(56));
+    }
+
+    private static CampScreenSession OpenPendingMemorizeList(
+        int pendingSpells)
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        for (var level = 1; level <= 5; level++)
+        {
+            cleric.SpellSlots.Set(0, (byte)level, 9);
+        }
+        var castable = KnownSpellDefinitions.All
+            .Where(definition => definition.CastClass == 0 &&
+                definition.Level is >= 1 and <= 5 &&
+                MagicSpellRules.ClassCanCastSpell(
+                cleric,
+                definition.Id,
+                false))
+            .Take(pendingSpells)
+            .ToArray();
+        Assert.Equal(pendingSpells, castable.Length);
+        for (var slot = 0; slot < pendingSpells; slot++)
+        {
+            cleric.Spells.SetKnown(castable[slot].Id, true);
+        }
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        for (var slot = 0; slot < pendingSpells; slot++)
+        {
+            cleric.Spells.SetMemorized(
+                slot,
+                castable[slot].Id,
+                pending: true);
+        }
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(
+            CampScreenMode.MemorizePendingConfirm,
+            screen.Mode);
+        return screen;
+    }
+
+    [Fact]
+    public void PendingMemorizeListIsAnEighteenRowMenuWithPaging()
+    {
+        // camp.pas:468 SpellMenu(5, 0) -> SpellSelection(0, idx):
+        // bottomRow 22 (magic.pas:497-500), no query or command, so the
+        // row is only Next, Prev and Exit (menucore.pas:674-684).
+        var screen = OpenPendingMemorizeList(24);
+        var menu = screen.PendingMenu!;
+
+        Assert.Equal(18, menu.Rows);
+        Assert.True(menu.Members.Count > 18);
+        Assert.Equal("Next Exit", screen.PendingCommands!.Text);
+        Assert.Equal(CampScreenMode.MemorizePendingConfirm, screen.Mode);
+
+        screen.Type('N');
+        Assert.Equal("Prev Exit", screen.PendingCommands!.Text);
+        Assert.True(menu.FirstVisible > 0);
+        screen.Type('P');
+        Assert.Equal("Next Exit", screen.PendingCommands!.Text);
+        Assert.Equal(0, menu.FirstVisible);
+    }
+
+    [Fact]
+    public void PendingMemorizeListHoldsThePromptUntilItIsLeft()
+    {
+        var screen = OpenPendingMemorizeList(3);
+
+        // N would pick No at the prompt; here it is Next, so only Exit
+        // is offered and nothing changes.
+        Assert.False(screen.ActivateHotkey('N'));
+        screen.Type('N');
+        Assert.Equal(CampScreenMode.MemorizePendingConfirm, screen.Mode);
+        Assert.NotNull(screen.PendingMenu);
+
+        screen.Type('E');
+        Assert.Null(screen.PendingMenu);
+        Assert.NotNull(screen.PendingListWindow);
+        Assert.Equal(CampScreenMode.MemorizePendingConfirm, screen.Mode);
+        Assert.Equal(["Yes", "No"], screen.Options);
+    }
+
+    [Fact]
+    public void PendingMemorizeListLeavesOnEscape()
+    {
+        var screen = OpenPendingMemorizeList(3);
+
+        screen.Cancel();
+
+        Assert.Null(screen.PendingMenu);
+        Assert.Equal(CampScreenMode.MemorizePendingConfirm, screen.Mode);
     }
 
     private static CampScreenSession OpenMemorizeWithManySpells()

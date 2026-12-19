@@ -52,13 +52,13 @@ recording a new stand-in here.
 
 ## Remaining camp work
 
-- [ ] Camp pending-spell lists on `MenuVertical` (`camp.pas:462-470`,
-      `530-538`, `SpellMenu(5, 0)` and `(6, 0)`). Cast, Memorize and Scribe
-      selection lists are done (2026-12-19, `CampScreenSession.CastMenu` and
-      `SpellMenu`, both `LabeledVerticalMenu`: 18-row windows (11 for
-      Memorize), Next/Prev paging, highlight kept between passes). The
-      pending lists shown under the Yes/No prompts still draw in
-      `MonoGameCamp` without a window or paging and stop at row 15.
+- [x] Camp pending-spell lists on `MenuVertical` (`camp.pas:468`, `505`,
+      `536`, `594`, `SpellMenu(5, 0)` and `(6, 0)`), done 2026-12-19.
+      `CampScreenSession.PendingMenu` is a `LabeledVerticalMenu` in an 18-row
+      window with Next/Prev/Exit and no query; the Yes/No prompt waits until
+      the list is left (Exit, E or Escape), and the list stays drawn under
+      the prompt. Also covers Cast, Memorize and Scribe selection lists
+      (`CastMenu`, `SpellMenu`).
 - [ ] Rule-book check (`camp.pas:98-170`): confirm the fixed screen in the
       running game (the 2026-12-16 report was fixed from static reading
       only), and resolve the remaining PORT DEFECT: a failed check cancels

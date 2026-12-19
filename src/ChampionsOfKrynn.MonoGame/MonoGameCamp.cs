@@ -699,29 +699,12 @@ public sealed class MonoGameCamp
                  CampScreenMode.ScribePendingConfirm or
                  CampScreenMode.ScribeConfirm)
         {
-            // The pending list shown under Memorize These Spells? /
-            // Scribe These Spells? (camp.pas:462-470, 530-538).
-            // Unimplemented: MenuVertical's window and paging for a list
-            // of more than 11 pending spells (camp.pas SpellMenu(5, 0) and
-            // (6, 0)); it is cut off after row 15.
-            var row = 5;
-            foreach (var spell in session.MemorizeSpellRows)
+            // SpellMenu(5, 0) and SpellMenu(6, 0) (camp.pas:468, 505,
+            // 536, 594): MenuVertical's window of 18 rows with paging,
+            // which stays up under the Yes/No prompt.
+            if (session.PendingListWindow is { } pendingList)
             {
-                screen.Write(
-                    spell.IsHeader ? 3 : 4,
-                    row++,
-                    spell.IsHeader ? (byte)13 : (byte)10,
-                    0,
-                    Truncate(
-                        spell.IsHeader
-                            ? spell.LevelName
-                            : KnownSpellDefinitions.All[
-                                spell.Entry!.Spell.Value - 1].Name,
-                        34));
-                if (row > 15)
-                {
-                    break;
-                }
+                MonoGameMainMenu.DrawSpellList(screen, pendingList);
             }
         }
         else
@@ -748,6 +731,12 @@ public sealed class MonoGameCamp
                      CampScreenMode.CastSpell and not
                      CampScreenMode.CastCombatOnly and not
                      CampScreenMode.Scribe and not
+                     // The Yes/No prompt is on row 24; the list fills
+                     // rows 5-22.
+                     CampScreenMode.MemorizePendingConfirm and not
+                     CampScreenMode.MemorizeConfirm and not
+                     CampScreenMode.ScribePendingConfirm and not
+                     CampScreenMode.ScribeConfirm and not
                      CampScreenMode.CopyProtection)
         {
             screen.Write(
@@ -1289,6 +1278,18 @@ public sealed class MonoGameCamp
                 session.Options,
                 session.Selection,
                 query.Length);
+            return;
+        }
+        if (session.PendingCommands is { } pendingCommands)
+        {
+            // MenuVertical with no query (magic.pas:SpellSelection,
+            // selection type 0): only Next, Prev and Exit.
+            MonoGamePresentationHelpers.DrawHorizontalOptions(
+                screen,
+                pendingCommands.Options.Select(option => option.Text)
+                    .ToArray(),
+                pendingCommands.Selection,
+                0);
             return;
         }
         if (session.Mode is CampScreenMode.MemorizePendingConfirm or

@@ -51,6 +51,11 @@ public sealed class CampScreenSession
     private int restActionSelection;
     private LabeledVerticalMenu? spellMenu;
     private HorizontalMenuSession? spellCommands;
+    // The pending-spell list that precedes each Memorize / Scribe Yes/No
+    // prompt (camp.pas:468, 505, 536, 594).
+    private bool pendingListShown;
+    private LabeledVerticalMenu? pendingMenu;
+    private HorizontalMenuSession? pendingCommands;
     private LabeledVerticalMenu? castMenu;
     private HorizontalMenuSession? castCommands;
     private int castTargetActionSelection;
@@ -181,7 +186,11 @@ public sealed class CampScreenSession
 
     public void MoveMemorizeAction(int amount)
     {
-        if (Mode == CampScreenMode.Memorize)
+        if (PendingMenu is not null)
+        {
+            pendingCommands?.Move(amount);
+        }
+        else if (Mode == CampScreenMode.Memorize)
         {
             // menucore.pas:253-264: Left and Right wrap over the command
             // row (Memorize, Next, Prev, Exit as the page allows).
@@ -210,7 +219,11 @@ public sealed class CampScreenSession
 
     public void MoveScribeAction(int amount)
     {
-        if (Mode == CampScreenMode.Scribe)
+        if (PendingMenu is not null)
+        {
+            pendingCommands?.Move(amount);
+        }
+        else if (Mode == CampScreenMode.Scribe)
         {
             spellCommands?.Move(amount);
         }
@@ -224,6 +237,13 @@ public sealed class CampScreenSession
         private set
         {
             mode = value;
+            pendingListShown = value is
+                CampScreenMode.MemorizePendingConfirm or
+                CampScreenMode.MemorizeConfirm or
+                CampScreenMode.ScribePendingConfirm or
+                CampScreenMode.ScribeConfirm;
+            pendingMenu = null;
+            pendingCommands = null;
             if (MapCommand is not null && !IsMapCommandMode(value))
             {
                 // Every way out (Exit, Escape, a refusal) ends the map's
@@ -655,6 +675,95 @@ public sealed class CampScreenSession
     public HorizontalMenuSession? SpellCommands =>
         SpellMenu is null ? null : spellCommands;
 
+    /// <summary>
+    /// The list SpellMenu(5, 0) and SpellMenu(6, 0) show before the
+    /// Memorize / Scribe These Spells? prompt (camp.pas:468, 505, 536,
+    /// 594): MenuVertical with no query, so the bottom row is Next, Prev
+    /// and Exit and the prompt waits until the list is left. Null once it
+    /// has been left and in every other mode.
+    /// </summary>
+    public LabeledVerticalMenu? PendingMenu =>
+        pendingListShown ? PendingListWindow : null;
+
+    /// <summary>
+    /// The pending list's window while a Memorize / Scribe prompt is up:
+    /// it stays drawn under the Yes/No prompt once the list is left.
+    /// </summary>
+    public LabeledVerticalMenu? PendingListWindow
+    {
+        get
+        {
+            if (pendingMenu is null &&
+                Mode is CampScreenMode.MemorizePendingConfirm or
+                    CampScreenMode.MemorizeConfirm or
+                    CampScreenMode.ScribePendingConfirm or
+                    CampScreenMode.ScribeConfirm)
+            {
+                OpenPendingMenu();
+            }
+            return pendingMenu;
+        }
+    }
+
+    /// <summary>The pending list's command row (Next, Prev, Exit).</summary>
+    public HorizontalMenuSession? PendingCommands =>
+        PendingMenu is null ? null : pendingCommands;
+
+    /// <summary>magic.pas:SpellSelection line 499: selection type 0 ends at row 22.</summary>
+    public const int PendingMenuRows = 18;
+
+    private void OpenPendingMenu()
+    {
+        var members = spellRows
+            .Select(SpellMenuMembers.From)
+            .ToArray();
+        if (members.Length == 0)
+        {
+            // viewchar.pas:1129-1148: an empty list is not shown.
+            pendingListShown = false;
+            return;
+        }
+        pendingMenu = new LabeledVerticalMenu(
+            members,
+            PendingMenuRows);
+        pendingCommands = new HorizontalMenuSession(
+            pendingMenu.CommandText.TrimStart());
+    }
+
+    private void TurnPendingPage(bool down)
+    {
+        var list = PendingMenu!;
+        list.MovePage(down);
+        var choice = pendingCommands!.Selection;
+        pendingCommands = new HorizontalMenuSession(
+            list.CommandText.TrimStart());
+        pendingCommands.Select(
+            choice < pendingCommands.Options.Count ? choice : 0);
+    }
+
+    private void ActivatePendingList()
+    {
+        // menucore.pas:690-705: N and P turn pages, E and Escape leave;
+        // any other command (Enter on the highlight) also ends
+        // SpellSelection's loop (magic.pas:529-530), and the result
+        // is unused here, so every way out reaches the prompt.
+        switch (pendingCommands?.SelectedHotkey)
+        {
+            case 'N':
+                TurnPendingPage(down: true);
+                return;
+            case 'P':
+                TurnPendingPage(down: false);
+                return;
+        }
+        LeavePendingList();
+    }
+
+    private void LeavePendingList()
+    {
+        pendingListShown = false;
+    }
+
     /// <summary>magic.pas:SpellSelection line 496: Memorize's window ends at row 15.</summary>
     public const int MemorizeMenuRows = 11;
 
@@ -949,6 +1058,14 @@ public sealed class CampScreenSession
 
     public void MoveSelection(int amount)
     {
+        if (PendingMenu is { } pendingList)
+        {
+            for (var step = 0; step < Math.Abs(amount); step++)
+            {
+                pendingList.MoveLine(down: amount > 0);
+            }
+            return;
+        }
         if (Mode == CampScreenMode.Icon && Appearance is not null)
         {
             Appearance.MoveSelection(amount);
@@ -1015,6 +1132,12 @@ public sealed class CampScreenSession
 
     public bool ActivateHotkey(char value)
     {
+        if (PendingMenu is not null)
+        {
+            // Letters go to the list's command row (Type), not the
+            // prompt behind it.
+            return false;
+        }
         if (Mode == CampScreenMode.Display)
         {
             if (char.ToUpperInvariant(value) == 'N')
@@ -1088,6 +1211,11 @@ public sealed class CampScreenSession
 
     public void Activate()
     {
+        if (PendingMenu is not null)
+        {
+            ActivatePendingList();
+            return;
+        }
         if (Mode == CampScreenMode.Icon && Appearance is not null)
         {
             Appearance.Activate();
@@ -1278,6 +1406,12 @@ public sealed class CampScreenSession
 
     public void Cancel()
     {
+        if (PendingMenu is not null)
+        {
+            // menucore.pas:707-713: Escape leaves MenuVertical.
+            LeavePendingList();
+            return;
+        }
         if (Mode == CampScreenMode.Icon && Appearance is not null)
         {
             Appearance.Cancel();
@@ -1312,6 +1446,9 @@ public sealed class CampScreenSession
                 Mode = CampScreenMode.MemorizeConfirm;
                 Selection = 0;
                 Status = "Memorize these spells?";
+                spellRows = BuildSpellRows(
+                    Session.Party.Current!,
+                    spellEntries);
             }
             else
             {
@@ -1332,6 +1469,9 @@ public sealed class CampScreenSession
                 Mode = CampScreenMode.ScribeConfirm;
                 Selection = 0;
                 Status = "Scribe these spells?";
+                spellRows = BuildSpellRows(
+                    Session.Party.Current!,
+                    spellEntries);
             }
             else
             {
@@ -1443,6 +1583,21 @@ public sealed class CampScreenSession
 
     public void Type(char value)
     {
+        if (PendingMenu is not null)
+        {
+            var key = char.ToUpperInvariant(value);
+            if (key is 'N' or 'P')
+            {
+                // menucore.pas:703-705: N and P turn pages whether or
+                // not Next and Prev are offered; MovePage clamps.
+                TurnPendingPage(down: key == 'N');
+            }
+            else if (pendingCommands?.TrySelect(key) == true)
+            {
+                ActivatePendingList();
+            }
+            return;
+        }
         if (Mode == CampScreenMode.Icon && Appearance is not null)
         {
             Appearance.Type(value);
@@ -1631,6 +1786,17 @@ public sealed class CampScreenSession
 
     public void MoveDisplayPage(int direction)
     {
+        if (PendingMenu is { } pendingList)
+        {
+            if (Math.Sign(direction) != 0 &&
+                (direction > 0
+                    ? pendingList.HasNextPage
+                    : pendingList.HasPreviousPage))
+            {
+                TurnPendingPage(down: direction > 0);
+            }
+            return;
+        }
         if (Mode is CampScreenMode.Memorize or CampScreenMode.Scribe &&
             Math.Sign(direction) != 0)
         {
