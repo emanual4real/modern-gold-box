@@ -19,13 +19,17 @@ internal static class DiseaseEffectHandler
     /// effhndlr.pas:1064-1068 EffDiseased runs the effect 43 and 44
     /// handlers; effhndlr.pas:1245-1268 are those handlers. Their outside-combat
     /// messages are added to <paramref name="messages"/> when given.
+    /// <paramref name="inflictDamage"/> replaces the outside-combat
+    /// one-point damage (and its messages) with the caller's own
+    /// InflictNonWeaponDamage (effhndlr.pas:1263-1264), as combat's does.
     /// </summary>
     public static int Apply(
         Character character,
         EffectId id,
         byte strength,
         bool effectLocked,
-        List<CreatureMessage>? messages = null)
+        List<CreatureMessage>? messages = null,
+        Func<Character, int>? inflictDamage = null)
     {
         if (!IsDiseaseEffect(id))
             throw new ArgumentOutOfRangeException(nameof(id), id, "Not a disease effect.");
@@ -59,6 +63,8 @@ internal static class DiseaseEffectHandler
                 AddHelpless(character);
             else
             {
+                if (inflictDamage is not null)
+                    return inflictDamage(character);
                 var damage = RecurringNoncombatDamage.Apply(character);
                 NoncombatDamageMessages.Add(messages, character, damage);
                 return damage;

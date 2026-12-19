@@ -10,7 +10,7 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-81 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+78 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
@@ -39,14 +39,11 @@ code.
 | 30 | `EffCoughing` | `CombatEffectLifecycleService` | `CombatPrintCreatureInfo` for `curChar` (not tracked); RecalcStats without an item catalog (PORT DEFECT); camp-clock expiry is incomplete without an item catalog |
 | 32 | `EffTransformOnDeath` | `CombatHitPointZeroEffectService` | Death presentation, noncombat callbacks |
 | 33 | `EffBlind` | `EffectModifierService` | Scratch side effects, removal callbacks |
-| 34 | `EffDiseased` | `DiseaseEffectHandler` | Damage conditions and other callers |
 | 36 | `EffBestowCurse` | `EffectModifierService` | Scratch side effects, other dispatch paths |
 | 37 | `EffBlinking` | `CombatSpellEffectDispatcher` | Strength-bit round-zero handling, other contexts |
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
 | 41 | `EffProtNormalMissiles` | `CombatDefenderDamageEffectService.Apply` | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |
-| 43 | `EffDiseaseStrength` | `DiseaseEffectHandler` | Messages, other contexts |
-| 44 | `EffDiseaseHitPoints` | `DiseaseEffectHandler` | Other conditions, combat interruption |
 | 47 | `EffDwarfGiantDefense` | `CombatEffectConditionService.ApplyDefenderAttackRollCondition` | Complete external target setup |
 | 48 | `EffImmolate` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |
 | 50 | `EffFireVulnerable` | `EffectModifierService` | Combined element masks, scratch ordering |
@@ -117,6 +114,10 @@ source are recorded in code and in the mapping notes, not as open work:
 - `EffDragonFear` (72): adjacency comes from the session's targets with a
   Chebyshev fallback and compares `Side`, not the hostile byte; the dragon
   stands in for `curChar`.
+- `EffDiseased` (34), `EffDiseaseStrength` (43) and `EffDiseaseHitPoints`
+  (44): the one-point damage runs only effect 59 of condition 6 (reflection
+  has no `curChar`); the lock is false in camp and combat, where the source
+  reads `effectBusy`.
 
 ## Open: removal handlers
 

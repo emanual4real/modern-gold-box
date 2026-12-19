@@ -871,6 +871,7 @@ public sealed class CombatSession
         }
         var outerLayerHandled = ProcessExpiredTerrainEffect(effect);
         outerLayerHandled |= ProcessExpiredRegeneration(combatant, effect);
+        outerLayerHandled |= ProcessExpiredDisease(combatant, effect);
         return CombatEffectLifecycleService.ApplyExpired(
             combatant,
             effect,
@@ -2064,6 +2065,66 @@ public sealed class CombatSession
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// effhndlr.pas:1064-1068, 1245-1268: effects 34, 43 and 44 run their
+    /// handler when they run out (they are added with onRemove set). 34
+    /// runs 43 then 44. The Strength half renews effect 43 for 60 minutes
+    /// and takes a point of Strength with 'is weakened' (at 3 or below the
+    /// creature goes helpless); the hit-point half renews effect 44 for 10
+    /// minutes and runs InflictNonWeaponDamage(1) (at 1 hit point or below
+    /// the creature goes helpless).
+    /// </summary>
+    /// <remarks>
+    /// PORT DEFECT (effhndlr.pas:1262-1264): InflictNonWeaponDamage runs
+    /// condition 6 on the damage. The port applies only effect 59 (cancel
+    /// damage); a reflecting creature has no curChar to turn the damage
+    /// on, and the other condition-6 effects read the element mask, which
+    /// is 0.
+    /// </remarks>
+    private bool ProcessExpiredDisease(
+        CombatantState combatant,
+        AgedEffect effect)
+    {
+        if (effect.Id != KnownEffectIds.Diseased &&
+            effect.Id != KnownEffectIds.DiseaseStrength &&
+            effect.Id != KnownEffectIds.DiseaseHitPoints)
+        {
+            return false;
+        }
+
+        var messages = new List<CreatureMessage>();
+        DiseaseEffectHandler.Apply(
+            combatant.Character,
+            effect.Id,
+            effect.Strength,
+            effectLocked: false,
+            messages,
+            inflictDamage: character =>
+            {
+                if (character.HasEffect(KnownEffectIds.CancelDamage))
+                {
+                    return 0;
+                }
+
+                return CombatNonWeaponDamageService.Inflict(
+                    this,
+                    combatant,
+                    1,
+                    0)?.Applied ?? 0;
+            });
+        foreach (var message in messages)
+        {
+            // effhndlr.pas:1251: PrintCreatureMessage(creature, 'is
+            // weakened', 10, True).
+            RecordEvent(new CombatCreatureMessageEvent(
+                message.Character,
+                message.Text,
+                Pause: true));
+        }
+
+        return true;
     }
 
     private static bool ProcessExpiredRegeneration(

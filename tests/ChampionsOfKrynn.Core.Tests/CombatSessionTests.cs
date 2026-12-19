@@ -1132,6 +1132,92 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
+    public void EndRoundDiseaseExpiryRenewsBothHalvesAndHurtsInCombat()
+    {
+        // effhndlr.pas:1064-1068, 1245-1268: effect 34 runs the Strength
+        // half (43, 60 minutes, 'is weakened') then the hit-point half (44,
+        // 10 minutes, InflictNonWeaponDamage 1).
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Diseased,
+            1,
+            7,
+            1));
+        combatant.Character.Abilities[Ability.Strength] =
+            combatant.Character.Abilities[Ability.Strength] with
+            {
+                Current = 10,
+            };
+        combatant.Character.MaximumHitPoints = 20;
+        combatant.Character.CurrentHitPoints = 20;
+        var strength = combatant.Character.Abilities[Ability.Strength].Current;
+        var hitPoints = combatant.Character.CurrentHitPoints;
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        var round = session.EndRound();
+
+        var expired = Assert.Single(round.ExpiredEffects);
+        Assert.True(expired.HandlerApplied);
+        Assert.False(expired.HandlerIncomplete);
+        Assert.Equal(
+            strength - 1,
+            combatant.Character.Abilities[Ability.Strength].Current);
+        Assert.Equal(hitPoints - 1, combatant.Character.CurrentHitPoints);
+        var renewedStrength = Assert.Single(
+            combatant.Character.Effects,
+            effect => effect.Id == KnownEffectIds.DiseaseStrength);
+        Assert.Equal(60, renewedStrength.Duration);
+        Assert.Equal(7, renewedStrength.Strength);
+        Assert.Equal(1, renewedStrength.OnRemove);
+        Assert.Equal(
+            10,
+            Assert.Single(
+                combatant.Character.Effects,
+                effect => effect.Id == KnownEffectIds.DiseaseHitPoints)
+                .Duration);
+        Assert.Contains(
+            round.Events,
+            evt => evt is CombatCreatureMessageEvent
+            {
+                Text: "is weakened",
+                Pause: true,
+            });
+        Assert.Contains(
+            round.Events,
+            evt => evt is CombatNonWeaponDamageEvent);
+    }
+
+    [Fact]
+    public void EndRoundDiseaseHitPointsExpiryGoesHelplessAtOneHitPoint()
+    {
+        // effhndlr.pas:1259-1266: hpCur 1 or below adds effect 31 instead
+        // of damage.
+        var combatant = CreateCombatant(1, new(1, 1));
+        combatant.Character.CurrentHitPoints = 1;
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.DiseaseHitPoints,
+            1,
+            0,
+            1));
+        var session = new CombatSession([combatant], new FixedRandom(1));
+        session.Start();
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+
+        session.EndRound();
+
+        Assert.Equal(1, combatant.Character.CurrentHitPoints);
+        Assert.True(combatant.Character.HasEffect(KnownEffectIds.Helpless));
+    }
+
+    [Fact]
     public void EndRoundUnknownOnRemoveRemainsIncomplete()
     {
         var combatant = CreateCombatant(1, new(1, 1));

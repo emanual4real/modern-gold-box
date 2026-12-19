@@ -195,7 +195,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 30 | `EffCoughing` | 1021 | 11, 15 | Prints "is coughing" while item use is allowed; no casting or item use; AC worsens by 2. A spell that adds it runs no handler |
 | 32 | `EffTransformOnDeath` | 1037 | 13 | A downed creature rises with 20 HP in a new form (59, 60, 66) |
 | 33 | `EffBlind` | 1056 | 10, 11, 12 | -4 attack roll, both ACs and save |
-| 34 | `EffDiseased` | 1064 | – | Runs handlers 43 and 44 |
+| 34 | `EffDiseased` | 1064 | – | Runs handlers 43 and 44. **Implemented** 2026-12-19 |
 | 35 | `EffConfusion` | 1070 | 21 | d100: flee, helpless, berserk or enraged; then a save ends it. **Implemented** 2026-12-19 |
 | 36 | `EffBestowCurse` | 1110 | 10, 12 | -4 attack roll and save |
 | 37 | `EffBlinking` | 1116 | 1, 16 | With no initiative left: untargetable, attacks miss |
@@ -203,8 +203,8 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 40 | `EffClearStinkingCloud` | 1138 | – | On ending, removes the cloud and restores terrain |
 | 41 | `EffProtNormalMissiles` | 1234 | 5 | Avoids missiles without a plus |
 | 42 | `EffSlow` | 1240 | 18 | Halves movement and attacks |
-| 43 | `EffDiseaseStrength` | 1245 | – | Hourly: -1 Strength, helpless at 3 |
-| 44 | `EffDiseaseHitPoints` | 1257 | – | Every 10 minutes: 1 damage, helpless at 1 HP |
+| 43 | `EffDiseaseStrength` | 1245 | – | Hourly: -1 Strength, helpless at 3. **Implemented** 2026-12-19 |
+| 44 | `EffDiseaseHitPoints` | 1257 | – | Every 10 minutes: 1 damage, helpless at 1 HP. **Implemented** 2026-12-19 |
 | 47 | `EffDwarfGiantDefense` | 1270 | 16 | Attacker of type bit 2 takes -4 attack roll |
 | 48 | `EffImmolate` | 1278 | 15 | 1d6 to each adjacent creature |
 | 49 | `EffPrayer` | 1296 | 10, 12 | +1 to the named side's saves and attacks, -1 to the other |
