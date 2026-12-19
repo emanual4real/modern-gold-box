@@ -63,8 +63,10 @@ public sealed class CampScreenSession
         IRandom random,
         ICampCopyProtectionChallenge? challenge = null,
         CampScreenServices? services = null,
-        BaseItemCatalog? baseItems = null)
+        BaseItemCatalog? baseItems = null,
+        CampMapCommand? mapCommand = null)
     {
+        MapCommand = mapCommand;
         Session = session ??
             throw new ArgumentNullException(nameof(session));
         this.random = random ??
@@ -98,6 +100,25 @@ public sealed class CampScreenSession
         scribe = new(KnownSpellDefinitions.All);
         this.services = services;
         this.baseItems = baseItems;
+        if (mapCommand is not null)
+        {
+            // explore.pas:MapMainMenu, lines 346-353: Cast and View call
+            // Camp.NoncombatCastMenu and ViewChar.ViewCharMenu straight
+            // from the map: no PrimeCamp, no CAMPING interface, so the
+            // camp is not entered and the host keeps the map's position
+            // line.
+            CampEntryMessageVisible = false;
+            Status = string.Empty;
+            if (mapCommand == CampMapCommand.Cast)
+            {
+                BeginCast();
+            }
+            else
+            {
+                BeginView();
+            }
+            return;
+        }
         if (!Session.IsActive)
         {
             Session.Enter();
@@ -105,6 +126,57 @@ public sealed class CampScreenSession
         // charhlp.pas:1546-1549: the CAMPING interface draws the line.
         PrintPositionAndTime();
     }
+
+    private CampScreenMode mode;
+
+    /// <summary>
+    /// The map menu command this session runs over the map
+    /// (<see cref="CampMapCommand"/>), or null for the camp itself.
+    /// </summary>
+    public CampMapCommand? MapCommand { get; }
+
+    /// <summary>
+    /// The map's command has returned: NoncombatCastMenu's spell list was
+    /// left or there was nothing (more) to cast (camp.pas:294-308), or
+    /// ViewCharMenu was exited (viewchar.pas:339-381). Pending
+    /// <see cref="CastMessages"/> still show first.
+    /// </summary>
+    public bool MapCommandEnded { get; private set; }
+
+    /// <summary>
+    /// The text NoncombatCastMenu printed with
+    /// CharHlp.PrintCreatureMessage(curChar, ..., 10, True) as it ended:
+    /// a CanDoSpellActivity refusal (camp.pas:263-278) or
+    /// 'has no spells memorized' (line 304). Null when it printed none,
+    /// and always for View.
+    /// </summary>
+    public string? MapCommandEndMessage { get; private set; }
+
+    /// <summary>
+    /// Whether CharHlp.DisplayNoncombatInterface redraws the map as the
+    /// command returns: NoncombatCastMenu's needsRedraw (camp.pas:296-308,
+    /// set once the spell list showed), and always after ViewCharMenu
+    /// (viewchar.pas:383).
+    /// </summary>
+    public bool MapCommandRedraw { get; private set; }
+
+    private void EndMapCommand(string? message)
+    {
+        MapCommandEndMessage ??= message;
+        MapCommandEnded = true;
+    }
+
+    /// <summary>
+    /// The modes the map's command runs through; leaving them returns to
+    /// the map, as there is no camp menu to go back to.
+    /// </summary>
+    private bool IsMapCommandMode(CampScreenMode value) =>
+        value is CampScreenMode.CastSpell or
+            CampScreenMode.CastTarget or
+            CampScreenMode.CastCombatOnly or
+            CampScreenMode.CastFireShield ||
+        (MapCommand == CampMapCommand.View &&
+            value == CampScreenMode.View);
 
     public void MoveMemorizeAction(int amount)
     {
@@ -152,7 +224,20 @@ public sealed class CampScreenSession
 
     public CampSession Session { get; }
 
-    public CampScreenMode Mode { get; private set; }
+    public CampScreenMode Mode
+    {
+        get => mode;
+        private set
+        {
+            mode = value;
+            if (MapCommand is not null && !IsMapCommandMode(value))
+            {
+                // Every way out (Exit, Escape, a refusal) ends the map's
+                // command (NoncombatCastMenu or ViewCharMenu).
+                EndMapCommand(null);
+            }
+        }
+    }
 
     public int Selection { get; private set; }
     public CharacterViewSession? CharacterView { get; private set; }
@@ -168,7 +253,7 @@ public sealed class CampScreenSession
     public CharacterAppearanceSession? Appearance { get; private set; }
     public bool PlacingPartyMember => placingPartyMember;
 
-    public bool ExitRequested => !Session.IsActive;
+    public bool ExitRequested => MapCommand is null && !Session.IsActive;
 
     public bool RestInterrupted { get; private set; }
     public bool QuitRequested { get; private set; }
@@ -1595,19 +1680,7 @@ public sealed class CampScreenSession
         switch (result.Request.Command)
         {
             case CampCommand.View:
-                Mode = CampScreenMode.View;
-                if (Session.Party.Current is { } current)
-                {
-                    // CAMPING is one of the interfaces that offer Use
-                    // (viewchar.pas:485-489).
-                    CharacterView = new(
-                        Session.Party,
-                        current,
-                        baseItems,
-                        itemUseAllowed: true,
-                        antiMagic: AntiMagicArea);
-                }
-                Status = string.Empty;
+                BeginView();
                 return;
             case CampCommand.Rest:
                 BeginRest();
@@ -1764,6 +1837,33 @@ public sealed class CampScreenSession
     private bool AntiMagicArea =>
         Session.WorldState?.AntiMagic ?? false;
 
+    /// <summary>
+    /// viewchar.pas:ViewCharMenu (321-384) for the current character.
+    /// CAMPING and VIEW_3D take the same non-combat branches: Trade with
+    /// money outside combat (line 356), Use while in play and not in an
+    /// anti-magic area (UseItemMenu, lines 485-489), and no Sell or Id
+    /// (SHOP_TEMPLE only, lines 497-501).
+    /// </summary>
+    private void BeginView()
+    {
+        Mode = CampScreenMode.View;
+        if (Session.Party.Current is { } current)
+        {
+            CharacterView = new(
+                Session.Party,
+                current,
+                baseItems,
+                itemUseAllowed: true,
+                antiMagic: AntiMagicArea);
+        }
+        if (MapCommand == CampMapCommand.View)
+        {
+            // viewchar.pas:383: DisplayNoncombatInterface on every exit.
+            MapCommandRedraw = true;
+        }
+        Status = string.Empty;
+    }
+
     private void BeginCast(bool clearLastTarget = true)
     {
         var character = Session.Party.Current;
@@ -1778,7 +1878,17 @@ public sealed class CampScreenSession
             AntiMagicArea);
         if (!policy.Allowed)
         {
+            // PORT DEFECT: in camp, camp.pas:277 prints the reason with
+            // PrintCreatureMessage (name, text, PauseOnly); the camp menu
+            // shows it as a status line instead. The map's cast hands it
+            // to the map as a creature message.
             Status = $"Cannot cast: {policy.FailureReason}";
+            if (MapCommand == CampMapCommand.Cast)
+            {
+                // camp.pas:293, 277: CanDoSpellActivity(1) prints the
+                // reason and NoncombatCastMenu returns.
+                EndMapCommand(policy.FailureReason);
+            }
             return;
         }
 
@@ -1790,7 +1900,17 @@ public sealed class CampScreenSession
             .ToArray();
         if (castEntries.Count == 0)
         {
+            // PORT DEFECT: in camp, camp.pas:304 prints 'has no spells
+            // memorized' with PrintCreatureMessage; the camp menu shows
+            // a status line instead.
             Status = "No spells are available to cast.";
+            if (MapCommand == CampMapCommand.Cast)
+            {
+                // camp.pas:300-305: SpellMenu returns 0 with notEmpty
+                // False, on the first pass or after the last spell is
+                // cast, and 'has no spells memorized' is printed.
+                EndMapCommand("has no spells memorized");
+            }
             if (Mode == CampScreenMode.CastTarget ||
                 Mode == CampScreenMode.CastFireShield ||
                 Mode == CampScreenMode.CastCombatOnly)
@@ -1821,6 +1941,7 @@ public sealed class CampScreenSession
         Mode = CampScreenMode.CastSpell;
         Selection = 0;
         Status = "Choose a spell to cast.";
+        MapCommandRedraw = true;
     }
 
     private void BeginSave()

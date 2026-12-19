@@ -10,6 +10,7 @@ using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Status;
 using ChampionsOfKrynn.Presentation.Temple;
 
@@ -85,7 +86,9 @@ public sealed class ExplorationSession
         get
         {
             if (!timeMessages.TryPeek(out var message) ||
-                message.Kind == CreatureMessageKind.BottomLine)
+                message.Kind is
+                    CreatureMessageKind.BottomLine or
+                    CreatureMessageKind.Prompt)
             {
                 return null;
             }
@@ -116,6 +119,24 @@ public sealed class ExplorationSession
         message.Kind == CreatureMessageKind.BottomLine
             ? message.Text
             : null;
+
+    /// <summary>
+    /// The row-24 text of a TextRend.PrintAndPause (textrend.pas:506-512)
+    /// waiting for its PauseOnly, with its colours, or null.
+    /// </summary>
+    public CreatureMessage? TimePrompt =>
+        timeMessages.TryPeek(out var message) &&
+        message.Kind == CreatureMessageKind.Prompt
+            ? message
+            : null;
+
+    /// <summary>
+    /// Stands in for the source's developer password,
+    /// <c>ParamStr(2) = cmpStr</c> (modeinit.pas:10): the host's
+    /// <c>--developer</c> switch. Today only Area reads it
+    /// (explore.pas:340).
+    /// </summary>
+    public bool DeveloperUnlocked { get; set; }
 
     /// <summary>
     /// The sound command to play as the current time message starts
@@ -403,7 +424,19 @@ public sealed class ExplorationSession
             clock,
             search,
             overland,
-            gameTime: gameTime);
+            menuState,
+            gameTime);
+        MapMenu = new(
+            menuState,
+            horizontalChoice,
+            () => party.Current is { } current &&
+                ExplorationMenuPolicy.CanCast(current));
+        // PORT DEFECT: eclvm.pas:GameLoop, line 2101 starts the map menu
+        // with extendedMode 0 (the command menu). The session starts in
+        // movement mode so that callers driving Execute and
+        // ExecuteOverland directly (the tests) can step; a host that shows
+        // the map menu calls MapMenu.ResetMovementMode at GameLoop entry,
+        // as MonoGameExploration.Start does.
         if (overland is null)
         {
             movement.Enter3DMovementMode();
@@ -491,7 +524,7 @@ public sealed class ExplorationSession
     public bool Searching { get; private set; }
 
     public string Status { get; private set; } =
-        "Use W/A/D to explore. M toggles the map.";
+        string.Empty;
 
     /// <summary>
     /// The message window's text. During ENCOUNTER MENU it is the window
@@ -614,6 +647,133 @@ public sealed class ExplorationSession
     /// lines 1562-1598, which prints nothing in the overland interface).
     /// </summary>
     public string? PositionAndTime { get; private set; }
+
+    /// <summary>
+    /// Starts one explore.pas:MapMainMenu call: line 324 clears
+    /// zone1^.moveLocked, then the menu for the current interface is up.
+    /// </summary>
+    public void BeginMapMenu()
+    {
+        movementLock = 0;
+        SynchronizeWorldState();
+        MapMenu.Begin(IsOverland);
+    }
+
+    /// <summary>
+    /// The end of a map menu command the host ran over the map
+    /// (<c>CampScreenSession</c> with a <c>CampMapCommand</c>): Cast's
+    /// camp.pas:NoncombatCastMenu or View's viewchar.pas:ViewCharMenu
+    /// (explore.pas, lines 346-353). <paramref name="message"/> is the
+    /// CharHlp.PrintCreatureMessage(curChar, ..., 10, True) NoncombatCastMenu
+    /// printed as it ended, a refusal or 'has no spells memorized'
+    /// (camp.pas:277, 304), shown in the message window for one PauseOnly.
+    /// <paramref name="redraw"/> is whether DisplayNoncombatInterface ran
+    /// (camp.pas:308, viewchar.pas:383), which prints the position line
+    /// again. The map menu stays up.
+    /// </summary>
+    public void ReturnToMapMenu(string? message, bool redraw)
+    {
+        if (message is not null && party.Current is { } caster)
+        {
+            timeMessages.Enqueue(new CreatureMessage(
+                caster.Identity.Id,
+                message,
+                caster.InPlay));
+        }
+        if (redraw)
+        {
+            // charhlp.pas:DisplayNoncombatInterface (1529-1536) also
+            // redraws the frame, the view and the party roster, which the
+            // host draws every frame.
+            PrintPositionAndTime();
+        }
+    }
+
+    /// <summary>
+    /// A turn in the 3D Exit menu (explore.pas:MapMainMenu, lines
+    /// 389-414): the new facing and wall ahead, the step sound
+    /// (soundIds[6]) for Left and Right only, the redrawn view and the
+    /// position line. The menu stays up. Nothing happens outside movement
+    /// mode, where the source shows the command menu instead.
+    /// </summary>
+    private void Turn(ExplorationInput input, bool sound)
+    {
+        var (turn, _) = movement.Move3D(input, Searching);
+        if (turn.Action is null)
+        {
+            return;
+        }
+        if (sound)
+        {
+            soundCommand?.Invoke(KrynnSoundCommands.Step);
+        }
+        SynchronizeWorldState();
+        PrintPositionAndTime();
+        Status = $"Facing {Map.Facing}.";
+    }
+
+    /// <summary>
+    /// charhlp.pas:PrintPositionAndTime (lines 1562-1598) from the map:
+    /// nothing in the overland interface (line 1571), else the line from
+    /// zone 0's areaLock ($1F6), view3dFlag ($1CC) and facingOffset
+    /// ($3FE), the clock, and the search bit.
+    /// </summary>
+    /// <summary>
+    /// explore.pas:MapMainMenu 'A', lines 339-345: with zone0^.areaLock
+    /// clear, or the developer password given, the automap is toggled and
+    /// the view redrawn; otherwise 'Not Here' in yellow on black for one
+    /// PauseOnly. The menu stays up either way.
+    /// </summary>
+    private void ToggleAutomap()
+    {
+        // PORT DEFECT: explore.pas:340 compares ParamStr(2) with cmpStr
+        // (modeinit.pas:10, an item-name part). The port has no second
+        // command-line parameter; DeveloperUnlocked (the host's
+        // --developer switch) stands in for a match.
+        const string developerPassword = "--developer";
+        var automap = movement.ToggleAutomap(
+            AutomapVisible,
+            areaLocked: worldMemory.ReadWord(
+                GbvmMemory.Zone0Base + 0x1F6 / 2) != 0,
+            DeveloperUnlocked ? developerPassword : string.Empty,
+            developerPassword);
+        if (!automap.Allowed)
+        {
+            // textrend.pas:506-512 PrintAndPause('Not Here', Yellow,
+            // Black).
+            timeMessages.Enqueue(
+                CreatureMessage.PrintAndPause("Not Here", 14, 0));
+            return;
+        }
+        AutomapVisible = automap.AutomapEnabled;
+        Status = AutomapVisible
+            ? "Automap displayed."
+            : "Local view displayed.";
+    }
+
+    private void PrintPositionAndTime()
+    {
+        if (IsOverland)
+        {
+            return;
+        }
+        PositionAndTime = PositionAndTimeLine.Format(
+            Map.X,
+            Map.Y,
+            (byte)Map.Facing,
+            unchecked((byte)worldMemory.ReadWord(
+                GbvmMemory.Zone0Base + 0x3FE / 2)),
+            view3d: worldMemory.ReadWord(
+                GbvmMemory.Zone0Base + 0x1CC / 2) != 0,
+            worldMemory.ReadWord(
+                GbvmMemory.Zone0Base + 0x1F6 / 2) != 0,
+            clock[GameClockUnit.Hour],
+            clock[GameClockUnit.TenMinutes] * 10 +
+                clock[GameClockUnit.Minute],
+            Searching
+                ? PositionAndTimeSuffix.Search
+                : PositionAndTimeSuffix.None);
+    }
     public int ScenePictureFrame { get; private set; }
     private int nextScenePictureFrame;
 
@@ -785,6 +945,22 @@ public sealed class ExplorationSession
         return true;
     }
 
+    /// <summary>
+    /// The Encamp branch of eclvm.pas:GameLoop (lines 2107-2112): the menu
+    /// returned 'E', so Camp.PrimeCamp and EclVm.EnterCamp run the
+    /// preCampCheck entry (line 1775) and then the camp menu. No vmRun and
+    /// no ResolveMovement follow; the loop shows the map menu again (lines
+    /// 2122-2125), which the host does once the camp returns
+    /// (<see cref="ReturnFromCamp"/>).
+    /// </summary>
+    // SOURCE DEFECT: eclvm.pas:EnterCamp (lines 1769-1785) does not test
+    // partyDefeated after preCampCheck, so a party killed in a pre-camp
+    // combat is still shown Camp.CampMainMenu before GameLoop (line 2107)
+    // sees the defeat.
+    // PORT DEFECT: a defeat in the pre-camp script ends camp entry
+    // (campEntryPending is cleared in SubmitCombat and SubmitInteraction),
+    // so the port goes straight to the defeat handling without the camp
+    // menu.
     public bool BeginCamp()
     {
         if (AwaitingEclInput || PartyDefeated)
@@ -795,7 +971,7 @@ public sealed class ExplorationSession
         campEntryPending = true;
         // explore.pas:MapMainMenu, line 356: Encamp sets horizontalChoice
         // to 1 before the pre-camp script runs.
-        horizontalChoice = 0;
+        horizontalChoice.Value = 0;
         // Encamp ends the main menu (explore.pas, lines 352-356), which
         // clears the message window by bottomClear (lines 464-467).
         EndMainMenu();
@@ -811,6 +987,28 @@ public sealed class ExplorationSession
             enteredFromCamp: false);
     }
 
+    /// <summary>
+    /// camp.pas:CampMainMenu's epilogue (lines 1191-1197) as the camp
+    /// returns to the map: the interface state is the map's again, so
+    /// PrintPositionAndTime prints the map's line (nothing overland,
+    /// charhlp.pas:1571), and the message window is cleared
+    /// (ClearMessageWindow). ClearBottomLine is the map menu's redraw.
+    /// <paramref name="campHighlight"/> is the camp menu's highlight when
+    /// it ended: horizontalChoice is shared, so the map menu shown next by
+    /// eclvm.pas:GameLoop (line 2123) starts on it (menucore.pas:209-210
+    /// takes it back to 1 when it is past the menu's options). Null keeps
+    /// the map's highlight.
+    /// </summary>
+    public void ReturnFromCamp(int? campHighlight)
+    {
+        PrintPositionAndTime();
+        ClearMessageWindow();
+        if (campHighlight is { } highlight)
+        {
+            horizontalChoice.Value = highlight;
+        }
+    }
+
     public bool RunCampInterrupted()
     {
         campEntryPending = false;
@@ -818,7 +1016,7 @@ public sealed class ExplorationSession
         // PORT DEFECT: the camp menus' highlight (camp.pas) is not shared
         // with exploration, so the interrupted-camp script starts with
         // the first option where the source keeps what camp left.
-        horizontalChoice = 0;
+        horizontalChoice.Value = 0;
         if (sceneScript is null)
         {
             return true;
@@ -1043,11 +1241,11 @@ public sealed class ExplorationSession
                 EclEventKind.Parlay &&
             !EncounterWindowPending)
         {
-            horizontalChoice = InteractionSelection;
+            horizontalChoice.Value = InteractionSelection;
         }
         else if (InteractionKind == EclEventKind.SelectCharacter)
         {
-            horizontalChoice = 0;
+            horizontalChoice.Value = 0;
         }
         if (InteractionKind == EclEventKind.Print &&
             Ecl.AdvanceMessagePage())
@@ -1296,7 +1494,7 @@ public sealed class ExplorationSession
         // GDVars.horizontalChoice (combat.pas, lines 246 and 258;
         // cbtacts.pas, lines 1843 and 1856); its highlight is not shared,
         // so a menu after combat starts from the first option.
-        horizontalChoice = 0;
+        horizontalChoice.Value = 0;
         // PORT DEFECT: combatst.pas:CombatStart, lines 823-828 frees the
         // portrait slots as combat begins; the port frees them as the
         // script takes the outcome. Nothing reads them in between.
@@ -1383,7 +1581,14 @@ public sealed class ExplorationSession
         // movement menu, whose one option ('Exit') brings horizontalChoice
         // back to 1 (menucore.pas, lines 209-210), and the other commands
         // that end the menu set it to 1 (explore.pas, lines 347-356, 434).
-        horizontalChoice = 0;
+        // Area and Search keep the menu up and leave the highlight on
+        // their option (lines 339-345, 358-361).
+        if (action is not
+            (ExplorationAction.ToggleAutomap or
+             ExplorationAction.ToggleSearch))
+        {
+            horizontalChoice.Value = 0;
+        }
         if (action is
             ExplorationAction.MoveForward or
             ExplorationAction.TurnLeft or
@@ -1405,44 +1610,45 @@ public sealed class ExplorationSession
         switch (action)
         {
             case ExplorationAction.MoveForward:
+                // explore.pas:MapMainMenu, lines 383-386: MoveForward's
+                // leave-map check, then the position line, before the
+                // menu ends.
+                worldMemory.WriteWord(
+                    KrynnZone1Registers.LeaveMap,
+                    Map.CheckLeaveMap() ? (ushort)1 : (ushort)0);
+                PrintPositionAndTime();
+                // PORT DEFECT: eclvm.pas:GameLoop, line 2124 runs the
+                // vmRun entry between the menu and ResolveMovement, and
+                // line 2140 the searchLocation entry after every step. The
+                // port's 3D step runs neither; the coordinator runs
+                // searchLocation only on a cell with an event
+                // (map-menu.md, task 15).
                 Move(null);
                 return;
             case ExplorationAction.TurnLeft:
-                movement.Move3D(
-                    ExplorationInput.Left,
-                    Searching);
-                SynchronizeWorldState();
-                Status = $"Facing {Map.Facing}.";
+                // explore.pas, lines 397-405: with the step sound.
+                Turn(ExplorationInput.Left, sound: true);
                 return;
             case ExplorationAction.TurnRight:
-                movement.Move3D(
-                    ExplorationInput.Right,
-                    Searching);
-                SynchronizeWorldState();
-                Status = $"Facing {Map.Facing}.";
+                // explore.pas, lines 406-414: with the step sound.
+                Turn(ExplorationInput.Right, sound: true);
                 return;
             case ExplorationAction.TurnAround:
-                movement.Move3D(
-                    ExplorationInput.Down,
-                    Searching);
-                SynchronizeWorldState();
-                Status = $"Facing {Map.Facing}.";
+                // explore.pas, lines 389-396: no sound.
+                Turn(ExplorationInput.Down, sound: false);
                 return;
             case ExplorationAction.ToggleAutomap:
-                var automap = movement.ToggleAutomap(
-                    AutomapVisible,
-                    areaLocked: false,
-                    string.Empty,
-                    string.Empty);
-                AutomapVisible = automap.AutomapEnabled;
-                Status = AutomapVisible
-                    ? "Automap displayed."
-                    : "Local view displayed.";
+                ToggleAutomap();
                 return;
             case ExplorationAction.ToggleSearch:
+                // explore.pas:MapMainMenu, lines 358-361: searchFlags xor
+                // 1, then PrintPositionAndTime, whose suffix shows the
+                // new search state (charhlp.pas:1594-1595). The menu
+                // stays up.
                 Searching = movement.ToggleSearch();
                 SynchronizeSearchFlag();
                 SynchronizeWorldState();
+                PrintPositionAndTime();
                 Status = Searching
                     ? "Searching while moving."
                     : "Searching stopped.";
@@ -1519,6 +1725,10 @@ public sealed class ExplorationSession
             }
             catch (EclInteractionRequiredException interaction)
             {
+                // PORT DEFECT: eclvm.pas:GameLoop, lines 2124-2142 go on
+                // to ResolveMovement and searchLocation once vmRun ends;
+                // after a vmRun pause the port drops the step
+                // (map-menu.md, task 15).
                 EnterInteraction(interaction, messages);
                 return;
             }
@@ -1634,6 +1844,10 @@ public sealed class ExplorationSession
         SceneText = string.Empty;
         ExplorationLoopResult result;
         var sceneMessages = new List<string>();
+        // explore.pas:ResolveMovement, lines 481 and 535-537: with
+        // moveLocked 255 the step is skipped and nothing is printed.
+        var lockedByScript =
+            ExplorationMovementPolicy.IsMoveLock(movementLock);
         try
         {
             result = coordinator.Resolve(
@@ -1672,6 +1886,12 @@ public sealed class ExplorationSession
         movementLock = result.MovementLock;
         SynchronizeWorldState();
         lastDisposition = result.Movement.Disposition;
+        if (!lockedByScript)
+        {
+            // explore.pas:ResolveMovement, line 535, after the step or
+            // the barrier.
+            PrintPositionAndTime();
+        }
         if (result.Door is { Opened: true })
         {
             soundCommand?.Invoke(
@@ -1691,6 +1911,10 @@ public sealed class ExplorationSession
         }
         if (result.Move is { Moved: true } move)
         {
+            // PORT DEFECT: explore.pas:MovePartyForward3D, line 266 plays
+            // the step sound, and eclvm.pas:GameLoop, lines 2136-2137
+            // plays it again when the position changed; the port plays it
+            // once (map-menu.md, task 15).
             soundCommand?.Invoke(
                 KrynnSoundCommands.Step);
             Status = move.Event == 0
@@ -1718,7 +1942,9 @@ public sealed class ExplorationSession
             _ => 0,
         };
         InteractionSelection =
-            horizontalChoice < sharedOptionCount ? horizontalChoice : 0;
+            horizontalChoice.Value < sharedOptionCount
+                ? horizontalChoice.Value
+                : 0;
         InteractionInput = string.Empty;
     }
 
@@ -1727,9 +1953,19 @@ public sealed class ExplorationSession
     /// menu left highlighted, shared by every MenuHorizontal call
     /// (menucore.pas, lines 209-220 and 401-409).
     /// </summary>
-    public int SharedHorizontalChoice => horizontalChoice;
+    public int SharedHorizontalChoice => horizontalChoice.Value;
 
-    private int horizontalChoice;
+    private readonly SharedHorizontalChoice horizontalChoice = new();
+
+    /// <summary>GDVars.extendedMode, shared by the map menu and the movement service.</summary>
+    private readonly ExplorationMenuState menuState = new();
+
+    /// <summary>
+    /// explore.pas:MapMainMenu (lines 309-468), sharing this session's
+    /// horizontalChoice and extendedMode. Start each call with
+    /// <see cref="BeginMapMenu"/>.
+    /// </summary>
+    public MapMainMenuSession MapMenu { get; }
 
     /// <summary>
     /// explore.pas:MapMainMenu, lines 464-467: once the player's command

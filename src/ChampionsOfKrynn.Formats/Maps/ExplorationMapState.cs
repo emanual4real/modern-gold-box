@@ -86,6 +86,40 @@ public sealed class ExplorationMapState
         return Turn(4);
     }
 
+    /// <summary>
+    /// explore.pas:MoveForward (lines 229-259), run when Up is chosen in
+    /// the map menu's Exit menu: clears the zone's leave-map flag, then,
+    /// when the barrier ahead lets the party through (type not 0) and the
+    /// step would leave the 16x16 map, clamps the position to the edge and
+    /// sets the flag. The party is already on that edge, so the clamp
+    /// leaves the position as it is; the step itself is
+    /// ResolveMovement's (MovePartyForward3D, which wraps).
+    /// </summary>
+    /// <returns>The new leave-map flag.</returns>
+    public bool CheckLeaveMap()
+    {
+        LeaveMap = false;
+        if (GetBarrierType() == 0)
+        {
+            return false;
+        }
+        var (nextX, nextY) = Facing switch
+        {
+            MapFacing.North => (X, Y - 1),
+            MapFacing.East => (X + 1, Y),
+            MapFacing.South => (X, Y + 1),
+            MapFacing.West => (X - 1, Y),
+            _ => throw new InvalidOperationException(),
+        };
+        if (nextX is < 0 or > 15 || nextY is < 0 or > 15)
+        {
+            X = Math.Clamp(nextX, 0, 15);
+            Y = Math.Clamp(nextY, 0, 15);
+            LeaveMap = true;
+        }
+        return LeaveMap;
+    }
+
     public ExplorationMoveResult TryMoveForward()
     {
         LeaveMap = false;

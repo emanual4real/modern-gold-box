@@ -17,6 +17,10 @@ namespace ChampionsOfKrynn.Core.Magic;
 /// with <see cref="Sound"/>, then a PauseOnly; the message window keeps the
 /// last creature message (CbtMap.CreatureDowned outside combat,
 /// cbtmap.pas:529-531).</item>
+/// <item><see cref="CreatureMessageKind.Prompt"/>: TextRend.PrintAndPause
+/// (textrend.pas:506-512): row 24 cleared, the text in
+/// <see cref="Foreground"/> on <see cref="Background"/> from column 0, a
+/// PauseOnly, then the row is cleared. It names no creature.</item>
 /// </list>
 /// <see cref="InPlay"/> is whether the creature was in play when the text
 /// was printed, which picks the name colour (charhlp.pas:DisplayCreatureName).
@@ -26,7 +30,9 @@ public sealed record CreatureMessage(
     string Text,
     bool InPlay,
     CreatureMessageKind Kind = CreatureMessageKind.Creature,
-    ushort Sound = 0)
+    ushort Sound = 0,
+    byte Foreground = 0,
+    byte Background = 0)
 {
     public static CreatureMessage BottomLine(
         CharacterId character,
@@ -37,6 +43,18 @@ public sealed record CreatureMessage(
         CharacterId character,
         ushort sound) =>
         new(character, string.Empty, false, CreatureMessageKind.Sound, sound);
+
+    public static CreatureMessage PrintAndPause(
+        string text,
+        byte foreground,
+        byte background) =>
+        new(
+            default,
+            text,
+            false,
+            CreatureMessageKind.Prompt,
+            Foreground: foreground,
+            Background: background);
 }
 
 public enum CreatureMessageKind
@@ -44,4 +62,5 @@ public enum CreatureMessageKind
     Creature,
     BottomLine,
     Sound,
+    Prompt,
 }

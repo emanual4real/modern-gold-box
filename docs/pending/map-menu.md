@@ -9,14 +9,14 @@ dungeons and buildings. In the source, `Explore.MapMainMenu`
 `Move Area Cast View Encamp Search Look` whenever the ECL scripts hand control
 back to the main loop (`eclvm.pas:GameLoop`, `2102-2145`).
 
-The port has no 3D map menu. `MonoGameExploration` binds the commands it
-supports straight to keys (W/A/D/X, M, S, C/E, B/P/K, Q) and draws a developer
-key-help line on rows 23-24 where the menu belongs. Cast, View and Look cannot
-be reached from the map. Only the overland `Move Encamp` / `Exit` menus exist,
-and they ignore `wildOn`.
+`MonoGameExploration` shows the 3D and overland map menus on row 24 through
+`MapMainMenuSession` (tasks 1-2). Move/Exit, Area (with `areaLock`, task 4),
+Search, Encamp, Cast (task 5) and View (task 6) work through the menu. Look
+and character cycling are chosen in the menu but do nothing yet (tasks 8, 9).
+B/P/K still stand in for the locked door menu (task 10), and the overland menu ignores `wildOn` (task 11).
 
 Status of `explore,MapMainMenu`: **Partial**. It cannot leave Partial until
-tasks 1-12 below are done.
+tasks 1-12 and 15 below are done (tasks 1-7 are done).
 
 ## Source reference
 
@@ -98,23 +98,24 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 
 | Command | Port | Gap |
 |---|---|---|
-| Menu drawing | None in 3D; `HorizontalMenuSession("Move Encamp")` overland | 3D menu and the 3D `Exit` menu missing |
-| Move | W/A/D/X and arrows act at once (`MonoGameExploration.cs`, `ExplorationSession.Execute`) | No Move/Exit mode in 3D. Arrows should move the highlight or pick the character outside Move mode |
-| Area | M, `ExplorationSession.Execute(ToggleAutomap)` | Passes `areaLocked: false` (`ExplorationSession.cs`, ToggleAutomap case), so `zone0^.areaLock` is ignored and "Not Here" never shows. `KrynnWorldState.AreaLocked` exists |
-| Cast | None | `ExplorationMenuPolicy.CanCast` exists but nothing calls it. The cast flow lives inside `CampScreenSession` |
-| View | None | `CharacterViewSession` exists, with no exploration host |
-| Encamp | C/E, `ExplorationSession.BeginCamp` | Works; only the menu route is missing |
-| Search | S, `ExplorationSession.Execute(ToggleSearch)` | Works; only the menu route is missing |
-| Look | None | `ExplorationMoveCommandService.Look` / `CompleteSearch` and `ExplorationSearchState` exist in Formats with tests, but nothing in the game calls them |
-| Character cycling | None in exploration | `Party.SelectPrevious` / `SelectNext` exist (mapping row `viewchar,SelectPrevNextChar`, Partial) |
-| Locked door menu | B/P/K act at once | No `Locked. Bash Pick Knock Exit` menu |
+| Menu drawing | `MapMainMenuSession.CurrentMenu` on row 24, LightGreen / White, 3D and overland (`MonoGameExploration.DrawHorizontalMenu`) | No query, so LightMagenta is unused, as in the source |
+| Move | Move, then the Exit menu: arrows and keypad digits through `ExplorationSession.Execute` / `ExecuteOverland`. Turns play the step sound (Left/Right only), print position and time and keep the menu up; Up writes `leaveMap`, prints, and steps. `BeginMapMenu` clears `moveLocked` | The 3D step skips `GameLoop`'s `vmRun` and unconditional `searchLocation` (task 15). A forward step does not check `extendedMode` inside `ExplorationSession`; the menu enforces it |
+| Area | `A` in the menu, `ExplorationSession.Execute(ToggleAutomap)`: reads `zone0^.areaLock` ($1F6) and shows `Not Here` (Yellow on Black, one `PauseOnly`) when locked | `ParamStr(2) = cmpStr` is replaced by `ExplorationSession.DeveloperUnlocked` (`--developer`), marked `// PORT DEFECT:` |
+| Cast | `C` reaches the menu, which checks `ExplorationMenuPolicy.CanCast` and resets the highlight; `KrynnGame` runs camp's cast flow over the map (`MonoGameCamp.StartMapCommand`, `CampScreenSession` with `CampMapCommand.Cast`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | The map behind the spell flow is the debug 3D screen until task 12 |
+| View | `V` resets the highlight; `KrynnGame` runs camp's character view over the map (`CampScreenSession` with `CampMapCommand.View`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | Item Use's target picker draws over the debug 3D screen until task 12 |
+| Encamp | `E` in the menu, `ExplorationSession.BeginCamp`; after camp `ExplorationSession.ReturnFromCamp` (camp.pas:1191-1197) and the map menu again, with no `vmRun` or movement | A defeat in the pre-camp combat skips the camp menu (`// PORT DEFECT:`; the source shows it, `// SOURCE DEFECT:`). After an interrupted camp the map keeps its highlight (`// PORT DEFECT:`) |
+| Search | `S` in the menu, `ExplorationSession.Execute(ToggleSearch)`: the flag, then the position line with or without ` search`; the highlight stays on Search | None |
+| Look | `L` ends the menu; MonoGame does nothing more (`// Unimplemented:`) | `ExplorationMoveCommandService.Look` / `CompleteSearch` and `ExplorationSearchState` exist in Formats with tests, but nothing in the game calls them |
+| Character cycling | Extended keys in the command menu return `SelectCharacter`; MonoGame does nothing more (`// Unimplemented:`) | `Party.SelectPrevious` / `SelectNext` exist (mapping row `viewchar,SelectPrevNextChar`, Partial) |
+| Locked door menu | B/P/K act at once in the 3D command menu (`// PORT DEFECT:` stand-in) | No `Locked. Bash Pick Knock Exit` menu |
 | Overland `wildOn` | Menu always shown | `OverlandMenuPolicy.CanEnterMovementMenu` exists but nothing calls it; `KrynnWorldState` has no `wildOn` accessor (zone 0 `$3EE`, `types.pas:503-504`) |
-| Escape / Q | Leaves exploration (`ExitRequested`) | A developer key; in the source Escape does nothing in this menu |
-| Noncombat screen | Debug rows 1-3, 20, 23-24 | `charhlp,DisplayNoncombatInterface` is Not started; `PrintPositionAndTime` and `DisplayParty` are Partial |
+| Escape / Q | Escape does nothing, as in the source; the player quits through camp. Escape/Q leave the demo, and Q leaves exploration in developer builds (`DeveloperShortcuts`); both are marked `// PORT DEFECT:` | None |
+| Noncombat screen | Debug rows 1-3, 20, 22 | `charhlp,DisplayNoncombatInterface` is Not started; `PrintPositionAndTime` and `DisplayParty` are Partial |
 
 Reusable pieces already in place: `ExplorationMenuState` / `ExplorationMenuMode`
 (Commands/Movement) and `ExplorationInputPolicy.Resolve3D` / `ResolveOverland`
-in Core, `HorizontalMenuSession` in Presentation, `ExplorationSession.EndMainMenu`
+in Core, `HorizontalMenuSession`, `MenuHorizontalInput` and `MapMainMenuSession`
+(`ExplorationSession.MapMenu`, task 1) in Presentation, `ExplorationSession.EndMainMenu`
 (lines 464-467), and the door rules (`ExplorationDoorCommandService`,
 `LockedDoorPolicy`, `DoorOptions`).
 
@@ -125,76 +126,256 @@ focused tests from the Pascal behavior above, `// PORT DEFECT:` /
 `// Unimplemented:` comments for what it leaves different, and its mapping
 rows updated.
 
-1. **Map menu session.** Add a Presentation-layer session (for example
-   `MapMainMenuSession`) that owns `extendedMode`, the shared highlight, and the
-   four menus: 3D commands, 3D `Exit`, overland `Move Encamp`, overland
-   `Exit`. Route keys as `MenuHorizontal` does: Left/Right and `4`/`6` move
-   the highlight; letters and Enter choose; Space and Escape choose nothing;
-   other extended keys come back as extended. Keep `extendedMode` across
-   menu calls and reset it where the source does (see above). Have it return
-   whether the menu ended, so the caller knows when to run the scripts. Reuse
-   `ExplorationMenuState` / `ExplorationInputPolicy` instead of duplicating
-   them.
-2. **3D menu in MonoGame.** Draw the menu on row 24 with LightMagenta /
-   LightGreen / White (`HorizontalMenuSession`, as overland does). Remove the
-   W/A/D/X, M, S, C/E and B/P/K bindings and the key-help rows, or keep any
-   developer shortcut behind a flag marked `// PORT DEFECT:`. Decide what
-   Escape/Q should do: the source does nothing.
-3. **Move mode.** Up: `MoveForward` and end the menu (then `ResolveMovement`).
-   Down: turn around with no sound. Left/Right: turn with the step sound.
-   Every turn redraws and prints position and time, and the menu stays up.
-   Digits are reinterpreted as keypad directions (`reinterpret = True`).
-4. **Area.** Pass `KrynnWorldState.AreaLocked` instead of `false`. Show
-   `Not Here` (Yellow on Black, `printAndPause`) when locked. Decide what
-   stands in for the `ParamStr(2) = cmpStr` developer bypass.
-5. **Cast.** Run the noncombat cast flow from the map without entering camp,
-   only when the current character is OKAY, with `horizontalChoice := 1`.
-   Return to the map menu afterwards. The camp cast flow (`CampScreenSession`,
-   `CampCastCommand`) needs a host that does not depend on camp state. Check
-   `camp.pas:NoncombatCastMenu` (281+) and the spell handlers for anything
-   that assumes camp.
-6. **View.** Open `CharacterViewSession` for the current character from the
-   map with `horizontalChoice := 1`, and return to the map menu. Derive the
-   constructor flags (item use, money, trade) from the non-combat branches of
-   `viewchar.pas:ViewCharMenu` (321+).
-7. **Encamp and Search through the menu.** Route `E` to the existing
-   `BeginCamp` and `S` to `ToggleSearch` plus the position/time line. Check
-   Encamp against the `cmd = 'E'` loop at `eclvm.pas:2107-2112`: after camp
-   the map menu shows again, with no `vmRun` and no movement.
-8. **Look.** Call `ExplorationMoveCommandService.Look` (bit 1, ten minutes),
-   print position and time, and end the menu. In the session, add the
-   `searchFlags > 1` branch of `GameLoop`: save bit 0, set `searchFlags := 1`,
-   redraw, run `searchLocation` (handling NEW ECL), restore the flags, then
-   show the menu again without `vmRun` or `ResolveMovement`. Correct
-   [completed/ecl-map.md](../completed/ecl-map.md), which describes Look as if
-   it were reachable.
-9. **Character cycling.** Up/Down in the command menu select the previous/next
-   member through `Party.SelectPrevious` / `SelectNext`, and every other
-   extended key selects the party head. Then redraw the roster and print
-   position and time.
-10. **Locked door menu.** Replace B/P/K with the `Locked. ` menu built from
-    `doorOpen[]`, the thief check and Knock availability, including the type-3
-    Pick behavior. The rules are already in Core; this is the menu and the
-    routing.
-11. **Overland `wildOn`.** Add a `KrynnWorldState` accessor for zone 0 `$3EE`
-    and use `OverlandMenuPolicy.CanEnterMovementMenu`. When `wildOn = 0` the
-    source shows no menu and returns an uninitialized `choice`
-    (`explore.pas:312`, `468`): record that as a `// SOURCE DEFECT:` with the
-    defined value C# needs. Before choosing that value, check which
-    production scripts run with `wildOn = 0` and what `GameLoop` then does
-    (`vmRun`, then `ResolveMovement` steps the party unless `moveLocked` is
-    255).
-12. **Noncombat screen.** Port `charhlp.pas:DisplayNoncombatInterface`
-    (1521) and finish `PrintPositionAndTime` (1562) and `DisplayParty` on the
-    3D screen, replacing the debug rows. Without these the menu has nowhere
-    correct to sit.
-13. **Mouse input** (later): row-24 option hotspots, party-row picks and map
-    clicks in `MenuHorizontal` (278-361). Mark `// Unimplemented:` until done.
-14. **Bookkeeping.** Run `python3 tools/pascal_source_inventory.py`, update
-    the `explore,MapMainMenu`, `explore,ResolveMovement`,
-    `viewchar,SelectPrevNextChar`, `menucore,MenuHorizontal`,
-    `menucore,ClearBottomLine` and `charhlp,DisplayNoncombatInterface`
-    mapping rows, and move finished items to a completed document.
+- [x] **1. Map menu session.** Add a Presentation-layer session (for example
+      `MapMainMenuSession`) that owns `extendedMode`, the shared highlight, and the
+      four menus: 3D commands, 3D `Exit`, overland `Move Encamp`, overland
+      `Exit`. Route keys as `MenuHorizontal` does: Left/Right and `4`/`6` move
+      the highlight; letters and Enter choose; Space and Escape choose nothing;
+      other extended keys come back as extended. Keep `extendedMode` across
+      menu calls and reset it where the source does (see above). Have it return
+      whether the menu ended, so the caller knows when to run the scripts. Reuse
+      `ExplorationMenuState` / `ExplorationInputPolicy` instead of duplicating
+      them.
+      Done: `MapMainMenuSession` (Presentation/Exploration), exposed as
+      `ExplorationSession.MapMenu`. `MenuHorizontalInput.Route`
+      (Presentation/MainMenu) ports the `MenuHorizontal` key dispatch for any
+      `HorizontalMenuSession`. `SharedHorizontalChoice` now backs
+      `ExplorationSession`'s `horizontalChoice`, and the session's
+      `ExplorationMenuState` is shared with `ExplorationMoveCommandService`.
+      Each key returns a `MapMainMenuResult`: the command the host performs,
+      whether the menu ended, and `MapMainMenu`'s return value for the
+      `GameLoop` `UpCase(cmd) = 'E'` test. `ResetMovementMode` stands for
+      `eclvm.pas:2101` and `gameinit.pas:202`, `308`. The EclCombat, EclWho
+      and EclProgram save/restore pairs (and `combatst.pas:867` inside
+      EclCombat's) leave the mode unchanged afterwards, so the session does
+      not model them; inside them the cleared mode only gates the unported
+      mouse branches. Tests: `MapMainMenuSessionTests`,
+      `MenuHorizontalInputTests`. Left for later tasks:
+      - Nothing drives the session yet (task 2). Until then
+        `ExplorationSession` still starts in movement mode, marked
+        `// PORT DEFECT:`, because MonoGame binds movement keys directly.
+      - The host still has to do `moveLocked := 0` (line 324) before each
+        `Begin` and every command's effect (tasks 3-9).
+      - `wildOn` is not checked, marked `// Unimplemented:` (task 11).
+      - Mouse, joystick, animation and the auto-answer timer in
+        `MenuHorizontal` are marked `// Unimplemented:` (task 13).
+      - Source defects recorded: `'\'` with reinterpret returns scan code 55
+        rather than Home (`menucore.pas:418`). In the overland Exit menu an
+        extended key with scan code 69 or 101 (Ctrl-F8) is returned as
+        `cmd`, which `GameLoop` (`eclvm.pas:2107`) takes for Encamp.
+- [x] **2. 3D menu in MonoGame.** Draw the menu on row 24 with LightMagenta /
+      LightGreen / White (`HorizontalMenuSession`, as overland does). Remove the
+      W/A/D/X, M, S, C/E and B/P/K bindings and the key-help rows, or keep any
+      developer shortcut behind a flag marked `// PORT DEFECT:`. Decide what
+      Escape/Q should do: the source does nothing.
+      Done: `MonoGameExploration` begins `session.MapMenu` whenever no
+      script is waiting, feeds it each new key (letters, digits including
+      the number pad, Space, Enter, Escape, `\`, arrows, Home/End/PgUp/PgDn,
+      Insert, Delete, F1-F10 as their scan codes), and carries out the
+      result (`Perform`). The 3D and overland screens draw
+      `MapMenu.CurrentMenu` on row 24; the old overland `HorizontalMenuSession`
+      fields, the W/A/D/X, M, S, C/E bindings, `SetInputBinding` and the
+      key-help rows are gone. `Start` calls `MapMenu.ResetMovementMode`
+      (`eclvm.pas:2101`). `ExplorationSession.Execute` no longer resets the
+      highlight for Area and Search. Escape/Q:
+      Escape does nothing; Escape/Q still leave the demo, and Q leaves
+      exploration when `KrynnGame` is developer-unlocked; both are marked
+      `// PORT DEFECT:`. B/P/K stay as a `// PORT DEFECT:` stand-in for the
+      door menu until task 10, only in the 3D command menu. Cast, View, Look
+      and character selection are `// Unimplemented:` in `Perform`. An
+      overland Exit-menu key that is not a direction steps in the current
+      facing, as `GameLoop` does. Tests:
+      `ExplorationSessionTests.MapMenuSharesExtendedModeWithMovement`,
+      `AreaAndSearchKeepTheMapMenuHighlight`. Not run against the real game
+      data in this slice.
+- [x] **3. Move mode.** Up: `MoveForward` and end the menu (then `ResolveMovement`).
+      Down: turn around with no sound. Left/Right: turn with the step sound.
+      Every turn redraws and prints position and time, and the menu stays up.
+      Digits are reinterpreted as keypad directions (`reinterpret = True`).
+      Done: `ExplorationSession.BeginMapMenu` (used by MonoGame) clears
+      `moveLocked` (line 324) and starts the menu. Turns go through
+      `ExplorationSession.Turn`: facing and wall ahead, the step sound
+      (`soundIds[6]`) for Left and Right only, and `PrintPositionAndTime`
+      (`ExplorationSession.PrintPositionAndTime`, which reads `areaLock`,
+      `view3dFlag` and `facingOffset` from world memory and prints nothing
+      overland). Up runs `explore.pas:MoveForward` as
+      `ExplorationMapState.CheckLeaveMap`, writes `zone1^.leaveMap` ($5AA),
+      prints, ends the menu and steps through `ResolveMovement`, which
+      prints again unless `moveLocked` was 255 (line 535). The MonoGame 3D
+      screen draws the position line at 17,15. Digit reinterpretation was
+      already in the session (task 1). Tests: `ExplorationSessionTests`
+      (`TurnsPlayTheStepSoundOnlyForLeftAndRight`,
+      `TurnsPrintPositionAndTimeAndKeepTheMenuUp`,
+      `TurnsOutsideMovementModeDoNothing`,
+      `ForwardStepEndsTheMenuAndPrintsTheNewPosition`,
+      `ForwardStepOffTheMapSetsLeaveMapAndWraps`,
+      `BeginMapMenuClearsMoveLocked`), `GeoMapCodecTests.CheckLeaveMap*`.
+      What is left of the step after the menu ends is task 15.
+
+- [x] **4. Area.** Pass `KrynnWorldState.AreaLocked` instead of `false`. Show
+      `Not Here` (Yellow on Black, `printAndPause`) when locked. Decide what
+      stands in for the `ParamStr(2) = cmpStr` developer bypass.
+      Done: `ExplorationSession.ToggleAutomap` reads `areaLock` from zone 0
+      `$1F6` in world memory (the same word `KrynnWorldState.AreaLocked`
+      and `PrintPositionAndTime` read) and calls
+      `ExplorationMoveCommandService.ToggleAutomap`. When refused it queues
+      `CreatureMessage.PrintAndPause("Not Here", 14, 0)`, a new `Prompt`
+      time message (`textrend.pas:506-512`): `MonoGameExploration` clears
+      row 24, draws it in its colours over the menu, holds for `PauseOnly`
+      (no key, input blocked as in the source) and clears it; the automap
+      and the menu highlight stay as they were. Bypass: the existing
+      `--developer` switch (`KrynnGame`'s `developerUnlocked`, already the
+      port's stand-in for `cmpStr`) sets `ExplorationSession.DeveloperUnlocked`,
+      marked `// PORT DEFECT:` in `ToggleAutomap`. Tests:
+      `ExplorationSessionTests.AreaTogglesTheAutomapWhenTheAreaIsNotLocked`,
+      `AreaInALockedAreaPrintsNotHereAndKeepsTheView`,
+      `AreaInALockedAreaTogglesWithTheDeveloperPassword`. Mapping rows
+      `explore,MapMainMenu` and `textrend,PrintAndPause` (now Partial: only
+      this caller) updated. Not run against the real game data.
+- [x] **5. Cast.** Run the noncombat cast flow from the map without entering camp,
+      only when the current character is OKAY, with `horizontalChoice := 1`.
+      Return to the map menu afterwards. The camp cast flow (`CampScreenSession`,
+      `CampCastCommand`) needs a host that does not depend on camp state. Check
+      `camp.pas:NoncombatCastMenu` (281+) and the spell handlers for anything
+      that assumes camp.
+      Done: `CampScreenSession` takes `mapCast: true` (since task 6,
+      `mapCommand: CampMapCommand.Cast`; the members below are now
+      `MapCommandEnded`, `MapCommandEndMessage`, `MapCommandRedraw`,
+      `MonoGameCamp.StartMapCommand`, `CampScreenRequest` and
+      `ReturnToMapMenu`). It skips
+      `CampSession.Enter` (no PrimeCamp, no rest-time or spell-activity
+      reset; `ExitRequested` stays false), clears `lastTarget` and opens
+      straight on `SpellMenu(0, 1)` (camp.pas:291-295). Every way out of
+      the cast flow (Exit, Escape, a refusal, nothing left) sets
+      `MapCastEnded`; target Exit still goes back to the list. A
+      `CanDoSpellActivity(1)` refusal and `'has no spells memorized'`
+      (first pass, or after the last spell is cast, camp.pas:300-305)
+      become `MapCastEndMessage`; `MapCastRedraw` is `needsRedraw`.
+      The menu already gates OKAY and sets the highlight (task 1).
+      `MonoGameExploration` raises `CastRequested`; `KrynnGame` starts
+      `MonoGameCamp.StartMapCast` with the map's view (`DrawCastBackdrop`)
+      and position line in place of camp picture 59, lets the spell
+      messages pause as in camp, then calls `CompleteCast`, which runs
+      `ExplorationSession.CompleteMapCast`: the end message as a
+      `PrintCreatureMessage(curChar, ..., 10, True)` time message and,
+      with `needsRedraw`, the position line (DisplayNoncombatInterface,
+      line 308). The map menu stays up.
+      Spell handlers: `magic.pas`, `viewchar.pas` and the effect code only
+      branch on `IN_COMBAT`, so camp and map run the same rules. The only
+      `CAMPING` tests are display ones: DisplayNoncombatInterface's
+      backdrop (charhlp.pas:1538-1550, handled by the map backdrop) and
+      `SelectChar`'s menu animation (line 1702, menu animation is not
+      ported anywhere). Found on the way: the camp menu's own Cast shows
+      these two messages as a status line, now marked `// PORT DEFECT:`
+      in `CampScreenSession.BeginCast`.
+      Tests: `CampScreenSessionTests.MapCast*` (opening without camp,
+      last spell, target Exit, Exit/Escape, nothing memorized,
+      anti-magic), `ExplorationSessionTests.CompleteMapCast*`; the OKAY
+      check is `MapMainMenuSessionTests.CastIsRefusedWhenTheCurrentCharacterIsNotOkay`.
+      Not run against the real game data.
+- [x] **6. View.** Open `CharacterViewSession` for the current character from the
+      map with `horizontalChoice := 1`, and return to the map menu. Derive the
+      constructor flags (item use, money, trade) from the non-combat branches of
+      `viewchar.pas:ViewCharMenu` (321+).
+      Done: task 5's map host now takes a `CampMapCommand` (`Cast` or
+      `View`). `CampScreenSession` with `mapCommand: CampMapCommand.View`
+      skips `CampSession.Enter` and opens `BeginView` (shared with the
+      camp menu's View) on the current character. Flags: VIEW_3D takes
+      the same branches as CAMPING, so they are camp's:
+      `itemUseAllowed: true` (UseItemMenu, viewchar.pas:485-489, still
+      refused when out of play or in an anti-magic area), `inCombat:
+      false` (Trade with money, line 356), no shop (no Sell/Id, lines
+      497-501), and dropped money is lost (money.pas:387-393 keeps it only
+      in LOOT and SHOP_TEMPLE). Item Use casts through camp's cast flow,
+      whose target picker draws over the map, and comes back to the item
+      menu (lines 523-526). Leaving the view (Exit or Escape) ends the
+      command with `MapCommandRedraw` set, as DisplayNoncombatInterface
+      always runs (line 383); `ExplorationSession.ReturnToMapMenu` then
+      prints the position line and the map menu stays up. The menu
+      already sets the highlight (task 1). `MonoGameExploration` raises
+      `CampScreenRequest = View`; the sheet itself draws full screen as in
+      camp. Tests: `CampScreenSessionTests.MapViewOpensTheCurrentCharacterWithoutEnteringCamp`,
+      `MapViewExitOrEscapeReturnsToTheMapWithARedraw`,
+      `MapViewItemUseCastsAndReturnsToTheItemMenu`,
+      `ExplorationSessionTests.ReturnToMapMenuAfterViewPrintsThePositionLine`.
+      Not run against the real game data.
+- [x] **7. Encamp and Search through the menu.** Route `E` to the existing
+      `BeginCamp` and `S` to `ToggleSearch` plus the position/time line. Check
+      Encamp against the `cmd = 'E'` loop at `eclvm.pas:2107-2112`: after camp
+      the map menu shows again, with no `vmRun` and no movement.
+      Done: both keys were already routed (task 2). Search: `Execute(ToggleSearch)`
+      now prints the position line after flipping the flag (lines 358-361),
+      so the ` search` suffix follows it. Encamp, checked against
+      `GameLoop` lines 2107-2125: the menu ends with `'E'`, `BeginCamp` sets
+      the highlight to 1 and runs `preCampCheck` (`EnterCamp`, line 1775),
+      the camp runs, and the host begins the map menu again; the port runs
+      no `vmRun`, `ResolveMovement` or `searchLocation` there. What was
+      missing was the end of `camp.pas:CampMainMenu` (lines 1191-1197): new
+      `ExplorationSession.ReturnFromCamp`, called by `KrynnGame` whenever
+      the camp returns (before `campInterrupted`, as in `EnterCamp`), prints
+      the map's position line, clears the message window, and passes on
+      the camp menu's highlight (`MonoGameCamp.CommandHighlight`), since
+      `horizontalChoice` is shared: after Exit the map menu starts on its
+      7th option, Look. Differences recorded:
+      - `// SOURCE DEFECT:` `EnterCamp` (lines 1769-1785) has no
+        `partyDefeated` test, so a party killed in a pre-camp combat is
+        still shown the camp menu. `// PORT DEFECT:` the port skips the
+        camp then (comments on `ExplorationSession.BeginCamp`).
+      - `// PORT DEFECT:` after an interrupted camp (rest, fix) the port
+        does not know which camp sub-menu's highlight was left, so the map
+        keeps its own (`KrynnGame`; `RunCampInterrupted` already resets it).
+      Tests: `ExplorationSessionTests.EncampThroughTheMenuReturnsToTheMenuWithoutVmRunOrMovement`,
+      `ReturnFromCampPrintsThePositionLineAndClearsTheMessageWindow`,
+      `SearchPrintsThePositionLineWithTheNewSearchState`,
+      `CampScreenSessionTests.LeavingCampLeavesTheMenuHighlightForTheMap`.
+      Not run against the real game data.
+- [ ] **8. Look.** Call `ExplorationMoveCommandService.Look` (bit 1, ten minutes),
+      print position and time, and end the menu. In the session, add the
+      `searchFlags > 1` branch of `GameLoop`: save bit 0, set `searchFlags := 1`,
+      redraw, run `searchLocation` (handling NEW ECL), restore the flags, then
+      show the menu again without `vmRun` or `ResolveMovement`. Correct
+      [completed/ecl-map.md](../completed/ecl-map.md), which describes Look as if
+      it were reachable.
+- [ ] **9. Character cycling.** Up/Down in the command menu select the previous/next
+      member through `Party.SelectPrevious` / `SelectNext`, and every other
+      extended key selects the party head. Then redraw the roster and print
+      position and time.
+- [ ] **10. Locked door menu.** Replace B/P/K with the `Locked. ` menu built from
+      `doorOpen[]`, the thief check and Knock availability, including the type-3
+      Pick behavior. The rules are already in Core; this is the menu and the
+      routing.
+- [ ] **11. Overland `wildOn`.** Add a `KrynnWorldState` accessor for zone 0 `$3EE`
+      and use `OverlandMenuPolicy.CanEnterMovementMenu`. When `wildOn = 0` the
+      source shows no menu and returns an uninitialized `choice`
+      (`explore.pas:312`, `468`): record that as a `// SOURCE DEFECT:` with the
+      defined value C# needs. Before choosing that value, check which
+      production scripts run with `wildOn = 0` and what `GameLoop` then does
+      (`vmRun`, then `ResolveMovement` steps the party unless `moveLocked` is
+      255).
+- [ ] **12. Noncombat screen.** Port `charhlp.pas:DisplayNoncombatInterface`
+      (1521) and finish `PrintPositionAndTime` (1562) and `DisplayParty` on the
+      3D screen, replacing the debug rows. Without these the menu has nowhere
+      correct to sit.
+- [ ] **13. Mouse input** (later): row-24 option hotspots, party-row picks and map
+      clicks in `MenuHorizontal` (278-361). Mark `// Unimplemented:` until done.
+- [ ] **14. Bookkeeping.** Run `python3 tools/pascal_source_inventory.py`, update
+      the `explore,MapMainMenu`, `explore,ResolveMovement`,
+      `viewchar,SelectPrevNextChar`, `menucore,MenuHorizontal`,
+      `menucore,ClearBottomLine` and `charhlp,DisplayNoncombatInterface`
+      mapping rows, and move finished items to a completed document.
+- [ ] **15. 3D step through `GameLoop`.** After a forward step ends the menu,
+      `eclvm.pas:GameLoop` (lines 2122-2142) runs `vmRun`, then (with no NEW
+      ECL) saves `prevX`/`prevY`, runs `ResolveMovement`, redraws, plays the
+      step sound again when the position changed, and runs `searchLocation`
+      on every step. The port's 3D step (`ExplorationSession.Move`) runs no
+      `vmRun`, runs `searchLocation` only on a cell with an event
+      (`ExplorationLoopCoordinator.Resolve`), and plays the step sound once
+      (`MovePartyForward3D`, line 266, plays it too). `leaveMap` is written,
+      but no `vmRun` reads it before the wrap. A script pause in `vmRun` must
+      carry on into `ResolveMovement` and `searchLocation` once answered;
+      the overland step (`ExecuteOverland`) drops the step after such a
+      pause today. Both are marked `// PORT DEFECT:` in
+      `ExplorationSession`.
 
 ## Related gaps elsewhere
 
@@ -209,17 +390,17 @@ rows updated.
 
 All synthetic, from the source behavior above:
 
-- Menu key routing: highlight wrap, letter and Enter selection, Escape and
-  Space doing nothing, extended keys returned, `4`/`6` with one and with
-  several options.
-- `extendedMode` kept across a forward step, reset by `Exit`.
-- Turns do not end the menu; Up does. Turn sounds on Left/Right only.
-- Area with and without `areaLock`.
-- Cast refused when the current character is not OKAY.
-- Look: ten minutes added, `searchLocation` run with `searchFlags = 1`, bit 0
-  restored and bit 1 cleared afterwards, no `vmRun`.
-- Encamp returns to the menu without `vmRun`.
-- Previous/next character, including the party-head fallback.
-- Door menu text for each combination of `doorOpen[]`, thief and Knock, and
-  type-3 Pick.
-- Overland menu suppressed when `wildOn = 0`.
+- [x] Menu key routing: highlight wrap, letter and Enter selection, Escape and
+      Space doing nothing, extended keys returned, `4`/`6` with one and with
+      several options.
+- [x] `extendedMode` kept across a forward step, reset by `Exit`.
+- [x] Turns do not end the menu; Up does. Turn sounds on Left/Right only.
+- [x] Area with and without `areaLock`.
+- [x] Cast refused when the current character is not OKAY.
+- [ ] Look: ten minutes added, `searchLocation` run with `searchFlags = 1`, bit 0
+      restored and bit 1 cleared afterwards, no `vmRun`.
+- [x] Encamp returns to the menu without `vmRun`.
+- [ ] Previous/next character, including the party-head fallback.
+- [ ] Door menu text for each combination of `doorOpen[]`, thief and Knock, and
+      type-3 Pick.
+- [ ] Overland menu suppressed when `wildOn = 0`.

@@ -13,6 +13,8 @@ public static class KrynnZone1Registers
     public static readonly ushort MoveLocked = Address(0x592);
     public static readonly ushort SearchFlags = Address(0x594);
     public static readonly ushort SurpriseMask = Address(0x596);
+    /// <summary>zone1^.leaveMap (types.pas, line 539), set by explore.pas:MoveForward.</summary>
+    public static readonly ushort LeaveMap = Address(0x5AA);
     /// <summary>
     /// zone1^.picLoading (GBVM $7EE1, eclmenu.pas:GBVM_PIC_LOADING): 255
     /// shows a PIC picture, else the portrait head drawn with it.

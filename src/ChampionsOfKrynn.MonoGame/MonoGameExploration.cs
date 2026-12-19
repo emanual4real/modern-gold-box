@@ -6,6 +6,7 @@ using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
+using ChampionsOfKrynn.Presentation.Camp;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Status;
@@ -44,29 +45,11 @@ public sealed class MonoGameExploration
     private ExplorationSession? session;
     private string mapLabel = "SYNTHETIC MAP";
     private readonly InputEdgeTracker<Keys> input = new();
-    private readonly InputBindings<ExplorationAction, Keys> controls =
-        new(
-        [
-            (ExplorationAction.MoveForward, new[] { Keys.W, Keys.Up }),
-            (ExplorationAction.TurnLeft, new[] { Keys.A, Keys.Left }),
-            (ExplorationAction.TurnRight, new[] { Keys.D, Keys.Right }),
-            (ExplorationAction.TurnAround, new[] { Keys.X, Keys.Down }),
-            (ExplorationAction.ToggleAutomap, new[] { Keys.M }),
-            (ExplorationAction.ToggleSearch, new[] { Keys.S }),
-            (ExplorationAction.Bash, new[] { Keys.B }),
-            (ExplorationAction.Pick, new[] { Keys.P }),
-            (ExplorationAction.Knock, new[] { Keys.K }),
-        ]);
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
     private bool automatic;
-    private bool overlandMovementMode;
     private Texture2D? monsterSpriteTexture;
     private DaxSpriteFrame? monsterSpriteSource;
-    private readonly HorizontalMenuSession overlandMenu =
-        new("Move Encamp");
-    private readonly HorizontalMenuSession overlandExitMenu =
-        new("Exit");
     private Action<ushort>? soundCommand;
     private readonly PresentationPause automaticPause = new();
     private readonly PresentationPause timeMessagePause = new();
@@ -75,6 +58,13 @@ public sealed class MonoGameExploration
 
     public bool ExitRequested { get; private set; }
     public bool CampRequested { get; private set; }
+
+    /// <summary>
+    /// The map menu chose Cast or View (explore.pas, lines 346-353): the
+    /// host runs camp.pas:NoncombatCastMenu or viewchar.pas:ViewCharMenu
+    /// over the map, then calls <see cref="ReturnToMapMenu"/>.
+    /// </summary>
+    public CampMapCommand? CampScreenRequest { get; private set; }
     public bool MainMenuRequested { get; private set; }
     public ushort TrainingMask => session?.TrainingMask ?? 0;
     public bool CombatRequested =>
@@ -167,12 +157,12 @@ public sealed class MonoGameExploration
         soundCommand = command;
     }
 
-    public void SetInputBinding(
-        ExplorationAction action,
-        params Keys[] keys)
-    {
-        controls.Set(action, keys);
-    }
+    /// <summary>
+    /// Developer builds (KrynnGame's developerUnlocked) keep Q to leave
+    /// exploration, and Area works where the area is locked (the source's
+    /// ParamStr(2) = cmpStr, explore.pas:340).
+    /// </summary>
+    public bool DeveloperShortcuts { get; set; }
 
     public void SetTextCharactersPerSecond(
         double charactersPerSecond) =>
@@ -184,6 +174,7 @@ public sealed class MonoGameExploration
         session = null;
         ExitRequested = false;
         CampRequested = false;
+        CampScreenRequest = null;
         MainMenuRequested = false;
         creatureCatalog = null;
         itemCatalog = null;
@@ -280,7 +271,12 @@ public sealed class MonoGameExploration
             gameTime: camp,
             spriteLoader: start?.SpriteLoader,
             headLoader: start?.HeadLoader,
-            bodyLoader: start?.BodyLoader);
+            bodyLoader: start?.BodyLoader)
+        {
+            // explore.pas:340: ParamStr(2) = cmpStr lets Area work where
+            // zone0^.areaLock is set.
+            DeveloperUnlocked = DeveloperShortcuts,
+        };
         this.automatic = automatic;
         automaticPause.Cancel();
         timeMessagePause.Cancel();
@@ -310,10 +306,14 @@ public sealed class MonoGameExploration
                 throw new InvalidOperationException(
                     "Exploration has not been initialized."),
                 cursorSource);
+        // eclvm.pas:GameLoop, line 2101: the map menu starts on the
+        // command menu.
+        session.MapMenu.ResetMovementMode();
         session.InitializeScene();
         input.Reset([]);
         ExitRequested = false;
         CampRequested = false;
+        CampScreenRequest = null;
     }
 
     public void Update(
@@ -469,138 +469,259 @@ public sealed class MonoGameExploration
             return;
         }
 
-        if (session.IsOverland)
+        if (automatic &&
+            (Pressed(keyboard, Keys.Escape) ||
+             Pressed(keyboard, Keys.Q)))
         {
-            if (!overlandMovementMode)
-            {
-                if (Pressed(keyboard, Keys.Left))
-                {
-                    overlandMenu.Move(-1);
-                }
-                if (Pressed(keyboard, Keys.Right))
-                {
-                    overlandMenu.Move(1);
-                }
-                // menucore.pas:MenuHorizontal, lines 397-411: a menu
-                // letter selects its option and ends the menu at once;
-                // Enter ends it on the highlighted option (lines 359-363).
-                // explore.pas:MapMainMenu, lines 424-435, then acts on it.
-                var overlandChoice =
-                    PressedHotkey(keyboard) is { } overlandHotkey &&
-                    overlandMenu.TrySelect(overlandHotkey)
-                        ? overlandMenu.SelectedHotkey
-                        : Pressed(keyboard, Keys.Enter)
-                            ? overlandMenu.SelectedHotkey
-                            : (char?)null;
-                if (overlandChoice == 'M')
-                {
-                    overlandMovementMode = true;
-                }
-                else if (overlandChoice == 'E')
-                {
-                    // explore.pas:MapMainMenu, line 434: Encamp resets
-                    // the horizontal choice to the first option.
-                    overlandMenu.Select(0);
-                    if (session.BeginCamp())
-                    {
-                        CampRequested = true;
-                    }
-                }
-                return;
-            }
-            // explore.pas:MapMainMenu, lines 440-445: the movement menu
-            // is Exit alone, chosen by E or Enter.
-            if (Pressed(keyboard, Keys.Escape) ||
-                Pressed(keyboard, Keys.E) ||
-                Pressed(keyboard, Keys.Enter))
-            {
-                overlandMovementMode = false;
-                return;
-            }
-            if (Pressed(keyboard, Keys.W) ||
-                Pressed(keyboard, Keys.Up))
-            {
-                session.ExecuteOverland(ExplorationInput.Up);
-            }
-            if (Pressed(keyboard, Keys.D) ||
-                Pressed(keyboard, Keys.Right))
-            {
-                session.ExecuteOverland(ExplorationInput.Right);
-            }
-            if (Pressed(keyboard, Keys.S) ||
-                Pressed(keyboard, Keys.Down))
-            {
-                session.ExecuteOverland(ExplorationInput.Down);
-            }
-            if (Pressed(keyboard, Keys.A) ||
-                Pressed(keyboard, Keys.Left))
-            {
-                session.ExecuteOverland(ExplorationInput.Left);
-            }
+            // PORT DEFECT: in the source the demo reads no keys
+            // (gameio.pas:149-150) and ends only with its script; the port
+            // lets Escape or Q leave it.
+            ExitRequested = true;
             return;
         }
-        else if (Pressed(ExplorationAction.MoveForward))
-        {
-            session.Execute(ExplorationAction.MoveForward);
-        }
-        if (!session.IsOverland &&
-            Pressed(ExplorationAction.TurnLeft))
-        {
-            session.Execute(ExplorationAction.TurnLeft);
-        }
-        if (!session.IsOverland &&
-            Pressed(ExplorationAction.TurnRight))
-        {
-            session.Execute(ExplorationAction.TurnRight);
-        }
-        if (!session.IsOverland &&
-            Pressed(ExplorationAction.TurnAround))
-        {
-            session.Execute(ExplorationAction.TurnAround);
-        }
-        if (Pressed(ExplorationAction.ToggleAutomap))
-        {
-            session.Execute(ExplorationAction.ToggleAutomap);
-        }
-        if (Pressed(ExplorationAction.ToggleSearch))
-        {
-            session.Execute(ExplorationAction.ToggleSearch);
-        }
-        if (Pressed(ExplorationAction.Bash))
-        {
-            session.Execute(ExplorationAction.Bash);
-        }
-        if (Pressed(ExplorationAction.Pick))
-        {
-            session.Execute(ExplorationAction.Pick);
-        }
-        if (Pressed(ExplorationAction.Knock))
-        {
-            session.Execute(ExplorationAction.Knock);
-        }
-        if (Pressed(keyboard, Keys.C) ||
-            Pressed(keyboard, Keys.E))
-        {
-            if (session.BeginCamp())
-            {
-                CampRequested = true;
-            }
-        }
-        if (Pressed(keyboard, Keys.Escape) ||
+        if (DeveloperShortcuts &&
             Pressed(keyboard, Keys.Q))
         {
+            // PORT DEFECT: a developer shortcut. explore.pas:MapMainMenu
+            // has no quit; the player quits through camp.
             ExitRequested = true;
+            return;
         }
-        if (session.ConsumeCampEntry())
+        if (!session.IsOverland &&
+            !session.MapMenu.InMovementMode &&
+            PressedDoorAction() is { } doorAction)
         {
-            CampRequested = true;
-        }
-        if (session.ConsumeMainMenuEntry())
-        {
-            MainMenuRequested = true;
+            // PORT DEFECT: B, P and K stand in for the Locked. Bash Pick
+            // Knock Exit menu of explore.pas:ResolveMovement (lines
+            // 470-544), which is not built (map-menu.md, task 10).
+            session.Execute(doorAction);
+            ConsumeServiceEntries();
+            return;
         }
 
+        // eclvm.pas:GameLoop, line 2103: the map menu is shown again each
+        // time the scripts hand control back, clearing moveLocked
+        // (explore.pas, line 324).
+        var menu = session.MapMenu;
+        if (!menu.IsActive)
+        {
+            session.BeginMapMenu();
+        }
+        foreach (var key in PressedMenuKeys())
+        {
+            var result = menu.HandleKey(key);
+            Perform(result);
+            if (result.Ended || !menu.IsActive)
+            {
+                break;
+            }
+        }
+        ConsumeServiceEntries();
     }
+
+    /// <summary>
+    /// The host's side of each explore.pas:MapMainMenu command
+    /// (lines 335-458) and of eclvm.pas:GameLoop after the menu ends.
+    /// </summary>
+    private void Perform(MapMainMenuResult result)
+    {
+        var session = this.session!;
+        switch (result.Command)
+        {
+            case MapMainMenuCommand.None:
+            case MapMainMenuCommand.EnterMovement:
+            case MapMainMenuCommand.ExitMovement:
+                // ClearBottomLine (explore.pas, line 336) and the next
+                // menu are the row-24 redraw.
+                return;
+            case MapMainMenuCommand.ToggleArea:
+                session.Execute(ExplorationAction.ToggleAutomap);
+                return;
+            case MapMainMenuCommand.ToggleSearch:
+                session.Execute(ExplorationAction.ToggleSearch);
+                return;
+            case MapMainMenuCommand.Cast:
+                // explore.pas, lines 346-349: the menu has checked that
+                // curChar is OKAY and set horizontalChoice to 1; the host
+                // runs Camp.NoncombatCastMenu and the menu stays up.
+                CampScreenRequest = CampMapCommand.Cast;
+                return;
+            case MapMainMenuCommand.View:
+                // explore.pas, lines 350-353: the menu has set
+                // horizontalChoice to 1; the host runs
+                // ViewChar.ViewCharMenu and the menu stays up.
+                CampScreenRequest = CampMapCommand.View;
+                return;
+            case MapMainMenuCommand.Look:
+                // Unimplemented: Look's search bit, ten minutes and
+                // searchLocation run (explore.pas, lines 362-368;
+                // eclvm.pas:GameLoop, lines 2107-2121; map-menu.md,
+                // task 8). The menu ends and is shown again.
+                return;
+            case MapMainMenuCommand.SelectCharacter:
+                // Unimplemented: viewchar.pas:SelectPrevNextChar,
+                // DisplayParty and PrintPositionAndTime (explore.pas,
+                // lines 370-374; map-menu.md, task 9).
+                return;
+            case MapMainMenuCommand.Encamp:
+                if (session.BeginCamp())
+                {
+                    CampRequested = true;
+                }
+                return;
+            case MapMainMenuCommand.MoveForward:
+                session.Execute(ExplorationAction.MoveForward);
+                return;
+            case MapMainMenuCommand.TurnAround:
+                session.Execute(ExplorationAction.TurnAround);
+                return;
+            case MapMainMenuCommand.TurnLeft:
+                session.Execute(ExplorationAction.TurnLeft);
+                return;
+            case MapMainMenuCommand.TurnRight:
+                session.Execute(ExplorationAction.TurnRight);
+                return;
+            case MapMainMenuCommand.OverlandStep:
+                // explore.pas, lines 446-458: a key that is not a
+                // direction keeps the facing, and GameLoop's
+                // ResolveMovement still steps that way.
+                session.ExecuteOverland(
+                    ToOverlandInput(
+                        result.Facing ?? session.OverlandFacing));
+                return;
+            default:
+                throw new InvalidOperationException(
+                    $"Unsupported map menu command {result.Command}.");
+        }
+    }
+
+    private static ExplorationInput ToOverlandInput(
+        OverlandFacing facing) =>
+        facing switch
+        {
+            OverlandFacing.North => ExplorationInput.Up,
+            OverlandFacing.NorthEast => ExplorationInput.PageUp,
+            OverlandFacing.East => ExplorationInput.Right,
+            OverlandFacing.SouthEast => ExplorationInput.PageDown,
+            OverlandFacing.South => ExplorationInput.Down,
+            OverlandFacing.SouthWest => ExplorationInput.End,
+            OverlandFacing.West => ExplorationInput.Left,
+            _ => ExplorationInput.Home,
+        };
+
+    private ExplorationAction? PressedDoorAction() =>
+        input.IsPressed(Keys.B)
+            ? ExplorationAction.Bash
+            : input.IsPressed(Keys.P)
+                ? ExplorationAction.Pick
+                : input.IsPressed(Keys.K)
+                    ? ExplorationAction.Knock
+                    : null;
+
+    /// <summary>
+    /// The keys MenuHorizontal reads (gameio.pas:ReadGameKey), newly
+    /// pressed this frame: letters, digits (the number pad as digits),
+    /// Space, Enter, Escape and '\' as characters, and the arrow, Home,
+    /// End, Page, Insert, Delete and F1-F10 keys as extended scan codes.
+    /// </summary>
+    private IEnumerable<MenuKey> PressedMenuKeys()
+    {
+        foreach (var (key, menuKey) in MenuKeyMap)
+        {
+            if (input.IsPressed(key))
+            {
+                yield return menuKey;
+            }
+        }
+    }
+
+    private static readonly (Keys Key, MenuKey MenuKey)[] MenuKeyMap =
+        BuildMenuKeyMap();
+
+    private static (Keys, MenuKey)[] BuildMenuKeyMap()
+    {
+        var map = new List<(Keys, MenuKey)>
+        {
+            (Keys.Enter, MenuKey.Enter),
+            (Keys.Escape, MenuKey.Escape),
+            (Keys.Space, MenuKey.Space),
+            (Keys.OemPipe, MenuKey.Character('\\')),
+            (Keys.OemBackslash, MenuKey.Character('\\')),
+            (Keys.Up, MenuKey.Up),
+            (Keys.Down, MenuKey.Down),
+            (Keys.Left, MenuKey.Left),
+            (Keys.Right, MenuKey.Right),
+            (Keys.Home, MenuKey.Scan(MenuScanCode.Home)),
+            (Keys.End, MenuKey.Scan(MenuScanCode.End)),
+            (Keys.PageUp, MenuKey.Scan(MenuScanCode.PageUp)),
+            (Keys.PageDown, MenuKey.Scan(MenuScanCode.PageDown)),
+            (Keys.Insert, MenuKey.Scan(82)),
+            (Keys.Delete, MenuKey.Scan(83)),
+        };
+        for (var key = Keys.A; key <= Keys.Z; key++)
+        {
+            map.Add((key, MenuKey.Character((char)('a' + (key - Keys.A)))));
+        }
+        for (var digit = 0; digit <= 9; digit++)
+        {
+            var character = MenuKey.Character((char)('0' + digit));
+            map.Add((Keys.D0 + digit, character));
+            map.Add((Keys.NumPad0 + digit, character));
+        }
+        for (var function = 0; function < 10; function++)
+        {
+            // F1-F10 are scan codes 59-68.
+            map.Add((Keys.F1 + function, MenuKey.Scan((byte)(59 + function))));
+        }
+        return map.ToArray();
+    }
+
+    public void AcknowledgeCampScreenRequest() =>
+        CampScreenRequest = null;
+
+    /// <summary>
+    /// The map's Cast or View has returned; see
+    /// ExplorationSession.ReturnToMapMenu. The map menu is still up.
+    /// </summary>
+    public void ReturnToMapMenu(
+        string? message,
+        bool redraw,
+        KeyboardState keyboard)
+    {
+        session?.ReturnToMapMenu(message, redraw);
+        SuppressHeldInput(keyboard);
+    }
+
+    /// <summary>
+    /// The map under the map's cast flow: the view frame and the 3D view
+    /// (or the automap) that DisplayNoncombatInterface draws for VIEW_3D
+    /// (charhlp.pas:1529-1536), without the menu or the debug rows.
+    /// </summary>
+    public void DrawCastBackdrop(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen)
+    {
+        if (session is null)
+        {
+            return;
+        }
+        DrawViewFrame(spriteBatch, screen);
+        if (!session.AutomapVisible)
+        {
+            DrawBackdrop(spriteBatch);
+            DrawViewport(spriteBatch, screen, session);
+            DrawMonsterSprite(spriteBatch, session);
+        }
+        else
+        {
+            DrawMap(screen, session);
+        }
+    }
+
+    /// <summary>
+    /// The position line the map last printed (charhlp.pas:1562-1598).
+    /// </summary>
+    public string? PositionAndTime => session?.PositionAndTime;
 
     public void AcknowledgeCamp()
     {
@@ -612,6 +733,12 @@ public sealed class MonoGameExploration
     {
         MainMenuRequested = false;
         session?.ConsumeMainMenuEntry();
+    }
+
+    /// <summary>See ExplorationSession.ReturnFromCamp.</summary>
+    public void ReturnFromCamp(int? campHighlight)
+    {
+        session?.ReturnFromCamp(campHighlight);
     }
 
     public void RunCampInterrupted()
@@ -722,6 +849,18 @@ public sealed class MonoGameExploration
             // in light green from column 0.
             screen.Write(0, 24, 0, 0, new string(' ', 40));
             screen.Write(0, 24, 10, 0, Truncate(bottomLine, 40));
+        }
+        if (session.TimePrompt is { } prompt)
+        {
+            // textrend.pas:506-512 PrintAndPause: row 24 cleared, the text
+            // in its colours from column 0.
+            screen.Write(0, 24, 0, 0, new string(' ', 40));
+            screen.Write(
+                0,
+                24,
+                prompt.Foreground,
+                prompt.Background,
+                Truncate(prompt.Text, 40));
         }
     }
 
@@ -885,18 +1024,19 @@ public sealed class MonoGameExploration
             10,
             0,
             Truncate(session.Status, 36));
-        screen.Write(
-            2,
-            23,
-            8,
-            0,
-            "W/A/D MOVE-TURN  M MAP  S SEARCH  C CAMP");
-        screen.Write(
-            2,
-            24,
-            8,
-            0,
-            "B BASH P PICK K KNOCK  Q EXIT");
+        if (session.PositionAndTime is { } positionAndTime)
+        {
+            // charhlp.pas:PrintPositionAndTime, lines 1596-1597.
+            screen.Write(
+                PositionAndTimeLine.Column,
+                PositionAndTimeLine.Row,
+                10,
+                0,
+                positionAndTime);
+        }
+        // explore.pas:MapMainMenu, lines 331 and 377: MenuHorizontal on
+        // row 24 with LightGreen text and White hotkeys and highlight.
+        DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
         DrawViewFrame(spriteBatch, screen);
     }
 
@@ -967,9 +1107,7 @@ public sealed class MonoGameExploration
         // with LightGreen menu text and White hotkeys/highlight.
         DrawHorizontalMenu(
             screen,
-            overlandMovementMode
-                ? overlandExitMenu
-                : overlandMenu);
+            session.MapMenu.CurrentMenu);
     }
 
     private void DrawOverlandInteraction(
@@ -2035,12 +2173,6 @@ public sealed class MonoGameExploration
             MainMenuRequested = true;
         }
     }
-
-    private bool Pressed(
-        ExplorationAction action) =>
-        controls.IsPressed(
-            action,
-            input.IsPressed);
 
     private static GeoMap CreateSyntheticMap()
     {

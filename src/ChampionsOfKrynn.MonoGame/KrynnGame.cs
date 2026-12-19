@@ -66,7 +66,10 @@ public sealed class KrynnGame : Game
             saveDirectory,
             explorationStart?.ItemCatalog,
             explorationStart?.CombatSprites);
-        exploration = new(borderSymbols);
+        exploration = new(borderSymbols)
+        {
+            DeveloperShortcuts = developerUnlocked,
+        };
         camp = new(
             borderSymbols,
             campPictureLoader ??
@@ -314,6 +317,32 @@ public sealed class KrynnGame : Game
                 }
                 return;
             }
+            if (camp.MapCommandActive)
+            {
+                // explore.pas, lines 346-353: Camp.NoncombatCastMenu or
+                // ViewChar.ViewCharMenu runs over the map, and the map
+                // menu shows again after it.
+                camp.Update(gameTime, keyboard);
+                if (camp.MapCommandFinished)
+                {
+                    var message = camp.MapCommandEndMessage;
+                    var redraw = camp.MapCommandRedraw;
+                    camp.Reset();
+                    exploration.ReturnToMapMenu(message, redraw, keyboard);
+                }
+                return;
+            }
+            if (exploration.CampScreenRequest is { } campScreen)
+            {
+                exploration.AcknowledgeCampScreenRequest();
+                camp.StartMapCommand(
+                    campScreen,
+                    menu.CampSession,
+                    exploration.DrawCastBackdrop,
+                    () => exploration.PositionAndTime);
+                camp.SuppressHeldInput(keyboard);
+                return;
+            }
             if (exploration.CampRequested)
             {
                 exploration.AcknowledgeCamp();
@@ -446,8 +475,18 @@ public sealed class KrynnGame : Game
             else if (camp.ExitRequested)
             {
                 var interrupted = camp.RestInterrupted;
+                // PORT DEFECT: an interrupted camp ends inside a sub-menu
+                // (rest, fix, magic) whose shared horizontalChoice the
+                // port does not track, so the map keeps its highlight
+                // (camp.pas:1137-1197).
+                var highlight = interrupted
+                    ? null
+                    : camp.CommandHighlight;
                 menu.LeaveCamp();
                 camp.Reset();
+                // camp.pas:1191-1197, then eclvm.pas:EnterCamp, lines
+                // 1777-1780.
+                exploration.ReturnFromCamp(highlight);
                 if (interrupted)
                 {
                     exploration.RunCampInterrupted();
@@ -611,6 +650,12 @@ public sealed class KrynnGame : Game
                 postCombat.Draw(spriteBatch, screen);
             }
             else if (titleSequence.Complete && menu.CampActive)
+            {
+                camp.Draw(spriteBatch, screen);
+            }
+            else if (titleSequence.Complete &&
+                     menu.AdventureRequested &&
+                     camp.MapCommandActive)
             {
                 camp.Draw(spriteBatch, screen);
             }

@@ -50,6 +50,71 @@ public sealed class MonoGameCamp
     public bool QuitRequested =>
         session?.QuitRequested == true;
 
+    /// <summary>
+    /// The camp menu's highlight (camp.pas:CampMainMenu's MenuHorizontal),
+    /// or null when the camp did not end on that menu.
+    /// </summary>
+    public int? CommandHighlight =>
+        session is { Mode: CampScreenMode.Commands, MapCommand: null }
+            ? session.Selection
+            : null;
+
+    /// <summary>
+    /// Running a map menu command over the map
+    /// (<see cref="StartMapCommand"/>), not the camp.
+    /// </summary>
+    public bool MapCommandActive => session?.MapCommand is not null;
+
+    /// <summary>
+    /// The map's command has returned and its last messages have shown.
+    /// </summary>
+    public bool MapCommandFinished =>
+        session is { MapCommand: not null, MapCommandEnded: true } &&
+        session.CastMessages.Count == 0;
+
+    public string? MapCommandEndMessage =>
+        session?.MapCommandEndMessage;
+
+    public bool MapCommandRedraw =>
+        session?.MapCommandRedraw == true;
+
+    // The map under the map's command, and its position line.
+    private Action<SpriteBatch, MonoGameTextScreen>? mapBackdrop;
+    private Func<string?>? mapPositionAndTime;
+
+    /// <summary>
+    /// explore.pas:MapMainMenu 'C' and 'V' (lines 346-353): the noncombat
+    /// cast flow or the character view over the map, without entering
+    /// camp. The spell list, target picker, character sheet and spell
+    /// messages are camp's; the backdrop and position line are the map's
+    /// (charhlp.pas:DisplayNoncombatInterface, VIEW_3D, 1529-1536).
+    /// </summary>
+    public void StartMapCommand(
+        CampMapCommand command,
+        CampSession camp,
+        Action<SpriteBatch, MonoGameTextScreen> backdrop,
+        Func<string?> positionAndTime)
+    {
+        ArgumentNullException.ThrowIfNull(backdrop);
+        ArgumentNullException.ThrowIfNull(positionAndTime);
+        session = new(
+            camp,
+            new SystemRandom(),
+            baseItems: baseItems,
+            mapCommand: command);
+        mapBackdrop = backdrop;
+        mapPositionAndTime = positionAndTime;
+        pictureSource = null;
+        pictureTexture?.Dispose();
+        pictureTexture = null;
+        input.Reset([]);
+        lastUpdateMode = null;
+        textInputChangedMode = false;
+        viewToast.Reset();
+        restMessagePause.Cancel();
+        castMessagePause.Cancel();
+    }
+
     public MonoGameCamp(
         DaxPicture? borderSymbols = null,
         Func<byte, DaxPicture>? pictureLoader = null,
@@ -93,6 +158,8 @@ public sealed class MonoGameCamp
         pictureTexture?.Dispose();
         pictureTexture = null;
         pictureStartedAt = Environment.TickCount64;
+        mapBackdrop = null;
+        mapPositionAndTime = null;
         input.Reset([]);
         lastUpdateMode = null;
         textInputChangedMode = false;
@@ -104,6 +171,8 @@ public sealed class MonoGameCamp
     public void Reset()
     {
         session = null;
+        mapBackdrop = null;
+        mapPositionAndTime = null;
         pictureSource = null;
         pictureTexture?.Dispose();
         pictureTexture = null;
@@ -169,6 +238,11 @@ public sealed class MonoGameCamp
                 castMessagePause.Cancel();
                 session.AdvanceCastMessage();
             }
+            return;
+        }
+        if (session.MapCommandEnded)
+        {
+            // The host returns to the map menu.
             return;
         }
         if (session.Mode == CampScreenMode.Resting)
@@ -488,13 +562,20 @@ public sealed class MonoGameCamp
             !iconMenu &&
             !ruleBook)
         {
-            frameRenderer.DrawViewFrame(
-                spriteBatch,
-                screen,
-                session.TopJunctions.First,
-                session.TopJunctions.Second,
-                session.TopJunctions.Third);
-            DrawCampPicture(spriteBatch);
+            if (mapBackdrop is not null)
+            {
+                mapBackdrop(spriteBatch, screen);
+            }
+            else
+            {
+                frameRenderer.DrawViewFrame(
+                    spriteBatch,
+                    screen,
+                    session.TopJunctions.First,
+                    session.TopJunctions.Second,
+                    session.TopJunctions.Third);
+                DrawCampPicture(spriteBatch);
+            }
             DrawParty(screen);
         }
         else if (spellMenu && session.SpellMenuUsesTitleInset)
@@ -1007,7 +1088,9 @@ public sealed class MonoGameCamp
             15,
             10,
             0,
-            session.PositionAndTime);
+            mapPositionAndTime is null
+                ? session.PositionAndTime
+                : mapPositionAndTime() ?? string.Empty);
 
         if (session.Mode == CampScreenMode.Commands &&
             session.CampEntryMessageVisible)

@@ -95,6 +95,53 @@ public sealed class GeoMapCodecTests
         Assert.Equal(9, state.Event);
     }
 
+    [Theory]
+    // explore.pas:MoveForward, lines 229-259: the flag is set only when
+    // the barrier ahead is passable and the step leaves the map; the
+    // party stays on the edge.
+    [InlineData(5, 0, MapFacing.North, true)]
+    [InlineData(15, 5, MapFacing.East, true)]
+    [InlineData(5, 15, MapFacing.South, true)]
+    [InlineData(0, 5, MapFacing.West, true)]
+    [InlineData(5, 5, MapFacing.North, false)]
+    public void CheckLeaveMapFlagsAStepOffTheMap(
+        int x,
+        int y,
+        MapFacing facing,
+        bool expected)
+    {
+        var map = new GeoMap(
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength]);
+        var state = new ExplorationMapState(map, x, y, facing);
+
+        Assert.Equal(expected, state.CheckLeaveMap());
+        Assert.Equal(expected, state.LeaveMap);
+        Assert.Equal((x, y), (state.X, state.Y));
+    }
+
+    [Fact]
+    public void CheckLeaveMapClearsTheFlagAtAnImpassableBarrier()
+    {
+        // Line 239: barrier type 0 skips the edge test after line 238
+        // cleared the flag.
+        var walls = new byte[GeoMapCodec.PlaneLength];
+        walls[0] = 0x10;
+        var map = new GeoMap(
+            walls,
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength],
+            new byte[GeoMapCodec.PlaneLength]);
+        var state = new ExplorationMapState(map, 0, 0, MapFacing.West);
+        Assert.True(state.CheckLeaveMap());
+        state.TurnRight();
+
+        Assert.False(state.CheckLeaveMap());
+        Assert.False(state.LeaveMap);
+    }
+
     [Fact]
     public void TryMoveForwardClampsAtEdgeAndSignalsLeaveMap()
     {

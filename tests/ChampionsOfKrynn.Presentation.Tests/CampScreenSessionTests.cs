@@ -1375,6 +1375,292 @@ public sealed class CampScreenSessionTests
         Assert.Empty(screen.CastMessages);
     }
 
+    private static (Character Caster, Character Target, CampSession Camp)
+        CreateMapCastParty()
+    {
+        var caster = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        caster.Progression.SetClassLevel(0, 1);
+        caster.Abilities[Ability.Wisdom] = new(10, 10);
+        caster.Spells.SetMemorized(0, new(3));
+        var target = CreateCharacter(2, "Target");
+        target.MaximumHitPoints = 10;
+        target.CurrentHitPoints = 1;
+        return (
+            caster,
+            target,
+            new CampSession(new Party([caster, target])));
+    }
+
+    [Fact]
+    public void MapCastOpensTheSpellListWithoutEnteringCamp()
+    {
+        // explore.pas, lines 346-349 call Camp.NoncombatCastMenu from the
+        // map: no PrimeCamp, straight to SpellMenu(0, 1)
+        // (camp.pas:293-295).
+        var (_, _, camp) = CreateMapCastParty();
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        Assert.False(camp.IsActive);
+        Assert.False(screen.ExitRequested);
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        Assert.Equal("Spells in Memory", screen.SpellMenuTitle);
+        Assert.False(screen.MapCommandEnded);
+        Assert.True(screen.MapCommandRedraw);
+    }
+
+    [Fact]
+    public void MapCastOfTheLastSpellEndsWithNoSpellsMemorized()
+    {
+        // camp.pas:294-305: after CastSpell the loop shows SpellMenu
+        // again; with nothing left it returns 0 with notEmpty False, so
+        // 'has no spells memorized' is printed and the loop ends.
+        var (caster, target, camp) = CreateMapCastParty();
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        screen.Activate();
+        Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.True(target.CurrentHitPoints > 1);
+        Assert.True(screen.MapCommandEnded);
+        Assert.Equal("has no spells memorized", screen.MapCommandEndMessage);
+        Assert.True(screen.MapCommandRedraw);
+        Assert.Equal(2, screen.CastMessages.Count);
+        Assert.False(camp.IsActive);
+        Assert.All(
+            caster.Spells.Memorized,
+            slot => Assert.True(
+                slot is null || slot.Spell != new SpellId(3)));
+    }
+
+    [Fact]
+    public void MapCastTargetExitReturnsToTheSpellList()
+    {
+        // charhlp.pas:SelectChar Exit casts nothing; NoncombatCastMenu
+        // shows its list again (camp.pas:294-305).
+        var (_, _, camp) = CreateMapCastParty();
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        screen.Activate();
+        screen.Cancel();
+
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        Assert.False(screen.MapCommandEnded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MapCastExitOrEscapeEndsWithoutAMessage(bool escape)
+    {
+        // camp.pas:296-307: SpellMenu returns 0 with notEmpty True, so
+        // needsRedraw is set, nothing is printed and the loop ends.
+        var (caster, _, camp) = CreateMapCastParty();
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        if (escape)
+        {
+            screen.Cancel();
+        }
+        else
+        {
+            screen.MoveCastAction(1);
+            screen.Activate();
+        }
+
+        Assert.True(screen.MapCommandEnded);
+        Assert.Null(screen.MapCommandEndMessage);
+        Assert.True(screen.MapCommandRedraw);
+        Assert.Equal(new SpellId(3), caster.Spells.Memorized[0]?.Spell);
+        Assert.False(camp.IsActive);
+    }
+
+    [Fact]
+    public void MapCastWithNothingMemorizedPrintsNoSpellsMemorized()
+    {
+        // camp.pas:300-305 on the first pass: needsRedraw stays False.
+        var caster = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        caster.Progression.SetClassLevel(0, 1);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([caster])),
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        Assert.True(screen.MapCommandEnded);
+        Assert.Equal("has no spells memorized", screen.MapCommandEndMessage);
+        Assert.False(screen.MapCommandRedraw);
+        Assert.Empty(screen.CastMessages);
+    }
+
+    [Fact]
+    public void MapCastInAnAntiMagicAreaPrintsTheRefusal()
+    {
+        // camp.pas:263-264, 277, 293: CanDoSpellActivity(1) prints the
+        // reason and the spell list never shows.
+        var (_, _, camp) = CreateMapCastParty();
+        var world = camp.GetOrCreateWorldState();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            world.Zone0Storage.Span.Slice(0x1CA, sizeof(ushort)),
+            1);
+        camp.RestoreWorldState(world);
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        Assert.True(screen.MapCommandEnded);
+        Assert.Equal(
+            "cannot cast spells in this area",
+            screen.MapCommandEndMessage);
+        Assert.False(screen.MapCommandRedraw);
+    }
+
+    [Fact]
+    public void LeavingCampLeavesTheMenuHighlightForTheMap()
+    {
+        // camp.pas:1158-1160: the loop ends on 'E' or Escape from the camp
+        // menu, whose highlight (the shared horizontalChoice) the map menu
+        // starts on next (eclvm.pas:2123). E selects Exit, option 7.
+        var (_, _, camp) = CreateMapCastParty();
+        var exit = new CampScreenSession(camp, new FixedRandom());
+
+        Assert.True(exit.ActivateHotkey('E'));
+
+        Assert.True(exit.ExitRequested);
+        Assert.Equal(CampScreenMode.Commands, exit.Mode);
+        Assert.Equal(6, exit.Selection);
+
+        // Escape leaves the highlight where it was.
+        var escape = new CampScreenSession(camp, new FixedRandom());
+        escape.MoveSelection(2);
+        escape.Cancel();
+
+        Assert.True(escape.ExitRequested);
+        Assert.Equal(CampScreenMode.Commands, escape.Mode);
+        Assert.Equal(2, escape.Selection);
+    }
+
+    [Fact]
+    public void MapViewOpensTheCurrentCharacterWithoutEnteringCamp()
+    {
+        // explore.pas, lines 350-353 call ViewChar.ViewCharMenu from the
+        // map: no PrimeCamp. VIEW_3D offers Use like CAMPING
+        // (viewchar.pas:485-489).
+        var fighter = CreateCharacter(1, "Fighter");
+        fighter.AddItem(new Item(
+            new(1),
+            "Wand",
+            new(50),
+            new StandardItemData(3, new(11), 0))
+        {
+            Equipped = true,
+        });
+        var other = CreateCharacter(2, "Other");
+        var camp = new CampSession(new Party([fighter, other]));
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.View);
+
+        Assert.False(camp.IsActive);
+        Assert.False(screen.ExitRequested);
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        var view = Assert.IsType<CharacterViewSession>(
+            screen.CharacterView);
+        Assert.Same(fighter, view.Character);
+        screen.Type('I');
+        Assert.Contains("Use", view.ItemActionOptions);
+        Assert.False(screen.MapCommandEnded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MapViewExitOrEscapeReturnsToTheMapWithARedraw(bool escape)
+    {
+        // viewchar.pas:339-383: E or Escape (#0) ends the loop and
+        // DisplayNoncombatInterface always runs; nothing is printed.
+        var (_, _, camp) = CreateMapCastParty();
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.View);
+
+        if (escape)
+        {
+            screen.Cancel();
+        }
+        else
+        {
+            screen.Type('E');
+        }
+
+        Assert.True(screen.MapCommandEnded);
+        Assert.Null(screen.MapCommandEndMessage);
+        Assert.True(screen.MapCommandRedraw);
+        Assert.False(camp.IsActive);
+    }
+
+    [Fact]
+    public void MapViewItemUseCastsAndReturnsToTheItemMenu()
+    {
+        // viewchar.pas:523-526: outside combat UseItem leaves done False,
+        // so the item menu returns and the view goes on.
+        var mage = CreateCharacter(1, "Mage", CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.AddItem(new(
+            new(1),
+            "Scroll",
+            new(40),
+            new ScrollData(
+                new(new(11), false),
+                new(new(0), false),
+                new(new(0), false)))
+        {
+            UnidentifiedMask = 0x20,
+            Equipped = true,
+        });
+        var screen = new CampScreenSession(
+            new CampSession(new Party([mage])),
+            new FixedRandom(),
+            mapCommand: CampMapCommand.View);
+        var view = screen.CharacterView!;
+        screen.Type('I');
+        screen.Type('U');
+
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        Assert.False(screen.MapCommandEnded);
+        screen.Cancel();
+
+        Assert.Equal(CampScreenMode.View, screen.Mode);
+        Assert.Same(view, screen.CharacterView);
+        Assert.Equal(CharacterViewMode.Items, view.Mode);
+        Assert.False(screen.MapCommandEnded);
+    }
+
     [Fact]
     public void CastPromptsForFireShieldFlameAndCombatOnlySpellLoss()
     {

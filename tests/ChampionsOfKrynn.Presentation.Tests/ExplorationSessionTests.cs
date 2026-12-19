@@ -2,11 +2,15 @@ using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ChampionsOfKrynn.Core.Exploration;
+using ChampionsOfKrynn.Presentation.Audio;
 using ChampionsOfKrynn.Presentation.Exploration;
+using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Presentation.Temple;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Presentation.Tests;
@@ -63,6 +67,265 @@ public sealed class ExplorationSessionTests
         Assert.Equal(1, session.Clock[GameClockUnit.TenMinutes]);
         Assert.True(session.Searching);
         Assert.True(session.AutomapVisible);
+    }
+
+    [Fact]
+    public void MapMenuSharesExtendedModeWithMovement()
+    {
+        // eclvm.pas:GameLoop, line 2101: extendedMode 0, so a turn needs
+        // Move first (explore.pas, lines 335-338 and 397-405).
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.MapMenu.ResetMovementMode();
+
+        session.Execute(ExplorationAction.TurnLeft);
+        Assert.Equal(MapFacing.North, session.Map.Facing);
+
+        session.MapMenu.Begin(overland: false);
+        session.MapMenu.HandleKey(MenuKey.Character('M'));
+        var result = session.MapMenu.HandleKey(MenuKey.Left);
+        Assert.Equal(MapMainMenuCommand.TurnLeft, result.Command);
+        session.Execute(ExplorationAction.TurnLeft);
+
+        Assert.Equal(MapFacing.West, session.Map.Facing);
+    }
+
+    [Theory]
+    [InlineData('A', ExplorationAction.ToggleAutomap, 1)]
+    [InlineData('S', ExplorationAction.ToggleSearch, 5)]
+    public void AreaAndSearchKeepTheMapMenuHighlight(
+        char key,
+        ExplorationAction action,
+        int option)
+    {
+        // explore.pas, lines 339-345 and 358-361 leave horizontalChoice
+        // alone and keep the menu up.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.MapMenu.ResetMovementMode();
+        session.MapMenu.Begin(overland: false);
+        session.MapMenu.HandleKey(MenuKey.Character(key));
+
+        session.Execute(action);
+
+        Assert.Equal(option, session.SharedHorizontalChoice);
+        Assert.Equal(option, session.MapMenu.CurrentMenu.Selection);
+    }
+
+    [Fact]
+    public void AreaTogglesTheAutomapWhenTheAreaIsNotLocked()
+    {
+        // explore.pas, lines 340-342: zone0^.areaLock = 0.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+
+        session.Execute(ExplorationAction.ToggleAutomap);
+        Assert.True(session.AutomapVisible);
+        session.Execute(ExplorationAction.ToggleAutomap);
+
+        Assert.False(session.AutomapVisible);
+        Assert.False(session.HasTimeMessage);
+    }
+
+    [Fact]
+    public void AreaInALockedAreaPrintsNotHereAndKeepsTheView()
+    {
+        // explore.pas, lines 340-344: zone0^.areaLock ($1F6) set and no
+        // developer password: PrintAndPause('Not Here', Yellow, Black)
+        // (textrend.pas:506-512), the automap left alone.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.WorldMemory.WriteWord(
+            GbvmMemory.Zone0Base + 0x1F6 / 2,
+            1);
+
+        session.Execute(ExplorationAction.ToggleAutomap);
+
+        Assert.False(session.AutomapVisible);
+        var prompt = Assert.IsType<CreatureMessage>(session.TimePrompt);
+        Assert.Equal("Not Here", prompt.Text);
+        Assert.Equal(14, prompt.Foreground);
+        Assert.Equal(0, prompt.Background);
+        Assert.Null(session.TimeMessageWindow);
+        Assert.Null(session.TimeBottomLine);
+        session.AdvanceTimeMessage();
+        Assert.False(session.HasTimeMessage);
+    }
+
+    [Fact]
+    public void AreaInALockedAreaTogglesWithTheDeveloperPassword()
+    {
+        // explore.pas, line 340: ParamStr(2) = cmpStr overrides areaLock.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.WorldMemory.WriteWord(
+            GbvmMemory.Zone0Base + 0x1F6 / 2,
+            1);
+        session.DeveloperUnlocked = true;
+
+        session.Execute(ExplorationAction.ToggleAutomap);
+
+        Assert.True(session.AutomapVisible);
+        Assert.False(session.HasTimeMessage);
+    }
+
+    [Fact]
+    public void ReturnToMapMenuAfterCastPrintsTheCastersMessageAndKeepsTheMenu()
+    {
+        // camp.pas:304 PrintCreatureMessage(curChar, 'has no spells
+        // memorized', 10, True) in the message window, then line 308
+        // DisplayNoncombatInterface prints the position line. The map
+        // menu stays up (explore.pas, lines 346-349).
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+        Assert.Equal(
+            MapMainMenuCommand.Cast,
+            session.MapMenu.HandleKey(MenuKey.Character('C')).Command);
+
+        session.ReturnToMapMenu("has no spells memorized", redraw: true);
+
+        var window = Assert.IsType<TempleMessageWindow>(
+            session.TimeMessageWindow);
+        Assert.Equal(session.Party.Current!.Identity.Name, window.CreatureName);
+        Assert.Equal("has no spells memorized", window.Text);
+        Assert.NotNull(session.PositionAndTime);
+        Assert.Equal(0, session.SharedHorizontalChoice);
+        Assert.False(session.MapMenu.InMovementMode);
+    }
+
+    [Fact]
+    public void ReturnToMapMenuAfterViewPrintsThePositionLine()
+    {
+        // viewchar.pas:383 DisplayNoncombatInterface prints the position
+        // line (charhlp.pas:1548); View prints no message.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+
+        session.ReturnToMapMenu(null, redraw: true);
+
+        Assert.False(session.HasTimeMessage);
+        Assert.NotNull(session.PositionAndTime);
+    }
+
+    [Fact]
+    public void ReturnToMapMenuWithoutAMessageOrRedrawChangesNothing()
+    {
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+
+        session.ReturnToMapMenu(null, redraw: false);
+
+        Assert.False(session.HasTimeMessage);
+        Assert.Null(session.PositionAndTime);
+    }
+
+    [Theory]
+    // explore.pas:MapMainMenu, lines 389-414: Left and Right play the
+    // step sound (soundIds[6]); Down does not.
+    [InlineData(ExplorationAction.TurnLeft, MapFacing.West, true)]
+    [InlineData(ExplorationAction.TurnRight, MapFacing.East, true)]
+    [InlineData(ExplorationAction.TurnAround, MapFacing.South, false)]
+    public void TurnsPlayTheStepSoundOnlyForLeftAndRight(
+        ExplorationAction action,
+        MapFacing facing,
+        bool sound)
+    {
+        var commands = new List<ushort>();
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            soundCommand: commands.Add);
+
+        session.Execute(action);
+
+        Assert.Equal(facing, session.Map.Facing);
+        Assert.Equal(
+            sound ? [KrynnSoundCommands.Step] : Array.Empty<ushort>(),
+            commands);
+    }
+
+    [Fact]
+    public void TurnsPrintPositionAndTimeAndKeepTheMenuUp()
+    {
+        // Lines 397-405: PrintPositionAndTime after the redraw, and the
+        // Exit menu stays up.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+        session.MapMenu.HandleKey(MenuKey.Character('M'));
+        var result = session.MapMenu.HandleKey(MenuKey.Character('4'));
+        Assert.Equal(MapMainMenuCommand.TurnLeft, result.Command);
+
+        session.Execute(ExplorationAction.TurnLeft);
+
+        Assert.Equal("5,5 W 00:00", session.PositionAndTime);
+        Assert.True(session.MapMenu.IsActive);
+    }
+
+    [Fact]
+    public void TurnsOutsideMovementModeDoNothing()
+    {
+        var commands = new List<ushort>();
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            soundCommand: commands.Add);
+        session.MapMenu.ResetMovementMode();
+
+        session.Execute(ExplorationAction.TurnLeft);
+
+        Assert.Equal(MapFacing.North, session.Map.Facing);
+        Assert.Empty(commands);
+        Assert.Null(session.PositionAndTime);
+    }
+
+    [Fact]
+    public void ForwardStepEndsTheMenuAndPrintsTheNewPosition()
+    {
+        // Lines 383-388 end the menu; ResolveMovement (explore.pas,
+        // lines 533-535) steps and prints the position again.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+        session.MapMenu.HandleKey(MenuKey.Character('M'));
+        var result = session.MapMenu.HandleKey(MenuKey.Character('8'));
+        Assert.True(result.Ended);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
+        Assert.Equal("5,4 N 00:01", session.PositionAndTime);
+        Assert.False(session.MapMenu.IsActive);
+    }
+
+    [Fact]
+    public void ForwardStepOffTheMapSetsLeaveMapAndWraps()
+    {
+        // explore.pas:MoveForward (lines 238-257) sets zone1^.leaveMap;
+        // MovePartyForward3D (lines 268-273) then wraps to the far edge.
+        var session = CreateSession(CreateOpenMap(), 5, 0);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal(1, session.WorldMemory.ReadWord(KrynnZone1Registers.LeaveMap));
+        Assert.Equal((5, 15), (session.Map.X, session.Map.Y));
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal(0, session.WorldMemory.ReadWord(KrynnZone1Registers.LeaveMap));
+    }
+
+    [Fact]
+    public void BeginMapMenuClearsMoveLocked()
+    {
+        // explore.pas:MapMainMenu, line 324.
+        var world = new KrynnWorldState();
+        world.SetMoveLocked(255);
+        var session = CreateSession(CreateOpenMap(), 5, 5, worldState: world);
+
+        session.BeginMapMenu();
+
+        Assert.Equal(0, world.MoveLocked);
+        Assert.Equal(0, session.WorldMemory.ReadWord(KrynnZone1Registers.MoveLocked));
+        Assert.True(session.MapMenu.IsActive);
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
     }
 
     [Fact]
@@ -956,6 +1219,110 @@ public sealed class ExplorationSessionTests
         Assert.True(session.ConsumeCampEntry());
         Assert.True(session.RunCampInterrupted());
         Assert.Same(interruptedPicture, session.ScenePicture);
+    }
+
+    [Fact]
+    public void EncampThroughTheMenuReturnsToTheMenuWithoutVmRunOrMovement()
+    {
+        // eclvm.pas:GameLoop, lines 2107-2125: for cmd = 'E' the loop runs
+        // PrimeCamp and EnterCamp (preCampCheck, then the camp menu) and
+        // shows MapMainMenu again; vmRun (line 2128), ResolveMovement and
+        // searchLocation (lines 2131-2141) do not run.
+        var code = new byte[0x40];
+        code[0] = 0x00;
+        byte[] vmRun = [0x0E, 0, 9, 0x00];
+        byte[] searchLocation = [0x0E, 0, 10, 0x00];
+        Array.Copy(vmRun, 0, code, 0x10, vmRun.Length);
+        Array.Copy(searchLocation, 0, code, 0x18, searchLocation.Length);
+        var script = new EclScript(
+        [
+            0x8010,
+            0x8018,
+            0x8000,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var picture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[9, 0, 0, 0, 0, 0, 0, 0]]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: _ => picture);
+        session.WorldMemory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
+        var minutes = session.Clock[GameClockUnit.TenMinutes];
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+
+        var result = session.MapMenu.HandleKey(MenuKey.Character('E'));
+        Assert.Equal(MapMainMenuCommand.Encamp, result.Command);
+        Assert.True(result.Ended);
+        Assert.Equal('E', char.ToUpperInvariant(result.Choice));
+        Assert.True(session.BeginCamp());
+        Assert.True(session.ConsumeCampEntry());
+        // camp.pas:CampMainMenu ends on its Exit option (7 of 7).
+        session.ReturnFromCamp(6);
+        session.BeginMapMenu();
+
+        Assert.Null(session.ScenePicture);
+        Assert.Equal(5, session.Map.X);
+        Assert.Equal(5, session.Map.Y);
+        Assert.Equal(MapFacing.North, session.Map.Facing);
+        Assert.Equal(minutes, session.Clock[GameClockUnit.TenMinutes]);
+        Assert.True(session.MapMenu.IsActive);
+        Assert.False(session.MapMenu.InMovementMode);
+        // horizontalChoice is shared: the map menu starts on the camp
+        // menu's highlight (menucore.pas:209-210).
+        Assert.Equal(6, session.MapMenu.CurrentMenu.Selection);
+    }
+
+    [Fact]
+    public void ReturnFromCampPrintsThePositionLineAndClearsTheMessageWindow()
+    {
+        // camp.pas:1196-1197: PrintPositionAndTime in the map's interface
+        // state, then ClearMessageWindow.
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.Execute(ExplorationAction.ToggleSearch);
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+        session.MapMenu.HandleKey(MenuKey.Character('V'));
+
+        session.ReturnFromCamp(null);
+
+        Assert.EndsWith(" search", session.PositionAndTime);
+        Assert.Equal(string.Empty, session.SceneText);
+        // Null keeps the map's highlight.
+        Assert.Equal(0, session.SharedHorizontalChoice);
+    }
+
+    [Fact]
+    public void SearchPrintsThePositionLineWithTheNewSearchState()
+    {
+        // explore.pas:MapMainMenu, lines 358-361: searchFlags xor 1, then
+        // PrintPositionAndTime (charhlp.pas:1594-1595 adds ' search').
+        var session = CreateSession(CreateOpenMap(), 5, 5);
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+
+        var result = session.MapMenu.HandleKey(MenuKey.Character('S'));
+        Assert.False(result.Ended);
+        session.Execute(ExplorationAction.ToggleSearch);
+        Assert.EndsWith(" search", session.PositionAndTime);
+
+        session.Execute(ExplorationAction.ToggleSearch);
+        Assert.False(session.PositionAndTime!.EndsWith(
+            " search",
+            StringComparison.Ordinal));
+        Assert.True(session.MapMenu.IsActive);
     }
 
     [Fact]
