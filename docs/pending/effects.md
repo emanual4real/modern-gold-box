@@ -10,7 +10,7 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-68 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+67 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
@@ -52,7 +52,6 @@ per-roll modifiers.
 | 56 | `EffRenewInvisibility` | `CombatSpellEffectDispatcher` | Other callers, presentation |
 | 57 | `EffCombatBonus` | `EffectModifierService` | One body (effhndlr.pas:1331-1336) adds 2 to `gAttackRoll` and `acCur[0..1]` under condition 10 only; the AC half is the PORT DEFECT in the mapping row (the port applies it whenever the AC is read) |
 | 58 | `EffEndTransformation` | `SideEffectRemovalHandler` | Combat transition timing, presentation |
-| 59 | `EffCancelDamage` | `DiseaseEffectHandler` | Spell-only and removal-context dispatch |
 | 60 | `EffExplodeOnRemoval` | `SideEffectRemovalHandler` | Conditions 6 and 20, "is stunned", element mask (PORT DEFECT); the explosion save (`effhndlr.pas:1373`) reads a stale `curChar` the port does not track (PORT DEFECT, `CombatSession`) |
 | 61 | `EffRingFireRes` | `EffectModifierService` | One body (effhndlr.pas:1382-1392) under conditions 6 and 12: per-die damage reduction, +4 `saveRoll`, and `NullifyAttack` without mask `$08`; the reduction also runs in condition 12, which the port does not model |
 | 62 | `EffConRegeneration` | `CampSession.ApplyRegeneration` | Presentation |

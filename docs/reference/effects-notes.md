@@ -214,7 +214,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 56 | `EffRenewInvisibility` | 1326 | 8, 19 | Re-adds invisibility for a minute |
 | 57 | `EffCombatBonus` | 1331 | 10 | +2 attack roll and AC |
 | 58 | `EffEndTransformation` | 1338 | – | On ending: adds 59 and 60, removes 4, 32, 48, 57 |
-| 59 | `EffCancelDamage` | 1350 | 5, 6, 9 | Cancels pending damage and effect |
+| 59 | `EffCancelDamage` | 1350 | 5, 6, 9 | Cancels pending damage and effect. **Implemented** 2026-12-19 |
 | 60 | `EffExplodeOnRemoval` | 1356 | – | On ending: gone; 3d6 and stun to adjacent creatures |
 | 61 | `EffRingFireRes` | 1382 | 6, 12 | Fire: -2 per die, +4 save; nonmagical fire has no effect |
 | 62 | `EffConRegeneration` | 1395 | – | Constitution 20+: 1 HP per hour |
