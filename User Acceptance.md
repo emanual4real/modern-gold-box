@@ -99,6 +99,8 @@
         - [x] exits too far out back to map
 - Magic
     - [x] Cast - missing header at top with border
+    - Memorize
+        - [ ] Used console to level up Mage, then when he memorized spells they disappear
     - Display
         - [ ] Extra character
 - Spells

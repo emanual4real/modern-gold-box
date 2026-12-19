@@ -1,7 +1,7 @@
 # ECL and map: pending work
 
 Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference/ecl-map-notes.md),
-[map menu](./map-menu.md) (`explore.pas:MapMainMenu`, not built in 3D).
+[map menu](../completed/map-menu.md) (`explore.pas:MapMainMenu`, implemented in 3D and overland).
 
 ## Partially implemented
 
@@ -22,6 +22,11 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 
 ## Deferred
 
+- Mouse input for the map menu (`menucore.pas:MenuHorizontal` lines 278-361):
+  row-24 option hotspots, party-row picks and map clicks, plus the
+  `mouseOn` / `mouseButtonSeen` guard in `viewchar.pas:SelectPrevNextChar`
+  (line 1090). All are `// Unimplemented:`; see task 13 in
+  [completed/map-menu.md](../completed/map-menu.md).
 - Effects that run out during ECL `CLOCK` are not displayed; see "Remaining
   camp work" in [camp.md](./camp.md).
 - Zone-1 current-character-name mapping.

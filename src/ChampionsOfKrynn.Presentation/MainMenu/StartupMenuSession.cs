@@ -72,7 +72,6 @@ public sealed class StartupMenuSession
     private IReadOnlyList<string> savedCharacterLabels = [];
     private readonly HashSet<string> addedSavedCharacters = [];
     private IReadOnlyList<char> partySaves = [];
-    private IReadOnlyList<SpellId> availableSpells = [];
     private string originalCharacterName = string.Empty;
     private char pendingPartySlot;
     private int dropConfirmation;
@@ -151,7 +150,11 @@ public sealed class StartupMenuSession
 
     public CharacterViewSession? CharacterView { get; private set; }
 
-    public IReadOnlyList<SpellId> AvailableSpells => availableSpells;
+    /// <summary>
+    /// The spell menu of chargen.pas:1811-1816 while training asks for a
+    /// new spell (<see cref="StartupMenuMode.ChooseLevelUpSpell"/>).
+    /// </summary>
+    public LevelUpSpellMenuSession? LevelUpSpellMenu { get; private set; }
 
     public bool ExitRequested =>
         GameLoop.Phase == GameLoopPhase.Ended;
@@ -227,11 +230,6 @@ public sealed class StartupMenuSession
                         "Cancel",
                     ])
                     .ToArray(),
-            StartupMenuMode.ChooseLevelUpSpell =>
-                availableSpells
-                    .Select(spell =>
-                        $"{spell.Value}: {SpellName(spell)}")
-                    .ToArray(),
             StartupMenuMode.ConfirmDrop or
                 StartupMenuMode.ConfirmCharacterSaveOverwrite or
                 StartupMenuMode.ConfirmPartySaveOverwrite or
@@ -265,13 +263,21 @@ public sealed class StartupMenuSession
                 $"Overwrite party save {pendingPartySlot}?",
             StartupMenuMode.ConfirmTraining =>
                 $"Train {selectedCharacter?.Identity.Name}?",
-            StartupMenuMode.ChooseLevelUpSpell => "Choose a New Spell",
+            StartupMenuMode.ChooseLevelUpSpell =>
+                LevelUpSpellMenuSession.Title,
             StartupMenuMode.ConfirmKnightPromotion =>
                 KnightPromotionQuestion(),
             StartupMenuMode.ConfirmExit => "Exit to DOS?",
             StartupMenuMode.Adventure => "Exploration",
             _ => "Startup",
         };
+
+    /// <summary>
+    /// Left and Right in the spell menu's bottom row (menucore.pas:253-264).
+    /// </summary>
+    public void MoveLevelUpSpellCommand(int amount) =>
+        HandleLevelUpSpellKey(
+            amount > 0 ? MenuKey.Right : MenuKey.Left);
 
     public void MoveSelection(int amount)
     {
@@ -293,6 +299,15 @@ public sealed class StartupMenuSession
             CharacterView is not null)
         {
             CharacterView.MoveSelection(amount);
+            return;
+        }
+        if (Mode == StartupMenuMode.ChooseLevelUpSpell)
+        {
+            for (var step = 0; step < Math.Abs(amount); step++)
+            {
+                HandleLevelUpSpellKey(
+                    amount > 0 ? MenuKey.Down : MenuKey.Up);
+            }
             return;
         }
         if (Mode == StartupMenuMode.ChoosePartyMember)
@@ -403,7 +418,7 @@ public sealed class StartupMenuSession
                 }
                 return;
             case StartupMenuMode.ChooseLevelUpSpell:
-                LearnSpell();
+                HandleLevelUpSpellKey(MenuKey.Enter);
                 return;
             case StartupMenuMode.ConfirmKnightPromotion:
                 if (knightPromotionEligibility ==
@@ -465,6 +480,13 @@ public sealed class StartupMenuSession
             return;
         }
 
+        if (Mode == StartupMenuMode.ChooseLevelUpSpell)
+        {
+            // chargen.pas:1813-1814 asks again when the menu ends empty.
+            HandleLevelUpSpellKey(MenuKey.Escape);
+            return;
+        }
+
         if (Mode == StartupMenuMode.EnterModifiedName)
         {
             Mode = StartupMenuMode.ModifyCharacter;
@@ -519,6 +541,16 @@ public sealed class StartupMenuSession
             else if (CharacterCreation.ReadyToCommit)
             {
                 SubmitCharacterCreation();
+            }
+            return;
+        }
+        if (Mode == StartupMenuMode.ChooseLevelUpSpell)
+        {
+            // Text input also reports Enter, Escape and Space; the host
+            // sends those as keys (Activate, Cancel).
+            if (char.IsLetterOrDigit(character))
+            {
+                HandleLevelUpSpellKey(MenuKey.Character(character));
             }
             return;
         }
@@ -1506,9 +1538,10 @@ public sealed class StartupMenuSession
             random);
         if (result.SpellSelectionRequired)
         {
-            availableSpells =
-                levelUpSpells.GetAvailableSpells(character);
-            if (availableSpells.Count > 0)
+            LevelUpSpellMenu = LevelUpSpellMenuSession.Begin(
+                character,
+                new SpellMenuListBuilder(levelUpSpells));
+            if (LevelUpSpellMenu is not null)
             {
                 Mode = StartupMenuMode.ChooseLevelUpSpell;
                 Selection = 0;
@@ -1520,12 +1553,23 @@ public sealed class StartupMenuSession
         ReturnToMainMenu("Congratulations...");
     }
 
-    private void LearnSpell()
+    /// <summary>
+    /// One key in the spell menu. Choosing a spell sets spellsKnown for it
+    /// (chargen.pas:1815-1816) and ends training; any other answer leaves
+    /// the menu up, as the repeat at chargen.pas:1813-1814 does.
+    /// </summary>
+    public void HandleLevelUpSpellKey(MenuKey key)
     {
-        levelUpSpells.Learn(
-            selectedCharacter!,
-            availableSpells[Selection]);
-        ReturnToMainMenu("Congratulations...");
+        if (Mode != StartupMenuMode.ChooseLevelUpSpell ||
+            LevelUpSpellMenu is not { } menu)
+        {
+            return;
+        }
+        if (menu.HandleKey(key) is { } spell)
+        {
+            levelUpSpells.Learn(selectedCharacter!, spell);
+            ReturnToMainMenu("Congratulations...");
+        }
     }
 
     private void PreparePromotion()
@@ -1612,7 +1656,7 @@ public sealed class StartupMenuSession
         modification = null;
         modificationSnapshot = null;
         preparedTraining = null;
-        availableSpells = [];
+        LevelUpSpellMenu = null;
         originalCharacterName = string.Empty;
     }
 
@@ -1720,12 +1764,6 @@ public sealed class StartupMenuSession
                 "Not Enough Experience.",
             _ => "Training unavailable.",
         };
-
-    private static string SpellName(SpellId spell) =>
-        KnownSpellDefinitions.All[(int)spell.Value - 1] is { Name: var name } &&
-        !string.IsNullOrEmpty(name)
-            ? name
-            : "Unnamed spell";
 
     private static bool IsSaveException(Exception exception) =>
         exception is IOException or UnauthorizedAccessException or

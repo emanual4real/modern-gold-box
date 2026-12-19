@@ -1,6 +1,6 @@
-# Map menu: pending work
+# Map menu: completed work
 
-Related: [ECL and map pending](./ecl-map.md), [port status](./port-status.md),
+Related: [ECL and map pending](../pending/ecl-map.md), [port status](../pending/port-status.md),
 [routine mapping](../pascal-routine-mapping.csv) (`explore,MapMainMenu`).
 
 The map menu is how the player acts in every 3D area: towns such as Throtl,
@@ -19,8 +19,10 @@ source's noncombat interface: view frame, 3D view or automap in the inset,
 party roster and position line (task 12).
 
 Status of `explore,MapMainMenu`: **Implemented** (tasks 1-12 and 15 are
-done). Mouse input (task 13) belongs to `menucore,MenuHorizontal`; task 14 is
-the move of this document to `docs/completed/`. Nothing here has been run
+done). Task 14, the bookkeeping, closed the slice on 2026-12-19 and moved this
+document to `docs/completed/`. Mouse input (task 13) belongs to
+`menucore,MenuHorizontal` and stays open: see "Deferred" in
+[pending/ecl-map.md](../pending/ecl-map.md). Nothing here has been run
 against the real game data.
 
 ## Source reference
@@ -527,9 +529,9 @@ rows updated.
       `view3d,DrawBackdrop`, `view3d,DrawWallSlice` and
       `portrait,Show3DSprite` updated. The MonoGame drawing has not been
       run against the real game data.
-- [ ] **13. Mouse input** (later): row-24 option hotspots, party-row picks and map
+- [ ] **13. Mouse input** (deferred, tracked in pending/ecl-map.md): row-24 option hotspots, party-row picks and map
       clicks in `MenuHorizontal` (278-361). Mark `// Unimplemented:` until done.
-- [ ] **14. Bookkeeping.** Run `python3 tools/pascal_source_inventory.py`, update
+- [x] **14. Bookkeeping.** Run `python3 tools/pascal_source_inventory.py`, update
       the `explore,MapMainMenu`, `explore,ResolveMovement`,
       `viewchar,SelectPrevNextChar`, `menucore,MenuHorizontal`,
       `menucore,ClearBottomLine` and `charhlp,DisplayNoncombatInterface`

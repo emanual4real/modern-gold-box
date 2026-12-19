@@ -1250,32 +1250,12 @@ public sealed class CharacterViewSession
             return false;
         }
         spellMenu = new LabeledVerticalMenu(
-            rows.Select(SpellMenuMember).ToArray(),
+            rows.Select(SpellMenuMembers.From).ToArray(),
             SpellMenuRows);
         spellCommands = new HorizontalMenuSession(spellMenu.CommandText);
         Mode = CharacterViewMode.Spells;
         Selection = 0;
         return true;
-    }
-
-    /// <summary>
-    /// magic.pas:AddSpellToList, lines 655-660: two spaces (" *" for a
-    /// spell being memorized), the name, and " (n)" for a repeat.
-    /// </summary>
-    private static LabeledVerticalMenuMember SpellMenuMember(SpellMenuRow row)
-    {
-        if (row.IsHeader)
-        {
-            return new(row.LevelName, IsLabel: true);
-        }
-        var entry = row.Entry!;
-        var text = (entry.Pending ? " *" : "  ") +
-            (KnownSpellNames.Get(entry.Spell) ?? string.Empty);
-        if (row.Count > 1)
-        {
-            text += $" ({row.Count})";
-        }
-        return new(text, IsLabel: false);
     }
 
     private void RunSpellCommand(char hotkey)

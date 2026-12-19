@@ -145,7 +145,7 @@ against the DOS runtime.
 | `viewchar.DisplayChar` | Character sheet | Partial | `CharacterSheetBuilder` | Full derived stats, acceptance |
 | `viewchar.PrintCombatStats` | Combat statistics | Partial | `CharacterSheetBuilder` | Full effect recalculation, acceptance |
 | `viewchar.ViewCharMenu` | Sheet menu | Partial | `CharacterViewSession` | Acceptance |
-| `viewchar.SpellMenu` | Spell lists | Partial | `CharacterViewSession` | Creation "to Choose" title, remembered scroll position |
+| `viewchar.SpellMenu` | Spell lists | Partial | `CharacterViewSession` | Remembered page position (`firstVisibleIndex`) between menus; mouse |
 
 ## Shared combat and roster helpers (charhlp.pas)
 

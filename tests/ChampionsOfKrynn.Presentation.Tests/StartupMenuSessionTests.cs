@@ -548,6 +548,40 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void TrainingAMageAsksForANewSpellUntilOneIsChosen()
+    {
+        // chargen.pas:1811-1816: SpellMenu(4, 4, ...) repeats until a
+        // spell is chosen (spellsKnown set) or the list is empty, so
+        // Escape (menucore.pas:272-276) cannot leave it.
+        var session = CreateSession();
+        var mage = CreateMage();
+        session.Party.Add(mage);
+        session.Party.Select(mage.Identity.Id);
+        session.GameLoop.TrainingMask = 0xff;
+        mage.Progression.Experience = 500_000;
+
+        ActivateAction(session, StartupMenuAction.TrainCharacter);
+        session.Activate();
+        session.Type('Y');
+
+        Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
+        var menu = session.LevelUpSpellMenu!;
+        Assert.Equal("Learn", menu.Commands.Text[..5]);
+
+        session.Cancel();
+        Assert.Equal(StartupMenuMode.ChooseLevelUpSpell, session.Mode);
+        session.MoveSelection(-1);
+
+        var chosen = menu.HighlightedSpell;
+        Assert.False(mage.Spells.Known[chosen.Value - 1]);
+        session.Activate();
+
+        Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
+        Assert.Null(session.LevelUpSpellMenu);
+        Assert.True(mage.Spells.Known[chosen.Value - 1]);
+    }
+
+    [Fact]
     public void BeginAdventuringTransitionsTheGameLoop()
     {
         var session = CreateSession();
@@ -725,6 +759,31 @@ public sealed class StartupMenuSessionTests
             new(new CharacterId(id), name, Race.Human, CharacterClass.Fighter, 0, 0),
             new(),
             new SpellbookState());
+
+    private static Character CreateMage()
+    {
+        var character = new CharacterCreationService().Create(
+            new(
+                new(7),
+                "Mage",
+                Race.Human,
+                CharacterClass.Mage,
+                0,
+                0,
+                0,
+                new(1)),
+            new FixedRandom());
+        foreach (var ability in Enum.GetValues<Ability>())
+        {
+            character.Abilities[ability] =
+                character.Abilities[ability] with
+                {
+                    Base = 18,
+                    Current = 18,
+                };
+        }
+        return character;
+    }
 
     private static Character CreateKnight()
     {
