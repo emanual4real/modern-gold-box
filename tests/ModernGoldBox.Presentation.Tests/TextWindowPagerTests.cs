@@ -1,6 +1,6 @@
 using ModernGoldBox.Presentation;
 
-namespace ChampionsOfKrynn.Presentation.Tests;
+namespace ModernGoldBox.Presentation.Tests;
 
 public sealed class TextWindowPagerTests
 {

@@ -13,10 +13,11 @@ direction.
 
 ## Repository boundaries
 
-- `origin source/` is read only source code
-- `original content/` is read only production game build
+- `origin source/` is read-only source code.
+- `original content/` is the read-only production game build.
 
 ## New Implementation
+
 Use C# on .NET 10 for the primary implementation unless the task
 clearly calls for another language.
 
@@ -27,18 +28,18 @@ Keep the projects independent:
 - `src/ModernGoldBox.Formats/`: reusable bounded archive and format
   primitives.
 - `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior,
-  including all sound: the 8086 that runs the original music drivers, the
-  OPL2 and PC-speaker devices, and the sound-effect script player.
+  including all sound emulation: the 8086 host for the original drivers, the
+  sound-chip devices, and the sound-effect script player.
 - `src/ModernGoldBox.Presentation/`: reusable rendering and input
   abstractions.
+- `src/ModernGoldBox.App/`: developer CLI host (`--dev` party-save editor).
 - `src/ChampionsOfKrynn.Core/`: game-specific deterministic state and rules.
 - `src/ChampionsOfKrynn.Formats/`: game-specific records and formats.
-- `src/ChampionsOfKrynn.Presentation/`: game-specific screens and interaction
-  flow. No sound code: screens send sound command ids only.
 - `src/ChampionsOfKrynn.Audio/`: game-specific sound: the sound-card choice
   and the embedded `sounddrv` effect data.
+- `src/ChampionsOfKrynn.Presentation/`: game-specific screens and interaction
+  flow. No sound code: screens send sound command ids only.
 - `src/ChampionsOfKrynn.MonoGame/`: DesktopGL 2D presentation shell.
-- `src/ModernGoldBox.App/`: developer CLI host (`--dev` party-save editor).
 - `tests/`: focused tests for the corresponding projects.
 - `fixtures/`: synthetic, non-proprietary test vectors. Create it when first
   needed; it does not exist yet.
@@ -58,8 +59,13 @@ Keep the projects independent:
    - `// PORT DEFECT:` anything that is implemented, but not the same way as
      the Pascal source, whether or not the difference is deliberate.
    - `// Unimplemented:` anything that has not been implemented.
-   - A difference that C# requires (step 3) is not a port defect.
-3. Document every source defect with a `// SOURCE DEFECT:` comment that includes the file name and line numbers of the defect. Fix a source defect only when the user explicitly instructs it. The exception is a difference that moving from Pascal to C# requires, such as behavior that depends on freed or uninitialized memory or on out-of-range reads; document it the same way and state why C# requires it.
+3. Document every source defect with a `// SOURCE DEFECT:` comment that
+   includes the file name and line numbers of the defect. Fix a source defect
+   only when the user explicitly instructs it. The exception is a difference
+   that moving from Pascal to C# requires, such as behavior that depends on
+   freed or uninitialized memory or on out-of-range reads; document it the
+   same way and state why C# requires it. Such a difference is not a port
+   defect.
 4. After completing an implementation slice or renaming source-driven behavior,
    regenerate the routine tracker:
    - Run `python3 tools/pascal_source_inventory.py`.
@@ -72,15 +78,18 @@ Keep the projects independent:
      described under "Routine tracker" in Step 13 of `docs/PORTING_README.md`.
      Do not infer status from a C# name.
    - Update the completed and pending docs, or the single subsystem document,
-     appropriately
+     appropriately.
 5. Use the status values and their requirements defined in Step 13 of
    `docs/PORTING_README.md`.
 6. Follow the dependency order in Step 9 of `docs/PORTING_README.md`. When a
-    slice depends on an unported prerequisite, record the stub and the
-    behaviors it leaves unverified in the affected status document.
+   slice depends on an unported prerequisite, record the stub and the
+   behaviors it leaves unverified in the affected status document.
 
 ## Testing and validation
-- All unit tests should be based on the behavior of the `./origin source` Pascal code 
+
+- Base tests of ported behavior on the `origin source/` Pascal code (or its
+  assembly), and tests of emulated hardware on that hardware's documented
+  behavior.
 - Run the smallest relevant build and focused test set first, then broaden
   validation when needed.
 - Keep ordinary tests synthetic and independent of locally owned game files.
