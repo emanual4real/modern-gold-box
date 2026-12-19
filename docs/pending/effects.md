@@ -66,7 +66,7 @@ code.
 | 68 | `EffQueueExplosion` | `CombatHitPointZeroEffectService` | Presentation, body and arena cleanup |
 | 69 | `EffParalyzingHit` | `CombatPostHitEffectService` | Message, complete helpless callback |
 | 70 | `EffCreateAcidPool` | `CombatHitPointZeroEffectService` | Presentation |
-| 71 | `EffReflectSpell` | `CombatSpellEffectDispatcher` | Animation, repeated dispatch, target-list replacement |
+| 71 | `EffReflectSpell` | `CombatSpellEffectDispatcher` | Presentation of `CombatReflectedSpellFlightEvent`; flight ends at the caster, not `spellTargets[1]` (PORT DEFECT) |
 | 73 | `EffImmuneBreath` | `CombatIncomingDamageEffectService` | Attack scratch and message |
 | 74 | `EffRandomDispelMagic` | `CombatSpellEffectDispatcher` | Cloud pass, message, per-target loop |
 | 76 | `EffGateInDeadAllies` | `CombatConditionFifteenTargetService` | Recentering, "gates in", CountTeams |
@@ -116,8 +116,7 @@ source are recorded in code and in the mapping notes, not as open work:
   `EffExplodeOnRemoval` above.
 - `EffDragonFear` (72): adjacency comes from the session's targets with a
   Chebyshev fallback and compares `Side`, not the hostile byte; the dragon
-  stands in for `curChar`. Effect 71's reflection message is unported (see
-  `EffReflectSpell`).
+  stands in for `curChar`.
 
 ## Open: removal handlers
 

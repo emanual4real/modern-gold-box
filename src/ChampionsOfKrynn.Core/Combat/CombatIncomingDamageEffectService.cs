@@ -24,7 +24,8 @@ public sealed class CombatIncomingDamageEffectService
         EffectId? pendingEffect,
         int casterLevel,
         bool saved,
-        bool multiTarget)
+        bool multiTarget,
+        CombatSession? session = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(caster);
@@ -83,6 +84,7 @@ public sealed class CombatIncomingDamageEffectService
                 (random.Next(1, 10) == 1 && spell.Area < 8 ||
                  spell.Area > 14))
             {
+                ReflectSpellEffect.Record(session, resolvedTarget, caster);
                 resolvedTarget = caster;
             }
             else if (effectId == KnownEffectIds.CancelDamage)

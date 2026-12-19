@@ -120,7 +120,8 @@ public sealed class ResolveSpellService
                         : effect,
                     casterLevel,
                     saved,
-                    multiTarget ?? targets.Count > 1);
+                    multiTarget ?? targets.Count > 1,
+                    session);
             var resolvedTarget = incoming.Target;
             var pendingEffect = incoming.PendingEffect;
             if (pendingEffect is not null)
@@ -133,7 +134,8 @@ public sealed class ResolveSpellService
                             definition,
                             pendingEffect.Value,
                             casterLevel,
-                            ToDamageElement(activeElementMask));
+                            ToDamageElement(activeElementMask),
+                            session);
                 resolvedTarget = application.Target;
                 pendingEffect = application.PendingEffect;
             }

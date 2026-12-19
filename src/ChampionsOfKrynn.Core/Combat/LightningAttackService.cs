@@ -100,14 +100,15 @@ public sealed class LightningAttackService
             pendingEffect: null,
             casterLevel,
             saved,
-            multiTarget);
+            multiTarget,
+            session);
         // EffReflectSpell (effhndlr.pas:1579-1597) replaces the creature
         // InflictNonWeaponDamage damages with the caster; its move of
         // targetX/targetY to the caster (lines 1585-1586) is reported as
         // Reflected for the handler to apply. Spell 51 (area 8) can never
         // be reflected; spell 60 (area 4) can.
-        // Unimplemented: the 'reflects the spell' message and the icon
-        // flight (lines 1584, 1590-1594), as for every condition-6 caller.
+        // The message and the icon flight (lines 1584, 1590-1594) are
+        // recorded by the incoming-damage service (ReflectSpellEffect).
         var applied = CombatNonWeaponDamageService.Inflict(
             session,
             incoming.Target,

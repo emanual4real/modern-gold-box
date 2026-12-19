@@ -358,6 +358,15 @@ public sealed class CombatTerrainEffectServiceTests
         Assert.Equal(10, combatant.Movement);
         Assert.Equal(
             [
+                // effhndlr.pas:1584, 1590-1594: the message and the icon
+                // flight to the caster precede AddEffectWithMessage's
+                // own message (fxengine.pas:1051).
+                new CombatCreatureMessageEvent(
+                    combatant.Character.Identity.Id,
+                    "reflects the spell"),
+                new CombatReflectedSpellFlightEvent(
+                    combatant.Character.Identity.Id,
+                    owner.Character.Identity.Id),
                 new CombatEffectMessageEvent(
                     owner.Character.Identity.Id,
                     "chokes and gags from nausea"),

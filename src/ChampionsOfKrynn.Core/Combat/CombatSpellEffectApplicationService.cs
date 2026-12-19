@@ -497,7 +497,8 @@ public sealed class CombatSpellEffectApplicationService
                         definition,
                         effect,
                         casterLevel,
-                        DamageElement.None);
+                        DamageElement.None,
+                        session);
             target = condition.Target;
             applied = condition.PendingEffect is not null &&
                 !(saved && saveNegates);

@@ -20,7 +20,8 @@ public sealed class CombatEffectApplicationConditionService
         SpellDefinition spell,
         EffectId pendingEffect,
         int casterLevel,
-        DamageElement element)
+        DamageElement element,
+        CombatSession? session = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(caster);
@@ -32,6 +33,11 @@ public sealed class CombatEffectApplicationConditionService
             casterLevel,
             element,
             out var reflected);
+        if (reflected)
+        {
+            ReflectSpellEffect.Record(session, target, caster);
+        }
+
         return new(reflected ? caster : target, effect);
     }
 

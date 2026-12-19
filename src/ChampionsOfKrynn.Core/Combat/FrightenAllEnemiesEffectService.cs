@@ -28,9 +28,8 @@ public sealed class FrightenAllEnemiesEffectService
     /// PORT DEFECT (effhndlr.pas:1855, 1860): curChar, the caster condition
     /// 9 reads and reflection returns to, is not tracked; the emitter
     /// stands in.
-    /// Unimplemented: effhndlr.pas:1584-1592, effect 71's 'reflects the
-    /// spell' message, icon flight and spellTargets rewrite (the shared
-    /// condition 9 port records none).
+    /// Effect 71's reflection records its message and icon flight in
+    /// condition 9 (ReflectSpellEffect).
     /// </remarks>
     public IReadOnlyList<CharacterId> Apply(
         CombatSession session,

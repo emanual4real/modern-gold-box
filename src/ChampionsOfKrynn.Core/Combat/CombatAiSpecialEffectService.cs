@@ -290,7 +290,8 @@ public sealed class CombatAiSpecialEffectService
                 null,
                 creature.Character.Progression.HighestLevel,
                 saved,
-                true);
+                true,
+                session);
         var damage = saved
             ? incoming.Damage / 2
             : incoming.Damage;

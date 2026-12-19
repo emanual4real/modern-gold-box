@@ -2325,9 +2325,8 @@ public sealed class CombatSpellEffectDispatcher
     /// the caster's combat target, so the combat target is still the one
     /// poisoned. Kept as in the source: the reflected target that
     /// CombatEffectApplicationConditionService returns is not used.
-    /// Unimplemented: effect 71's 'reflects the spell' message and its
-    /// icon flight (effhndlr.pas:1584-1592); the shared condition 9 port
-    /// records neither.
+    /// Effect 71's message and icon flight (effhndlr.pas:1584, 1590-1594)
+    /// are recorded by condition 9 (ReflectSpellEffect).
     /// PORT DEFECT (fxengine.pas:355-356): CheckSpellResistance skips the
     /// magic-resistance roll when the global currentDamage is not 0 and
     /// elementMask has no bit $08. ResolveSpell leaves elementMask 0
@@ -2395,7 +2394,8 @@ public sealed class CombatSpellEffectDispatcher
                     caster.Character,
                     definition,
                     usedItem: usedItem),
-                DamageElement.None);
+                DamageElement.None,
+                session);
         // magic.pas:2036: the handler runs only when condition 9 left
         // currentEffectId at 64.
         var poisoned = condition.PendingEffect ==
@@ -3067,7 +3067,8 @@ public sealed class CombatSpellEffectDispatcher
                 null,
                 CasterLevel(session.GetCombatant(cast.Caster).Character, spell, cast),
                 save is { Saved: true },
-                multiTarget: multiTarget);
+                multiTarget: multiTarget,
+                session: session);
         var damage = save is { Saved: true } ?
             incoming.Damage / 2 :
             incoming.Damage;
@@ -3110,7 +3111,8 @@ public sealed class CombatSpellEffectDispatcher
                     definition,
                     effect,
                     CasterLevel(caster.Character, definition, cast),
-                    profile.Element);
+                    profile.Element,
+                    session);
             if (application.PendingEffect is null)
             {
                 return new(cast, save, 0, 0, null);
@@ -3166,6 +3168,13 @@ public sealed class CombatSpellEffectDispatcher
             var reflectedCast = reflects
                 ? cast with { Target = cast.Caster }
                 : null;
+            if (reflects)
+            {
+                ReflectSpellEffect.Record(
+                    session,
+                    target,
+                    session.GetCombatant(cast.Caster));
+            }
             return new(
                 cast,
                 save,

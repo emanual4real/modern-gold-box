@@ -1477,6 +1477,23 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Equal(
             expectedReflection ? outcome.Caster : null,
             result.ReflectedCast?.Target);
+        // effhndlr.pas:1584, 1590-1594: the message and the icon flight to
+        // the caster. Only the reflecting case is asserted: spell 71's own
+        // table area also feeds condition 9 here, which may reflect on the
+        // d10 for the area-8 profile.
+        if (expectedReflection)
+        {
+            Assert.Contains(
+                new CombatCreatureMessageEvent(
+                    outcome.Target,
+                    "reflects the spell"),
+                result.Events);
+            Assert.Contains(
+                new CombatReflectedSpellFlightEvent(
+                    outcome.Target,
+                    outcome.Caster),
+                result.Events);
+        }
     }
 
     [Fact]

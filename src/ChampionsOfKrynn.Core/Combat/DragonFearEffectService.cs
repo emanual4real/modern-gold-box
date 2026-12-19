@@ -29,9 +29,8 @@ public sealed class DragonFearEffectService
     /// instead of the hostile byte.
     /// PORT DEFECT (effhndlr.pas:1613): the saving throw's caster is the
     /// dragon, not curChar, which the port does not track.
-    /// Unimplemented: effhndlr.pas:1584-1592, the 'reflects the spell'
-    /// message, icon flight and spellTargets rewrite when effect 71
-    /// reflects the Fear (the shared condition 9 port records none).
+    /// Effect 71's reflection of the Fear records its message and icon
+    /// flight in condition 9 (ReflectSpellEffect).
     /// </remarks>
     public IReadOnlyList<CharacterId> Apply(
         CombatSession session,

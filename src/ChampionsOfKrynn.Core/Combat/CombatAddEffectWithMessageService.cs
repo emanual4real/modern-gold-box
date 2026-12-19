@@ -49,9 +49,8 @@ public sealed class CombatAddEffectWithMessageService
     /// PORT DEFECT (charhlp.pas:1503-1507): GetCasterLevel's mage-robe
     /// adjustment is taken as 0, as CombatSpellEffectDispatcher takes it
     /// for Stinking Cloud itself.
-    /// Unimplemented: effect 71's 'reflects the spell' message, its icon
-    /// flight and its rewrite of spellTargets (effhndlr.pas:1584-1592); the
-    /// shared condition 9 port records none of them.
+    /// Effect 71's message and icon flight (effhndlr.pas:1584, 1590-1594)
+    /// are recorded by condition 9 (ReflectSpellEffect).
     /// </remarks>
     public CombatantState? Add(
         CombatSession session,
@@ -86,7 +85,8 @@ public sealed class CombatAddEffectWithMessageService
                     standIn.Character,
                     spell,
                     usedItem: usingItem),
-                DamageElement.None);
+                DamageElement.None,
+                session);
         var recipient = condition.Target;
         if (condition.PendingEffect is null)
         {
