@@ -518,11 +518,16 @@ public sealed class KrynnGame : Game
                 camp.Leave();
                 camp.Reset();
                 // camp.pas:1191-1197, then eclvm.pas:EnterCamp, lines
-                // 1777-1780.
+                // 1776-1784: the camp-interrupted script runs the epilogue
+                // once it ends.
                 exploration.ReturnFromCamp(highlight);
                 if (interrupted)
                 {
                     exploration.RunCampInterrupted();
+                }
+                else
+                {
+                    exploration.EndCamp();
                 }
             }
         }

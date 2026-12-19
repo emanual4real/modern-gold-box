@@ -284,6 +284,8 @@ public sealed class MonoGameExploration
             // explore.pas:340: ParamStr(2) = cmpStr lets Area work where
             // zone0^.areaLock is set.
             DeveloperUnlocked = DeveloperShortcuts,
+            // eclvm.pas:EnterCamp, line 1783.
+            ClearRecentlySaved = () => camp.RecentlySaved = false,
         };
         this.automatic = automatic;
         automaticPause.Cancel();
@@ -788,6 +790,12 @@ public sealed class MonoGameExploration
     public void RunCampInterrupted()
     {
         session?.RunCampInterrupted();
+    }
+
+    /// <summary>See ExplorationSession.EndCamp.</summary>
+    public void EndCamp()
+    {
+        session?.EndCamp();
     }
 
     public bool ResolveCombat(

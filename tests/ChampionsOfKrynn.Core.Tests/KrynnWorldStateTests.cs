@@ -95,16 +95,66 @@ public sealed class KrynnWorldStateTests
     }
 
     [Fact]
-    public void InvalidMageRobeOrdersHaveNoBonus()
+    public void RobeOrderZeroHasNoBonus()
     {
+        // camp.pas:359 tests robeOrder > 0 before reading the zone word.
         var state = KrynnWorldState.CreateNewGame();
 
         Assert.Equal(
             0,
             state.MageRobeBonusSpells(0));
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 2)]
+    [InlineData(3, 2)]
+    [InlineData(4, 0)]
+    public void NewGameRobeBonusComesFromTheInitialPhaseWords(
+        byte robeOrder,
+        byte expected)
+    {
+        // gameinit.pas:122-124 sets $4CF9, $4CFA and $4CFB to 2; camp.pas:
+        // 360-365 reads vars[robeOrder + $4CF8] for any order, so order 3
+        // reads $4CFB and order 4 the zero counter word $4CFC.
+        var state = KrynnWorldState.CreateNewGame();
+
         Assert.Equal(
-            0,
-            state.MageRobeBonusSpells(3));
+            expected,
+            state.MageRobeBonusSpells(robeOrder));
+    }
+
+    [Fact]
+    public void EveryRobeOrderByteReadsItsZoneWord()
+    {
+        // vars[255 + $4CF8] is $4DF7, inside zone 0 ($4B00..$4EFF,
+        // c_gbvm.pas:8-9): byte offset $3F0 + 255 * 2.
+        var state = new KrynnWorldState();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            state.Zone0Storage.Span.Slice(0x3F0 + 255 * 2, 2),
+            1);
+
+        Assert.Equal(
+            1,
+            state.MageRobeBonusSpells(255));
+    }
+
+    [Fact]
+    public void RobeBonusFollowsThePhaseTheClockSteps()
+    {
+        // gametime.pas:55-68: the second ornament ($1FD, limit 1) steps
+        // its phase $4CFA once its counter has reached 1, 3 wrapping to 0;
+        // robe order 2 reads that word (camp.pas:360-365).
+        var state = KrynnWorldState.CreateNewGame();
+        var bonuses = new List<byte>();
+        for (var hour = 0; hour < 8; hour++)
+        {
+            state.AdvanceTopJunctions();
+            bonuses.Add(state.MageRobeBonusSpells(2));
+        }
+
+        // Phase 2 (counter 0 -> 1), 3, 3, 0, 0, 1, 1, 2.
+        Assert.Equal([2, 0, 0, 0, 0, 1, 1, 2], bonuses);
     }
 
     [Fact]

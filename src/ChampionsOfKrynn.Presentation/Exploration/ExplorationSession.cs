@@ -57,6 +57,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private string? encounterNotice;
     private bool campEntryPending;
     private bool campEntryReady;
+    // The camp-interrupted script is running, so eclvm.pas:EnterCamp's
+    // epilogue (lines 1781-1784) waits for it to end (EndCamp).
+    private bool campInterruptedRunning;
+    // eclvm.pas:EnterCamp, line 1784: MapCurs.DrawCursor after camp, which
+    // also draws the cursor over a big picture.
+    private bool overlandCursorDrawnAfterCamp;
     private bool mainMenuEntryReady;
     private int newScriptEntryIndex;
     private bool newScriptTransitionActive;
@@ -354,12 +360,14 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         {
             Status = exception.Message;
             SceneText = string.Join(" ", messages);
+            EndCampAfterInterruptedRun();
             return false;
         }
 
         SceneText = string.Join(" ", messages);
         Status = closedStatus;
         ResetInteractionInput();
+        EndCampAfterInterruptedRun();
         return true;
     }
 
@@ -775,7 +783,30 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public EclPortraitSlots Portraits => portraits;
 
     /// <summary>The PICTURE id of <see cref="ScenePicture"/>, or null.</summary>
-    public byte? ScenePictureId { get; private set; }
+    public byte? ScenePictureId
+    {
+        get => scenePictureId;
+        private set
+        {
+            scenePictureId = value;
+            // A big picture covers the whole map area, and with it a
+            // cursor camp drew (eclvm.pas:EclPicture, lines 353-355).
+            if (value >= ExplorationEclEventHandler.BigPictureFirstId)
+            {
+                overlandCursorDrawnAfterCamp = false;
+            }
+        }
+    }
+
+    private byte? scenePictureId;
+
+    /// <summary>
+    /// Set by the host: GDVars.recentlySaved := 0 in eclvm.pas:EnterCamp
+    /// (line 1783), as the camp's epilogue runs (<see cref="EndCamp"/>).
+    /// The flag is the game's (CampSession.RecentlySaved), which this
+    /// session does not hold.
+    /// </summary>
+    public Action? ClearRecentlySaved { get; set; }
 
     /// <summary>
     /// Whether the overland party cursor is on screen. eclvm.pas:EclPicture,
@@ -783,12 +814,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// area, and only the overland map (121) redraws the cursor; any other
     /// big picture sets the special view and leaves the cursor off until
     /// the map is shown again. Smaller pictures leave the map, and the
-    /// cursor, under them.
+    /// cursor, under them. eclvm.pas:EnterCamp, line 1784 draws the cursor
+    /// after camp whatever picture is up, so it shows over a big picture
+    /// until another big picture covers it.
     /// </summary>
     public bool OverlandCursorVisible =>
         IsOverland &&
-        !(ScenePictureId >= ExplorationEclEventHandler.BigPictureFirstId &&
-          ScenePictureId != ExplorationEclEventHandler.OverlandMapPictureId);
+        (overlandCursorDrawnAfterCamp ||
+         !(ScenePictureId >= ExplorationEclEventHandler.BigPictureFirstId &&
+           ScenePictureId != ExplorationEclEventHandler.OverlandMapPictureId));
 
     /// <summary>
     /// Whether the screen shows the view frame (inset, divider and party
@@ -1393,10 +1427,17 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         }
     }
 
+    /// <summary>
+    /// eclvm.pas:EnterCamp, lines 1776-1778, for a camp that ended with an
+    /// interrupted rest: the interface is redrawn and the campInterrupted
+    /// entry runs. The epilogue (<see cref="EndCamp"/>) follows once the
+    /// script ends, here or after the prompts and combat it pauses for.
+    /// </summary>
     public bool RunCampInterrupted()
     {
         campEntryPending = false;
         campEntryReady = false;
+        campInterruptedRunning = true;
         // PORT DEFECT: the camp menus' highlight (camp.pas) is not shared
         // with exploration, so the interrupted-camp script starts with
         // the first option where the source keeps what camp left.
@@ -1406,12 +1447,88 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         DisplayNoncombatInterface();
         if (sceneScript is null)
         {
+            EndCamp();
             return true;
         }
 
         return RunCampEntryPoint(
             EclEntryPoint.CampInterrupted,
             enteredFromCamp: true);
+    }
+
+    /// <summary>
+    /// eclvm.pas:EnterCamp, lines 1781-1784, after the camp menu (and the
+    /// camp-interrupted script, when the rest was interrupted): the map
+    /// view is drawn again with pictureRedrawRequested set unless an area
+    /// view is up, recentlySaved is cleared, and the overland party cursor
+    /// is drawn unless an area view is up. The host calls this when the
+    /// camp ended without an interruption; <see cref="RunCampInterrupted"/>
+    /// calls it once its script has ended.
+    /// </summary>
+    // PORT DEFECT: the source draws the cursor once (mapcurs.pas:27-37)
+    // and a later redraw that draws no cursor hides it; the port keeps it
+    // shown (OverlandCursorVisible) until a big picture covers it.
+    public void EndCamp()
+    {
+        campInterruptedRunning = false;
+        // Line 1781: pictureRedrawRequested := 1; line 1782.
+        if (!AreaView)
+        {
+            DisplayMapViewAfterCamp();
+        }
+        // Line 1783.
+        ClearRecentlySaved?.Invoke();
+        // Line 1784: view3dFlag and areaView both clear, the overland.
+        if (overland is not null && !AreaView)
+        {
+            overlandCursorDrawnAfterCamp = true;
+        }
+    }
+
+    /// <summary>
+    /// mapview.pas:DisplayMapView (lines 73-98) with pictureRedrawRequested
+    /// set and no area view: nothing after a defeat (line 75); in the 3D
+    /// view the 3D view drawn over the picture box (lines 76-93); on the
+    /// overland the big picture drawn again under the row divider (line
+    /// 95, portrait.pas:DisplayBigPic, lines 255-261).
+    /// </summary>
+    // PORT DEFECT: line 74 skips the overland redraw when GDVars.picArcId,
+    // the loaded animation, is 9; the port does not track it (see
+    // CampPictureLoadSounds), so the redraw always runs.
+    // PORT DEFECT: the source redraws bigPicBuf, the last big picture
+    // loaded; the port has one picture slot, so a small picture shown on
+    // the overland stays where the source draws the big picture over it.
+    private void DisplayMapViewAfterCamp()
+    {
+        if (PartyDefeated)
+        {
+            return;
+        }
+        if (overland is null)
+        {
+            // view3d.pas:Display3DMapView covers the sprite and any
+            // picture in the view box.
+            encounterHandler.MonsterDisplay.ViewRedrawn();
+            ScenePicture = null;
+            ScenePictureId = null;
+            ScenePictureFrame = 0;
+            nextScenePictureFrame = 0;
+            return;
+        }
+        // border.pas:DrawRowDivider replaces CLEAR BOX's view frame and the
+        // position line in it.
+        ViewFrameVisible = false;
+        PositionAndTime = null;
+    }
+
+    // The camp-interrupted script ended in a resumed run: the rest of
+    // eclvm.pas:EnterCamp follows (lines 1781-1784).
+    private void EndCampAfterInterruptedRun()
+    {
+        if (campInterruptedRunning && pendingInteraction is null)
+        {
+            EndCamp();
+        }
     }
 
     public bool ConsumeCampEntry()
@@ -1779,6 +1896,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             SceneText = string.Join(
                 " ",
                 messages);
+            EndCampAfterInterruptedRun();
             return false;
         }
 
@@ -1798,6 +1916,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             Status = "ECL scene continued.";
         }
         ResetInteractionInput();
+        EndCampAfterInterruptedRun();
         return true;
     }
 
@@ -1851,10 +1970,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         {
             Status = exception.Message;
             SceneText = string.Join(" ", messages);
+            EndCampAfterInterruptedRun();
             return false;
         }
 
         SceneText = string.Join(" ", messages);
+        EndCampAfterInterruptedRun();
         return true;
     }
 
@@ -1935,6 +2056,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             SceneText = string.Join(
                 " ",
                 messages);
+            EndCampAfterInterruptedRun();
             return false;
         }
 
@@ -1956,6 +2078,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             Status = $"Combat scene continued: {outcome}.";
         }
         ResetInteractionInput();
+        EndCampAfterInterruptedRun();
         return true;
     }
 
@@ -2631,10 +2754,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             SceneText = string.Join(
                 " ",
                 messages);
+            EndCampAfterInterruptedRun();
             return false;
         }
 
         SceneText = string.Join(" ", messages);
+        EndCampAfterInterruptedRun();
         if (!enteredFromCamp)
         {
             campEntryPending = false;

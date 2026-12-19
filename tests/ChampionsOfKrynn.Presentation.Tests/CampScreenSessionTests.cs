@@ -1040,6 +1040,9 @@ public sealed class CampScreenSessionTests
         memorize.Activate();
         Assert.Equal(CampScreenMode.Memorize, memorize.Mode);
         memorize.Activate();
+        // camp.pas:484-485: Exit ends the choosing, then the pending list
+        // and its prompt (lines 501-506).
+        ChooseMemorizeExit(memorize);
         Assert.Equal(
             CampScreenMode.MemorizeConfirm,
             memorize.Mode);
@@ -1126,6 +1129,8 @@ public sealed class CampScreenSessionTests
 
         screen.Activate();
         screen.Activate();
+        // camp.pas:484-485: Exit ends the choosing.
+        ChooseMemorizeExit(screen);
         Assert.Equal(
             CampScreenMode.MemorizeConfirm,
             screen.Mode);
@@ -1138,6 +1143,67 @@ public sealed class CampScreenSessionTests
         Assert.Contains(
             cleric.Spells.Memorized,
             slot => slot?.Pending == true);
+    }
+
+    [Fact]
+    public void MemorizeUsesTheNewGameRobeBonusWithoutALoadedWorld()
+    {
+        // The source always has zone 0; a new game sets $4CF9 to 2
+        // (gameinit.pas:122), so a robe-1 mage has two bonus spells
+        // (camp.pas:358-365). Each magic-user spell memorized past the
+        // level's slots takes one (lines 366-376), and the bonus lets the
+        // choice through (lines 488-490).
+        var mage = new Character(
+            new(
+                new(1),
+                "Mage",
+                Race.Human,
+                CharacterClass.Mage,
+                0,
+                0)
+            {
+                RobeOrder = 1,
+            },
+            new(),
+            new());
+        mage.Progression.SetClassLevel(5, 1);
+        // magic.pas:ClassCanCastSpell: class 3 needs Intelligence above 8.
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.SpellSlots.Set(3, 1, 1);
+        mage.Spells.SetKnown(new(15), true);
+        var camp = new CampSession(new Party([mage]));
+        var screen = new CampScreenSession(camp, new FixedRandom());
+
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Contains("     Bonus Spells 2", screen.MemorizeSlotLines);
+
+        screen.Activate();
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Contains("     Bonus Spells 1", screen.MemorizeSlotLines);
+        Assert.Equal(
+            2,
+            mage.Spells.Memorized.Count(
+                slot => slot?.Spell == new SpellId(15)));
+        Assert.NotNull(camp.WorldState);
+
+        // The last bonus spell, then none: the Bonus Spells line goes
+        // (camp.pas:399) and a further choice memorizes nothing.
+        screen.Activate();
+        Assert.DoesNotContain(
+            screen.MemorizeSlotLines,
+            line => line.StartsWith("     Bonus Spells"));
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Equal(
+            3,
+            mage.Spells.Memorized.Count(
+                slot => slot?.Spell == new SpellId(15)));
     }
 
     [Fact]
@@ -1166,10 +1232,20 @@ public sealed class CampScreenSessionTests
             screen.Options,
             option => option.StartsWith("Bless"));
         screen.Activate();
-
         Assert.Equal(
-            CampScreenMode.MemorizeConfirm,
-            screen.Mode);
+            2,
+            cleric.Spells.Memorized.Count(
+                slot => slot?.Spell == new SpellId(1)));
+
+        // camp.pas:477-501 with magic.pas:742-745: a full level stays in
+        // the list, and choosing it again memorizes nothing; only Exit
+        // ends the choosing.
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Contains(
+            screen.Options,
+            option => option.StartsWith("Bless"));
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
         Assert.Equal(
             2,
             cleric.Spells.Memorized.Count(
@@ -1242,6 +1318,7 @@ public sealed class CampScreenSessionTests
         Assert.Equal("Spells in Grimoire", memorize.SpellMenuTitle);
         Assert.False(memorize.SpellMenuUsesTitleInset);
         memorize.Activate();
+        ChooseMemorizeExit(memorize);
         Assert.Equal(
             CampScreenMode.MemorizeConfirm,
             memorize.Mode);
@@ -1618,8 +1695,8 @@ public sealed class CampScreenSessionTests
         // slots is array[0..3, 1..5] (types.pas:336), so camp.pas:248-250
         // SpellSlotsRemaining would read past its row. SOURCE DEFECT: the
         // port rejects it (docs/reference/camp-notes.md) instead of
-        // reading out of bounds. Memorizing another spell used to throw
-        // while the list was filtered for remaining slots.
+        // reading out of bounds. It stays listed after another spell is
+        // memorized (magic.pas:742-745 keeps every castable known spell).
         var cleric = CreateCharacter(
             1,
             "Cleric",
@@ -1652,9 +1729,17 @@ public sealed class CampScreenSessionTests
             1,
             cleric.Spells.Memorized.Count(
                 slot => slot?.Spell == new SpellId(1)));
-        Assert.DoesNotContain(
+        Assert.Contains(
             screen.SpellEntries,
             entry => entry.Spell == new SpellId(56));
+    }
+
+    // menucore.pas:253-264: Left wraps the command row to Exit, its last
+    // command; Enter takes it.
+    private static void ChooseMemorizeExit(CampScreenSession screen)
+    {
+        screen.MoveMemorizeAction(-1);
+        screen.Activate();
     }
 
     private static CampScreenSession OpenPendingMemorizeList(
@@ -2186,7 +2271,10 @@ public sealed class CampScreenSessionTests
         // written.
         Assert.Equal(PleaseWaitStep.SavingText, screen.PleaseWait.Text);
         Assert.Null(savedSlot);
+        Assert.False(screen.Session.RecentlySaved);
         Assert.True(screen.RunPendingWork());
+        // saveload.pas:SaveGame, line 829: recentlySaved once written.
+        Assert.True(screen.Session.RecentlySaved);
         Assert.Null(screen.PleaseWait.Text);
         Assert.Equal('B', savedSlot);
         Assert.True(overwriteRequested);

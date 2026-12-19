@@ -76,7 +76,6 @@ public sealed class StartupMenuSession
     private char pendingPartySlot;
     private int dropConfirmation;
     private int exitConfirmation;
-    private bool recentlySaved;
     private KnightPromotionEligibility knightPromotionEligibility;
     private int partyPickMenuSelection;
     public int PartyPickActionSelection { get; private set; }
@@ -959,7 +958,7 @@ public sealed class StartupMenuSession
         if (action is not StartupMenuAction.Exit and not
             StartupMenuAction.SaveCurrentGame)
         {
-            recentlySaved = false;
+            Camp.RecentlySaved = false;
         }
         switch (action)
         {
@@ -1233,7 +1232,7 @@ public sealed class StartupMenuSession
             }
             Camp = loaded;
             Party = loaded.Party;
-            recentlySaved = false;
+            Camp.RecentlySaved = false;
             ReturnToMainMenu($"Loaded party save {slot}.");
         }
         catch (Exception exception) when (
@@ -1267,7 +1266,7 @@ public sealed class StartupMenuSession
                 Camp,
                 pendingPartySlot,
                 overwrite);
-            recentlySaved = true;
+            Camp.RecentlySaved = true;
             ReturnToMainMenu();
         }
         catch (PartySaveConflictException)
@@ -1345,7 +1344,7 @@ public sealed class StartupMenuSession
         }
         if (exitConfirmation == 0 &&
             Party.Members.Count > 0 &&
-            !recentlySaved)
+            !Camp.RecentlySaved)
         {
             exitConfirmation = 1;
             Selection = 1;

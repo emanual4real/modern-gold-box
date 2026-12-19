@@ -1428,16 +1428,21 @@ public sealed class ExplorationSessionTests
             0,
             0,
             [[8, 0, 0, 0, 0, 0, 0, 0]]);
+        var loaded = new List<byte>();
         var session = CreateSession(
             CreateOpenMap(),
             5,
             5,
             script,
-            pictureLoader: id => id switch
+            pictureLoader: id =>
             {
-                7 => preCampPicture,
-                8 => interruptedPicture,
-                _ => throw new KeyNotFoundException(),
+                loaded.Add(id);
+                return id switch
+                {
+                    7 => preCampPicture,
+                    8 => interruptedPicture,
+                    _ => throw new KeyNotFoundException(),
+                };
             });
         // eclmenu.pas:EclInit, line 283 sets $7EE1 to 255 when the area's
         // ECL loads, before any camp; without it eclvm.pas:EclPicture,
@@ -1451,7 +1456,145 @@ public sealed class ExplorationSessionTests
         Assert.Same(preCampPicture, session.ScenePicture);
         Assert.True(session.ConsumeCampEntry());
         Assert.True(session.RunCampInterrupted());
-        Assert.Same(interruptedPicture, session.ScenePicture);
+        Assert.Equal([7, 8], loaded);
+        // eclvm.pas:EnterCamp, lines 1781-1782: once the camp-interrupted
+        // script ends, DisplayMapView draws the 3D view over its picture
+        // (mapview.pas:76-93).
+        Assert.Null(session.ScenePicture);
+        Assert.Null(session.ScenePictureId);
+    }
+
+    [Fact]
+    public void CampEpilogueWaitsForTheInterruptedScriptsPrompt()
+    {
+        // eclvm.pas:EnterCamp, lines 1777-1784: the campInterrupted entry
+        // shows a picture and asks for a number; the map view redraw and
+        // recentlySaved := 0 come only after the script ends.
+        var code = new byte[0x40];
+        byte[] interrupted =
+        [
+            0x0E, 0, 8,
+            0x0F, 0, 0, 2, 0, 0x4B,
+            0x00,
+        ];
+        Array.Copy(interrupted, 0, code, 0x30, interrupted.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8000,
+            0x8030,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: CreatePicture);
+        session.WorldMemory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
+        var cleared = 0;
+        session.ClearRecentlySaved = () => cleared++;
+
+        Assert.False(session.RunCampInterrupted());
+        Assert.True(session.AwaitingEclInput);
+        Assert.Equal((byte)8, session.ScenePictureId);
+        Assert.Equal(0, cleared);
+
+        session.TypeInteraction('1');
+        Assert.True(session.SubmitInteraction(), session.Status);
+
+        Assert.False(session.AwaitingEclInput);
+        Assert.Null(session.ScenePictureId);
+        Assert.Equal(1, cleared);
+    }
+
+    [Fact]
+    public void CampEpilogueRedrawsTheThreeDViewOverThePreCampPicture()
+    {
+        // eclvm.pas:EnterCamp, lines 1775 and 1781-1783: a picture the
+        // preCampCheck entry shows stays through camp; after an
+        // uninterrupted camp DisplayMapView draws the 3D view over it and
+        // recentlySaved is cleared.
+        var code = new byte[0x40];
+        byte[] preCamp = [0x0E, 0, 7, 0x00];
+        Array.Copy(preCamp, 0, code, 0x20, preCamp.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: CreatePicture);
+        session.WorldMemory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
+        var cleared = 0;
+        session.ClearRecentlySaved = () => cleared++;
+
+        Assert.True(session.BeginCamp());
+        Assert.True(session.ConsumeCampEntry());
+        Assert.Equal((byte)7, session.ScenePictureId);
+        session.ReturnFromCamp(6);
+        session.EndCamp();
+
+        Assert.Null(session.ScenePicture);
+        Assert.Null(session.ScenePictureId);
+        Assert.Equal(1, cleared);
+        Assert.False(session.OverlandCursorVisible);
+    }
+
+    [Fact]
+    public void CampEpilogueKeepsTheViewUnderAnAreaView()
+    {
+        // eclvm.pas:EnterCamp, lines 1782 and 1784: with zone0^.areaView
+        // set neither DisplayMapView nor DrawCursor runs; recentlySaved is
+        // still cleared (line 1783).
+        var code = new byte[0x40];
+        byte[] preCamp = [0x0E, 0, 7, 0x00];
+        Array.Copy(preCamp, 0, code, 0x20, preCamp.Length);
+        var script = new EclScript(
+        [
+            0x8000,
+            0x8000,
+            0x8020,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: CreatePicture);
+        session.WorldMemory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
+        var cleared = 0;
+        session.ClearRecentlySaved = () => cleared++;
+
+        Assert.True(session.BeginCamp());
+        Assert.True(session.ConsumeCampEntry());
+        session.WorldMemory.WriteWord(GbvmMemory.Zone0Base + 0x270 / 2, 1);
+        session.EndCamp();
+
+        Assert.Equal((byte)7, session.ScenePictureId);
+        Assert.Equal(1, cleared);
     }
 
     [Fact]
@@ -1984,6 +2127,48 @@ public sealed class ExplorationSessionTests
         Assert.NotNull(session.ScenePicture);
         Assert.False(session.ViewFrameVisible);
         Assert.True(session.OverlandCursorVisible);
+    }
+
+    [Fact]
+    public void CampEpilogueDrawsTheOverlandCursorOverABigPicture()
+    {
+        // eclvm.pas:EnterCamp, lines 1781-1784 on the overland: the big
+        // picture is drawn again under the row divider
+        // (portrait.pas:DisplayBigPic) and MapCurs.DrawCursor draws the
+        // party cursor over it, even over a picture that is not the map.
+        // The next big picture covers it (eclvm.pas:EclPicture, lines
+        // 353-357).
+        var code = new byte[0x40];
+        byte[] initial = [0x0E, 0, 130, 0x00];
+        byte[] preCamp = [0x0E, 0, 131, 0x00];
+        Array.Copy(initial, 0, code, 0x10, initial.Length);
+        Array.Copy(preCamp, 0, code, 0x20, preCamp.Length);
+        var script = new EclScript(
+            [0x8000, 0x8000, 0x8020, 0x8000, 0x8010],
+            code,
+            0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            script,
+            pictureLoader: CreatePicture,
+            worldState: CreateOverlandWorld());
+
+        Assert.True(session.InitializeScene(), session.Status);
+        Assert.Equal((byte)130, session.ScenePictureId);
+        Assert.False(session.OverlandCursorVisible);
+
+        session.EndCamp();
+
+        Assert.True(session.IsOverland);
+        Assert.Equal((byte)130, session.ScenePictureId);
+        Assert.False(session.ViewFrameVisible);
+        Assert.True(session.OverlandCursorVisible);
+
+        Assert.True(session.BeginCamp());
+        Assert.Equal((byte)131, session.ScenePictureId);
+        Assert.False(session.OverlandCursorVisible);
     }
 
     private static DaxPicture CreatePicture(byte _) =>

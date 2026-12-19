@@ -17,7 +17,7 @@ parts are the boxes under them.
 | `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | A member who cannot cast repeats the previous member's cure minutes as in `camp.pas:1046-1077`. Cure rolls, party-order healing and the Fix rest loop are implemented |
 | `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
 | MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Audio is ported: the Rest and Fix `CreatureDowned` sound, and the disk-load silence pair on entry and exit (`CampPictureLoadSounds`), whose PORT DEFECT is that the loaded picture is not tracked. DOS acceptance remains; Pics/Animation will not be implemented (see [completed](../completed/camp.md)) |
-| Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
+| Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. The `EnterCamp` epilogue (`ExplorationSession.EndCamp`) redraws the map view, clears recently-saved and draws the overland cursor. The `picArcId = 9` skip and the `bigPicBuf` redraw wait on loaded-picture tracking |
 | Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partial | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented. Every timed removal the source creates (11, 12, 14, 15, 22, 23, 27, 34, 38, 40, 43, 44, 58, 60, 62, 77, 80, 111, 113) completes on the camp clock when the host supplies the item catalog and `EffectRandom`; deaths during aging run condition 13. Remaining: DOS acceptance |
 | Natural rest healing | `CampSession.CheckRestingHeal` / `CampRestProcess` | Implemented | The Rest loop heals on the 288th step, resets the count and announces it as the source does (`gametime.pas:337-357`). The batch `AdvanceRestTime` path was removed on 2026-12-19, so every camp rest takes this path |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
@@ -28,7 +28,7 @@ parts are the boxes under them.
 | Item sale | `ItemSaleService` | Partial | Pascal half-value stack quote, 16-bit overflow, item removal, and overflow-aware steel payout are implemented; shop UI remains deferred |
 | Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
-| `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Partial | Slots, bonus path, unknown spell, empty slot and sorting are implemented. Persistent bonus-world validation and DOS acceptance remain |
+| `CampMemorizeMenu` rule portion | `CampMemorizeCommand` / `CampScreenSession` / `KrynnWorldState` | Partial | Slots, bonus path from the persistent zone-0 phase word, unknown spell, empty slot and sorting are implemented. DOS acceptance remains |
 | `RuleBookCheck` | `RuleBookCheck` / `RuleBookPromptSession` / `RuleBookTable` / `CampScreenSession` / `MonoGameCamp` | Partial | Source heading/word tables decoded at run time, one `Random(25) + 1` question for all three tries, `ReadString` upper-casing and key range, window frame with the question on rows 2-8 and the `Enter ` prompt on row 24. **PORT DEFECT:** Escape cancels instead of submitting (`textrend.pas:438`), deliberately. A failed check ends the game without saving (`camp.pas:1163-1164`, `CampScreenSession.QuitRequested`). Not checked in the running game |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Partial | Lifecycle, request dispatch and exit cleanup are implemented. Timing, graphics effects, the save-then-quit prompt and DOS acceptance remain |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
@@ -61,8 +61,38 @@ is under "Remaining camp work"):
       `magic.pas:958-961` and `1148` are combat-only.
 - [ ] Check in the running game that entering and leaving camp cuts off a
       sound still playing.
-- [ ] Camp ECL lifecycle: original redraw, recently-saved and cursor details.
-- [ ] `CampMemorizeMenu`: persistent bonus-world validation.
+- [x] Camp ECL lifecycle: original redraw, recently-saved and cursor details
+      (2026-12-19). `ExplorationSession.EndCamp` is `eclvm.pas:EnterCamp`,
+      lines 1781-1784. It runs when camp ends without an interruption, or
+      once the `CampInterrupted` script ends, also after the prompts,
+      combat, shop or temple it pauses for. Unless an area view is up,
+      `DisplayMapView` runs: in the 3D view it draws the view over the
+      picture box and sprite; on the overland the row divider replaces
+      CLEAR BOX's frame; after a defeat it does nothing. `recentlySaved` is
+      now one flag, `CampSession.RecentlySaved`: camp Save sets it
+      (`saveload.pas:829`), the main menu reads and clears it
+      (`chargen.pas:184`, `231`), and the epilogue clears it. On the
+      overland without an area view the party cursor is drawn, also over a
+      big picture, until the next big picture covers it. PORT DEFECT: the
+      port keeps that cursor shown where a later redraw without a cursor
+      would hide it in the source.
+- [ ] `EnterCamp` overland redraw: the `picArcId = 9` skip
+      (`mapview.pas:74`) and the `bigPicBuf` redraw over a small picture
+      (`portrait.pas:255-261`). Both are PORT DEFECTs in
+      `ExplorationSession.DisplayMapViewAfterCamp` until the loaded picture
+      (`picArcName`/`picArcId`) and the last big picture are tracked.
+- [x] `CampMemorizeMenu`: persistent bonus-world validation (2026-12-19).
+      The robe bonus is `zone0^.vars[robeOrder + $4CF8]`
+      (`camp.pas:360-365`), the top-border phase word the clock steps
+      (`gametime.pas:55-68`), shared with scripts and saved with zone 0.
+      `KrynnWorldState.MageRobeBonusSpells` now reads it for every robe
+      order byte (all inside zone 0) instead of refusing orders above 2.
+      A camp with no world yet reads a new game's words, 2
+      (`gameinit.pas:122-124`), instead of no bonus. The Memorize list
+      after a choice no longer drops spells whose level is full: it keeps
+      every castable known spell but a memorized special spell
+      (`magic.pas:742-745`), so the bonus can be spent on a full level
+      (`camp.pas:488-490`), and choosing ends on Exit or an empty list.
 - [ ] `CampMainMenu`: timing, graphics effects and the save-then-quit prompt.
 - [ ] Item selection and UI for capacity, trade, splitting and merging
       (`ItemInventoryService`).

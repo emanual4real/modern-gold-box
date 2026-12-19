@@ -616,16 +616,21 @@ public sealed class CampScreenSession
         }
     }
 
+    // camp.pas:DisplaySpellSlots, lines 358-376: GDVars.bonusSpells for
+    // the current character, recomputed before each Memorize choice
+    // (camp.pas:479) as the source does.
     private byte MageBonusSpells(Character character)
     {
         if (character.Progression.ClassLevels[
                 (int)CharacterClass.Mage] <= 0 ||
-            character.Identity.RobeOrder == 0 ||
-            Session.WorldState is null)
+            character.Identity.RobeOrder == 0)
         {
             return 0;
         }
-        var bonus = Session.WorldState.MageRobeBonusSpells(
+        // The source always has zone 0 (gameinit.pas:118-124 fills it for
+        // a new game), so a camp with no world yet reads a new game's
+        // words rather than having no bonus.
+        var bonus = Session.GetOrCreateWorldState().MageRobeBonusSpells(
             character.Identity.RobeOrder);
         foreach (var level in Enumerable.Range(1, 5))
         {
@@ -2278,6 +2283,9 @@ public sealed class CampScreenSession
                 Session,
                 slot,
                 overwrite);
+            // saveload.pas:SaveGame, line 829, from camp.pas:1168.
+            // eclvm.pas:EnterCamp clears it again after camp (line 1783).
+            Session.RecentlySaved = true;
             Mode = CampScreenMode.ConfirmQuitAfterSave;
             Selection = 1;
             Status = string.Empty;
@@ -3372,28 +3380,13 @@ public sealed class CampScreenSession
                 .Where(entry => entry.Spell != selectedSpell)
                 .ToArray();
         }
-        if (selectedDefinition.CastClass != 2)
-        {
-            spellEntries = spellEntries
-                .Where(entry =>
-                {
-                    var definition =
-                        KnownSpellDefinitions.All.Single(
-                            candidate =>
-                                candidate.Id == entry.Spell);
-                    // A known spell with no slot row (Restoration, level 7)
-                    // has no slot remaining: see SpellSlotCalculator.
-                    return definition.CastClass == 2 ||
-                        new SpellSlotCalculator(
-                                KnownSpellDefinitions.All)
-                            .TryCalculate(
-                                Session.Party.Current!,
-                                definition.Level,
-                                definition.CastClass)
-                            is { Remaining: > 0 };
-                })
-                .ToArray();
-        }
+        // magic.pas:GenerateSpellList, lines 742-745: the next
+        // SpellMenu(1, 2) pass lists every known spell the class can cast
+        // but a memorized special spell (SpellKnown, lines 440-456); a full
+        // level stays listed, and choosing it does nothing unless a
+        // magic-user bonus spell remains (camp.pas:488-490). The list is
+        // empty only when nothing is left, which ends the choosing
+        // (viewchar.pas:1137-1149; camp.pas:484-485).
         if (spellEntries.Count == 0)
         {
             spellEntries = PendingMemorizeEntries(

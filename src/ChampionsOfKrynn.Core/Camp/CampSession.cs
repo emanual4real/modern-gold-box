@@ -69,6 +69,18 @@ public sealed class CampSession : IGameTime
     /// </summary>
     public IRandom? EffectRandom { get; set; }
 
+    /// <summary>
+    /// GDVars.recentlySaved (gdvars.pas:312), one flag for the whole game:
+    /// saveload.pas:SaveGame sets it once the files are written (line
+    /// 829), from the main menu or camp. The main menu clears it for any
+    /// choice but Exit and Save (chargen.pas:184) and reads it before
+    /// quitting (line 231). eclvm.pas:EnterCamp clears it after camp and
+    /// the camp-interrupted script (line 1783). A new game and a loaded
+    /// game start with it clear (gameinit.pas:180, 290). SaveGame does not
+    /// write it, so it is not part of any save.
+    /// </summary>
+    public bool RecentlySaved { get; set; }
+
     public KrynnWorldState GetOrCreateWorldState()
     {
         if (WorldState is null)

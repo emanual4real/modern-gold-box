@@ -110,9 +110,19 @@ public sealed class KrynnWorldState
     public byte Difficulty =>
         unchecked((byte)ReadWord(zone0, 0x3E8));
 
+    /// <summary>
+    /// camp.pas:DisplaySpellSlots, lines 360-365: the bonus spells of a
+    /// robe order are zone0^.vars[robeOrder + $4CF8], 1 or 2, and none for
+    /// any other value. The words are the top-border phases gametime.pas
+    /// steps (lines 55-68; $4CF9 for robe 1, $4CFA for robe 2, $4CFB for
+    /// 3), which a new game starts at 2 (gameinit.pas:122-124, 259-261).
+    /// Every robe order byte indexes zone 0 ($4CF9..$4DF7, inside
+    /// $4B00..$4EFF, c_gbvm.pas:8-9), so none is refused. Order 0 has no
+    /// bonus: line 359 tests robeOrder > 0 before reading.
+    /// </summary>
     public byte MageRobeBonusSpells(byte robeOrder)
     {
-        if (robeOrder is 0 or > 2)
+        if (robeOrder == 0)
         {
             return 0;
         }
