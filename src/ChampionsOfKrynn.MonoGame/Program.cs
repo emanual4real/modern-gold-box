@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Audio;
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
@@ -37,6 +38,9 @@ if (double.IsNaN(combatPresentationSlowdown) ||
         "--combat-presentation-slowdown",
         "The combat presentation slowdown must be from 1 to 20.");
 }
+// KRYNN.CFG's sound line (gameboot.pas:194-201); the port defaults to AdLib.
+var soundCard = SoundCardExtensions.Parse(
+    OptionValue("--sound-device", nameof(SoundCard.AdLib)));
 var saveDirectory = OptionValue(
     "--save-directory",
     string.Empty);
@@ -158,10 +162,10 @@ if (titleArchiveIndex >= 0)
 }
 
 // intro.pas:100-104 plays SOUND.DAX entry 1 through the MIDI.DAX driver for
-// the configured sound mode; the port runs the AdLib driver (GameBoot.SOUND_ADLIB,
-// block 3) from the folder that holds TITLE.DAX.
+// the configured sound mode, from the folder that holds TITLE.DAX.
 TitleMusicData? titleMusicData = null;
 if (titleArchivePath is not null &&
+    soundCard != SoundCard.Off &&
     Path.GetDirectoryName(titleArchivePath) is { } titleDirectory)
 {
     var midiPath = FindGameFile(titleDirectory, "MIDI.DAX");
@@ -183,15 +187,15 @@ if (titleArchivePath is not null &&
                     $"An audio archive exceeds the {maximumArchiveBytes}-byte limit.");
             }
 
-            const byte adLibSoundMode = 2;
             var audio = new DaxAudioCatalog(
                 File.ReadAllBytes(midiPath),
                 File.ReadAllBytes(soundPath));
             titleMusicData = new(
-                audio.ReadDriver(adLibSoundMode),
+                soundCard,
+                audio.ReadDriver((byte)soundCard),
                 audio.ReadSound(1));
             Console.WriteLine(
-                $"Loaded the AdLib title music from {titleDirectory}.");
+                $"Loaded the {soundCard} title music from {titleDirectory}.");
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or
@@ -1109,7 +1113,8 @@ using var game = new KrynnGame(
     campPictureLoader,
     developerUnlocked,
     combatPresentationSlowdown,
-    titleMusicData);
+    titleMusicData,
+    soundCard);
 game.Run();
 
 static string? FindGameFile(string directory, string name) =>

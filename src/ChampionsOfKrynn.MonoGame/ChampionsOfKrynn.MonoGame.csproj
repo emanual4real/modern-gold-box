@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\ChampionsOfKrynn.Audio\ChampionsOfKrynn.Audio.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Core\ChampionsOfKrynn.Core.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Formats\ChampionsOfKrynn.Formats.csproj" />
     <ProjectReference Include="..\ChampionsOfKrynn.Presentation\ChampionsOfKrynn.Presentation.csproj" />

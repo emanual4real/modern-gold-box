@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Audio;
+namespace ChampionsOfKrynn.Core.Audio;
 
 public static class KrynnSoundCommands
 {

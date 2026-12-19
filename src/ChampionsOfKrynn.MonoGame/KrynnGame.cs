@@ -1,3 +1,4 @@
+using ModernGoldBox.Emulation.Audio.Effects;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Combat;
@@ -5,7 +6,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using ModernGoldBox.Presentation;
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Audio;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Developer;
 using ChampionsOfKrynn.Core.Items;
@@ -40,6 +41,7 @@ public sealed class KrynnGame : Game
     private MonoGameSoundCommandSink? soundSink;
     private SoundCommandSession? soundSession;
     private readonly TitleMusicData? titleMusicData;
+    private readonly SoundCard soundCard;
     private MonoGameTitleMusic? titleMusic;
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
@@ -57,10 +59,12 @@ public sealed class KrynnGame : Game
         Func<byte, DaxPicture>? campPictureLoader = null,
         bool developerUnlocked = false,
         double combatPresentationSlowdown = 1,
-        TitleMusicData? titleMusicData = null)
+        TitleMusicData? titleMusicData = null,
+        SoundCard soundCard = SoundCard.AdLib)
     {
         this.developerUnlocked = developerUnlocked;
         this.titleMusicData = titleMusicData;
+        this.soundCard = soundCard;
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
@@ -849,13 +853,21 @@ public sealed class KrynnGame : Game
 
     private void StartSound()
     {
+        // sounddrv.pas:52-74 and intro.pas:100: with the sound mode OFF there
+        // are no effects and no title music.
+        var effectsMode = soundCard.EffectsMode();
+        if (effectsMode == SoundMode.Off)
+        {
+            return;
+        }
+
         try
         {
             soundSink = new(
                 KrynnSoundDriver.CreatePlayer(
-                    SoundMode.PcSpeaker));
+                    effectsMode));
             soundSession = new(
-                SoundMode.PcSpeaker,
+                effectsMode,
                 soundSink);
             soundSession.Start();
             exploration.SetSoundCommand(

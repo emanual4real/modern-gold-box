@@ -14,7 +14,7 @@ using ChampionsOfKrynn.Formats.Presentation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ModernGoldBox.Presentation;
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Audio;
 
 namespace ChampionsOfKrynn.MonoGame;
 

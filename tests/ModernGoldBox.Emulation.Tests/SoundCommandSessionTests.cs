@@ -1,6 +1,6 @@
-using ModernGoldBox.Presentation;
+using ModernGoldBox.Emulation.Audio.Effects;
 
-namespace ChampionsOfKrynn.Presentation.Tests;
+namespace ModernGoldBox.Emulation.Tests;
 
 public sealed class SoundCommandSessionTests
 {

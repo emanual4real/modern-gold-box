@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Audio;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -43,7 +44,7 @@ public sealed class MonoGameAppSettingsLoader
                 $"Configuration file is empty: {path}");
         ValidateRequiredSettings(settings, commandLine, path);
         Console.WriteLine($"Loaded app configuration from {path}.");
-        return ToArguments(settings, Path.GetDirectoryName(path)!);
+        return ToArguments(settings, Path.GetDirectoryName(path)!, commandLine);
     }
 
     private static void ValidateRequiredSettings(
@@ -82,7 +83,8 @@ public sealed class MonoGameAppSettingsLoader
 
     private static string[] ToArguments(
         MonoGameAppSettings settings,
-        string baseDirectory)
+        string baseDirectory,
+        string[] commandLine)
     {
         var result = new List<string>();
         var saves = settings.Saves ?? new();
@@ -108,6 +110,15 @@ public sealed class MonoGameAppSettingsLoader
         if (settings.Developer?.Unlocked == true)
         {
             result.Add("--developer");
+        }
+        if (!string.IsNullOrWhiteSpace(settings.Sound?.Device))
+        {
+            if (!HasOption(commandLine, "--sound-device"))
+            {
+                SoundCardExtensions.Parse(settings.Sound.Device);
+                result.Add("--sound-device");
+                result.Add(settings.Sound.Device);
+            }
         }
         var slowdown = settings.Developer?.CombatPresentationSlowdown ?? 1;
         if (double.IsNaN(slowdown) || slowdown < 1 || slowdown > 20)

@@ -9,7 +9,7 @@ using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Presentation.MainMenu;
 using ChampionsOfKrynn.Presentation.Status;
 using ChampionsOfKrynn.Presentation.Temple;

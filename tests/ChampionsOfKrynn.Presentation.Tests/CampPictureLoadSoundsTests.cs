@@ -1,4 +1,4 @@
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Audio;
 using ChampionsOfKrynn.Presentation.Camp;
 
 namespace ChampionsOfKrynn.Presentation.Tests;

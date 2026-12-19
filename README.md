@@ -55,3 +55,11 @@ I currently have the byte-for-byte decompile of **Champions of Krynn**, **Death 
 ### Milestone 9 - Customization
 - **Dark Queen of Krynn** introduced the first change in the artwork assets.  I want to make this customizable so that you can use those assets on older games if you own DQK.
 - Checklist or some tool to provide your own artwork that can be used instead for any game
+
+## App Settings
+- `saves` - path to save your game files
+- `gameContent: directory` - path to the original game files
+- `sound: device` - choose sound device
+    - AdLib
+    - PcSpeaker
+    - Off

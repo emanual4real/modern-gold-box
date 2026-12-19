@@ -1,4 +1,6 @@
-namespace ModernGoldBox.Presentation;
+using ModernGoldBox.Emulation.Audio.Speaker;
+
+namespace ModernGoldBox.Emulation.Audio.Effects;
 
 public sealed class SoundDriverPlayer
 {
@@ -8,7 +10,6 @@ public sealed class SoundDriverPlayer
     private const int VoiceSize = 48;
     private const int TicksField = 0;
     private const int ScriptField = 2;
-    private const int FrequencyTableBase = 1_193_182;
     private readonly SoundDriverImage image;
     private readonly Voice[] voices =
         Enumerable.Range(0, VoiceCount)
@@ -17,6 +18,7 @@ public sealed class SoundDriverPlayer
     private readonly ushort[] frequencyTable =
         new ushort[12];
     private readonly SoundMode mode;
+    private readonly PcSpeakerDevice? speaker;
     private readonly bool preserveSpeakerIdleVoiceDefect;
     private int sampleRate;
     private double phase;
@@ -47,6 +49,13 @@ public sealed class SoundDriverPlayer
         this.sampleRate = sampleRate;
         this.preserveSpeakerIdleVoiceDefect =
             preserveSpeakerIdleVoiceDefect;
+        if (mode == SoundMode.PcSpeaker)
+        {
+            // sounddrv.asm:414-417: InstallSoundTimer puts PIT channel 2 in
+            // square-wave mode, low byte then high byte.
+            speaker = new PcSpeakerDevice(sampleRate);
+            speaker.Out(PcSpeakerDevice.ControlPort, 0xB6);
+        }
         var tableOffset = mode == SoundMode.PcSpeaker
             ? image.SpeakerFrequencyTableOffset
             : image.TandyFrequencyTableOffset;
@@ -73,6 +82,10 @@ public sealed class SoundDriverPlayer
         returnAddress = 0;
         phase = 0;
         tickRemainder = 0;
+        // PORT DEFECT: sounddrv.asm:539-543 and 577-581 clear the speaker
+        // gate on the next timer tick after soundId becomes 0; here it is
+        // cleared at once.
+        SetSpeakerGate(0);
     }
 
     public void SetOutputEnabled(bool enabled) =>
@@ -115,7 +128,10 @@ public sealed class SoundDriverPlayer
             {
                 // SOURCE DEFECT: the 0-length idle script in voices 1-3
                 // clears voice 0's active duration immediately after voice 0
-                // starts. Native output skips only that exact idle script.
+                // starts, so the speaker sounds for that one tick only
+                // (sounddrv.asm:556-581). Fixed at the user's instruction
+                // (2026-12-19): native output skips only that exact idle
+                // script; preserveSpeakerIdleVoiceDefect keeps the source.
                 continue;
             }
             voices[voiceIndex].Set(
@@ -184,45 +200,21 @@ public sealed class SoundDriverPlayer
 
     private short CurrentSample()
     {
+        if (speaker is not null)
+        {
+            // The speaker sounds whatever updateSpeaker last programmed.
+            return speaker.Generate();
+        }
         if (outputOn == 0 || !Active)
         {
             phase = 0;
             return 0;
         }
-        if (mode == SoundMode.Tandy)
-        {
-            return TandySample();
-        }
-        return SpeakerSample();
+        return TandySample();
     }
 
-    private short SpeakerSample()
-    {
-        var voice = voices.FirstOrDefault(
-            candidate =>
-                candidate.Get(10) != 0 &&
-                candidate.Get(TicksField) != 0);
-        if (voice is null)
-        {
-            phase = 0;
-            return 0;
-        }
-        var divisor = voice.Get(8);
-        if (divisor == 0 ||
-            (voice.Get(10) & 3) == 0)
-        {
-            return 0;
-        }
-        var frequency =
-            (double)FrequencyTableBase / divisor;
-        phase += frequency * 2 / sampleRate;
-        if (phase >= 1)
-        {
-            phase -= Math.Floor(phase);
-        }
-        return (short)(phase < 0.5 ? 10_000 : -10_000);
-    }
-
+    // Unimplemented: sounddrv.asm:584-654 updateTandy's writes to the
+    // SN76496 at port C0h. This approximates the chip with sine voices.
     private short TandySample()
     {
         var mixed = 0.0;
@@ -264,6 +256,11 @@ public sealed class SoundDriverPlayer
 
     private void StepTick()
     {
+        if (speaker is not null)
+        {
+            UpdateSpeaker();
+            return;
+        }
         if (currentSound == 0)
         {
             return;
@@ -278,6 +275,58 @@ public sealed class SoundDriverPlayer
                 StepVoice(voiceIndex);
             }
         }
+    }
+
+    // sounddrv.asm:536-582 updateSpeaker: step each sounding voice, give the
+    // speaker to the first one still sounding after its own step, and send
+    // its divisor to PIT channel 2 and its level's low bits to port 61h.
+    private void UpdateSpeaker()
+    {
+        if (currentSound == 0)
+        {
+            SetSpeakerGate(0);
+            return;
+        }
+        Voice? speakerVoice = null;
+        for (var voiceIndex = 0;
+             voiceIndex < voices.Length;
+             voiceIndex++)
+        {
+            var voice = voices[voiceIndex];
+            if (voice.Get(TicksField) == 0)
+            {
+                continue;
+            }
+            StepVoice(voiceIndex);
+            if (speakerVoice is null &&
+                voice.Get(10) != 0 &&
+                voice.Get(TicksField) != 0)
+            {
+                speakerVoice = voice;
+            }
+        }
+        if (outputOn == 0 || speakerVoice is null)
+        {
+            SetSpeakerGate(0);
+            return;
+        }
+        var divisor = speakerVoice.Get(8);
+        speaker!.Out(PcSpeakerDevice.CounterPort, (byte)divisor);
+        speaker.Out(PcSpeakerDevice.CounterPort, (byte)(divisor >> 8));
+        SetSpeakerGate(speakerVoice.Get(10) & 3);
+    }
+
+    // sounddrv.asm:577-581 setSpeakerGate: keep port 61h's other bits.
+    private void SetSpeakerGate(int bits)
+    {
+        if (speaker is null)
+        {
+            return;
+        }
+        var value = speaker.In(PcSpeakerDevice.SpeakerPort);
+        speaker.Out(
+            PcSpeakerDevice.SpeakerPort,
+            (byte)((value & 0xFC) | bits));
     }
 
     private void StepVoice(int voiceIndex)

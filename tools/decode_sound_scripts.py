@@ -289,7 +289,7 @@ def main():
             for index in range(0, len(values), 12)
         ]
         output = (
-            "namespace ChampionsOfKrynn.Presentation.Audio;\n\n"
+            "namespace ChampionsOfKrynn.Audio;\n\n"
             "internal static class KrynnSoundDriverData\n"
             "{\n"
             f"    internal const ushort SpeakerTableOffset = "

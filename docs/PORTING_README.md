@@ -129,9 +129,11 @@ directions:
 ```text
 ModernGoldBox.App             -> ChampionsOfKrynn.Core, .Formats
                                  ModernGoldBox.Engine, .Formats, .Emulation
-ChampionsOfKrynn.MonoGame     -> ChampionsOfKrynn.Presentation, .Core, .Formats
+ChampionsOfKrynn.MonoGame     -> ChampionsOfKrynn.Presentation, .Audio, .Core,
+                                 .Formats, ModernGoldBox.Emulation
 ChampionsOfKrynn.Presentation -> ChampionsOfKrynn.Core, .Formats
                                  ModernGoldBox.Presentation
+ChampionsOfKrynn.Audio        -> ModernGoldBox.Emulation
 ChampionsOfKrynn.Formats      -> ChampionsOfKrynn.Core, ModernGoldBox.Formats
 ChampionsOfKrynn.Core         -> ModernGoldBox.Engine
 ModernGoldBox.Formats, .Emulation, .Presentation -> ModernGoldBox.Engine
@@ -151,7 +153,11 @@ under `tests/`.
    `ModernGoldBox.Presentation`. Put *Champions of Krynn*-specific menus,
    screens, artwork flow, and interaction sequencing in
    `ChampionsOfKrynn.Presentation`.
-5. Place optional DOS-compatible behavior in the emulation project.
+5. Place optional DOS-compatible behavior in the emulation project. Sound is
+   separate from presentation: device emulation, driver hosting and the
+   effect-script player live in `ModernGoldBox.Emulation`, game-specific
+   sound data and card selection in `ChampionsOfKrynn.Audio`. Screens only
+   send sound command ids (`ChampionsOfKrynn.Core.Audio.KrynnSoundCommands`).
 6. Put each project’s focused tests in the corresponding test project.
 7. Replace Pascal global state with owned session state and injected services.
 8. Keep temporary demo adapters in `ModernGoldBox.App` or in tests so

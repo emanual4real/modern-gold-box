@@ -1,6 +1,6 @@
-using ModernGoldBox.Presentation;
+using ModernGoldBox.Emulation.Audio.Effects;
 
-namespace ChampionsOfKrynn.Presentation.Audio;
+namespace ChampionsOfKrynn.Audio;
 
 public static class KrynnSoundDriver
 {

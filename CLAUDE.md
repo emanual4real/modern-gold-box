@@ -26,13 +26,17 @@ Keep the projects independent:
   no graphics, audio, file-system, DOS, or UI dependencies.
 - `src/ModernGoldBox.Formats/`: reusable bounded archive and format
   primitives.
-- `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior.
+- `src/ModernGoldBox.Emulation/`: optional DOS-compatible I/O and behavior,
+  including all sound: the 8086 that runs the original music drivers, the
+  OPL2 and PC-speaker devices, and the sound-effect script player.
 - `src/ModernGoldBox.Presentation/`: reusable rendering and input
   abstractions.
 - `src/ChampionsOfKrynn.Core/`: game-specific deterministic state and rules.
 - `src/ChampionsOfKrynn.Formats/`: game-specific records and formats.
 - `src/ChampionsOfKrynn.Presentation/`: game-specific screens and interaction
-  flow.
+  flow. No sound code: screens send sound command ids only.
+- `src/ChampionsOfKrynn.Audio/`: game-specific sound: the sound-card choice
+  and the embedded `sounddrv` effect data.
 - `src/ChampionsOfKrynn.MonoGame/`: DesktopGL 2D presentation shell.
 - `src/ModernGoldBox.App/`: developer CLI host (`--dev` party-save editor).
 - `tests/`: focused tests for the corresponding projects.

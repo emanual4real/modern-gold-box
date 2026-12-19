@@ -1,5 +1,8 @@
+using ChampionsOfKrynn.Audio;
 using Microsoft.Xna.Framework.Audio;
+using ModernGoldBox.Emulation.Audio;
 using ModernGoldBox.Emulation.Audio.Opl;
+using ModernGoldBox.Emulation.Audio.Speaker;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -11,11 +14,12 @@ public interface ITitleMusic
     void Stop();
 }
 
-/// <summary>The AdLib driver from MIDI.DAX and the score from SOUND.DAX entry 1.</summary>
-public sealed record TitleMusicData(byte[] Driver, byte[] Score);
+/// <summary>The card's driver from MIDI.DAX (block soundMode + 1) and the score from SOUND.DAX entry 1.</summary>
+public sealed record TitleMusicData(SoundCard Card, byte[] Driver, byte[] Score);
 
 /// <summary>
-/// Streams the original AdLib driver's title music, run by <see cref="AdLibMusicPlayer"/>, to a MonoGame dynamic sound.
+/// Streams the title music, played by the card's original driver in <see cref="MusicDriverPlayer"/>, to a MonoGame
+/// dynamic sound.
 /// </summary>
 public sealed class MonoGameTitleMusic : ITitleMusic, IDisposable
 {
@@ -27,7 +31,7 @@ public sealed class MonoGameTitleMusic : ITitleMusic, IDisposable
     private readonly DynamicSoundEffectInstance output;
     private readonly short[] samples = new short[BufferSamples];
     private readonly byte[] bytes = new byte[BufferSamples * sizeof(short)];
-    private AdLibMusicPlayer? player;
+    private MusicDriverPlayer? player;
 
     public MonoGameTitleMusic(TitleMusicData data)
     {
@@ -45,17 +49,12 @@ public sealed class MonoGameTitleMusic : ITitleMusic, IDisposable
     /// <summary>
     /// intro.pas:100-104: LoadMidiDriver, InstallTimer, LoadSound(1, 2) and PlaySound(2).
     /// </summary>
-    // PORT DEFECT: intro.pas:100 loads MIDI.DAX block soundMode + 1 for the KRYNN.CFG sound letter
-    // (gameboot.pas:194-201); the port always plays the AdLib driver, block 3, as if the letter were 'A', and never
-    // the CMS, Roland, Tandy or speaker music drivers. In-game effects use the PC speaker, which is what 'A' gives too
-    // (sounddrv.pas:66-70).
-    // PORT DEFECT: each Play creates a new OPL2 chip as well as reloading the driver; a real AdLib keeps its register
-    // state between introductions. The driver's play routine rewrites every register it uses, so nothing audible
-    // differs.
+    // PORT DEFECT: each Play creates a new device as well as reloading the driver; real hardware keeps its state
+    // between introductions. The drivers' play routines reprogram what they use, so nothing audible differs.
     public void Play()
     {
         Stop();
-        player = new AdLibMusicPlayer(data.Driver, SampleRate);
+        player = new MusicDriverPlayer(data.Driver, CreateDevice(data.Card), SampleRate);
         player.Play(data.Score);
         Fill();
         output.Play();
@@ -79,6 +78,14 @@ public sealed class MonoGameTitleMusic : ITitleMusic, IDisposable
         Stop();
         output.Dispose();
     }
+
+    private static IMusicDevice CreateDevice(SoundCard card) => card switch
+    {
+        SoundCard.AdLib => new AdLibDevice(),
+        SoundCard.PcSpeaker => new PcSpeakerDevice(SampleRate),
+        // Unimplemented: the CMS, Roland and Tandy music drivers (MIDI.DAX blocks 1, 2 and 4).
+        _ => throw new NotSupportedException($"No {card} music device is implemented."),
+    };
 
     private void Fill()
     {

@@ -53,6 +53,11 @@ monster, sprite, combat, and optional disk-2 demo files) inside that directory.
   `--developer`. It currently unlocks only the combat Alt-X victory cheat,
   where every enemy dies ("The Gods intervene!"). While locked, Alt-X shows
   "That doesn't work".
+- `sound.device` (default `AdLib`) picks the sound card, as the original
+  `KRYNN.CFG` does: `AdLib`, `PcSpeaker` or `Off`, in any case. `Off`
+  silences the music and the effects. The equivalent command-line option is
+  `--sound-device`. `Cms`, `Roland` and `Tandy` are refused as not
+  implemented yet.
 
 ### Command-line options
 
@@ -77,9 +82,11 @@ dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
 - `--treasure-archive` supplies fixed TREASURE blocks; random treasure stays
   synthetic without it.
 - With `--title-archive`, the title music plays if `MIDI.DAX` and `SOUND.DAX`
-  are in the same folder as `TITLE.DAX`. The original AdLib driver from
-  `MIDI.DAX` runs on an emulated 8086 and drives an emulated OPL2 chip (a C#
-  port of ymfm). F8 mutes it with the other sound.
+  are in the same folder as `TITLE.DAX`. The original driver for the chosen
+  card from `MIDI.DAX` runs on an emulated 8086 and drives an emulated OPL2
+  chip (a C# port of ymfm) for AdLib, or an emulated PC speaker. F8 mutes it
+  with the other sound.
+- `--sound-device AdLib|PcSpeaker|Off` overrides `sound.device`.
 
 To start directly from an original DOS save slot (the title prompt is skipped
 only in this case):

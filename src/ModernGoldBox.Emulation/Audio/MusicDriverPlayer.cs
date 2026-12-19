@@ -1,33 +1,35 @@
-namespace ModernGoldBox.Emulation.Audio.Opl;
+namespace ModernGoldBox.Emulation.Audio;
 
 /// <summary>
-/// Plays a score through an original AdLib music driver: the driver runs in <see cref="ResidentSoundDriver"/> and
-/// writes a <see cref="Ym3812"/>, which is resampled to the output rate. The driver is ticked at the SndLoad timer
-/// rate, measured in chip samples. Safe to call from a game thread and an audio thread.
+/// Plays a score through an original resident music driver from MIDI.DAX: the driver runs in
+/// <see cref="ResidentSoundDriver"/> and programs an <see cref="IMusicDevice"/>, whose samples are resampled to the
+/// output rate. The driver is ticked at the SndLoad timer rate, measured in device samples. Safe to call from a game
+/// thread and an audio thread.
 /// </summary>
-public sealed class AdLibMusicPlayer
+public sealed class MusicDriverPlayer
 {
     /// <summary>The slot the introduction loads its score into (intro.pas:103-104).</summary>
     public const byte ScoreSlot = 2;
 
     private readonly object gate = new();
-    private readonly Ym3812 chip;
+    private readonly IMusicDevice device;
     private readonly ResidentSoundDriver driver;
-    private readonly double chipSamplesPerTick;
-    private readonly double chipSamplesPerOutputSample;
+    private readonly double deviceSamplesPerTick;
+    private readonly double deviceSamplesPerOutputSample;
     private double tickAccumulator;
     private double sourcePosition = 1.0;
     private short previous;
     private short current;
 
-    public AdLibMusicPlayer(ReadOnlySpan<byte> driverImage, int outputSampleRate)
+    public MusicDriverPlayer(ReadOnlySpan<byte> driverImage, IMusicDevice device, int outputSampleRate)
     {
+        ArgumentNullException.ThrowIfNull(device);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(outputSampleRate);
-        chip = new Ym3812();
-        driver = new ResidentSoundDriver(driverImage, new AdLibPortBus(chip));
+        this.device = device;
+        driver = new ResidentSoundDriver(driverImage, device);
         OutputSampleRate = outputSampleRate;
-        chipSamplesPerTick = chip.SampleRate / ResidentSoundDriver.TicksPerSecond;
-        chipSamplesPerOutputSample = chip.SampleRate / outputSampleRate;
+        deviceSamplesPerTick = device.SampleRate / ResidentSoundDriver.TicksPerSecond;
+        deviceSamplesPerOutputSample = device.SampleRate / outputSampleRate;
     }
 
     public int OutputSampleRate { get; }
@@ -62,25 +64,25 @@ public sealed class AdLibMusicPlayer
                 while (sourcePosition >= 1.0)
                 {
                     previous = current;
-                    current = NextChipSample();
+                    current = NextDeviceSample();
                     sourcePosition -= 1.0;
                 }
 
                 destination[index] = (short)Math.Round(previous + ((current - previous) * sourcePosition));
-                sourcePosition += chipSamplesPerOutputSample;
+                sourcePosition += deviceSamplesPerOutputSample;
             }
         }
     }
 
-    private short NextChipSample()
+    private short NextDeviceSample()
     {
         tickAccumulator += 1.0;
-        if (tickAccumulator >= chipSamplesPerTick)
+        if (tickAccumulator >= deviceSamplesPerTick)
         {
-            tickAccumulator -= chipSamplesPerTick;
+            tickAccumulator -= deviceSamplesPerTick;
             driver.Tick();
         }
 
-        return chip.Generate();
+        return device.Generate();
     }
 }

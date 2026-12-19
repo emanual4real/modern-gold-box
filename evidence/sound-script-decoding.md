@@ -24,7 +24,7 @@ assembly:
 ```sh
 python3 tools/decode_sound_scripts.py \
   --driver-object "origin source/champions-of-krynn/obj/SOUNDDRV.OBJ" \
-  --emit-csharp src/ChampionsOfKrynn.Presentation/Audio/KrynnSoundDriverData.cs
+  --emit-csharp src/ChampionsOfKrynn.Audio/KrynnSoundDriverData.cs
 ```
 
 The assembled 5,728-byte image is bounded generated source data. It contains

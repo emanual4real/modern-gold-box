@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 

@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Presentation.Audio;
+namespace ChampionsOfKrynn.Audio;
 
 internal static class KrynnSoundDriverData
 {

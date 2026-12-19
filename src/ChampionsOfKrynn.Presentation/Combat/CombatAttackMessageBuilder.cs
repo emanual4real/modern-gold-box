@@ -3,7 +3,7 @@ using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Audio;
 
 namespace ChampionsOfKrynn.Presentation.Combat;
 

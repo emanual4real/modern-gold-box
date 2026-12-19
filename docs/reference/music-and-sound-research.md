@@ -137,9 +137,10 @@ only calls offset 0, entry 0 is presumably the `AH` dispatcher.
 
 | Piece | Where | State |
 |---|---|---|
-| DAX extraction of drivers and the score | `DaxAudioCatalog` (`src/ChampionsOfKrynn.Formats/Presentation/`) | Bytes only; nothing interprets them |
-| Command gating and active state | `SoundCommandSession`, `ISoundCommandSink` (`src/ModernGoldBox.Presentation/`) | Partial |
-| Speaker-script interpreter to PCM | `SoundDriverPlayer`, `SoundDriverImage` | PC speaker works; Tandy path exists but `ProgramTandyVoices` is Not started in the mapping |
+| DAX extraction of drivers and the score | `DaxAudioCatalog` (`src/ChampionsOfKrynn.Formats/Presentation/`) | Bytes only |
+| Command gating and active state | `SoundCommandSession`, `ISoundCommandSink` (`src/ModernGoldBox.Emulation/Audio/Effects/`) | Partial |
+| Speaker-script interpreter to PCM | `SoundDriverPlayer`, `SoundDriverImage` (`src/ModernGoldBox.Emulation/Audio/Effects/`); the game's scripts in `KrynnSoundDriverData` (`src/ChampionsOfKrynn.Audio/`) | PC speaker works through `PcSpeakerDevice`; Tandy is a sine approximation and `ProgramTandyVoices` is Not started in the mapping |
+| Sound-card choice | `SoundCard` (`src/ChampionsOfKrynn.Audio/`) | AdLib, PC speaker, Off |
 | MonoGame output | `MonoGameSoundCommandSink` | Plays commands 2-12 from an 8-second PCM render |
 | Original game with audio capture | `tools/run_original_game.py --audio-capture` | Raw SDL PCM, 44.1 kHz stereo |
 
@@ -299,14 +300,15 @@ The title music now plays in the MonoGame shell:
   source file and in `YMFM-LICENSE.txt` beside it. Only the YM3812 is kept;
   its timers, IRQ and CSM key-on are not emulated, which the music driver
   does not use. It runs at the AdLib clock over 72, 49,716 Hz.
-- `AdLibPortBus` connects the driver's `OUT 388h/389h` to the chip.
-  `AdLibMusicPlayer` ticks the driver every 49,716 / 54.62, about 910.2, chip
-  samples and resamples linearly to the output rate.
+- `AdLibPortBus` connects the driver's `OUT 388h/389h` to the chip, and
+  `AdLibDevice` presents both as an `IMusicDevice`. `MusicDriverPlayer`
+  ticks the driver every device rate / 54.62 samples (about 910.2 for the
+  OPL2) and resamples linearly to the output rate.
 - `MonoGameTitleMusic` streams it at 44.1 kHz. `MonoGameTitleSequence`
   starts it with the introduction and on every restart, and stops it where
   `FinishIntroduction` would (`intro.pas:44-46`). `Program.cs` loads
-  `MIDI.DAX` block 3 and `SOUND.DAX` entry 1 from the `--title-archive`
-  folder.
+  `MIDI.DAX` block soundMode + 1 (3 for AdLib) and `SOUND.DAX` entry 1 from
+  the `--title-archive` folder.
 
 Rendering speed: 150 s of music in about 4.5 s on the devcontainer.
 
@@ -320,9 +322,9 @@ Still missing:
 
 1. The exit path (`gameio.pas:63-70`) has no music to stop: the port's title
    sequence always ends through `FinishIntroduction`'s equivalent first.
-2. `KRYNN.CFG` sound letters: the port always behaves as `A`. Only AdLib has
-   been compared; the CMS, Roland, Tandy and speaker music drivers would need
-   their own port models and captures.
+2. `KRYNN.CFG` sound letters are not read; the card comes from the
+   `sound.device` setting instead (below). The CMS, Roland and Tandy music
+   drivers still need their own device models and captures.
 3. Listening on real AdLib hardware, or a recording of one, to confirm the
    chip emulation by ear.
 
@@ -348,6 +350,43 @@ code.
 5. Comment any difference from the driver's timing or voice allocation as a
    `PORT DEFECT` with the driver offset, as the source has no Pascal lines
    for it.
+
+#### PC-speaker music (2026-12-19)
+
+`MIDI.DAX` block 5 is the speaker driver. It uses only PIT channel 2 and
+port 61h: control word `B6h` (channel 2, low then high byte, mode 3), the
+note's count on port 42h, and bits 0 and 1 of port 61h. It plays one voice
+and rests by loading a count of 1, a tone far above hearing.
+
+`PcSpeakerDevice` (`ModernGoldBox.Emulation/Audio/Speaker/`) models that:
+a square wave of 1,193,182 / count Hz while both bits are set, averaged over
+each output sample, then a 20 Hz DC-blocking high-pass, as a speaker cone
+cannot hold a steady offset. It runs at the output rate, so the player does
+not resample. Control words for channels 0 and 1, and PIT modes other than
+the square wave and rate generator, are not modelled; the driver does not
+use them.
+
+The real driver ran the whole score without a fault; 150 s render in 0.24 s.
+Compared with DOSBox-X recording the game with `P` in `KRYNN.CFG` (70 s,
+aligned at a 3.56 s offset): the loudness envelope correlates at 0.827, and
+the strongest pitch is in the same FFT bin in 352 of 379 windows, an octave
+apart in 1 more. The port is 1.74 times louder; the level is a free choice
+(`amplitude`, default 20,000).
+
+#### Choosing the card
+
+`sound.device` in `appsettings.json`, or `--sound-device` on the command
+line, picks the card as `KRYNN.CFG` line 2 does (`gameboot.pas:194-201`):
+
+| Value | `soundMode` | Music driver | Effects |
+|---|---|---|---|
+| `AdLib` (default) | 2 | `MIDI.DAX` block 3, `Ym3812` | PC speaker |
+| `PcSpeaker` | 4 | `MIDI.DAX` block 5, `PcSpeakerDevice` | PC speaker |
+| `Off` | 5 | none | none |
+
+Effects go to the speaker in every mode but Tandy (`sounddrv.pas:66-70`).
+`Cms`, `Roland` and `Tandy` are known names but are refused as not
+implemented yet.
 
 ### 5. Shortcut: use the captures directly
 

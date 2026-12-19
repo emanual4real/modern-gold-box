@@ -9,7 +9,7 @@ namespace ModernGoldBox.Emulation.Tests;
 /// </summary>
 public sealed class ResidentSoundDriverTests
 {
-    private static readonly byte[] SyntheticDriver = BuildDriver();
+    internal static readonly byte[] SyntheticDriver = BuildDriver();
 
     [Fact]
     public void TicksBeforePlayWriteNothing()

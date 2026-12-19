@@ -1,7 +1,7 @@
 using ChampionsOfKrynn.Formats.Maps;
 using ChampionsOfKrynn.Formats.Presentation;
 using ChampionsOfKrynn.Formats.Scripting;
-using ChampionsOfKrynn.Presentation.Audio;
+using ChampionsOfKrynn.Core.Audio;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;

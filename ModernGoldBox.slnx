@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/ChampionsOfKrynn.Audio/ChampionsOfKrynn.Audio.csproj" />
     <Project Path="src/ChampionsOfKrynn.Core/ChampionsOfKrynn.Core.csproj" />
     <Project Path="src/ChampionsOfKrynn.Formats/ChampionsOfKrynn.Formats.csproj" />
     <Project Path="src/ChampionsOfKrynn.MonoGame/ChampionsOfKrynn.MonoGame.csproj" />
@@ -11,6 +12,7 @@
     <Project Path="src/ModernGoldBox.Presentation/ModernGoldBox.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ChampionsOfKrynn.Audio.Tests/ChampionsOfKrynn.Audio.Tests.csproj" />
     <Project Path="tests/ChampionsOfKrynn.Core.Tests/ChampionsOfKrynn.Core.Tests.csproj" />
     <Project Path="tests/ChampionsOfKrynn.Formats.Tests/ChampionsOfKrynn.Formats.Tests.csproj" />
     <Project Path="tests/ChampionsOfKrynn.Presentation.Tests/ChampionsOfKrynn.Presentation.Tests.csproj" />

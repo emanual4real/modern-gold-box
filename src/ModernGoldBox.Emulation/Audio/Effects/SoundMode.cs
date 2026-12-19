@@ -1,4 +1,4 @@
-namespace ModernGoldBox.Presentation;
+namespace ModernGoldBox.Emulation.Audio.Effects;
 
 public enum SoundMode : byte
 {

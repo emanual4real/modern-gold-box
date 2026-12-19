@@ -1,77 +1,9 @@
-using ModernGoldBox.Presentation;
-using ChampionsOfKrynn.Presentation.Audio;
+using ModernGoldBox.Emulation.Audio.Effects;
 
-namespace ModernGoldBox.Presentation.Tests;
+namespace ModernGoldBox.Emulation.Tests;
 
 public sealed class SoundDriverPlayerTests
 {
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
-    [InlineData(7)]
-    [InlineData(8)]
-    [InlineData(9)]
-    [InlineData(10)]
-    [InlineData(11)]
-    public void EmbeddedPcSpeakerEffectRenders(int sound)
-    {
-        var player = KrynnSoundDriver.CreatePlayer(
-            SoundMode.PcSpeaker,
-            sampleRate: 2_370);
-
-        player.Program(sound);
-        var samples = player.RenderSeconds(30);
-
-        Assert.NotEmpty(samples);
-        Assert.False(player.Active);
-    }
-
-    [Fact]
-    public void SourceStepEffectRendersAudiblePcm()
-    {
-        var player = KrynnSoundDriver.CreatePlayer(
-            SoundMode.PcSpeaker,
-            sampleRate: 2_370);
-
-        player.Program(9);
-        var samples = player.RenderSeconds(2);
-
-        Assert.Contains(
-            samples.Chunk(2),
-            sample =>
-                BitConverter.ToInt16(sample) != 0);
-    }
-
-    [Fact]
-    public void SpeakerCompatibilityModePreservesIdleVoiceDefect()
-    {
-        var player = KrynnSoundDriver.CreatePlayer(
-            SoundMode.PcSpeaker,
-            sampleRate: 2_370,
-            preserveSpeakerIdleVoiceDefect: true);
-
-        player.Program(9);
-        var samples = player.RenderSeconds(1);
-
-        Assert.All(
-            samples.Chunk(2),
-            sample => Assert.Equal(
-                0,
-                BitConverter.ToInt16(sample)));
-    }
-
-    [Fact]
-    public void EmbeddedBankRejectsUnverifiedTandyPlayback()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => KrynnSoundDriver.CreatePlayer(
-                SoundMode.Tandy));
-    }
-
     [Fact]
     public void RendersSyntheticScriptDeterministically()
     {
