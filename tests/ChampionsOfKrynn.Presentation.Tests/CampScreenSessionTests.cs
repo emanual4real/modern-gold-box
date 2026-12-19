@@ -2283,6 +2283,174 @@ public sealed class CampScreenSessionTests
             screen.Mode);
         screen.Activate();
         Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        // YesNoMenu leaves horizontalChoice on No, option 2
+        // (menucore.pas:747), so camp.pas:1153 highlights View.
+        Assert.Equal(1, screen.Selection);
+    }
+
+    [Fact]
+    public void EscapeFromSaveSlotsStillAsksQuitToDos()
+    {
+        var saved = false;
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "Saver")])),
+            new FixedRandom(),
+            services: new((_, slot, _) =>
+            {
+                saved = true;
+                return $"SAVGAM{slot}.DAT";
+            }));
+
+        screen.Activate();
+        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        screen.Cancel();
+
+        // saveload.pas:765 leaves SaveGame on Escape; camp.pas:1169
+        // asks the question anyway, No highlighted (menucore.pas:747).
+        Assert.False(saved);
+        Assert.False(screen.Session.RecentlySaved);
+        Assert.Equal(
+            CampScreenMode.ConfirmQuitAfterSave,
+            screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        Assert.Null(screen.SaveMessage);
+    }
+
+    [Fact]
+    public void EscapeDoesNotLeaveQuitToDos()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "Saver")])),
+            new FixedRandom(),
+            services: new((_, slot, _) => $"SAVGAM{slot}.DAT"));
+
+        screen.Activate();
+        screen.Activate();
+        screen.RunPendingWork();
+        screen.Cancel();
+
+        // menucore.pas:748-750: YesNoMenu repeats until Y or N.
+        Assert.Equal(
+            CampScreenMode.ConfirmQuitAfterSave,
+            screen.Mode);
+        Assert.False(screen.QuitRequested);
+        Assert.True(screen.ActivateHotkey('N'));
+        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        Assert.Equal(1, screen.Selection);
+        Assert.False(screen.QuitRequested);
+    }
+
+    [Fact]
+    public void FailedSaveShowsMessageThenAsksQuitToDos()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "Saver")])),
+            new FixedRandom(),
+            services: new((_, _, _) =>
+                throw new IOException("disk full")));
+
+        screen.Activate();
+        screen.Activate();
+        screen.RunPendingWork();
+
+        // saveload.pas:773-788: DisplayAndPause, then SaveGame exits and
+        // camp.pas:1169 asks Quit TO DOS.
+        Assert.False(screen.Session.RecentlySaved);
+        Assert.Equal(
+            CampScreenMode.ConfirmQuitAfterSave,
+            screen.Mode);
+        Assert.Equal("Save failed: disk full", screen.SaveMessage);
+        // Any key ends the pause and does nothing else
+        // (textrend.pas:472).
+        Assert.True(screen.ActivateHotkey('Y'));
+        Assert.Null(screen.SaveMessage);
+        Assert.False(screen.QuitRequested);
+        Assert.Equal(1, screen.Selection);
+        screen.MoveSelection(-1);
+        screen.Activate();
+        Assert.True(screen.QuitRequested);
+    }
+
+    [Fact]
+    public void CampPictureAnimatesOnlyInAnimatingMenus()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party([CreateCharacter(1, "Saver")])),
+            new FixedRandom(),
+            services: new((_, slot, _) => $"SAVGAM{slot}.DAT"));
+        // Durations in tenths of a second: 10 waits 100 hundredths.
+        screen.SetPicture([10, 20]);
+
+        // The first pass of the camp menu (camp.pas:1153) starts the
+        // frame timer (menucore.pas:215).
+        Assert.True(screen.PictureAnimates);
+        screen.AdvancePicture(1000);
+        screen.AdvancePicture(1099);
+        Assert.Equal(0, screen.PictureFrame);
+        screen.AdvancePicture(1100);
+        Assert.Equal(1, screen.PictureFrame);
+
+        // SaveGame's slot menu animates while camping
+        // (saveload.pas:762-763); choosing Save restarts the timer.
+        screen.Activate();
+        Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
+        screen.AdvancePicture(5000);
+        screen.AdvancePicture(5199);
+        Assert.Equal(1, screen.PictureFrame);
+        screen.AdvancePicture(5200);
+        Assert.Equal(0, screen.PictureFrame);
+
+        // YesNoMenu does not animate (menucore.pas:749): the frame stays.
+        screen.Activate();
+        screen.RunPendingWork();
+        Assert.Equal(
+            CampScreenMode.ConfirmQuitAfterSave,
+            screen.Mode);
+        Assert.False(screen.PictureAnimates);
+        screen.AdvancePicture(9000);
+        Assert.Equal(0, screen.PictureFrame);
+
+        // Back on the camp menu the timer starts again from its first
+        // pass, not from the last frame change.
+        screen.ActivateHotkey('N');
+        screen.AdvancePicture(20000);
+        Assert.Equal(0, screen.PictureFrame);
+        screen.AdvancePicture(20100);
+        Assert.Equal(1, screen.PictureFrame);
+    }
+
+    [Fact]
+    public void PrevNextCharacterRestartsThePictureTimer()
+    {
+        var screen = new CampScreenSession(
+            new CampSession(
+                new Party(
+                [
+                    CreateCharacter(1, "First"),
+                    CreateCharacter(2, "Second"),
+                ])),
+            new FixedRandom());
+        screen.SetPicture([10, 10]);
+
+        screen.AdvancePicture(0);
+        screen.AdvancePicture(90);
+        // An extended key ends MenuHorizontal (menucore.pas:265) and
+        // camp.pas:1153 calls it again.
+        screen.SelectNext();
+        screen.AdvancePicture(95);
+        screen.AdvancePicture(150);
+        Assert.Equal(0, screen.PictureFrame);
+        screen.AdvancePicture(195);
+        Assert.Equal(1, screen.PictureFrame);
+
+        // Left and right stay inside the call (menucore.pas:253-264).
+        screen.MoveSelection(1);
+        screen.AdvancePicture(295);
+        Assert.Equal(0, screen.PictureFrame);
     }
 
     [Fact]

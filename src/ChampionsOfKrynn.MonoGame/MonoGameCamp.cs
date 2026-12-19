@@ -30,7 +30,6 @@ public sealed class MonoGameCamp
     private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
     private Texture2D? pictureTexture;
-    private long pictureStartedAt;
     private CampScreenSession? session;
     private readonly InputEdgeTracker<Keys> input = new();
     private readonly MonoGameStatusToast viewToast = new();
@@ -176,7 +175,13 @@ public sealed class MonoGameCamp
         }
         pictureTexture?.Dispose();
         pictureTexture = null;
-        pictureStartedAt = Environment.TickCount64;
+        if (pictureSource is not null)
+        {
+            session.SetPicture(
+                pictureSource.FrameDurations ??
+                    Enumerable.Repeat(0L, pictureSource.Frames.Count)
+                        .ToArray());
+        }
         SendSoundCommands(CampPictureLoadSounds.Entry);
         mapBackdrop = null;
         mapPositionAndTime = null;
@@ -233,6 +238,10 @@ public sealed class MonoGameCamp
         }
         UpdateMode(gameTime, keyboard, lastUpdateMode);
         lastUpdateMode = session?.Mode;
+        // MenuHorizontal's wait loop times the picture with GetTicks, in
+        // hundredths of a second (menucore.pas:229-237,
+        // textrend.pas:475-484).
+        session?.AdvancePicture(Environment.TickCount64 / 10);
         // The character view's messages (e.g. from Items) show as a
         // bottom-line toast, as on the main menu's View.
         viewToast.Update(
@@ -1124,46 +1133,12 @@ public sealed class MonoGameCamp
             Color.White);
     }
 
-    private int CurrentPictureFrame()
-    {
-        if (pictureSource is null ||
-            pictureSource.Frames.Count < 2)
-        {
-            return 0;
-        }
-
-        var durations = pictureSource.FrameDurations;
-        var elapsed =
-            Environment.TickCount64 - pictureStartedAt;
-        long cycle = 0;
-        for (var index = 0;
-             index < pictureSource.Frames.Count;
-             index++)
-        {
-            var duration = durations is not null
-                ? Math.Max(1, durations[index])
-                : 10;
-            cycle += duration * 10;
-        }
-        if (cycle > 0)
-        {
-            elapsed %= cycle;
-        }
-        for (var index = 0;
-             index < pictureSource.Frames.Count;
-             index++)
-        {
-            var duration = durations is not null
-                ? Math.Max(1, durations[index])
-                : 10;
-            elapsed -= duration * 10;
-            if (elapsed < 0)
-            {
-                return index;
-            }
-        }
-        return 0;
-    }
+    private int CurrentPictureFrame() =>
+        pictureSource is null || pictureSource.Frames.Count < 2
+            ? 0
+            : Math.Min(
+                session!.PictureFrame,
+                pictureSource.Frames.Count - 1);
 
     private void DrawBottomLine(MonoGameTextScreen screen)
     {
@@ -1287,6 +1262,13 @@ public sealed class MonoGameCamp
                 session.Options,
                 session.Selection,
                 query.Length);
+            return;
+        }
+        if (session.SaveMessage is { } saveMessage)
+        {
+            // textrend.pas:465-473 DisplayAndPause(Yellow, Black, msg):
+            // row 24 blanked, then the message, until a key.
+            screen.Write(0, 24, 14, 0, Truncate(saveMessage, 40));
             return;
         }
         if (session.Mode == CampScreenMode.ConfirmQuitAfterSave)

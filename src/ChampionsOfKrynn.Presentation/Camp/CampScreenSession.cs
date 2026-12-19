@@ -271,6 +271,82 @@ public sealed class CampScreenSession
 
     public bool RestInterrupted { get; private set; }
     public bool QuitRequested { get; private set; }
+
+    private CampPictureAnimation? picture;
+    private bool pictureMenuStarting = true;
+
+    /// <summary>
+    /// Gives the camp picture's frame durations, PIC 59 loaded by
+    /// DisplayNoncombatInterface (charhlp.pas:1540). Its first frame is
+    /// shown (portrait.pas:140).
+    /// </summary>
+    // PORT DEFECT: LoadAnimation keeps the frame of a picture already
+    // loaded (portrait.pas:122); the port does not track the loaded
+    // picture (see CampPictureLoadSounds), so every camp starts on the
+    // first frame.
+    public void SetPicture(IReadOnlyList<long> frameDurations)
+    {
+        picture = new(frameDurations);
+        pictureMenuStarting = true;
+    }
+
+    /// <summary>The camp picture's frame shown, counting from 0.</summary>
+    public int PictureFrame => picture?.Frame ?? 0;
+
+    /// <summary>
+    /// True while the menu waiting for a key animates the camp picture:
+    /// MenuHorizontal's animate argument (menucore.pas:222-237). The camp,
+    /// Magic, Alter, Party Order, Level and Game Speed menus pass True
+    /// (camp.pas:717, 803, 866, 899, 926, 1153), and SaveGame's slot menu
+    /// passes True while camping (saveload.pas:762-763). YesNoMenu
+    /// (menucore.pas:749), the rest menu (gametime.pas:289-290), View's
+    /// menus (viewchar.pas:366, 1202) and MenuVertical do not, so the
+    /// picture keeps its frame there.
+    /// </summary>
+    public bool PictureAnimates =>
+        CastMessages.Count == 0 &&
+        PleaseWait.Text is null &&
+        SaveMessage is null &&
+        Mode is CampScreenMode.Commands or
+            CampScreenMode.Magic or
+            CampScreenMode.Alter or
+            CampScreenMode.PartyOrder or
+            CampScreenMode.Difficulty or
+            CampScreenMode.Speed or
+            CampScreenMode.SaveSlot;
+
+    /// <summary>
+    /// One pass of the waiting menu's loop at <paramref name="ticks"/>,
+    /// in hundredths of a second. The first pass of a menu call restarts
+    /// the frame timer (menucore.pas:215); later passes advance the frame
+    /// once its duration has passed.
+    /// </summary>
+    public void AdvancePicture(long ticks)
+    {
+        if (picture is null)
+        {
+            return;
+        }
+        if (!PictureAnimates)
+        {
+            pictureMenuStarting = true;
+            return;
+        }
+        if (pictureMenuStarting)
+        {
+            picture.BeginMenu(ticks);
+            pictureMenuStarting = false;
+            return;
+        }
+        picture.Poll(ticks);
+    }
+
+    /// <summary>
+    /// A key that ends MenuHorizontal: the caller's loop calls it again,
+    /// which restarts the frame timer (menucore.pas:215). Left and right,
+    /// which move the highlight inside the call (lines 253-264), do not.
+    /// </summary>
+    private void RestartPictureTimer() => pictureMenuStarting = true;
     /// <summary>
     /// Creature messages shown in the message window, one per pause.
     /// <c>Item</c>, when set, is the item line printed on row 22
@@ -1063,6 +1139,10 @@ public sealed class CampScreenSession
 
     public void MoveSelection(int amount)
     {
+        if (DismissSaveMessage())
+        {
+            return;
+        }
         if (PendingMenu is { } pendingList)
         {
             for (var step = 0; step < Math.Abs(amount); step++)
@@ -1136,6 +1216,20 @@ public sealed class CampScreenSession
     }
 
     public bool ActivateHotkey(char value)
+    {
+        if (DismissSaveMessage())
+        {
+            return true;
+        }
+        if (!ActivateHotkeyCore(value))
+        {
+            return false;
+        }
+        RestartPictureTimer();
+        return true;
+    }
+
+    private bool ActivateHotkeyCore(char value)
     {
         if (PendingMenu is not null)
         {
@@ -1216,6 +1310,11 @@ public sealed class CampScreenSession
 
     public void Activate()
     {
+        if (DismissSaveMessage())
+        {
+            return;
+        }
+        RestartPictureTimer();
         if (PendingMenu is not null)
         {
             ActivatePendingList();
@@ -1371,13 +1470,19 @@ public sealed class CampScreenSession
         {
             if (Selection == 0)
             {
+                // camp.pas:1169-1170: GameIo.ExitGame halts at once
+                // (gameio.pas:56-77), without the camp epilogue.
                 QuitRequested = true;
                 Session.Exit();
             }
             else
             {
+                // YesNoMenu left horizontalChoice on No, option 2
+                // (menucore.pas:747), so the camp menu's next
+                // MenuHorizontal (camp.pas:1153) highlights its second
+                // option, View.
                 Mode = CampScreenMode.Commands;
-                Selection = 0;
+                Selection = 1;
             }
             return;
         }
@@ -1411,6 +1516,24 @@ public sealed class CampScreenSession
 
     public void Cancel()
     {
+        if (DismissSaveMessage())
+        {
+            return;
+        }
+        RestartPictureTimer();
+        if (Mode == CampScreenMode.ConfirmQuitAfterSave)
+        {
+            // menucore.pas:742-752: YesNoMenu repeats until Y or N, so
+            // Escape does not leave the Quit TO DOS question.
+            return;
+        }
+        if (Mode == CampScreenMode.SaveSlot)
+        {
+            // saveload.pas:762-765: Escape leaves SaveGame without
+            // saving, and camp.pas:1169 still asks Quit TO DOS.
+            ShowQuitAfterSave(null);
+            return;
+        }
         if (PendingMenu is not null)
         {
             // menucore.pas:707-713: Escape leaves MenuVertical.
@@ -1726,6 +1849,7 @@ public sealed class CampScreenSession
 
     public void SelectPrevious()
     {
+        RestartPictureTimer();
         if (Mode == CampScreenMode.Speed)
         {
             Session.SlowDown();
@@ -1745,6 +1869,7 @@ public sealed class CampScreenSession
 
     public void SelectNext()
     {
+        RestartPictureTimer();
         if (Mode == CampScreenMode.Speed)
         {
             Session.SpeedUp();
@@ -2286,9 +2411,7 @@ public sealed class CampScreenSession
             // saveload.pas:SaveGame, line 829, from camp.pas:1168.
             // eclvm.pas:EnterCamp clears it again after camp (line 1783).
             Session.RecentlySaved = true;
-            Mode = CampScreenMode.ConfirmQuitAfterSave;
-            Selection = 1;
-            Status = string.Empty;
+            ShowQuitAfterSave(null);
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -2297,8 +2420,50 @@ public sealed class CampScreenSession
                 ArgumentException or
                 NotSupportedException)
         {
-            ReturnFromSave($"Save failed: {exception.Message}");
+            // saveload.pas:773-775 and 780-788: a save that cannot be
+            // written shows its message with DisplayAndPause and leaves
+            // SaveGame; camp.pas:1169 then asks Quit TO DOS.
+            // PORT DEFECT: the source's messages are 'Can''t save.  No
+            // room on this disk.' and 'Unexpected error during save: '
+            // with the DOS error code (saveload.pas:774, 785); the port
+            // shows the .NET error, which has no DOS code.
+            ShowQuitAfterSave($"Save failed: {exception.Message}");
         }
+    }
+
+    /// <summary>
+    /// camp.pas:1169: <c>YesNoMenu('Quit TO DOS ', Yellow, LightGreen,
+    /// White)</c>, asked after every SaveGame, whether or not it saved.
+    /// YesNoMenu highlights No first (menucore.pas:747).
+    /// </summary>
+    private void ShowQuitAfterSave(string? message)
+    {
+        Mode = CampScreenMode.ConfirmQuitAfterSave;
+        Selection = 1;
+        TextInput = string.Empty;
+        Status = string.Empty;
+        SaveMessage = message;
+    }
+
+    /// <summary>
+    /// The message TextRend.DisplayAndPause shows on row 24 in yellow
+    /// before the Quit TO DOS question, until a key is pressed
+    /// (textrend.pas:465-473); null when none is shown.
+    /// </summary>
+    public string? SaveMessage { get; private set; }
+
+    /// <summary>
+    /// DisplayAndPause's ReadGameKey: any key clears the message, and the
+    /// key does nothing else.
+    /// </summary>
+    private bool DismissSaveMessage()
+    {
+        if (SaveMessage is null)
+        {
+            return false;
+        }
+        SaveMessage = null;
+        return true;
     }
 
     private void ActivateSaveOverwrite()

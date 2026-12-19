@@ -30,7 +30,7 @@ parts are the boxes under them.
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` / `CampScreenSession` / `KrynnWorldState` | Partial | Slots, bonus path from the persistent zone-0 phase word, unknown spell, empty slot and sorting are implemented. DOS acceptance remains |
 | `RuleBookCheck` | `RuleBookCheck` / `RuleBookPromptSession` / `RuleBookTable` / `CampScreenSession` / `MonoGameCamp` | Partial | Source heading/word tables decoded at run time, one `Random(25) + 1` question for all three tries, `ReadString` upper-casing and key range, window frame with the question on rows 2-8 and the `Enter ` prompt on row 24. **PORT DEFECT:** Escape cancels instead of submitting (`textrend.pas:438`), deliberately. A failed check ends the game without saving (`camp.pas:1163-1164`, `CampScreenSession.QuitRequested`). Not checked in the running game |
-| `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Partial | Lifecycle, request dispatch and exit cleanup are implemented. Timing, graphics effects, the save-then-quit prompt and DOS acceptance remain |
+| `CampMainMenu` rule portion | `CampSession` / `CampCommandService` / `CampScreenSession` / `CampPictureAnimation` / `MonoGameCamp` | Partial | Lifecycle, request dispatch and exit cleanup; the camp picture's frame timing in animating menus; the Quit TO DOS question after every SaveGame. The loaded-picture frame carry-over and DOS acceptance remain |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Partial | Round trip and overwrite guards are implemented. `saveload.SaveChar` gaps are listed in [save-world.md](./save-world.md) |
 
@@ -93,7 +93,31 @@ is under "Remaining camp work"):
       every castable known spell but a memorized special spell
       (`magic.pas:742-745`), so the bonus can be spent on a full level
       (`camp.pas:488-490`), and choosing ends on Exit or an empty list.
-- [ ] `CampMainMenu`: timing, graphics effects and the save-then-quit prompt.
+- [x] `CampMainMenu`: timing, graphics effects and the save-then-quit
+      prompt (2026-12-19). The camp picture (PIC 59) animates as
+      `MenuHorizontal` times it (`menucore.pas:215`, `222-237`): each frame
+      waits `duration * 10` hundredths of a second (`GetTicks`,
+      `textrend.pas:475-484`), one frame a pass, the timer restarting from
+      the change and at each menu call (any key that ends the menu, not
+      Left/Right), and the frame kept between menus (`CampPictureAnimation`,
+      `CampScreenSession.AdvancePicture`). The port showed frames ten times
+      too fast before. Only the camp, Magic, Alter, Party Order, Level,
+      Game Speed and save-slot menus animate (`camp.pas:717`, `803`, `866`,
+      `899`, `926`, `1153`; `saveload.pas:762-763`); Yes/No questions, the
+      rest menu, View and spell lists keep the frame. `Quit TO DOS`
+      (`camp.pas:1169`) now follows every SaveGame: also after Escape in
+      the slot menu (`saveload.pas:765`) and after a failed write, whose
+      message shows in yellow on row 24 until a key
+      (`DisplayAndPause`). Escape does not leave the question
+      (`menucore.pas:748-750`), and No returns to the camp menu with View
+      highlighted (`menucore.pas:747`). PORT DEFECTs: every camp starts on
+      the first frame (the loaded picture is not tracked,
+      `portrait.pas:122`); a duration-0 frame advances once per host update;
+      the midnight wrap of `GetTicks` (a SOURCE DEFECT) is not reproduced;
+      the failure message is the .NET error, not `Can't save.  No room on
+      this disk.` or `Unexpected error during save: ` with the DOS code.
+- [ ] Check the camp picture's animation speed and the Quit TO DOS
+      question against DOS.
 - [ ] Item selection and UI for capacity, trade, splitting and merging
       (`ItemInventoryService`).
 - [ ] Item use: selection, class checks, casting, random reliability and UI
@@ -121,7 +145,7 @@ therefore valid only within these explicit boundaries:
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Effect aging dispatch from `effhndlr.pas` | No stand-in since 2026-12-18: `CampSession.AdvanceTime` handles poison, disease, regeneration and invisibility renewal, and every timed removal completes outside combat | DOS acceptance of aging results; message timing (see the effect-handler message item below) |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
-| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | Screen timing, the loaded-picture skip of the disk-load sounds (`portrait.pas:122`), mouse/joystick and DOS input, and DOS acceptance of menu transitions |
+| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | The loaded-picture frame carry-over of the camp animation and the loaded-picture skip of the disk-load sounds (`portrait.pas:122`), mouse/joystick and DOS input, and DOS acceptance of menu transitions |
 
 This table is not a list of boxes: each row clears when its prerequisite's own
 document does.
