@@ -1,27 +1,62 @@
 using ModernGoldBox.Emulation.Audio.Speaker;
+using ModernGoldBox.Emulation.Audio.Tandy;
 
 namespace ModernGoldBox.Emulation.Audio.Effects;
 
+/// <summary>
+/// The sound-effect half of sounddrv.asm: a bank of four voices that run note scripts at 237 ticks a second and
+/// drive the PC speaker (bank A) or the Tandy sound chip (bank B).
+/// </summary>
+/// <remarks>
+/// Voice fields are byte offsets into a voice, as the scripts name them (sounddrv.asm:17-56): ticks 0, script 2,
+/// pitch 4, slide 6, divisor 8, level 10, levelStep 12, tempo 14, release 16, transpose 18, gateTicks 20, envelope
+/// 22, envIndex 24, envTicks 26, wave 28, phase 30, phaseStep 32, depth 34, waveLength 36, then 10 reserved bytes.
+/// </remarks>
 public sealed class SoundDriverPlayer
 {
     public const int DriverTicksPerSecond = 237;
 
     private const int VoiceCount = 4;
     private const int VoiceSize = 48;
-    private const int TicksField = 0;
-    private const int ScriptField = 2;
+
+    // sounddrv.asm:104-127 and 134-157: each bank reserves 384 bytes, room for eight voices, though only the first
+    // four run. Scripts keep loop counters in the spare four, as fields past the end of a voice (field C0h is the
+    // same field of the voice four slots on).
+    private const int BankSize = 384;
+
+    private const int Ticks = 0;
+    private const int Script = 2;
+    private const int Pitch = 4;
+    private const int Slide = 6;
+    private const int Divisor = 8;
+    private const int Level = 10;
+    private const int LevelStep = 12;
+    private const int Tempo = 14;
+    private const int Transpose = 18;
+    private const int GateTicks = 20;
+    private const int Envelope = 22;
+    private const int EnvIndex = 24;
+    private const int EnvTicks = 26;
+    private const int Wave = 28;
+    private const int Phase = 30;
+    private const int PhaseStep = 32;
+    private const int Depth = 34;
+    private const int WaveLength = 36;
+
+    // sounddrv.asm:786-801 opClearVoice: the fields it zeroes. Ticks, script, tempo and gateTicks are kept.
+    private static readonly int[] ClearedFields =
+    [
+        Pitch, Slide, Divisor, Level, LevelStep, 16, Transpose, Envelope, EnvIndex, EnvTicks, Wave, Phase,
+        PhaseStep, Depth, WaveLength,
+    ];
+
     private readonly SoundDriverImage image;
-    private readonly Voice[] voices =
-        Enumerable.Range(0, VoiceCount)
-            .Select(_ => new Voice())
-            .ToArray();
-    private readonly ushort[] frequencyTable =
-        new ushort[12];
+    private readonly byte[] bank = new byte[BankSize];
+    private readonly ushort[] frequencyTable = new ushort[12];
     private readonly SoundMode mode;
     private readonly PcSpeakerDevice? speaker;
-    private readonly bool preserveSpeakerIdleVoiceDefect;
-    private int sampleRate;
-    private double phase;
+    private readonly TandySoundDevice? tandy;
+    private readonly int sampleRate;
     private int tickRemainder;
     private int currentSound;
     private int returnAddress;
@@ -30,8 +65,7 @@ public sealed class SoundDriverPlayer
     public SoundDriverPlayer(
         SoundDriverImage image,
         SoundMode mode,
-        int sampleRate = 44_100,
-        bool preserveSpeakerIdleVoiceDefect = false)
+        int sampleRate = 44_100)
     {
         this.image =
             image ?? throw new ArgumentNullException(nameof(image));
@@ -47,14 +81,16 @@ public sealed class SoundDriverPlayer
             sampleRate);
         this.mode = mode;
         this.sampleRate = sampleRate;
-        this.preserveSpeakerIdleVoiceDefect =
-            preserveSpeakerIdleVoiceDefect;
         if (mode == SoundMode.PcSpeaker)
         {
             // sounddrv.asm:414-417: InstallSoundTimer puts PIT channel 2 in
             // square-wave mode, low byte then high byte.
             speaker = new PcSpeakerDevice(sampleRate);
             speaker.Out(PcSpeakerDevice.ControlPort, 0xB6);
+        }
+        else
+        {
+            tandy = new TandySoundDevice(sampleRate);
         }
         var tableOffset = mode == SoundMode.PcSpeaker
             ? image.SpeakerFrequencyTableOffset
@@ -67,30 +103,47 @@ public sealed class SoundDriverPlayer
         }
     }
 
-    public bool Active => voices.Any(
-        voice => voice.Get(TicksField) != 0);
+    public bool Active
+    {
+        get
+        {
+            for (var voice = 0; voice < VoiceCount; voice++)
+            {
+                if (Get(voice * VoiceSize, Ticks) != 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
 
     public int SampleRate => sampleRate;
 
     public void Silence()
     {
-        foreach (var voice in voices)
-        {
-            voice.Clear();
-        }
+        // PORT DEFECT: sounddrv.pas:52-56 silences with ProgramTandyVoices(0)
+        // and ProgramSpeakerVoices(0), which load sound 0's idle scripts and
+        // set soundId to 0 (sounddrv.asm:905-939); the voices then stop
+        // stepping. Here every voice is cleared instead, which sounds the
+        // same.
+        Array.Clear(bank);
         currentSound = 0;
         returnAddress = 0;
-        phase = 0;
         tickRemainder = 0;
-        // PORT DEFECT: sounddrv.asm:539-543 and 577-581 clear the speaker
-        // gate on the next timer tick after soundId becomes 0; here it is
-        // cleared at once.
+        // PORT DEFECT: sounddrv.asm:539-543, 577-581, 587-589 and 640-649
+        // clear the speaker gate and attenuate the Tandy channels on the
+        // next timer tick after soundId becomes 0; here it happens at once.
         SetSpeakerGate(0);
+        SilenceTandy();
     }
 
     public void SetOutputEnabled(bool enabled) =>
         outputOn = enabled ? (byte)1 : (byte)0;
 
+    // sounddrv.asm:905-939 ProgramSpeakerVoices and 949-983
+    // ProgramTandyVoices: each voice with a script for the sound is cleared
+    // and starts it on the next tick; the other voices carry on.
     public void Program(int sound)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(
@@ -98,19 +151,14 @@ public sealed class SoundDriverPlayer
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(
             sound,
             image.SoundCount);
-        Silence();
-        currentSound = sound;
         if (sound == 0)
         {
+            Silence();
             return;
         }
-        var idleSpeakerScript =
-            image.GetScriptAddress(
-                mode,
-                0,
-                0);
+        currentSound = sound;
         for (var voiceIndex = 0;
-             voiceIndex < voices.Length;
+             voiceIndex < VoiceCount;
              voiceIndex++)
         {
             var script = image.GetScriptAddress(
@@ -121,23 +169,10 @@ public sealed class SoundDriverPlayer
             {
                 continue;
             }
-            if (mode == SoundMode.PcSpeaker &&
-                !preserveSpeakerIdleVoiceDefect &&
-                voiceIndex > 0 &&
-                script == idleSpeakerScript)
-            {
-                // SOURCE DEFECT: the 0-length idle script in voices 1-3
-                // clears voice 0's active duration immediately after voice 0
-                // starts, so the speaker sounds for that one tick only
-                // (sounddrv.asm:556-581). Fixed at the user's instruction
-                // (2026-12-19): native output skips only that exact idle
-                // script; preserveSpeakerIdleVoiceDefect keeps the source.
-                continue;
-            }
-            voices[voiceIndex].Set(
-                ScriptField,
-                unchecked((ushort)script));
-            voices[voiceIndex].Set(TicksField, 1);
+            var voice = voiceIndex * VoiceSize;
+            Array.Clear(bank, voice, VoiceSize);
+            Set(voice, Script, unchecked((ushort)script));
+            Set(voice, Ticks, 1);
         }
     }
 
@@ -198,62 +233,15 @@ public sealed class SoundDriverPlayer
         return byteIndex;
     }
 
-    private short CurrentSample()
-    {
-        if (speaker is not null)
-        {
-            // The speaker sounds whatever updateSpeaker last programmed.
-            return speaker.Generate();
-        }
-        if (outputOn == 0 || !Active)
-        {
-            phase = 0;
-            return 0;
-        }
-        return TandySample();
-    }
+    // The bank's device sounds whatever the last tick programmed.
+    private short CurrentSample() =>
+        speaker is not null
+            ? speaker.Generate()
+            : tandy!.Generate();
 
-    // Unimplemented: sounddrv.asm:584-654 updateTandy's writes to the
-    // SN76496 at port C0h. This approximates the chip with sine voices.
-    private short TandySample()
-    {
-        var mixed = 0.0;
-        var activeVoices = 0;
-        for (var voiceIndex = 0;
-             voiceIndex < voices.Length;
-             voiceIndex++)
-        {
-            var voice = voices[voiceIndex];
-            var level = voice.Get(10);
-            var divisor = voice.Get(8) >> 5;
-            if (level == 0 ||
-                divisor == 0 ||
-                voice.Get(TicksField) == 0)
-            {
-                continue;
-            }
-            var frequency =
-                3_579_545.0 / (32 * divisor);
-            var voicePhase =
-                phase + voiceIndex * 0.173;
-            mixed += Math.Sin(
-                    voicePhase * frequency *
-                    2 * Math.PI / sampleRate) *
-                (level / (double)ushort.MaxValue);
-            activeVoices++;
-        }
-        phase++;
-        if (activeVoices == 0)
-        {
-            phase = 0;
-            return 0;
-        }
-        return (short)Math.Clamp(
-            mixed / activeVoices * 12_000,
-            short.MinValue,
-            short.MaxValue);
-    }
-
+    // sounddrv.asm:506-512: the timer handler runs bank A then bank B. Only
+    // the bank this player's mode loads is modelled; the other bank's voices
+    // are idle, so its device stays silent (sounddrv.pas:66-70).
     private void StepTick()
     {
         if (speaker is not null)
@@ -261,20 +249,7 @@ public sealed class SoundDriverPlayer
             UpdateSpeaker();
             return;
         }
-        if (currentSound == 0)
-        {
-            return;
-        }
-        for (var voiceIndex = 0;
-             voiceIndex < voices.Length;
-             voiceIndex++)
-        {
-            var voice = voices[voiceIndex];
-            if (voice.Get(TicksField) != 0)
-            {
-                StepVoice(voiceIndex);
-            }
-        }
+        UpdateTandy();
     }
 
     // sounddrv.asm:536-582 updateSpeaker: step each sounding voice, give the
@@ -287,33 +262,33 @@ public sealed class SoundDriverPlayer
             SetSpeakerGate(0);
             return;
         }
-        Voice? speakerVoice = null;
+        var speakerVoice = -1;
         for (var voiceIndex = 0;
-             voiceIndex < voices.Length;
+             voiceIndex < VoiceCount;
              voiceIndex++)
         {
-            var voice = voices[voiceIndex];
-            if (voice.Get(TicksField) == 0)
+            var voice = voiceIndex * VoiceSize;
+            if (Get(voice, Ticks) == 0)
             {
                 continue;
             }
-            StepVoice(voiceIndex);
-            if (speakerVoice is null &&
-                voice.Get(10) != 0 &&
-                voice.Get(TicksField) != 0)
+            StepVoice(voice);
+            if (speakerVoice < 0 &&
+                Get(voice, Level) != 0 &&
+                Get(voice, Ticks) != 0)
             {
                 speakerVoice = voice;
             }
         }
-        if (outputOn == 0 || speakerVoice is null)
+        if (outputOn == 0 || speakerVoice < 0)
         {
             SetSpeakerGate(0);
             return;
         }
-        var divisor = speakerVoice.Get(8);
+        var divisor = Get(speakerVoice, Divisor);
         speaker!.Out(PcSpeakerDevice.CounterPort, (byte)divisor);
         speaker.Out(PcSpeakerDevice.CounterPort, (byte)(divisor >> 8));
-        SetSpeakerGate(speakerVoice.Get(10) & 3);
+        SetSpeakerGate(Get(speakerVoice, Level) & 3);
     }
 
     // sounddrv.asm:577-581 setSpeakerGate: keep port 61h's other bits.
@@ -329,167 +304,195 @@ public sealed class SoundDriverPlayer
             (byte)((value & 0xFC) | bits));
     }
 
-    private void StepVoice(int voiceIndex)
+    // sounddrv.asm:584-638 updateTandy: step each sounding voice, then send
+    // every voice to its chip channel: the divisor's bits 6-15 as the
+    // ten-bit count (the noise channel takes only its low bits) and the top
+    // four bits of the level, inverted, as the attenuation.
+    private void UpdateTandy()
     {
-        var voice = voices[voiceIndex];
-        voice.Add(10, voice.Get(12));
-        voice.Add(4, voice.Get(6));
-        ApplyVibrato(voice);
-        if (voice.Get(20) != 0 &&
-            voice.AddSigned(20, -1) == 0)
+        if (currentSound == 0)
         {
-            voice.Set(24, 16);
-            voice.Set(26, 1);
+            SilenceTandy();
+            return;
         }
-        if (voice.AddSigned(TicksField, -1) == 0)
+        for (var voiceIndex = 0;
+             voiceIndex < VoiceCount;
+             voiceIndex++)
         {
-            RunScript(voiceIndex);
+            var voice = voiceIndex * VoiceSize;
+            if (Get(voice, Ticks) != 0)
+            {
+                StepVoice(voice);
+            }
+        }
+        if (outputOn == 0)
+        {
+            SilenceTandy();
+            return;
+        }
+        var channel = 0x80;
+        for (var voiceIndex = 0;
+             voiceIndex < VoiceCount;
+             voiceIndex++)
+        {
+            var voice = voiceIndex * VoiceSize;
+            var divisor = Get(voice, Divisor) >> 2;
+            tandy!.Out(
+                TandySoundDevice.Port,
+                (byte)(((divisor & 0xFF) >> 4) ^ channel));
+            if (channel != 0xE0)
+            {
+                tandy.Out(TandySoundDevice.Port, (byte)(divisor >> 8));
+            }
+            var attenuation =
+                (ushort)(0xFFFF - Get(voice, Level)) >> 12;
+            tandy.Out(
+                TandySoundDevice.Port,
+                (byte)((attenuation ^ channel) + 0x10));
+            channel += 0x20;
+        }
+    }
+
+    // sounddrv.asm:640-649 silenceTandy: every channel to full attenuation.
+    private void SilenceTandy()
+    {
+        if (tandy is null)
+        {
+            return;
+        }
+        foreach (var latch in (byte[])[0x9F, 0xBF, 0xDF, 0xFF])
+        {
+            tandy.Out(TandySoundDevice.Port, latch);
+        }
+    }
+
+    // sounddrv.asm:655-728 stepVoice.
+    private void StepVoice(int voice)
+    {
+        Add(voice, Level, Get(voice, LevelStep));
+        Add(voice, Pitch, Get(voice, Slide));
+
+        // Vibrato: step the phase through the wave and scale the wave's
+        // sample by the depth; the high word of the product is the offset
+        // added to the pitch. A phase that steps to exactly zero is not
+        // stored and adds nothing.
+        var offset = 0;
+        var phase = unchecked((ushort)(Get(voice, Phase) + Get(voice, PhaseStep)));
+        if (phase != 0)
+        {
+            if (phase >= Get(voice, WaveLength))
+            {
+                phase = unchecked((ushort)(phase - Get(voice, WaveLength)));
+            }
+            Set(voice, Phase, phase);
+            var sample = unchecked((sbyte)ReadImageByte(
+                unchecked((ushort)(((short)phase >> 4) + Get(voice, Wave)))));
+            offset = (sample * 256 * (short)Get(voice, Depth)) >> 16;
+        }
+        Set(voice, Divisor, unchecked((ushort)(offset + Get(voice, Pitch))));
+
+        // When the note's gate runs out, the envelope jumps to its release
+        // entries.
+        if (Get(voice, GateTicks) != 0 &&
+            Add(voice, GateTicks, -1) == 0)
+        {
+            Set(voice, EnvIndex, 16);
+            Set(voice, EnvTicks, 1);
+        }
+        if (Add(voice, Ticks, -1) == 0)
+        {
+            RunScript(voice);
         }
         StepEnvelope(voice);
     }
 
-    private void ApplyVibrato(Voice voice)
+    // sounddrv.asm:700-723: an entry with a count of -1 sets the level
+    // outright, and a level of zero also stops the ramp; the next entry
+    // follows at once. Any other entry ramps the level by its value for its
+    // count of ticks.
+    private void StepEnvelope(int voice)
     {
-        var phaseValue = voice.Get(30);
-        var next = unchecked((ushort)(
-            phaseValue + voice.Get(32)));
-        var waveLength = voice.Get(36);
-        if (next != 0 &&
-            waveLength != 0 &&
-            next >= waveLength)
-        {
-            next -= waveLength;
-        }
-        voice.Set(30, next);
-        var divisor = voice.Get(4);
-        if (next != 0)
-        {
-            var waveIndex =
-                image.WaveTableOffset + (next >> 4);
-            if (waveIndex >= 0 &&
-                waveIndex < image.Data.Length)
-            {
-                var sample =
-                    unchecked((sbyte)image.Data.Span[waveIndex]);
-                var product = sample *
-                    unchecked((short)voice.Get(34));
-                divisor = unchecked((ushort)(
-                    divisor + (product >> 8)));
-            }
-        }
-        voice.Set(8, divisor);
-    }
-
-    private void StepEnvelope(Voice voice)
-    {
-        if (voice.Get(26) == 0 ||
-            voice.AddSigned(26, -1) != 0)
+        if (Get(voice, EnvTicks) == 0 ||
+            Add(voice, EnvTicks, -1) != 0)
         {
             return;
         }
         while (true)
         {
-            var address = voice.Get(22) +
-                voice.Get(24);
-            var value = image.ReadWord(address);
-            var count = image.ReadWord(address + 2);
+            var address = Get(voice, Envelope) + Get(voice, EnvIndex);
+            var value = image.ReadLinkedWord(unchecked((ushort)address));
+            var count = image.ReadLinkedWord(unchecked((ushort)(address + 2)));
+            Add(voice, EnvIndex, 4);
             if (count == ushort.MaxValue)
             {
-                voice.Set(10, value);
+                Set(voice, Level, value);
                 if (value == 0)
                 {
-                    voice.Set(12, 0);
+                    Set(voice, LevelStep, 0);
                 }
-                voice.Add(24, 4);
                 continue;
             }
-            voice.Set(12, value);
-            voice.Set(26, count);
-            voice.Add(24, 4);
+            Set(voice, LevelStep, value);
+            Set(voice, EnvTicks, count);
             return;
         }
     }
 
-    private void RunScript(int voiceIndex)
+    // sounddrv.asm:730-826 runScript: run the voice's script up to its next
+    // wait: a chord of notes, or an opSetField that sets the ticks.
+    private void RunScript(int originalVoice)
     {
-        var originalVoice = voices[voiceIndex];
-        var currentVoice = originalVoice;
-        var cursor = currentVoice.Get(ScriptField);
+        var cursor = Get(originalVoice, Script);
         if (cursor == 0)
         {
             return;
         }
+        var current = originalVoice;
         while (true)
         {
             var opcode = ReadByte(ref cursor);
             if (opcode < 0xFA)
             {
-                PlayNote(
-                    originalVoice,
-                    opcode,
-                    ref cursor);
-                originalVoice.Set(
-                    ScriptField,
-                    originalVoice.Get(TicksField) == 0
-                        ? (ushort)0
-                        : cursor);
+                PlayNote(current, opcode, ref cursor);
+                Suspend(originalVoice, cursor);
                 return;
             }
             switch (opcode)
             {
                 case 0xFA:
-                    currentVoice.Clear();
+                    ClearVoice(current);
                     break;
                 case 0xFB:
                     cursor = unchecked((ushort)returnAddress);
                     break;
                 case 0xFC:
                     returnAddress = cursor + 2;
-                    cursor = image.ReadWord(cursor);
+                    cursor = image.ReadLinkedWord(cursor);
                     break;
                 case 0xFD:
-                    var offset = image.ReadWord(cursor);
+                    current = image.ReadLinkedWord(cursor);
                     cursor += 2;
-                    if (offset % VoiceSize != 0 ||
-                        offset >= VoiceSize * VoiceCount)
-                    {
-                        throw new InvalidDataException(
-                            $"Sound voice offset 0x{offset:X4} is invalid.");
-                    }
-                    currentVoice = voices[offset / VoiceSize];
-                    currentVoice.Clear();
+                    ClearVoice(current);
                     break;
                 case 0xFE:
                     var field = ReadByte(ref cursor);
-                    var target = image.ReadWord(cursor);
+                    var target = image.ReadLinkedWord(cursor);
                     cursor += 2;
-                    var value = originalVoice.Get(field);
-                    if (value == 0)
+                    var count = Get(current, field);
+                    if (count == 0 ||
+                        Add(current, field, -1) != 0)
                     {
                         cursor = target;
-                    }
-                    else
-                    {
-                        value = unchecked((ushort)(value - 1));
-                        originalVoice.Set(field, value);
-                        if (value != 0)
-                        {
-                            cursor = target;
-                        }
                     }
                     break;
                 case 0xFF:
                     field = ReadByte(ref cursor);
-                    var fieldValue = image.ReadWord(cursor);
+                    var value = image.ReadLinkedWord(cursor);
                     cursor += 2;
-                    currentVoice.Set(field, fieldValue);
-                    if (field == TicksField)
+                    Set(current, field, value);
+                    if (field == Ticks)
                     {
-                        originalVoice.Set(
-                            ScriptField,
-                            originalVoice.Get(TicksField) == 0
-                                ? (ushort)0
-                                : cursor);
+                        Suspend(originalVoice, cursor);
                         return;
                     }
                     break;
@@ -497,120 +500,102 @@ public sealed class SoundDriverPlayer
         }
     }
 
-    private void PlayNote(
-        Voice sourceVoice,
-        byte opcode,
-        ref ushort cursor)
+    // sounddrv.asm:804-812 suspendScript: keep the script's place, or end it
+    // when the voice was given no ticks.
+    private void Suspend(int voice, ushort cursor) =>
+        Set(voice, Script, Get(voice, Ticks) == 0 ? (ushort)0 : cursor);
+
+    private void ClearVoice(int voice)
     {
-        var chord = opcode;
-        do
+        foreach (var field in ClearedFields)
         {
-            var semitoneAndLast =
-                ReadByte(ref cursor);
+            Set(voice, field, 0);
+        }
+    }
+
+    // sounddrv.asm:827-893 playNote: the note byte's top three bits pick the
+    // voice in the bank. The next byte holds the semitone, 7Fh for a rest,
+    // with bit 7 set on the last note of a chord; the byte after it is the
+    // length, multiplied by the current voice's tempo when that is above
+    // one. A note for any voice but the bank's first only sets the length.
+    private void PlayNote(int current, byte opcode, ref ushort cursor)
+    {
+        var note = opcode;
+        while (true)
+        {
+            var semitoneAndLast = ReadByte(ref cursor);
             var length = ReadByte(ref cursor);
-            var target = chord >> 5;
-            var scaledLength =
-                sourceVoice.Get(14) > 1
-                    ? unchecked((ushort)(
-                        sourceVoice.Get(14) * length))
-                    : length;
-            sourceVoice.Set(0, scaledLength);
-            var semitone =
-                semitoneAndLast & 0x7F;
-            if (semitone != 0x7F &&
-                target == 0)
+            // Only the tempo's low byte counts (cmp al,1 and mul byte).
+            var tempo = Get(current, Tempo) & 0xFF;
+            var ticks = tempo > 1 ? (ushort)(tempo * length) : length;
+            Set(current, Ticks, ticks);
+            var semitone = semitoneAndLast & 0x7F;
+            if (semitone != 0x7F && note >> 5 == 0)
             {
-                var destination = voices[0];
-                destination.Set(0, scaledLength);
-                destination.Set(20, scaledLength);
-                destination.Add(
-                    18,
-                    semitone);
-                destination.Set(24, 0);
-                destination.Set(26, 1);
-                var transposed =
-                    destination.Get(18);
-                var octave = 0;
-                while (transposed >= 12)
-                {
-                    transposed -= 12;
-                    octave++;
-                }
-                var divisor = frequencyTable[
-                    transposed];
-                destination.Set(
-                    4,
-                    unchecked((ushort)(
-                        divisor >> octave)));
-                destination.Set(
-                    8,
-                    unchecked((ushort)(
-                        divisor >> octave)));
+                const int destination = 0;
+                Set(destination, Ticks, ticks);
+                Set(destination, GateTicks, ticks);
+                Set(destination, EnvIndex, 0);
+                Set(destination, EnvTicks, 1);
+                // The transpose is added to the semitone, not stored.
+                var transposed = unchecked((ushort)(semitone + Get(destination, Transpose)));
+                var octave = transposed / 12;
+                var divisor = octave >= 16
+                    ? (ushort)0
+                    : (ushort)(frequencyTable[transposed % 12] >> octave);
+                Set(destination, Pitch, divisor);
+                Set(destination, Divisor, divisor);
             }
             if ((semitoneAndLast & 0x80) != 0)
             {
                 return;
             }
-            chord = ReadByte(ref cursor);
+            note = ReadByte(ref cursor);
         }
-        while (true);
     }
 
     private byte ReadByte(ref ushort offset)
     {
-        if (offset >= image.Data.Length)
-        {
-            throw new InvalidDataException(
-                $"Sound script offset 0x{offset:X4} is outside the driver image.");
-        }
-        return image.Data.Span[offset++];
+        var value = ReadImageByte(offset);
+        offset++;
+        return value;
     }
 
-    private sealed class Voice
+    private byte ReadImageByte(ushort address) =>
+        image.ReadLinkedByte(address);
+
+    private ushort Get(int voice, int field)
     {
-        private readonly ushort[] fields =
-            new ushort[VoiceSize / 2];
+        var offset = BankOffset(voice, field);
+        return (ushort)(bank[offset] | (bank[offset + 1] << 8));
+    }
 
-        public ushort Get(int offset) =>
-            fields[offset / 2];
+    private void Set(int voice, int field, ushort value)
+    {
+        var offset = BankOffset(voice, field);
+        bank[offset] = (byte)value;
+        bank[offset + 1] = (byte)(value >> 8);
+    }
 
-        public void Set(int offset, ushort value)
+    private ushort Add(int voice, int field, int value)
+    {
+        var result = unchecked((ushort)(Get(voice, field) + value));
+        Set(voice, field, result);
+        return result;
+    }
+
+    // A voice is its byte offset in the bank; a field is a byte offset from
+    // it, and may reach the spare voices after the four that run.
+    private static int BankOffset(int voice, int field)
+    {
+        var offset = voice + field;
+        if (offset < 0 || offset > BankSize - 2)
         {
-            if ((offset & 1) != 0 ||
-                offset < 0 ||
-                offset >= VoiceSize)
-            {
-                throw new InvalidDataException(
-                    $"Sound voice field offset 0x{offset:X2} is invalid.");
-            }
-            fields[offset / 2] = value;
+            // Unimplemented: sounddrv.asm lets a script reach the frequency
+            // table and code after the bank; no shipped script does.
+            throw new InvalidDataException(
+                $"Sound voice field 0x{field:X2} at voice offset 0x{voice:X3} is outside the voice bank.");
         }
-
-        public void Add(int offset, int value)
-        {
-            Set(
-                offset,
-                unchecked((ushort)(
-                    Get(offset) + value)));
-        }
-
-        public ushort AddSigned(
-            int offset,
-            int value) =>
-            SetAndGet(
-                offset,
-                unchecked((ushort)(
-                    (short)Get(offset) + value)));
-
-        private ushort SetAndGet(
-            int offset,
-            ushort value)
-        {
-            Set(offset, value);
-            return value;
-        }
-
-        public void Clear() =>
-            Array.Clear(fields);
+        return offset;
     }
 }

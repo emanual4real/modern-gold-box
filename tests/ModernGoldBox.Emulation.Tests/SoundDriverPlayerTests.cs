@@ -74,7 +74,6 @@ public sealed class SoundDriverPlayerTests
             tandyTableOffset: 84,
             speakerFrequencyTableOffset: 16,
             tandyFrequencyTableOffset: 40,
-            waveTableOffset: 64,
             soundCount: 2);
     }
 

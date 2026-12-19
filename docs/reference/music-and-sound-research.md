@@ -139,8 +139,8 @@ only calls offset 0, entry 0 is presumably the `AH` dispatcher.
 |---|---|---|
 | DAX extraction of drivers and the score | `DaxAudioCatalog` (`src/ChampionsOfKrynn.Formats/Presentation/`) | Bytes only |
 | Command gating and active state | `SoundCommandSession`, `ISoundCommandSink` (`src/ModernGoldBox.Emulation/Audio/Effects/`) | Partial |
-| Speaker-script interpreter to PCM | `SoundDriverPlayer`, `SoundDriverImage` (`src/ModernGoldBox.Emulation/Audio/Effects/`); the game's scripts in `KrynnSoundDriverData` (`src/ChampionsOfKrynn.Audio/`) | PC speaker works through `PcSpeakerDevice`; Tandy is a sine approximation and `ProgramTandyVoices` is Not started in the mapping |
-| Sound-card choice | `SoundCard` (`src/ChampionsOfKrynn.Audio/`) | AdLib, PC speaker, Off |
+| Effect-script interpreter to PCM | `SoundDriverPlayer`, `SoundDriverImage` (`src/ModernGoldBox.Emulation/Audio/Effects/`); the game's scripts in `KrynnSoundDriverData` (`src/ChampionsOfKrynn.Audio/`) | Bank A on `PcSpeakerDevice`, bank B on `TandySoundDevice`; not yet compared with the original |
+| Sound-card choice | `SoundCard` (`src/ChampionsOfKrynn.Audio/`) | AdLib, Tandy, PC speaker, Off |
 | MonoGame output | `MonoGameSoundCommandSink` | Plays commands 2-12 from an 8-second PCM render |
 | Original game with audio capture | `tools/run_original_game.py --audio-capture` | Raw SDL PCM, 44.1 kHz stereo |
 
@@ -215,6 +215,8 @@ engineering.
    (an emulation of the chip's three tone channels and noise channel, written
    from its documented behavior).
 3. Compare with the step 1 Tandy recordings.
+
+Done 2026-12-19, except step 3 (see "Tandy" below).
 
 ### 3. Reverse engineer the music driver and score
 
@@ -323,8 +325,8 @@ Still missing:
 1. The exit path (`gameio.pas:63-70`) has no music to stop: the port's title
    sequence always ends through `FinishIntroduction`'s equivalent first.
 2. `KRYNN.CFG` sound letters are not read; the card comes from the
-   `sound.device` setting instead (below). The CMS, Roland and Tandy music
-   drivers still need their own device models and captures.
+   `sound.device` setting instead (below). The CMS and Roland music drivers
+   still need their own device models and captures.
 3. Listening on real AdLib hardware, or a recording of one, to confirm the
    chip emulation by ear.
 
@@ -381,12 +383,46 @@ line, picks the card as `KRYNN.CFG` line 2 does (`gameboot.pas:194-201`):
 | Value | `soundMode` | Music driver | Effects |
 |---|---|---|---|
 | `AdLib` (default) | 2 | `MIDI.DAX` block 3, `Ym3812` | PC speaker |
+| `Tandy` | 3 | `MIDI.DAX` block 4, `TandySoundDevice` | Tandy |
 | `PcSpeaker` | 4 | `MIDI.DAX` block 5, `PcSpeakerDevice` | PC speaker |
 | `Off` | 5 | none | none |
 
 Effects go to the speaker in every mode but Tandy (`sounddrv.pas:66-70`).
-`Cms`, `Roland` and `Tandy` are known names but are refused as not
-implemented yet.
+`Cms` and `Roland` are known names but are refused as not implemented
+yet.
+
+#### Tandy (2026-12-19)
+
+`TandySoundDevice` (`ModernGoldBox.Emulation/Audio/Tandy/`) models the
+Tandy 1000's SN76496 at port C0h: three square-wave tone channels of
+3,579,545 / (32 N) Hz and a noise channel, each with a four-bit attenuation
+in 2 dB steps. Like the speaker it averages over each output sample and then
+removes DC with a 20 Hz high-pass. The noise shift register's length and
+taps follow MAME's SN76496 model; MAME's NCR 8496 settings render the title
+music identically, so the music does not tell them apart.
+
+`MIDI.DAX` block 4, the Tandy music driver, writes only to port C0h and
+runs unchanged on the 8086 host. Compared with DOSBox-X recording the game
+with `T` in `KRYNN.CFG` and `speaker tandy=on` (70 s, 3.56 s offset): the
+loudness envelope correlates at 0.813 and the strongest pitch is in the same
+FFT bin in 366 of 392 windows, an octave apart in 1. The port is 0.81 times
+as loud. 150 s render in about 1 s.
+
+The in-game effects play bank B of `sounddrv.asm` on the same device,
+following `updateTandy` (lines 584-649): each tick sends every voice's
+divisor bits 6-15 as the count and the inverted top four bits of its level
+as the attenuation. They have not been compared with the original.
+
+Writing the Tandy path found that the effects player had been reading
+`sounddrv.asm`'s scripts at the wrong addresses. The tables and scripts hold
+linked addresses, 120h past the object's first byte (the SoundDrv unit's own
+code comes first in the segment), and the player read them as object
+offsets: it played envelope tables as scripts, so six of the eleven speaker
+effects were silent and the rest wrong. The earlier "idle-voice source
+defect" was a product of that misreading; the real idle script sets only its
+own voice's level and ticks, and the option that worked around it is gone.
+The interpreter now also follows the asm in the details listed in the
+`ProgramSpeakerVoices` row of `docs/pascal-routine-mapping.csv`.
 
 ### 5. Shortcut: use the captures directly
 

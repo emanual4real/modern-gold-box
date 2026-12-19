@@ -63,3 +63,4 @@ I currently have the byte-for-byte decompile of **Champions of Krynn**, **Death 
     - AdLib
     - PcSpeaker
     - Off
+    - Tandy

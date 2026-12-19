@@ -557,7 +557,8 @@ Pascal carries forward. The implementation and test were corrected together.
       targeting, configurable pacing, remapping, integer scaling, fullscreen,
       screenshots, mute, and high-contrast text. Joystick and DOS-only
       direct-video/device-timer paths remain intentionally excluded; Tandy
-      playback remains an explicit verification/compatibility gap. Combat's
+      effects and music play (2026-12-19), and the effects still await
+      comparison with the original. Combat's
       main and Done command sets now follow the source ordering, and movement
       uses live arrow/diagonal input with Enter completion and Escape undo.
       Flee/ally confirmations and the Aim target/info panel are connected;

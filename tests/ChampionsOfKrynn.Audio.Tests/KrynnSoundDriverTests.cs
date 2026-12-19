@@ -5,34 +5,46 @@ namespace ChampionsOfKrynn.Audio.Tests;
 
 public sealed class KrynnSoundDriverTests
 {
+    public static TheoryData<SoundMode, int> Effects()
+    {
+        var data = new TheoryData<SoundMode, int>();
+        foreach (var mode in new[] { SoundMode.PcSpeaker, SoundMode.Tandy })
+        {
+            // sounddrv.pas:66-70: commands 2-12 play sounds 1-11.
+            for (var sound = 1; sound <= 11; sound++)
+            {
+                data.Add(mode, sound);
+            }
+        }
+        return data;
+    }
+
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
-    [InlineData(7)]
-    [InlineData(8)]
-    [InlineData(9)]
-    [InlineData(10)]
-    [InlineData(11)]
-    public void EmbeddedPcSpeakerEffectRenders(int sound)
+    [MemberData(nameof(Effects))]
+    public void EveryEffectSoundsAndEnds(SoundMode mode, int sound)
     {
         var player = KrynnSoundDriver.CreatePlayer(
-            SoundMode.PcSpeaker,
+            mode,
             sampleRate: 2_370);
 
         player.Program(sound);
         var samples = player.RenderSeconds(30);
 
-        Assert.NotEmpty(samples);
+        Assert.Contains(
+            samples.Chunk(2),
+            sample => BitConverter.ToInt16(sample) != 0);
         Assert.False(player.Active);
     }
 
     [Fact]
-    public void SourceStepEffectRendersAudiblePcm()
+    public void SpeakerStepLastsItsEightScriptedTicks()
     {
+        // soundsA (sounddrv.asm:166) gives sound 9 the script at linked
+        // address 0B24h in voice 0 and the idle script, FF 0A 00 00
+        // FF 00 00 00, in voices 1-3. Voice 0 sets level 3, pitch, slide and
+        // vibrato, then ticks 8; eight ticks later it sets level 0 and
+        // ticks 0. The idle scripts end their own voices on the first tick.
+        // At 2,370 Hz a tick is 10 samples, so the effect ends on tick 9.
         var player = KrynnSoundDriver.CreatePlayer(
             SoundMode.PcSpeaker,
             sampleRate: 2_370);
@@ -40,39 +52,31 @@ public sealed class KrynnSoundDriverTests
         player.Program(9);
         var samples = player.RenderSeconds(2);
 
-        Assert.Contains(
-            samples.Chunk(2),
-            sample =>
-                BitConverter.ToInt16(sample) != 0);
-    }
-
-    [Fact]
-    public void SpeakerCompatibilityModePreservesIdleVoiceDefect()
-    {
-        var player = KrynnSoundDriver.CreatePlayer(
-            SoundMode.PcSpeaker,
-            sampleRate: 2_370,
-            preserveSpeakerIdleVoiceDefect: true);
-
-        player.Program(9);
-        var samples = player.RenderSeconds(1);
-
-        // sounddrv.asm:556-581: updateSpeaker gives the speaker to voice 0
-        // right after voice 0's own step, before the idle scripts in voices
-        // 1-3 clear its duration, so the effect is a single 1/237 s tick
-        // instead of its tone.
+        Assert.Equal(90, samples.Length / 2);
         Assert.False(player.Active);
-        Assert.InRange(
-            samples.Length / 2,
-            1,
-            2_370 / SoundDriverPlayer.DriverTicksPerSecond);
     }
 
     [Fact]
-    public void EmbeddedBankRejectsUnverifiedTandyPlayback()
+    public void LinkedAddressesSitOneHundredTwentyHexPastTheObject()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => KrynnSoundDriver.CreatePlayer(
-                SoundMode.Tandy));
+        // The idle script both banks share for sound 0 (sounddrv.asm:162 and
+        // 174): set the level to 0, then the ticks to 0.
+        var image = new SoundDriverImage(
+            KrynnSoundDriverData.Image,
+            KrynnSoundDriverData.SpeakerTableOffset,
+            KrynnSoundDriverData.TandyTableOffset,
+            KrynnSoundDriverData.SpeakerFrequencyTableOffset,
+            KrynnSoundDriverData.TandyFrequencyTableOffset,
+            KrynnSoundDriver.LinkedBase);
+
+        foreach (var mode in new[] { SoundMode.PcSpeaker, SoundMode.Tandy })
+        {
+            var idle = (ushort)image.GetScriptAddress(mode, 0, 0);
+            var bytes = Enumerable.Range(0, 8)
+                .Select(index => image.ReadLinkedByte((ushort)(idle + index)));
+            Assert.Equal(
+                [0xFF, 0x0A, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00],
+                bytes);
+        }
     }
 }

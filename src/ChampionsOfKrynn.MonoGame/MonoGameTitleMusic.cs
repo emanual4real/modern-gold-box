@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Audio;
 using ModernGoldBox.Emulation.Audio;
 using ModernGoldBox.Emulation.Audio.Opl;
 using ModernGoldBox.Emulation.Audio.Speaker;
+using ModernGoldBox.Emulation.Audio.Tandy;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -83,7 +84,8 @@ public sealed class MonoGameTitleMusic : ITitleMusic, IDisposable
     {
         SoundCard.AdLib => new AdLibDevice(),
         SoundCard.PcSpeaker => new PcSpeakerDevice(SampleRate),
-        // Unimplemented: the CMS, Roland and Tandy music drivers (MIDI.DAX blocks 1, 2 and 4).
+        SoundCard.Tandy => new TandySoundDevice(SampleRate),
+        // Unimplemented: the CMS and Roland music drivers (MIDI.DAX blocks 1 and 2).
         _ => throw new NotSupportedException($"No {card} music device is implemented."),
     };
 

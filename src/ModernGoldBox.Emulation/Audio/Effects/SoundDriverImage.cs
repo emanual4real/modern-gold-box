@@ -1,5 +1,10 @@
 namespace ModernGoldBox.Emulation.Audio.Effects;
 
+/// <summary>
+/// A sound driver's data segment as assembled, with the offsets of its tables. Table offsets index the image; the
+/// addresses stored inside it (scripts, envelopes, waves, call and loop targets) are offsets in the segment the driver
+/// was linked into, <see cref="LinkedBase"/> bytes past the image's first byte.
+/// </summary>
 public sealed class SoundDriverImage
 {
     public SoundDriverImage(
@@ -8,7 +13,7 @@ public sealed class SoundDriverImage
         ushort tandyTableOffset,
         ushort speakerFrequencyTableOffset,
         ushort tandyFrequencyTableOffset,
-        ushort waveTableOffset,
+        ushort linkedBase = 0,
         int soundCount = 21)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(
@@ -25,7 +30,7 @@ public sealed class SoundDriverImage
             speakerFrequencyTableOffset;
         TandyFrequencyTableOffset =
             tandyFrequencyTableOffset;
-        WaveTableOffset = waveTableOffset;
+        LinkedBase = linkedBase;
         SoundCount = soundCount;
 
         var requiredPointerBytes = soundCount * 4 * 2;
@@ -49,7 +54,8 @@ public sealed class SoundDriverImage
 
     public ushort TandyFrequencyTableOffset { get; }
 
-    public ushort WaveTableOffset { get; }
+    /// <summary>The segment offset of the image's first byte in the linked program.</summary>
+    public ushort LinkedBase { get; }
 
     public int SoundCount { get; }
 
@@ -79,6 +85,24 @@ public sealed class SoundDriverImage
         };
         return ReadWord(table + (sound * 4 + voice) * 2);
     }
+
+    /// <summary>The byte at a linked segment address.</summary>
+    public byte ReadLinkedByte(ushort address)
+    {
+        var offset = address - LinkedBase;
+        var span = Data.Span;
+        if ((uint)offset >= (uint)span.Length)
+        {
+            throw new InvalidDataException(
+                $"Driver address 0x{address:X4} is outside the image.");
+        }
+        return span[offset];
+    }
+
+    /// <summary>The word at a linked segment address.</summary>
+    public ushort ReadLinkedWord(ushort address) =>
+        (ushort)(ReadLinkedByte(address) |
+            ReadLinkedByte(unchecked((ushort)(address + 1))) << 8);
 
     public ushort ReadWord(int offset)
     {

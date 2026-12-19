@@ -4,6 +4,10 @@
     <ProjectReference Include="..\ModernGoldBox.Emulation\ModernGoldBox.Emulation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChampionsOfKrynn.Audio.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

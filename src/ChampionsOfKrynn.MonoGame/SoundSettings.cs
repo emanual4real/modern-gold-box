@@ -6,7 +6,7 @@ namespace ChampionsOfKrynn.MonoGame;
 public sealed class SoundSettings
 {
     /// <summary>
-    /// The sound card, as a <see cref="SoundCard"/> name: AdLib, PcSpeaker or Off. Omitted means AdLib. The
+    /// The sound card, as a <see cref="SoundCard"/> name: AdLib, Tandy, PcSpeaker or Off. Omitted means AdLib. The
     /// equivalent command-line option is --sound-device.
     /// </summary>
     public string? Device { get; init; }
