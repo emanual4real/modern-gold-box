@@ -126,9 +126,12 @@ public sealed class ExplorationLoopCoordinator
             byte movementLock,
             ExplorationInput input)
     {
+        // explore.pas:ResolveMovement, lines 527-530: the overland branch
+        // has no else, so moveLocked stays 255 (MapMainMenu clears it,
+        // explore.pas:324).
         if (ExplorationMovementPolicy.IsMoveLock(movementLock))
         {
-            return (0, new(false, false));
+            return (movementLock, new(false, false));
         }
 
         return (

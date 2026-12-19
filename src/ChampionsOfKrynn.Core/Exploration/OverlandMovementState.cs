@@ -5,20 +5,49 @@ public sealed class OverlandMovementState
     public const int MaximumX = 37;
     public const int MaximumY = 14;
 
+    private readonly IOverlandPositionStore position;
+
     public OverlandMovementState(
         int x,
         int y,
         OverlandFacing facing = OverlandFacing.North)
+        : this(new OverlandPositionFields(), facing)
     {
         X = ClampX(x);
         Y = ClampY(y);
-        Facing = facing;
         PreviousX = X;
         PreviousY = Y;
     }
 
-    public int X { get; private set; }
-    public int Y { get; private set; }
+    /// <summary>
+    /// An overland cursor kept in <paramref name="position"/>, such as the
+    /// zone-0 words partyX and partyY, which the scripts also write. The
+    /// stored position is taken as it is, unclamped, as the source draws
+    /// and steps from it (mapcurs.pas:29-41; explore.pas:294-302).
+    /// </summary>
+    public OverlandMovementState(
+        IOverlandPositionStore position,
+        OverlandFacing facing = OverlandFacing.North)
+    {
+        this.position = position ??
+            throw new ArgumentNullException(nameof(position));
+        Facing = facing;
+        PreviousX = position.X;
+        PreviousY = position.Y;
+    }
+
+    public int X
+    {
+        get => position.X;
+        private set => position.X = value;
+    }
+
+    public int Y
+    {
+        get => position.Y;
+        private set => position.Y = value;
+    }
+
     public int PreviousX { get; private set; }
     public int PreviousY { get; private set; }
     public OverlandFacing Facing { get; private set; }
@@ -43,8 +72,10 @@ public sealed class OverlandMovementState
                 facing,
                 "Overland facing must be cardinal."),
         };
-        X = ClampX(X + deltaX);
-        Y = ClampY(Y + deltaY);
+        // explore.pas:296-301: the Word plus the delta is stored in a
+        // ShortInt (range checks off, TPC.CFG /$R-), then clamped.
+        X = ClampX(unchecked((sbyte)(X + deltaX)));
+        Y = ClampY(unchecked((sbyte)(Y + deltaY)));
         return new(
             X != PreviousX || Y != PreviousY,
             PreviousX,

@@ -16,7 +16,7 @@ using ChampionsOfKrynn.Presentation.Temple;
 
 namespace ChampionsOfKrynn.Presentation.Exploration;
 
-public sealed class ExplorationSession
+public sealed class ExplorationSession : IGbvmInterfaceWindow
 {
     private readonly Party party;
     private readonly Queue<CreatureMessage> timeMessages = new();
@@ -31,7 +31,10 @@ public sealed class ExplorationSession
     private readonly EclScriptCoordinator scripts;
     private readonly EclEncounterState encounter = new();
     private readonly EclEncounterEventHandler encounterHandler;
-    private readonly OverlandMovementState? overland;
+    // The overland cursor while GDVars.interfaceState is OVERLAND, or
+    // null in VIEW_3D. A script write that changes VIEW_3D replaces it
+    // (eclmenu.pas:WriteGbvm, lines 655-662; View3DChanged).
+    private OverlandMovementState? overland;
     private readonly EclPartyEventHandler partyHandler;
     private EclScript? sceneScript;
     private byte movementLock;
@@ -73,6 +76,14 @@ public sealed class ExplorationSession
     private readonly Action<ushort>? soundCommand;
     private readonly GbvmMemory worldMemory;
     private readonly KrynnWorldState? worldState;
+    // eclvm.pas:GameLoop, lines 2126-2142 still to run for a forward or
+    // overland step whose vmRun paused for input.
+    private bool gameLoopStepPending;
+    // explore.pas:ResolveMovement's branch (lines 479, 527): the
+    // interface whose menu ended with the step.
+    private bool overlandStep;
+    // eclvm.pas:GameLoop, line 2128: newEclFlag after the step's vmRun.
+    private bool stepNewEcl;
     // eclvm.pas:GameLoop, line 2064: GDVars.enteringLoop.
     // PORT DEFECT: eclvm.pas:EclLoadFiles (lines 536-543) also clears it,
     // after drawing the frame, roster and position line, when a 3D area's
@@ -403,13 +414,6 @@ public sealed class ExplorationSession
         this.pictureLoader = pictureLoader;
         this.soundCommand = soundCommand;
         this.worldState = worldState;
-        if (worldState is { IsRestored: true, View3D: false })
-        {
-            overland = new(
-                worldState.OverlandX,
-                worldState.OverlandY,
-                (OverlandFacing)worldState.Facing);
-        }
         // The scripts read and write the world's own zones, as the
         // original does; a private copy would overwrite what the camp
         // changes (clock ornaments, game speed, difficulty) on the next
@@ -420,6 +424,19 @@ public sealed class ExplorationSession
                 worldState.Zone0Storage,
                 worldState.Zone1Storage,
                 worldState.Zone2Storage);
+        // The overland cursor is zone0^.partyX/partyY, which the scripts
+        // write too (mapcurs.pas:29-41; explore.pas:294-302).
+        if (worldState is { IsRestored: true, View3D: false })
+        {
+            overland = new(
+                new GbvmOverlandPosition(worldMemory),
+                (OverlandFacing)worldState.Facing);
+        }
+        // gameinit.pas:191 starts previousLocationType at MAIN_MENU; a
+        // loaded game takes the saved value (saveload.pas:664).
+        PreviousLocationType = worldState is { IsRestored: true }
+            ? (InterfaceState)worldState.PreviousLocationType
+            : InterfaceState.MainMenu;
         if (worldState is not null)
         {
             encounter.Restore(
@@ -483,7 +500,7 @@ public sealed class ExplorationSession
         this.sceneScript = sceneScript;
         encounterHandler = new EclEncounterEventHandler(
             encounter,
-            view3d: overland is null,
+            view3d: () => overland is null,
             Map,
             Ecl,
             party);
@@ -506,7 +523,10 @@ public sealed class ExplorationSession
         worldMemory.CharacterWindow = partyHandler.CharacterWindow;
         // eclmenu.pas:ReadGbvm/WriteGbvm (lines 741-742, 754-778, 684-712):
         // the script's $C04B..$C04F registers are the party position.
-        worldMemory.MapWindow = new ExplorationGbvmMapWindow(Map, overland);
+        worldMemory.MapWindow = new ExplorationGbvmMapWindow(
+            Map,
+            () => overland);
+        worldMemory.InterfaceWindow = this;
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,
@@ -515,18 +535,76 @@ public sealed class ExplorationSession
             gameTime,
             encounterHandler.ScriptStopped,
             partyHandler.ScriptExited);
+        // eclvm.pas:GameLoop, line 2140 runs searchLocation after every
+        // step (RunGameLoopStep), not only on a cell with an event.
         coordinator = new(
             doors,
             movement,
             scripts,
-            eventId => this.sceneScript is not null && eventId != 0
-                ? this.sceneScript
-                : null,
-            worldMemory);
+            worldMemory: worldMemory);
     }
 
     public ExplorationMapState Map { get; }
     public bool IsOverland => overland is not null;
+
+    /// <summary>
+    /// GDVars.interfaceState while the map is up: OVERLAND or VIEW_3D,
+    /// switched by a script write to VIEW_3D (eclmenu.pas:655-662).
+    /// </summary>
+    public InterfaceState InterfaceState =>
+        IsOverland ? InterfaceState.Overland : InterfaceState.View3D;
+
+    /// <summary>
+    /// GDVars.previousLocationType (gdvars.pas:206): the interface state
+    /// before the last switch between the overland and the 3D view
+    /// (eclmenu.pas:657).
+    /// </summary>
+    // Unimplemented: its readers, eclvm.pas:EclPicture (line 367),
+    // EclLoadFiles (line 537) and NewEclDone (lines 2034-2036), and
+    // NewEclDone's reset to interfaceState (line 2049).
+    public InterfaceState PreviousLocationType { get; private set; }
+
+    /// <summary>
+    /// eclmenu.pas:WriteGbvm, lines 655-662: a script changed the VIEW_3D
+    /// word. previousLocationType takes the current interface state and
+    /// the interface becomes the 3D view or the overland map.
+    /// </summary>
+    // PORT DEFECT: eclmenu.pas:657 stores whatever interfaceState holds;
+    // the session knows only OVERLAND and VIEW_3D, so a switch while
+    // another interface is up (MAIN_MENU before the first GameLoop pass,
+    // gameinit.pas:191, or a shop) records the map's state instead.
+    void IGbvmInterfaceWindow.View3DChanged(bool view3D)
+    {
+        PreviousLocationType = InterfaceState;
+        if (view3D)
+        {
+            // The source's mapState.facing is shared by both views
+            // (explore.pas:296-297), so the 3D view keeps the overland
+            // facing.
+            // PORT DEFECT: eclmenu.pas:655-662 leaves a diagonal overland
+            // facing (NE, SE, SW, NW) in mapState.facing for the 3D view;
+            // the 3D map holds only the four cardinal facings, so it keeps
+            // its own facing then.
+            if (overland is not null &&
+                (byte)overland.Facing % 2 == 0)
+            {
+                Map.AssignFacing((MapFacing)overland.Facing);
+            }
+            overland = null;
+        }
+        else
+        {
+            overland ??= new(
+                new GbvmOverlandPosition(worldMemory),
+                (OverlandFacing)Map.Facing);
+        }
+        movement.Overland = overland;
+        if (worldState is not null)
+        {
+            worldState.PreviousLocationType = (byte)PreviousLocationType;
+            worldState.InterfaceState = (byte)InterfaceState;
+        }
+    }
     public int OverlandX => overland?.X ?? Map.X;
     public int OverlandY => overland?.Y ?? Map.Y;
     public OverlandFacing OverlandFacing =>
@@ -687,7 +765,7 @@ public sealed class ExplorationSession
     /// </summary>
     public NoncombatInterfaceLayout NoncombatLayout =>
         NoncombatInterface.Describe(
-            IsOverland ? InterfaceState.Overland : InterfaceState.View3D,
+            InterfaceState,
             areaView: AreaView);
 
     /// <summary>
@@ -700,7 +778,7 @@ public sealed class ExplorationSession
     // the script ends does not hide the roster (charhlp.pas:530).
     public int? PartyPanelColumn =>
         NoncombatInterface.PartyPanelColumn(
-            IsOverland ? InterfaceState.Overland : InterfaceState.View3D,
+            InterfaceState,
             AreaView,
             specialView: false);
 
@@ -1839,22 +1917,22 @@ public sealed class ExplorationSession
             horizontalChoice.Value = 0;
         }
         if (action is
-            ExplorationAction.MoveForward or
             ExplorationAction.TurnLeft or
             ExplorationAction.TurnRight or
             ExplorationAction.TurnAround)
         {
-            // The view is drawn again from the new place or facing, over
-            // the sprite.
+            // The view is drawn again from the new facing, over the
+            // sprite (explore.pas, lines 393, 402, 411). A forward step
+            // redraws after ResolveMovement (eclvm.pas:GameLoop, line
+            // 2135).
             encounterHandler.MonsterDisplay.ViewRedrawn();
         }
         // explore.pas:ResolveMovement, lines 539-543, frees the portrait
         // slots at the end of each main-loop step (eclvm.pas:GameLoop,
-        // line 2134).
-        // PORT DEFECT: the port frees them as the next command starts,
-        // so they are not yet free for the step's search-location script
-        // (line 2140); a portrait there with a 255 id would still draw
-        // the step's earlier picture.
+        // line 2132), which the port does there too (FreeStepPortraits).
+        // PORT DEFECT: the port also frees them as every map command
+        // starts (turns, Area, Search, Look, Encamp), where the source
+        // keeps them.
         portraits.Reset();
         switch (action)
         {
@@ -1866,13 +1944,10 @@ public sealed class ExplorationSession
                     KrynnZone1Registers.LeaveMap,
                     Map.CheckLeaveMap() ? (ushort)1 : (ushort)0);
                 PrintPositionAndTime();
-                // PORT DEFECT: eclvm.pas:GameLoop, line 2124 runs the
-                // vmRun entry between the menu and ResolveMovement, and
-                // line 2140 the searchLocation entry after every step. The
-                // port's 3D step runs neither; the coordinator runs
-                // searchLocation only on a cell with an event
-                // (map-menu.md, task 15).
-                Move(null);
+                // Lines 384-386 end the menu; lines 464-467.
+                EndMainMenu();
+                // eclvm.pas:GameLoop, lines 2126-2142.
+                RunGameLoopStep(overland: false);
                 return;
             case ExplorationAction.TurnLeft:
                 // explore.pas, lines 397-405: with the step sound.
@@ -1937,6 +2012,12 @@ public sealed class ExplorationSession
         PositionAndTime = null;
     }
 
+    /// <summary>
+    /// An overland step: the end of explore.pas:MapMainMenu's Exit menu
+    /// (lines 446-458), whose direction key sets mapState.facing, then
+    /// eclvm.pas:GameLoop's step (lines 2126-2142; RunGameLoopStep). A key
+    /// that is not a direction keeps the facing.
+    /// </summary>
     public void ExecuteOverland(ExplorationInput input)
     {
         if (overland is null ||
@@ -1949,46 +2030,11 @@ public sealed class ExplorationSession
         // divider (mapview.pas:DisplayMapView, lines 93-95).
         ViewFrameVisible = false;
         PositionAndTime = null;
-        EndMainMenu();
-        if (sceneScript is not null)
+        // explore.pas, lines 446-455: the facing is set before the menu
+        // ends, so vmRun sees it.
+        if (OverlandDirection(input) is { } facing)
         {
-            BeginEclRun();
-            var messages = new List<string>();
-            try
-            {
-                scripts.Run(new(
-                    sceneScript,
-                    EclEntryPoint.VmRun,
-                    worldMemory));
-                ApplyEclResults(messages);
-                RunNewScriptTransitions(messages);
-            }
-            catch (EclInteractionRequiredException interaction)
-            {
-                // PORT DEFECT: eclvm.pas:GameLoop, lines 2124-2142 go on
-                // to ResolveMovement and searchLocation once vmRun ends;
-                // after a vmRun pause the port drops the step
-                // (map-menu.md, task 15).
-                EnterInteraction(interaction, messages);
-                return;
-            }
-            catch (Exception exception) when (IsEclFailure(exception))
-            {
-                SceneText = string.Join(
-                    " ",
-                    messages);
-                Status = exception.Message;
-                return;
-            }
-        }
-
-        var (movementLock, result) =
-            coordinator.ResolveOverland(
-                this.movementLock,
-                input);
-        this.movementLock = movementLock;
-        if (result.Facing is { } facing)
-        {
+            overland.AssignFacing(facing);
             Map.SetFacing(facing switch
             {
                 OverlandFacing.East => MapFacing.East,
@@ -1998,49 +2044,219 @@ public sealed class ExplorationSession
                 OverlandFacing.West => MapFacing.West,
                 _ => MapFacing.North,
             });
+            SynchronizeWorldState();
         }
-        if (result.Move is { Moved: true } move)
+        // Lines 464-467.
+        EndMainMenu();
+        RunGameLoopStep(overland: true);
+    }
+
+    private static OverlandFacing? OverlandDirection(
+        ExplorationInput input) =>
+        input switch
         {
-            Status =
-                $"Moved to {move.X},{move.Y}.";
-            soundCommand?.Invoke(
-                KrynnSoundCommands.Step);
-        }
-        else
+            ExplorationInput.Up => OverlandFacing.North,
+            ExplorationInput.PageUp => OverlandFacing.NorthEast,
+            ExplorationInput.Right => OverlandFacing.East,
+            ExplorationInput.PageDown => OverlandFacing.SouthEast,
+            ExplorationInput.Down => OverlandFacing.South,
+            ExplorationInput.End => OverlandFacing.SouthWest,
+            ExplorationInput.Left => OverlandFacing.West,
+            ExplorationInput.Home => OverlandFacing.NorthWest,
+            _ => null,
+        };
+
+    /// <summary>
+    /// Whether a forward or overland step's vmRun paused for input and
+    /// has since ended, so the rest of eclvm.pas:GameLoop's pass (lines
+    /// 2128-2142: ResolveMovement, the redraw and step sound, and
+    /// searchLocation) is still to run. The host calls
+    /// <see cref="ContinueGameLoopStep"/> before it shows the map menu
+    /// again.
+    /// </summary>
+    public bool GameLoopStepPending =>
+        gameLoopStepPending && !AwaitingEclInput;
+
+    /// <summary>
+    /// eclvm.pas:GameLoop, lines 2126-2142, after a step ended the map
+    /// menu: vmRun (unless the party is defeated), then NewEclDone when it
+    /// reached NEW ECL, or else the rest of the step
+    /// (<see cref="ContinueGameLoopStep"/>). A vmRun pause leaves the rest
+    /// pending until its script has ended.
+    /// </summary>
+    private void RunGameLoopStep(bool overland)
+    {
+        gameLoopStepPending = true;
+        overlandStep = overland;
+        stepNewEcl = false;
+        if (sceneScript is null || PartyDefeated)
         {
-            Status = "No movement.";
+            ContinueGameLoopStep();
+            return;
         }
-        SynchronizeWorldState();
-        if (sceneScript is null)
+        BeginEclRun();
+        var messages = new List<string>();
+        try
+        {
+            scripts.Run(new(
+                sceneScript,
+                EclEntryPoint.VmRun,
+                worldMemory));
+            ApplyEclResults(messages);
+            // Lines 2128-2129: NewEclDone.
+            RunNewScriptTransitions(messages);
+        }
+        catch (EclInteractionRequiredException interaction)
+        {
+            EnterInteraction(interaction, messages);
+            return;
+        }
+        catch (Exception exception) when (IsEclFailure(exception))
+        {
+            gameLoopStepPending = false;
+            SceneText = string.Join(" ", messages);
+            Status = exception.Message;
+            return;
+        }
+        SceneText = string.Join(" ", messages);
+        ContinueGameLoopStep();
+    }
+
+    /// <summary>
+    /// The rest of eclvm.pas:GameLoop's pass once the step's vmRun has
+    /// ended (lines 2128-2142): nothing more after a NEW ECL or a defeat;
+    /// otherwise zone0^.prevX/prevY take the map position, ResolveMovement
+    /// runs, and then (once any Locked. menu is answered) the view is
+    /// redrawn, the step sound plays when the position changed, and the
+    /// searchLocation entry runs.
+    /// </summary>
+    public void ContinueGameLoopStep()
+    {
+        if (!gameLoopStepPending || AwaitingEclInput)
         {
             return;
         }
+        gameLoopStepPending = false;
+        // Line 2128: NewEclDone ran instead; line 2143: the loop ends on
+        // a defeat.
+        if (stepNewEcl || PartyDefeated)
+        {
+            return;
+        }
+        // Lines 2130-2131.
+        WritePreviousPosition(Map.X, Map.Y);
+        if (overlandStep)
+        {
+            ResolveOverlandMovement();
+            FreeStepPortraits();
+            FinishGameLoopStep();
+            return;
+        }
+        if (Move(null))
+        {
+            FreeStepPortraits();
+            FinishGameLoopStep();
+        }
+    }
 
+    // explore.pas:ResolveMovement, lines 539-543: the portrait slots are
+    // freed as it ends, before searchLocation (eclvm.pas:2140).
+    // Unimplemented: FreeAnimation(bigAnim) (line 539).
+    private void FreeStepPortraits() => portraits.Reset();
+
+    // zone0^.prevX ($1E0) and prevY ($1E2), types.pas:487-489.
+    private void WritePreviousPosition(int x, int y)
+    {
+        worldMemory.WriteWord(
+            GbvmMemory.Zone0Base + 0x1E0 / 2,
+            unchecked((ushort)x));
+        worldMemory.WriteWord(
+            GbvmMemory.Zone0Base + 0x1E2 / 2,
+            unchecked((ushort)y));
+    }
+
+    /// <summary>
+    /// explore.pas:ResolveMovement for OVERLAND (lines 527-530): unless
+    /// moveLocked is 255, MovePartyWilderness (lines 284-307) moves the
+    /// party in its facing and PrintPositionAndTime prints nothing
+    /// (charhlp.pas:1571). moveLocked stays 255 (the map menu clears it,
+    /// explore.pas:324).
+    /// </summary>
+    private void ResolveOverlandMovement()
+    {
+        if (overland is null ||
+            ExplorationMovementPolicy.IsMoveLock(movementLock))
+        {
+            Status = "No movement.";
+            SynchronizeWorldState();
+            return;
+        }
+        var move = movement.MoveWilderness();
+        // explore.pas, lines 294-295: MovePartyWilderness stores the
+        // overland position it leaves in prevX/prevY.
+        WritePreviousPosition(move.PreviousX, move.PreviousY);
+        Status = move.Moved
+            ? $"Moved to {move.X},{move.Y}."
+            : "No movement.";
+        SynchronizeWorldState();
+    }
+
+    /// <summary>
+    /// eclvm.pas:GameLoop, lines 2135-2142: DisplayMapView, the step sound
+    /// when mapState differs from zone0^.prevX/prevY, then the
+    /// searchLocation entry (and NewEclDone).
+    /// </summary>
+    // SOURCE DEFECT: eclvm.pas:2130-2137 with explore.pas:294-295. On the
+    // overland, MovePartyWilderness overwrites prevX/prevY with the
+    // overland position it left, so line 2136 compares the 3D map's
+    // mapState with that: the step sound plays whenever they differ,
+    // whether or not the party moved (also at the map's edge), and never
+    // with moveLocked 255. The port compares the same values.
+    private void FinishGameLoopStep()
+    {
+        // Line 2135: the view is drawn again, over the sprite.
+        encounterHandler.MonsterDisplay.ViewRedrawn();
+        if (Map.X != worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x1E0 / 2) ||
+            Map.Y != worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x1E2 / 2))
+        {
+            // Lines 2136-2137: soundIds[6].
+            soundCommand?.Invoke(KrynnSoundCommands.Step);
+        }
+        if (sceneScript is null || PartyDefeated)
+        {
+            return;
+        }
+        // Lines 2140-2142.
         BeginEclRun();
-        var encounterMessages = new List<string>();
+        var messages = new List<string>();
         try
         {
             scripts.Run(new(
                 sceneScript,
                 EclEntryPoint.SearchLocation,
                 worldMemory));
-            ApplyEclResults(encounterMessages);
-            RunNewScriptTransitions(encounterMessages);
+            ApplyEclResults(messages);
+            RunNewScriptTransitions(messages);
         }
         catch (EclInteractionRequiredException interaction)
         {
-            EnterInteraction(interaction, encounterMessages);
+            EnterInteraction(interaction, messages);
             return;
         }
         catch (Exception exception) when (IsEclFailure(exception))
         {
-            SceneText = string.Join(
-                " ",
-                encounterMessages.Concat(Ecl.Messages));
+            SceneText = string.Join(" ", messages.Concat(Ecl.Messages));
             Status = exception.Message;
             return;
         }
-        SceneText = string.Join(" ", encounterMessages);
+        if (messages.Count > 0)
+        {
+            // After what the step's vmRun printed.
+            var text = string.Join(" ", messages);
+            SceneText = SceneText.Length == 0
+                ? text
+                : $"{SceneText} {text}";
+        }
     }
 
     /// <summary>
@@ -2095,28 +2311,39 @@ public sealed class ExplorationSession
         }
         if (result.Action is { } action)
         {
-            Move(action);
+            if (Move(action))
+            {
+                FreeStepPortraits();
+                FinishGameLoopStep();
+            }
         }
         else
         {
             PrintPositionAndTime();
             Status = "Locked.";
+            // eclvm.pas:GameLoop, lines 2135-2142 follow ResolveMovement.
+            FreeStepPortraits();
+            FinishGameLoopStep();
         }
         return result;
     }
 
-    private void Move(DoorAction? doorAction)
+    /// <summary>
+    /// explore.pas:ResolveMovement in VIEW_3D (lines 477-537): with
+    /// moveLocked 255 nothing but moveLocked := 0; an open barrier steps;
+    /// a locked or held one shows the Locked. menu, and
+    /// <paramref name="doorAction"/> is its answer; a step through runs
+    /// MovePartyForward3D (lines 262-282, with its own step sound); then
+    /// PrintPositionAndTime.
+    /// </summary>
+    /// <returns>
+    /// Whether ResolveMovement has ended, so GameLoop goes on (lines
+    /// 2135-2142); false while the Locked. menu waits or after a failure.
+    /// </returns>
+    private bool Move(DoorAction? doorAction)
     {
-        if (doorAction is null)
-        {
-            // The forward step ends the map menu; a door action comes
-            // later in the same ResolveMovement call.
-            EndMainMenu();
-        }
         BeginEclRun();
-        SceneText = string.Empty;
         ExplorationLoopResult result;
-        var sceneMessages = new List<string>();
         // explore.pas:ResolveMovement, lines 481 and 535-537: with
         // moveLocked 255 the step is skipped and nothing is printed.
         var lockedByScript =
@@ -2131,31 +2358,15 @@ public sealed class ExplorationSession
                 knockAllowed: doorOpen[2],
                 Searching,
                 doorAction: doorAction);
-            ApplyEclResults(sceneMessages);
-            RunNewScriptTransitions(sceneMessages);
-        }
-        catch (EclInteractionRequiredException interaction)
-        {
-            EnterInteraction(
-                interaction,
-                sceneMessages,
-                includeEclMessages: true);
-            return;
         }
         catch (Exception exception) when (
             exception is NotSupportedException or
                 InvalidDataException or
                 KeyNotFoundException)
         {
-            SceneText = string.Join(
-                " ",
-                sceneMessages.Concat(Ecl.Messages));
-            Status = Ecl.UnsupportedEvent is { } unsupported
-                ? $"{exception.Message} Scene paused."
-                : exception.Message;
-            return;
+            Status = exception.Message;
+            return false;
         }
-        SceneText = string.Join(" ", sceneMessages);
         movementLock = result.MovementLock;
         SynchronizeWorldState();
         lastDisposition = result.Movement.Disposition;
@@ -2173,7 +2384,9 @@ public sealed class ExplorationSession
         }
         if (result.Move is { Moved: true })
         {
-            // explore.pas:MovePartyForward3D, line 275.
+            // explore.pas:MovePartyForward3D, line 266: the step sound;
+            // line 275: every door choice open again.
+            soundCommand?.Invoke(KrynnSoundCommands.Step);
             Array.Fill(doorOpen, true);
         }
         if (doorAction is null &&
@@ -2185,7 +2398,7 @@ public sealed class ExplorationSession
             // menu is up; the position line follows its answer (line
             // 535, HandleLockedDoorKey).
             Status = string.Empty;
-            return;
+            return false;
         }
         if (!lockedByScript)
         {
@@ -2193,41 +2406,22 @@ public sealed class ExplorationSession
             // the barrier.
             PrintPositionAndTime();
         }
-        if (result.Door is { Opened: true })
+        Status = result switch
         {
-            soundCommand?.Invoke(
-                KrynnSoundCommands.Step);
-            Status = "The barrier opens.";
-            return;
-        }
-        if (lastDisposition == MovementDisposition.LockedDoor)
-        {
-            // Only Exit was left (lines 491-492, 512-513:
-            // ChangeBarrierImpassable, which changes nothing), or the
-            // chosen action did not open the barrier.
-            Status = "Locked.";
-            return;
-        }
-        if (lastDisposition == MovementDisposition.Locked)
-        {
-            Status = "The way is blocked.";
-            return;
-        }
-        if (result.Move is { Moved: true } move)
-        {
-            // PORT DEFECT: explore.pas:MovePartyForward3D, line 266 plays
-            // the step sound, and eclvm.pas:GameLoop, lines 2136-2137
-            // plays it again when the position changed; the port plays it
-            // once (map-menu.md, task 15).
-            soundCommand?.Invoke(
-                KrynnSoundCommands.Step);
-            Status = move.Event == 0
+            { Door.Opened: true } => "The barrier opens.",
+            _ when lastDisposition == MovementDisposition.LockedDoor =>
+                // Only Exit was left (lines 491-492, 512-513:
+                // ChangeBarrierImpassable, which changes nothing), or the
+                // chosen action did not open the barrier.
+                "Locked.",
+            _ when lastDisposition == MovementDisposition.Locked =>
+                "The way is blocked.",
+            { Move: { Moved: true } move } => move.Event == 0
                 ? $"Moved to {move.X},{move.Y}."
-                : $"Event {move.Event} at {move.X},{move.Y}.";
-            return;
-        }
-
-        Status = "No movement.";
+                : $"Event {move.Event} at {move.X},{move.Y}.",
+            _ => "No movement.",
+        };
+        return true;
     }
 
     private void ResetInteractionInput()
@@ -2450,6 +2644,9 @@ public sealed class ExplorationSession
         {
             return;
         }
+        // eclvm.pas:GameLoop, line 2128: a NEW ECL in the step's vmRun
+        // skips ResolveMovement and searchLocation.
+        stepNewEcl = true;
 
         sceneScript = next;
         // eclvm.pas:EclNewEcl, line 484: EclInit for the new script.
@@ -2743,15 +2940,6 @@ public sealed class ExplorationSession
         worldMemory.WriteWord(
             KrynnZone1Registers.MoveLocked,
             movementLock);
-        if (overland is not null)
-        {
-            worldMemory.WriteWord(
-                GbvmMemory.Zone0Base + 0x186 / 2,
-                checked((ushort)overland.X));
-            worldMemory.WriteWord(
-                GbvmMemory.Zone0Base + 0x188 / 2,
-                checked((ushort)overland.Y));
-        }
         worldState.MapX = checked((sbyte)Map.X);
         worldState.MapY = checked((sbyte)Map.Y);
         worldState.Facing = overland is not null

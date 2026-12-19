@@ -87,7 +87,7 @@ public sealed class ExplorationLoopCoordinatorTests
     }
 
     [Fact]
-    public void LockedOverlandMovementCancelsOnceAndResetsLock()
+    public void LockedOverlandMovementCancelsAndKeepsTheLock()
     {
         var overland = new OverlandMovementState(5, 5);
         var movement = new ExplorationMoveCommandService(
@@ -106,7 +106,9 @@ public sealed class ExplorationLoopCoordinatorTests
             movementLock: 255,
             ExplorationInput.End);
 
-        Assert.Equal(0, result.MovementLock);
+        // explore.pas:ResolveMovement, lines 527-530: no else on the
+        // overland, so moveLocked stays 255.
+        Assert.Equal(255, result.MovementLock);
         Assert.False(result.Input.Finished);
         Assert.Null(result.Input.Move);
         Assert.Equal(5, overland.X);

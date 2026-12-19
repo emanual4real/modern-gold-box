@@ -373,4 +373,66 @@ public sealed class GbvmMemoryTests
         public void Write(ushort offset, ushort value) =>
             Writes.Add((offset, value));
     }
+
+    // eclmenu.pas:WriteGbvm, lines 655-662.
+    [Fact]
+    public void AChangedView3DWordSwitchesTheInterface()
+    {
+        var window = new RecordingInterfaceWindow();
+        var memory = new GbvmMemory { InterfaceWindow = window };
+
+        memory.WriteWord(GbvmMemory.View3DAddress, 1);
+        memory.WriteWord(GbvmMemory.View3DAddress, 0);
+
+        Assert.Equal([true, false], window.Switches);
+        Assert.Equal(0, memory.ReadWord(GbvmMemory.View3DAddress));
+    }
+
+    // eclmenu.pas:656: only a value that differs from the word switches.
+    [Fact]
+    public void WritingTheSameView3DValueDoesNotSwitch()
+    {
+        var window = new RecordingInterfaceWindow();
+        var memory = new GbvmMemory { InterfaceWindow = window };
+
+        memory.WriteWord(GbvmMemory.View3DAddress, 0);
+        memory.WriteWord(GbvmMemory.View3DAddress, 2);
+        memory.WriteWord(GbvmMemory.View3DAddress, 2);
+
+        Assert.Equal([true], window.Switches);
+    }
+
+    // eclmenu.pas:659-662: any nonzero value is VIEW_3D, so a change from
+    // one nonzero value to another still sets VIEW_3D.
+    [Fact]
+    public void ANonzeroToNonzeroChangeSwitchesTo3D()
+    {
+        var window = new RecordingInterfaceWindow();
+        var memory = new GbvmMemory { InterfaceWindow = window };
+        memory.WriteWord(GbvmMemory.View3DAddress, 1);
+
+        memory.WriteWord(GbvmMemory.View3DAddress, 5);
+
+        Assert.Equal([true, true], window.Switches);
+    }
+
+    [Fact]
+    public void OtherZone0WordsDoNotSwitch()
+    {
+        var window = new RecordingInterfaceWindow();
+        var memory = new GbvmMemory { InterfaceWindow = window };
+
+        memory.WriteWord(0x4BE5, 1);
+        memory.WriteWord(0x4BE7, 1);
+
+        Assert.Empty(window.Switches);
+    }
+
+    private sealed class RecordingInterfaceWindow : IGbvmInterfaceWindow
+    {
+        public List<bool> Switches { get; } = [];
+
+        public void View3DChanged(bool view3D) =>
+            Switches.Add(view3D);
+    }
 }

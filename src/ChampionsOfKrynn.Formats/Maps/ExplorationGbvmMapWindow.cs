@@ -9,27 +9,47 @@ namespace ChampionsOfKrynn.Formats.Maps;
 /// both views; the port keeps the overland position apart, so the overland
 /// map answers X, Y and facing while it is the current view.
 /// </summary>
+// PORT DEFECT: eclmenu.pas:ReadGbvm/WriteGbvm (lines 687-695, 767-768)
+// always read and write mapState.x and mapState.y, which on the overland
+// is the 3D map's position; the overland cursor is zone0^.partyX/partyY
+// ($4BC3/$4BC4, explore.pas:294-302). While the overland is the current
+// view the port answers $C04B/$C04C from the overland cursor instead.
 public sealed class ExplorationGbvmMapWindow : IGbvmMapWindow
 {
     private readonly ExplorationMapState map;
-    private readonly OverlandMovementState? overland;
+    private readonly Func<OverlandMovementState?> currentOverland;
 
     public ExplorationGbvmMapWindow(
         ExplorationMapState map,
         OverlandMovementState? overland = null)
+        : this(map, () => overland)
+    {
+    }
+
+    /// <summary>
+    /// A window whose overland cursor is read at each access, so a script
+    /// write to VIEW_3D that switches the interface (eclmenu.pas:655-662)
+    /// takes effect on the next register access.
+    /// </summary>
+    public ExplorationGbvmMapWindow(
+        ExplorationMapState map,
+        Func<OverlandMovementState?> currentOverland)
     {
         this.map = map ?? throw new ArgumentNullException(nameof(map));
-        this.overland = overland;
+        this.currentOverland = currentOverland ??
+            throw new ArgumentNullException(nameof(currentOverland));
     }
+
+    private OverlandMovementState? Overland => currentOverland();
 
     public int X
     {
-        get => overland?.X ?? map.X;
+        get => Overland?.X ?? map.X;
         set
         {
-            if (overland is not null)
+            if (Overland is not null)
             {
-                overland.AssignPosition(x: value);
+                Overland.AssignPosition(x: value);
             }
             else
             {
@@ -40,12 +60,12 @@ public sealed class ExplorationGbvmMapWindow : IGbvmMapWindow
 
     public int Y
     {
-        get => overland?.Y ?? map.Y;
+        get => Overland?.Y ?? map.Y;
         set
         {
-            if (overland is not null)
+            if (Overland is not null)
             {
-                overland.AssignPosition(y: value);
+                Overland.AssignPosition(y: value);
             }
             else
             {
@@ -56,12 +76,12 @@ public sealed class ExplorationGbvmMapWindow : IGbvmMapWindow
 
     public byte Facing
     {
-        get => (byte)(overland?.Facing ?? (OverlandFacing)map.Facing);
+        get => (byte)(Overland?.Facing ?? (OverlandFacing)map.Facing);
         set
         {
-            if (overland is not null)
+            if (Overland is not null)
             {
-                overland.AssignFacing((OverlandFacing)value);
+                Overland.AssignFacing((OverlandFacing)value);
             }
             else
             {

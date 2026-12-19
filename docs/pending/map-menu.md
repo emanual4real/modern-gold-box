@@ -18,8 +18,10 @@ only while `wildOn` is set (task 11). The 3D screen around the menu is the
 source's noncombat interface: view frame, 3D view or automap in the inset,
 party roster and position line (task 12).
 
-Status of `explore,MapMainMenu`: **Partial**. It cannot leave Partial until
-tasks 1-12 and 15 below are done (tasks 1-12 are done).
+Status of `explore,MapMainMenu`: **Implemented** (tasks 1-12 and 15 are
+done). Mouse input (task 13) belongs to `menucore,MenuHorizontal`; task 14 is
+the move of this document to `docs/completed/`. Nothing here has been run
+against the real game data.
 
 ## Source reference
 
@@ -102,7 +104,7 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | Command | Port | Gap |
 |---|---|---|
 | Menu drawing | `MapMainMenuSession.CurrentMenu` on row 24, LightGreen / White, 3D and overland (`MonoGameExploration.DrawHorizontalMenu`) | No query, so LightMagenta is unused, as in the source |
-| Move | Move, then the Exit menu: arrows and keypad digits through `ExplorationSession.Execute` / `ExecuteOverland`. Turns play the step sound (Left/Right only), print position and time and keep the menu up; Up writes `leaveMap`, prints, and steps. `BeginMapMenu` clears `moveLocked` | The 3D step skips `GameLoop`'s `vmRun` and unconditional `searchLocation` (task 15). A forward step does not check `extendedMode` inside `ExplorationSession`; the menu enforces it |
+| Move | Move, then the Exit menu: arrows and keypad digits through `ExplorationSession.Execute` / `ExecuteOverland`. Turns play the step sound (Left/Right only), print position and time and keep the menu up; Up writes `leaveMap`, prints, and steps. `BeginMapMenu` clears `moveLocked` | A forward step does not check `extendedMode` inside `ExplorationSession`; the menu enforces it |
 | Area | `A` in the menu, `ExplorationSession.Execute(ToggleAutomap)`: reads `zone0^.areaLock` ($1F6) and shows `Not Here` (Yellow on Black, one `PauseOnly`) when locked | `ParamStr(2) = cmpStr` is replaced by `ExplorationSession.DeveloperUnlocked` (`--developer`), marked `// PORT DEFECT:` |
 | Cast | `C` reaches the menu, which checks `ExplorationMenuPolicy.CanCast` and resets the highlight; `KrynnGame` runs camp's cast flow over the map (`MonoGameCamp.StartMapCommand`, `CampScreenSession` with `CampMapCommand.Cast`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | None |
 | View | `V` resets the highlight; `KrynnGame` runs camp's character view over the map (`CampScreenSession` with `CampMapCommand.View`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | None |
@@ -532,7 +534,7 @@ rows updated.
       `viewchar,SelectPrevNextChar`, `menucore,MenuHorizontal`,
       `menucore,ClearBottomLine` and `charhlp,DisplayNoncombatInterface`
       mapping rows, and move finished items to a completed document.
-- [ ] **15. 3D step through `GameLoop`.** After a forward step ends the menu,
+- [x] **15. 3D step through `GameLoop`.** After a forward step ends the menu,
       `eclvm.pas:GameLoop` (lines 2122-2142) runs `vmRun`, then (with no NEW
       ECL) saves `prevX`/`prevY`, runs `ResolveMovement`, redraws, plays the
       step sound again when the position changed, and runs `searchLocation`
@@ -545,14 +547,74 @@ rows updated.
       the overland step (`ExecuteOverland`) drops the step after such a
       pause today. Both are marked `// PORT DEFECT:` in
       `ExplorationSession`.
+      Done: a forward step (`Execute(MoveForward)`) and an overland step
+      (`ExecuteOverland`) now end the menu and run
+      `ExplorationSession.RunGameLoopStep`, lines 2126-2142 in order:
+      - `vmRun` (line 2127), unless the party is defeated, so it reads
+        the `leaveMap` the menu wrote before the party wraps. With a NEW
+        ECL in it, `NewEclDone` runs and the rest is skipped (lines
+        2128-2129; `stepNewEcl`, set in `BeginNewScriptTransition`).
+      - `zone0^.prevX`/`prevY` (`$1E0`/`$1E2`) take the map position
+        (lines 2130-2131), which the port did not write before.
+      - `ResolveMovement` (line 2132), for the interface whose menu ended
+        with the step. 3D: `Move`, which no longer ends the menu or runs
+        scripts. The coordinator is built without its event script, so it
+        only decides, opens and steps. Overland: the facing is set in the
+        menu before `vmRun` (explore.pas:446-455). After `vmRun`,
+        `MovePartyWilderness` (new `ExplorationMoveCommandService.MoveWilderness`)
+        steps unless `moveLocked` is 255, which stays set (lines 527-530).
+        It stores the cell left in `prevX`/`prevY` (lines 294-295). The
+        portrait slots are freed as it ends (lines 539-543).
+      - The view is redrawn (the sprite is cleared). The step sound plays
+        when `mapState` differs from `prevX`/`prevY`, so a 3D step plays
+        it twice, the first time from `MovePartyForward3D`. Then
+        `searchLocation` runs after every step, event or not, with
+        `NewEclDone` (lines 2135-2142).
+      A `vmRun` pause leaves the rest pending: `GameLoopStepPending`
+      turns true once the script has ended, and the host runs
+      `ContinueGameLoopStep` before it shows the map menu again. A
+      `Locked. ` menu's answer goes on to lines 2135-2142 itself.
+      Differences recorded:
+      - `// SOURCE DEFECT:` on the overland `MovePartyWilderness`
+        overwrites `prevX`/`prevY` with the overland cell it left. Line
+        2136 then compares the 3D `mapState` with that cell. So the sound
+        plays when they differ, moved or not, and never with `moveLocked`
+        255. The port compares the same values.
+      - `// PORT DEFECT:` the portrait slots are also freed as every map
+        command starts, where the source keeps them.
+      - `// Unimplemented:` `FreeAnimation(bigAnim)` (line 539) and
+        `prevEcl` (lines 2105-2106).
+      `ExplorationLoopCoordinator.ResolveOverland`, which the session no
+      longer uses, now also keeps `moveLocked` 255. Its test expected 0,
+      which explore.pas:527-530 does not do.
+      Tests: `ExplorationGameLoopStepTests` (3D order and an empty-cell
+      `searchLocation`, a `vmRun` pause, `leaveMap` before the wrap,
+      NEW ECL skipping the step, `moveLocked` 255 in 3D and overland, the
+      overland step, its pause and the sound comparison). Expectations
+      changed after re-reading the source:
+      - `ExplorationSessionTests.SuccessfulMovementDispatchesStepSound`
+        now expects two sounds (explore.pas:266, eclvm.pas:2136-2137).
+      - `ExplorationEncounterMenuTests.ADamageLineStaysInTheWindowOnTheNextCommand`
+        and `AfterAPrintTheNextCommandClearsTheWindow` expect the second
+        step's `searchLocation` to run (line 2140). The kept or cleared
+        window shows in front of its DAMAGE line.
+      - `ExplorationLoopCoordinatorTests.LockedOverlandMovementCancelsAndKeepsTheLock`.
 
 ## Related gaps elsewhere
 
-- A script write to the VIEW_3D word (`$4BE6`, `eclmenu.pas:655-662`) does
-  not switch between the overland map and the 3D view
-  ([ecl-map.md](./ecl-map.md), "eclmenu.pas gaps"). The menu picks the 3D
-  or overland variant from that state, so a town that switches view would
-  show the wrong menu.
+- Resolved 2026-12-19: a script write that changes the VIEW_3D word
+  (`$4BE6`, `eclmenu.pas:655-662`) now switches `ExplorationSession`
+  between the overland map and the 3D view (`IGbvmInterfaceWindow`), so
+  the menu, the noncombat layout and the encounter commands follow it.
+  `previousLocationType` takes the interface before the switch. The
+  overland cursor is now zone0^.partyX/partyY (`$4BC3`/`$4BC4`,
+  `GbvmOverlandPosition`), so ECL1 #16's cursor writes after its
+  `VIEW_3D 0` place it. Remaining: `previousLocationType`'s readers
+  (`eclvm.pas:367`, `537`, `2034-2036`, `2049`) are not ported; a switch
+  outside the map interfaces records OVERLAND or VIEW_3D only; a diagonal
+  overland facing is not carried into the 3D view; and on the overland
+  `$C04B`/`$C04C` still address the cursor, not `mapState`
+  (`ExplorationGbvmMapWindow`, `// PORT DEFECT:`).
 - `menucore,ClearBottomLine` is Not started (used by Move, line 336).
 
 ## Tests to add
@@ -573,6 +635,8 @@ All synthetic, from the source behavior above:
 - [x] Door menu text for each combination of `doorOpen[]`, thief and Knock, and
       type-3 Pick.
 - [x] Overland menu suppressed when `wildOn = 0`.
+- [x] The step through `GameLoop`: `vmRun`, NEW ECL, `ResolveMovement`, the
+      sound and `searchLocation`, and a `vmRun` pause.
 - [x] Noncombat screen: the layout of each interface state, DisplayParty's
       column, the automap window, and the position line at each map call
       site of DisplayNoncombatInterface.

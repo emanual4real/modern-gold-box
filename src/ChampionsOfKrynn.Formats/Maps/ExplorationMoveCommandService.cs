@@ -10,7 +10,6 @@ public sealed class ExplorationMoveCommandService
     private readonly ExplorationMapState map;
     private readonly GameClock clock;
     private readonly ExplorationSearchState search;
-    private readonly OverlandMovementState? overland;
     private readonly ExplorationMenuState menu;
     private readonly IGameTime? gameTime;
 
@@ -25,10 +24,17 @@ public sealed class ExplorationMoveCommandService
         this.map = map ?? throw new ArgumentNullException(nameof(map));
         this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.search = search ?? new();
-        this.overland = overland;
+        Overland = overland;
         this.menu = menu ?? new();
         this.gameTime = gameTime;
     }
+
+    /// <summary>
+    /// The overland cursor while the interface is the overland map, or
+    /// null in the 3D view. A script write to VIEW_3D replaces it
+    /// (eclmenu.pas:WriteGbvm, lines 655-662).
+    /// </summary>
+    public OverlandMovementState? Overland { get; set; }
 
     // GameTime.AdvanceTime (gametime.pas:195-210).
     private void AdvanceTime(byte amount, GameClockUnit unit)
@@ -104,7 +110,7 @@ public sealed class ExplorationMoveCommandService
 
     public ExplorationInputResult MoveOverland(ExplorationInput input)
     {
-        if (overland is null)
+        if (Overland is null)
         {
             throw new InvalidOperationException(
                 "Overland movement requires overland state.");
@@ -118,12 +124,32 @@ public sealed class ExplorationMoveCommandService
             return inputResult;
         }
 
-        var move = overland.Move(facing);
+        var move = Overland.Move(facing);
         // explore.pas:306.
         AdvanceTime(
             checked((byte)move.HoursAdvanced),
             GameClockUnit.Hour);
         return inputResult with { Move = move };
+    }
+
+    /// <summary>
+    /// explore.pas:MovePartyWilderness (lines 284-307): one overland cell
+    /// in the party's facing, kept on the map, and twelve hours.
+    /// </summary>
+    public OverlandMoveResult MoveWilderness()
+    {
+        if (Overland is null)
+        {
+            throw new InvalidOperationException(
+                "Overland movement requires overland state.");
+        }
+
+        var move = Overland.Move(Overland.Facing);
+        // explore.pas:306.
+        AdvanceTime(
+            checked((byte)move.HoursAdvanced),
+            GameClockUnit.Hour);
+        return move;
     }
 
     public ExplorationAreaResult ToggleAutomap(

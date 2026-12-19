@@ -61,6 +61,19 @@ public sealed class GbvmMemory
     public IGbvmCharacterWindow? CharacterWindow { get; set; }
 
     /// <summary>
+    /// zone0^.vars[VIEW_3D] (c_gbvm.pas): nonzero in the 3D view, 0 on the
+    /// overland map.
+    /// </summary>
+    public const ushort View3DAddress = 0x4BE6;
+
+    /// <summary>
+    /// GDVars.interfaceState, which a script write that changes VIEW_3D
+    /// switches (eclmenu.pas:WriteGbvm, lines 655-662). Without one, the
+    /// word is plain storage.
+    /// </summary>
+    public IGbvmInterfaceWindow? InterfaceWindow { get; set; }
+
+    /// <summary>
     /// The party map position behind $C04B..$C04F, $4BEA and $033D
     /// (eclmenu.pas:ReadGbvm, lines 754-778, and WriteGbvm, lines
     /// 675-725). Without an attached map the GBVM keeps its own copy.
@@ -128,11 +141,18 @@ public sealed class GbvmMemory
         switch (GetBank(address))
         {
             case GbvmBank.Zone0:
-                // Unimplemented: eclmenu.pas:WriteGbvm, lines 652-662: a
-                // write to $4BFD or $4BFE requests a sky redraw, and a
-                // changed $4BE6 (VIEW_3D) switches the interface between
-                // the overland map and the 3D view.
+                // Unimplemented: eclmenu.pas:WriteGbvm, lines 652-654: a
+                // write to $4BFD or $4BFE requests a sky redraw.
+                // eclmenu.pas:WriteGbvm, lines 655-662: a write that
+                // changes $4BE6 (VIEW_3D) switches the interface between
+                // the overland map (0) and the 3D view (any other value).
+                var viewChanged = address == View3DAddress &&
+                    ReadZone(zone0, address - Zone0Base) != value;
                 WriteZone(zone0, address - Zone0Base, value);
+                if (viewChanged)
+                {
+                    InterfaceWindow?.View3DChanged(value != 0);
+                }
                 break;
             case GbvmBank.Zone1:
                 WriteZone(zone1, address - Zone1Base, value);

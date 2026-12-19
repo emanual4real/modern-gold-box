@@ -497,6 +497,15 @@ public sealed class MonoGameExploration
             ExitRequested = true;
             return;
         }
+        if (session.GameLoopStepPending)
+        {
+            // eclvm.pas:GameLoop, lines 2128-2142: the step's vmRun paused
+            // and has ended; ResolveMovement and searchLocation follow
+            // before the map menu is shown again.
+            session.ContinueGameLoopStep();
+            ConsumeServiceEntries();
+            return;
+        }
         if (session.LockedDoorMenu.IsActive)
         {
             // explore.pas:ResolveMovement, lines 480-521: the step into a

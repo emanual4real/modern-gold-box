@@ -10,6 +10,7 @@ using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Presentation.Audio;
 using ChampionsOfKrynn.Presentation.Exploration;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using ChampionsOfKrynn.Presentation.Status;
 using ChampionsOfKrynn.Presentation.Temple;
 using ModernGoldBox.Engine;
 
@@ -842,8 +843,11 @@ public sealed class ExplorationSessionTests
         session.Execute(
             ExplorationAction.MoveForward);
 
+        // explore.pas:MovePartyForward3D, line 266, then
+        // eclvm.pas:GameLoop, lines 2136-2137 again because the position
+        // changed.
         Assert.Equal(
-            [10],
+            [10, 10],
             commands);
     }
 
@@ -2022,6 +2026,131 @@ public sealed class ExplorationSessionTests
             Assert.True(immediate?.Ended);
             Assert.Null(immediate?.Facing);
         }
+    }
+
+    // eclmenu.pas:WriteGbvm, lines 655-662: a script write of VIEW_3D 1
+    // on the overland (ECL1 #16 before NEWECL into a 3D area) switches to
+    // the 3D view and records the overland as previousLocationType.
+    [Fact]
+    public void AView3DWriteOnTheOverlandSwitchesTo3D()
+    {
+        var world = CreateViewWorld(view3D: 0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            worldState: world);
+        Assert.True(session.IsOverland);
+        // $C04D 1 faces the party east; the facing is shared by both
+        // views (mapState.facing, explore.pas:296-297).
+        session.WorldMemory.WriteWord(0xC04D, 1);
+
+        session.WorldMemory.WriteWord(GbvmMemory.View3DAddress, 1);
+
+        Assert.False(session.IsOverland);
+        Assert.Equal(InterfaceState.View3D, session.InterfaceState);
+        Assert.Equal(InterfaceState.Overland, session.PreviousLocationType);
+        Assert.Equal(MapFacing.East, session.Map.Facing);
+        Assert.Equal((byte)InterfaceState.View3D, world.InterfaceState);
+        Assert.Equal(
+            (byte)InterfaceState.Overland,
+            world.PreviousLocationType);
+    }
+
+    // eclmenu.pas:655-662 with ECL1 #16's initial entry ($801A, $803E,
+    // $8044): VIEW_3D 0, then the cursor written to partyX/partyY
+    // ($4BC3/$4BC4), which the overland draws from (mapcurs.pas:29-41).
+    [Fact]
+    public void AView3DWriteOfZeroIn3DSwitchesToTheOverlandAtPartyXY()
+    {
+        var world = CreateViewWorld(view3D: 1);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            worldState: world);
+        Assert.False(session.IsOverland);
+
+        session.WorldMemory.WriteWord(GbvmMemory.View3DAddress, 0);
+        session.WorldMemory.WriteWord(0x4BC3, 1);
+        session.WorldMemory.WriteWord(0x4BC4, 3);
+
+        Assert.True(session.IsOverland);
+        Assert.Equal(InterfaceState.Overland, session.InterfaceState);
+        Assert.Equal(InterfaceState.View3D, session.PreviousLocationType);
+        Assert.Equal(1, session.OverlandX);
+        Assert.Equal(3, session.OverlandY);
+        Assert.Equal(OverlandFacing.North, session.OverlandFacing);
+        Assert.Equal((byte)InterfaceState.Overland, world.InterfaceState);
+        // explore.pas:420: the overland map menu is shown with wildOn set.
+        session.WorldMemory.WriteWord(0x4CF7, 1);
+        Assert.Null(session.BeginMapMenu());
+        Assert.True(session.MapMenu.IsOverland);
+    }
+
+    // eclmenu.pas:656: writing the value the word already holds changes
+    // neither interfaceState nor previousLocationType.
+    [Fact]
+    public void WritingTheSameView3DValueKeepsTheInterface()
+    {
+        var world = CreateViewWorld(view3D: 0);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            worldState: world);
+
+        session.WorldMemory.WriteWord(GbvmMemory.View3DAddress, 0);
+
+        Assert.True(session.IsOverland);
+        Assert.Equal(InterfaceState.MainMenu, session.PreviousLocationType);
+        Assert.Equal((byte)InterfaceState.MainMenu, world.PreviousLocationType);
+    }
+
+    // explore.pas:294-302: an overland step after the switch moves the
+    // zone-0 cursor words the scripts read.
+    [Fact]
+    public void AnOverlandStepAfterTheSwitchMovesPartyXY()
+    {
+        var world = CreateViewWorld(view3D: 1);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            worldState: world);
+        session.WorldMemory.WriteWord(GbvmMemory.View3DAddress, 0);
+        session.WorldMemory.WriteWord(0x4BC3, 4);
+        session.WorldMemory.WriteWord(0x4BC4, 5);
+
+        session.ExecuteOverland(ExplorationInput.Right);
+
+        Assert.Equal(5, session.WorldMemory.ReadWord(0x4BC3));
+        Assert.Equal(5, session.WorldMemory.ReadWord(0x4BC4));
+        Assert.Equal(5, world.OverlandX);
+    }
+
+    private static KrynnWorldState CreateViewWorld(ushort view3D)
+    {
+        var zone0 = new byte[KrynnWorldState.Zone0Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            zone0.AsSpan(0x1CC, 2),
+            view3D);
+        return new KrynnWorldState(
+            zone0,
+            new byte[KrynnWorldState.Zone1Length],
+            new byte[KrynnWorldState.Zone2Length],
+            1,
+            7,
+            13,
+            0,
+            0,
+            0,
+            (byte)InterfaceState.MainMenu,
+            view3D == 0
+                ? (byte)InterfaceState.Overland
+                : (byte)InterfaceState.View3D,
+            [-1, -1, -1],
+            [0, 0, 0]);
     }
 
     private static KrynnWorldState CreateOverlandWorld()

@@ -9,7 +9,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     private readonly IEclEventHandler? next;
     private readonly EclEncounterState state;
     private readonly ExplorationMapState? mapState;
-    private readonly bool view3d;
+    private readonly Func<bool> currentView3D;
     private readonly Party? party;
 
     public EclEncounterEventHandler(
@@ -18,9 +18,25 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         ExplorationMapState? mapState = null,
         IEclEventHandler? next = null,
         Party? party = null)
+        : this(state, () => view3d, mapState, next, party)
+    {
+    }
+
+    /// <summary>
+    /// A handler that reads the view at each event, so a script write to
+    /// VIEW_3D that switches the interface (eclmenu.pas:655-662) applies
+    /// to the encounter commands after it.
+    /// </summary>
+    public EclEncounterEventHandler(
+        EclEncounterState state,
+        Func<bool> view3d,
+        ExplorationMapState? mapState = null,
+        IEclEventHandler? next = null,
+        Party? party = null)
     {
         this.state = state ?? throw new ArgumentNullException(nameof(state));
-        this.view3d = view3d;
+        currentView3D = view3d ??
+            throw new ArgumentNullException(nameof(view3d));
         this.mapState = mapState;
         this.next = next;
         this.party = party;
@@ -64,7 +80,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     setup[1],
                     setup[2],
                     mapState,
-                    view3d);
+                    currentView3D());
                 SynchronizeEncounter(session.Memory);
                 // eclvm.pas:EclSetupMonster, line 223.
                 DisplayMonster(session, inEncounterMenu: false);
@@ -148,7 +164,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             KrynnZone1Registers.EncounterDistanceRequest,
             setup.WantedDistance);
         // eclmenu.pas:MaxMonsterDist, lines 343-368: 2 outside the 3D view.
-        var open = view3d
+        var open = currentView3D()
             ? mapState?.MaximumOpenDistance() ??
                 throw new InvalidOperationException(
                     "A 3D encounter menu requires map state.")
@@ -172,7 +188,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         ActiveMenu = new(
             setup,
             state.Distance,
-            view3d,
+            currentView3D(),
             fastest,
             slowest);
         // Line 1272.
@@ -223,7 +239,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             state.MonsterPicture,
             state.SetupPicture,
             state.Distance,
-            view3d,
+            currentView3D(),
             inEncounterMenu,
             session.Memory.ReadWord(KrynnZone1Registers.PictureLoading));
 

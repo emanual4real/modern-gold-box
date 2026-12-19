@@ -129,8 +129,10 @@ public sealed class ExplorationEncounterMenuTests
 
         session.Execute(ExplorationAction.MoveForward);
 
-        Assert.False(session.AwaitingEclInput);
-        Assert.Equal(line, session.SceneText);
+        // eclvm.pas:GameLoop, line 2140 runs searchLocation after every
+        // step, so the scene's DAMAGE hits again, below the kept line.
+        Assert.Equal(EclEventKind.Damage, session.InteractionKind);
+        Assert.Equal(line + " " + line, session.SceneText);
     }
 
     [Fact]
@@ -144,7 +146,10 @@ public sealed class ExplorationEncounterMenuTests
 
         session.Execute(ExplorationAction.MoveForward);
 
-        Assert.Equal(string.Empty, session.SceneText);
+        // The window was cleared as the menu ended; searchLocation (line
+        // 2140, every step) then shows only its new DAMAGE line.
+        Assert.Equal(EclEventKind.Damage, session.InteractionKind);
+        Assert.Equal(line, session.SceneText);
     }
 
     [Fact]

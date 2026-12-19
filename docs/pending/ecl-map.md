@@ -49,8 +49,6 @@ row of the [routine mapping](../pascal-routine-mapping.csv).
   and `redrawSky` (`$4BFD`/`$4BFE`, 653-654). `CALL $AE11`
   (`eclvm.pas:1726-1737`) consumes them. The port always refreshes the
   wall ahead there.
-- A changed VIEW_3D word (`$4BE6`, `eclmenu.pas:655-662`) does not switch
-  the interface between the overland map and the 3D view.
 - The view does not draw with the floor/horizon colour selections written
   to `$C059`/`$C05F` (`mapview.pas:83-86`).
 - `EclInit` (263-305): only the entry points are read. The state resets, the
