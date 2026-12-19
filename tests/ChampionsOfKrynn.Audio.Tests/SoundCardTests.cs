@@ -47,6 +47,7 @@ public sealed class SoundCardTests
     [InlineData("pcspeaker", SoundCard.PcSpeaker)]
     [InlineData("OFF", SoundCard.Off)]
     [InlineData("tandy", SoundCard.Tandy)]
+    [InlineData("CMS", SoundCard.Cms)]
     public void ParseAcceptsSupportedCardsInAnyCase(string value, SoundCard card)
     {
         Assert.Equal(card, SoundCardExtensions.Parse(value));
@@ -54,7 +55,6 @@ public sealed class SoundCardTests
 
     [Theory]
     [InlineData("Roland")]
-    [InlineData("Cms")]
     [InlineData("SoundBlaster")]
     [InlineData("2")]
     public void ParseRefusesUnknownAndUnimplementedCards(string value)

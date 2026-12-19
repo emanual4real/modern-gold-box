@@ -140,7 +140,7 @@ only calls offset 0, entry 0 is presumably the `AH` dispatcher.
 | DAX extraction of drivers and the score | `DaxAudioCatalog` (`src/ChampionsOfKrynn.Formats/Presentation/`) | Bytes only |
 | Command gating and active state | `SoundCommandSession`, `ISoundCommandSink` (`src/ModernGoldBox.Emulation/Audio/Effects/`) | Partial |
 | Effect-script interpreter to PCM | `SoundDriverPlayer`, `SoundDriverImage` (`src/ModernGoldBox.Emulation/Audio/Effects/`); the game's scripts in `KrynnSoundDriverData` (`src/ChampionsOfKrynn.Audio/`) | Bank A on `PcSpeakerDevice`, bank B on `TandySoundDevice`; not yet compared with the original |
-| Sound-card choice | `SoundCard` (`src/ChampionsOfKrynn.Audio/`) | AdLib, Tandy, PC speaker, Off |
+| Sound-card choice | `SoundCard` (`src/ChampionsOfKrynn.Audio/`) | CMS, AdLib, Tandy, PC speaker, Off |
 | MonoGame output | `MonoGameSoundCommandSink` | Plays commands 2-12 from an 8-second PCM render |
 | Original game with audio capture | `tools/run_original_game.py --audio-capture` | Raw SDL PCM, 44.1 kHz stereo |
 
@@ -325,8 +325,8 @@ Still missing:
 1. The exit path (`gameio.pas:63-70`) has no music to stop: the port's title
    sequence always ends through `FinishIntroduction`'s equivalent first.
 2. `KRYNN.CFG` sound letters are not read; the card comes from the
-   `sound.device` setting instead (below). The CMS and Roland music drivers
-   still need their own device models and captures.
+   `sound.device` setting instead (below). The Roland music driver still
+   needs its own device model and capture.
 3. Listening on real AdLib hardware, or a recording of one, to confirm the
    chip emulation by ear.
 
@@ -383,13 +383,13 @@ line, picks the card as `KRYNN.CFG` line 2 does (`gameboot.pas:194-201`):
 | Value | `soundMode` | Music driver | Effects |
 |---|---|---|---|
 | `AdLib` (default) | 2 | `MIDI.DAX` block 3, `Ym3812` | PC speaker |
+| `Cms` | 0 | `MIDI.DAX` block 1, `CmsDevice` | PC speaker |
 | `Tandy` | 3 | `MIDI.DAX` block 4, `TandySoundDevice` | Tandy |
 | `PcSpeaker` | 4 | `MIDI.DAX` block 5, `PcSpeakerDevice` | PC speaker |
 | `Off` | 5 | none | none |
 
 Effects go to the speaker in every mode but Tandy (`sounddrv.pas:66-70`).
-`Cms` and `Roland` are known names but are refused as not implemented
-yet.
+`Roland` is a known name but is refused as not implemented yet.
 
 #### Tandy (2026-12-19)
 
@@ -423,6 +423,46 @@ defect" was a product of that misreading; the real idle script sets only its
 own voice's level and ticks, and the option that worked around it is gone.
 The interpreter now also follows the asm in the details listed in the
 `ProgramSpeakerVoices` row of `docs/pascal-routine-mapping.csv`.
+
+#### CMS / Game Blaster (2026-12-19)
+
+`CmsDevice` (`ModernGoldBox.Emulation/Audio/Cms/`) is the Creative Music
+System card: two Philips SAA1099 chips (`Saa1099`) at 220h-223h, data then
+address for each chip, clocked at 7,159,090 Hz. A channel with frequency N
+and octave O sounds clock × 2^O / (512 × (511 − N)) Hz. The chip model is
+written from the datasheet; the details it leaves open (how noise mixes
+into a channel, the envelope's step sequence, the noise polynomial) follow
+MAME's `saa1099.cpp`. The card is stereo and is summed to mono.
+
+`MIDI.DAX` block 1 writes only to 220h-223h and never reads. It uses
+amplitudes, frequencies, octaves, the tone and noise enables, the noise
+settings and register 1Ch (1 to start, 2 to reset on stop); it never uses
+the envelope generators, which are modelled but checked only by synthetic
+tests. Compared with DOSBox-X recording the game with `C` in `KRYNN.CFG`
+and `sblaster sbtype=gb` (70 s, 3.56 s offset; table below): the loudness
+envelope matches, and where the strongest pitch differs it is mostly another
+note of the same chord, a fourth or a fifth away; in 66 of those 89 windows
+the two notes are within 3 dB of each other in both recordings. 150 s render
+in about 5 s.
+
+#### Comparison of all four cards
+
+DOSBox-X's output keeps the constant offset of its unipolar square waves,
+which the port removes with its 20 Hz high-pass, as an amplifier's coupling
+capacitor does. That offset moves with every note and made the first
+comparisons above understate the speaker and Tandy matches. Applying the
+same high-pass to both recordings and ignoring pitches below 43 Hz gives:
+
+| Card | Envelope correlation | Same strongest pitch | Octave apart | Level, port / DOSBox |
+|---|---|---|---|---|
+| AdLib | 0.933 | 293 / 399 | 10 | 0.71 |
+| PC speaker | 0.992 | 369 / 375 | 1 | 2.02 |
+| Tandy | 0.980 | 374 / 391 | 2 | 0.96 |
+| CMS | 0.975 | 310 / 399 | 5 | 1.05 |
+
+AdLib's DOSBox-X recording uses a different OPL emulator from the port's
+ymfm, which accounts for most of its difference.
+
 
 ### 5. Shortcut: use the captures directly
 

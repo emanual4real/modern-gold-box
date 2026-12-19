@@ -54,11 +54,12 @@ monster, sprite, combat, and optional disk-2 demo files) inside that directory.
   where every enemy dies ("The Gods intervene!"). While locked, Alt-X shows
   "That doesn't work".
 - `sound.device` (default `AdLib`) picks the sound card, as the original
-  `KRYNN.CFG` does: `AdLib`, `Tandy`, `PcSpeaker` or `Off`, in any case.
+  `KRYNN.CFG` does: `Cms`, `AdLib`, `Tandy`, `PcSpeaker` or `Off`, in any
+  case.
   The effects play on the Tandy chip in `Tandy` mode and on the PC speaker
   otherwise; `Off` silences the music and the effects. The equivalent
-  command-line option is `--sound-device`. `Cms` and `Roland` are refused as
-  not implemented yet.
+  command-line option is `--sound-device`. `Roland` is refused as not
+  implemented yet.
 
 ### Command-line options
 
@@ -85,10 +86,10 @@ dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
 - With `--title-archive`, the title music plays if `MIDI.DAX` and `SOUND.DAX`
   are in the same folder as `TITLE.DAX`. The original driver for the chosen
   card from `MIDI.DAX` runs on an emulated 8086 and drives an emulated OPL2
-  chip (a C# port of ymfm) for AdLib, an emulated Tandy SN76496, or an
-  emulated PC speaker. F8 mutes it
+  chip (a C# port of ymfm) for AdLib, two emulated SAA1099 chips for CMS, an
+  emulated Tandy SN76496, or an emulated PC speaker. F8 mutes it
   with the other sound.
-- `--sound-device AdLib|Tandy|PcSpeaker|Off` overrides `sound.device`.
+- `--sound-device Cms|AdLib|Tandy|PcSpeaker|Off` overrides `sound.device`.
 
 To start directly from an original DOS save slot (the title prompt is skipped
 only in this case):

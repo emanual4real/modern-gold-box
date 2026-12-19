@@ -19,7 +19,7 @@ public enum SoundCard : byte
 public static class SoundCardExtensions
 {
     /// <summary>The cards the port can play so far.</summary>
-    public static readonly SoundCard[] Supported = [SoundCard.AdLib, SoundCard.Tandy, SoundCard.PcSpeaker, SoundCard.Off];
+    public static readonly SoundCard[] Supported = [SoundCard.Cms, SoundCard.AdLib, SoundCard.Tandy, SoundCard.PcSpeaker, SoundCard.Off];
 
     /// <summary>
     /// Parses a setting value; the names are case-insensitive. Cards the port cannot play yet are refused.
