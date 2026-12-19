@@ -1285,6 +1285,125 @@ public sealed class ExplorationSessionTests
         Assert.Equal(6, session.MapMenu.CurrentMenu.Selection);
     }
 
+    // searchLocation copies searchFlags (zone 1 $594, word $7ECA) to
+    // $4B02, a zone 0 word the port gives no meaning, so a test sees the
+    // flags the script ran with.
+    private static readonly byte[] SaveSearchFlags =
+        [0x09, 1, 0xCA, 0x7E, 2, 0x02, 0x4B];
+
+    private static ExplorationSession CreateLookSession(
+        byte[] searchLocation)
+    {
+        var code = new byte[0x40];
+        code[0] = 0x00;
+        byte[] vmRun = [0x0E, 0, 9, 0x00];
+        Array.Copy(vmRun, 0, code, 0x10, vmRun.Length);
+        Array.Copy(searchLocation, 0, code, 0x18, searchLocation.Length);
+        var script = new EclScript(
+        [
+            0x8010,
+            0x8018,
+            0x8000,
+            0x8000,
+            0x8000,
+        ],
+            code,
+            0);
+        var picture = new DaxPicture(
+            1,
+            1,
+            0,
+            0,
+            [[9, 0, 0, 0, 0, 0, 0, 0]]);
+        var session = CreateSession(
+            CreateOpenMap(),
+            5,
+            5,
+            script,
+            pictureLoader: _ => picture);
+        session.WorldMemory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
+        session.WorldMemory.WriteWord(0x4B02, 0xFFFF);
+        session.MapMenu.ResetMovementMode();
+        return session;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LookRunsSearchLocationAsASearchAndRestoresTheSearchBit(
+        bool searching)
+    {
+        // explore.pas:MapMainMenu, lines 362-368: searchFlags or 2, the
+        // position line, ten minutes, and the menu ends. GameLoop, lines
+        // 2113-2120: searchFlags := 1 for the searchLocation run, then
+        // bit 0 as it was. No vmRun (its PICTURE) and no step.
+        var session = CreateLookSession([.. SaveSearchFlags, 0x00]);
+        if (searching)
+        {
+            session.Execute(ExplorationAction.ToggleSearch);
+        }
+        var hours = session.Clock[GameClockUnit.Hour];
+        var minutes = session.Clock[GameClockUnit.TenMinutes] * 10 +
+            session.Clock[GameClockUnit.Minute];
+        session.BeginMapMenu();
+
+        var result = session.MapMenu.HandleKey(MenuKey.Character('L'));
+        Assert.Equal(MapMainMenuCommand.Look, result.Command);
+        Assert.True(result.Ended);
+        session.Look();
+
+        Assert.Equal(1, session.WorldMemory.ReadWord(0x4B02));
+        Assert.Equal(
+            searching ? 1 : 0,
+            session.WorldMemory.ReadWord(KrynnZone1Registers.SearchFlags));
+        Assert.Equal(searching, session.Searching);
+        Assert.Equal(
+            minutes + 10,
+            session.Clock[GameClockUnit.TenMinutes] * 10 +
+                session.Clock[GameClockUnit.Minute]);
+        // Line 364 prints before AdvanceTime (line 365); its suffix is
+        // bit 0 only (charhlp.pas:1595).
+        Assert.EndsWith(
+            $"{hours:00}:{minutes:00}" + (searching ? " search" : string.Empty),
+            session.PositionAndTime);
+        Assert.Null(session.ScenePicture);
+        Assert.Equal(5, session.Map.X);
+        Assert.Equal(5, session.Map.Y);
+        Assert.False(session.MapMenu.IsActive);
+        session.BeginMapMenu();
+        Assert.True(session.MapMenu.IsActive);
+    }
+
+    [Fact]
+    public void LookRestoresTheFlagsOnlyAfterAPausedSearchScriptEnds()
+    {
+        // The searchLocation run asks for a number; searchFlags stays 1
+        // until the script has ended (GameLoop, lines 2117-2120).
+        var session = CreateLookSession(
+            [0x0F, 0, 0, 2, 0, 0x4B, .. SaveSearchFlags, 0x00]);
+        session.BeginMapMenu();
+        session.MapMenu.HandleKey(MenuKey.Character('L'));
+
+        session.Look();
+
+        Assert.True(session.AwaitingEclInput);
+        Assert.Equal(
+            1,
+            session.WorldMemory.ReadWord(KrynnZone1Registers.SearchFlags));
+        session.TypeInteraction('1');
+        Assert.True(session.SubmitInteraction());
+        Assert.Equal(1, session.WorldMemory.ReadWord(0x4B02));
+
+        session.BeginMapMenu();
+
+        Assert.Equal(
+            0,
+            session.WorldMemory.ReadWord(KrynnZone1Registers.SearchFlags));
+        Assert.False(session.Searching);
+    }
+
     [Fact]
     public void ReturnFromCampPrintsThePositionLineAndClearsTheMessageWindow()
     {

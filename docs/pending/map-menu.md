@@ -11,12 +11,13 @@ back to the main loop (`eclvm.pas:GameLoop`, `2102-2145`).
 
 `MonoGameExploration` shows the 3D and overland map menus on row 24 through
 `MapMainMenuSession` (tasks 1-2). Move/Exit, Area (with `areaLock`, task 4),
-Search, Encamp, Cast (task 5) and View (task 6) work through the menu. Look
-and character cycling are chosen in the menu but do nothing yet (tasks 8, 9).
+Search, Encamp, Cast (task 5), View (task 6) and Look (task 8) work through
+the menu. Character cycling is chosen in the menu but does nothing yet
+(task 9).
 B/P/K still stand in for the locked door menu (task 10), and the overland menu ignores `wildOn` (task 11).
 
 Status of `explore,MapMainMenu`: **Partial**. It cannot leave Partial until
-tasks 1-12 and 15 below are done (tasks 1-7 are done).
+tasks 1-12 and 15 below are done (tasks 1-8 are done).
 
 ## Source reference
 
@@ -105,7 +106,7 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | View | `V` resets the highlight; `KrynnGame` runs camp's character view over the map (`CampScreenSession` with `CampMapCommand.View`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | Item Use's target picker draws over the debug 3D screen until task 12 |
 | Encamp | `E` in the menu, `ExplorationSession.BeginCamp`; after camp `ExplorationSession.ReturnFromCamp` (camp.pas:1191-1197) and the map menu again, with no `vmRun` or movement | A defeat in the pre-camp combat skips the camp menu (`// PORT DEFECT:`; the source shows it, `// SOURCE DEFECT:`). After an interrupted camp the map keeps its highlight (`// PORT DEFECT:`) |
 | Search | `S` in the menu, `ExplorationSession.Execute(ToggleSearch)`: the flag, then the position line with or without ` search`; the highlight stays on Search | None |
-| Look | `L` ends the menu; MonoGame does nothing more (`// Unimplemented:`) | `ExplorationMoveCommandService.Look` / `CompleteSearch` and `ExplorationSearchState` exist in Formats with tests, but nothing in the game calls them |
+| Look | `L` ends the menu; `ExplorationSession.Look` sets the Look bit, prints the position line, adds ten minutes, then runs `searchLocation` with `searchFlags = 1` and restores bit 0; the map menu shows again | None |
 | Character cycling | Extended keys in the command menu return `SelectCharacter`; MonoGame does nothing more (`// Unimplemented:`) | `Party.SelectPrevious` / `SelectNext` exist (mapping row `viewchar,SelectPrevNextChar`, Partial) |
 | Locked door menu | B/P/K act at once in the 3D command menu (`// PORT DEFECT:` stand-in) | No `Locked. Bash Pick Knock Exit` menu |
 | Overland `wildOn` | Menu always shown | `OverlandMenuPolicy.CanEnterMovementMenu` exists but nothing calls it; `KrynnWorldState` has no `wildOn` accessor (zone 0 `$3EE`, `types.pas:503-504`) |
@@ -329,13 +330,35 @@ rows updated.
       `SearchPrintsThePositionLineWithTheNewSearchState`,
       `CampScreenSessionTests.LeavingCampLeavesTheMenuHighlightForTheMap`.
       Not run against the real game data.
-- [ ] **8. Look.** Call `ExplorationMoveCommandService.Look` (bit 1, ten minutes),
+- [x] **8. Look.** Call `ExplorationMoveCommandService.Look` (bit 1, ten minutes),
       print position and time, and end the menu. In the session, add the
       `searchFlags > 1` branch of `GameLoop`: save bit 0, set `searchFlags := 1`,
       redraw, run `searchLocation` (handling NEW ECL), restore the flags, then
       show the menu again without `vmRun` or `ResolveMovement`. Correct
       [completed/ecl-map.md](../completed/ecl-map.md), which describes Look as if
       it were reachable.
+      Done: `MonoGameExploration` calls the new `ExplorationSession.Look`.
+      Menu part (lines 362-368): `searchFlags or 2` in world memory, the
+      position line (printed before the time passes, suffix from bit 0
+      only, charhlp.pas:1595), then the new
+      `ExplorationMoveCommandService.BeginLook` (Look bit, `AdvanceTime(1, 2)`
+      through the game time, so effects age), and `EndMainMenu` (lines
+      464-467). GameLoop part (lines 2113-2120): bit 0 is kept in
+      `lookSearchBackup`, `searchFlags := 1`, the view is redrawn
+      (`MonsterDisplay.ViewRedrawn`), and `searchLocation` runs with
+      `RunNewScriptTransitions` for NEW ECL (NewEclDone). `FinishLook` then
+      writes bit 0 back, clears the Look bit and resyncs `Searching`. When
+      the script pauses (input, combat, shop) the flags stay 1 until it has
+      ended; `BeginMapMenu` restores them before the menu shows, which is
+      where line 2120 falls. No `vmRun`, `ResolveMovement` or step sound
+      runs, and the highlight is left alone (Look does not set it).
+      `ExplorationMoveCommandService.Look(script)` now calls `BeginLook`.
+      [completed/ecl-map.md](../completed/ecl-map.md) now says how Look is
+      reached. Not modelled, as for every main-menu command: `prevEcl`
+      (GameLoop, lines 2105-2106). Tests:
+      `ExplorationSessionTests.LookRunsSearchLocationAsASearchAndRestoresTheSearchBit`
+      (searching off and on), `LookRestoresTheFlagsOnlyAfterAPausedSearchScriptEnds`.
+      Not run against the real game data.
 - [ ] **9. Character cycling.** Up/Down in the command menu select the previous/next
       member through `Party.SelectPrevious` / `SelectNext`, and every other
       extended key selects the party head. Then redraw the roster and print
@@ -397,7 +420,7 @@ All synthetic, from the source behavior above:
 - [x] Turns do not end the menu; Up does. Turn sounds on Left/Right only.
 - [x] Area with and without `areaLock`.
 - [x] Cast refused when the current character is not OKAY.
-- [ ] Look: ten minutes added, `searchLocation` run with `searchFlags = 1`, bit 0
+- [x] Look: ten minutes added, `searchLocation` run with `searchFlags = 1`, bit 0
       restored and bit 1 cleared afterwards, no `vmRun`.
 - [x] Encamp returns to the menu without `vmRun`.
 - [ ] Previous/next character, including the party-head fallback.

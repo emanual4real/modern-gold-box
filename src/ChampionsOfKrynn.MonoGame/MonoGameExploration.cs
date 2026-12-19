@@ -553,10 +553,9 @@ public sealed class MonoGameExploration
                 CampScreenRequest = CampMapCommand.View;
                 return;
             case MapMainMenuCommand.Look:
-                // Unimplemented: Look's search bit, ten minutes and
-                // searchLocation run (explore.pas, lines 362-368;
-                // eclvm.pas:GameLoop, lines 2107-2121; map-menu.md,
-                // task 8). The menu ends and is shown again.
+                // explore.pas, lines 362-368, then eclvm.pas:GameLoop,
+                // lines 2107-2121; the map menu is shown again.
+                session.Look();
                 return;
             case MapMainMenuCommand.SelectCharacter:
                 // Unimplemented: viewchar.pas:SelectPrevNextChar,

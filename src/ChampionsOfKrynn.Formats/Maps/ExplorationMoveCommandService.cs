@@ -146,14 +146,22 @@ public sealed class ExplorationMoveCommandService
     public ExplorationLookResult Look(EclScript script)
     {
         ArgumentNullException.ThrowIfNull(script);
-        search.BeginLook();
-        // explore.pas:365.
-        AdvanceTime(1, GameClockUnit.TenMinutes);
+        BeginLook();
         return new(
             script.EntryPoints[
                 (int)EclEntryPoint.SearchLocation],
             search.IsSearching,
             search.IsLookPending);
+    }
+
+    /// <summary>
+    /// explore.pas:MapMainMenu 'L', lines 363 and 365: searchFlags or $02,
+    /// then AdvanceTime(1, 2), ten minutes.
+    /// </summary>
+    public void BeginLook()
+    {
+        search.BeginLook();
+        AdvanceTime(1, GameClockUnit.TenMinutes);
     }
 
     public EclSession StartSearch(EclScript script, GbvmMemory? memory = null)

@@ -46,9 +46,12 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
   party save/load) was removed with `ChampionsOfKrynn.Console`.
 - Search flags support toggle, Look-pending state, ten-minute Look cost, and
   starting an `EclSession` at the named search entry point. Completion clears
-  only the Look-pending bit and preserves active search. These are the
-  service rules only (`ExplorationMoveCommandService`): the game cannot
-  choose Look yet, see [pending/map-menu.md](../pending/map-menu.md).
+  only the Look-pending bit and preserves active search
+  (`ExplorationMoveCommandService`). The map menu's Look reaches them
+  through `ExplorationSession.Look` (2026-12-19, map-menu.md task 8):
+  `BeginLook` sets the bit and adds ten minutes, and GameLoop's
+  `searchFlags > 1` branch runs `searchLocation` with searchFlags 1 and
+  then puts bit 0 back (`eclvm.pas:2107-2121`).
 - Scripts read and move the party through the GBVM map registers
   (2026-12-18). `ExplorationGbvmMapWindow` connects `$C04B`..`$C04F`,
   `$4BEA` and `$033D` to `ExplorationMapState`, or to
@@ -63,7 +66,8 @@ Related: [pending](../pending/ecl-map.md), [notes and evidence](../reference/ecl
   `ExplorationGbvmMapWindowTests`.
 - `ExplorationLoopCoordinator` resolves movement lock, door options, door
   action, wrapped movement, clock advancement, search ECL execution, and
-  Look-state completion as one deterministic result.
+  Look-state completion as one deterministic result. It serves the forward
+  step; Look itself runs in `ExplorationSession.Look`, not here.
 - ECL SPELL (`eclvm.pas:EclSpell`, 1670-1707) is Implemented
   (2026-12-18). It writes the first member and slot holding the spell, or
   slot 255 and the last member's position. Pending spells do not match.

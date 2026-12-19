@@ -24,6 +24,9 @@ public sealed class ExplorationSession
     private readonly GameClock clock;
     private readonly ExplorationMoveCommandService movement;
     private readonly ExplorationSearchState search = new();
+    // eclvm.pas:GameLoop, line 2113: GDVars.searchBackup, bit 0 of
+    // searchFlags while a Look's searchLocation run is in progress.
+    private ushort? lookSearchBackup;
     private readonly ExplorationLoopCoordinator coordinator;
     private readonly EclScriptCoordinator scripts;
     private readonly EclEncounterState encounter = new();
@@ -654,9 +657,109 @@ public sealed class ExplorationSession
     /// </summary>
     public void BeginMapMenu()
     {
+        // A Look's searchLocation run that paused for input has now ended
+        // (eclvm.pas:GameLoop, line 2120 restores the flags before
+        // MapMainMenu, line 2123).
+        FinishLook();
         movementLock = 0;
         SynchronizeWorldState();
         MapMenu.Begin(IsOverland);
+    }
+
+    /// <summary>
+    /// The map menu's Look (explore.pas:MapMainMenu, lines 362-368) and
+    /// the <c>searchFlags &gt; 1</c> branch of eclvm.pas:GameLoop that
+    /// follows it (lines 2107-2121). The menu sets bit 1 of searchFlags,
+    /// prints the position line, advances ten minutes and ends. GameLoop
+    /// then saves bit 0, sets searchFlags to 1, redraws the view, runs the
+    /// searchLocation entry (and any NEW ECL, NewEclDone) and puts bit 0
+    /// back, clearing the Look bit. No vmRun or ResolveMovement runs: the
+    /// map menu is shown again.
+    /// </summary>
+    public void Look()
+    {
+        if (AwaitingEclInput || PartyDefeated)
+        {
+            return;
+        }
+        // The main menu has taken the bottom row.
+        LeftoverBottomMenu = null;
+        var flags = worldMemory.ReadWord(KrynnZone1Registers.SearchFlags);
+        // Line 363: searchFlags or $02. The position line (line 364)
+        // shows ' search' from bit 0 only (charhlp.pas:1595), at the time
+        // before the ten minutes pass (line 365).
+        worldMemory.WriteWord(
+            KrynnZone1Registers.SearchFlags,
+            (ushort)(flags | ExplorationSearchState.LookPending));
+        PrintPositionAndTime();
+        movement.BeginLook();
+        SynchronizeWorldState();
+        // Lines 366-367 end the menu; lines 464-467.
+        EndMainMenu();
+        // Unimplemented: eclvm.pas:GameLoop, lines 2105-2106 store
+        // curEclId in zone0^.prevEcl after every main menu; no main-menu
+        // command writes it yet (KrynnWorldState.SetPreviousEclId).
+        // eclvm.pas:GameLoop, lines 2113-2116: searchBackup := searchFlags
+        // and 1; searchFlags := 1; the view is redrawn (DisplayMapView).
+        lookSearchBackup = (ushort)(flags & ExplorationSearchState.Searching);
+        worldMemory.WriteWord(KrynnZone1Registers.SearchFlags, 1);
+        encounterHandler.MonsterDisplay.ViewRedrawn();
+        if (sceneScript is not null)
+        {
+            // Lines 2117-2119: the searchLocation entry, then NewEclDone
+            // when it loaded a NEW ECL.
+            BeginEclRun();
+            var messages = new List<string>();
+            try
+            {
+                scripts.Run(new(
+                    sceneScript,
+                    EclEntryPoint.SearchLocation,
+                    worldMemory));
+                ApplyEclResults(messages);
+                RunNewScriptTransitions(messages);
+            }
+            catch (EclInteractionRequiredException interaction)
+            {
+                // The flags are put back once the script has ended, before
+                // the map menu shows (BeginMapMenu).
+                EnterInteraction(interaction, messages);
+                return;
+            }
+            catch (Exception exception) when (IsEclFailure(exception))
+            {
+                SceneText = string.Join(
+                    " ",
+                    messages.Concat(Ecl.Messages));
+                Status = exception.Message;
+                FinishLook();
+                return;
+            }
+            SceneText = string.Join(" ", messages);
+        }
+        Status = "Looked around.";
+        FinishLook();
+    }
+
+    /// <summary>
+    /// eclvm.pas:GameLoop, line 2120: searchFlags := searchBackup, which
+    /// keeps the player's Search bit and clears the Look bit.
+    /// </summary>
+    private void FinishLook()
+    {
+        if (lookSearchBackup is not { } backup)
+        {
+            return;
+        }
+        lookSearchBackup = null;
+        worldMemory.WriteWord(KrynnZone1Registers.SearchFlags, backup);
+        search.CompleteLook();
+        Searching = backup != 0;
+        if (search.IsSearching != Searching)
+        {
+            search.ToggleSearch();
+        }
+        SynchronizeWorldState();
     }
 
     /// <summary>
