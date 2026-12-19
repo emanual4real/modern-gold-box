@@ -710,7 +710,8 @@ public sealed class CombatScreenSession
         {
             combat!.TurnOnAuto(combatant.Character.Identity.Id);
         }
-        // Lines 296-297: ClearBottomLine, Delay(200).
+        // Lines 296-297: ClearBottomLine, Delay(200). The host draws
+        // row 24 cleared (BottomLine.Clear) while the hold is presented.
         HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
         moveUndo = null;
         Mode = CombatScreenMode.Commands;
@@ -1589,7 +1590,8 @@ public sealed class CombatScreenSession
     /// <summary>
     /// The row-24 line a computer creature's movement step prints
     /// (combatai.pas:380-382); CombatAiControl's ClearBottomLine (line 73)
-    /// removes it when the next computer turn starts.
+    /// removes it when the next computer turn starts, and the host draws
+    /// row 24 cleared (BottomLine.Clear) when there is no line.
     /// </summary>
     public string? ComputerMoveLine { get; private set; }
 
@@ -2147,7 +2149,8 @@ public sealed class CombatScreenSession
                 combat!.TurnOnAuto(
                     Current!.Character.Identity.Id);
                 // combat.pas:569-571: ClearBottomLine, FlushKeys,
-                // Delay(200), then CombatAiControl.
+                // Delay(200), then CombatAiControl. The host draws row 24
+                // cleared (BottomLine.Clear) while the hold is presented.
                 HoldBeforeNextAction(CombatTiming.AutoControlSeconds);
                 // CombatAiControl directly: CreatureAction's preparation
                 // (combat.pas:196-212) has already run for this turn.

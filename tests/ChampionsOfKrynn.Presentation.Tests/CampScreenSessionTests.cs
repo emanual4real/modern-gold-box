@@ -1736,6 +1736,12 @@ public sealed class CampScreenSessionTests
         screen.MoveSelection(1);
         screen.Activate();
 
+        // saveload.pas:791-792: the notice is up before the files are
+        // written.
+        Assert.Equal(PleaseWaitStep.SavingText, screen.PleaseWait.Text);
+        Assert.Null(savedSlot);
+        Assert.True(screen.RunPendingWork());
+        Assert.Null(screen.PleaseWait.Text);
         Assert.Equal('B', savedSlot);
         Assert.True(overwriteRequested);
         Assert.Equal(
@@ -1757,6 +1763,7 @@ public sealed class CampScreenSessionTests
 
         screen.Activate();
         screen.Activate();
+        screen.RunPendingWork();
         Assert.Equal(
             CampScreenMode.ConfirmQuitAfterSave,
             screen.Mode);
@@ -1804,6 +1811,7 @@ public sealed class CampScreenSessionTests
 
         Assert.Equal(CampScreenMode.SaveSlot, screen.Mode);
         screen.Activate();
+        screen.RunPendingWork();
         Assert.True(saved);
         Assert.Equal(0, camp.SaveCountSinceChallenge);
     }

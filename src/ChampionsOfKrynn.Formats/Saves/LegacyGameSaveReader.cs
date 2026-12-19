@@ -91,8 +91,12 @@ public sealed class LegacyGameSaveReader
                 save.MapState.Facing,
                 save.MapState.WallAhead,
                 save.MapState.Event,
-                save.PreviousLocationType,
+                // saveload.pas:LoadGame, lines 711-712: after the read,
+                // previousLocationType takes the saved interfaceState and
+                // interfaceState becomes MAIN_MENU (c_ifc.pas: 0); the
+                // saved previousLocationType is not kept.
                 save.InterfaceState,
+                MainMenuInterfaceState,
                 save.WallSlots
                     .Select(slot => slot.Id)
                     .ToArray(),
@@ -101,6 +105,9 @@ public sealed class LegacyGameSaveReader
                     .ToArray()));
         return new(save, session);
     }
+
+    // includes/c_ifc.pas: MAIN_MENU.
+    private const byte MainMenuInterfaceState = 0;
 
     private static string FindSaveFile(
         string directory,

@@ -27,7 +27,12 @@ public sealed class LegacyGameSaveReaderTests
                 character,
                 characterStem);
             File.Move(characterStem + ".who", characterStem + ".sav");
-            var save = CreateSave();
+            // CAMPING (2) before, VIEW_3D (4) current (c_ifc.pas).
+            var save = CreateSave() with
+            {
+                PreviousLocationType = 2,
+                InterfaceState = 4,
+            };
             // gametime.pas:201-208 keeps the seven clock words, tick to
             // year, in zone 0 at byte offsets $18C-$198.
             WriteWord(save.Zone0, 0x18c, 3);
@@ -88,6 +93,10 @@ public sealed class LegacyGameSaveReaderTests
                 result.Session.WorldState.GeoMapId);
             Assert.True(
                 result.Session.WorldState.View3D);
+            // saveload.pas:711-712: previousLocationType takes the saved
+            // interfaceState, and interfaceState is MAIN_MENU.
+            Assert.Equal(4, result.Session.WorldState.PreviousLocationType);
+            Assert.Equal(0, result.Session.WorldState.InterfaceState);
             Assert.Equal(
                 4,
                 result.Session.WorldState.GameDelay);

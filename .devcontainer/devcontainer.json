@@ -5,6 +5,7 @@
 		"dockerfile": "Dockerfile"
 	},
 	"features": {},
+	"runArgs": ["--add-host=host.docker.internal:host-gateway"],
 	"containerEnv": {
 		"DOTNET_CLI_TELEMETRY_OPTOUT": "1",
 		"DOTNET_NOLOGO": "1"
@@ -21,7 +22,8 @@
 				"alefragnani.pascal",
 				"ms-vscode.hexeditor",
 				"anthropic.claude-code",
-				"eamodio.gitlens"
+				"eamodio.gitlens",
+				"Continue.continue"
 			],
 			"settings": {
 				"explorer.excludeGitIgnore": false,

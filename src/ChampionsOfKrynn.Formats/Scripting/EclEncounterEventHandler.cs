@@ -43,6 +43,13 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
     }
 
     /// <summary>
+    /// eclvm.pas:EclPicture, line 367: whether picture 255 may redraw the
+    /// view, which needs previousLocationType not VIEW_3D or
+    /// interfaceState VIEW_3D. Without one, it always may.
+    /// </summary>
+    public Func<bool>? PictureViewRedrawAllowed { get; set; }
+
+    /// <summary>
     /// The ENCOUNTER MENU waiting for an answer, or null.
     /// </summary>
     public EclEncounterMenuState? ActiveMenu { get; private set; }
@@ -99,7 +106,15 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 // the picture itself is drawn further down the chain.
                 if (eclEvent.Value is { } picture && picture <= byte.MaxValue)
                 {
-                    MonsterDisplay.Picture((byte)picture);
+                    var redrawAllowed =
+                        PictureViewRedrawAllowed?.Invoke() ?? true;
+                    MonsterDisplay.Picture((byte)picture, redrawAllowed);
+                    if (picture == 255 && !redrawAllowed)
+                    {
+                        // Line 367: back in another interface from the 3D
+                        // view, picture 255 draws nothing.
+                        return null;
+                    }
                 }
                 return next?.Handle(eclEvent, session);
             case EclEventKind.SpriteOff:
@@ -226,7 +241,8 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         if (!step.Repeat)
         {
             // Lines 1412-1414: ClearBottomLine (the menu row) and the
-            // flags; the port's menu row goes with the interaction.
+            // flags. With no ActiveMenu the host draws nothing on row 24,
+            // and each frame starts from a cleared screen.
             ActiveMenu = null;
         }
         return step;

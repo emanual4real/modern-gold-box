@@ -38,6 +38,7 @@ public sealed class MonoGameCombat
     private string? spriteLoadError;
     private int automaticFrames;
     private bool automatic;
+    private readonly CombatOpeningLine openingLine = new();
     private Action<ushort>? soundCommand;
     private int presentedActionCount;
     private int presentedRoundEventCount;
@@ -204,6 +205,14 @@ public sealed class MonoGameCombat
         bool antiMagic = false)
     {
         ArgumentNullException.ThrowIfNull(catalog);
+        // combatst.pas:829-830 (ClearBottomLine and pauseOnly) ran before
+        // Start (KrynnGame, CombatStartPause). Line 831 prints the
+        // opening line, which stays on row 24 under the combat screen.
+        // PORT DEFECT: combatst.pas:831-851: the source shows the line over
+        // the screen before the battle while the combat tiles, creatures
+        // and placement load. The port loads within one frame, so the line
+        // first shows on the combat screen.
+        openingLine.Begin();
         session = new(
             party,
             encounter,
@@ -291,6 +300,7 @@ public sealed class MonoGameCombat
 
     public void Reset()
     {
+        openingLine.Overwritten();
         session = null;
         baseItems = null;
         viewToast.Reset();
@@ -680,15 +690,49 @@ public sealed class MonoGameCombat
             DrawBattlefield(spriteBatch, screen);
         }
         DrawMessage(screen);
+        var rowLine = bottomLine is not null ||
+            currentMessage?.BottomLine is not null ||
+            session.ComputerMoveLine is not null;
+        if (!Presenting &&
+            session.ComputerTurnWaiting)
+        {
+            // combatai.pas:73: a computer creature's turn starts with
+            // ClearBottomLine.
+            openingLine.Overwritten();
+        }
         if (!session.Completed &&
-            (session.Options.Count > 0 ||
-             bottomLine is not null ||
-             currentMessage?.BottomLine is not null ||
-             session.ComputerMoveLine is not null))
+            (rowLine ||
+             (session.Options.Count > 0 && !Presenting)))
         {
             // Row 24 also carries PrintBottomLine messages and a computer
             // creature's move line while no menu is up.
+            openingLine.Overwritten();
             DrawOptions(screen);
+        }
+        else if (!session.Completed && openingLine.Visible)
+        {
+            // combatst.pas:831, still on row 24 (CombatOpeningLine).
+            BottomLine.Clear(screen);
+            screen.Write(
+                0,
+                BottomLine.Row,
+                CombatOpeningLine.Color,
+                0,
+                CombatOpeningLine.Text);
+        }
+        else if (!session.Completed)
+        {
+            // menucore.pas:ClearBottomLine. The source clears row 24 when
+            // a menu ends, and actions then play with the row blank apart
+            // from their own bottom-line messages:
+            // - combat.pas:358, CombatMenu's epilogue;
+            // - combat.pas:296-297, the party quick fight, and 569-571,
+            //   Done's Auto, each before Delay(200);
+            // - combatai.pas:73, CombatAiControl's start;
+            // - cbtacts.pas:690-691, before Turn Undead's pauseOnly.
+            // Input waits while actions are presented (Update), so the
+            // next command menu is not drawn until they are done.
+            BottomLine.Clear(screen);
         }
         if (spriteLoadError is { } error)
         {
@@ -2315,6 +2359,9 @@ public sealed class MonoGameCombat
 
     private void PresentAction(CombatEncounterAction action)
     {
+        // A creature acts: its turn has begun, which wrote row 24 (the
+        // command menu, or combatai.pas:73's ClearBottomLine).
+        openingLine.Overwritten();
         var session = this.session!;
         var actorCombatant = session.Combatants.First(
             combatant =>

@@ -127,6 +127,19 @@ public sealed class StartupMenuSession
 
     public int Selection { get; private set; }
 
+    /// <summary>
+    /// The Loading/Saving notice and the read or write waiting behind it
+    /// (saveload.pas, lines 656-657 and 791-792). The host draws one frame
+    /// with the notice, then calls <see cref="RunPendingWork"/>.
+    /// </summary>
+    public PleaseWaitStep PleaseWait { get; } = new();
+
+    /// <summary>
+    /// Runs the load or save waiting behind <see cref="PleaseWait"/>.
+    /// Returns false when none was waiting.
+    /// </summary>
+    public bool RunPendingWork() => PleaseWait.RunPending();
+
     public string Status { get; private set; } =
         "UP/DOWN SELECT  ENTER ACTIVATE";
 
@@ -952,6 +965,9 @@ public sealed class StartupMenuSession
                 Status = string.Empty;
                 return;
             case StartupMenuAction.BeginAdventuring:
+                // chargen.pas:220: ClearBottomLine as the main menu ends;
+                // the map menu's draw clears row 24 (BottomLine.Clear in
+                // MonoGameExploration).
                 GameLoop.BeginAdventuring();
                 Mode = StartupMenuMode.Adventure;
                 Status = "Exploration renderer is the next adapter slice.";
@@ -1070,6 +1086,10 @@ public sealed class StartupMenuSession
         {
             return;
         }
+        // chargen.pas:1193: ClearBottomLine before LoadChar reads the
+        // character. The port reads it within one frame and the menu's
+        // row 24 is drawn again on the next, so no frame shows the
+        // cleared row.
         try
         {
             var failure = services!.AddCharacter(Party, stem);
@@ -1158,6 +1178,17 @@ public sealed class StartupMenuSession
     private void LoadPartySave()
     {
         var slot = partySaves[Selection];
+        // saveload.pas:LoadGame, lines 656-657: ClearBottomLine and
+        // 'Loading...Please Wait' on row 24 while the save is read. Line
+        // 710's ClearBottomLine before the main menu returns is the main
+        // menu's redraw of row 24.
+        PleaseWait.Begin(
+            PleaseWaitStep.LoadingText,
+            () => ReadPartySave(slot));
+    }
+
+    private void ReadPartySave(char slot)
+    {
         try
         {
             var loaded = services!.LoadParty(slot);
@@ -1186,6 +1217,17 @@ public sealed class StartupMenuSession
             return;
         }
 
+        // saveload.pas:SaveGame, lines 791-792: ClearBottomLine and
+        // 'Saving...Please Wait' on row 24 while the files are written.
+        // Line 830's ClearBottomLine at the end is the next menu's redraw
+        // of row 24.
+        PleaseWait.Begin(
+            PleaseWaitStep.SavingText,
+            () => WritePartySave(overwrite));
+    }
+
+    private void WritePartySave(bool overwrite)
+    {
         try
         {
             var path = services!.SaveParty(
@@ -1199,7 +1241,7 @@ public sealed class StartupMenuSession
         {
             if (!overwrite)
             {
-                SaveParty(overwrite: true);
+                WritePartySave(overwrite: true);
                 return;
             }
             Status = $"Save failed: slot {pendingPartySlot} could not be overwritten.";

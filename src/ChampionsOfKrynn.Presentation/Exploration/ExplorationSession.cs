@@ -85,12 +85,13 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     // eclvm.pas:GameLoop, line 2128: newEclFlag after the step's vmRun.
     private bool stepNewEcl;
     // eclvm.pas:GameLoop, line 2064: GDVars.enteringLoop.
-    // PORT DEFECT: eclvm.pas:EclLoadFiles (lines 536-543) also clears it,
-    // after drawing the frame, roster and position line, when a 3D area's
-    // files are loaded after the overland; the port does not, so such a
-    // loaded game prints the position line once more at GameLoop line
-    // 2096, from the same state.
     private bool enteringLoop;
+    // GDVars.filesLoaded, mapLoaded and piecesLoaded: set by
+    // eclvm.pas:EclLoadFiles (lines 502, 505, 512) and cleared at GameLoop
+    // entry (lines 2060-2063).
+    private bool filesLoaded;
+    private bool mapLoaded;
+    private bool piecesLoaded;
     // eclvm.pas:GameLoop, lines 2093-2101 still to run after the initial
     // entry (and anything it paused for) has ended.
     private bool loopEntryPending;
@@ -432,11 +433,13 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 new GbvmOverlandPosition(worldMemory),
                 (OverlandFacing)worldState.Facing);
         }
-        // gameinit.pas:191 starts previousLocationType at MAIN_MENU; a
-        // loaded game takes the saved value (saveload.pas:664).
-        PreviousLocationType = worldState is { IsRestored: true }
-            ? (InterfaceState)worldState.PreviousLocationType
-            : InterfaceState.MainMenu;
+        // GDVars.previousLocationType outlives GameLoop: gameinit.pas:191
+        // starts it at MAIN_MENU, a load sets it to the saved interface
+        // (saveload.pas:711; LegacyGameSaveReader), and the world state
+        // keeps it while the main menu is up.
+        PreviousLocationType = worldState is null
+            ? InterfaceState.MainMenu
+            : (InterfaceState)worldState.PreviousLocationType;
         if (worldState is not null)
         {
             encounter.Restore(
@@ -527,6 +530,12 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             Map,
             () => overland);
         worldMemory.InterfaceWindow = this;
+        Ecl.FilesLoaded = LoadedFiles;
+        // eclvm.pas:EclPicture, line 367.
+        encounterHandler.PictureViewRedrawAllowed = () =>
+            InterfaceTransitionRules.PictureMayRedrawView(
+                PreviousLocationType,
+                InterfaceState);
         scripts = new EclScriptCoordinator(
             new EclVirtualMachine(random),
             clock,
@@ -559,10 +568,60 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// before the last switch between the overland and the 3D view
     /// (eclmenu.pas:657).
     /// </summary>
-    // Unimplemented: its readers, eclvm.pas:EclPicture (line 367),
-    // EclLoadFiles (line 537) and NewEclDone (lines 2034-2036), and
-    // NewEclDone's reset to interfaceState (line 2049).
+    // Read by eclvm.pas:EclPicture (line 367, PictureViewRedrawAllowed),
+    // EclLoadFiles (line 537, LoadedFiles) and NewEclDone (lines
+    // 2034-2036, DisplayMapViewAfterNewEcl); NewEclDone sets it to the
+    // interface state at its end (line 2049, CompleteNewScriptTransition).
     public InterfaceState PreviousLocationType { get; private set; }
+
+    private void SetPreviousLocationType(InterfaceState value)
+    {
+        PreviousLocationType = value;
+        if (worldState is not null)
+        {
+            worldState.PreviousLocationType = (byte)value;
+        }
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclLoadFiles, lines 502-512 and 536-544: a LOAD FILES
+    /// ($21, <paramref name="map"/>) or LOAD PIECES ($37) has run. Once
+    /// both have run since GameLoop began and the interface before the
+    /// last switch was the overland, a 3D view still entering the loop
+    /// draws the view frame, the roster and the position line, and
+    /// enteringLoop is cleared.
+    /// </summary>
+    // Unimplemented: CharHlp.DisplayParty (line 540) is presentation; the
+    // host draws the roster from PartyPanelColumn every frame.
+    private void LoadedFiles(bool map)
+    {
+        filesLoaded = true;
+        if (map)
+        {
+            mapLoaded = true;
+        }
+        else
+        {
+            piecesLoaded = true;
+        }
+        var outcome = InterfaceTransitionRules.AfterLoadFiles(
+            piecesLoaded,
+            mapLoaded,
+            PreviousLocationType,
+            InterfaceState,
+            enteringLoop);
+        if (outcome == LoadFilesOutcome.None)
+        {
+            return;
+        }
+        if (outcome == LoadFilesOutcome.DrawsInterface)
+        {
+            // ApplyEclResults shows the frame after the run.
+            Ecl.DrawViewFrame();
+            PrintPositionAndTime();
+        }
+        enteringLoop = false;
+    }
 
     /// <summary>
     /// eclmenu.pas:WriteGbvm, lines 655-662: a script changed the VIEW_3D
@@ -575,7 +634,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     // gameinit.pas:191, or a shop) records the map's state instead.
     void IGbvmInterfaceWindow.View3DChanged(bool view3D)
     {
-        PreviousLocationType = InterfaceState;
+        SetPreviousLocationType(InterfaceState);
         if (view3D)
         {
             // The source's mapState.facing is shared by both views
@@ -601,7 +660,6 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         movement.Overland = overland;
         if (worldState is not null)
         {
-            worldState.PreviousLocationType = (byte)PreviousLocationType;
             worldState.InterfaceState = (byte)InterfaceState;
         }
     }
@@ -1222,6 +1280,10 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         // there is no previous script (a new game, which starts in ECL
         // 36).
         enteringLoop = worldState is null || worldState.PreviousEclId != 0;
+        // Lines 2060-2063.
+        filesLoaded = false;
+        mapLoaded = false;
+        piecesLoaded = false;
         loopEntryPending = true;
         if (sceneScript is null)
         {
@@ -1313,7 +1375,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// returns to the map: the interface state is the map's again, so
     /// PrintPositionAndTime prints the map's line (nothing overland,
     /// charhlp.pas:1571), and the message window is cleared
-    /// (ClearMessageWindow). ClearBottomLine is the map menu's redraw.
+    /// (ClearMessageWindow). ClearBottomLine (camp.pas:1198) is the map
+    /// menu's BottomLine.Clear in MonoGameExploration.
     /// <paramref name="campHighlight"/> is the camp menu's highlight when
     /// it ended: horizontalChoice is shared, so the map menu shown next by
     /// eclvm.pas:GameLoop (line 2123) starts on it (menucore.pas:209-210
@@ -2603,6 +2666,10 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
 
             var entryPoint = NewScriptEntryPoints[
                 newScriptEntryIndex++];
+            if (entryPoint == EclEntryPoint.VmRun)
+            {
+                DisplayMapViewAfterNewEcl();
+            }
             Ecl.Reset();
             scripts.Run(new(
                 sceneScript!,
@@ -2627,8 +2694,31 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// again, whatever restoreChar holds.
     /// </summary>
     // Unimplemented: CharHlp.DisplayParty (line 2044) is presentation.
-    private void CompleteNewScriptTransition() =>
+    private void CompleteNewScriptTransition()
+    {
         partyHandler.SavedCharacter.Restore();
+        // Line 2049: the interface state is remembered once the loop ends.
+        SetPreviousLocationType(InterfaceState);
+    }
+
+    /// <summary>
+    /// eclvm.pas:NewEclDone, lines 2034-2037: after the block's initial
+    /// entry, the view is drawn again (mapview.pas:DisplayMapView) when
+    /// the view's files are loaded and the party has not just left the 3D
+    /// view, or when it stays in the 3D view.
+    /// </summary>
+    // The port's DisplayMapView is the one GameLoop line 2135 uses
+    // (FinishGameLoopStep): the view drawn again over the sprite.
+    private void DisplayMapViewAfterNewEcl()
+    {
+        if (InterfaceTransitionRules.NewEclDoneRedrawsView(
+                PreviousLocationType,
+                InterfaceState,
+                filesLoaded))
+        {
+            encounterHandler.MonsterDisplay.ViewRedrawn();
+        }
+    }
 
     private static readonly EclEntryPoint[] NewScriptEntryPoints =
     [

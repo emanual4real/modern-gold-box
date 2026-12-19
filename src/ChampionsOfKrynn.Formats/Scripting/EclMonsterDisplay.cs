@@ -166,10 +166,13 @@ public sealed class EclMonsterDisplay
     /// waiting to be drawn; 255 redraws the view when ECL graphics or a
     /// sprite are up, then clears the monster flags.
     /// </summary>
-    // PORT DEFECT: line 367's interface-state condition (no redraw when
-    // the saved interface was not the 3D view and the current one is not)
-    // is not modeled; the port has one 3D flag.
-    public void Picture(byte pictureId)
+    /// <param name="pictureId">The picture; 255 for none.</param>
+    /// <param name="viewRedrawAllowed">
+    /// Line 367: previousLocationType is not VIEW_3D or interfaceState is
+    /// VIEW_3D. Otherwise picture 255 leaves the view, eclGraphics and the
+    /// sprite as they are and only clears the monster flags.
+    /// </param>
+    public void Picture(byte pictureId, bool viewRedrawAllowed = true)
     {
         CloseUpPicturePending = null;
         PortraitPending = null;
@@ -179,7 +182,7 @@ public sealed class EclMonsterDisplay
             EclGraphics = true;
             return;
         }
-        if (EclGraphics || SpriteShown)
+        if (viewRedrawAllowed && (EclGraphics || SpriteShown))
         {
             RedrawView();
             EclGraphics = false;

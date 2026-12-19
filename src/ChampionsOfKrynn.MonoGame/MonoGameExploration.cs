@@ -559,8 +559,9 @@ public sealed class MonoGameExploration
             case MapMainMenuCommand.None:
             case MapMainMenuCommand.EnterMovement:
             case MapMainMenuCommand.ExitMovement:
-                // ClearBottomLine (explore.pas, line 336) and the next
-                // menu are the row-24 redraw.
+                // Move's ClearBottomLine (explore.pas, lines 336 and 429)
+                // is drawn with the next menu (BottomLine.Clear in
+                // DrawScreen and DrawOverlandScreen).
                 return;
             case MapMainMenuCommand.ToggleArea:
                 session.Execute(ExplorationAction.ToggleAutomap);
@@ -1060,7 +1061,11 @@ public sealed class MonoGameExploration
         {
             // explore.pas:MapMainMenu, lines 331 and 377: MenuHorizontal
             // on row 24 with LightGreen text and White hotkeys and
-            // highlight.
+            // highlight. Move's ClearBottomLine (line 336) comes before
+            // the Exit menu; the row is cleared before every frame's menu,
+            // which MenuHorizontal's own clear past the menu text
+            // (menucore.pas, lines 197-199) leaves looking the same.
+            BottomLine.Clear(screen);
             DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
         }
         DrawViewFrame(spriteBatch, screen);
@@ -1130,7 +1135,9 @@ public sealed class MonoGameExploration
             return;
         }
         // explore.pas:MapMainMenu, lines 424 and 440: MenuHorizontal
-        // with LightGreen menu text and White hotkeys/highlight.
+        // with LightGreen menu text and White hotkeys/highlight, after
+        // Move's ClearBottomLine (line 429), as in the 3D view.
+        BottomLine.Clear(screen);
         DrawHorizontalMenu(
             screen,
             session.MapMenu.CurrentMenu);

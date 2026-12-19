@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Presentation;
+using ChampionsOfKrynn.Presentation.MainMenu;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -8,6 +9,23 @@ namespace ChampionsOfKrynn.MonoGame;
 
 internal static class MonoGamePresentationHelpers
 {
+    /// <summary>
+    /// saveload.pas, lines 656-657 and 791-792: ClearBottomLine, then the
+    /// Loading or Saving notice in LightGreen from column 0 of row 24,
+    /// over whatever the screen showed.
+    /// </summary>
+    public static void DrawPleaseWait(
+        MonoGameTextScreen screen,
+        PleaseWaitStep step)
+    {
+        if (step.Text is not { } text)
+        {
+            return;
+        }
+        BottomLine.Clear(screen);
+        screen.Write(0, BottomLine.Row, PleaseWaitStep.TextColor, 0, text);
+    }
+
     public static void DrawHorizontalOptions(
         MonoGameTextScreen screen,
         IReadOnlyList<string> options,

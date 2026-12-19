@@ -609,13 +609,26 @@ rows updated.
   `previousLocationType` takes the interface before the switch. The
   overland cursor is now zone0^.partyX/partyY (`$4BC3`/`$4BC4`,
   `GbvmOverlandPosition`), so ECL1 #16's cursor writes after its
-  `VIEW_3D 0` place it. Remaining: `previousLocationType`'s readers
-  (`eclvm.pas:367`, `537`, `2034-2036`, `2049`) are not ported; a switch
-  outside the map interfaces records OVERLAND or VIEW_3D only; a diagonal
+  `VIEW_3D 0` place it. 2026-12-19: `previousLocationType`'s readers
+  are ported too: EclPicture's line 367, EclLoadFiles' lines 536-544,
+  NewEclDone's redraw (lines 2034-2036) and reset (line 2049), with the
+  load-time value of `saveload.pas:711-712`
+  (`InterfaceTransitionRules`; `PreviousLocationTypeTests`). Remaining:
+  a switch outside the map interfaces records OVERLAND or VIEW_3D only; a diagonal
   overland facing is not carried into the 3D view; and on the overland
   `$C04B`/`$C04C` still address the cursor, not `mapState`
   (`ExplorationGbvmMapWindow`, `// PORT DEFECT:`).
-- `menucore,ClearBottomLine` is Not started (used by Move, line 336).
+- Resolved 2026-12-19: `menucore,ClearBottomLine` (menucore.pas:437-440)
+  is `BottomLine.Clear` (forty black-on-black spaces on row 24,
+  `BottomLineTests`), now Implemented. The MonoGame host draws it before
+  the map menu, 3D and overland, so Move (lines 336, 429) clears the row
+  before the Exit menu. As the row is redrawn every frame, it is cleared
+  before every map menu, which matches MenuHorizontal's own clear past
+  the menu text (menucore.pas:197-199). The routine's other callers are
+  wired too. `A battle begins...` and the save/load `Please Wait`
+  notices are ported. The `Loading...Please Wait` at startup and on each
+  ECL script load are still `// Unimplemented:`. The
+  `menucore,ClearBottomLine` mapping row lists each caller.
 
 ## Tests to add
 

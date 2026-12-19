@@ -66,6 +66,7 @@ public sealed class StartupMenuSessionTests
             StartupMenuMode.ChoosePartySave,
             session.Mode);
         session.Type('C');
+        session.RunPendingWork();
         Assert.Equal(
             GameLoopPhase.MainMenu,
             session.GameLoop.Phase);
@@ -327,6 +328,11 @@ public sealed class StartupMenuSessionTests
         ActivateAction(session, StartupMenuAction.LoadSavedGame);
         session.Activate();
 
+        // saveload.pas:656-657: the notice is up before the save is read.
+        Assert.Equal(PleaseWaitStep.LoadingText, session.PleaseWait.Text);
+        Assert.NotSame(loaded, session.Camp);
+        Assert.True(session.RunPendingWork());
+        Assert.Null(session.PleaseWait.Text);
         Assert.Same(loaded.Party, session.Party);
         Assert.Same(loaded, session.Camp);
 
@@ -334,6 +340,13 @@ public sealed class StartupMenuSessionTests
         session.MoveSelection(1);
         session.Activate();
 
+        // saveload.pas:791-792: the notice is up before the files are
+        // written.
+        Assert.Equal(PleaseWaitStep.SavingText, session.PleaseWait.Text);
+        Assert.Null(savedSlot);
+        Assert.True(session.RunPendingWork());
+        Assert.Null(session.PleaseWait.Text);
+        Assert.False(session.RunPendingWork());
         Assert.Equal('B', savedSlot);
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
     }
@@ -364,6 +377,7 @@ public sealed class StartupMenuSessionTests
 
         ActivateAction(session, StartupMenuAction.SaveCurrentGame);
         session.Activate();
+        session.RunPendingWork();
         Assert.True(partyOverwrite);
         Assert.Equal(StartupMenuMode.MainMenu, session.Mode);
 
@@ -578,6 +592,7 @@ public sealed class StartupMenuSessionTests
         session.CancelCharacterCreation();
         ActivateAction(session, StartupMenuAction.LoadSavedGame);
         session.Activate();
+        session.RunPendingWork();
         Assert.Same(saved, session.Camp);
         Assert.Single(session.Party.Members);
     }

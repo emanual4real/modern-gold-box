@@ -197,6 +197,13 @@ public sealed class MonoGameMainMenu
                 ? [true]
                 : []);
         UpdateMenuToast(gameTime.ElapsedGameTime.TotalSeconds);
+        if (session.RunPendingWork())
+        {
+            // saveload.pas:656-657 and 791-792: the Loading or Saving
+            // notice has been drawn for a frame; the read or write ran
+            // now, with no key read on this frame.
+            return;
+        }
         if (playDemoVisible)
         {
             var pointerColumn = 0;
@@ -539,6 +546,17 @@ public sealed class MonoGameMainMenu
         SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         bool clear = true)
+    {
+        DrawMenu(spriteBatch, screen, clear);
+        MonoGamePresentationHelpers.DrawPleaseWait(
+            screen,
+            session.PleaseWait);
+    }
+
+    private void DrawMenu(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        bool clear)
     {
         if (clear)
         {
@@ -1485,6 +1503,8 @@ public sealed class MonoGameMainMenu
         if (appearance.Mode ==
             CharacterAppearanceMode.Confirmation)
         {
+            // chargen.pas:1486-1488: ClearBottomLine, then YesNoMenu.
+            BottomLine.Clear(screen);
             const string query = "Is this icon ok? ";
             screen.Write(
                 0,

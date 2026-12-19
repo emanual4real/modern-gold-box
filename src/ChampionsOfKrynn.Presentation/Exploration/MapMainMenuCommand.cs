@@ -10,7 +10,7 @@ public enum MapMainMenuCommand
     /// <summary>The key moved the highlight or did nothing (Escape, Space, unknown keys).</summary>
     None,
 
-    /// <summary>Move: ClearBottomLine; the Exit menu follows (lines 335-338, 428-431).</summary>
+    /// <summary>Move: ClearBottomLine (BottomLine.Clear); the Exit menu follows (lines 335-338, 428-431).</summary>
     EnterMovement,
 
     /// <summary>Exit: back to the command menu (lines 379, 444).</summary>

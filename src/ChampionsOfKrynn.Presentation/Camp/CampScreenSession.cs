@@ -2000,6 +2000,30 @@ public sealed class CampScreenSession
     private void TrySave(char slot, bool overwrite)
     {
         pendingSaveSlot = slot;
+        // saveload.pas:SaveGame, lines 791-792: ClearBottomLine and
+        // 'Saving...Please Wait' on row 24 while the files are written.
+        // Line 830's ClearBottomLine at the end is the quit question's
+        // redraw of row 24.
+        PleaseWait.Begin(
+            PleaseWaitStep.SavingText,
+            () => WriteSave(slot, overwrite));
+    }
+
+    /// <summary>
+    /// The Saving notice and the write waiting behind it (saveload.pas,
+    /// lines 791-792). The host draws one frame with the notice, then
+    /// calls <see cref="RunPendingWork"/>.
+    /// </summary>
+    public PleaseWaitStep PleaseWait { get; } = new();
+
+    /// <summary>
+    /// Runs the save waiting behind <see cref="PleaseWait"/>. Returns false
+    /// when none was waiting.
+    /// </summary>
+    public bool RunPendingWork() => PleaseWait.RunPending();
+
+    private void WriteSave(char slot, bool overwrite)
+    {
         try
         {
             var path = services!.SaveParty(
@@ -2204,6 +2228,8 @@ public sealed class CampScreenSession
             FinishRest();
             return;
         }
+        // gametime.pas:526: No runs ClearBottomLine; the host draws
+        // row 24 blank while restMenuCleared (BottomLine.Clear).
         restMenuCleared = true;
         queuedRestInputs.Clear();
         Mode = CampScreenMode.Resting;

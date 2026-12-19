@@ -205,6 +205,12 @@ public sealed class MonoGameCamp
         {
             return;
         }
+        if (session.RunPendingWork())
+        {
+            // saveload.pas:791-792: the Saving notice has been drawn for
+            // a frame; the write ran now, with no key read on this frame.
+            return;
+        }
         UpdateMode(gameTime, keyboard, lastUpdateMode);
         lastUpdateMode = session?.Mode;
         // The character view's messages (e.g. from Items) show as a
@@ -861,6 +867,9 @@ public sealed class MonoGameCamp
         {
             DrawBottomLine(screen);
         }
+        MonoGamePresentationHelpers.DrawPleaseWait(
+            screen,
+            session.PleaseWait);
     }
 
     /// <summary>
@@ -1207,6 +1216,13 @@ public sealed class MonoGameCamp
                     session.Options,
                     session.RestActionSelection);
             }
+            else
+            {
+                // gametime.pas:526: No to 'Stop Resting?' runs
+                // ClearBottomLine and the rest goes on with row 24 blank;
+                // a Fix's non-interactive rest never shows the menu.
+                BottomLine.Clear(screen);
+            }
             return;
         }
         if (session.Mode == CampScreenMode.RestStopConfirm)
@@ -1316,6 +1332,8 @@ public sealed class MonoGameCamp
         {
             if (appearance.Mode == CharacterAppearanceMode.Confirmation)
             {
+                // chargen.pas:1486-1488: ClearBottomLine, then YesNoMenu.
+                BottomLine.Clear(screen);
                 const string query = "Is this icon ok? ";
                 screen.Write(0, 24, 13, 0, query);
                 MonoGamePresentationHelpers.DrawHorizontalOptions(

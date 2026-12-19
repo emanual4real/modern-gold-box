@@ -96,6 +96,21 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     /// </summary>
     public bool? PendingViewFrame { get; private set; }
 
+    /// <summary>
+    /// eclvm.pas:EclLoadFiles (lines 499-545) has run: true for the map
+    /// ($21, which sets mapLoaded), false for the wall sets ($37,
+    /// piecesLoaded). Both set filesLoaded. The session runs lines 536-544
+    /// from it, at the point in the script where the source does.
+    /// </summary>
+    public Action<bool>? FilesLoaded { get; set; }
+
+    /// <summary>
+    /// border.pas:DrawViewFrame from outside a CLEAR BOX
+    /// (eclvm.pas:EclLoadFiles, line 539): the view frame is the last
+    /// frame layout drawn.
+    /// </summary>
+    public void DrawViewFrame() => PendingViewFrame = true;
+
     /// <summary>The state of the last CLEAR BOX this run, if any.</summary>
     public EclClearBoxState? PendingClearBox { get; private set; }
     public bool CampProgramRequested { get; private set; }
@@ -189,6 +204,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 // eclvm.pas:EclPicture: 255 redraws the area and clears
                 // the ECL picture/monster graphics; it is not a DAX ID.
+                // EclEncounterEventHandler withholds it when line 367's
+                // interface condition fails.
+                // PORT DEFECT: eclvm.pas:367-368 redraws only when
+                // eclGraphics or spriteShown is set; the port clears the
+                // picture here whenever the event arrives.
                 if (pictureId == 255)
                 {
                     // eclvm.pas:EclPicture, lines 366-374, and
@@ -250,6 +270,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 if (values[0] is 127 or 255)
                 {
+                    FilesLoaded?.Invoke(true);
                     return null;
                 }
                 if (mapLoader is null)
@@ -257,9 +278,12 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     break;
                 }
                 PendingMap = mapLoader((byte)values[0]);
+                FilesLoaded?.Invoke(true);
                 return null;
             case EclEventKind.LoadPieces:
-                return LoadPieces(eclEvent, session);
+                var piecesResponse = LoadPieces(eclEvent, session);
+                FilesLoaded?.Invoke(false);
+                return piecesResponse;
             case EclEventKind.NewScript:
                 if (eclEvent.Value is not { } scriptId ||
                     scriptId > byte.MaxValue ||
@@ -267,6 +291,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 {
                     break;
                 }
+                // Unimplemented: eclmenu.pas:LoadEclScript, lines 320-321
+                // and 327: ClearBottomLine and 'Loading...Please Wait' on
+                // row 24 while the ECL entry is read, and ClearBottomLine
+                // once it is. The port reads it within one frame, so no
+                // frame shows the message.
                 PendingScript = scriptLoader((byte)scriptId);
                 return null;
             case EclEventKind.ProgramMenu:

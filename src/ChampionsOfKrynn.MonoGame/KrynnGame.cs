@@ -11,6 +11,8 @@ using ChampionsOfKrynn.Core.Developer;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.Developer;
+using ChampionsOfKrynn.Presentation.Combat;
+using ChampionsOfKrynn.Presentation.MainMenu;
 
 namespace ChampionsOfKrynn.MonoGame;
 
@@ -18,6 +20,7 @@ public sealed class KrynnGame : Game
 {
     private readonly GraphicsDeviceManager graphics;
     private readonly MonoGameTextScreen screen = new();
+    private readonly CombatStartPause combatStartPause = new();
     private readonly MonoGameMainMenu menu;
     private readonly MonoGameExploration exploration;
     private readonly MonoGameCamp camp;
@@ -128,6 +131,10 @@ public sealed class KrynnGame : Game
             MonoGameTextScreen.Width,
             MonoGameTextScreen.Height);
         screen.Initialize(GraphicsDevice, gameFont);
+        // Unimplemented: gameinit.pas:209-210, ClearBottomLine and
+        // 'Loading...Please Wait' on row 24 while InitializeGame loads
+        // the 8x8 sets and combat icons. The port loads before the first
+        // frame is drawn.
         menu.Initialize(GraphicsDevice);
         titleSequence.Initialize(GraphicsDevice);
         exploration.Initialize(GraphicsDevice);
@@ -292,6 +299,11 @@ public sealed class KrynnGame : Game
         }
         else if (menu.AdventureRequested)
         {
+            if (!exploration.CombatRequested)
+            {
+                // A pause begun for a combat no longer asked for.
+                combatStartPause.Reset();
+            }
             if (!exploration.Started)
             {
                 exploration.Start(
@@ -410,6 +422,20 @@ public sealed class KrynnGame : Game
             }
             if (exploration.CombatRequested)
             {
+                // combatst.pas:829-830: ClearBottomLine and pauseOnly over
+                // the screen before the battle, before combat is set up.
+                // No input is read meanwhile; the source discards keys
+                // typed during it (lines 846-850).
+                if (!combatStartPause.Active)
+                {
+                    combatStartPause.Begin(exploration.CombatGameDelay);
+                    return;
+                }
+                if (!combatStartPause.Advance(
+                        gameTime.ElapsedGameTime.TotalSeconds))
+                {
+                    return;
+                }
                 exploration.SetCombatAttackedAlly(false);
                 menu.EnterCombat();
                 // combatst.pas:839: combat setup drops the acid pools
@@ -662,6 +688,12 @@ public sealed class KrynnGame : Game
             else if (titleSequence.Complete && menu.AdventureRequested)
             {
                 exploration.Draw(spriteBatch, screen);
+                if (combatStartPause.Active &&
+                    exploration.CombatRequested)
+                {
+                    // combatst.pas:829: ClearBottomLine before pauseOnly.
+                    BottomLine.Clear(screen);
+                }
             }
             else if (titleSequence.Complete)
             {
