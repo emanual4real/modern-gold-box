@@ -24,6 +24,14 @@ public sealed class SpellSlotCalculator
             return CalculateSpecial(character, priorSpecialUsedSlots);
         }
 
+        // SOURCE DEFECT: camp.pas:243-250 (SpellSlotsRemaining) indexes
+        // slots[spellClass, spellLevel], and slots is array[0..3, 1..5]
+        // (types.pas:336). Restoration (spell 56) is class 0 but level 7,
+        // so the Pascal read runs into the next class's row, and class 4
+        // spells never reach it (magic.pas:485). C# cannot read past the
+        // array; the port rejects such a definition
+        // (docs/reference/camp-notes.md, 'range guard'). TryCalculate is
+        // the non-throwing form for lists that filter by remaining slots.
         if (spellLevel is < 1 or > 5 || spellClass >= 4)
         {
             throw new ArgumentOutOfRangeException(nameof(spellLevel));
@@ -48,6 +56,24 @@ public sealed class SpellSlotCalculator
         var remaining = used > allowance ? (byte)0 : (byte)(allowance - used);
         return new(remaining, used);
     }
+
+    /// <summary>
+    /// <see cref="Calculate"/>, or null for a spell whose class and level
+    /// have no slot row (see the SOURCE DEFECT note in Calculate), which
+    /// can never be memorized in camp.
+    /// </summary>
+    public SpellSlotAvailability? TryCalculate(
+        Character character,
+        byte spellLevel,
+        byte spellClass,
+        byte priorSpecialUsedSlots = 0) =>
+        spellClass != 2 && (spellLevel is < 1 or > 5 || spellClass >= 4)
+            ? null
+            : Calculate(
+                character,
+                spellLevel,
+                spellClass,
+                priorSpecialUsedSlots);
 
     private SpellSlotAvailability CalculateSpecial(Character character, byte priorUsedSlots)
     {

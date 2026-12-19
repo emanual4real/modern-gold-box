@@ -74,6 +74,36 @@ public sealed class SpellSlotCalculatorTests
         Assert.Throws<InvalidOperationException>(() => calculator.Calculate(CreateCharacter(), 1, 2));
     }
 
+    [Theory]
+    [InlineData(7, 0)]
+    [InlineData(0, 0)]
+    [InlineData(6, 4)]
+    [InlineData(1, 4)]
+    public void ASpellWithNoSlotRowHasNoAvailability(byte level, byte spellClass)
+    {
+        // types.pas:336 slots is array[0..3, 1..5]: Restoration (level 7,
+        // class 0) and the class 4 spells have no row. SOURCE DEFECT:
+        // camp.pas:243-250 reads past it; the port rejects them
+        // (docs/reference/camp-notes.md).
+        var character = CreateCharacter();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => calculator.Calculate(character, level, spellClass));
+        Assert.Null(calculator.TryCalculate(character, level, spellClass));
+    }
+
+    [Fact]
+    public void TryCalculateAnswersLikeCalculateWhenThereIsARow()
+    {
+        var character = CreateCharacter();
+        character.SpellSlots.Set(0, 1, 3);
+        character.Spells.SetMemorized(0, new(1));
+
+        Assert.Equal(
+            calculator.Calculate(character, 1, 0),
+            calculator.TryCalculate(character, 1, 0));
+    }
+
     private static Character CreateCharacter()
     {
         var identity = new CharacterIdentity(new(1), "Test character", Race.Human, CharacterClass.Cleric, 0, 0);

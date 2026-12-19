@@ -679,35 +679,39 @@ public sealed class MonoGameCamp
                 MonoGameMainMenu.DrawSpellList(screen, castMenu);
             }
         }
+        else if (session.SpellMenu is { } spellList)
+        {
+            // SpellMenu(1, 2) and SpellMenu(3, 3): MenuVertical's window,
+            // 11 rows for Memorize (magic.pas:496-500), 18 for Scribe.
+            MonoGameMainMenu.DrawSpellList(screen, spellList);
+            if (session.Mode == CampScreenMode.Memorize)
+            {
+                var slotRow = 18;
+                foreach (var line in session.MemorizeSlotLines)
+                {
+                    screen.Write(1, slotRow++, 10, 0, Truncate(line, 38));
+                }
+            }
+        }
         else if (session.Mode is
-                 CampScreenMode.Memorize or
                  CampScreenMode.MemorizePendingConfirm or
                  CampScreenMode.MemorizeConfirm or
-                 CampScreenMode.Scribe or
                  CampScreenMode.ScribePendingConfirm or
                  CampScreenMode.ScribeConfirm)
         {
+            // The pending list shown under Memorize These Spells? /
+            // Scribe These Spells? (camp.pas:462-470, 530-538).
+            // Unimplemented: MenuVertical's window and paging for a list
+            // of more than 11 pending spells (camp.pas SpellMenu(5, 0) and
+            // (6, 0)); it is cut off after row 15.
             var row = 5;
             foreach (var spell in session.MemorizeSpellRows)
             {
-                var active =
-                    (session.Mode is CampScreenMode.Memorize or
-                        CampScreenMode.Scribe) &&
-                    !spell.IsHeader &&
-                    spell.Entry == (session.Mode ==
-                        CampScreenMode.Scribe
-                        ? session.SpellEntries[
-                            session.Selection]
-                        : session.SelectedMemorizeEntry);
                 screen.Write(
                     spell.IsHeader ? 3 : 4,
                     row++,
-                    active
-                        ? (byte)0
-                        : spell.IsHeader
-                            ? (byte)13
-                            : (byte)10,
-                    active ? (byte)15 : (byte)0,
+                    spell.IsHeader ? (byte)13 : (byte)10,
+                    0,
                     Truncate(
                         spell.IsHeader
                             ? spell.LevelName
@@ -717,20 +721,6 @@ public sealed class MonoGameCamp
                 if (row > 15)
                 {
                     break;
-                }
-            }
-            if (session.Mode is CampScreenMode.Memorize or
-                CampScreenMode.Scribe)
-            {
-                row = 18;
-                foreach (var line in session.MemorizeSlotLines)
-                {
-                    screen.Write(
-                        1,
-                        row++,
-                        10,
-                        0,
-                        Truncate(line, 38));
                 }
             }
         }
@@ -757,6 +747,7 @@ public sealed class MonoGameCamp
                      CampScreenMode.Display and not
                      CampScreenMode.CastSpell and not
                      CampScreenMode.CastCombatOnly and not
+                     CampScreenMode.Scribe and not
                      CampScreenMode.CopyProtection)
         {
             screen.Write(
@@ -766,13 +757,15 @@ public sealed class MonoGameCamp
                 0,
                 Truncate(session.Status, 38));
         }
-        else if (session.Mode == CampScreenMode.CastSpell &&
+        else if (session.Mode is CampScreenMode.CastSpell or
+                     CampScreenMode.Scribe &&
                  session.Status.Length > 0)
         {
-            // PORT DEFECT: a cast's outcome is a status line here, where
-            // the source prints creature messages (camp.pas:304,
-            // magic.pas). The spell list fills rows 5-22 (18 rows,
-            // magic.pas:523), so the line goes below it, not over it.
+            // PORT DEFECT: a cast's or scribe's outcome is a status line
+            // here, where the source prints creature messages and bottom
+            // lines (camp.pas:304, 553-583, magic.pas). The spell list
+            // fills rows 5-22 (18 rows, magic.pas:523), so the line goes
+            // below it, not over it.
             screen.Write(
                 1,
                 23,
@@ -1219,7 +1212,8 @@ public sealed class MonoGameCamp
                 query.Length);
             return;
         }
-        if (session!.Mode == CampScreenMode.Memorize)
+        if (session!.Mode == CampScreenMode.Memorize &&
+            session.SpellCommands is { } memorizeCommands)
         {
             screen.Write(
                 0,
@@ -1229,8 +1223,9 @@ public sealed class MonoGameCamp
                 "Choose Spell: ");
             MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,
-                ["Memorize", "Exit"],
-                session.MemorizeActionSelection,
+                memorizeCommands.Options.Select(option => option.Text)
+                    .ToArray(),
+                memorizeCommands.Selection,
                 "Choose Spell: ".Length);
             return;
         }
@@ -1338,14 +1333,16 @@ public sealed class MonoGameCamp
             }
             return;
         }
-        if (session.Mode == CampScreenMode.Scribe)
+        if (session.Mode == CampScreenMode.Scribe &&
+            session.SpellCommands is { } scribeCommands)
         {
             const string query = "Choose Spell: ";
             screen.Write(0, 24, 13, 0, query);
             MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,
-                ["Scribe", "Exit"],
-                session.ScribeActionSelection,
+                scribeCommands.Options.Select(option => option.Text)
+                    .ToArray(),
+                scribeCommands.Selection,
                 query.Length);
             return;
         }

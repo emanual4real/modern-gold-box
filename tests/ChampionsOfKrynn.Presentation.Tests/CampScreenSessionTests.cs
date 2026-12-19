@@ -1504,6 +1504,184 @@ public sealed class CampScreenSessionTests
         Assert.True(screen.MapCommandEnded);
     }
 
+    [Fact]
+    public void MemorizeListUsesAnElevenRowWindowWithPaging()
+    {
+        // magic.pas:SpellSelection(2) ends the window at row 15 (line
+        // 496), so it holds 11 rows; menucore.pas:685-693 offers Next
+        // while members remain, and N and P turn pages (lines 703-705).
+        // SOURCE DEFECT: the highlight opens on the page's last spell
+        // (menucore.pas:668-669).
+        var screen = OpenMemorizeWithManySpells();
+        var menu = screen.SpellMenu!;
+
+        Assert.Equal(11, menu.Rows);
+        Assert.True(menu.Members.Count > 11);
+        Assert.Equal("Memorize Next Exit", screen.SpellCommands!.Text);
+        var lastOnPage = Enumerable.Range(0, 11)
+            .Last(index => !menu.Members[index].IsLabel);
+        Assert.Equal(lastOnPage, menu.Selection);
+
+        screen.Type('n');
+        Assert.True(menu.FirstVisible > 0);
+        Assert.Contains("Prev", screen.SpellCommands.Text);
+        screen.Type('p');
+        Assert.Equal(0, menu.FirstVisible);
+        screen.MoveDisplayPage(-1);
+        Assert.Equal(0, menu.FirstVisible);
+        screen.MoveDisplayPage(1);
+        Assert.True(menu.FirstVisible > 0);
+    }
+
+    [Fact]
+    public void MemorizeKeepsItsPageAfterMemorizingASpell()
+    {
+        // camp.pas:483: SpellMenu(1, 2, menuIndex, ...) is called again
+        // after each spell with menuIndex and firstVisibleIndex kept.
+        var screen = OpenMemorizeWithManySpells();
+        screen.Type('n');
+        var first = screen.SpellMenu!.FirstVisible;
+        Assert.True(first > 0);
+
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Equal(first, screen.SpellMenu!.FirstVisible);
+    }
+
+    [Fact]
+    public void ScribeListUsesAnEighteenRowWindowWithPaging()
+    {
+        // magic.pas:SpellSelection(3): rows 5-22 (line 499), Scribe then
+        // Next and Prev, and Exit (line 516).
+        var mage = CreateCharacter(
+            2,
+            "Mage",
+            CharacterClass.Mage);
+        mage.Progression.SetClassLevel(5, 1);
+        CharacterCreationInitializationService.ApplyAlignment(mage, 0);
+        mage.Abilities[Ability.Intelligence] = new(10, 10);
+        mage.SpellSlots.Set(3, 1, 1);
+        var spells = KnownSpellDefinitions.All
+            .Where(definition => MagicSpellRules.ClassCanCastSpell(
+                mage,
+                definition.Id,
+                false))
+            .Select(definition => definition.Id)
+            .Take(24)
+            .ToArray();
+        Assert.Equal(24, spells.Length);
+        for (var scroll = 0; scroll < 8; scroll++)
+        {
+            mage.AddItem(new(
+                new(scroll + 1),
+                "Scroll",
+                new(40),
+                new ScrollData(
+                    new(spells[scroll * 3], false),
+                    new(spells[scroll * 3 + 1], false),
+                    new(spells[scroll * 3 + 2], false)))
+                {
+                    UnidentifiedMask = 0x20,
+                });
+        }
+        var screen = new CampScreenSession(
+            new CampSession(new Party([mage])),
+            new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(2);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Scribe, screen.Mode);
+        var menu = screen.SpellMenu!;
+
+        Assert.Equal(18, menu.Rows);
+        Assert.True(menu.Members.Count > 18);
+        Assert.Equal("Scribe Next Exit", screen.SpellCommands!.Text);
+        screen.Type('N');
+        Assert.Equal("Scribe Prev Exit", screen.SpellCommands.Text);
+        screen.Type('E');
+    }
+
+    [Fact]
+    public void MemorizeWithAKnownLevelSevenSpellDoesNotCrash()
+    {
+        // Restoration (spell 56) is cleric class 0 but level 7, and
+        // slots is array[0..3, 1..5] (types.pas:336), so camp.pas:248-250
+        // SpellSlotsRemaining would read past its row. SOURCE DEFECT: the
+        // port rejects it (docs/reference/camp-notes.md) instead of
+        // reading out of bounds. Memorizing another spell used to throw
+        // while the list was filtered for remaining slots.
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        cleric.SpellSlots.Set(0, 1, 2);
+        cleric.Spells.SetKnown(new(1), true);
+        cleric.Spells.SetKnown(new(56), true);
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Contains(
+            screen.SpellEntries,
+            entry => entry.Spell == new SpellId(56));
+        // The highlight opens on the last spell, Restoration; move up to
+        // the level 1 spell.
+        screen.MoveSelection(-1);
+        Assert.Equal(new SpellId(1), screen.SpellEntries[screen.Selection].Spell);
+
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        Assert.Equal(
+            1,
+            cleric.Spells.Memorized.Count(
+                slot => slot?.Spell == new SpellId(1)));
+        Assert.DoesNotContain(
+            screen.SpellEntries,
+            entry => entry.Spell == new SpellId(56));
+    }
+
+    private static CampScreenSession OpenMemorizeWithManySpells()
+    {
+        var cleric = CreateCharacter(
+            1,
+            "Cleric",
+            CharacterClass.Cleric);
+        cleric.Progression.SetClassLevel(0, 1);
+        cleric.Abilities[Ability.Wisdom] = new(10, 10);
+        for (var level = 1; level <= 5; level++)
+        {
+            cleric.SpellSlots.Set(0, (byte)level, 3);
+        }
+        foreach (var definition in KnownSpellDefinitions.All.Where(
+                     definition => definition.CastClass == 0 &&
+                         definition.Level is >= 1 and <= 5 &&
+                         MagicSpellRules.ClassCanCastSpell(
+                             cleric,
+                             definition.Id,
+                             false)))
+        {
+            cleric.Spells.SetKnown(definition.Id, true);
+        }
+        var screen = new CampScreenSession(
+            new CampSession(new Party([cleric])),
+            new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.MoveSelection(1);
+        screen.Activate();
+        Assert.Equal(CampScreenMode.Memorize, screen.Mode);
+        return screen;
+    }
+
     private static (SpellId LevelOne, SpellId LevelTwo)
         CasterSpellsOfLevels(Character caster)
     {
