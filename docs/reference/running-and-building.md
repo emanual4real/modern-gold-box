@@ -144,6 +144,22 @@ created on first use and kept, including its saves, on later runs; the files in
 `original content/` stay read-only. The launcher uses PulseAudio or ALSA when
 available and otherwise dummy audio.
 
+### Sound in the devcontainer
+
+The devcontainer has no sound device. `.devcontainer/devcontainer.json` bind
+mounts the host's PulseAudio socket (`$XDG_RUNTIME_DIR/pulse/native`, which
+PipeWire provides through `pipewire-pulse`) to `/tmp/pulse-native` and sets
+`PULSE_SERVER=unix:/tmp/pulse-native`. After changing it, run **Dev
+Containers: Rebuild Container**. Inside, `pactl info` (package `pulseaudio-utils`)
+shows whether the server answers. MonoGame plays through OpenAL Soft, which
+picks the Pulse backend by itself; DOSBox-X uses `SDL_AUDIODRIVER=pulseaudio`
+(`tools/run_original_game.py` chooses it when `PULSE_SERVER` is set).
+
+The shipped `KRYNN.CFG` selects Tandy 1000 sound (its second line is `T`).
+DOSBox-X enables the Tandy sound chip only on Tandy machines by default, so
+the launcher passes `speaker tandy=on`; without it the game is silent even
+when the Pulse connection works.
+
 For deterministic testing in a headless session, capture the speaker/mixer
 stream outside the repository:
 

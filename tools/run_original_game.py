@@ -128,6 +128,10 @@ def main() -> int:
                 "-nomenu", "-fastlaunch",
                 "-set", "mixer rate=44100",
                 "-set", "speaker pcspeaker=true",
+                # The shipped KRYNN.CFG selects Tandy 1000 sound ('T'); on the
+                # default SVGA machine DOSBox-X's tandy=auto leaves the SN76496
+                # disabled, so the game is silent unless it is forced on.
+                "-set", "speaker tandy=on",
                 "-c", f'mount c "{WORKING_COPY}"',
                 "-c", "c:", "-c", r"cd \COK", "-c", "START.EXE",
             ],

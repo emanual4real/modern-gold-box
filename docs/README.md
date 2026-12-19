@@ -66,3 +66,4 @@ These hold open work, finished work and notes in one document.
 | [types-pas-mapping.md](./reference/types-pas-mapping.md) | `types.pas` declarations mapped to C# types and projects |
 | [character-item-records.md](./reference/character-item-records.md) | `TCharRecord` and `TItemRec` byte layouts and field classifications |
 | [cok-dkk-comparison.md](./reference/cok-dkk-comparison.md) | *Champions of Krynn* versus *Death Knights of Krynn* source, and a plan for adding DKK |
+| [music-and-sound-research.md](./reference/music-and-sound-research.md) | How the DOS game makes sound effects and title music, what the port has, and a plan for extracting the rest |

@@ -35,6 +35,7 @@ RUN apt-get update \
        libfluidsynth-dev libavdevice-dev libavformat-dev libavcodec-dev \
        libswscale-dev libfreetype6-dev libxkbfile-dev libxrandr-dev \
        libncurses-dev libxtst6 libxi6 libxrender1 \
+       libpulse0 pulseaudio-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # DOSBox-X v2026.10.01, which runs the historical Turbo Pascal build.

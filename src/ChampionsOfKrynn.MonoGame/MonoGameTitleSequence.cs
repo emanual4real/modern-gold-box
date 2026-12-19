@@ -32,6 +32,14 @@ public sealed class MonoGameTitleSequence
         scene = 0;
         input.Reset([]);
         Complete = false;
+        // Unimplemented: intro.pas:98-105, the intro music. Introduction
+        // sets soundDisabled and, unless soundMode is OFF, loads the
+        // MIDI.DAX driver for soundMode, installs its timer, loads
+        // SOUND.DAX entry 1 into slot 2 and plays it. The port has no
+        // native MIDI.DAX driver, so the title sequence is silent.
+        // Unimplemented: intro.pas:44-46 and 49, FinishIntroduction's
+        // DriverCommand and ShutdownSound, which stop that music, and its
+        // clearing of soundDisabled.
         if (pictures is not { Count: 4 })
         {
             return;

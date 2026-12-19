@@ -8,11 +8,15 @@
 	"runArgs": ["--add-host=host.docker.internal:host-gateway"],
 	"containerEnv": {
 		"DOTNET_CLI_TELEMETRY_OPTOUT": "1",
-		"DOTNET_NOLOGO": "1"
+		"DOTNET_NOLOGO": "1",
+		"PULSE_SERVER": "unix:/tmp/pulse-native"
 	},
 	"remoteUser": "vscode",
 	"mounts": [
-		"source=${localWorkspaceFolderBasename}-rea-home,target=/home/vscode,type=volume"
+		"source=${localWorkspaceFolderBasename}-rea-home,target=/home/vscode,type=volume",
+		// Host audio: the host's PulseAudio/PipeWire-Pulse socket. The host
+		// needs ${XDG_RUNTIME_DIR}/pulse/native, or the container fails to start.
+		"source=${localEnv:XDG_RUNTIME_DIR}/pulse/native,target=/tmp/pulse-native,type=bind"
 	],
 	"customizations": {
 		"vscode": {
