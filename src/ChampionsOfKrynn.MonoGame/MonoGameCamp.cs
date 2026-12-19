@@ -674,42 +674,9 @@ public sealed class MonoGameCamp
                  CampScreenMode.CastCombatOnly)
         {
             // SpellMenu's list stays up under the combat-only prompt.
-            var row = 5;
-            byte? lastLevel = null;
-            foreach (var (cast, count, index) in
-                     session.CastRows.Select(
-                         (row, index) =>
-                             (row.Selection, row.Count, index)))
+            if (session.CastMenu is { } castMenu)
             {
-                var definition = KnownSpellDefinitions.All[
-                    cast.Spell.Value - 1];
-                if (lastLevel != definition.Level)
-                {
-                    screen.Write(
-                        3,
-                        row++,
-                        13,
-                        0,
-                        SpellMenuRow.Header(
-                            definition.Level).LevelName);
-                    lastLevel = definition.Level;
-                }
-                screen.Write(
-                    4,
-                    row++,
-                    index == session.CastListSelection
-                        ? (byte)0
-                        : (byte)10,
-                    index == session.CastListSelection
-                        ? (byte)15
-                        : (byte)0,
-                    count > 1
-                        ? $"{definition.Name} ({count})"
-                        : definition.Name);
-                if (row > 15)
-                {
-                    break;
-                }
+                MonoGameMainMenu.DrawSpellList(screen, castMenu);
             }
         }
         else if (session.Mode is
@@ -788,11 +755,27 @@ public sealed class MonoGameCamp
                      CampScreenMode.Icon and not
                      CampScreenMode.Memorize and not
                      CampScreenMode.Display and not
+                     CampScreenMode.CastSpell and not
+                     CampScreenMode.CastCombatOnly and not
                      CampScreenMode.CopyProtection)
         {
             screen.Write(
                 1,
                 20,
+                10,
+                0,
+                Truncate(session.Status, 38));
+        }
+        else if (session.Mode == CampScreenMode.CastSpell &&
+                 session.Status.Length > 0)
+        {
+            // PORT DEFECT: a cast's outcome is a status line here, where
+            // the source prints creature messages (camp.pas:304,
+            // magic.pas). The spell list fills rows 5-22 (18 rows,
+            // magic.pas:523), so the line goes below it, not over it.
+            screen.Write(
+                1,
+                23,
                 10,
                 0,
                 Truncate(session.Status, 38));
@@ -1276,14 +1259,18 @@ public sealed class MonoGameCamp
                 query.Length);
             return;
         }
-        if (session.Mode == CampScreenMode.CastSpell)
+        if (session.Mode == CampScreenMode.CastSpell &&
+            session.CastCommands is { } castCommands)
         {
+            // magic.pas:SpellSelection prompt and the command row:
+            // Cast, then Next and Prev as the page allows, then Exit.
             const string query = "Choose Spell: ";
             screen.Write(0, 24, 13, 0, query);
             MonoGamePresentationHelpers.DrawHorizontalOptions(
                 screen,
-                ["Cast", "Exit"],
-                session.CastActionSelection,
+                castCommands.Options.Select(option => option.Text)
+                    .ToArray(),
+                castCommands.Selection,
                 query.Length);
             return;
         }

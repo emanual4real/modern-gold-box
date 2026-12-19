@@ -1785,38 +1785,17 @@ public sealed class MonoGameMainMenu
         menuToast.Draw(screen, MenuColor);
 
     /// <summary>
-    /// viewchar.pas:SpellMenu (lines 1145-1147): the possessive name
-    /// (charhlp.pas:DisplayCreatureName) and "Spells in Memory" on row 1,
-    /// the list in MenuVertical's window (columns 1-38, rows 5-22) with
-    /// labels in the query color, and its command row on row 24.
+    /// menucore.pas:DrawPage and HighlightLine (lines 520-566): the
+    /// members of the current page in MenuVertical's window (columns 1-38,
+    /// rows 5-22), labels in the query color.
     /// </summary>
-    private static void DrawSpellMenu(
+    internal static void DrawSpellList(
         MonoGameTextScreen screen,
-        Character character,
-        string title,
-        LabeledVerticalMenu menu,
-        HorizontalMenuSession commands,
-        string query = "")
+        LabeledVerticalMenu menu)
     {
         const int left = 1;
         const int top = 5;
         const int width = 38;
-        var name = character.Identity.Name;
-        // DisplayCreatureName: light red out of play, else light cyan
-        // (yellow is for enemies in combat, never a party sheet).
-        var nameColor = character.InPlay ? (byte)11 : (byte)12;
-        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
-        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
-        if (name.Length + 4 < 40)
-        {
-            screen.Write(
-                name.Length + 4,
-                1,
-                MenuColor,
-                0,
-                Truncate(title, 40 - name.Length - 4));
-        }
-
         var visible = menu.VisibleMembers;
         for (var row = 0; row < visible.Count; row++)
         {
@@ -1842,6 +1821,39 @@ public sealed class MonoGameMainMenu
                 0,
                 text);
         }
+    }
+
+    /// <summary>
+    /// viewchar.pas:SpellMenu (lines 1145-1147): the possessive name
+    /// (charhlp.pas:DisplayCreatureName) and "Spells in Memory" on row 1,
+    /// the list in MenuVertical's window (columns 1-38, rows 5-22) with
+    /// labels in the query color, and its command row on row 24.
+    /// </summary>
+    private static void DrawSpellMenu(
+        MonoGameTextScreen screen,
+        Character character,
+        string title,
+        LabeledVerticalMenu menu,
+        HorizontalMenuSession commands,
+        string query = "")
+    {
+        var name = character.Identity.Name;
+        // DisplayCreatureName: light red out of play, else light cyan
+        // (yellow is for enemies in combat, never a party sheet).
+        var nameColor = character.InPlay ? (byte)11 : (byte)12;
+        screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
+        screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
+        if (name.Length + 4 < 40)
+        {
+            screen.Write(
+                name.Length + 4,
+                1,
+                MenuColor,
+                0,
+                Truncate(title, 40 - name.Length - 4));
+        }
+
+        DrawSpellList(screen, menu);
 
         // menucore.pas:MenuHorizontal draws the query, then the menu, on
         // row 24 (SpellSelection's 'Choose Spell: ').

@@ -51,7 +51,8 @@ public sealed class CampScreenSession
     private int restActionSelection;
     private int memorizeActionSelection;
     private int scribeActionSelection;
-    private int castActionSelection;
+    private LabeledVerticalMenu? castMenu;
+    private HorizontalMenuSession? castCommands;
     private int castTargetActionSelection;
     private int displayTop;
     private int displayActionSelection;
@@ -195,10 +196,9 @@ public sealed class CampScreenSession
     {
         if (Mode == CampScreenMode.CastSpell)
         {
-            castActionSelection = SelectionCursor.Move(
-                castActionSelection,
-                amount,
-                2);
+            // menucore.pas:253-264: Left and Right wrap over the command
+            // row's options (Cast, Next, Prev, Exit as the page allows).
+            castCommands?.Move(amount);
         }
         else if (Mode == CampScreenMode.CastTarget)
         {
@@ -650,7 +650,28 @@ public sealed class CampScreenSession
             ? $"{display.Days}:{display.Hours}:{display.Minutes}"
             : string.Empty;
     public int ScribeActionSelection => scribeActionSelection;
-    public int CastActionSelection => castActionSelection;
+    public int CastActionSelection => castCommands?.Selection ?? 0;
+
+    /// <summary>
+    /// The list SpellMenu(0, 1, ...) hands MenuVertical (camp.pas:295):
+    /// level headings and spells in the 1,5 to 38,22 window, with its
+    /// highlight and page. Shown under the combat-only prompt too.
+    /// </summary>
+    public LabeledVerticalMenu? CastMenu =>
+        Mode is CampScreenMode.CastSpell or
+            CampScreenMode.CastCombatOnly
+            ? castMenu
+            : null;
+
+    /// <summary>
+    /// SpellSelection's bottom row (magic.pas:508-540): Cast, then Next
+    /// and Prev as the page allows, then Exit.
+    /// </summary>
+    public HorizontalMenuSession? CastCommands =>
+        Mode == CampScreenMode.CastSpell ? castCommands : null;
+
+    /// <summary>magic.pas:SpellSelection line 523: rows 5 to 22.</summary>
+    public const int CastMenuRows = 18;
 
     /// <summary>
     /// magic.pas:NoncombatCastTargetMenu line 890 calls
@@ -942,6 +963,17 @@ public sealed class CampScreenSession
         if (Mode == CampScreenMode.Display)
         {
             MoveDisplaySelection(amount);
+            return;
+        }
+        if (Mode == CampScreenMode.CastSpell && castMenu is { } list)
+        {
+            // MenuVertical: Up and Down move one line at a time,
+            // wrapping within the page and skipping headings.
+            for (var step = 0; step < Math.Abs(amount); step++)
+            {
+                list.MoveLine(down: amount > 0);
+            }
+            Selection = CastSpellIndex(list.Selection);
             return;
         }
         if (Options.Count == 0)
@@ -1444,14 +1476,14 @@ public sealed class CampScreenSession
         else if (Mode == CampScreenMode.CastSpell)
         {
             var normalized = char.ToUpperInvariant(value);
-            if (normalized == 'C')
+            if (normalized is 'N' or 'P')
             {
-                castActionSelection = 0;
-                Activate();
+                // menucore.pas:703-705: N and P turn pages whether or not
+                // Next and Prev are offered; MovePage clamps.
+                TurnCastPage(down: normalized == 'N');
             }
-            else if (normalized == 'E')
+            else if (castCommands?.TrySelect(normalized) == true)
             {
-                castActionSelection = 1;
                 Activate();
             }
         }
@@ -1586,6 +1618,19 @@ public sealed class CampScreenSession
 
     public void MoveDisplayPage(int direction)
     {
+        if (Mode == CampScreenMode.CastSpell &&
+            Math.Sign(direction) != 0)
+        {
+            // menucore.pas:700-701: Page Up and Page Down turn a page
+            // only when Prev or Next is offered.
+            var list = castMenu;
+            if (list is not null &&
+                (direction > 0 ? list.HasNextPage : list.HasPreviousPage))
+            {
+                TurnCastPage(down: direction > 0);
+            }
+            return;
+        }
         if (Mode != CampScreenMode.Display ||
             Math.Sign(direction) == 0)
         {
@@ -1864,8 +1909,16 @@ public sealed class CampScreenSession
         Status = string.Empty;
     }
 
-    private void BeginCast(bool clearLastTarget = true)
+    private void BeginCast(
+        bool clearLastTarget = true,
+        bool keepPosition = false)
     {
+        // camp.pas:287-305: menuIndex is kept between the passes of
+        // NoncombatCastMenu, and so is the page top (firstVisibleIndex);
+        // the first pass starts at idx -1, which SpellSelection makes 0.
+        var kept = keepPosition && castMenu is { } previous
+            ? (previous.Selection, previous.FirstVisible)
+            : (0, 0);
         var character = Session.Party.Current;
         if (character is null)
         {
@@ -1900,6 +1953,7 @@ public sealed class CampScreenSession
             .ToArray();
         if (castEntries.Count == 0)
         {
+            ClearCastList();
             // PORT DEFECT: in camp, camp.pas:304 prints 'has no spells
             // memorized' with PrintCreatureMessage; the camp menu shows
             // a status line instead.
@@ -1937,10 +1991,11 @@ public sealed class CampScreenSession
             castTargets.ClearLastTarget();
         }
         selectedCast = null;
-        castActionSelection = 0;
+        OpenCastMenu(kept.Item1, kept.Item2);
         Mode = CampScreenMode.CastSpell;
-        Selection = 0;
-        Status = "Choose a spell to cast.";
+        // The source prints nothing here: 'Choose Spell: ' on row 24 is the
+        // only prompt (magic.pas:514).
+        Status = string.Empty;
         MapCommandRedraw = true;
     }
 
@@ -2376,17 +2431,28 @@ public sealed class CampScreenSession
 
     private void ActivateCastSpell()
     {
-        if (castActionSelection == 1 && itemUseView is not null)
+        // menucore.pas:703-716: N and P turn the page and the menu runs
+        // again; E (or Exit) ends it with NONE.
+        switch (castCommands?.SelectedHotkey)
+        {
+            case 'N':
+                TurnCastPage(down: true);
+                return;
+            case 'P':
+                TurnCastPage(down: false);
+                return;
+        }
+        var exitSelected = castCommands?.SelectedHotkey == 'E';
+        if (exitSelected && itemUseView is not null)
         {
             ReturnToItemUseView(null);
             return;
         }
-        if (castActionSelection == 1)
+        if (exitSelected)
         {
             Mode = CampScreenMode.Magic;
             Selection = 0;
-            castEntries = [];
-            castRows = [];
+            ClearCastList();
             return;
         }
         selectedCast = castEntries[Selection];
@@ -2679,7 +2745,6 @@ public sealed class CampScreenSession
             .Select(entry => (Selection: entry, Count: (byte)1))
             .ToArray();
         selectedCast = null;
-        castActionSelection = 0;
         Status = string.Empty;
         if (!ScrollCastingRules.IsReadable(item))
         {
@@ -2700,8 +2765,8 @@ public sealed class CampScreenSession
             return;
         }
         CharacterView = null;
+        OpenCastMenu(0, 0);
         Mode = CampScreenMode.CastSpell;
-        Selection = 0;
     }
 
     private void ReturnToItemUseView(string? status)
@@ -2710,8 +2775,7 @@ public sealed class CampScreenSession
         itemUseView = null;
         itemUseScrollReadChecked = false;
         selectedCast = null;
-        castEntries = [];
-        castRows = [];
+        ClearCastList();
         CharacterView = view;
         Mode = CampScreenMode.View;
         Selection = 0;
@@ -2727,8 +2791,76 @@ public sealed class CampScreenSession
             return;
         }
         selectedCast = null;
-        BeginCast(clearLastTarget: false);
+        BeginCast(clearLastTarget: false, keepPosition: true);
         Status = status ?? string.Empty;
+    }
+
+    private void ClearCastList()
+    {
+        castEntries = [];
+        castRows = [];
+        castMenu = null;
+        castCommands = null;
+    }
+
+    /// <summary>
+    /// menucore.pas:MenuVertical over the camp cast list (lines 640-731):
+    /// each level under its heading, the spells two spaces in with their
+    /// (n) repeat counts, in a window of <see cref="CastMenuRows"/> rows.
+    /// <paramref name="selection"/> and <paramref name="firstVisible"/> are
+    /// idx and firstVisibleIndex from the last pass; a spell cast since
+    /// may have shortened the list, so idx is kept within it (the Inc(idx)
+    /// and MoveLine(False) at lines 668-669 bring it back to the last
+    /// member).
+    /// </summary>
+    private void OpenCastMenu(int selection, int firstVisible)
+    {
+        var members = new List<LabeledVerticalMenuMember>();
+        byte? lastLevel = null;
+        foreach (var (entry, count) in castRows)
+        {
+            var level = SpellDefinition(entry.Spell).Level;
+            if (lastLevel != level)
+            {
+                members.Add(new(
+                    SpellMenuRow.Header(level).LevelName,
+                    IsLabel: true));
+                lastLevel = level;
+            }
+            members.Add(new(
+                "  " + CastSpellLabel(entry, count),
+                IsLabel: false));
+        }
+        castMenu = new LabeledVerticalMenu(
+            members,
+            CastMenuRows,
+            commands: "Cast",
+            selection: Math.Min(selection, members.Count - 1),
+            firstVisible: firstVisible);
+        castCommands = new HorizontalMenuSession(castMenu.CommandText);
+        Selection = CastSpellIndex(castMenu.Selection);
+    }
+
+    /// <summary>
+    /// magic.pas:SpellSelection lines 524-531: the spell under member
+    /// <paramref name="member"/> is the count of non-heading members
+    /// before it.
+    /// </summary>
+    private int CastSpellIndex(int member) =>
+        castMenu!.Members.Take(member).Count(m => !m.IsLabel);
+
+    private void TurnCastPage(bool down)
+    {
+        var list = castMenu!;
+        list.MovePage(down);
+        Selection = CastSpellIndex(list.Selection);
+        // The loop runs MenuHorizontal again over the rebuilt row; the
+        // shared highlight stays unless it is past the new options
+        // (menucore.pas:209-210).
+        var choice = castCommands!.Selection;
+        castCommands = new HorizontalMenuSession(list.CommandText);
+        castCommands.Select(
+            choice < castCommands.Options.Count ? choice : 0);
     }
 
     private void BeginSpell(

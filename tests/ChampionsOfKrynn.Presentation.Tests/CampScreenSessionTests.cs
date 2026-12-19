@@ -1375,6 +1375,167 @@ public sealed class CampScreenSessionTests
         Assert.Empty(screen.CastMessages);
     }
 
+    [Fact]
+    public void CampCastListHasHeadingsAndOpensOnTheLastSpell()
+    {
+        // camp.pas:295 SpellMenu(0, 1, ...): MenuVertical lists each level
+        // under its heading, the spells two spaces in with (n) repeat
+        // counts (magic.pas:655-660), and Cast then Exit (magic.pas:509,
+        // 521). SOURCE DEFECT: with idx 0 on a heading, Inc(idx) and
+        // MoveLine(False) wrap up to the page's last line
+        // (menucore.pas:668-669, 582-590), so the highlight opens on the
+        // last spell.
+        var (caster, _, camp) = CreateMapCastParty();
+        var (levelOne, levelTwo) = CasterSpellsOfLevels(caster);
+        caster.Spells.SetMemorized(0, levelOne);
+        caster.Spells.SetMemorized(1, levelOne);
+        caster.Spells.SetMemorized(2, levelTwo);
+
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+
+        var menu = screen.CastMenu!;
+        Assert.Equal(
+            [
+                SpellMenuRow.Header(1).LevelName,
+                $"  {KnownSpellNames.Get(levelOne)} (2)",
+                SpellMenuRow.Header(2).LevelName,
+                $"  {KnownSpellNames.Get(levelTwo)}",
+            ],
+            menu.Members.Select(member => member.Text));
+        Assert.Equal("Cast Exit", screen.CastCommands!.Text);
+        Assert.Equal(3, menu.Selection);
+        Assert.Equal(1, screen.CastListSelection);
+
+        // Up skips the heading back to the first spell (menucore.pas:
+        // 698, 614-634).
+        screen.MoveSelection(-1);
+        Assert.Equal(1, menu.Selection);
+        Assert.Equal(0, screen.CastListSelection);
+    }
+
+    [Fact]
+    public void CampCastListPagesWithNextAndPrev()
+    {
+        // 18-row window (magic.pas:523). menucore.pas:685-693 offers Next
+        // while members remain and Prev past the leading labels; N and P
+        // turn a page whether or not they are offered (lines 703-705) and
+        // Page Down and Page Up only when offered (lines 700-701).
+        var (caster, _, camp) = CreateMapCastParty();
+        MemorizeManyCasterSpells(caster, 24);
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+        var menu = screen.CastMenu!;
+        Assert.True(menu.Members.Count > CampScreenSession.CastMenuRows);
+        Assert.Equal("Cast Next Exit", screen.CastCommands!.Text);
+
+        screen.MoveDisplayPage(-1);
+        Assert.Equal(0, menu.FirstVisible);
+
+        screen.MoveDisplayPage(1);
+        Assert.True(menu.FirstVisible > 0);
+        Assert.Equal("Cast Prev Exit", screen.CastCommands.Text);
+        var spell = screen.CastListSelection;
+        Assert.InRange(spell, 0, 23);
+
+        screen.Type('p');
+        Assert.Equal(0, menu.FirstVisible);
+        Assert.Equal("Cast Next Exit", screen.CastCommands.Text);
+
+        screen.Type('P');
+        Assert.Equal(0, menu.FirstVisible);
+    }
+
+    [Fact]
+    public void CampCastKeepsTheHighlightAfterACast()
+    {
+        // camp.pas:287-305: menuIndex is kept between the passes of the
+        // NoncombatCastMenu loop, so after a cast the list opens on the
+        // spell just cast, not on the last line again.
+        var (caster, target, camp) = CreateMapCastParty();
+        var (_, levelTwo) = CasterSpellsOfLevels(caster);
+        // Cure Light Wounds twice and a level-2 spell: the cast leaves one
+        // Cure Light Wounds in the list.
+        caster.Spells.SetMemorized(0, new(3));
+        caster.Spells.SetMemorized(1, new(3));
+        caster.Spells.SetMemorized(2, levelTwo);
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+        Assert.Equal(3, screen.CastMenu!.Selection);
+        screen.MoveSelection(-1);
+        Assert.Equal(1, screen.CastMenu.Selection);
+
+        screen.Activate();
+        Assert.Equal(CampScreenMode.CastTarget, screen.Mode);
+        screen.MoveSelection(1);
+        screen.Activate();
+
+        Assert.True(target.CurrentHitPoints > 1);
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+        Assert.Equal(1, screen.CastMenu!.Selection);
+        Assert.Equal(0, screen.CastListSelection);
+    }
+
+    [Fact]
+    public void CampCastExitHotkeyAndRightArrowEndTheList()
+    {
+        // magic.pas:SpellSelection returns 0 for E (line 533), and
+        // MenuHorizontal's Left/Right wrap over the options
+        // (menucore.pas:253-264).
+        var (_, _, camp) = CreateMapCastParty();
+        var screen = new CampScreenSession(
+            camp,
+            new FixedRandom(),
+            mapCommand: CampMapCommand.Cast);
+        Assert.Equal(0, screen.CastActionSelection);
+
+        screen.MoveCastAction(1);
+        Assert.Equal(1, screen.CastActionSelection);
+        screen.MoveCastAction(1);
+        Assert.Equal(0, screen.CastActionSelection);
+
+        screen.Type('E');
+        Assert.True(screen.MapCommandEnded);
+    }
+
+    private static (SpellId LevelOne, SpellId LevelTwo)
+        CasterSpellsOfLevels(Character caster)
+    {
+        var castable = KnownSpellDefinitions.All
+            .Where(definition => MagicSpellRules.ClassCanCastSpell(
+                caster,
+                definition.Id,
+                false))
+            .ToArray();
+        return (
+            castable.First(definition => definition.Level == 1).Id,
+            castable.First(definition => definition.Level == 2).Id);
+    }
+
+    private static void MemorizeManyCasterSpells(
+        Character caster,
+        int count)
+    {
+        var castable = KnownSpellDefinitions.All
+            .Where(definition => MagicSpellRules.ClassCanCastSpell(
+                caster,
+                definition.Id,
+                false))
+            .Take(count)
+            .ToArray();
+        Assert.Equal(count, castable.Length);
+        for (var slot = 0; slot < count; slot++)
+        {
+            caster.Spells.SetMemorized(slot, castable[slot].Id);
+        }
+    }
+
     private static (Character Caster, Character Target, CampSession Camp)
         CreateMapCastParty()
     {
