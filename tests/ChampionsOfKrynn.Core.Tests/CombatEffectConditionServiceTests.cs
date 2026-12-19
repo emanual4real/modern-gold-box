@@ -1540,6 +1540,77 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Fact]
+    public void SilenceDoesNotBlockCastingOrItemUseUntilItsHandlerRuns()
+    {
+        // combat.pas:340, combatai.pas:219 and 267 read only castOk and
+        // itemUseAllowed, never effect 21. EffSilence (effhndlr.pas:916-922)
+        // clears them when condition 15 runs it at the turn start.
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(KnownEffectIds.Silence, 0, 1, 0));
+        combatant.CanCast = true;
+        combatant.ItemUseAllowed = true;
+
+        Assert.True(CombatActionPolicy.CanCast(combatant));
+        Assert.True(CombatActionPolicy.CanUseItem(combatant));
+
+        new CombatEffectConditionService(new FixedRandom(1))
+            .Dispatch(session, combatant, 15);
+
+        Assert.False(CombatActionPolicy.CanCast(combatant));
+        Assert.False(CombatActionPolicy.CanUseItem(combatant));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void CoughHandlerPrintsMessageOnlyWhileItemUseIsAllowed(
+        bool itemUse,
+        int messages)
+    {
+        // effhndlr.pas:1022-1024: 'is coughing' (color 10, pause) prints
+        // only when itemUseAllowed is still nonzero; condition 15 runs the
+        // handler at the turn start (fxengine.pas:450).
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 1, 0));
+        combatant.ItemUseAllowed = itemUse;
+
+        new CombatEffectConditionService(new FixedRandom(1))
+            .Dispatch(session, combatant, 15);
+
+        Assert.Equal(
+            messages,
+            session.TakeEvents().Count(evt => evt is
+                CombatCreatureMessageEvent
+                {
+                    Text: "is coughing",
+                    Pause: true,
+                }));
+        Assert.False(combatant.ItemUseAllowed);
+    }
+
+    [Fact]
+    public void CoughRemovalAlsoPrintsMessageBecauseHandlerIgnoresRemoved()
+    {
+        // effhndlr.pas:1021-1032 never reads `removed`, and
+        // fxengine.pas:285-286 calls the handler for an onRemove node.
+        var (session, combatant) = Encounter();
+        combatant.ItemUseAllowed = true;
+
+        CombatEffectLifecycleService.ApplyRemoval(
+            combatant,
+            KnownEffectIds.Coughing);
+
+        Assert.Contains(
+            session.TakeEvents(),
+            evt => evt is CombatCreatureMessageEvent
+            {
+                Text: "is coughing",
+                Pause: true,
+            });
+        Assert.False(combatant.ItemUseAllowed);
+    }
+
+    [Fact]
     public void ConditionFifteenAppliesOwnedSilenceAndCoughingActions()
     {
         var (session, combatant) = Encounter();

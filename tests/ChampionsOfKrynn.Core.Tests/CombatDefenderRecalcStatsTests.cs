@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -52,6 +53,33 @@ public sealed class CombatDefenderRecalcStatsTests
         Assert.False(defender.ItemUseAllowed);
         Assert.False(defender.CanCast);
     }
+
+    [Fact]
+    public void CoughingDefenderPrintsItsMessageOnlyOnTheFirstAttack()
+    {
+        // effhndlr.pas:1022-1024 prints 'is coughing' (color 10, pause)
+        // only while itemUseAllowed is nonzero, and line 1025 clears it, so
+        // the second attack's condition 11 prints nothing.
+        var (session, attacker, defender) = Encounter(baseArmorClass: 4);
+        defender.Character.AddEffect(new(KnownEffectIds.Coughing, 0, 0, 0));
+        defender.ItemUseAllowed = true;
+
+        Attack(session, attacker, defender);
+        var first = session.TakeEvents().Count(IsCoughMessage);
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 0);
+        Attack(session, attacker, defender);
+        var second = session.TakeEvents().Count(IsCoughMessage);
+
+        Assert.Equal(1, first);
+        Assert.Equal(0, second);
+    }
+
+    private static bool IsCoughMessage(CombatEvent evt) =>
+        evt is CombatCreatureMessageEvent
+        {
+            Text: "is coughing",
+            Pause: true,
+        };
 
     [Fact]
     public void TouchSpellRecalculatesTheTarget()

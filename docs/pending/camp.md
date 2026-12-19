@@ -179,7 +179,7 @@ recording a new stand-in here.
       outside combat, 30 runs its `RecalcStats` and armor-class change, and
       a death during aging (22, 60) runs condition 13 (68, 67, 13, 32, 70)
       through `NoncombatHitPointZeroEffects`. See "Removal outside combat"
-      in [effects.md](../effects.md).
+      in [effects.md](../pending/effects.md).
 - [x] Make explicit noncombat removals (temple, dispel, item views) use the
       noncombat outer-layer test (2026-12-18):
       `EffectRemovalResult.NoncombatHandlerIncomplete`, read by the

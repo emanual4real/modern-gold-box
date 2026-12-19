@@ -79,7 +79,7 @@ Delayed spells are aimed when they resolve since 2026-12-16; see the
 - Removing an effect whose handler needs combat state beyond the character
   (for example Charm's side, effect 11) has the same gaps as every other
   removal path; they are tracked under the Charm leftovers and in
-  [effects.md](../effects.md). Effect 40 (the cloud) is handled.
+  [effects.md](../pending/effects.md). Effect 40 (the cloud) is handled.
 
 ## Haste and Slow leftovers
 
@@ -135,7 +135,7 @@ Delayed spells are aimed when they resolve since 2026-12-16; see the
       other than the two charm casts: conditions 15 and 19, and removal by
       expiry, dispel or HP zero. A charm that ends in combat restores the
       hostile byte but leaves the combatant on the charmer's side until
-      combat ends. This is the effect 11 row in [effects.md](../effects.md).
+      combat ends. This is the effect 11 row in [effects.md](../pending/effects.md).
 - [ ] Write EffCharm's morale to the global `effectScratch.morale`
       (effhndlr.pas:854), which the movement test reads (combatai.pas:390),
       not to `Runtime.Morale`.

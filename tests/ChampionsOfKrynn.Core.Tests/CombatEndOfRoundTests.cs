@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Magic;
 using static ChampionsOfKrynn.Core.Tests.CombatSessionTestCreatures;
 
@@ -112,6 +113,72 @@ public sealed class CombatEndOfRoundTests
         Assert.Equal(
             new AbilityScore(10, 10),
             creature.Character.Abilities[Ability.Charisma]);
+    }
+
+    // gametime.pas:127-150 TimeOutEffects removes the effect through
+    // RemoveEffect (fxengine.pas:274-296), which, with onRemove set, calls
+    // the handler with removed True (fxengine.pas:285-286). Effects
+    // 27/31/51/52/53 are EffHelpless (effhndlr.pas:734-740, registered at
+    // 2148-2174): EndActions (charhlp.pas:1439-1446) clears the initiative,
+    // spellCast, guarding and movement.
+    [Theory]
+    [InlineData(27)]
+    [InlineData(31)]
+    [InlineData(51)]
+    [InlineData(52)]
+    [InlineData(53)]
+    public void HelplessEffectRunningOutEndsTheCreaturesActions(byte id)
+    {
+        var (session, creature, _) = Start();
+        creature.Character.AddEffect(new(new(id), 1, 0, 255));
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+        creature.Initiative = 9;
+        creature.Guarding = true;
+        creature.Movement = 6;
+
+        var round = session.EndRound();
+
+        Assert.False(creature.Character.HasEffect(new(id)));
+        Assert.True(Assert.Single(round.ExpiredEffects).HandlerApplied);
+        Assert.Equal(0, creature.Initiative);
+        Assert.False(creature.Guarding);
+        Assert.Equal(0, creature.Movement);
+    }
+
+    // gametime.pas:127-150 TimeOutEffects removes the effect through
+    // RemoveEffect, which with onRemove set calls the handler with removed
+    // True (fxengine.pas:285-286). EffSilence (effhndlr.pas:916-922) ignores
+    // removed: it prints 'is silenced' while itemUseAllowed is set, then
+    // clears itemUseAllowed and castOk.
+    [Fact]
+    public void SilenceRunningOutClearsCastingAndItemUseAndPrintsItsMessage()
+    {
+        var (session, creature, _) = Start();
+        creature.Character.AddEffect(new(KnownEffectIds.Silence, 1, 0, 255));
+        session.BeginRound();
+        while (session.AdvanceTurn())
+        {
+        }
+        creature.CanCast = true;
+        creature.ItemUseAllowed = true;
+        session.TakeEvents();
+
+        var round = session.EndRound();
+
+        Assert.False(creature.Character.HasEffect(KnownEffectIds.Silence));
+        Assert.True(Assert.Single(round.ExpiredEffects).HandlerApplied);
+        Assert.False(creature.CanCast);
+        Assert.False(creature.ItemUseAllowed);
+        Assert.Contains(
+            round.Events,
+            evt => evt is CombatCreatureMessageEvent
+            {
+                Text: "is silenced",
+                Pause: true,
+            });
     }
 
     // combatst.pas:863: sampled when combat starts. cbtacts.pas:1433:

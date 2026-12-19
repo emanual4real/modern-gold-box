@@ -51,7 +51,7 @@ Keep the projects independent:
 
 1. Check `docs/PORTING_README.md` and the system's checklists before
    implementing a system: its files in `docs/pending/` and `docs/completed/`,
-   or its single document in `docs/` (`effects.md`, `shop.md`, `temple.md`,
+   or its single document in `docs/` (`shop.md`, `temple.md`,
    `developer-tools.md`).
 2. Fix or implement what is requested by the user. Comment every difference
    from the Pascal source and include the file name and line numbers of the

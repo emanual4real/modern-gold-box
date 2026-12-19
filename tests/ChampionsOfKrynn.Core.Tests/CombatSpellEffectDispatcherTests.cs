@@ -775,8 +775,12 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
-    public void HelplessSpellEffectAddsTimedEffectAndEndsActions()
+    public void HelplessSpellEffectAddsTimedEffectAndEndsActionsAtTheTargetsNextTurnStart()
     {
+        // magic.pas:870-872 and fxengine.pas:637-655, 1035-1052: the cast adds
+        // the node and runs no handler; EffHelpless (effhndlr.pas:734-740)
+        // runs when condition 7 fires at the target's turn start
+        // (combat.pas:200, fxengine.pas:405-406).
         var profile = new CombatSpellProfile(
             new(49),
             0,
@@ -796,6 +800,12 @@ public sealed class CombatSpellEffectDispatcherTests
 
         Assert.Equal(KnownEffectIds.Helpless, result.EffectApplied);
         Assert.True(target.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.Equal(5, target.Initiative);
+        Assert.Equal(12, target.Movement);
+
+        new CombatEffectConditionService(new FixedRandom(1))
+            .Dispatch(session, target, 7);
+
         Assert.Equal(0, target.Initiative);
         Assert.Equal(0, target.Movement);
     }
@@ -825,19 +835,22 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Fact]
-    public void CoughingDisablesActionsAndLowersArmorClass()
+    public void CoughingDisablesActionsAndLowersArmorClassAtTheTurnStart()
     {
-        // effhndlr.pas:1021-1032 clears cast/item use; acCur[1] 55 (armor
-        // class 5) is above 52, so it drops by 2 to 53 (armor class 7),
-        // and acCur[0] takes it.
+        // magic.pas:870-872 and fxengine.pas:637-655, 1035-1052: the cast
+        // only adds the node. EffCoughing (effhndlr.pas:1021-1032) runs at
+        // the turn start through condition 15 (fxengine.pas:450): it
+        // prints 'is coughing' while item use is allowed, clears cast/item
+        // use, and acCur[1] 55 (armor class 5) is above 52, so it drops by
+        // 2 to 53 (armor class 7) and acCur[0] takes it.
         var profile = new CombatSpellProfile(
-        new(30),
-        0,
-        6,
-        EffectKind: CombatSpellEffectKind.AddEffect,
-        Effect: KnownEffectIds.Coughing,
-        EffectDuration: 3,
-        EffectStrength: 1);
+            new(30),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Coughing,
+            EffectDuration: 3,
+            EffectStrength: 1);
         var (session, outcome) = CreateCast(profile);
         var target = session.GetCombatant(outcome.Target);
         target.CanCast = true;
@@ -850,10 +863,26 @@ public sealed class CombatSpellEffectDispatcherTests
         .Dispatch(session, outcome);
 
         Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
+        Assert.True(target.Character.HasEffect(KnownEffectIds.Coughing));
+        Assert.True(target.CanCast);
+        Assert.True(target.ItemUseAllowed);
+        Assert.Equal(5, target.GetRearArmorClass());
+        session.TakeEvents();
+
+        new CombatEffectConditionService(new FixedRandom(1))
+        .Dispatch(session, target, 15);
+
         Assert.False(target.CanCast);
         Assert.False(target.ItemUseAllowed);
         Assert.Equal(7, target.FrontArmorClass);
         Assert.Equal(7, target.GetRearArmorClass());
+        Assert.Contains(
+            session.TakeEvents(),
+            evt => evt is CombatCreatureMessageEvent
+            {
+                Text: "is coughing",
+                Pause: true,
+            });
     }
 
     [Theory]
@@ -1322,6 +1351,72 @@ public sealed class CombatSpellEffectDispatcherTests
         Assert.Null(adjacentEnemy.Target);
         Assert.Equal(1, adjacentEnemy.Character.Runtime.QuickFight);
         Assert.Equal(0xb3, adjacentEnemy.Character.Identity.Npc);
+    }
+
+    [Fact]
+    public void DragonFearRecordsTerrifiedMessage()
+    {
+        // effhndlr.pas:1613 AddEffectWithMessage(..., 'is terrified')
+        // prints through PrintNameStringAnim (fxengine.pas:1051-1052).
+        var profile = new CombatSpellProfile(
+            new(72),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.DragonFear);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Caster);
+        target.Character.SavingThrows.Set(4, 20);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Contains(
+            result.Events,
+            evt => evt is CombatEffectMessageEvent
+            {
+                Text: "is terrified",
+            } message &&
+            message.Creature == target.Character.Identity.Id);
+        var fear = Assert.Single(
+            target.Character.Effects,
+            effect => effect.Id == KnownEffectIds.Fear);
+        Assert.Equal(1, fear.OnRemove);
+        Assert.Equal(0, fear.Strength);
+    }
+
+    [Fact]
+    public void DragonFearLeavesFearStateOffWhenConditionNineStopsTheEffect()
+    {
+        // fxengine.pas:1043-1044 prints 'is Unaffected' and adds nothing;
+        // effhndlr.pas:1614 then sets the fear state only when the target
+        // holds effect 111.
+        var profile = new CombatSpellProfile(
+            new(72),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.DragonFear);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Caster);
+        target.Character.SavingThrows.Set(4, 20);
+        target.Character.Runtime.MagicResistance = 100;
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.False(target.Character.HasEffect(KnownEffectIds.Fear));
+        Assert.False(target.Turned);
+        Assert.Contains(
+            result.Events,
+            evt => evt is CombatCreatureMessageEvent
+            {
+                Text: "is Unaffected",
+            });
     }
 
     [Fact]

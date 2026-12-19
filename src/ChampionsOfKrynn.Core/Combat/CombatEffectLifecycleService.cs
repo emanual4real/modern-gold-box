@@ -32,9 +32,8 @@ public static class CombatEffectLifecycleService
     /// order.
     /// PORT DEFECT (cbtacts.pas:816, magic.pas:858): without an item
     /// catalog nothing is recalculated, and the cough is not run again so
-    /// it does not drop the armor class twice.
-    /// Unimplemented: the cough's 'is coughing' message on this path
-    /// (effhndlr.pas:1023-1024).
+    /// it does not drop the armor class twice; its 'is coughing' message
+    /// (effhndlr.pas:1023-1024) is skipped with it.
     /// </remarks>
     public static void PrepareDefenderArmorClass(CombatantState defender)
     {
@@ -166,6 +165,17 @@ public static class CombatEffectLifecycleService
         }
         else if (effect == KnownEffectIds.Coughing)
         {
+            // effhndlr.pas:1022-1024 EffCoughing ignores `removed`, so every
+            // run (condition 11 or 15, the cloud, a removal) prints the
+            // message while item use is still allowed.
+            if (combatant.ItemUseAllowed)
+            {
+                combatant.EventSink?.Invoke(
+                    new CombatCreatureMessageEvent(
+                        combatant.Character.Identity.Id,
+                        "is coughing",
+                        Pause: true));
+            }
             combatant.ItemUseAllowed = false;
             combatant.CanCast = false;
             // effhndlr.pas:1027-1031 EffCoughing: acCur[1] drops by 2 when
@@ -190,6 +200,11 @@ public static class CombatEffectLifecycleService
             combatant.Character.Runtime.FrontArmorClass = rear;
             combatant.Character.Runtime.RearArmorClass = rear;
             combatant.RearArmorClass = rear;
+            // Unimplemented: effhndlr.pas:1032-1033, CombatPrintCreatureInfo
+            // when the creature is curChar (a CombatCreatureInfoEvent with
+            // MarkDirty false). The port does not track curChar, which the
+            // cloud trigger swaps for the creature at the cell
+            // (fxengine.pas:523-525, 531).
         }
         else if (effect == KnownEffectIds.Fear)
         {

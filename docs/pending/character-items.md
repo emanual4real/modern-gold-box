@@ -1,6 +1,6 @@
 # Character, items and stats: pending work
 
-Related: [completed](../completed/character-items.md), [effect handlers](../effects.md).
+Related: [completed](../completed/character-items.md), [effect handlers](../pending/effects.md).
 
 Scope: `chargen.pas`, `classcal.pas`, `viewchar.pas`, `charhlp.pas`,
 `money.pas` and the ability recalculation in `fxengine.pas`. Shops and temples

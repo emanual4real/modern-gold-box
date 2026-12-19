@@ -9,12 +9,14 @@ public sealed class CombatTerrainEffectService
 {
     private readonly IRandom random;
     private readonly SavingThrowService savingThrows;
+    private readonly CombatAddEffectWithMessageService effectAdder;
 
     public CombatTerrainEffectService(IRandom random)
     {
         this.random = random ??
             throw new ArgumentNullException(nameof(random));
         savingThrows = new(random);
+        effectAdder = new(random);
     }
 
     /// <summary>
@@ -112,7 +114,7 @@ public sealed class CombatTerrainEffectService
                 ? session.Combatants.FirstOrDefault(candidate =>
                     candidate.Character.Identity.Id == ownerId)
                 : null;
-            var recipient = AddEffectWithMessage(
+            var recipient = effectAdder.Add(
                 session,
                 combatant,
                 owner,
@@ -139,15 +141,8 @@ public sealed class CombatTerrainEffectService
             // nothing depends on it.
             if (combatant.Character.HasEffect(effect))
             {
-                if (effect == KnownEffectIds.Coughing &&
-                    combatant.ItemUseAllowed)
-                {
-                    // effhndlr.pas:1023-1024 EffCoughing.
-                    session.RecordEvent(new CombatCreatureMessageEvent(
-                        combatant.Character.Identity.Id,
-                        "is coughing",
-                        Pause: true));
-                }
+                // EffCoughing prints 'is coughing' itself
+                // (effhndlr.pas:1023-1024).
                 CombatEffectLifecycleService.ApplyAddition(
                     combatant,
                     effect);
@@ -183,95 +178,5 @@ public sealed class CombatTerrainEffectService
             damageApplied,
             cloudOwner,
             effectRecipient);
-    }
-
-    /// <summary>
-    /// fxengine.pas:1035-1055 AddEffectWithMessage(cr, effect, duration,
-    /// 255, 0, 0, saved, message): condition 9, then "is Unaffected" when
-    /// the effect was stopped, else the timed copy is replaced, the effect
-    /// added and the message shown with the effect flash.
-    /// </summary>
-    /// <returns>The creature given the effect, or null when it was
-    /// stopped.</returns>
-    /// <remarks>
-    /// saveNegates is 0 (fxengine.pas:527, 537), so the saved argument
-    /// never stops the effect.
-    /// SOURCE DEFECT (effhndlr.pas:1582-1583, charhlp.pas:1468-1516): with
-    /// currentSpell 0, EffReflectSpell reads spellTbl[0].area and
-    /// CheckSpellResistance's GetCasterLevel reads spellTbl[0].castClass,
-    /// both outside spellTbl[1..107] (gdconsts.pas:605). C# requires a
-    /// defined value, so the port reads a zeroed record: area 0 (a d10
-    /// roll of 1 reflects) and castClass 0.
-    /// PORT DEFECT (fxengine.pas:355-357, effhndlr.pas:1941-1944): the
-    /// source's magic-resistance roll is skipped when the global
-    /// currentDamage is not 0 and elementMask has no bit $08, and Immune
-    /// Cold reads elementMask; ConsiderTerrainEffects sets neither, so
-    /// both keep whatever the last attack or spell left. The port keeps
-    /// no currentDamage and uses elementMask 0, so it always rolls and
-    /// Immune Cold never stops the effect.
-    /// PORT DEFECT (charhlp.pas:1503-1507): GetCasterLevel's mage-robe
-    /// adjustment is taken as 0, as CombatSpellEffectDispatcher takes it
-    /// for Stinking Cloud itself.
-    /// Unimplemented: effect 71's 'reflects the spell' message, its icon
-    /// flight and its rewrite of spellTargets (effhndlr.pas:1584-1592); the
-    /// shared condition 9 port records none of them.
-    /// </remarks>
-    private CombatantState? AddEffectWithMessage(
-        CombatSession session,
-        CombatantState target,
-        CombatantState? owner,
-        EffectId effect,
-        ushort duration,
-        string message,
-        SpellId? currentSpell,
-        bool usingItem)
-    {
-        // PORT DEFECT (fxengine.pas:524-526): a cloud cell with no node
-        // gives FindCreatureAtCell no owner, and curChar is then read
-        // through. The port's owner falls back to the first party member
-        // (Resolve), and with none to the creature itself.
-        var standIn = owner ?? target;
-        var spell = currentSpell is { Value: > 0 } id
-            ? KnownSpellDefinitions.All.Single(candidate =>
-                candidate.Id == id)
-            : new SpellDefinition(new(0), 0);
-        // fxengine.pas:1041-1042: currentEffectId := effId, then
-        // condition 9 on cr, which reflection may change to curChar.
-        var condition = new CombatEffectApplicationConditionService(random)
-            .Apply(
-                target,
-                standIn,
-                spell,
-                effect,
-                CasterLevelRules.Calculate(
-                    standIn.Character,
-                    spell,
-                    usedItem: usingItem),
-                DamageElement.None);
-        var recipient = condition.Target;
-        if (condition.PendingEffect is null)
-        {
-            // fxengine.pas:1043-1044.
-            session.RecordEvent(new CombatCreatureMessageEvent(
-                recipient.Character.Identity.Id,
-                "is Unaffected",
-                Pause: true));
-            return null;
-        }
-
-        // fxengine.pas:1046-1048.
-        recipient.Character.RemoveFirstCopyIfTimed(effect);
-        // fxengine.pas:1049: AddEffect runs no handler.
-        recipient.Character.AddEffect(new ActiveEffect(
-            effect,
-            duration,
-            255,
-            0));
-        // fxengine.pas:1050-1052: PrintNameStringAnim, then
-        // ClearMessageWindow.
-        session.RecordEvent(new CombatEffectMessageEvent(
-            recipient.Character.Identity.Id,
-            message));
-        return recipient;
     }
 }

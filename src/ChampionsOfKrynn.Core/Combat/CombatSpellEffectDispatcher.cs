@@ -3148,8 +3148,13 @@ public sealed class CombatSpellEffectDispatcher
 
         if (effect == KnownEffectIds.DragonFear)
         {
+            // currentSpell is the spell being cast (magic.pas:971-972);
+            // condition 9 reads it inside AddEffectWithMessage.
             var affected = new DragonFearEffectService(random)
-                .Apply(session, target);
+                .Apply(
+                    session,
+                    target,
+                    KnownSpellDefinitions.Find(cast.Spell));
             return new(cast, save, 0, 1, effect,
                 DragonFearAffectedCharacterIds: affected);
         }
@@ -3270,8 +3275,13 @@ public sealed class CombatSpellEffectDispatcher
         CombatantState target,
         CombatSpellProfile profile)
     {
-        // effhndlr.pas:734-740 ends the creature's actions.
-        target.EndActions();
+        // magic.pas:870-872 ResolveSpell adds the effect through
+        // AddEffectWithMessage (fxengine.pas:1035-1052), which calls
+        // AddEffect (fxengine.pas:637-655) and runs no handler. EffHelpless
+        // (effhndlr.pas:734-740, EndActions) therefore runs at the target's
+        // next turn start (combat.pas:200, condition 7, fxengine.pas:405-406),
+        // see CombatEffectConditionService. Only SpellFumble calls the handler
+        // itself (magic.pas:2211-2214).
         AddEffect(target, profile);
     }
 
@@ -3339,11 +3349,12 @@ public sealed class CombatSpellEffectDispatcher
         CombatantState target,
         CombatSpellProfile profile)
     {
+        // magic.pas:870-872 ResolveSpell adds the effect through
+        // AddEffectWithMessage (fxengine.pas:1035-1052), which runs no
+        // handler (fxengine.pas:637-655); no spell calls EffCoughing
+        // itself. The handler runs at condition 11 or 15
+        // (fxengine.pas:427, 450) and from the cloud (fxengine.pas:527-530).
         AddEffect(target, profile);
-        // effhndlr.pas:1021-1032 EffCoughing, shared with the other paths.
-        CombatEffectLifecycleService.ApplyAddition(
-            target,
-            KnownEffectIds.Coughing);
     }
 
     private static void RenewInvisibility(

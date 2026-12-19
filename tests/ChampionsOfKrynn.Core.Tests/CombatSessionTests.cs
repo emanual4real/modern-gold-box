@@ -1249,7 +1249,7 @@ public sealed class CombatSessionTests
     }
 
     [Fact]
-    public void ActionPolicyBlocksHelplessAndSilencedActions()
+    public void ActionPolicyBlocksHelplessActionsAndSilenceOnlyThroughItsFlags()
     {
         var combatant = CreateCombatant(1, new(1, 1));
         combatant.Movement = 10;
@@ -1266,6 +1266,13 @@ public sealed class CombatSessionTests
         combatant.Character.RemoveEffect(new(31));
         combatant.Character.AddEffect(new(new(21), 0, 1, 0));
         Assert.True(CombatActionPolicy.CanMove(combatant));
+        // combat.pas:340, combatai.pas:219, 267: only castOk and
+        // itemUseAllowed gate casting and item use; EffSilence
+        // (effhndlr.pas:916-922) clears them when it runs.
+        Assert.True(CombatActionPolicy.CanCast(combatant));
+        Assert.True(CombatActionPolicy.CanUseItem(combatant));
+
+        CombatEffectLifecycleService.ApplyAddition(combatant, new(21));
         Assert.False(CombatActionPolicy.CanCast(combatant));
         Assert.False(CombatActionPolicy.CanUseItem(combatant));
     }

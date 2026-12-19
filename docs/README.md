@@ -39,6 +39,7 @@ Nothing in `completed/` is **Verified** unless it says so.
 | Combat presentation plan | [combat-update-plan.md](./pending/combat-update-plan.md) | – | – |
 | Combat encounter setup and loot | [encounter-setup.md](./pending/encounter-setup.md) | [encounter-setup.md](./completed/encounter-setup.md) | – |
 | Combat spells | [combat-spells.md](./pending/combat-spells.md) | [combat-spells.md](./completed/combat-spells.md) | [combat-spells-notes.md](./reference/combat-spells-notes.md) |
+| Effect handlers (`effhndlr.pas`) | [effects.md](./pending/effects.md) | [effects.md](./completed/effects.md) | [effects-notes.md](./reference/effects-notes.md) |
 | Character, items and stats | [character-items.md](./pending/character-items.md) | [character-items.md](./completed/character-items.md) | – |
 | ECL scripts, maps, exploration | [ecl-map.md](./pending/ecl-map.md), [ecl-opcodes.md](./pending/ecl-opcodes.md) | [ecl-map.md](./completed/ecl-map.md) | [ecl-map-notes.md](./reference/ecl-map-notes.md) |
 | Save and world state (M7) | [save-world.md](./pending/save-world.md) | [save-world.md](./completed/save-world.md) | [save-world-evidence.md](./reference/save-world-evidence.md) |
@@ -49,7 +50,6 @@ These hold open work, finished work and notes in one document.
 
 | Document | Covers |
 |---|---|
-| [effects.md](./effects.md) | `effhndlr.pas` handlers, effect removal handlers, and the handler catalog |
 | [shop.md](./shop.md) | `shop.pas` |
 | [temple.md](./temple.md) | `temple.pas` |
 | [developer-tools.md](./developer-tools.md) | Developer tools (port-only) |
