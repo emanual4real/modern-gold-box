@@ -126,7 +126,7 @@ against the DOS runtime.
 | `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Removal handlers for effects no shipped item grants; combat parts of 89 and 117 |
 | `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior |
 | `viewchar.ItemTradeMenu` | Trade an item | Partial | `ItemInventoryService` | Mouse, acceptance |
-| `viewchar.CheckItemAvail` | Can the item be given up | Partial | `ItemInventoryService` | Exact message and layout |
+| `viewchar.CheckItemAvail` | Can the item be given up | Partial | `ItemInventoryService` / `CharacterViewSession` / `MonoGameMainMenu` | Source message and layout done (2026-12-19); a repeated 'Must be unreadied' is not shown again (status toast), DOS acceptance |
 | `viewchar.SellItem` | Sell | Partial | `ItemSaleService` | Mapping note names no rule gap; acceptance |
 | `viewchar.IdentifyItem` | Identify | Partial | `ItemIdentificationService` | Mapping note names no rule gap; acceptance |
 | `viewchar.ViewItemDetail` | Debug item details | Not started | – | No port |

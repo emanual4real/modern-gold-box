@@ -1,3 +1,4 @@
+using ModernGoldBox.Presentation;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Items.Shop;
@@ -601,10 +602,12 @@ public sealed class CharacterViewSessionTests
         Assert.Equal(
             "is it Okay to lose it? ",
             session.ConfirmationPrompt);
-        Assert.Contains(
-            "was going to scribe from that scroll",
+        Assert.True(session.ConfirmsLostScribing);
+        Assert.Equal(
+            "Dalamar was going to scribe from that scroll",
             session.ConfirmationMessage);
         session.Type('Y');
+        Assert.False(session.ConfirmsLostScribing);
         Assert.Equal("DROP ITEM FOREVER?", session.Title);
         Assert.Equal(1, session.Selection);
         Assert.Equal("Drop It? ", session.ConfirmationPrompt);
@@ -614,6 +617,37 @@ public sealed class CharacterViewSessionTests
         session.Type('Y');
 
         Assert.Empty(character.Inventory);
+    }
+
+    [Fact]
+    public void PendingScribeWarningFlowsAfterTheName()
+    {
+        // viewchar.pas:400-404: the name at column 1, row 21, the cursor
+        // at Length(name) + 2, then DisplayMessageWindow(1, 21, 38, 22)
+        // prints ' was going to scribe from that scroll' word by word.
+        // 'that ' would end at column 39, so it wraps to row 22
+        // (textrend.pas:386-391).
+        var cursor = new TextWindowCursor
+        {
+            Column = "Dalamar".Length + 2,
+            Row = 21,
+        };
+
+        var runs = TextWindowFlow.Flow(
+            CharacterViewSession.PendingScribeWarning,
+            1,
+            21,
+            38,
+            22,
+            clearFirst: false,
+            cursor);
+
+        Assert.Equal(
+            [
+                new TextWindowRun(9, 21, " was going to scribe from "),
+                new TextWindowRun(1, 22, "that scroll"),
+            ],
+            runs);
     }
 
     [Fact]

@@ -1997,6 +1997,79 @@ public sealed class MonoGameMainMenu
         TextRevealState confirmationText)
     {
         var message = confirmationText.VisibleText;
+        if (view.ConfirmsLostScribing)
+        {
+            DrawPendingScribeWarning(screen, view, message);
+        }
+        else
+        {
+            DrawConfirmationMessage(screen, message);
+        }
+        if (confirmationText.Complete)
+        {
+            screen.Write(
+                0,
+                24,
+                QueryColor,
+                0,
+                view.ConfirmationPrompt);
+            DrawHorizontalOptions(
+                screen,
+                view.Options,
+                view.Selection,
+                view.ConfirmationPrompt.Length);
+        }
+    }
+
+    /// <summary>
+    /// viewchar.pas:CheckItemAvail, lines 400-404: DisplayCreatureName at
+    /// column 1, row 21 (charhlp.pas:1004-1018: light red out of play,
+    /// light cyan otherwise), then the warning in yellow through
+    /// DisplayMessageWindow(1, 21, 38, 22) from column Length(name) + 2,
+    /// leading space and all, wrapping as the source does.
+    /// </summary>
+    private static void DrawPendingScribeWarning(
+        MonoGameTextScreen screen,
+        CharacterViewSession view,
+        string visible)
+    {
+        var name = view.Character.Identity.Name;
+        // PORT DEFECT: charhlp.pas:1010-1012 also shows the name in
+        // yellow for an enemy in combat; the item menu is the player's own
+        // character, which the port always treats as a friend.
+        var nameColor = view.Character.InPlay ? (byte)11 : (byte)12;
+        screen.Write(
+            1,
+            21,
+            nameColor,
+            0,
+            visible[..Math.Min(name.Length, visible.Length)]);
+        if (visible.Length <= name.Length)
+        {
+            return;
+        }
+        var cursor = new TextWindowCursor
+        {
+            Column = name.Length + 2,
+            Row = 21,
+        };
+        foreach (var run in TextWindowFlow.Flow(
+                     visible[name.Length..],
+                     1,
+                     21,
+                     38,
+                     22,
+                     clearFirst: false,
+                     cursor))
+        {
+            screen.Write(run.Column, run.Row, 14, 0, run.Text);
+        }
+    }
+
+    private static void DrawConfirmationMessage(
+        MonoGameTextScreen screen,
+        string message)
+    {
         var split = message.Length <= 38
             ? message.Length
             : message.LastIndexOf(
@@ -2023,20 +2096,6 @@ public sealed class MonoGameMainMenu
                     message[(split + 1)..]
                         .TrimStart(),
                     38));
-        }
-        if (confirmationText.Complete)
-        {
-            screen.Write(
-                0,
-                24,
-                QueryColor,
-                0,
-                view.ConfirmationPrompt);
-            DrawHorizontalOptions(
-                screen,
-                view.Options,
-                view.Selection,
-                view.ConfirmationPrompt.Length);
         }
     }
 

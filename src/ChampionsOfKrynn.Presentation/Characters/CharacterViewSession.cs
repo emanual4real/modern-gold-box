@@ -153,12 +153,24 @@ public sealed class CharacterViewSession
                 ConfirmationOperation.IdentifyItem => "Is It a Deal? ",
             _ => string.Empty,
         };
+    /// <summary>
+    /// True while CheckItemAvail asks whether pending scribing may be lost
+    /// (viewchar.pas:400-405): the message is the character's name, then
+    /// <see cref="PendingScribeWarning"/> flowed after it.
+    /// </summary>
+    public bool ConfirmsLostScribing =>
+        Mode == CharacterViewMode.Confirmation &&
+        confirmationOperation == ConfirmationOperation.LosePendingScribing;
+
+    /// <summary>viewchar.pas:404: the text printed after the name.</summary>
+    public const string PendingScribeWarning =
+        " was going to scribe from that scroll";
+
     public string ConfirmationMessage =>
         confirmationOperation switch
         {
             ConfirmationOperation.LosePendingScribing =>
-                $"{Character.Identity.Name} was going to scribe " +
-                "from that scroll",
+                Character.Identity.Name + PendingScribeWarning,
             ConfirmationOperation.DropItem when selectedItem is not null =>
                 $"Your {FormatItemName(selectedItem)} " +
                 "will be gone forever",
