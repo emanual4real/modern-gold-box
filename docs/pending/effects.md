@@ -10,7 +10,7 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-70 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+68 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
@@ -43,7 +43,6 @@ per-roll modifiers.
 | 32 | `EffTransformOnDeath` | `CombatHitPointZeroEffectService` | Death presentation, noncombat callbacks |
 | 33 | `EffBlind` | `EffectModifierService` | One body (effhndlr.pas:1056-1062) lowers `gAttackRoll`, `acCur[0..1]` and `saveRoll` by 4 under conditions 10, 11 and 12; the port applies each to its own roll only, so the source's writes to the wielder's `acCur` from conditions 10 and 12 are not modeled. Runs on removal too (scratch only) |
 | 36 | `EffBestowCurse` | `EffectModifierService` | One body (effhndlr.pas:1110-1114) lowers `gAttackRoll` and `saveRoll` by 4 under conditions 10 and 12; the port applies each to its own roll only |
-| 37 | `EffBlinking` | `CombatSpellEffectDispatcher` | Strength-bit round-zero handling, other contexts |
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
 | 41 | `EffProtNormalMissiles` | `CombatDefenderDamageEffectService.Apply` | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |
@@ -57,7 +56,6 @@ per-roll modifiers.
 | 60 | `EffExplodeOnRemoval` | `SideEffectRemovalHandler` | Conditions 6 and 20, "is stunned", element mask (PORT DEFECT); the explosion save (`effhndlr.pas:1373`) reads a stale `curChar` the port does not track (PORT DEFECT, `CombatSession`) |
 | 61 | `EffRingFireRes` | `EffectModifierService` | One body (effhndlr.pas:1382-1392) under conditions 6 and 12: per-die damage reduction, +4 `saveRoll`, and `NullifyAttack` without mask `$08`; the reduction also runs in condition 12, which the port does not model |
 | 62 | `EffConRegeneration` | `CampSession.ApplyRegeneration` | Presentation |
-| 63 | `EffMinorGlobe` | `CombatSpellEffectDispatcher` | Complete scratch and presentation state |
 | 64 | `EffPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 65 | `EffWeakPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 66 | `EffZapNearbyEnemy` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |

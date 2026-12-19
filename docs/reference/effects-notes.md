@@ -198,7 +198,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 34 | `EffDiseased` | 1064 | – | Runs handlers 43 and 44. **Implemented** 2026-12-19 |
 | 35 | `EffConfusion` | 1070 | 21 | d100: flee, helpless, berserk or enraged; then a save ends it. **Implemented** 2026-12-19 |
 | 36 | `EffBestowCurse` | 1110 | 10, 12 | -4 attack roll and save |
-| 37 | `EffBlinking` | 1116 | 1, 16 | With no initiative left: untargetable, attacks miss |
+| 37 | `EffBlinking` | 1116 | 1, 16 | With no initiative left: untargetable, attacks miss. **Implemented** 2026-12-19 |
 | 39 | `EffHasted` | 1124 | 18 | Doubles movement and attacks; ages one year the first time |
 | 40 | `EffClearStinkingCloud` | 1138 | – | On ending, removes the cloud and restores terrain |
 | 41 | `EffProtNormalMissiles` | 1234 | 5 | Avoids missiles without a plus |
@@ -218,7 +218,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 60 | `EffExplodeOnRemoval` | 1356 | – | On ending: gone; 3d6 and stun to adjacent creatures |
 | 61 | `EffRingFireRes` | 1382 | 6, 12 | Fire: -2 per die, +4 save; nonmagical fire has no effect |
 | 62 | `EffConRegeneration` | 1395 | – | Constitution 20+: 1 HP per hour |
-| 63 | `EffMinorGlobe` | 1402 | 6, 9 | Cancels spells below level 4 |
+| 63 | `EffMinorGlobe` | 1402 | 6, 9 | Cancels spells below level 4. **Implemented** 2026-12-19 |
 | 64 | `EffPoisonAttack` | 1430 | 2, 3 | On hit: save or die |
 | 65 | `EffWeakPoisonAttack` | 1435 | 2, 3 | On hit: save at +4 or die |
 | 66 | `EffZapNearbyEnemy` | 1440 | 15 | 2d6 to the first adjacent enemy; actions end |

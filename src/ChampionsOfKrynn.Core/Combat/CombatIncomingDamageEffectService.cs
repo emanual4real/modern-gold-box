@@ -139,6 +139,9 @@ public sealed class CombatIncomingDamageEffectService
                 resolvedEffect = null;
             }
             else if (effectId == KnownEffectIds.MinorGlobe &&
+                // effhndlr.pas:1404: currentSpell 0 (no spell, as for a
+                // monster's breath) is not stopped.
+                spell.Id.Value > 0 &&
                 spell.Level < 4)
             {
                 damage = 0;

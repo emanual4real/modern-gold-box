@@ -772,6 +772,39 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Theory]
+    [InlineData(0, 0, 5)]
+    [InlineData(15, 3, 0)]
+    [InlineData(15, 4, 5)]
+    public void ConditionSixMinorGlobeStopsOnlyRealSpellsBelowLevelFour(
+        byte spellId,
+        byte level,
+        int expectedDamage)
+    {
+        // effhndlr.pas:1404: currentSpell > 0 and spellTbl level < 4; a
+        // monster's breath has no current spell.
+        var caster = Combatant(1, CombatSide.Player, new(1, 1));
+        var target = Combatant(2, CombatSide.Enemy, new(2, 1));
+        target.Character.AddEffect(
+            new(KnownEffectIds.MinorGlobe, 0, 1, 0));
+
+        var result = new CombatIncomingDamageEffectService(
+            new FixedRandom(100))
+            .Apply(
+                target,
+                caster,
+                new SpellDefinition(new(spellId), level),
+                5,
+                0,
+                0,
+                null,
+                1,
+                false,
+                false);
+
+        Assert.Equal(expectedDamage, result.Damage);
+    }
+
+    [Theory]
     [InlineData(DamageElement.Cold, true)]
     [InlineData(DamageElement.Fire, false)]
     [InlineData(DamageElement.None, false)]
