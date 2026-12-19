@@ -76,6 +76,10 @@ dotnet run --project src/ChampionsOfKrynn.MonoGame -- \
   movement events.
 - `--treasure-archive` supplies fixed TREASURE blocks; random treasure stays
   synthetic without it.
+- With `--title-archive`, the title music plays if `MIDI.DAX` and `SOUND.DAX`
+  are in the same folder as `TITLE.DAX`. The original AdLib driver from
+  `MIDI.DAX` runs on an emulated 8086 and drives an emulated OPL2 chip (a C#
+  port of ymfm). F8 mutes it with the other sound.
 
 To start directly from an original DOS save slot (the title prompt is skipped
 only in this case):

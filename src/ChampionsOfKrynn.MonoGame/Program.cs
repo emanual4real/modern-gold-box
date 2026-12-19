@@ -115,6 +115,7 @@ var titleArchiveIndex = Array.FindIndex(
         "--title-archive",
         StringComparison.OrdinalIgnoreCase));
 IReadOnlyList<DaxPicture>? titlePictures = null;
+string? titleArchivePath = null;
 if (titleArchiveIndex >= 0)
 {
     if (titleArchiveIndex + 1 >= args.Length ||
@@ -125,6 +126,7 @@ if (titleArchiveIndex >= 0)
     }
 
     var path = Path.GetFullPath(args[titleArchiveIndex + 1]);
+    titleArchivePath = path;
     try
     {
         var length = new FileInfo(path).Length;
@@ -152,6 +154,54 @@ if (titleArchiveIndex >= 0)
         Console.Error.WriteLine(
             $"Could not load original title screens from {path}: " +
             $"{exception.Message} Using the text fallback.");
+    }
+}
+
+// intro.pas:100-104 plays SOUND.DAX entry 1 through the MIDI.DAX driver for
+// the configured sound mode; the port runs the AdLib driver (GameBoot.SOUND_ADLIB,
+// block 3) from the folder that holds TITLE.DAX.
+TitleMusicData? titleMusicData = null;
+if (titleArchivePath is not null &&
+    Path.GetDirectoryName(titleArchivePath) is { } titleDirectory)
+{
+    var midiPath = FindGameFile(titleDirectory, "MIDI.DAX");
+    var soundPath = FindGameFile(titleDirectory, "SOUND.DAX");
+    if (midiPath is null || soundPath is null)
+    {
+        Console.Error.WriteLine(
+            $"MIDI.DAX or SOUND.DAX not found in {titleDirectory}; " +
+            "the title music is unavailable.");
+    }
+    else
+    {
+        try
+        {
+            if (new FileInfo(midiPath).Length > maximumArchiveBytes ||
+                new FileInfo(soundPath).Length > maximumArchiveBytes)
+            {
+                throw new InvalidDataException(
+                    $"An audio archive exceeds the {maximumArchiveBytes}-byte limit.");
+            }
+
+            const byte adLibSoundMode = 2;
+            var audio = new DaxAudioCatalog(
+                File.ReadAllBytes(midiPath),
+                File.ReadAllBytes(soundPath));
+            titleMusicData = new(
+                audio.ReadDriver(adLibSoundMode),
+                audio.ReadSound(1));
+            Console.WriteLine(
+                $"Loaded the AdLib title music from {titleDirectory}.");
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or
+                EndOfStreamException or InvalidDataException or
+                KeyNotFoundException or ArgumentException)
+        {
+            Console.Error.WriteLine(
+                $"Could not load the title music from {titleDirectory}: " +
+                $"{exception.Message}");
+        }
     }
 }
 
@@ -1058,8 +1108,16 @@ using var game = new KrynnGame(
     saveDirectory,
     campPictureLoader,
     developerUnlocked,
-    combatPresentationSlowdown);
+    combatPresentationSlowdown,
+    titleMusicData);
 game.Run();
+
+static string? FindGameFile(string directory, string name) =>
+    Directory.EnumerateFiles(directory)
+        .FirstOrDefault(file => string.Equals(
+            Path.GetFileName(file),
+            name,
+            StringComparison.OrdinalIgnoreCase));
 
 string OptionValue(string name, string defaultValue)
 {

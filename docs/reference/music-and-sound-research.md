@@ -289,16 +289,42 @@ the repository):
 Tests (`tests/ModernGoldBox.Emulation.Tests`) use hand-assembled 8086 code
 and a synthetic driver; they contain no game data.
 
-Still missing before the title music is audible in the port:
+#### OPL2 synthesis and playback (2026-12-19)
 
-1. An OPL2 synthesizer that turns register writes into samples. The licence
-   of any emulator adopted needs to be checked first.
-2. Wiring into the title sequence (`intro.pas:99-104` and
-   `FinishIntroduction`, `intro.pas:41-51`) and the exit path
-   (`gameio.pas:63-70`), with an audio clock that calls `Tick`.
-3. `SoundMode` values and `KRYNN.CFG` letters for the music devices. Only
-   AdLib has been compared; the CMS, Roland, Tandy and speaker drivers would
-   need their own port models and captures.
+The title music now plays in the MonoGame shell:
+
+- `Ym3812` (`ModernGoldBox.Emulation/Audio/Opl/`) is a C# port of the OPL2
+  parts of [ymfm](https://github.com/aaronsgiles/ymfm) by Aaron Giles, at
+  commit `7c14828`, under its BSD 3-Clause licence: the notice is in the
+  source file and in `YMFM-LICENSE.txt` beside it. Only the YM3812 is kept;
+  its timers, IRQ and CSM key-on are not emulated, which the music driver
+  does not use. It runs at the AdLib clock over 72, 49,716 Hz.
+- `AdLibPortBus` connects the driver's `OUT 388h/389h` to the chip.
+  `AdLibMusicPlayer` ticks the driver every 49,716 / 54.62, about 910.2, chip
+  samples and resamples linearly to the output rate.
+- `MonoGameTitleMusic` streams it at 44.1 kHz. `MonoGameTitleSequence`
+  starts it with the introduction and on every restart, and stops it where
+  `FinishIntroduction` would (`intro.pas:44-46`). `Program.cs` loads
+  `MIDI.DAX` block 3 and `SOUND.DAX` entry 1 from the `--title-archive`
+  folder.
+
+Rendering speed: 150 s of music in about 4.5 s on the devcontainer.
+
+Compared with the DOSBox-X AdLib recording from step 1 (DOSBox-X uses its
+own OPL emulator, not ymfm, so this checks the result, not bit-exactness):
+the 20 ms loudness envelope correlates at 0.933 over 40 s, and the strongest
+pitch in each 100 ms window is in the same FFT bin in 297 of 399 windows,
+an octave apart in 10 more.
+
+Still missing:
+
+1. The exit path (`gameio.pas:63-70`) has no music to stop: the port's title
+   sequence always ends through `FinishIntroduction`'s equivalent first.
+2. `KRYNN.CFG` sound letters: the port always behaves as `A`. Only AdLib has
+   been compared; the CMS, Roland, Tandy and speaker music drivers would need
+   their own port models and captures.
+3. Listening on real AdLib hardware, or a recording of one, to confirm the
+   chip emulation by ear.
 
 ### 4. Native music playback
 

@@ -14,6 +14,7 @@ public sealed class MonoGameTitleSequence
     private readonly InputEdgeTracker<Keys> input = new();
     private double remaining = Durations[0];
     private int scene;
+    private ITitleMusic? music;
 
     public MonoGameTitleSequence(
         IReadOnlyList<DaxPicture>? pictures = null)
@@ -22,6 +23,17 @@ public sealed class MonoGameTitleSequence
     }
 
     public bool Complete { get; private set; }
+
+    /// <summary>The music to start with the introduction; null leaves the title sequence silent.</summary>
+    public void AttachMusic(ITitleMusic? titleMusic)
+    {
+        music?.Stop();
+        music = titleMusic;
+        if (!Complete)
+        {
+            music?.Play();
+        }
+    }
     public bool CreditsVisible =>
         !Complete && scene >= 3;
 
@@ -32,14 +44,10 @@ public sealed class MonoGameTitleSequence
         scene = 0;
         input.Reset([]);
         Complete = false;
-        // Unimplemented: intro.pas:98-105, the intro music. Introduction
-        // sets soundDisabled and, unless soundMode is OFF, loads the
-        // MIDI.DAX driver for soundMode, installs its timer, loads
-        // SOUND.DAX entry 1 into slot 2 and plays it. The port has no
-        // native MIDI.DAX driver, so the title sequence is silent.
-        // Unimplemented: intro.pas:44-46 and 49, FinishIntroduction's
-        // DriverCommand and ShutdownSound, which stop that music, and its
-        // clearing of soundDisabled.
+        // intro.pas:100-104: the music starts when AttachMusic is called,
+        // after the audio device is open, and again on every Restart.
+        // Unimplemented: intro.pas:98 and 49, setting and clearing
+        // soundDisabled around the introduction.
         if (pictures is not { Count: 4 })
         {
             return;
@@ -72,7 +80,7 @@ public sealed class MonoGameTitleSequence
         if (keyboard.GetPressedKeys().Any(
                 input.IsPressed))
         {
-            Complete = true;
+            Finish();
             return;
         }
 
@@ -86,7 +94,7 @@ public sealed class MonoGameTitleSequence
             }
             if (scene >= Durations.Length)
             {
-                Complete = true;
+                Finish();
             }
             else
             {
@@ -102,9 +110,17 @@ public sealed class MonoGameTitleSequence
         scene = 0;
         input.Reset(keyboard.GetPressedKeys());
         Complete = false;
+        music?.Play();
     }
 
-    public void Skip() => Complete = true;
+    public void Skip() => Finish();
+
+    /// <summary>FinishIntroduction's DriverCommand and ShutdownSound (intro.pas:44-46).</summary>
+    private void Finish()
+    {
+        Complete = true;
+        music?.Stop();
+    }
 
     public void Draw(
         SpriteBatch spriteBatch,
@@ -138,6 +154,7 @@ public sealed class MonoGameTitleSequence
 
     public void Dispose()
     {
+        music?.Stop();
         foreach (var texture in textures)
         {
             texture.Dispose();

@@ -39,6 +39,8 @@ public sealed class KrynnGame : Game
     private RenderTarget2D? framebuffer;
     private MonoGameSoundCommandSink? soundSink;
     private SoundCommandSession? soundSession;
+    private readonly TitleMusicData? titleMusicData;
+    private MonoGameTitleMusic? titleMusic;
     private readonly CampSession? loadedCamp;
     private readonly string? saveDirectory;
     private readonly bool developerUnlocked;
@@ -54,9 +56,11 @@ public sealed class KrynnGame : Game
         string? saveDirectory = null,
         Func<byte, DaxPicture>? campPictureLoader = null,
         bool developerUnlocked = false,
-        double combatPresentationSlowdown = 1)
+        double combatPresentationSlowdown = 1,
+        TitleMusicData? titleMusicData = null)
     {
         this.developerUnlocked = developerUnlocked;
+        this.titleMusicData = titleMusicData;
         this.gameFont = gameFont?.ToArray();
         titleSequence = new(titlePictures);
         this.explorationStart = explorationStart;
@@ -186,6 +190,11 @@ public sealed class KrynnGame : Game
             {
                 soundSession.Send(0);
                 soundSession.Disabled = true;
+            }
+
+            if (titleMusic is not null)
+            {
+                titleMusic.Muted = soundSession.Disabled;
             }
         }
         if (UpdateDeveloperConsole(keyboard))
@@ -821,6 +830,9 @@ public sealed class KrynnGame : Game
         soundSink?.Dispose();
         soundSink = null;
         soundSession = null;
+        titleSequence.AttachMusic(null);
+        titleMusic?.Dispose();
+        titleMusic = null;
         Window.TextInput -= OnTextInput;
         titleSequence.Dispose();
         exploration.Dispose();
@@ -852,11 +864,19 @@ public sealed class KrynnGame : Game
                 soundSession.Send);
             camp.SetSoundCommand(
                 soundSession.Send);
+            if (titleMusicData is not null)
+            {
+                titleMusic = new(titleMusicData);
+                titleSequence.AttachMusic(titleMusic);
+            }
         }
         catch (Microsoft.Xna.Framework.Audio.NoAudioHardwareException exception)
         {
             Console.Error.WriteLine(
                 $"Native audio is unavailable: {exception.Message}");
+            titleSequence.AttachMusic(null);
+            titleMusic?.Dispose();
+            titleMusic = null;
             soundSink?.Dispose();
             soundSink = null;
             soundSession = null;
