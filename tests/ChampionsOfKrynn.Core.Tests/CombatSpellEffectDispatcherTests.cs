@@ -1615,6 +1615,43 @@ public sealed class CombatSpellEffectDispatcherTests
     }
 
     [Theory]
+    [InlineData(3, "is terrified", 111)]
+    [InlineData(4, "is afraid", 119)]
+    public void FrightenAllEnemiesRecordsTheEffectMessage(
+        int level,
+        string text,
+        int effectId)
+    {
+        // effhndlr.pas:1855 and 1860: AddEffectWithMessage with the
+        // 'is terrified' / 'is afraid' message (fxengine.pas:1051-1052).
+        var profile = new CombatSpellProfile(
+            new(82),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.FrightenAllEnemies);
+        var (session, outcome) = CreateCast(profile);
+        var enemy = session.GetCombatant(outcome.Caster);
+        enemy.Character.Progression.HighestLevel = (sbyte)level;
+        enemy.Character.SavingThrows.Set(4, 20);
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Contains(
+            result.Events,
+            evt => evt is CombatEffectMessageEvent message &&
+                message.Text == text);
+        var node = Assert.Single(
+            enemy.Character.Effects,
+            effect => effect.Id == new EffectId((byte)effectId));
+        Assert.Equal(255, node.Strength);
+        Assert.Equal(1, node.OnRemove);
+    }
+
+    [Theory]
     [InlineData(20, false)]
     [InlineData(1, true)]
     public void EvilStenchUsesTypeFourSave(

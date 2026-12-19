@@ -854,6 +854,62 @@ public sealed class CombatEffectConditionServiceTests
     }
 
     [Theory]
+    [InlineData(1, "runs away")]
+    [InlineData(11, "is confused")]
+    [InlineData(81, "is enraged")]
+    public void ConditionTwentyOneRecordsTheSourceMessage(
+        int roll,
+        string text)
+    {
+        // effhndlr.pas:1081, 1085-1086, 1095-1096: PrintNameStringAnim then
+        // ClearMessageWindow (AddEffectWithMessage for 'runs away',
+        // fxengine.pas:1051-1052).
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            5,
+            1,
+            0));
+        session.TakeEvents();
+
+        new CombatEffectConditionService(
+            new SequenceRandom(roll, 1))
+            .Dispatch(session, combatant, 21);
+
+        Assert.Contains(
+            session.TakeEvents(),
+            evt => evt is CombatEffectMessageEvent message &&
+                message.Text == text &&
+                message.Creature == combatant.Character.Identity.Id);
+    }
+
+    [Fact]
+    public void ConditionTwentyOneBerserkRollRecordsGoesBerserk()
+    {
+        // effhndlr.pas:1090-1092 AddEffectWithMessage(77, 1, hostile, 1, 1,
+        // 0, 'goes berserk') before CallEffectHandler(77).
+        var (session, combatant) = Encounter();
+        combatant.Character.AddEffect(new(
+            KnownEffectIds.Confusion,
+            5,
+            1,
+            0));
+        session.TakeEvents();
+
+        new CombatEffectConditionService(
+            new SequenceRandom(61, 1))
+            .Dispatch(session, combatant, 21);
+
+        Assert.True(combatant.Character.HasEffect(KnownEffectIds.Berserk));
+        Assert.Contains(
+            session.TakeEvents(),
+            evt => evt is CombatEffectMessageEvent
+            {
+                Text: "goes berserk",
+            });
+    }
+
+    [Theory]
     [InlineData(11)]
     [InlineData(60)]
     public void ConditionTwentyOneEndsActionsWithoutAddingHelpless(

@@ -10,7 +10,7 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-82 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+81 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
@@ -40,7 +40,6 @@ code.
 | 32 | `EffTransformOnDeath` | `CombatHitPointZeroEffectService` | Death presentation, noncombat callbacks |
 | 33 | `EffBlind` | `EffectModifierService` | Scratch side effects, removal callbacks |
 | 34 | `EffDiseased` | `DiseaseEffectHandler` | Damage conditions and other callers |
-| 35 | `EffConfusion` | `CombatConfusionEffectService` | AI behavior, presentation |
 | 36 | `EffBestowCurse` | `EffectModifierService` | Scratch side effects, other dispatch paths |
 | 37 | `EffBlinking` | `CombatSpellEffectDispatcher` | Strength-bit round-zero handling, other contexts |
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
@@ -75,7 +74,7 @@ code.
 | 79 | `EffEvilStench` | `CombatConditionFifteenTargetService` | Repeated penalty nodes, messages |
 | 80 | `EffRemoveAcidPool` | `CampSession` | Base-map persistence, presentation |
 | 81 | `EffParalyzingStrike` | `CombatPostHitEffectService` | Message, complete helpless callback |
-| 82 | `EffFrightenAllEnemies` | `FrightenAllEnemiesEffectService` | Footprint, message, party-only targeting, AI |
+| 82 | `EffFrightenAllEnemies` | `FrightenAllEnemiesEffectService` | Footprint and party-only targeting |
 | 86 | `EffStrongPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 87 | `EffSlightPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 88 | `EffGhoulPara` | `CombatAttackCommand` | Message, complete helpless callback |

@@ -196,7 +196,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 32 | `EffTransformOnDeath` | 1037 | 13 | A downed creature rises with 20 HP in a new form (59, 60, 66) |
 | 33 | `EffBlind` | 1056 | 10, 11, 12 | -4 attack roll, both ACs and save |
 | 34 | `EffDiseased` | 1064 | – | Runs handlers 43 and 44 |
-| 35 | `EffConfusion` | 1070 | 21 | d100: flee, helpless, berserk or enraged; then a save ends it |
+| 35 | `EffConfusion` | 1070 | 21 | d100: flee, helpless, berserk or enraged; then a save ends it. **Implemented** 2026-12-19 |
 | 36 | `EffBestowCurse` | 1110 | 10, 12 | -4 attack roll and save |
 | 37 | `EffBlinking` | 1116 | 1, 16 | With no initiative left: untargetable, attacks miss |
 | 39 | `EffHasted` | 1124 | 18 | Doubles movement and attacks; ages one year the first time |

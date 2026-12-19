@@ -2250,10 +2250,10 @@ public sealed class CombatSession
             // removed flag: every enemy of the wielder without effects 92,
             // 111 or 119 is terrified (level 3 or below, effect 111, turned)
             // or, failing a type 4 save, afraid (effect 119).
-            // PORT DEFECT: FrightenAllEnemiesEffectService does not print
-            // 'is terrified' / 'is afraid' (AddEffectWithMessage,
-            // effhndlr.pas:1855, 1860) and the shared service is also used
-            // by condition 8 and 24 casts, which are unchanged.
+            // The service prints 'is terrified' / 'is afraid' through
+            // AddEffectWithMessage (effhndlr.pas:1855, 1860). currentSpell
+            // is 0 here (PORT DEFECT: the port does not track the stale
+            // value the last spell left).
             new FrightenAllEnemiesEffectService(random)
                 .Apply(this, wielder);
             return true;

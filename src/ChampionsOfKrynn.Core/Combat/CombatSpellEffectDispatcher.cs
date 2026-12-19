@@ -3209,7 +3209,10 @@ public sealed class CombatSpellEffectDispatcher
         {
             var affected =
                 new FrightenAllEnemiesEffectService(random)
-                    .Apply(session, target);
+                    .Apply(
+                        session,
+                        target,
+                        KnownSpellDefinitions.Find(cast.Spell));
             return new(cast, save, 0, 1, effect,
                 FrightenedCharacterIds: affected);
         }
