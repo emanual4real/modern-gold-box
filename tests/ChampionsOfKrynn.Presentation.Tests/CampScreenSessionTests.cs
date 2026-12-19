@@ -2304,7 +2304,7 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
-    public void ThreeWrongRuleBookRepliesCancelTheSave()
+    public void ThreeWrongRuleBookRepliesEndTheGameWithoutSaving()
     {
         var camp = new CampSession(
             new Party([CreateCharacter(1, "Saver")]));
@@ -2330,9 +2330,10 @@ public sealed class CampScreenSessionTests
             screen.Activate();
         }
 
-        // PORT DEFECT (see CampScreenSession): camp.pas:1164-1165 exits
-        // the game instead.
-        Assert.Equal(CampScreenMode.Commands, screen.Mode);
+        // camp.pas:1163-1164: RuleBookCheck = 0 runs GameIo.ExitGame,
+        // which halts (gameio.pas:76) before SaveGame (line 1167).
+        Assert.True(screen.QuitRequested);
+        Assert.False(camp.IsActive);
         Assert.False(saved);
     }
 

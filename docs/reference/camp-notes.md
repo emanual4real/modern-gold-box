@@ -127,4 +127,4 @@ code.
 | Level-0 memorized pending spells count as level 1, while level-0 scribed pending spells do not receive that adjustment. | Reproduced. | Preserved |
 | Every tenth camp save requests copy-protection validation. | Cadence reproduced; without an optional verifier, the save now fails closed and is canceled. | Safely implemented |
 | Escape at the rule-book prompt ends `ReadString` and submits the typed text as a try (`textrend.pas:438`). | **PORT DEFECT:** Escape abandons the check and the save. Deliberate: Escape must not submit (user decision, 2026-12-18). | Port defect (deliberate) |
-| A failed rule-book check ends the game (`camp.pas:1164-1165`). | **PORT DEFECT:** the save is canceled and camp continues. | Port defect |
+| A failed rule-book check ends the game (`camp.pas:1163-1164`, `GameIo.ExitGame`). | The camp sets `QuitRequested` and the game closes without saving (2026-12-19). | Preserved |

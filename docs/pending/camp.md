@@ -25,7 +25,7 @@ Related: [completed](../completed/camp.md), [notes and defects](../reference/cam
 | Item identification | `ItemIdentificationService` | Partial | 100-steel character/pool payment, coin consolidation, and low-three-bit reveal are implemented; shop UI remains deferred |
 | Character navigation | `Party.SelectPrevious` / `Party.SelectNext` | Partial | Pascal previous/next wrap selection is implemented without presentation input handling |
 | `CampMemorizeMenu` rule portion | `CampMemorizeCommand` | Partial | Slots, bonus path, unknown spell, empty slot and sorting are implemented. Persistent bonus-world validation and DOS acceptance remain |
-| `RuleBookCheck` | `RuleBookCheck` / `RuleBookPromptSession` / `RuleBookTable` / `CampScreenSession` / `MonoGameCamp` | Partial | Source heading/word tables decoded at run time, one `Random(25) + 1` question for all three tries, `ReadString` upper-casing and key range, window frame with the question on rows 2-8 and the `Enter ` prompt on row 24. **PORT DEFECT:** Escape cancels instead of submitting (`textrend.pas:438`), deliberately; failure cancels the save instead of ending the game (`camp.pas:1164-1165`). Not checked in the running game |
+| `RuleBookCheck` | `RuleBookCheck` / `RuleBookPromptSession` / `RuleBookTable` / `CampScreenSession` / `MonoGameCamp` | Partial | Source heading/word tables decoded at run time, one `Random(25) + 1` question for all three tries, `ReadString` upper-casing and key range, window frame with the question on rows 2-8 and the `Enter ` prompt on row 24. **PORT DEFECT:** Escape cancels instead of submitting (`textrend.pas:438`), deliberately. A failed check ends the game without saving (`camp.pas:1163-1164`, `CampScreenSession.QuitRequested`). Not checked in the running game |
 | `CampMainMenu` rule portion | `CampSession` / `CampCommandService` | Partial | Lifecycle, request dispatch and exit cleanup are implemented. Timing, graphics effects, the save-then-quit prompt and DOS acceptance remain |
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Partial | Round trip and overwrite guards are implemented. `saveload.SaveChar` gaps are listed in [save-world.md](./save-world.md) |
@@ -61,10 +61,9 @@ recording a new stand-in here.
       (`CastMenu`, `SpellMenu`).
 - [ ] Rule-book check (`camp.pas:98-170`): confirm the fixed screen in the
       running game (the 2026-12-16 report was fixed from static reading
-      only), and resolve the remaining PORT DEFECT: a failed check cancels
-      the save instead of ending the game (`camp.pas:1164-1165`). Escape
-      cancelling instead of submitting (`textrend.pas:438`) is deliberate and
-      stays.
+      only). A failed check now ends the game without saving, as
+      `camp.pas:1163-1164` does (2026-12-19). Escape cancelling instead of
+      submitting (`textrend.pas:438`) is deliberate and stays.
 
 - [ ] Accept the rewritten Rest against the DOS runtime. The earlier
       per-tick attempt shared one five-minute step between all party members,

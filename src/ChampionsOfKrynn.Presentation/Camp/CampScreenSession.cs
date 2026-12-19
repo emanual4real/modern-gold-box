@@ -2226,11 +2226,12 @@ public sealed class CampScreenSession
         TextInput = string.Empty;
         if (!copyProtection.Succeeded)
         {
-            // PORT DEFECT: camp.pas:1164-1165 ends the game
-            // (GameIo.ExitGame) when RuleBookCheck fails. Here only the
-            // save is canceled.
-            ReturnFromSave(
-                "Compatibility challenge failed; save canceled.");
+            // camp.pas:1163-1164: a failed RuleBookCheck calls
+            // GameIo.ExitGame, which restores the video mode and halts
+            // (gameio.pas:56-77) before SaveGame runs: no save and no
+            // message. The host closes the game on QuitRequested.
+            QuitRequested = true;
+            Session.Exit();
             return;
         }
 
