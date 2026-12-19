@@ -215,27 +215,11 @@ public static class EffectHandlerDispatcher
     // out-of-range reads; C# has none, and the only writes are scratch, so
     // the port skips them. EffConSpellSave also leaves bonus uninitialized
     // for a Constitution outside 4..20.
-    // Outside combat (the camp and post-combat character views, which do
-    // not call CombatSession.ApplyItemRemovalOuterLayer) the flagged
-    // handlers are not run. The source runs them there with combat state
-    // that does not exist; each is left as follows:
-    // - 3 EffSticksToSnakes (effhndlr.pas:767-781) may remove another
-    //   effect 3, then EndActions (charhlp.pas:1439-1446) writes
-    //   combatAddr^, a nil or stale pointer outside combat.
-    //   SOURCE DEFECT; Unimplemented: the lasting effect 3 removal.
-    // - 13 EffReviveAsMad (860-873) revives a wielder whose status is not
-    //   Okay through ReviveDeadCreature, which outside combat always
-    //   succeeds (IsValidCreatureLoc, cbtmap.pas:586, 616). The death
-    //   path runs it (NoncombatHitPointZeroEffects).
-    //   Unimplemented: the revival when the item comes off outside combat.
-    // - 15 EffSlowPoisonHit (879-888) adds a fresh effect 15 and inflicts
-    //   1 damage, which is lasting state. Unimplemented outside combat
-    //   (no non-combat InflictNonWeaponDamage path yet).
-    // - 18 and 95 EffHalfElfResistance and EffElfResistance (900-906,
-    //   1922-1928), 28 EffMirrorImage (1004-1013) and 71 EffReflectSpell
-    //   (1579-1597) spend a die and print a message or change scratch only
-    //   (71 also reads spellTbl[currentSpell], stale outside a spell;
-    //   SOURCE DEFECT). Unimplemented outside combat: the die and message.
+    // Outside combat (the character views, which do not call
+    // CombatSession.ApplyItemRemovalOuterLayer) the flagged handlers are
+    // not run here. NoncombatItemRemoval runs the lasting part of 3, 13,
+    // 15, 18, 28, 71 and 95 for an item coming off (2026-12-19); the
+    // rest read combat state that does not exist outside combat:
     // - 76 EffGateInDeadAllies (1646-1724), 79 EffEvilStench (1747-1765),
     //   82 EffFrightenAllEnemies (1839-1865) and 112 EffZapAttacker
     //   (2048-2063) read the combat arena, target list or curChar. Outside

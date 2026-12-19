@@ -43,6 +43,7 @@ public sealed class ShopScreenSession
 
     private readonly ShopSession shop;
     private readonly BaseItemCatalog catalog;
+    private readonly IRandom? random;
     private readonly byte priceLevel;
     private readonly double messageSeconds;
     private readonly TempleService? temple;
@@ -65,6 +66,7 @@ public sealed class ShopScreenSession
         Stock = stock ?? throw new ArgumentNullException(nameof(stock));
         this.catalog = catalog ??
             throw new ArgumentNullException(nameof(catalog));
+        this.random = random;
         // zone1^.priceLevel is a word; the source compares it against
         // the byte levels 1..128, so any value above a byte matches none.
         this.priceLevel = priceLevel > byte.MaxValue
@@ -655,7 +657,12 @@ public sealed class ShopScreenSession
             case 'V':
                 if (CurrentCharacter is { } current)
                 {
-                    CharacterView = new(Party, current, catalog, shop);
+                    CharacterView = new(
+                        Party,
+                        current,
+                        catalog,
+                        shop,
+                        random: random);
                     Mode = ShopScreenMode.View;
                 }
                 break;

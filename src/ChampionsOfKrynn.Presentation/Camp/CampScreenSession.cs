@@ -2090,7 +2090,8 @@ public sealed class CampScreenSession
                 current,
                 baseItems,
                 itemUseAllowed: true,
-                antiMagic: AntiMagicArea);
+                antiMagic: AntiMagicArea,
+                random: random);
         }
         if (MapCommand == CampMapCommand.View)
         {

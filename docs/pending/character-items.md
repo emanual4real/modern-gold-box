@@ -39,14 +39,18 @@ These affect rules or what a player can do, not only how a screen looks:
       ones (26, 29, 33, 37, 42, 57, 73, 45-47, 49, 50, 54, 59, 61, 63, 75,
       93, 94, 96-101, 103, 105) need no code. Effect 89's stale
       `gAttackRoll` of -1 is unobservable (documented, no code needed).
-      The camp and post-combat views do not act on
-      `EffectRemovalResult.HandlerIncomplete`. The analysis of each flagged
-      effect outside combat is in `EffectHandlerDispatcher`: most read nil or
-      stale combat state (SOURCE DEFECT, nothing to port); effect 80 and 82
-      do nothing there. Left (Unimplemented outside combat, by decision on
-      2026-12-17): effect 3's removal of another effect 3, effect 13's
-      revive, effect 15's fresh poison node and 1 damage, and the dice and
-      messages of 18, 28, 71 and 95.
+      Outside combat the character views (camp, post-combat, main menu,
+      shop) run `NoncombatItemRemoval` on
+      `EffectRemovalResult.NoncombatHandlerIncomplete` (done 2026-12-19,
+      reversing the 2026-12-17 decision): effect 3's removal of another
+      effect 3 and its message, effect 13's revive, effect 15's fresh
+      poison node and 1 damage, and the dice and messages of 18, 28, 71
+      and 95. The analysis of every other flagged effect outside combat is
+      in `EffectHandlerDispatcher`: they read nil or stale combat state
+      (SOURCE DEFECT, nothing to port); effect 80 and 82 do nothing there.
+      PORT DEFECT: the messages are one status line, not a creature
+      message window with a pause each. Tests: `NoncombatItemRemovalTests`,
+      `CharacterViewSessionTests.UnreadyingASlowPoisonItemOutsideCombatRunsItsHandler`.
 - [x] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,
       so a scroll's camp-only spell (14, 18, 22, 26, 31, 35, 39, 67, 75) is

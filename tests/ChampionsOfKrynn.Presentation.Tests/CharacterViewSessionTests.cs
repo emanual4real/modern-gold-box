@@ -419,6 +419,45 @@ public sealed class CharacterViewSessionTests
     }
 
     [Fact]
+    public void UnreadyingASlowPoisonItemOutsideCombatRunsItsHandler()
+    {
+        // effhndlr.pas:879-888: the handler ignores the removed flag, so
+        // taking the item off adds a fresh effect 15 and inflicts 1 point
+        // of damage (viewchar.pas:598-602).
+        var first = CreateCharacter(1, "Tanis");
+        first.Runtime.ClassMask = 0x08;
+        first.CurrentHitPoints = 10;
+        var ring = new Item(
+            new(1),
+            " Yes  4 Ring",
+            new(4),
+            new StandardItemData(0, KnownEffectIds.PoisonDamage, 0x80))
+        {
+            Quantity = 1,
+            Weight = 1,
+        };
+        first.AddItem(ring);
+        var session = new CharacterViewSession(
+            new Party([first]),
+            first,
+            CreateCatalog((4, Definition(slot: 0, hands: 1, classMask: 0x08))),
+            inCombat: false);
+
+        session.Type('I');
+        session.Type('R');
+        Assert.True(ring.Equipped);
+        first.CurrentHitPoints = 10;
+        session.Type('R');
+
+        Assert.False(ring.Equipped);
+        Assert.True(first.HasEffect(KnownEffectIds.PoisonDamage));
+        Assert.Equal(9, first.CurrentHitPoints);
+        Assert.Equal(
+            "Tanis takes 1 point of damage from Magic",
+            session.Status);
+    }
+
+    [Fact]
     public void ItemActionsReadyHalveJoinTradeAndDropUseSourceServices()
     {
         // viewchar.pas:460-574,615-694,696-757,392-412.

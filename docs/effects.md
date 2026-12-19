@@ -105,7 +105,7 @@ The rows were not re-audited against the C# code when this list was written.
 | 119 | `EffAttackPenaltyOne` | `EffectModifierService.GetModifier`; `SideEffectRemovalHandler` | None |
 | – | `InitEffectHandlers` | `CombatSpellEffectDispatcher` | No table; dispatch is spread over services |
 | – | `PrimeEffHndlr` | `CombatSpellEffectDispatcher` | No overlays in .NET |
-| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers run in combat for every flagged effect (`CombatSession.ApplyItemRemovalOuterLayer`); scratch-only ones need no code. Outside combat (camp, post-combat) they are not run: see the item-removal notes below |
+| override | `EffGrantItemEffect` | `EquipmentItemEffect` | Removal handlers run in combat for every flagged effect (`CombatSession.ApplyItemRemovalOuterLayer`); scratch-only ones need no code. Outside combat the character views run `NoncombatItemRemoval` for 3, 13, 15, 18, 28, 71 and 95; the rest read combat state: see the item-removal notes below |
 | – | `ParalyzeTarget` | `CombatAttackCommand.TryParalyzeTarget` | Message |
 | – | `NullifyAttack` | `CombatDamageService.NullifyAttack` | Remaining call sites |
 | – | `AddRollBonus` | `CharacterRuntimeState.AddRollBonus` | Presentation |
@@ -181,10 +181,16 @@ expiry path prints no "The acid drains away..". SOURCE DEFECT: 81, 86, 87, 88
 and 117 read the wielder's target with no nil check; with no target, nothing
 happens.
 
-Outside combat these handlers are not run. Effects 3, 13 and 15 and the dice
-and messages of 18, 28, 71 and 95 are Unimplemented there; 76, 79, 81, 82,
-86-88 and 112 read nil or stale combat state in the source, and 80 and 82
-have nothing to act on. Details are in the `EffectHandlerDispatcher` comments.
+Outside combat the character views (camp, post-combat, main menu, shop) run
+`NoncombatItemRemoval` (2026-12-19): effect 3's removal of another effect 3
+and 'is fighting with snakes' (EndActions writes through a nil or stale
+combatAddr^, SOURCE DEFECT, not run), effect 13's revive of a down wielder,
+effect 15's fresh poison node and 1 damage, and the dice and messages of 18,
+28, 71 and 95. PORT DEFECT: 28 and 71 treat no spell as in progress, and the
+messages are one status line. A host without dice spends none
+(Unimplemented). 76, 79, 81, 82, 86-88 and 112 read nil or stale combat
+state in the source, and 80 and 82 have nothing to act on. Details are in the
+`EffectHandlerDispatcher` comments.
 
 ## Notes: removal scope and ownership
 

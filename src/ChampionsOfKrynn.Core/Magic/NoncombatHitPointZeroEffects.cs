@@ -50,7 +50,7 @@ internal static class NoncombatHitPointZeroEffects
         }
         if (creature.HasEffect(KnownEffectIds.ReviveAsMad))
         {
-            ReviveAsMad(creature, messages);
+            ReviveAsMad(creature, messages, removeEffect: true);
         }
         if (creature.HasEffect(KnownEffectIds.Animated))
         {
@@ -104,9 +104,10 @@ internal static class NoncombatHitPointZeroEffects
     // effhndlr.pas:860-873 EffReviveAsMad with ReviveDeadCreature
     // (fxengine.pas:1084-1104). Outside combat IsValidCreatureLoc accepts
     // any place (cbtmap.pas:586, 616), so the revival always succeeds.
-    private static void ReviveAsMad(
+    internal static void ReviveAsMad(
         Character creature,
-        List<CreatureMessage> messages)
+        List<CreatureMessage> messages,
+        bool removeEffect)
     {
         if (creature.Status == CreatureStatus.Okay)
         {
@@ -118,8 +119,13 @@ internal static class NoncombatHitPointZeroEffects
         creature.AddEffect(new(KnownEffectIds.CombatBonus, 0, 255, 0));
         creature.AddEffect(new(KnownEffectIds.EndTransformation, 6, 255, 1));
         // effhndlr.pas:871 removes handlerData, the first effect 13 node
-        // that TriggerEffect found (fxengine.pas:320).
-        creature.RemoveEffect(KnownEffectIds.ReviveAsMad);
+        // that TriggerEffect found (fxengine.pas:320). An item coming off
+        // passes removeEffect false: its node is the one being freed
+        // (NoncombatItemRemoval).
+        if (removeEffect)
+        {
+            creature.RemoveEffect(KnownEffectIds.ReviveAsMad);
+        }
         creature.Spells.ClearMemorized();
     }
 

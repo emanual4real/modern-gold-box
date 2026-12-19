@@ -1057,7 +1057,8 @@ public sealed class StartupMenuSession
                 CharacterView = new(
                     Party,
                     selectedCharacter,
-                    baseItems);
+                    baseItems,
+                    random: random);
                 return;
             case StartupMenuAction.DropCharacter:
                 Mode = StartupMenuMode.ConfirmDrop;

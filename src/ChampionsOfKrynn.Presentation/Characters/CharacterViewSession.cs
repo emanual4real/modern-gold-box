@@ -4,6 +4,7 @@ using ChampionsOfKrynn.Core.Items.Shop;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Formats.Items;
 using ChampionsOfKrynn.Presentation.MainMenu;
+using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
 
 namespace ChampionsOfKrynn.Presentation.Characters;
@@ -27,6 +28,7 @@ public sealed class CharacterViewSession
     // combat host can run its combat part (viewchar.pas:598-602,
     // fxengine.pas:286-287).
     private readonly Action<EffectRemovalResult>? itemEffectRemoved;
+    private readonly IRandom? random;
     private readonly bool itemUseAllowed;
     private readonly bool antiMagic;
     private readonly bool itemMenuOnly;
@@ -49,9 +51,11 @@ public sealed class CharacterViewSession
         bool itemMenuOnly = false,
         bool antiMagic = false,
         Action<EffectRemovalResult>? itemEffectRemoved = null,
-        Action<CoinType, long>? moneyDropped = null)
+        Action<CoinType, long>? moneyDropped = null,
+        IRandom? random = null)
     {
         this.itemEffectRemoved = itemEffectRemoved;
+        this.random = random;
         // money.pas:387-393 DropMoney: in the LOOT and SHOP_TEMPLE
         // interface states the dropped coins go into treasureMoney, the
         // pool; elsewhere they are lost. A shop's pool is the default.
@@ -798,10 +802,23 @@ public sealed class CharacterViewSession
             {
                 itemEffectRemoved?.Invoke(removal);
             }
+            var removalMessages = !inCombat &&
+                result.EffectRemoval is { } removed &&
+                removed.NoncombatHandlerIncomplete &&
+                NoncombatItemRemoval.Handles(removed.Effect!.Id)
+                ? NoncombatItemRemoval.Apply(Character, removed, random)
+                : [];
             new EquipmentRecalculationService(baseItems)
                 .Recalculate(Character);
             RefreshSheet();
-            Status = string.Empty;
+            // PORT DEFECT: the source prints each handler message in the
+            // creature message window with a pause (effhndlr.pas:775-779,
+            // 868, 1008-1010, 1588; charhlp.pas:973-994); the view shows
+            // them as one status line.
+            Status = string.Join(
+                " ",
+                removalMessages.Select(message =>
+                    $"{Character.Identity.Name} {message.Text}"));
         }
         catch (Exception exception) when (
             exception is InvalidOperationException or

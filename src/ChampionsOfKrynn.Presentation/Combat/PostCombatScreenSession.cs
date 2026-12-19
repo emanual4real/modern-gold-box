@@ -35,6 +35,7 @@ public sealed class PostCombatScreenSession
 
     private readonly Party party;
     private readonly BaseItemCatalog? itemCatalog;
+    private readonly IRandom? random;
     private readonly double messageSeconds;
     private readonly PresentationPause messagePause = new();
     private readonly List<CoinType> coinChoices = [];
@@ -79,6 +80,7 @@ public sealed class PostCombatScreenSession
         this.party =
             party ?? throw new ArgumentNullException(nameof(party));
         this.itemCatalog = itemCatalog;
+        this.random = random;
         WithheldExperience = withholdExperience;
         Duel = duel;
         ReviveZone = reviveZone;
@@ -793,7 +795,8 @@ public sealed class PostCombatScreenSession
                         party,
                         current,
                         itemCatalog,
-                        moneyDropped: LootSession.AddDroppedMoney);
+                        moneyDropped: LootSession.AddDroppedMoney,
+                        random: random);
                     Mode = PostCombatScreenMode.View;
                 }
                 break;
