@@ -287,6 +287,9 @@ public sealed class CombatEffectConditionService
                 }
             }
             else if (effectId == KnownEffectIds.DwarfGiantDefense &&
+                // effhndlr.pas:1275 reads GDVars.curChar, which both
+                // AttackRoll callers set to the attacker (cbtacts.pas:923,
+                // magic.pas:860).
                 attacker is not null &&
                 (attacker.Identity.CharacterType & 0x04) != 0)
             {
@@ -341,9 +344,18 @@ public sealed class CombatEffectConditionService
     /// node (fxengine.pas:309-342, so Prayer may come from an in-range
     /// carrier's aura and gives that carrier's side).
     /// </summary>
+    /// <param name="combatTarget">
+    /// The attacker's own combat target (combatAddr^.target), which
+    /// EffDwarfHitBonus reads in place of the creature being attacked
+    /// (effhndlr.pas:999-1001). Null when the attacker has none: the source
+    /// reads through the nil pointer.
+    /// SOURCE DEFECT (effhndlr.pas:999-1000): no nil check on that target.
+    /// C# cannot read through null, so the attack's defender stands in.
+    /// </param>
     public static int ApplyAttackerAttackRollCondition(
         Character attacker,
-        Character defender)
+        Character defender,
+        Character? combatTarget = null)
     {
         ArgumentNullException.ThrowIfNull(attacker);
         ArgumentNullException.ThrowIfNull(defender);
@@ -361,7 +373,10 @@ public sealed class CombatEffectConditionService
                 attacker,
                 effectId,
                 EffectModifierKind.AttackRoll,
-                opposingCharacter: defender,
+                opposingCharacter:
+                    effectId == KnownEffectIds.DwarfHitBonus
+                        ? combatTarget ?? defender
+                        : defender,
                 node: node);
         }
 

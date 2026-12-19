@@ -10,19 +10,24 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-78 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+76 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
-exactly the Partial rows. The Missing column was not re-audited against the C#
-code.
+exactly the Partial rows. The Missing column was re-audited against the C# code
+and the Pascal source only for effects 10, 20, 33, 36, 50, 54, 57 and 61 (the
+modifier-model rows, 2026-12-19): the condition tables in
+`CombatEffectConditionService.GetEffectIds` match
+`TriggerEffectsWithCondition` (fxengine.pas:368-470) for conditions 6, 9, 10,
+11, 12 and 20; what differs is each handler body, which the port splits into
+per-roll modifiers.
 
 | ID | Handler | C# owner | Missing |
 |---|---|---|---|
 | 1 | `EffBless` | `EffectModifierService` | Shared attack-roll scratch |
 | 2 | `EffCurse` | `EffectModifierService` | Shared attack-roll scratch |
 | 3 | `EffSticksToSnakes` | `CombatEffectConditionService` | Flash animation |
-| 10 | `EffResistCold` | `EffectModifierService` | Handler timing, duplicate dispatch, byte scratch state |
+| 10 | `EffResistCold` | `EffectModifierService` | One body (effhndlr.pas:827-833) halves `currentDamage` and adds 3 to `saveRoll` under both conditions 6 and 12; the port splits them into a damage modifier and a save modifier, so the source's second halving during the save is not modeled. Runs on removal too (scratch only) |
 | 11 | `EffCharm` | `EffectHandlerDispatcher` | Side and Target sync from conditions 15/19 and on removal; morale is per character (PORT DEFECT) |
 | 12, 38 | `EffStrengthBonus` | `StrengthRecalculationService` | Complete application/removal behavior |
 | 13 | `EffReviveAsMad` | `CombatHitPointZeroEffectService` | Death and UI callbacks |
@@ -30,30 +35,28 @@ code.
 | 15 | `EffSlowPoisonHit` | `CampSession.AdvanceTime` | Lock-aware general dispatch, combat, presentation |
 | 17 | `EffShield` | `EffectHandlerDispatcher` | Magic Missile cancellation |
 | 18 | `EffHalfElfResistance` | `CombatSpellEffectDispatcher` | Full target context |
-| 20 | `EffResistFire` | `EffectModifierService` | Handler timing, duplicate dispatch, byte scratch state |
+| 20 | `EffResistFire` | `EffectModifierService` | As effect 10 (effhndlr.pas:908-914), except the body is skipped when `removed` |
 | 22 | `EffSlowPoisonEnd` | `CampSession.AdvanceTime` | Cleanup callbacks, condition handlers, downed-creature side effects |
 | 23 | `EffSpiritualHammer` | `SpiritualHammerService` | Message on condition 19; item-name resources |
 | 25 | `EffInvisible` | `CombatSpellEffectDispatcher` | Renewal, item context, shared movement-veto state |
-| 26 | `EffDwarfHitBonus` | `EffectModifierService.GetModifier` | Complete target setup |
 | 28 | `EffMirrorImage` | `CombatDefenderDamageEffectService` | currentSpell test on the weapon path |
 | 30 | `EffCoughing` | `CombatEffectLifecycleService` | `CombatPrintCreatureInfo` for `curChar` (not tracked); RecalcStats without an item catalog (PORT DEFECT); camp-clock expiry is incomplete without an item catalog |
 | 32 | `EffTransformOnDeath` | `CombatHitPointZeroEffectService` | Death presentation, noncombat callbacks |
-| 33 | `EffBlind` | `EffectModifierService` | Scratch side effects, removal callbacks |
-| 36 | `EffBestowCurse` | `EffectModifierService` | Scratch side effects, other dispatch paths |
+| 33 | `EffBlind` | `EffectModifierService` | One body (effhndlr.pas:1056-1062) lowers `gAttackRoll`, `acCur[0..1]` and `saveRoll` by 4 under conditions 10, 11 and 12; the port applies each to its own roll only, so the source's writes to the wielder's `acCur` from conditions 10 and 12 are not modeled. Runs on removal too (scratch only) |
+| 36 | `EffBestowCurse` | `EffectModifierService` | One body (effhndlr.pas:1110-1114) lowers `gAttackRoll` and `saveRoll` by 4 under conditions 10 and 12; the port applies each to its own roll only |
 | 37 | `EffBlinking` | `CombatSpellEffectDispatcher` | Strength-bit round-zero handling, other contexts |
 | 40 | `EffClearStinkingCloud` | `SideEffectRemovalHandler` | Base-map persistence, presentation |
 | 41 | `EffProtNormalMissiles` | `CombatDefenderDamageEffectService.Apply` | Free and single attack paths |
 | 42 | `EffSlow` | `RateEffectService` | Removal callback, other paths |
-| 47 | `EffDwarfGiantDefense` | `CombatEffectConditionService.ApplyDefenderAttackRollCondition` | Complete external target setup |
 | 48 | `EffImmolate` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |
-| 50 | `EffFireVulnerable` | `EffectModifierService` | Combined element masks, scratch ordering |
-| 54 | `EffColdVulnerable` | `EffectModifierService` | Combined element masks, recentlySaved global |
+| 50 | `EffFireVulnerable` | `EffectModifierService` | The source tests the masks as `if $02 ... else if $01` (effhndlr.pas:1308-1314); `ElementVulnerabilityService` models one element, so a combined mask is not modeled |
+| 54 | `EffColdVulnerable` | `EffectModifierService` | As effect 50 (effhndlr.pas:1316-1322); the doubling reads `recentlySaved` instead of `saveResult`, a global the port does not track |
 | 56 | `EffRenewInvisibility` | `CombatSpellEffectDispatcher` | Other callers, presentation |
-| 57 | `EffCombatBonus` | `EffectModifierService` | Scratch state, removal callbacks |
+| 57 | `EffCombatBonus` | `EffectModifierService` | One body (effhndlr.pas:1331-1336) adds 2 to `gAttackRoll` and `acCur[0..1]` under condition 10 only; the AC half is the PORT DEFECT in the mapping row (the port applies it whenever the AC is read) |
 | 58 | `EffEndTransformation` | `SideEffectRemovalHandler` | Combat transition timing, presentation |
 | 59 | `EffCancelDamage` | `DiseaseEffectHandler` | Spell-only and removal-context dispatch |
 | 60 | `EffExplodeOnRemoval` | `SideEffectRemovalHandler` | Conditions 6 and 20, "is stunned", element mask (PORT DEFECT); the explosion save (`effhndlr.pas:1373`) reads a stale `curChar` the port does not track (PORT DEFECT, `CombatSession`) |
-| 61 | `EffRingFireRes` | `EffectModifierService` | Handler timing, duplicate damage |
+| 61 | `EffRingFireRes` | `EffectModifierService` | One body (effhndlr.pas:1382-1392) under conditions 6 and 12: per-die damage reduction, +4 `saveRoll`, and `NullifyAttack` without mask `$08`; the reduction also runs in condition 12, which the port does not model |
 | 62 | `EffConRegeneration` | `CampSession.ApplyRegeneration` | Presentation |
 | 63 | `EffMinorGlobe` | `CombatSpellEffectDispatcher` | Complete scratch and presentation state |
 | 64 | `EffPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
@@ -118,6 +121,9 @@ source are recorded in code and in the mapping notes, not as open work:
   (44): the one-point damage runs only effect 59 of condition 6 (reflection
   has no `curChar`); the lock is false in camp and combat, where the source
   reads `effectBusy`.
+- `EffDwarfGiantDefense` (47): the ECL no-attacker roll
+  (`AttackRollNoAttacker`) reads the script's `curChar`, which the port does
+  not track, so the effect does not apply there.
 
 ## Open: removal handlers
 

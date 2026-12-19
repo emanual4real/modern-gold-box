@@ -77,7 +77,8 @@ public sealed class CombatAttackCommand
                         CombatEffectConditionService
                             .ApplyAttackerAttackRollCondition(
                                 attacker.Character,
-                                defender.Character)));
+                                defender.Character,
+                                CombatTargetOf(session, attacker))));
         // Unimplemented: fxengine.pas:573-582 adds zone1's modPartyThac0
         // (a player attacker) or modMonThac0 (otherwise); the light-level
         // cases never match. The port takes both as 0.
@@ -110,6 +111,11 @@ public sealed class CombatAttackCommand
         // fxengine.pas:548-559 AttackRollNoAttacker runs only the defender's
         // condition 16; the defender's own attack modifiers (condition 10)
         // do not apply.
+        // PORT DEFECT (effhndlr.pas:1275): EffDwarfGiantDefense reads
+        // GDVars.curChar^.charType, the party member current in the ECL
+        // script's context (eclvm.pas:1555). The port does not track
+        // curChar and passes no attacker, so effect 47 never lowers this
+        // roll; Invisibility likewise sees no Detect Invisibility.
         // PORT DEFECT: FrontArmorClass is decoded (60 - acCur[0]), but it
         // is compared here as the stored acCur[0]; RollHits converts with
         // 60 - armorClass. As written these rolls hit far too often.
@@ -470,6 +476,7 @@ public sealed class CombatAttackCommand
             RemoveInvisibility(attacker.Character);
             attacks++;
             if (!AttackRoll(
+                session,
                 attacker,
                 defender,
                 defense,
@@ -712,6 +719,7 @@ public sealed class CombatAttackCommand
         // cbtacts.pas:816-817.
         CombatEffectLifecycleService.PrepareDefenderArmorClass(defender);
         var hit = AttackRoll(
+            session,
             attacker,
             defender,
             EffectiveArmorClass(attacker, defender, fromBehind: false),
@@ -882,6 +890,7 @@ public sealed class CombatAttackCommand
                 attacker.AttackPhase = (byte)currentPhase;
                 attacksAttempted++;
                 if (!AttackRoll(
+                    session,
                     attacker,
                     defender,
                     defense,
@@ -1047,6 +1056,7 @@ public sealed class CombatAttackCommand
     /// modMonThac0 (the light-level cases never match); taken as 0.
     /// </summary>
     private bool AttackRoll(
+        CombatSession session,
         CombatantState attacker,
         CombatantState defender,
         int armorClass,
@@ -1070,11 +1080,26 @@ public sealed class CombatAttackCommand
                         CombatEffectConditionService
                             .ApplyAttackerAttackRollCondition(
                                 attacker.Character,
-                                defender.Character)));
+                                defender.Character,
+                                CombatTargetOf(session, attacker))));
         return attackRoll >= 0 &&
             attackRoll + attacker.EffectiveThac0 >=
                 60 - armorClass;
     }
+
+    /// <summary>
+    /// combatAddr^.target as a character, or null when the attacker has no
+    /// target in this session.
+    /// </summary>
+    private static Character? CombatTargetOf(
+        CombatSession session,
+        CombatantState attacker) =>
+        attacker.Target is { } id
+            ? session.Combatants
+                .FirstOrDefault(candidate =>
+                    candidate.Character.Identity.Id == id)
+                ?.Character
+            : null;
 
     private static int EffectiveArmorClass(
         CombatantState attacker,

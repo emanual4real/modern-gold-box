@@ -188,7 +188,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 22 | `EffSlowPoisonEnd` | 924 | – | A still-poisoned creature dies; held-back damage effect removed |
 | 23 | `EffSpiritualHammer` | 937 | 19 | Adds (and readies) a +1 hammer; removal takes it. SOURCE DEFECT: search can ready the wrong item |
 | 25 | `EffInvisible` | 985 | 1, 16 | Without Detect Invisibility: cannot be targeted, -4 attack roll |
-| 26 | `EffDwarfHitBonus` | 994 | 10 | Dwarf +1 attack roll against character type bit 7 |
+| 26 | `EffDwarfHitBonus` | 994 | 10 | Dwarf +1 attack roll against character type bit 7. **Implemented** 2026-12-19 |
 | 27, 31, 51, 52, 53 | `EffHelpless` | 734 | 7 | Ends the creature's actions. A spell that adds it runs no handler: the actions end at the target's next turn start (condition 7). **Implemented** 2026-12-19 |
 | 28 | `EffMirrorImage` | 1004 | 5, 6 | May hit an image instead, using one up; area spells never do |
 | 29 | `EffEnfeeble` | 1016 | 4 | Damage loses a quarter |
@@ -205,7 +205,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 42 | `EffSlow` | 1240 | 18 | Halves movement and attacks |
 | 43 | `EffDiseaseStrength` | 1245 | – | Hourly: -1 Strength, helpless at 3. **Implemented** 2026-12-19 |
 | 44 | `EffDiseaseHitPoints` | 1257 | – | Every 10 minutes: 1 damage, helpless at 1 HP. **Implemented** 2026-12-19 |
-| 47 | `EffDwarfGiantDefense` | 1270 | 16 | Attacker of type bit 2 takes -4 attack roll |
+| 47 | `EffDwarfGiantDefense` | 1270 | 16 | Attacker of type bit 2 takes -4 attack roll. **Implemented** 2026-12-19 |
 | 48 | `EffImmolate` | 1278 | 15 | 1d6 to each adjacent creature |
 | 49 | `EffPrayer` | 1296 | 10, 12 | +1 to the named side's saves and attacks, -1 to the other |
 | 50 | `EffFireVulnerable` | 1308 | 12, 20 | +2 save against cold; double fire damage on a failed save |

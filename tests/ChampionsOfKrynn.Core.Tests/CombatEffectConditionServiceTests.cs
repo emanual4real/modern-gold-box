@@ -716,6 +716,61 @@ public sealed class CombatEffectConditionServiceTests
         Assert.Equal(-2, modifier);
     }
 
+    [Theory]
+    [InlineData(0, 0x80, 1)]
+    [InlineData(0x80, 0, 0)]
+    public void DwarfHitBonusReadsTheAttackersCombatTargetNotTheDefender(
+        byte defenderType,
+        byte combatTargetType,
+        int expected)
+    {
+        // effhndlr.pas:999-1001: effectScratch.other is
+        // combatAddr^.target, whatever creature the roll is against.
+        var attacker = Combatant(1, CombatSide.Player, new(1, 1));
+        var defender = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1),
+            characterType: defenderType);
+        var combatTarget = Combatant(
+            3,
+            CombatSide.Enemy,
+            new(3, 1),
+            characterType: combatTargetType);
+        attacker.Character.AddEffect(
+            new(KnownEffectIds.DwarfHitBonus, 0, 1, 0));
+
+        var modifier = CombatEffectConditionService
+            .ApplyAttackerAttackRollCondition(
+                attacker.Character,
+                defender.Character,
+                combatTarget.Character);
+
+        Assert.Equal(expected, modifier);
+    }
+
+    [Fact]
+    public void DwarfHitBonusFallsBackToTheDefenderWithoutACombatTarget()
+    {
+        // SOURCE DEFECT (effhndlr.pas:999-1000): a nil combat target is read
+        // through; the port's defender stands in.
+        var attacker = Combatant(1, CombatSide.Player, new(1, 1));
+        var defender = Combatant(
+            2,
+            CombatSide.Enemy,
+            new(2, 1),
+            characterType: 0x80);
+        attacker.Character.AddEffect(
+            new(KnownEffectIds.DwarfHitBonus, 0, 1, 0));
+
+        Assert.Equal(
+            1,
+            CombatEffectConditionService
+                .ApplyAttackerAttackRollCondition(
+                    attacker.Character,
+                    defender.Character));
+    }
+
     [Fact]
     public void ConditionOnePreservesBlinkThenInvisibilityOrder()
     {
