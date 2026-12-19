@@ -151,8 +151,6 @@ public sealed class CampSession : IGameTime
         return true;
     }
 
-    public CampTimeAdvance AdvanceTime(int minutes) => AdvanceTime(minutes, rest: false);
-
     /// <summary>
     /// GameTime.AdvanceTime (gametime.pas:195-210), the time step used by
     /// exploration moves, Look and the ECL CLOCK opcode: the clock first,
@@ -226,8 +224,6 @@ public sealed class CampSession : IGameTime
         return expiredEffects;
     }
 
-    public CampTimeAdvance AdvanceRestTime(int minutes) => AdvanceTime(minutes, rest: true);
-
     public void BeginRest() =>
         restEffectFlags = [.. Party.Members];
 
@@ -298,33 +294,24 @@ public sealed class CampSession : IGameTime
             WorldState!.RestInterruptChance;
     }
 
-    private CampTimeAdvance AdvanceTime(int minutes, bool rest)
+    public CampTimeAdvance AdvanceTime(int minutes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minutes);
         var expiredEffects = new List<AgedEffect>();
         var naturalHealing = new List<NaturalHealing>();
         var messages = new List<CreatureMessage>();
-        var flagged = rest ? new HashSet<Character>(Party.Members) : null;
         var remainingMinutes = minutes;
         while (remainingMinutes > 0)
         {
-            var step = Math.Min(rest ? 5 : 10, remainingMinutes);
+            var step = Math.Min(10, remainingMinutes);
             foreach (var member in Party.Members)
             {
-                if (flagged is not null && !flagged.Contains(member))
-                    continue;
-
-                expiredEffects.AddRange(AdvanceMemberEffects(member, step, messages, out var hasTimedEffects));
-                if (!hasTimedEffects)
-                    flagged?.Remove(member);
+                expiredEffects.AddRange(AdvanceMemberEffects(member, step, messages, out _));
             }
-            if (rest)
-                AdvanceNaturalHealing(step, naturalHealing, rest: true);
             remainingMinutes -= step;
         }
         var advance = AdvanceClock(minutes);
-        if (!rest)
-            AdvanceNaturalHealing(minutes, naturalHealing, rest: false);
+        AdvanceNaturalHealing(minutes, naturalHealing);
         return new(advance, expiredEffects, naturalHealing, messages);
     }
 
@@ -679,7 +666,7 @@ public sealed class CampSession : IGameTime
         return incomplete;
     }
 
-    private void AdvanceNaturalHealing(int minutes, List<NaturalHealing> restored, bool rest)
+    private void AdvanceNaturalHealing(int minutes, List<NaturalHealing> restored)
     {
         naturalHealingElapsedMinutes = checked(naturalHealingElapsedMinutes + minutes);
         var days = naturalHealingElapsedMinutes / NaturalHealingMinutes;
@@ -689,12 +676,8 @@ public sealed class CampSession : IGameTime
             foreach (var member in Party.Members)
             {
                 var before = member.CurrentHitPoints;
-                if (rest)
-                {
-                    NoncombatHitPointRestoration.Restore(member, 1);
-                }
-                else if (member.Status == CreatureStatus.Okay &&
-                         member.CurrentHitPoints < member.MaximumHitPoints)
+                if (member.Status == CreatureStatus.Okay &&
+                    member.CurrentHitPoints < member.MaximumHitPoints)
                 {
                     member.CurrentHitPoints++;
                 }

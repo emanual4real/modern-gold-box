@@ -89,7 +89,7 @@ public sealed class M7WorldSaveAcceptanceTests
 
         // Two days of rest: the red moon's counter limit is 1, so its
         // phase steps on the second day (gametime.pas:73).
-        startup.Camp.AdvanceRestTime(2 * 1_440);
+        startup.Camp.RestFor(2 * 1_440);
         startup.Camp.SetDifficulty(Difficulty.Champion);
         Assert.Equal((0, 1, 0), exploration.TopJunctions);
 

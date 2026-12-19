@@ -28,12 +28,16 @@ public sealed class CampAcceptanceScenarioTests
             target.CurrentHitPoints = 5;
             caster.Spells.SetMemorized(0, new(3), pending: true);
             var session = new CampSession(new Party([caster, target]));
-            var rest = new CampRestCommand(
+            // camp.pas:418-427 and gametime.pas:505-545: the stepped rest
+            // completes the pending spell on its last five-minute step.
+            var rest = CampRestProcess.BeginSpellPreparation(
+                session,
                 new CampSpellPreparation(KnownSpellDefinitions.All),
-                new CompleteRestService());
-
-            var restResult = rest.Execute(session.Party);
-            var timeAdvance = session.AdvanceRestTime(restResult.ElapsedMinutes);
+                new FixedRandom(4));
+            while (rest.Active)
+            {
+                rest.Step();
+            }
 
             var castResult = new CampCastCommand(new FixedRandom(4))
                 .Execute(caster, target, new(3));
@@ -82,11 +86,6 @@ public sealed class CampAcceptanceScenarioTests
             CurrentHitPoints = 20,
             MaximumHitPoints = 20,
         };
-
-    private sealed class CompleteRestService : ICampRestService
-    {
-        public CampRestOutcome Rest(int minutes) => new(minutes, false);
-    }
 
     private sealed class FixedRandom(int value) : IRandom
     {

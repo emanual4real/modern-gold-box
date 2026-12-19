@@ -10,7 +10,6 @@ public interface ICampPresentation
 
     void WriteCharacter(Character character);
 
-    void WriteRestResult(CampRestResult result);
 
     void WriteSpellCompletions(
         IReadOnlyList<CampSpellCompletion> completions,

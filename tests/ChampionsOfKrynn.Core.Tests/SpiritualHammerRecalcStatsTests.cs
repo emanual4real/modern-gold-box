@@ -74,7 +74,7 @@ public sealed class SpiritualHammerRecalcStatsTests
             StatsRecalculation = member => recalculation.Recalculate(member),
         };
 
-        var result = camp.AdvanceRestTime(5);
+        var result = camp.RestFor(5);
 
         Assert.Null(SpiritualHammerService.FindItem(character));
         AssertRecalculated(character);
@@ -91,7 +91,7 @@ public sealed class SpiritualHammerRecalcStatsTests
         character.AddEffect(new(KnownEffectIds.SpiritualHammer, 5, 1, 1));
 
         var result = new CampSession(new Party([character]))
-            .AdvanceRestTime(5);
+            .RestFor(5);
 
         Assert.Null(SpiritualHammerService.FindItem(character));
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerIncomplete);

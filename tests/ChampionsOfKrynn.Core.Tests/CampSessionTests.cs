@@ -64,13 +64,13 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 10, 7, 1));
         var session = new CampSession(new Party([character]));
 
-        var first = session.AdvanceRestTime(25);
+        var first = session.RestFor(25);
 
         Assert.Equal(9, character.CurrentHitPoints);
         Assert.Single(first.ExpiredEffects);
         Assert.Equal(10, Assert.Single(character.Effects).Duration);
 
-        var second = session.AdvanceRestTime(10);
+        var second = session.RestFor(10);
         Assert.Equal(8, character.CurrentHitPoints);
         Assert.Single(second.ExpiredEffects);
         Assert.Equal(10, Assert.Single(character.Effects).Duration);
@@ -90,7 +90,7 @@ public sealed class CampSessionTests
         character.AddEffect(diseaseFirst ? disease : permanent);
         character.AddEffect(diseaseFirst ? permanent : disease);
 
-        var advance = new CampSession(new Party([character])).AdvanceRestTime(15);
+        var advance = new CampSession(new Party([character])).RestFor(15);
 
         Assert.Equal(8, character.CurrentHitPoints);
         Assert.Equal(2, advance.ExpiredEffects.Count);
@@ -107,29 +107,25 @@ public sealed class CampSessionTests
         character.AddEffect(new(new(8), 6, 1, 0));
         character.AddEffect(new(new(19), 0, 1, 0));
 
-        var advance = new CampSession(new Party([character])).AdvanceRestTime(10);
+        var advance = new CampSession(new Party([character])).RestFor(10);
 
         Assert.Equal(3, character.Effects[0].Duration);
         Assert.Equal(new EffectId(8), Assert.Single(advance.ExpiredEffects).Id);
     }
 
-    [Theory]
-    [InlineData(0, 18, 0)]
-    [InlineData(7, 9, 1)]
-    public void RestAdapterHandlesZeroAndPartialTicks(int minutes, int headDuration, int expiredCount)
+    [Fact]
+    public void RestWithNoStepsAgesNothing()
     {
-        // gametime.pas:130-147,535: the adapter's last two-minute step also revisits the head.
+        // gametime.pas:529-537: the source rests only in whole five-minute steps.
         var character = CreateCharacter();
         character.AddEffect(new(new(5), 18, 1, 0));
-        character.AddEffect(new(new(8), 6, 1, 0));
-        character.AddEffect(new(new(19), 0, 1, 0));
         var session = new CampSession(new Party([character]));
 
-        var advance = session.AdvanceRestTime(minutes);
+        var advance = session.RestFor(0);
 
-        Assert.Equal(headDuration, character.Effects[0].Duration);
-        Assert.Equal(expiredCount, advance.ExpiredEffects.Count);
-        Assert.Equal(minutes, session.Clock[GameClockUnit.Minute]);
+        Assert.Equal(18, character.Effects[0].Duration);
+        Assert.Empty(advance.ExpiredEffects);
+        Assert.Equal(0, session.Clock[GameClockUnit.Minute]);
     }
 
     [Fact]
@@ -146,7 +142,7 @@ public sealed class CampSessionTests
         second.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
         second.AddEffect(new(new(5), 0, 0, 0));
 
-        var advance = new CampSession(new Party([first, second])).AdvanceRestTime(15);
+        var advance = new CampSession(new Party([first, second])).RestFor(15);
 
         Assert.Equal(9, first.CurrentHitPoints);
         Assert.Equal(8, second.CurrentHitPoints);
@@ -493,7 +489,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.Charm, 0, 64, 1));
         character.AddEffect(new(KnownEffectIds.ConfusedBerserk, 0, 2, 1));
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character])).RestFor(5);
 
         Assert.Equal(CreatureStatus.Dead, character.Status);
         Assert.Equal(2, character.Runtime.Hostile);
@@ -518,7 +514,7 @@ public sealed class CampSessionTests
             Plus = 1,
         });
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character])).RestFor(5);
 
         Assert.Empty(character.Inventory);
         Assert.True(Assert.Single(result.ExpiredEffects).HandlerApplied);
@@ -541,7 +537,7 @@ public sealed class CampSessionTests
             1,
             new CombatPosition(2, 2));
 
-        var result = new CampSession(new Party([character]), terrain).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character]), terrain).RestFor(5);
 
         Assert.False(character.HasEffect(KnownEffectIds.ClearStinkingCloud));
         Assert.Empty(terrain.Clouds);
@@ -561,7 +557,7 @@ public sealed class CampSessionTests
             0,
             new CombatPosition(3, 3));
 
-        var result = new CampSession(new Party([character]), terrain).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character]), terrain).RestFor(5);
 
         Assert.False(character.HasEffect(KnownEffectIds.RemoveAcidPool));
         Assert.Empty(terrain.AcidPools);
@@ -581,7 +577,7 @@ public sealed class CampSessionTests
         character.Progression.DualClassThreshold = -1;
         character.AddEffect(new(KnownEffectIds.RecalcLevelBucket, 5, 255, 1));
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character])).RestFor(5);
 
         Assert.Equal(3, character.Progression.LevelBucket);
         Assert.Empty(character.Effects);
@@ -597,7 +593,7 @@ public sealed class CampSessionTests
         character.Runtime.QuickFight = 1;
         character.AddEffect(new(KnownEffectIds.Fear, 5, 255, 1));
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character])).RestFor(5);
 
         Assert.Equal((byte)0, character.Identity.Npc);
         Assert.Equal(0, character.Runtime.QuickFight);
@@ -615,7 +611,7 @@ public sealed class CampSessionTests
         character.Identity.SetNpc(0xB3);
         character.AddEffect(new(new(id), 5, strength, 1));
 
-        var result = new CampSession(new Party([character])).AdvanceRestTime(5);
+        var result = new CampSession(new Party([character])).RestFor(5);
 
         Assert.Equal(hostile, character.Runtime.Hostile);
         Assert.Equal(0, character.Identity.Npc);
@@ -773,7 +769,7 @@ public sealed class CampSessionTests
         character.AddEffect(new(KnownEffectIds.CancelDamage, 0, 0, 0));
         character.AddEffect(new(KnownEffectIds.PoisonDamage, 10, 7, 1));
 
-        var advance = new CampSession(new Party([character])).AdvanceRestTime(25);
+        var advance = new CampSession(new Party([character])).RestFor(25);
 
         Assert.Equal(5, character.CurrentHitPoints);
         Assert.Equal(2, advance.ExpiredEffects.Count);
@@ -1176,15 +1172,15 @@ public sealed class CampSessionTests
         character.MaximumHitPoints = 10;
         character.CurrentHitPoints = 2;
         var session = new CampSession(new Party([character]));
-        session.AdvanceRestTime(1_435);
+        session.RestFor(1_435);
         character.AddEffect(new(KnownEffectIds.DiseaseHitPoints, 5, 1, 1));
         character.AddEffect(new(new(5), 0, 0, 0));
 
-        var advance = session.AdvanceRestTime(15);
+        var advance = session.RestFor(15);
 
         Assert.Equal(1, character.CurrentHitPoints);
         Assert.Equal(2, advance.ExpiredEffects.Count);
-        Assert.Equal(1, Assert.Single(advance.NaturalHealing).HitPointsRestored);
+        Assert.Equal(1, advance.HealingTicks);
         Assert.Equal(10, session.NaturalHealingElapsedMinutes);
     }
 
@@ -1217,12 +1213,12 @@ public sealed class CampSessionTests
         character.Status = status;
         character.InPlay = inPlay;
 
-        var advance = new CampSession(new Party([character])).AdvanceRestTime(1_440);
+        var advance = new CampSession(new Party([character])).RestFor(1_440);
 
         Assert.Equal(expectedHitPoints, character.CurrentHitPoints);
         Assert.Equal(expectedStatus, character.Status);
         Assert.Equal(expectedInPlay, character.InPlay);
-        Assert.Equal(expectedHitPoints > 5 ? 1 : 0, advance.NaturalHealing.Count);
+        Assert.Equal(1, advance.HealingTicks);
     }
 
     [Theory]
@@ -1237,7 +1233,7 @@ public sealed class CampSessionTests
             character.CurrentHitPoints = (byte)current;
             character.MaximumHitPoints = (byte)maximum;
 
-            new CampSession(new Party([character])).AdvanceRestTime(1_440);
+            new CampSession(new Party([character])).RestFor(1_440);
 
             var expected = current == 255 ? 0 : current >= maximum ? maximum : current + 1;
             Assert.Equal(expected, character.CurrentHitPoints);
@@ -1245,7 +1241,7 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void RestHealingCanReviveAtMaximumWithoutReportingHitPointGain()
+    public void RestHealingCanReviveAtMaximumWithoutHitPointGain()
     {
         // fxengine.pas:1066-1086 applies the noncombat transition even at full HP.
         var character = CreateCharacter();
@@ -1254,16 +1250,16 @@ public sealed class CampSessionTests
         character.Status = CreatureStatus.Unconscious;
         character.InPlay = false;
 
-        var advance = new CampSession(new Party([character])).AdvanceRestTime(1_440);
+        var advance = new CampSession(new Party([character])).RestFor(1_440);
 
         Assert.Equal(0, character.CurrentHitPoints);
         Assert.Equal(CreatureStatus.Okay, character.Status);
         Assert.True(character.InPlay);
-        Assert.Empty(advance.NaturalHealing);
+        Assert.Equal(1, advance.HealingTicks);
     }
 
     [Fact]
-    public void RestHealingCarriesAcrossCallsAndAggregatesMultipleDays()
+    public void RestHealingCarriesAcrossRestsAndHealsEachDay()
     {
         // gametime.pas:341-355: healTicks persists between rests and resets every 288 ticks.
         var character = CreateCharacter();
@@ -1271,11 +1267,11 @@ public sealed class CampSessionTests
         character.MaximumHitPoints = 10;
         var session = new CampSession(new Party([character]));
 
-        session.AdvanceRestTime(1_000);
-        var advance = session.AdvanceRestTime(2_000);
+        session.RestFor(1_000);
+        var advance = session.RestFor(2_000);
 
         Assert.Equal(3, character.CurrentHitPoints);
-        Assert.Equal(2, Assert.Single(advance.NaturalHealing).HitPointsRestored);
+        Assert.Equal(2, advance.HealingTicks);
         Assert.Equal(120, session.NaturalHealingElapsedMinutes);
     }
 
@@ -1288,18 +1284,18 @@ public sealed class CampSessionTests
         character.MaximumHitPoints = 10;
         var session = new CampSession(new Party([character]));
         session.Enter();
-        session.AdvanceRestTime(1_435);
+        session.RestFor(1_435);
         session.Exit();
 
         session.Enter();
-        var first = session.AdvanceRestTime(5);
+        var first = session.RestFor(5);
 
         Assert.Equal(5, character.CurrentHitPoints);
-        Assert.Empty(first.NaturalHealing);
+        Assert.Equal(0, first.HealingTicks);
         Assert.Equal(5, session.NaturalHealingElapsedMinutes);
-        var second = session.AdvanceRestTime(1_435);
+        var second = session.RestFor(1_435);
         Assert.Equal(6, character.CurrentHitPoints);
-        Assert.Single(second.NaturalHealing);
+        Assert.Equal(1, second.HealingTicks);
     }
 
     [Fact]
@@ -1307,7 +1303,7 @@ public sealed class CampSessionTests
     {
         var session = new CampSession(new Party([CreateCharacter()]));
         session.Enter();
-        session.AdvanceRestTime(1_435);
+        session.RestFor(1_435);
 
         Assert.Throws<InvalidOperationException>(session.Enter);
         Assert.Equal(1_435, session.NaturalHealingElapsedMinutes);
@@ -1425,9 +1421,9 @@ public sealed class CampSessionTests
         var session = new CampSession(new Party([CreateCharacter()]));
         var world = session.GetOrCreateWorldState();
 
-        session.AdvanceRestTime(1_440);
+        session.RestFor(1_440);
         Assert.Equal(2, world.TopJunction(1));
-        session.AdvanceRestTime(1_440);
+        session.RestFor(1_440);
 
         Assert.Equal(3, world.TopJunction(1));
         Assert.Equal(2, world.TopJunction(0));

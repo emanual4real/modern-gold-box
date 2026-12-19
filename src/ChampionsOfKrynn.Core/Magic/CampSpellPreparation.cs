@@ -13,14 +13,6 @@ public sealed class CampSpellPreparation
         this.spells = spells.ToDictionary(spell => spell.Id);
     }
 
-    public int CalculateMinutes(Character character)
-    {
-        var total = CalculateTotalMinutes(character);
-        return Math.Max(
-            0,
-            total - character.Spells.SpellPreparationElapsedMinutes);
-    }
-
     public int CalculateTotalMinutes(Character character)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -92,19 +84,5 @@ public sealed class CampSpellPreparation
         }
 
         return spell.Level;
-    }
-
-    public IReadOnlyList<CampSpellCompletion> Advance(Character character, int elapsedMinutes)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        ArgumentOutOfRangeException.ThrowIfNegative(elapsedMinutes);
-        var remaining = CalculateMinutes(character);
-        character.Spells.SpellPreparationElapsedMinutes += Math.Min(elapsedMinutes, remaining);
-        if (elapsedMinutes < remaining)
-        {
-            return [];
-        }
-
-        return CampSpellActivities.CompleteParty([character]);
     }
 }

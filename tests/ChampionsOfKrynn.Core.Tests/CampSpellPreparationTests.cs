@@ -19,7 +19,7 @@ public sealed class CampSpellPreparationTests
     {
         var character = CreateCharacter();
 
-        Assert.Equal(0, preparation.CalculateMinutes(character));
+        Assert.Equal(0, preparation.CalculateTotalMinutes(character));
         Assert.Equal(0, character.Spells.SpellPreparation);
     }
 
@@ -29,7 +29,7 @@ public sealed class CampSpellPreparationTests
         var character = CreateCharacter();
         character.Spells.SetMemorized(0, new(1), true);
 
-        Assert.Equal(255, preparation.CalculateMinutes(character));
+        Assert.Equal(255, preparation.CalculateTotalMinutes(character));
         Assert.Equal(4, character.Spells.SpellPreparation);
     }
 
@@ -39,7 +39,7 @@ public sealed class CampSpellPreparationTests
         var character = CreateCharacter();
         character.Spells.SetMemorized(0, new(4), true);
 
-        Assert.Equal(405, preparation.CalculateMinutes(character));
+        Assert.Equal(405, preparation.CalculateTotalMinutes(character));
         Assert.Equal(6, character.Spells.SpellPreparation);
     }
 
@@ -57,7 +57,7 @@ public sealed class CampSpellPreparationTests
                 new(new(4), false),
                 new(new(1), false))));
 
-        Assert.Equal(285, preparation.CalculateMinutes(character));
+        Assert.Equal(285, preparation.CalculateTotalMinutes(character));
         Assert.Equal(4, character.Spells.SpellPreparation);
     }
 
@@ -71,7 +71,7 @@ public sealed class CampSpellPreparationTests
             new(1),
             new StandardItemData(1, KnownEffectIds.Cursed, 0x80)));
 
-        Assert.Equal(0, preparation.CalculateMinutes(character));
+        Assert.Equal(0, preparation.CalculateTotalMinutes(character));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class CampSpellPreparationTests
         var character = CreateCharacter();
         character.Spells.SetMemorized(0, new(99), true);
 
-        Assert.Throws<InvalidOperationException>(() => preparation.CalculateMinutes(character));
+        Assert.Throws<InvalidOperationException>(() => preparation.CalculateTotalMinutes(character));
     }
 
     [Fact]
@@ -135,7 +135,6 @@ public sealed class CampSpellPreparationTests
         character.Spells.SetPreparationElapsedMinutes(100);
 
         Assert.Equal(255, preparation.CalculateTotalMinutes(character));
-        Assert.Equal(155, preparation.CalculateMinutes(character));
     }
 
     private static Character CreateCharacter()

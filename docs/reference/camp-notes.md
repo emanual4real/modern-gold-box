@@ -45,29 +45,24 @@ effects remain unported; the expired effect is marked incomplete and the
 console warns.
 Camp aging processes the original nodes in list
 order, runs each callback before unlinking, and preserves the source's
-second-node head revisit. `AdvanceRestTime` uses five-minute ticks and resets
-per-member effect flags for each rest, including the source quirk where a sole
-renewed effect can stop aging until the next rest. The generic `AdvanceTime`
-path retains ten-minute steps and rechecks every member. A final partial
-five-minute tick is a modern accommodation for arbitrary elapsed times supplied
-by the rest adapter. When a callback removes the saved next node, the port
+second-node head revisit. Rest (`BeginRest` then `AdvanceRestStep`) uses five-minute
+ticks and sets per-member effect flags once per rest, including the source
+quirk where a sole renewed effect can stop aging until the next rest. The
+generic `AdvanceTime` path retains ten-minute steps and rechecks every member.
+When a callback removes the saved next node, the port
 safely skips it instead of dereferencing the source's potentially freed
 pointer. Combat uses a separate simplified aging path. These are source-derived
 rules, not a Pascal runtime comparison.
 
-The console still applies returned elapsed rest time through its batch rest
-adapter after spell preparation or Fix has completed; the MonoGame camp flow
-advances the same five-minute loop used by the source. The console's batch
-interactions between effect expiry, spell preparation, and Fix healing remain
-unverified.
+Rest and Fix advance only through `CampRestProcess`, the same five-minute loop
+the source uses. The batch rest adapter (`CampRestCommand`,
+`CampSession.AdvanceRestTime`) was removed on 2026-12-19.
 
 Natural rest healing occurs after effect aging at each 288th five-minute tick,
 including the source's noncombat revival and byte-addition wrap at 255 HP.
 `CampRestProcess` uses `CampSession.CheckRestingHeal`, which resets the count
 to zero and reports the day boundary even when nobody gains a hit point, so
-MonoGame shows "The Whole Party Is Healed" for the game-speed pause. The batch
-`AdvanceRestTime` result still reports positive HP gains only and accumulates
-partial ticks as an adapter convention; the generic `AdvanceTime` retains its
+MonoGame shows "The Whole Party Is Healed" for the game-speed pause. The generic `AdvanceTime` retains its
 earlier end-of-call healing and shares that carry, unlike the source's
 rest-only healing counter.
 Entering camp resets the counter (`camp.pas:1141`), including carry restored
@@ -113,11 +108,11 @@ code.
 | The rest menu's left/right field cycling cannot be reached, because the horizontal menu keeps those keys to move its own highlight. | Reproduced: left and right move the menu highlight. | Preserved |
 | Rule-book question uses `Random(25) + 1` (`camp.pas:144`), leaving the journal questions 26-39 unreachable. | Reproduced: `RuleBookPromptSession` picks 1-25; `RuleBookTable` keeps 26-39 decodable. | Preserved (SOURCE DEFECT) |
 | Special spell allowance can remain unset without cleric levels. | Do not reproduce uninitialized state. Return explicit failure. | Intentional safety correction |
-| Scribing checks readable items for pending detection but later searches all item records when marking the selected spell (`camp.pas:575-586`). | **PORT DEFECT:** the command searches only `ScrollData`. | Port defect |
+| Scribing checks readable items for pending detection but later searches all item records when marking the selected spell (`camp.pas:575-586`). | `CampScribeCommand` searches every item variant's spell-slot bytes, and a matching non-scroll byte gets the pending bit (SOURCE DEFECT). | Preserved |
 | Scribing indexes spell class/level into slots without a range guard. | Reject invalid/out-of-range spell definitions instead of reading out of bounds. | Intentional safety correction |
 | Memorizing reads `slots[spellClass, spellLevel]` (`camp.pas:243-250`) for every known spell, and `slots` is `array[0..3, 1..5]` (`types.pas:336`), so a known Restoration (spell 56, class 0, level 7) reads into the next class's row. | Reject it: `CampMemorizeCommand` refuses it and `SpellSlotCalculator.TryCalculate` gives it no slots, so the list filter after a memorize no longer throws. | Intentional safety correction |
 | Effect aging can revisit the head after the second node expires, and a removal callback can free the saved next node. | Preserve the head revisit; skip a removed next node rather than dereferencing freed memory. | Partial compatibility / intentional safety correction |
-| Rest can clear a member's effect flag when the last timed effect renews itself during removal. | Preserve this in `AdvanceRestTime`; a new rest resets the flags. | Preserved |
+| Rest can clear a member's effect flag when the last timed effect renews itself during removal. | Preserve this in `AdvanceRestStep`; `BeginRest` resets the flags for a new rest. | Preserved |
 | Rest healing adds one to the byte-sized current HP before capping, so 255 HP wraps to zero. | Preserve the byte wrap on the source-compatible rest path. | Preserved |
 | Fix's `healingMinutes` starts uninitialized. | Do not reproduce the nondeterministic accumulator; start from zero. | Required C# difference |
 | Fix repeats the previous member's light/serious/critical minutes for a member who cannot cast (`camp.pas:1046-1077`). | **PORT DEFECT:** the port resets them for each member. | Port defect |

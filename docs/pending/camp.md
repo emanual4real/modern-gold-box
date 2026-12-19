@@ -16,11 +16,10 @@ parts are the boxes under them.
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | Known/pending checks, slot access and marking of the first item (any variant) whose spell-slot bytes match are implemented (`camp.pas:575-586`) |
 | `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | A member who cannot cast repeats the previous member's cure minutes as in `camp.pas:1046-1077`. Cure rolls, party-order healing and the Fix rest loop are implemented |
 | `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
-| Batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | NOOP for now (marked in code): headless stand-in, no longer used by any shell since the console adapter was removed: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Exact audio and DOS acceptance remain; Pics/Animation will not be implemented (see [completed](../completed/camp.md)) |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
 | Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partial | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented. Every timed removal the source creates (11, 12, 14, 15, 22, 23, 27, 34, 38, 40, 43, 44, 58, 60, 62, 77, 80, 111, 113) completes on the camp clock when the host supplies the item catalog and `EffectRandom`; deaths during aging run condition 13. Remaining: DOS acceptance |
-| Natural rest healing | `CampSession.CheckRestingHeal` / `CampSession.AdvanceRestTime` | Partial | The Rest loop heals on the 288th step, resets the count and announces it as the source does. The batch `AdvanceRestTime` path (headless tests only) still aggregates healing with modern partial ticks |
+| Natural rest healing | `CampSession.CheckRestingHeal` / `CampRestProcess` | Implemented | The Rest loop heals on the 288th step, resets the count and announces it as the source does (`gametime.pas:337-357`). The batch `AdvanceRestTime` path was removed on 2026-12-19, so every camp rest takes this path |
 | Base-item definitions | `BaseItemRecordCodec` / `BaseItemCatalogBuilder` | Partial | 16-byte rows; 128-row observed and 129-row source-sized tables accepted without synthesizing missing definitions; see `character-item-record-layout.md` |
 | Ready/unready item rules | `EquipmentCommand` / `CharacterViewSession` | Partial | Core follows viewchar.pas:596-609 for every special kind: kinds 0/2 grant and remove the item's effect, 3/5 recalculate Strength, 9 removes effect 23 on unready, and the rest do nothing; no item is refused. Effect 24's detect-invisibility targeting is tested. Removal handlers not ported for effects no shipped item grants leave HandlerIncomplete set; see [character-items](character-items.md). |
 | Item capacity/trade/splitting/merging | `ItemInventoryService` | Partial | Pascal capacity check, character transfer, same-character reordering, linked-list-equivalent stack insertion, and 255-boundary stack joining are implemented; selection/UI remain deferred |
@@ -43,11 +42,13 @@ is under "Remaining camp work"):
 - [x] Fix repeats the previous member's cure minutes for a member who cannot
       cast (`camp.pas:1046-1077`; `CampFixCommand`).
 - [ ] Mouse and joystick input for the rest menu and the Stop Resting prompt.
-- [ ] Remove the batch rest stand-in (`CampRestCommand`,
-      `CampSpellPreparation.Advance`, the batch `AdvanceRestTime` healing
-      path), or make it follow the source. No shell uses it; it completes
-      every pending spell at once and keeps modern elapsed-minute progress
-      and partial healing ticks, none of which the source does.
+- [x] Removed the batch rest stand-in (`CampRestCommand`, `CampRestResult`,
+      `CampSpellPreparation.Advance` and `CalculateMinutes`, the batch
+      `CampSession.AdvanceRestTime`). Rest and Fix use only the stepped
+      `CampRestProcess`.
+- [ ] Remove the modern `SpellbookState.SpellPreparationElapsedMinutes`
+      save sidecar field. Nothing sets it any more, and nothing reads it
+      except the save round trip. Removing it changes the modern save format.
 - [ ] Exact camp audio in the MonoGame adapter.
 - [ ] Camp ECL lifecycle: original redraw, recently-saved and cursor details.
 - [ ] `CampMemorizeMenu`: persistent bonus-world validation.
