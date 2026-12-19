@@ -2330,8 +2330,7 @@ public sealed class CombatSession
             // check; a wielder that never had a target reads a stale
             // pointer. C# has none, so no target means nothing happens.
             // PORT DEFECT: no 'is Paralyzed' name animation
-            // (effhndlr.pas:695), and the port also honors the immunity
-            // effects as a paralyzing hit does.
+            // (effhndlr.pas:695).
             if (wielder.Target is { } paralyzeTargetId)
             {
                 new CombatPostHitEffectService(random)
@@ -2392,8 +2391,7 @@ public sealed class CombatSession
             // check; a wielder that never had a target reads a stale
             // pointer. C# has none, so no target means nothing happens.
             // PORT DEFECT: no 'is Paralyzed' name animation
-            // (effhndlr.pas:695), and the port also honors the immunity
-            // effects as a paralyzing hit does.
+            // (effhndlr.pas:695).
             if (wielder.Target is { } ghoulTargetId)
             {
                 new CombatPostHitEffectService(random)

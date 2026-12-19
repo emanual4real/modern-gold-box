@@ -1231,13 +1231,11 @@ public sealed class CombatAttackCommand
         ushort minutes,
         Character? attacker = null)
     {
+        // effhndlr.pas:691-698 ParalyzeTarget only rolls a type-0 save and
+        // then AddEffect(52): it never reads effect 97 and never runs
+        // condition 9. Effect 99 protects through that save, which
+        // condition 12 sets to 100 (effhndlr.pas:1946-1951).
         ArgumentNullException.ThrowIfNull(defender);
-        if (defender.HasEffect(KnownEffectIds.ImmuneParalysis) ||
-            defender.HasEffect(KnownEffectIds.ImmuneParalysisPoison))
-        {
-            return false;
-        }
-
         if (new SavingThrowService(random).Roll(
             defender,
             0,

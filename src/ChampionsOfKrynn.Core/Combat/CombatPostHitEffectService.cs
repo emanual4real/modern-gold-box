@@ -72,9 +72,11 @@ public sealed class CombatPostHitEffectService
         CombatantState defender,
         Character? attacker = null)
     {
-        if (defender.Character.HasEffect(KnownEffectIds.ImmuneParalysis) ||
-            defender.Character.HasEffect(
-                KnownEffectIds.ImmuneParalysisPoison) ||
+        // effhndlr.pas:691-698 ParalyzeTarget only rolls a type-0 save and
+        // then AddEffect(52): it never reads effect 97 and never runs
+        // condition 9. Effect 99 protects through that save, which
+        // condition 12 sets to 100 (effhndlr.pas:1946-1951).
+        if (
             // RollSavingThrow reads curChar, the attacker, for effects 8/9/45/46
             // (effhndlr.pas:809-825).
             savingThrows.Roll(

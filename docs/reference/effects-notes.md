@@ -246,9 +246,9 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 94 | `EffConSpellSave` | 1907 | 12 | Constitution bonus 1-5 on save types 0, 2, 4. SOURCE DEFECT: undefined outside 4-20 |
 | 95 | `EffElfResistance` | 1922 | 9 | 90% to resist sleep and charm. **Implemented** 2026-12-19 |
 | 96 | `EffImmuneSleepCharm` | 1930 | 9 | Cancels charm and sleep. **Implemented** 2026-12-19 |
-| 97 | `EffImmuneParalysis` | 1936 | 9 | Cancels paralysis |
+| 97 | `EffImmuneParalysis` | 1936 | 9 | Cancels paralysis. **Implemented** 2026-12-19 |
 | 98 | `EffImmuneCold` | 1941 | 6, 9 | Cancels cold attacks |
-| 99 | `EffImmuneParalysisPoison` | 1946 | 9, 12 | Cancels poison and paralysis; type-0 saves succeed |
+| 99 | `EffImmuneParalysisPoison` | 1946 | 9, 12 | Cancels poison and paralysis; type-0 saves succeed. **Implemented** 2026-12-19 |
 | 100 | `EffHalfSlashPierce` | 1953 | 5 | Halves slashing or piercing weapon damage |
 | 101 | `EffHolyWater` | 1963 | 5 | A holy water vial does 1d6+1 |
 | 102 | `EffNoneB` | 1971 | 6 | Empty handler |

@@ -619,16 +619,32 @@ public sealed class CombatAttackCommandTests
         Assert.True(result.TargetParalyzed);
     }
 
-    [Theory]
-    [InlineData(97)]
-    [InlineData(99)]
-    public void TryParalyzeTargetHonorsParalysisImmunity(byte immunityId)
+    [Fact]
+    public void ParalyzeTargetIgnoresEffectNinetySeven()
     {
-        var (session, attacker, defender) = CreateEncounter();
+        // effhndlr.pas:691-698 ParalyzeTarget rolls a type-0 save and calls
+        // AddEffect(52): no condition 9 runs, so effect 97 does not stop it.
+        var (_, _, defender) = CreateEncounter();
         defender.Character.SavingThrows.Set(0, 20);
-        defender.Character.AddEffect(new(new(immunityId), 0, 1, 0));
+        defender.Character.AddEffect(new(new(97), 0, 1, 0));
 
-        var applied = new CombatAttackCommand(new FixedRandom(1))
+        var applied = new CombatAttackCommand(new FixedRandom(10))
+            .TryParalyzeTarget(defender.Character, 100);
+
+        Assert.True(applied);
+        Assert.True(defender.Character.HasEffect(KnownEffectIds.Paralyzed));
+    }
+
+    [Fact]
+    public void EffectNinetyNineSavesParalysisThroughTheSaveRoll()
+    {
+        // effhndlr.pas:1946-1951: condition 12 sets a type-0 save roll to
+        // 100, so the save in ParalyzeTarget (effhndlr.pas:693) passes.
+        var (_, _, defender) = CreateEncounter();
+        defender.Character.SavingThrows.Set(0, 20);
+        defender.Character.AddEffect(new(new(99), 0, 1, 0));
+
+        var applied = new CombatAttackCommand(new FixedRandom(10))
             .TryParalyzeTarget(defender.Character, 100);
 
         Assert.False(applied);
