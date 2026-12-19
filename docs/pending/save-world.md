@@ -84,26 +84,6 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 
 ### 6. Acceptance
 
-- [ ] Original-runtime movement, ECL, combat, camp, save and reload sequence.
-- [ ] A surviving post-combat, save and reload sequence. The first original
-      encounter killed the party.
-- [ ] Compare the result with the modern path using the procedure below.
-
-## Acceptance procedure
-
-1. Duplicate one user-owned DOS v1.2 save and all companion files into a
-   disposable directory; hash the originals before and after the experiment.
-2. In the disposable copy, load the save in the historical runtime, perform one
-   move, one ECL interaction, one combat, camp once, save, and reload. When the
-   host has no audio device, run `tools/run_original_game.py` with
-   `--audio-capture /tmp/m7-reference.raw` so the PC-speaker stream is retained
-   for later comparison without enabling a fake native audio path.
-3. Load the untouched copy in the modern path, reproduce the same synthetic
-   input sequence without requiring original pixels, and save to a separate
-   output directory.
-4. Compare normalized zone bytes, map position/facing, wall IDs/slots, clock,
-   party/status/equipment/money, ECL combat result/count, bank flag, and
-   selected-character state.
-5. Record commands, tool versions, hashes, differences, confidence, and the
-   smallest follow-up experiment. This remains **requires user acceptance**
-   and is not satisfiable from the synthetic test suite alone.
+- [ ] Original-runtime movement/ECL/combat/camp/save/reload sequence, a surviving
+      post-combat save and reload, and the comparison procedure: moved to
+      `User Acceptance.md` (Pending DOS acceptance, Save and reload).

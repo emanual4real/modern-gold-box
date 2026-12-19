@@ -72,10 +72,10 @@ public sealed class CampFixCommandTests
         Assert.Equal(5, member.CurrentHitPoints);
     }
 
-    // PORT DEFECT: this test expects the port's behavior. origin source/champions-of-krynn/src/camp.pas:1046-1077
-    // repeats the previous member's minutes for a member who cannot cast.
+    // camp.pas:1046-1077: a member who cannot cast repeats the previous member's minutes, so the healing
+    // estimate is 34 + 34 = 68 and the 420 rest minutes are divided by 68 / 18 = 3.
     [Fact]
-    public void UnconsciousMemberDoesNotRepeatPreviousMembersHealingEstimate()
+    public void UnconsciousMemberRepeatsPreviousMembersMinutes()
     {
         var caster = CreateCharacter(1, 10, 1);
         caster.SpellSlots.Set(0, 4, 1);
@@ -86,7 +86,7 @@ public sealed class CampFixCommandTests
             .Execute(new Party([caster, unconscious]));
 
         Assert.Equal(18, result.MissingHitPoints);
-        Assert.Equal(420, result.RestMinutes);
+        Assert.Equal(140, result.RestMinutes);
     }
 
     [Fact]

@@ -23,6 +23,25 @@ public sealed class CampScribeCommandTests
     }
 
     [Fact]
+    public void MarksNonScrollItemWhoseSpellSlotByteMatches()
+    {
+        // camp.pas:575-586 checks every item's overlaid spells[1..3] bytes.
+        var character = CreateCharacter();
+        character.SpellSlots.Set(0, 2, 1);
+        character.AddItem(new(
+            new(1),
+            "Wand",
+            new(5),
+            new StandardItemData(9, new(0), 2)));
+
+        var result = command.Execute(character, new(2));
+
+        Assert.True(result.Succeeded);
+        var data = Assert.IsType<StandardItemData>(character.Inventory[0].Variant);
+        Assert.Equal(0x82, data.Special);
+    }
+
+    [Fact]
     public void RejectsSpellAlreadyKnown()
     {
         var character = CreateCharacter();

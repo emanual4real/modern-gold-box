@@ -395,3 +395,38 @@
 - Save editor (command line)
     - [ ] `--dev ... --dry-run -- "give 1 item 18"` reports the change but leaves the save alone
     - [ ] The same command without `--dry-run` writes the slot and makes a `.dev-backup` copy
+## Pending DOS acceptance
+Moved from `docs/pending/`. The DOS game cannot be driven from the development
+container, so these need the original run through `python3 tools/run_original_game.py`
+(DOSBox-X on a writable copy). Work only on copies.
+
+### Camp
+- [ ] Rule-book check (`camp.pas:98-170`): confirm the fixed screen in the running game. A failed check ends the game without saving (`camp.pas:1163-1164`). Escape cancels instead of submitting (`textrend.pas:438`), which is deliberate.
+- [ ] Accept the rewritten Rest against the DOS runtime: `CampRestProcess` steps every member as `gametime.pas:431-482` does (see the Rest section under Camp).
+- [ ] DOS captures for Rest: single spell, multiple spells, multiple spellcasters, Stop Resting, a full-day heal, an interruption, and moon-phase progression. Compare message timing, exact HP/state, and timed-effect aging results.
+- [ ] DOS captures for Cast target cancellation, duplicate cast counts, robe bonus spell accounting, Scribe failure messages, and Display paging/visible-effect selection.
+
+### Combat
+- [ ] MonoGame key capture and pacing.
+- [ ] The cast line, attacks of opportunity showing between the turn and the move step, MonoGame icon holding, terrain hold and round-event ordering (no unit tests).
+- [ ] DOSBox reference captures in `evidence/` of panel text and ordering: single-swing kill, multi-attack, backstab, ranged miss, party member downed, spell area kill. Then promote the mapping rows to **Verified**.
+- [ ] Message delay calibration of PauseOnly/`Delay` against the running original, and reference-audio comparison of the PC-speaker/Tandy output (`--audio-capture`).
+
+### Post-combat
+Save a game in a free slot just before a winnable fight that drops coins (ideally with an NPC, `npc > $7F`, with a nonzero share weight). Copy the slot's save files to a separate directory, play each scenario in the original, then load the copy in the port (`--load-slot`, see `docs/reference/running-and-building.md`) and repeat. Take an F12 screenshot in the port and a DOSBox-X screenshot in the original of each screen. Record the slot, keys, and every difference in text, row/column, color, prompt or flow.
+- [ ] Win with an NPC and coins: window frame; from column 5, row 5, one "<name> takes and hides his/her share." per okay NPC, 2 rows apart, wrapped at column 34; white "press <enter>/<return> to continue" (`postcbt.pas:596-612`)
+- [ ] Summary after a win: row 3 "The party has won."; row 5 "Each character receives N"; row 7 "experience points." Record N and each XP gain: +10% single-class with high prime abilities, half for two classes, a third for three (lines 115-139, 309-325)
+- [ ] Party flees (a member Running, nobody okay): "The party has fled.", experience 0, treasure discarded (lines 291-300)
+- [ ] Loot menu: View frame and PIC 60; "View Take Pool Share Exit" with money, "View Take Pool Exit" with items only, " Detect" before Exit when the current character has spell 5/11/77/103 memorized and items remain (lines 467-486); Up/Down change the current character
+- [ ] Exit with treasure left: rows 17-19 green "There is still treasure left.  " then white from column 32 "Do you" / "want to go back and claim your" / "treasure?"; Enter takes the highlight, Escape does nothing, Yes goes back, No leaves (lines 495-510)
+- [ ] Every player character dies: no share, summary or loot; frame with "The monsters rejoice for the party" / "has been destroyed" from column 2, row 5; light magenta "Press any key to continue" on row 24 (lines 684-692)
+
+### Save and reload
+- [ ] Original-runtime movement, ECL, combat, camp, save and reload sequence.
+- [ ] A surviving post-combat, save and reload sequence (the first original encounter killed the party).
+- [ ] Compare with the modern path:
+    1. Duplicate one user-owned DOS v1.2 save and all companion files into a disposable directory; hash the originals before and after.
+    2. In the copy, load the save in the original, perform one move, one ECL interaction, one combat, camp once, save, and reload. Without an audio device, add `--audio-capture /tmp/m7-reference.raw`.
+    3. Load the untouched copy in the modern path, repeat the same input sequence, and save to a separate output directory.
+    4. Compare normalized zone bytes, map position/facing, wall IDs/slots, clock, party/status/equipment/money, ECL combat result/count, bank flag, and selected-character state.
+    5. Record commands, tool versions, hashes, differences, confidence, and the smallest follow-up experiment.

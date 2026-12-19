@@ -72,12 +72,13 @@ public sealed class CampScribeCommand
             return CampScribeResult.Success();
         }
 
-        // PORT DEFECT: origin source/champions-of-krynn/src/camp.pas:575-586 marks the first item of any kind
-        // whose spell slot holds this ID; this searches scroll data only.
+        // camp.pas:575-586 marks the first item of any kind whose three overlaid spell-slot bytes hold this ID
+        // (types.pas:30-39: charges/effect/special share storage with spells[1..3]); every variant is searched.
+        // SOURCE DEFECT: camp.pas:575-586 does not check the item type, so a non-scroll whose charges, effect or
+        // special byte equals the spell ID gets its $80 bit set. Preserved as in the source.
         foreach (var item in character.Inventory)
         {
-            if (item.Variant is ScrollData scroll &&
-                TryMarkPending(scroll, spellId, null, out var updated))
+            if (TryMarkAnyVariant(item.Variant, spellId, out var updated))
             {
                 item.ReplaceVariant(updated);
                 return CampScribeResult.Success();
@@ -85,6 +86,53 @@ public sealed class CampScribeCommand
         }
 
         return CampScribeResult.Failure("The selected scroll spell was not found.");
+    }
+
+    private static bool TryMarkAnyVariant(
+        ItemVariant variant,
+        SpellId spellId,
+        out ItemVariant updated)
+    {
+        const byte PendingFlag = 0x80;
+        updated = variant;
+        switch (variant)
+        {
+            case ScrollData scroll when TryMarkPending(scroll, spellId, null, out var marked):
+                updated = marked;
+                return true;
+            case StandardItemData standard:
+                if (standard.Charges == spellId.Value)
+                {
+                    updated = standard with { Charges = (byte)(standard.Charges | PendingFlag) };
+                }
+                else if (standard.Effect.Value == spellId.Value)
+                {
+                    updated = standard with { Effect = new((byte)(standard.Effect.Value | PendingFlag)) };
+                }
+                else if (standard.Special == spellId.Value)
+                {
+                    updated = standard with { Special = (byte)(standard.Special | PendingFlag) };
+                }
+
+                return !ReferenceEquals(updated, variant);
+            case RandomItemData random:
+                if (random.First == spellId)
+                {
+                    updated = random with { First = new((byte)(spellId.Value | PendingFlag)) };
+                }
+                else if (random.Second == spellId)
+                {
+                    updated = random with { Second = new((byte)(spellId.Value | PendingFlag)) };
+                }
+                else if (random.Third == spellId)
+                {
+                    updated = random with { Third = new((byte)(spellId.Value | PendingFlag)) };
+                }
+
+                return !ReferenceEquals(updated, variant);
+            default:
+                return false;
+        }
     }
 
     private static bool HasPending(ScrollData scroll, SpellId spellId) =>

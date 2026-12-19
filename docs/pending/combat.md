@@ -387,32 +387,7 @@ only for context.
 
 ### Post-combat runtime acceptance
 
-This check **requires user acceptance**: the original game cannot be driven to
-these screens from the synthetic test suite. Work only on copies.
-
-1. Launch the original with `python3 tools/run_original_game.py`. It runs
-   DOSBox-X on the writable copy in
-   `~/.local/share/modern-gold-box/original-game/GAME`. Save a game in a
-   free slot just before a fight that can be won and drops coins. If you
-   can, use a party with an NPC (`npc > $7F`) that has a nonzero share
-   weight. Copy that slot's save files to a separate directory, which the
-   port then loads.
-2. Play each scenario below in the original, then load the copied slot in
-   the port (`--load-slot`, see
-   [running-and-building.md](../reference/running-and-building.md)) and
-   play it again. Take an F12 screenshot of each screen in the port and a
-   DOSBox-X screenshot in the original.
-3. Record the save slot, the keys pressed, and every difference in text,
-   row/column, color, prompt or flow, with its screenshot pair.
-
-| Scenario | Expected (source) |
-|---|---|
-| Win with an NPC in the party and coins dropped | Window frame; from column 5, row 5, one "<name> takes and hides his/her share." per okay NPC, 2 rows apart, wrapped at column 34; white "press <enter>/<return> to continue" (`postcbt.pas:596-612`) |
-| Summary after a win | Row 3 "The party has won."; row 5 "Each character receives N"; row 7 "experience points." Record N and each character's XP gain: +10% for a single-class character with high prime abilities, half for two classes, a third for three (lines 115-139, 309-325) |
-| Party flees (a member Running at the end, nobody okay) | "The party has fled.", experience 0, treasure discarded (lines 291-300) |
-| Loot menu | View frame and PIC 60; options "View Take Pool Share Exit" with money, "View Take Pool Exit" with items only, " Detect" before Exit when the current character is in play with spell 5/11/77/103 memorized and items remain (lines 467-486); Up/Down change the current character |
-| Exit with treasure left | Rows 17-19: green "There is still treasure left.  " then, in white from column 32, "Do you" / "want to go back and claim your" / "treasure?"; Yes/No, Enter takes the highlight, Escape does nothing, Up/Down change the current character, Yes goes back, No leaves (lines 495-510) |
-| Every player character dies | No share, summary or loot; window frame with "The monsters rejoice for the party" / "has been destroyed" from column 2, row 5; light magenta "Press any key to continue" on row 24; any key goes on (lines 684-692) |
+Moved to `User Acceptance.md` (Pending DOS acceptance, Post-combat).
 
 ### Prerequisites stood in for
 
@@ -499,11 +474,6 @@ test evidence rather than hidden in the status table.
       computer branch does, but no AI-specific ground policy is verified),
       the `AdvanceAimTarget` moving-icon flight between aim targets, and
       the target-list scratch buffer.
-- [ ] Reference captures (need the original game run in DOSBox-X through
-      `tools/run_original_game.py`, with `--audio-capture` for audio):
-      exact message delay calibration of PauseOnly/`Delay` against the
-      running original, and reference-audio comparison of the native
-      PC-speaker/Tandy driver output. Neither can be derived from the
-      Pascal source alone; the port uses the source's constants
-      (`CombatTiming`, `textrend.pas:514-517`).
+- [ ] Reference captures (message delay calibration, reference audio): moved to
+      `User Acceptance.md`.
 - [x] Combat status reveal, with a configurable characters-per-second adapter.

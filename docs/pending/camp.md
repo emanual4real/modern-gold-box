@@ -13,8 +13,8 @@ parts are the boxes under them.
 |---|---|---|---|
 | `RestForSpellPrep` | `CampRestProcess.BeginSpellPreparation` / `CampScreenSession` / `MonoGameCamp` | Partial | Longest member preparation fills the rest time, the interactive `CampRest` runs, and the rest time is cleared afterwards; each rest restarts the base wait. The position/time line is printed after every rest, interrupted or not (`camp.pas:430`), and keeps the pre-rest time while resting, as `CampRest` never prints it. DOS acceptance is pending |
 | `CampRest` loop and spell timers | `CampRestProcess` / `RestTime` / `CampSession` | Partial | Source-ordered five-minute steps: rest-time decrement, redraw every fifth step, clock and effect aging, daily heal, per-member timers at three steps per spell level (scribing before memorizing, one spell per timer), base-hour ticks every twelfth step, and the rest-period interruption roll. Fix now uses the same silent stepped process; DOS acceptance is pending |
-| `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | **PORT DEFECT:** marking searches only scroll data, not all items (`camp.pas:575-586`). Known/pending checks, slot access and first matching scroll are implemented |
-| `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | **PORT DEFECT:** the previous member's cure minutes are not repeated for a member who cannot cast (`camp.pas:1046-1077`). Cure rolls, party-order healing and the Fix rest loop are implemented |
+| `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | Known/pending checks, slot access and marking of the first item (any variant) whose spell-slot bytes match are implemented (`camp.pas:575-586`) |
+| `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | A member who cannot cast repeats the previous member's cure minutes as in `camp.pas:1046-1077`. Cure rolls, party-order healing and the Fix rest loop are implemented |
 | `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
 | Batch rest | `CampRestCommand` / `CampSpellPreparation.Advance` | Partial | NOOP for now (marked in code): headless stand-in, no longer used by any shell since the console adapter was removed: completes every pending spell at once after a reported elapsed time and keeps modern elapsed-minute progress, neither of which the source does |
 | MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Exact audio and DOS acceptance remain; Pics/Animation will not be implemented (see [completed](../completed/camp.md)) |
@@ -38,10 +38,10 @@ parts are the boxes under them.
 Open parts of the table (DOS acceptance of Rest, Fix, aging and the rule book
 is under "Remaining camp work"):
 
-- [ ] PORT DEFECT: Scribe marking searches only scroll data, not all items
+- [x] Scribe marking now searches every item variant's spell-slot bytes
       (`camp.pas:575-586`; `CampScribeCommand`).
-- [ ] PORT DEFECT: Fix does not repeat the previous member's cure minutes for
-      a member who cannot cast (`camp.pas:1046-1077`; `CampFixCommand`).
+- [x] Fix repeats the previous member's cure minutes for a member who cannot
+      cast (`camp.pas:1046-1077`; `CampFixCommand`).
 - [ ] Mouse and joystick input for the rest menu and the Stop Resting prompt.
 - [ ] Remove the batch rest stand-in (`CampRestCommand`,
       `CampSpellPreparation.Advance`, the batch `AdvanceRestTime` healing
@@ -75,7 +75,7 @@ therefore valid only within these explicit boundaries:
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
 | Effect and item callbacks behind `magic.pas` spells | Every camp-capable spell definition has a handler or an exact source no-op (`CampSpellHandlerDispatcher`) | Remaining item-backed callback kinds, caster state, animation, and stat recalculation after effects |
-| Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; readiness, Remove Curse, and camp callback paths share the implemented item-effect grant/removal dispatcher; Scribe examines `ScrollData`; save/load preserves supported record bytes | Unimplemented item-effect handlers and full ability recalculation, scroll-item edge cases, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
+| Equipment and item semantics from `viewchar.pas`, `charhlp.pas`, and `money.pas` | Synthetic or loaded `Item` records; readiness, Remove Curse, and camp callback paths share the implemented item-effect grant/removal dispatcher; Scribe's pending check examines `ScrollData` and its marking step examines every item variant; save/load preserves supported record bytes | Unimplemented item-effect handlers and full ability recalculation, scroll-item edge cases, encumbrance, appraisal/value, shops, trading, and item use outside the implemented handlers |
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Effect aging dispatch from `effhndlr.pas` | No stand-in since 2026-12-18: `CampSession.AdvanceTime` handles poison, disease, regeneration and invisibility renewal, and every timed removal completes outside combat | DOS acceptance of aging results; message timing (see the effect-handler message item below) |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
@@ -98,25 +98,8 @@ recording a new stand-in here.
       the list is left (Exit, E or Escape), and the list stays drawn under
       the prompt. Also covers Cast, Memorize and Scribe selection lists
       (`CastMenu`, `SpellMenu`).
-- [ ] Rule-book check (`camp.pas:98-170`): confirm the fixed screen in the
-      running game (the 2026-12-16 report was fixed from static reading
-      only). A failed check now ends the game without saving, as
-      `camp.pas:1163-1164` does (2026-12-19). Escape cancelling instead of
-      submitting (`textrend.pas:438`) is deliberate and stays.
-
-- [ ] Accept the rewritten Rest against the DOS runtime. The earlier
-      per-tick attempt shared one five-minute step between all party members,
-      so only the first caster progressed; `CampRestProcess` now steps every
-      member as `gametime.pas:431-482` does. **Requires user acceptance**
-      (2026-12-18): the DOS game cannot be driven from the development
-      container (no keyboard injection or screen capture), so the steps and
-      expected rest-time readings are in the Rest section of the root
-      `User Acceptance.md`. `CampRestProcessTests.TwoCastersWithTwoSpellsEachFinishInStepTogether`
-      asserts the same scenario against the port.
-- [ ] Capture DOS acceptance for Rest with a single spell, multiple spells,
-      multiple spellcasters, Stop Resting, a full-day heal, an interruption,
-      and moon-phase progression. Compare message timing and exact HP/state,
-      and the timed-effect aging results.
+- [ ] DOS acceptance for camp (rule-book check, Rest, Rest captures): moved to the
+      Camp part of the Pending DOS acceptance section of `User Acceptance.md`.
 - [ ] Show exploration effect-handler messages while the command runs.
       Every handler message that can print outside combat is now reported
       (2026-12-18): poison, disease, regeneration and effect 60's
@@ -128,9 +111,7 @@ recording a new stand-in here.
       ECL `CLOCK` they can follow script text the source printed later.
 - [ ] Add a focused MonoGame rest-time drawing test for source columns,
       colors, and highlighted field.
-- [ ] Add reproducible DOS acceptance captures for Cast target cancellation,
-      duplicate cast counts, robe bonus spell accounting, Scribe failure
-      messages, and Display paging/visible-effect selection.
+- [ ] DOS acceptance captures for Cast, Scribe and Display: moved to `User Acceptance.md`.
 - [x] Implement the remaining `OnRemove` handlers that require combat-map,
       item, map, animation, or broader character-state adapters before
       claiming full effect aging (2026-12-18). Camp-clock expiry now

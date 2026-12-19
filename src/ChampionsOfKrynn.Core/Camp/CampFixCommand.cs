@@ -81,36 +81,33 @@ public sealed class CampFixCommand
     private int ComputeFixRestTime(Party party, int missing)
     {
         var required = 0;
+        // SOURCE DEFECT: camp.pas:1034-1077 never initializes healingMinutes; C# requires a defined start, so 0 is used.
         var healingEstimate = 0;
-        // PORT DEFECT: origin source/champions-of-krynn/src/camp.pas:1046-1077 keeps the previous member's
-        // light, serious and critical minutes for a member who cannot cast, so
-        // they count again in the healing estimate; this resets them per member.
+        // camp.pas:1046-1077 declares the light, serious and critical minutes outside the member loop and only
+        // reassigns them for a member who can cast, so a member who cannot cast repeats the previous member's values.
+        var lightMinutes = 0;
+        var seriousMinutes = 0;
+        var criticalMinutes = 0;
         foreach (var member in party.Members)
         {
-            var light = 0;
-            var serious = 0;
-            var critical = 0;
+            var characterMinutes = 0;
             if (CanCast(member))
             {
-                light = member.SpellSlots.Get(0, 1);
-                serious = member.SpellSlots.Get(0, 4);
-                critical = member.SpellSlots.Get(0, 5);
+                lightMinutes = member.SpellSlots.Get(0, 1) * 15;
+                seriousMinutes = member.SpellSlots.Get(0, 4) * 60;
+                criticalMinutes = member.SpellSlots.Get(0, 5) * 75;
             }
 
-            var lightMinutes = light * 15;
-            var seriousMinutes = serious * 60;
-            var criticalMinutes = critical * 75;
-            var characterMinutes = 0;
-            if (light > 0)
+            if (lightMinutes > 0)
             {
                 characterMinutes = 240;
                 healingEstimate += 27;
             }
 
-            if (serious + critical > 0)
+            if (seriousMinutes + criticalMinutes > 0)
             {
                 characterMinutes = 360;
-                healingEstimate += critical > 0 ? 78 : 34;
+                healingEstimate += criticalMinutes > 0 ? 78 : 34;
             }
 
             characterMinutes += lightMinutes + seriousMinutes + criticalMinutes;

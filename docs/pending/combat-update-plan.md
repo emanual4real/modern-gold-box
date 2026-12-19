@@ -49,7 +49,7 @@ moves to the completed doc.
 
 ### Phase 7: AI turns
 
-- [ ] User Acceptance of MonoGame key capture and pacing.
+- [ ] User Acceptance of MonoGame key capture and pacing: moved to `User Acceptance.md`.
 
 ### Phase 8: remaining rules
 
@@ -74,12 +74,6 @@ moves to the completed doc.
 
 ### Phase 9: verification
 
-- [ ] Propose combat User Acceptance entries (the operator edits
-      `User Acceptance.md`).
-- [ ] User Acceptance of the cast line, of attacks of opportunity showing
-      between the turn and the move step, and of MonoGame icon holding,
-      terrain hold and round-event ordering (no unit tests).
-- [ ] DOSBox reference captures of panel text and ordering in `evidence/`:
-      single-swing kill, multi-attack, backstab, ranged miss, party member
-      downed, spell area kill.
+- [ ] Combat User Acceptance entries and DOSBox reference captures: moved to
+      `User Acceptance.md`.
 - [ ] Promote mapping rows to **Verified** from those comparisons.
