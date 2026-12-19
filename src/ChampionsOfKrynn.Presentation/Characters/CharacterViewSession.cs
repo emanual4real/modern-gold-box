@@ -162,6 +162,19 @@ public sealed class CharacterViewSession
         Mode == CharacterViewMode.Confirmation &&
         confirmationOperation == ConfirmationOperation.LosePendingScribing;
 
+    /// <summary>
+    /// charhlp.pas:DisplayCreatureName (lines 1004-1018), as CheckItemAvail
+    /// draws the name (viewchar.pas:401): light red (12) out of play,
+    /// yellow (14) on the enemy side (hostile = C_Side.ENEMY, 1) in
+    /// combat, light cyan (11) otherwise.
+    /// </summary>
+    public byte CreatureNameColor =>
+        !Character.InPlay
+            ? (byte)12
+            : inCombat && Character.Runtime.Hostile == 1
+                ? (byte)14
+                : (byte)11;
+
     /// <summary>viewchar.pas:404: the text printed after the name.</summary>
     public const string PendingScribeWarning =
         " was going to scribe from that scroll";

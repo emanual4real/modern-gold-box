@@ -2023,8 +2023,8 @@ public sealed class MonoGameMainMenu
 
     /// <summary>
     /// viewchar.pas:CheckItemAvail, lines 400-404: DisplayCreatureName at
-    /// column 1, row 21 (charhlp.pas:1004-1018: light red out of play,
-    /// light cyan otherwise), then the warning in yellow through
+    /// column 1, row 21 (charhlp.pas:1004-1018, see
+    /// CharacterViewSession.CreatureNameColor), then the warning in yellow through
     /// DisplayMessageWindow(1, 21, 38, 22) from column Length(name) + 2,
     /// leading space and all, wrapping as the source does.
     /// </summary>
@@ -2034,14 +2034,10 @@ public sealed class MonoGameMainMenu
         string visible)
     {
         var name = view.Character.Identity.Name;
-        // PORT DEFECT: charhlp.pas:1010-1012 also shows the name in
-        // yellow for an enemy in combat; the item menu is the player's own
-        // character, which the port always treats as a friend.
-        var nameColor = view.Character.InPlay ? (byte)11 : (byte)12;
         screen.Write(
             1,
             21,
-            nameColor,
+            view.CreatureNameColor,
             0,
             visible[..Math.Min(name.Length, visible.Length)]);
         if (visible.Length <= name.Length)

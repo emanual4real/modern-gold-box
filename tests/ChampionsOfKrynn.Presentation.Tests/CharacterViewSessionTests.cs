@@ -619,6 +619,32 @@ public sealed class CharacterViewSessionTests
         Assert.Empty(character.Inventory);
     }
 
+    [Theory]
+    [InlineData(true, 0, false, 11)]
+    [InlineData(true, 1, false, 11)]
+    [InlineData(true, 1, true, 14)]
+    [InlineData(true, 0, true, 11)]
+    [InlineData(false, 1, true, 12)]
+    [InlineData(false, 0, false, 12)]
+    public void CreatureNameColorFollowsDisplayCreatureName(
+        bool inPlay,
+        sbyte hostile,
+        bool inCombat,
+        byte color)
+    {
+        // charhlp.pas:1008-1014: out of play is light red; an enemy
+        // (hostile = C_Side.ENEMY) in combat is yellow; else light cyan.
+        var character = CreateCharacter(1, "Dalamar");
+        character.InPlay = inPlay;
+        character.Runtime.Hostile = hostile;
+        var session = new CharacterViewSession(
+            new Party([character]),
+            character,
+            inCombat: inCombat);
+
+        Assert.Equal(color, session.CreatureNameColor);
+    }
+
     [Fact]
     public void PendingScribeWarningFlowsAfterTheName()
     {
