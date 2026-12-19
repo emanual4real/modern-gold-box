@@ -9,6 +9,8 @@ namespace ChampionsOfKrynn.Audio;
 public enum SoundCard : byte
 {
     Cms = 0,
+    // Unimplemented: the Roland MT-32 title music (MIDI.DAX block 2, loaded by
+    // sndload.pas:57-73 for intro.pas:100-104); Parse refuses this card.
     Roland = 1,
     AdLib = 2,
     Tandy = 3,

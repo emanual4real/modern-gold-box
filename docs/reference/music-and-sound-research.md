@@ -499,3 +499,27 @@ step if recorded as a `PORT DEFECT`.
   `LoadMidiDriver`, so the loop is safe, but this should be confirmed.
 - Is there anything in `SOUND.DAX` 1 after the score proper, such as padding
   or a second piece?
+
+#### Roland MT-32 (not implemented)
+
+`sound.device` refuses `Roland`. Findings for whoever implements it:
+
+- `MIDI.DAX` block 2 talks to an MPU-401 at 330h/331h in intelligent mode,
+  not UART mode: it writes commands to 331h (FFh reset, D0h before channel
+  data, DFh before a SysEx), waits for status bit 6 to clear before each
+  write, and waits for the FEh acknowledgement on 330h after each command.
+  An interface model must answer those reads.
+- Run on the title score, it sends 3,779 messages: two SysEx at the start
+  and again on stop, `F0 41 10 16 12 7F 00 00 01 F7` (MT-32 reset) and a
+  system-area write at 10 00 01 (reverb time and level, partial reserve and
+  the MIDI channel of each part); all notes off, sustain off and channel
+  volumes on every channel; then notes on channels 2-6 only, with program
+  changes to the MT-32's built-in timbres 48, 93, 86, 112, 90 and 107, some
+  pitch bends, and no drums. It uploads no custom timbres.
+- The sound itself needs outside data: a General MIDI SoundFont with an
+  MT-32-to-GM timbre map (a SoundFont player written here, or a library such
+  as MeltySynth), or an MT-32 emulator (Munt) with the user's own MT-32
+  ROMs. No MT-32 ROMs are available here, and DOSBox-X's headless capture
+  cannot record its MIDI output (step 1), so either way the comparison would
+  need a recording made elsewhere.
+
