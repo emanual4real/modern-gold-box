@@ -10,7 +10,7 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-71 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+70 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
@@ -80,7 +80,6 @@ per-roll modifiers.
 | 89 | `EffDisplaced` | `Character.TryMarkEffectStrengthBit` | Zero-roll and round-zero timing; removal in combat leaves `gAttackRoll` at -1 in the source; the port keeps no global because nothing reads it before the next roll (PORT DEFECT, unobservable) |
 | 91 | `EffTaunted` | `CombatTargetListRules` | AcquireTarget counting, presentation |
 | 93 | `EffHalfPierceBash` | `CombatDefenderDamageEffectService.Apply` | Reads the readied weapon, not the ammunition (PORT DEFECT) |
-| 98 | `EffImmuneCold` | `CombatIncomingDamageEffectService` | Element-mask scratch, presentation |
 | 100 | `EffHalfSlashPierce` | `CombatDefenderDamageEffectService.Apply` | Reads the readied weapon, not the ammunition (PORT DEFECT) |
 | 103 | `EffNeedMagicWeapon` | `CombatDefenderDamageEffectService` | Tests the readied weapon, not the ammunition (PORT DEFECT) |
 | 107 | `EffConfusedBerserk` | `SideEffectRemovalHandler` | Nearest-target selection, side sync |

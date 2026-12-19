@@ -771,6 +771,36 @@ public sealed class CombatEffectConditionServiceTests
                     defender.Character));
     }
 
+    [Theory]
+    [InlineData(DamageElement.Cold, true)]
+    [InlineData(DamageElement.Fire, false)]
+    [InlineData(DamageElement.None, false)]
+    public void ConditionNineImmuneColdCancelsAnyPendingEffectOnlyForCold(
+        DamageElement element,
+        bool cancelled)
+    {
+        // effhndlr.pas:1941-1944: with elementMask bit $02 it runs
+        // NullifyAttack(0), which cancels whichever effect is pending.
+        var caster = Combatant(1, CombatSide.Player, new(1, 1));
+        var target = Combatant(2, CombatSide.Enemy, new(2, 1));
+        target.Character.AddEffect(
+            new(KnownEffectIds.ImmuneCold, 0, 1, 0));
+
+        var result = new CombatEffectApplicationConditionService(
+            new FixedRandom(100))
+            .Apply(
+                target,
+                caster,
+                new SpellDefinition(new(0), 0),
+                KnownEffectIds.Slowed,
+                1,
+                element);
+
+        Assert.Equal(
+            cancelled ? null : KnownEffectIds.Slowed,
+            result.PendingEffect);
+    }
+
     [Fact]
     public void ConditionOnePreservesBlinkThenInvisibilityOrder()
     {
