@@ -245,7 +245,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 93 | `EffHalfPierceBash` | 1899 | 5 | Halves damage from weapons with defense flags $81 |
 | 94 | `EffConSpellSave` | 1907 | 12 | Constitution bonus 1-5 on save types 0, 2, 4. SOURCE DEFECT: undefined outside 4-20 |
 | 95 | `EffElfResistance` | 1922 | 9 | 90% to resist sleep and charm. **Implemented** 2026-12-19 |
-| 96 | `EffImmuneSleepCharm` | 1930 | 9 | Cancels charm and sleep |
+| 96 | `EffImmuneSleepCharm` | 1930 | 9 | Cancels charm and sleep. **Implemented** 2026-12-19 |
 | 97 | `EffImmuneParalysis` | 1936 | 9 | Cancels paralysis |
 | 98 | `EffImmuneCold` | 1941 | 6, 9 | Cancels cold attacks |
 | 99 | `EffImmuneParalysisPoison` | 1946 | 9, 12 | Cancels poison and paralysis; type-0 saves succeed |

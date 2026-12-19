@@ -113,7 +113,9 @@ public sealed class CombatEffectApplicationConditionService
             }
             else if (effectId == KnownEffectIds.ImmuneSleepCharm)
             {
-                if (effect?.Value is 11 or 31 or 53)
+                // effhndlr.pas:1930-1934 EffImmuneSleepCharm: NullifyAttack(11)
+                // and NullifyAttack(53) only; effect 31 is not stopped.
+                if (effect?.Value is 11 or 53)
                 {
                     effect = null;
                 }

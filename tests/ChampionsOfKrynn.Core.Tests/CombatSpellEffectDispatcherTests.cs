@@ -244,7 +244,6 @@ public sealed class CombatSpellEffectDispatcherTests
 
     [Theory]
     [InlineData(96, 11)]
-    [InlineData(96, 31)]
     [InlineData(96, 53)]
     [InlineData(97, 52)]
     [InlineData(99, 52)]
@@ -336,13 +335,11 @@ public sealed class CombatSpellEffectDispatcherTests
 
     [Theory]
     [InlineData(11)]
-    [InlineData(31)]
     [InlineData(53)]
-    public void SleepCharmImmunityNullifiesAllBoundedCharmAndHelplessIds(
+    public void SleepCharmImmunityNullifiesCharmAndHelplessFiftyThree(
         byte effectId)
     {
-        // effhndlr.pas:1930-1933 nullifies effect IDs 11 and 53.
-        // ID 31 is the Helpless fallback dispatcher for this bounded model.
+        // effhndlr.pas:1930-1934 nullifies effect IDs 11 and 53.
         var profile = new CombatSpellProfile(
             new(53),
             0,
@@ -370,6 +367,30 @@ public sealed class CombatSpellEffectDispatcherTests
 
         Assert.Null(result.EffectApplied);
         Assert.False(target.Character.HasEffect(new(effectId)));
+    }
+
+    [Fact]
+    public void SleepCharmImmunityDoesNotStopEffectThirtyOne()
+    {
+        // effhndlr.pas:1930-1934: NullifyAttack(11) and (53) only.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(
+            new(KnownEffectIds.ImmuneSleepCharm, 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Helpless, result.EffectApplied);
     }
 
     [Fact]
