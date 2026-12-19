@@ -405,6 +405,14 @@ container, so these need the original run through `python3 tools/run_original_ga
 - [ ] Accept the rewritten Rest against the DOS runtime: `CampRestProcess` steps every member as `gametime.pas:431-482` does (see the Rest section under Camp).
 - [ ] DOS captures for Rest: single spell, multiple spells, multiple spellcasters, Stop Resting, a full-day heal, an interruption, and moon-phase progression. Compare message timing, exact HP/state, and timed-effect aging results.
 - [ ] DOS captures for Cast target cancellation, duplicate cast counts, robe bonus spell accounting, Scribe failure messages, and Display paging/visible-effect selection.
+- [ ] Fix (`camp.pas:969-1130`): cure minutes per member, including a member who cannot cast, party-order healing and the silent rest loop.
+- [ ] Memorize (`camp.pas:316-409`, `454-519`): slots, the robe bonus from the zone-0 phase word, spending the bonus on a full level, and sorting.
+- [ ] Item removal availability (`viewchar.CheckItemAvail`): 'Must be unreadied' and the pending-scribe check for readable scrolls, message text and layout.
+- [ ] Camp menu transitions: Save, View, Magic, Rest, Alter, Fix and Exit and the menus they open, in order, with the highlight each menu returns to.
+- [ ] Camp picture (`menucore.pas:215`, `222-237`): PIC 59 animation speed (each frame `duration * 10` hundredths of a second); it animates on the camp, Magic, Alter, Party Order, Level, Game Speed and save-slot menus and holds its frame on Yes/No questions, the rest menu, View and spell lists.
+- [ ] Quit TO DOS (`camp.pas:1169`): asked after every save, also after Escape in the save-slot menu and after a failed write (message in yellow on row 24 until a key); No highlighted first; Escape does not leave it; No returns to the camp menu with View highlighted; Yes exits.
+- [ ] Entering and leaving camp cuts off a sound still playing (`daxio.pas:340-363`).
+- [ ] The noncombat `CreatureDowned` sound (`cbtmap.pas:529-531`) and the acid-drain message after a noncombat acid pool.
 
 ### Combat
 - [ ] MonoGame key capture and pacing.
