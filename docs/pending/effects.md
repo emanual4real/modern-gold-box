@@ -10,7 +10,7 @@ Routine-level status, tests and source lines are in the
 
 ## Open: handlers
 
-76 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
+74 routines of `effhndlr.pas` are **Partial**. The C# owner shown is the first
 one in the mapping.
 
 The list was reconciled with the routine mapping on 2026-12-19: it now holds
@@ -34,7 +34,6 @@ per-roll modifiers.
 | 14 | `EffFriends` | `EffectHandlerDispatcher` | Mapping covers Charisma recalculation; 2d4 is injected by the caller |
 | 15 | `EffSlowPoisonHit` | `CampSession.AdvanceTime` | Lock-aware general dispatch, combat, presentation |
 | 17 | `EffShield` | `EffectHandlerDispatcher` | Magic Missile cancellation |
-| 18 | `EffHalfElfResistance` | `CombatSpellEffectDispatcher` | Full target context |
 | 20 | `EffResistFire` | `EffectModifierService` | As effect 10 (effhndlr.pas:908-914), except the body is skipped when `removed` |
 | 22 | `EffSlowPoisonEnd` | `CampSession.AdvanceTime` | Cleanup callbacks, condition handlers, downed-creature side effects |
 | 23 | `EffSpiritualHammer` | `SpiritualHammerService` | Message on condition 19; item-name resources |
@@ -81,7 +80,6 @@ per-roll modifiers.
 | 89 | `EffDisplaced` | `Character.TryMarkEffectStrengthBit` | Zero-roll and round-zero timing; removal in combat leaves `gAttackRoll` at -1 in the source; the port keeps no global because nothing reads it before the next roll (PORT DEFECT, unobservable) |
 | 91 | `EffTaunted` | `CombatTargetListRules` | AcquireTarget counting, presentation |
 | 93 | `EffHalfPierceBash` | `CombatDefenderDamageEffectService.Apply` | Reads the readied weapon, not the ammunition (PORT DEFECT) |
-| 95 | `EffElfResistance` | `CombatSpellEffectDispatcher` | Other attack/condition contexts |
 | 96 | `EffImmuneSleepCharm` | `CombatSpellEffectDispatcher` | Direct combat and presentation |
 | 97 | `EffImmuneParalysis` | `CombatSpellEffectDispatcher` | Direct combat |
 | 98 | `EffImmuneCold` | `CombatIncomingDamageEffectService` | Element-mask scratch, presentation |

@@ -182,7 +182,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 15 | `EffSlowPoisonHit` | 879 | – | Every 10 minutes renews and costs 1 HP while above 1 |
 | 16 | `EffReadMagic` | 890 | – | Empty handler |
 | 17 | `EffShield` | 892 | 6, 11, 12 | AC 3 or better, +1 save, stops Magic Missile |
-| 18 | `EffHalfElfResistance` | 900 | 9 | 30% to resist sleep and charm |
+| 18 | `EffHalfElfResistance` | 900 | 9 | 30% to resist sleep and charm. **Implemented** 2026-12-19 |
 | 20 | `EffResistFire` | 908 | 6, 12 | Fire: half damage, +3 save (not on removal) |
 | 21 | `EffSilence` | 916 | 15 | Prints "is silenced" while item use is allowed; no casting or item use this round. Only the flags gate casting, not the effect itself. **Implemented** 2026-12-19 |
 | 22 | `EffSlowPoisonEnd` | 924 | – | A still-poisoned creature dies; held-back damage effect removed |
@@ -244,7 +244,7 @@ carrier's node. Outside combat it is `Party`, where any member counts.
 | 91 | `EffTaunted` | 1897 | – | Empty handler; target selection reads effect 91 |
 | 93 | `EffHalfPierceBash` | 1899 | 5 | Halves damage from weapons with defense flags $81 |
 | 94 | `EffConSpellSave` | 1907 | 12 | Constitution bonus 1-5 on save types 0, 2, 4. SOURCE DEFECT: undefined outside 4-20 |
-| 95 | `EffElfResistance` | 1922 | 9 | 90% to resist sleep and charm |
+| 95 | `EffElfResistance` | 1922 | 9 | 90% to resist sleep and charm. **Implemented** 2026-12-19 |
 | 96 | `EffImmuneSleepCharm` | 1930 | 9 | Cancels charm and sleep |
 | 97 | `EffImmuneParalysis` | 1936 | 9 | Cancels paralysis |
 | 98 | `EffImmuneCold` | 1941 | 6, 9 | Cancels cold attacks |

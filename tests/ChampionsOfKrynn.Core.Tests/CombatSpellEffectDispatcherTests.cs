@@ -381,7 +381,7 @@ public sealed class CombatSpellEffectDispatcherTests
             0,
             6,
             EffectKind: CombatSpellEffectKind.AddEffect,
-            Effect: KnownEffectIds.Helpless,
+            Effect: KnownEffectIds.HelplessFiftyThree,
             EffectDuration: 100);
         var (session, outcome) = CreateCast(profile, targetRace: Race.HalfElf);
         var target = session.GetCombatant(outcome.Target);
@@ -393,18 +393,16 @@ public sealed class CombatSpellEffectDispatcherTests
             .Dispatch(session, outcome);
 
         Assert.Null(result.EffectApplied);
-        Assert.False(target.Character.HasEffect(KnownEffectIds.Helpless));
+        Assert.False(target.Character.HasEffect(
+            KnownEffectIds.HelplessFiftyThree));
     }
 
     [Theory]
     [InlineData(Race.SilvanestiElf, 11)]
-    [InlineData(Race.SilvanestiElf, 31)]
     [InlineData(Race.SilvanestiElf, 53)]
     [InlineData(Race.QualinestiElf, 11)]
-    [InlineData(Race.QualinestiElf, 31)]
     [InlineData(Race.QualinestiElf, 53)]
     [InlineData(Race.HalfElf, 11)]
-    [InlineData(Race.HalfElf, 31)]
     [InlineData(Race.HalfElf, 53)]
     public void ElfResistanceCoversTheFullD100Domain(Race race, byte effectValue)
     {
@@ -435,10 +433,11 @@ public sealed class CombatSpellEffectDispatcherTests
 
     [Theory]
     [InlineData(11)]
-    [InlineData(31)]
     [InlineData(53)]
-    public void ElfResistanceDoesNotApplyToNonElfRaces(byte effectValue)
+    public void ElfResistanceTestsNoRaceOfItsHolder(byte effectValue)
     {
+        // effhndlr.pas:1922-1928 reads no race; chargen.pas:346 is what
+        // gives the node to elves, so any holder resists.
         var profile = new CombatSpellProfile(
             new(53),
             0,
@@ -455,7 +454,65 @@ public sealed class CombatSpellEffectDispatcherTests
             new FixedRandom(1))
             .Dispatch(session, outcome);
 
-        Assert.Equal(new EffectId(effectValue), result.EffectApplied);
+        Assert.Null(result.EffectApplied);
+    }
+
+    [Fact]
+    public void HalfElfResistanceSpendsItsDieWhateverEffectIsPending()
+    {
+        // effhndlr.pas:902: RollDice(1, 100) is drawn every time the
+        // handler runs, before NullifyAttack tests the effect.
+        int DrawsWith(bool resistant)
+        {
+            var profile = new CombatSpellProfile(
+                new(53),
+                0,
+                6,
+                EffectKind: CombatSpellEffectKind.AddEffect,
+                Effect: KnownEffectIds.Helpless,
+                EffectDuration: 100);
+            var (session, outcome) = CreateCast(profile);
+            var target = session.GetCombatant(outcome.Target);
+            if (resistant)
+            {
+                target.Character.AddEffect(
+                    new(KnownEffectIds.HalfElfResistance, 0, 1, 0));
+            }
+
+            var random = new CountingRandom(50);
+            new CombatSpellEffectDispatcher(new([profile]), random)
+                .Dispatch(session, outcome);
+            return random.Draws;
+        }
+
+        Assert.Equal(DrawsWith(false) + 1, DrawsWith(true));
+    }
+
+    [Theory]
+    [InlineData((byte)95)]
+    [InlineData((byte)18)]
+    public void ElfResistancesNullifyOnlyEffectsElevenAndFiftyThree(
+        byte resistance)
+    {
+        // effhndlr.pas:903-904, 1925-1926: NullifyAttack(11) and (53) only,
+        // so effect 31 is never stopped, whatever the d100 shows.
+        var profile = new CombatSpellProfile(
+            new(53),
+            0,
+            6,
+            EffectKind: CombatSpellEffectKind.AddEffect,
+            Effect: KnownEffectIds.Helpless,
+            EffectDuration: 100);
+        var (session, outcome) = CreateCast(profile, targetRace: Race.HalfElf);
+        var target = session.GetCombatant(outcome.Target);
+        target.Character.AddEffect(new(new(resistance), 0, 1, 0));
+
+        var result = new CombatSpellEffectDispatcher(
+            new([profile]),
+            new FixedRandom(1))
+            .Dispatch(session, outcome);
+
+        Assert.Equal(KnownEffectIds.Helpless, result.EffectApplied);
     }
 
     [Fact]
@@ -1919,6 +1976,17 @@ public sealed class CombatSpellEffectDispatcherTests
             }
 
             return Math.Clamp(values[index++], minimumInclusive, maximumInclusive);
+        }
+    }
+
+    private sealed class CountingRandom(int value) : IRandom
+    {
+        public int Draws { get; private set; }
+
+        public int Next(int minimumInclusive, int maximumInclusive)
+        {
+            Draws++;
+            return Math.Clamp(value, minimumInclusive, maximumInclusive);
         }
     }
 

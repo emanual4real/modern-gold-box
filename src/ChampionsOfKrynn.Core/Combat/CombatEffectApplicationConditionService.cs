@@ -99,12 +99,14 @@ public sealed class CombatEffectApplicationConditionService
             }
             else if (effectId == KnownEffectIds.ElfResistance)
             {
-                if (resolvedTarget.Identity.Race is
-                        Race.SilvanestiElf or
-                        Race.QualinestiElf or
-                        Race.HalfElf &&
-                    effect?.Value is 11 or 31 or 53 &&
-                    random.Next(1, 100) <= 90)
+                // effhndlr.pas:1922-1928 EffElfResistance: the d100 is
+                // drawn whenever the handler runs, then within 90 it runs
+                // NullifyAttack(53) and NullifyAttack(11), which zero
+                // currentEffectId only when it is that effect.
+                // The handler tests no race: chargen gives the node to the
+                // elven races (chargen.pas:346), and any holder resists.
+                if (random.Next(1, 100) <= 90 &&
+                    effect?.Value is 11 or 53)
                 {
                     effect = null;
                 }
@@ -140,10 +142,13 @@ public sealed class CombatEffectApplicationConditionService
             }
             else if (effectId == KnownEffectIds.HalfElfResistance)
             {
-                if (resolvedTarget.Identity.Race ==
-                        Race.HalfElf &&
-                    effect?.Value is 11 or 31 or 53 &&
-                    random.Next(1, 100) <= 30)
+                // effhndlr.pas:900-906 EffHalfElfResistance: the d100 is
+                // drawn whenever the handler runs, then within 30 it runs
+                // NullifyAttack(11) and NullifyAttack(53).
+                // The handler tests no race: chargen gives the node to
+                // half-elves (chargen.pas:350), and any holder resists.
+                if (random.Next(1, 100) <= 30 &&
+                    effect?.Value is 11 or 53)
                 {
                     effect = null;
                 }
