@@ -174,8 +174,7 @@ public sealed class PartySaveReader
                 legacySession.RestoreModernState(
                     sidecar.Clock,
                     sidecar.NaturalHealingElapsedMinutes,
-                    sidecar.SaveCountSinceChallenge,
-                    sidecar.SpellPreparationElapsedMinutes);
+                    sidecar.SaveCountSinceChallenge);
             }
 
             return Recalculate(legacySession);
@@ -217,8 +216,7 @@ public sealed class PartySaveReader
         session.RestoreModernState(
             firstSidecar.Clock,
             firstSidecar.NaturalHealingElapsedMinutes,
-            firstSidecar.SaveCountSinceChallenge,
-            firstSidecar.SpellPreparationElapsedMinutes);
+            firstSidecar.SaveCountSinceChallenge);
         return Recalculate(session);
     }
 

@@ -46,9 +46,9 @@ is under "Remaining camp work"):
       `CampSpellPreparation.Advance` and `CalculateMinutes`, the batch
       `CampSession.AdvanceRestTime`). Rest and Fix use only the stepped
       `CampRestProcess`.
-- [ ] Remove the modern `SpellbookState.SpellPreparationElapsedMinutes`
-      save sidecar field. Nothing sets it any more, and nothing reads it
-      except the save round trip. Removing it changes the modern save format.
+- [x] Removed the modern `SpellbookState.SpellPreparationElapsedMinutes`
+      field and its `.cok` sidecar map. Written sidecars stay version 1
+      without it, and older version-1 sidecars that still hold it load.
 - [ ] Exact camp audio in the MonoGame adapter.
 - [ ] Camp ECL lifecycle: original redraw, recently-saved and cursor details.
 - [ ] `CampMemorizeMenu`: persistent bonus-world validation.

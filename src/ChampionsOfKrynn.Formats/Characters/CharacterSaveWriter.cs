@@ -85,10 +85,7 @@ public sealed class CharacterSaveWriter
             ModernCharacterSaveCodec.CurrentVersion,
             session.Clock.Snapshot(),
             session.NaturalHealingElapsedMinutes,
-            session.SaveCountSinceChallenge,
-            session.Party.Members.ToDictionary(
-                member => (int)member.Identity.Id.Value,
-                member => member.Spells.SpellPreparationElapsedMinutes));
+            session.SaveCountSinceChallenge);
         var modernPayload = modernCodec.Write(state);
         var legacyFiles = Write(session.Party.Current, fileStem, overwrite);
         using var stream = new FileStream(

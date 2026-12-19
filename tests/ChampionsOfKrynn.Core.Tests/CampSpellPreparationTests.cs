@@ -126,17 +126,6 @@ public sealed class CampSpellPreparationTests
         Assert.Equal(0, character.Spells.SpellPreparation);
     }
 
-    [Fact]
-    public void TotalIgnoresModernElapsedProgress()
-    {
-        // camp.pas:52-92 has no notion of elapsed preparation.
-        var character = CreateCharacter();
-        character.Spells.SetMemorized(0, new(2), true);
-        character.Spells.SetPreparationElapsedMinutes(100);
-
-        Assert.Equal(255, preparation.CalculateTotalMinutes(character));
-    }
-
     private static Character CreateCharacter()
     {
         var identity = new CharacterIdentity(

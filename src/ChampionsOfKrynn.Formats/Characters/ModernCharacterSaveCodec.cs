@@ -32,6 +32,9 @@ public sealed class ModernCharacterSaveCodec
         return data;
     }
 
+    // Version 1 sidecars written before 2026-12-19 also hold a
+    // SpellPreparationElapsedMinutes map; the reader ignores that unknown
+    // property, so those saves still load.
     public ModernCharacterSaveState Read(ReadOnlySpan<byte> data)
     {
         if (data.Length > MaximumLength)
@@ -70,12 +73,6 @@ public sealed class ModernCharacterSaveCodec
         if (state.SaveCountSinceChallenge < 0)
         {
             throw new InvalidDataException("Modern save challenge count cannot be negative.");
-        }
-
-        if (state.SpellPreparationElapsedMinutes is null ||
-            state.SpellPreparationElapsedMinutes.Values.Any(value => value < 0))
-        {
-            throw new InvalidDataException("Modern save spell-preparation progress is invalid.");
         }
     }
 }

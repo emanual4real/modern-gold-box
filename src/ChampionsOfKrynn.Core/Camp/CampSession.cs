@@ -545,11 +545,9 @@ public sealed class CampSession : IGameTime
     public void RestoreModernState(
         IReadOnlyList<long> clockComponents,
         int healingElapsedMinutes,
-        int saveCountSinceChallenge,
-        IReadOnlyDictionary<int, int> preparationElapsedMinutes)
+        int saveCountSinceChallenge)
     {
         ArgumentNullException.ThrowIfNull(clockComponents);
-        ArgumentNullException.ThrowIfNull(preparationElapsedMinutes);
         ArgumentOutOfRangeException.ThrowIfNegative(healingElapsedMinutes);
         ArgumentOutOfRangeException.ThrowIfNegative(saveCountSinceChallenge);
         if (healingElapsedMinutes >= NaturalHealingMinutes)
@@ -566,11 +564,6 @@ public sealed class CampSession : IGameTime
         }
         naturalHealingElapsedMinutes = healingElapsedMinutes;
         SaveCountSinceChallenge = saveCountSinceChallenge;
-        foreach (var member in Party.Members)
-        {
-            member.Spells.SetPreparationElapsedMinutes(
-                preparationElapsedMinutes.GetValueOrDefault(member.Identity.Id.Value));
-        }
     }
 
     // fxengine.pas:245-264 KillCreature outside combat. The message comes

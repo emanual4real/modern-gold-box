@@ -14,7 +14,6 @@ public sealed class PartySaveWriterTests
         {
             var first = CreateCharacter(7, "First");
             var second = CreateCharacter(12, "Second");
-            second.Spells.SetPreparationElapsedMinutes(35);
             var session = new CampSession(new Party([first, second]));
             session.Party.Select(new(12));
             session.AdvanceTime(45);
@@ -31,7 +30,6 @@ public sealed class PartySaveWriterTests
             Assert.Equal(12, restored.Party.Current!.Identity.Id.Value);
             Assert.Equal(45, restored.NaturalHealingElapsedMinutes);
             Assert.Equal(2, restored.Clock[ModernGoldBox.Engine.GameClockUnit.Hour]);
-            Assert.Equal(35, restored.Party.Current.Spells.SpellPreparationElapsedMinutes);
             Assert.Equal(12, session.Party.Current!.Identity.Id.Value);
         }
         finally

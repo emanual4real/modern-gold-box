@@ -28,8 +28,7 @@ public sealed class CampSessionTests
         session.RestoreModernState(
             [0, 8, 5, 23, 4, 2, 1],
             0,
-            0,
-            new Dictionary<int, int>());
+            0);
         var world = session.GetOrCreateWorldState();
 
         Assert.Equal(
@@ -150,22 +149,19 @@ public sealed class CampSessionTests
     }
 
     [Fact]
-    public void RestoreAfterEnterPreservesLoadedSpellPreparation()
+    public void RestoreAfterEnterKeepsPendingSpellsCleared()
     {
         var character = CreateCharacter();
         character.Spells.SetMemorized(0, new(3), pending: true);
-        character.Spells.SetPreparationElapsedMinutes(120);
         var session = new CampSession(new Party([character]));
 
         session.Enter();
         session.RestoreModernState(
             session.Clock.Snapshot(),
             0,
-            0,
-            new Dictionary<int, int> { [1] = 120 });
+            0);
 
         Assert.Null(character.Spells.Memorized[0]);
-        Assert.Equal(120, character.Spells.SpellPreparationElapsedMinutes);
     }
 
     [Fact]
@@ -1314,7 +1310,7 @@ public sealed class CampSessionTests
     {
         // camp.pas:1141 resets healTicks regardless of prior state.
         var session = new CampSession(new Party([CreateCharacter()]));
-        session.RestoreModernState(session.Clock.Snapshot(), 1_435, 0, new Dictionary<int, int>());
+        session.RestoreModernState(session.Clock.Snapshot(), 1_435, 0);
 
         session.Enter();
 
@@ -1540,8 +1536,7 @@ public sealed class CampSessionTests
         session.RestoreModernState(
             [0, 0, 0, 0, 29, 11, 255],
             0,
-            0,
-            new Dictionary<int, int>());
+            0);
 
         session.AdvanceTime(1, GameClockUnit.Day);
 

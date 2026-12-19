@@ -51,8 +51,7 @@ public sealed class LegacyGameSaveWriterTests
                     0, 5, 4, 7, 0, 0, 0,
                 ],
                 0,
-                0,
-                new Dictionary<int, int>());
+                0);
 
             var paths =
                 new LegacyGameSaveWriter()
@@ -137,8 +136,7 @@ public sealed class LegacyGameSaveWriterTests
             session.RestoreModernState(
                 [3, 5, 4, 7, 21, 11, 37],
                 0,
-                0,
-                new Dictionary<int, int>());
+                0);
             session.AdvanceTime(60);
 
             new LegacyGameSaveWriter().Write(session, directory, 'C');

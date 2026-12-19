@@ -17,7 +17,6 @@ public static class CampSpellActivities
         }
 
         character.Spells.SpellPreparation = 0;
-        character.Spells.SpellPreparationElapsedMinutes = 0;
     }
 
     public static void ResetScribe(Character character)
@@ -54,7 +53,6 @@ public static class CampSpellActivities
             CompleteScribe(character, completed);
             CompleteMemorize(character, completed);
             character.Spells.SpellPreparation = 0;
-            character.Spells.SpellPreparationElapsedMinutes = 0;
         }
 
         return completed;

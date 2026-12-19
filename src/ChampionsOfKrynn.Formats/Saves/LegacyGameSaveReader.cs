@@ -77,9 +77,7 @@ public sealed class LegacyGameSaveReader
         session.RestoreModernState(
             clock,
             healingElapsedMinutes: 0,
-            saveCountSinceChallenge: 0,
-            preparationElapsedMinutes:
-                new Dictionary<int, int>());
+            saveCountSinceChallenge: 0);
         session.RestoreWorldState(
             new KrynnWorldState(
                 save.Zone0,

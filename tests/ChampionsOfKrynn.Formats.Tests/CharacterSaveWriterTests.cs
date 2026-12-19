@@ -132,7 +132,6 @@ public sealed class CharacterSaveWriterTests
             var session = new CampSession(new Party([CreateCharacter()]));
             session.Clock.Advance(ModernGoldBox.Engine.GameClockUnit.Minute, 75);
             session.AdvanceTime(100);
-            session.Party.Current!.Spells.SetPreparationElapsedMinutes(25);
 
             var files = new CharacterSaveWriter().Write(
                 session,
@@ -147,7 +146,6 @@ public sealed class CharacterSaveWriterTests
             Assert.Equal(5, state.Clock[2]);
             Assert.Equal(2, state.Clock[3]);
             Assert.Equal(100, state.NaturalHealingElapsedMinutes);
-            Assert.Equal(25, state.SpellPreparationElapsedMinutes[1]);
         }
         finally
         {
@@ -156,6 +154,39 @@ public sealed class CharacterSaveWriterTests
                 Directory.Delete(directory, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void ReadsVersionOneSidecarThatStillHoldsSpellPreparationProgress()
+    {
+        // Sidecars written before 2026-12-19 carry the removed modern
+        // SpellPreparationElapsedMinutes map; it is ignored on load.
+        var json = """
+            {
+              "Version": 1,
+              "Clock": [0, 5, 5, 2, 0, 0, 0],
+              "NaturalHealingElapsedMinutes": 100,
+              "SaveCountSinceChallenge": 1,
+              "SpellPreparationElapsedMinutes": { "1": 25 }
+            }
+            """u8;
+
+        var state = new ModernCharacterSaveCodec().Read(json);
+
+        Assert.Equal(1, state.Version);
+        Assert.Equal(100, state.NaturalHealingElapsedMinutes);
+        Assert.Equal(1, state.SaveCountSinceChallenge);
+    }
+
+    [Fact]
+    public void WrittenSidecarOmitsSpellPreparationProgress()
+    {
+        var data = new ModernCharacterSaveCodec().Write(
+            new(ModernCharacterSaveCodec.CurrentVersion, [0, 0, 0, 0, 0, 0, 0], 0, 0));
+
+        Assert.DoesNotContain(
+            "SpellPreparationElapsedMinutes",
+            System.Text.Encoding.UTF8.GetString(data));
     }
 
     [Fact]
@@ -168,7 +199,6 @@ public sealed class CharacterSaveWriterTests
             original.Clock.Advance(ModernGoldBox.Engine.GameClockUnit.Hour, 3);
             original.AdvanceTime(100);
             original.RegisterSave();
-            original.Party.Current!.Spells.SetPreparationElapsedMinutes(30);
             new CharacterSaveWriter().Write(original, Path.Combine(directory, "modern"));
             var reader = new CharacterSaveReader();
             var state = reader.ReadModernState(directory, "modern");
@@ -179,15 +209,11 @@ public sealed class CharacterSaveWriterTests
             restored.RestoreModernState(
                 state.Clock,
                 state.NaturalHealingElapsedMinutes,
-                state.SaveCountSinceChallenge,
-                state.SpellPreparationElapsedMinutes);
+                state.SaveCountSinceChallenge);
 
             Assert.Equal(100, restored.NaturalHealingElapsedMinutes);
             Assert.Equal(1, restored.SaveCountSinceChallenge);
             Assert.Equal(4, restored.Clock[ModernGoldBox.Engine.GameClockUnit.Hour]);
-            Assert.Equal(
-                30,
-                restored.Party.Current!.Spells.SpellPreparationElapsedMinutes);
         }
         finally
         {

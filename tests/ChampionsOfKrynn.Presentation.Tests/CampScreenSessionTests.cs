@@ -200,8 +200,7 @@ public sealed class CampScreenSessionTests
         camp.RestoreModernState(
             [0, 4, 3, 5, 0, 0, 0],
             0,
-            0,
-            new Dictionary<int, int>());
+            0);
 
         var screen = new CampScreenSession(
             camp,
