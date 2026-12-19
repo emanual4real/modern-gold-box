@@ -359,7 +359,10 @@ public sealed class KrynnGame : Game
             {
                 exploration.AcknowledgeCamp();
                 menu.EnterCamp();
-                camp.Start(menu.CampSession, saveDirectory);
+                camp.Start(
+                    menu.CampSession,
+                    saveDirectory,
+                    exploration.ScenePictureShown);
                 camp.SuppressHeldInput(keyboard);
                 return;
             }
@@ -490,7 +493,10 @@ public sealed class KrynnGame : Game
         {
             if (!camp.Started)
             {
-                camp.Start(menu.CampSession, saveDirectory);
+                camp.Start(
+                    menu.CampSession,
+                    saveDirectory,
+                    exploration.ScenePictureShown);
                 camp.SuppressHeldInput(keyboard);
             }
             camp.Update(gameTime, keyboard);
@@ -509,6 +515,7 @@ public sealed class KrynnGame : Game
                     ? null
                     : camp.CommandHighlight;
                 menu.LeaveCamp();
+                camp.Leave();
                 camp.Reset();
                 // camp.pas:1191-1197, then eclvm.pas:EnterCamp, lines
                 // 1777-1780.

@@ -16,7 +16,7 @@ parts are the boxes under them.
 | `CampScribeMenu` rule portion | `CampScribeCommand` | Partial | Known/pending checks, slot access and marking of the first item (any variant) whose spell-slot bytes match are implemented (`camp.pas:575-586`) |
 | `CampFixMenu` / `ComputeFixTime` rule portion | `CampFixCommand` / `CampScreenSession` / `CampRestProcess` | Partial | A member who cannot cast repeats the previous member's cure minutes as in `camp.pas:1046-1077`. Cure rolls, party-order healing and the Fix rest loop are implemented |
 | `CampRestMenu` and Stop Resting prompt | `CampScreenSession` / `MonoGameCamp` | Partial | Rest/Days/Hours/Mins/Add/Subtract/Exit with the highlight kept between menus, up/down as Add/Subtract, source borrow and clear rules, and the No-first Stop Resting prompt fed by the pending key. Mouse and joystick input are not ported |
-| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Exact audio and DOS acceptance remain; Pics/Animation will not be implemented (see [completed](../completed/camp.md)) |
+| MonoGame camp adapter | `CampScreenSession` / `MonoGameCamp` | Partial | Original PIC 59 camp scene; source-ordered Camp/Magic/Alter menus; shared View; source Memorize and Scribe pending/final confirmation flows, split spell frames, level headers, robe bonus slot display, duplicate Cast grouping, remembered Cast targets, exact Display effect visibility/fallback, a dedicated 19-row Display window with Next/Prev/Exit paging, and the source Rest loop with messages shown for the game-speed pause. Fix runs through the same silent stepped rest process, and Icon opens the shared parts/color/size editor with old/new sprite previews. Audio is ported: the Rest and Fix `CreatureDowned` sound, and the disk-load silence pair on entry and exit (`CampPictureLoadSounds`), whose PORT DEFECT is that the loaded picture is not tracked. DOS acceptance remains; Pics/Animation will not be implemented (see [completed](../completed/camp.md)) |
 | Camp ECL lifecycle | `ExplorationSession` / `MonoGameExploration` / `KrynnGame` | Partial | `PreCampCheck` runs before camp and can pause/resume through existing ECL prompts; `CampInterrupted` runs after interrupted Rest. Original redraw/recently-saved/cursor details remain |
 | Timed-effect duration aging | `Character.TimeOutEffects` / `CampSession.AdvanceTime` | Partial | Permanent effects preserved; timed effects decremented/removed; poison, disease, regeneration, and invisibility-renewal handlers implemented. Every timed removal the source creates (11, 12, 14, 15, 22, 23, 27, 34, 38, 40, 43, 44, 58, 60, 62, 77, 80, 111, 113) completes on the camp clock when the host supplies the item catalog and `EffectRandom`; deaths during aging run condition 13. Remaining: DOS acceptance |
 | Natural rest healing | `CampSession.CheckRestingHeal` / `CampRestProcess` | Implemented | The Rest loop heals on the 288th step, resets the count and announces it as the source does (`gametime.pas:337-357`). The batch `AdvanceRestTime` path was removed on 2026-12-19, so every camp rest takes this path |
@@ -49,7 +49,18 @@ is under "Remaining camp work"):
 - [x] Removed the modern `SpellbookState.SpellPreparationElapsedMinutes`
       field and its `.cok` sidecar map. Written sidecars stay version 1
       without it, and older version-1 sidecars that still hold it load.
-- [ ] Exact camp audio in the MonoGame adapter.
+- [x] Exact camp audio in the MonoGame adapter (2026-12-19). Camp has no
+      sound of its own (`camp.pas`). `CreatureDowned` (`cbtmap.pas:530`)
+      plays in Rest and Fix. `MonoGameCamp` sends LoadDax's silence then
+      output-on (`daxio.pas:340-363`) for PIC 59 on entry (`camp.pas:1145`,
+      `charhlp.pas:1540`). It sends them again on exit when exploration
+      showed a PIC picture (`camp.pas:1191-1192`). PORT DEFECT: the loaded
+      animation (`picArcName`/`picArcId`) is not tracked, so the
+      already-loaded skip (`portrait.pas:122`) and a PIC loaded then
+      cleared before camp are not modeled. The spell sounds in
+      `magic.pas:958-961` and `1148` are combat-only.
+- [ ] Check in the running game that entering and leaving camp cuts off a
+      sound still playing.
 - [ ] Camp ECL lifecycle: original redraw, recently-saved and cursor details.
 - [ ] `CampMemorizeMenu`: persistent bonus-world validation.
 - [ ] `CampMainMenu`: timing, graphics effects and the save-then-quit prompt.
@@ -80,7 +91,7 @@ therefore valid only within these explicit boundaries:
 | Complete character generation/progression from `chargen.pas` and `classcal.pas` | `Character`, `CharacterProgression`, ability scores, and selected class/spell calculations are constructed directly or mapped from save records | Level-up, training, generation, icon editing, complete derived-stat recalculation, and all former/current class combinations in camp commands |
 | Effect aging dispatch from `effhndlr.pas` | No stand-in since 2026-12-18: `CampSession.AdvanceTime` handles poison, disease, regeneration and invisibility renewal, and every timed removal completes outside combat | DOS acceptance of aging results; message timing (see the effect-handler message item below) |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
-| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | Screen timing, sound, portrait/audio reload, mouse/joystick and DOS input, and DOS acceptance of menu transitions |
+| Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | Screen timing, the loaded-picture skip of the disk-load sounds (`portrait.pas:122`), mouse/joystick and DOS input, and DOS acceptance of menu transitions |
 
 This table is not a list of boxes: each row clears when its prerequisite's own
 document does.

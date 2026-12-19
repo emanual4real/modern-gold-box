@@ -774,6 +774,12 @@ public sealed class MonoGameExploration
     }
 
     /// <summary>See ExplorationSession.ReturnFromCamp.</summary>
+    /// <summary>
+    /// Whether the view shows an ECL PICTURE or the overland map, both
+    /// loaded from the PIC archive (eclvm.pas:361, charhlp.pas:1556).
+    /// </summary>
+    public bool ScenePictureShown => session?.ScenePictureId is not null;
+
     public void ReturnFromCamp(int? campHighlight)
     {
         session?.ReturnFromCamp(campHighlight);

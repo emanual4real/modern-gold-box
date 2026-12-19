@@ -25,6 +25,7 @@ public sealed class MonoGameCamp
         new(60);
     private readonly PresentationPause restMessagePause = new();
     private Action<ushort>? soundCommand;
+    private bool earlierPictureWasPic;
     private static readonly TextWindowLayout restMessageLayout = new();
     private readonly PresentationPause castMessagePause = new();
     private DaxPicture? pictureSource;
@@ -40,6 +41,22 @@ public sealed class MonoGameCamp
 
     public void SetSoundCommand(Action<ushort>? command) =>
         soundCommand = command;
+
+    /// <summary>
+    /// Sends the sound commands of the picture load on leaving camp
+    /// (camp.pas:1191-1192). Call once, before <see cref="Reset"/>.
+    /// </summary>
+    public void Leave() =>
+        SendSoundCommands(
+            CampPictureLoadSounds.Exit(earlierPictureWasPic));
+
+    private void SendSoundCommands(IReadOnlyList<ushort> commands)
+    {
+        foreach (var command in commands)
+        {
+            soundCommand?.Invoke(command);
+        }
+    }
 
     public bool ExitRequested =>
         session?.ExitRequested == true;
@@ -130,8 +147,10 @@ public sealed class MonoGameCamp
 
     public void Start(
         CampSession camp,
-        string? saveDirectory = null)
+        string? saveDirectory = null,
+        bool earlierPictureWasPic = false)
     {
+        this.earlierPictureWasPic = earlierPictureWasPic;
         var directory =
             MonoGamePresentationHelpers.ResolveSaveDirectory(
                 saveDirectory);
@@ -158,6 +177,7 @@ public sealed class MonoGameCamp
         pictureTexture?.Dispose();
         pictureTexture = null;
         pictureStartedAt = Environment.TickCount64;
+        SendSoundCommands(CampPictureLoadSounds.Entry);
         mapBackdrop = null;
         mapPositionAndTime = null;
         input.Reset([]);

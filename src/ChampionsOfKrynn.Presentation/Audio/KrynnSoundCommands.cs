@@ -2,6 +2,12 @@ namespace ChampionsOfKrynn.Presentation.Audio;
 
 public static class KrynnSoundCommands
 {
+    // gdconsts.pas:456-457 sndSilence: every voice to the idle sequence,
+    // which stops any sound that is playing.
+    public const ushort Silence = 0;
+    // gdconsts.pas:458-459 sndOutputOn: sets the driver byte that gates
+    // its port writes.
+    public const ushort OutputOn = 1;
     public const ushort DefaultSpell = 2;
     // gdconsts.pas:463 damageSnd, played by PrintNameStringAnim for
     // damage (charhlp.pas:1264-1265).
