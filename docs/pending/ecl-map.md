@@ -3,6 +3,10 @@
 Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference/ecl-map-notes.md),
 [map menu](../completed/map-menu.md) (`explore.pas:MapMainMenu`, implemented in 3D and overland).
 
+Each `- [ ]` box is one open item. Plain bullets need no work: status that is
+tracked elsewhere, kept source defects and context. The tables describe what
+exists; their open parts are the boxes under them.
+
 ## Partially implemented
 
 | Format | C# owner | Status | Boundaries |
@@ -20,16 +24,34 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
 | Reusable ECL combat bridge | `EclCombatEventHandler` / `EclCombatArenaProvider` | Partial | Per-event arena resolution from current GEO/resource state or a wilderness terrain policy, encounter-to-party expansion, injected placement/weapon policies, autonomous outcome, and retained arena/terrain state. Production equipment and encounter setup remain unported |
 | MonoGame post-combat return | `PostCombatScreenSession` / `MonoGamePostCombat` | Partial | Resolves party survival/effects, awards defeated-enemy experience, displays HP/status/outcome, transitions through `GameLoopSession`, and resumes ECL after confirmation; treasure and NPC shares are applied through the loot screens (Partial, see the `postcbt` mapping rows); original summary layout remains |
 
+Open parts of the table:
+
+- [ ] MonoGame combat presentation: WILDCOM art, full area/multi-target
+      policy, exact four-facing setup, and reference timing.
+- [ ] Reusable ECL combat bridge: production equipment and encounter setup
+      (see [encounter-setup.md](./encounter-setup.md)).
+- [ ] Encounter-to-combat bridge: production enemy placement (still
+      injected).
+- [ ] MonoGame post-combat return: original summary layout.
+- [ ] Core ECL opcodes and the map/encounter boundary: the remaining Partial
+      opcode and callback rows in the `eclvm` and `eclmenu` sections of the
+      [routine mapping](../pascal-routine-mapping.csv).
+
 ## Deferred
 
-- Mouse input for the map menu (`menucore.pas:MenuHorizontal` lines 278-361):
-  row-24 option hotspots, party-row picks and map clicks, plus the
-  `mouseOn` / `mouseButtonSeen` guard in `viewchar.pas:SelectPrevNextChar`
-  (line 1090). All are `// Unimplemented:`; see task 13 in
-  [completed/map-menu.md](../completed/map-menu.md).
-- Effects that run out during ECL `CLOCK` are not displayed; see "Remaining
-  camp work" in [camp.md](./camp.md).
-- Zone-1 current-character-name mapping.
+- [ ] Mouse input for the map menu (`menucore.pas:MenuHorizontal` lines
+      278-361): row-24 option hotspots, party-row picks and map clicks, plus
+      the `mouseOn` / `mouseButtonSeen` guard in
+      `viewchar.pas:SelectPrevNextChar` (line 1090). All are
+      `// Unimplemented:`; see task 13 in
+      [completed/map-menu.md](../completed/map-menu.md).
+- [ ] Zone-1 current-character-name mapping (see the `$7C00` item under
+      "eclmenu.pas gaps").
+- [ ] Finish `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE`, which are handled
+      but **Partial**; see their `eclvm` mapping rows.
+- [ ] Party surprise modifier ownership (**Partial**).
+- Effects that run out during ECL `CLOCK` are not displayed; tracked under
+  "Remaining camp work" in [camp.md](./camp.md).
 - `WHO` is handled (**Implemented**, no mouse picks). `PARLAY` is handled (**Implemented**). `ENCOUNTER`, SETUP MONSTER and APPROACH draw the monster sprite
   (`DisplayMonster`, **Partial**: port defects only), and `SPRITE OFF` is
   handled. `DUMP` is **Implemented**, with the saved character
@@ -38,41 +60,40 @@ Related: [completed](../completed/ecl-map.md), [notes and evidence](../reference
   word, makes it current and, at a word above 7, follows the source in
   changing the current member's NPC byte instead (SOURCE DEFECT). See
   [ecl-opcodes.md](./ecl-opcodes.md).
-- `TREASURE`, `ROB`, `PROGRAM`, and `DAMAGE` are handled but **Partial**; see
-  their `eclvm` mapping rows.
-- Every dispatch-listed opcode has a decoder entry. `PROTECTION` stops the script where the source hangs (SOURCE DEFECT); see
+- Every dispatch-listed opcode has a decoder entry. `PROTECTION` stops the
+  script where the source hangs (SOURCE DEFECT); see
   [ecl-opcodes.md](./ecl-opcodes.md).
-- Party surprise modifier ownership is **Partial**.
 
 ## eclmenu.pas gaps
 
 From the 2026-12-18 evidence pass. Each routine's state is in its `eclmenu`
 row of the [routine mapping](../pascal-routine-mapping.csv).
 
-- Redraw requests set by script writes are not tracked: `partyMoved`
-  (`eclmenu.pas:688`, `694`, `711`, `1031`), `viewColorsChanged` (716, 721)
-  and `redrawSky` (`$4BFD`/`$4BFE`, 653-654). `CALL $AE11`
-  (`eclvm.pas:1726-1737`) consumes them. The port always refreshes the
-  wall ahead there.
-- The view does not draw with the floor/horizon colour selections written
-  to `$C059`/`$C05F` (`mapview.pas:83-86`).
-- `EclInit` (263-305): only the entry points are read. The state resets, the
-  GBVM starting values (`$7EE1`, `$7ED2`, `$7ED3`, ANTI_MAGIC) and the
-  new-game zeroing of `$4C00`..`$4C1F` and `$7F79`..`$7F82` are not ported.
-- The zone-1 base address (`$7C00`) as the current character's name in
-  `WriteGbvmString` (797-798) and `DerefGbString` (898-899).
-- String operands as numbers in `GetEclVar` (types `$80`/`$81`,
-  258-259), and a COMPARE with one string argument (`eclvm.pas:102-105`).
-  The port rejects both.
+- [ ] Track the redraw requests set by script writes: `partyMoved`
+      (`eclmenu.pas:688`, `694`, `711`, `1031`), `viewColorsChanged` (716,
+      721) and `redrawSky` (`$4BFD`/`$4BFE`, 653-654). `CALL $AE11`
+      (`eclvm.pas:1726-1737`) consumes them. The port always refreshes the
+      wall ahead there.
+- [ ] Draw the view with the floor/horizon colour selections written to
+      `$C059`/`$C05F` (`mapview.pas:83-86`).
+- [ ] `EclInit` (263-305): only the entry points are read. Port the state
+      resets, the GBVM starting values (`$7EE1`, `$7ED2`, `$7ED3`,
+      ANTI_MAGIC) and the new-game zeroing of `$4C00`..`$4C1F` and
+      `$7F79`..`$7F82`.
+- [ ] The zone-1 base address (`$7C00`) as the current character's name in
+      `WriteGbvmString` (797-798) and `DerefGbString` (898-899).
+- [ ] String operands as numbers in `GetEclVar` (types `$80`/`$81`,
+      258-259), and a COMPARE with one string argument
+      (`eclvm.pas:102-105`). The port rejects both.
+- [ ] `EclVerticalMenu` (Not started). VERTICAL MENU is decoded but has no
+      exploration consumer, and no production script uses it.
+- [ ] `RobMoney` uses double, where the source uses the 6-byte Real; verify
+      truncation at exact products.
 - `MoveExtremes` is Implemented as `Party.MovementExtremes`, used by
   ENCOUNTER (see [ecl-opcodes.md](./ecl-opcodes.md)).
-- `DisplayMonster` is **Partial** (port defects; see
-  [ecl-opcodes.md](./ecl-opcodes.md)). `DisplayPortrait` is Implemented
+- `DisplayMonster` is **Partial**; its port defects are boxes in
+  [ecl-opcodes.md](./ecl-opcodes.md). `DisplayPortrait` is Implemented
   (portraits from PICTURE and `DisplayMonster`).
-- Not started: `EclVerticalMenu`. VERTICAL MENU is decoded but has no exploration
-  consumer, and no production script uses it.
-- `RobMoney` uses double, where the source uses the 6-byte Real; truncation
-  at exact products is unverified.
 
 ## Stubbed prerequisites and unverified behavior
 
@@ -90,6 +111,9 @@ production slices, but the following prerequisites are still explicit:
 | Game/session state | One `KrynnWorldState` holds the zones shared by exploration, ECL, camp, and saves; the session clock is bound to its Zone 0 clock words | Remaining zone variables |
 | ECL callbacks requiring external subsystems | `TREASURE`, `ROB`, `PROGRAM`, `DAMAGE`, and presentation events are consumed; `ENCOUNTER` is handled with its monster sprite, `PARLAY` with its menu, and `WHO` with its roster pick | The Partial parts of the consumed callbacks |
 | Production presentation/input | `ExplorationSession` / `MonoGameExploration` consume ECL text, menu, input, picture, clear, delay, and sound events | Mouse flow, original layout, and original timing |
+
+This table is not a list of boxes: each row clears when its prerequisite's own
+document does.
 
 The production opcode scan and synthetic acceptance scenarios do **not**
 remove these prerequisites. They demonstrate the bounded ECL/format slice

@@ -10,6 +10,10 @@ Statuses come from the [routine mapping](../pascal-routine-mapping.csv), which
 holds the full notes, tests and source lines. Only the production wiring listed
 in the pending file was checked against the C# code. No row is **Verified**.
 
+Each `- [ ]` box is one open item; for a routine, the text after "Open:" is
+what remains. `- [x]` marks a finished item kept until it moves to the
+completed doc.
+
 ## Summary
 
 | Area | Implemented | Partial | Not started |
@@ -64,69 +68,121 @@ play.
 
 ## Encounter script commands
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `eclvm.EclLoadMonster` | Load a monster group | Partial | `EclEncounterState.LoadMonster`, `EclCombatEncounterFactory` | Undead count, icon-slot loading |
-| `eclvm.EclSetupMonster` | Set up the encounter | Partial | `EclEncounterState.SetupMonster` | Presentation |
-| `eclvm.EclApproach` | Monsters approach | Partial | `EclEncounterState.Approach` | Note names no gap beyond the state; confirm and test |
-| `eclvm.EclClearMonsters` | Clear monsters and treasure | Partial | `EclEncounterState.Clear` | Undead count and icon-slot reset |
-| `eclvm.EclSurprise` | Surprise result | Partial | `EclEncounterState.SetSurpriseMask` | Note names only the mask callback |
-| `eclvm.EclPartySurprise` | Party surprise modifiers | Partial | `EclPartyEventHandler` | Modifier ownership |
-| `eclvm.EclLoadFiles` | Load map and wall resources | Partial | `EclResourceEventHandler` | Disk selection, palette, NEW ECL lifecycle |
-| `eclvm.EclTreasure` | Scripted treasure | Partial | `DaxItemBlockCodec` | Runtime acceptance |
-| `eclvm.EclCombat` | Run the fight and apply the result | Partial | `EclCombatEventHandler` | Acceptance; post-fight redraws |
+- [ ] `eclvm.EclLoadMonster`: load a monster group (Partial,
+      `EclEncounterState.LoadMonster`, `EclCombatEncounterFactory`). Open:
+      undead count, icon-slot loading.
+- [ ] `eclvm.EclSetupMonster`: set up the encounter (Partial,
+      `EclEncounterState.SetupMonster`). Open: presentation.
+- [ ] `eclvm.EclApproach`: monsters approach (Partial,
+      `EclEncounterState.Approach`). Open: the mapping note names no gap
+      beyond the state; confirm and test.
+- [ ] `eclvm.EclClearMonsters`: clear monsters and treasure (Partial,
+      `EclEncounterState.Clear`). Open: undead count and icon-slot reset.
+- [ ] `eclvm.EclSurprise`: surprise result (Partial,
+      `EclEncounterState.SetSurpriseMask`). Open: the mapping note names only
+      the mask callback; confirm and test.
+- [ ] `eclvm.EclPartySurprise`: party surprise modifiers (Partial,
+      `EclPartyEventHandler`). Open: modifier ownership.
+- [ ] `eclvm.EclLoadFiles`: load map and wall resources (Partial,
+      `EclResourceEventHandler`). Open: disk selection, palette, NEW ECL
+      lifecycle.
+- [ ] `eclvm.EclTreasure`: scripted treasure (Partial, `DaxItemBlockCodec`).
+      Open: runtime acceptance.
+- [ ] `eclvm.EclCombat`: run the fight and apply the result (Partial,
+      `EclCombatEventHandler`). Open: acceptance; post-fight redraws.
 
 ## Arena generation and placement
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `combatst.CombatStart` | Start combat | Partial | `CombatSession.Start` | Effect priming and cleanup |
-| `combatst.InitCreatureCombatData` | Per-creature combat state | Partial | `CombatSession.Start`, `CombatPlacementService` | Morale is skipped by the arena-less fallback |
-| `combatst.BuildDungeonArena` | Dungeon arena | Partial | `DungeonArenaGenerator` | Reference comparison |
-| `combatst.DecorateCell` | Dungeon decoration | Partial | `DungeonArenaGenerator` | Wall-corner combinations, observation |
-| `combatst.FillCornerNorthWest` | Dungeon corner | Partial | `DungeonArenaGenerator` | Only representative paths are tested |
-| `combatst.FillCornerNorthEast` | Dungeon corner | Partial | `DungeonArenaGenerator` | Reference comparison, corner coverage |
-| `combatst.BuildWildernessArena` | Overland arena | Partial | `WildernessArenaGenerator.Generate` | Persistence and resource loading |
-| `combatst.LoadCombatTileSet` | Terrain table and tiles | Partial | `CombatArenaState` | Note names no open rule gap |
-| `combatst.FindPlacement` | Find a free cell | Partial | `CombatPlacementService` | Wall-state traversal coverage |
-| `combatst.PlaceAllCreatures` | Place both sides | Partial | `CombatPlacementService` | Character-list changes |
+- [ ] `combatst.CombatStart`: start combat (Partial, `CombatSession.Start`).
+      Open: effect priming and cleanup.
+- [ ] `combatst.InitCreatureCombatData`: per-creature combat state (Partial,
+      `CombatSession.Start`, `CombatPlacementService`). Open: morale, which
+      the arena-less fallback skips.
+- [ ] `combatst.BuildDungeonArena`: dungeon arena (Partial,
+      `DungeonArenaGenerator`). Open: reference comparison.
+- [ ] `combatst.DecorateCell`: dungeon decoration (Partial,
+      `DungeonArenaGenerator`). Open: wall-corner combinations, observation.
+- [ ] `combatst.FillCornerNorthWest`: dungeon corner (Partial,
+      `DungeonArenaGenerator`). Open: tests beyond the representative paths.
+- [ ] `combatst.FillCornerNorthEast`: dungeon corner (Partial,
+      `DungeonArenaGenerator`). Open: reference comparison, corner coverage.
+- [ ] `combatst.BuildWildernessArena`: overland arena (Partial,
+      `WildernessArenaGenerator.Generate`). Open: persistence and resource
+      loading.
+- [ ] `combatst.LoadCombatTileSet`: terrain table and tiles (Partial,
+      `CombatArenaState`). Open: the mapping note names no open rule gap;
+      confirm and test.
+- [ ] `combatst.FindPlacement`: find a free cell (Partial,
+      `CombatPlacementService`). Open: wall-state traversal coverage.
+- [ ] `combatst.PlaceAllCreatures`: place both sides (Partial,
+      `CombatPlacementService`). Open: character-list changes.
 
 ## Arena map and view
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `cbtmap.BuildArenaArrays` | Creature grid | Partial | `CombatCreatureGrid.Build` | View coordinates, unplaced party member |
-| `cbtmap.CreatureDowned` | Body and skull | Partial | `CombatSession.CreatureDowned` | Outside-combat branch, reference capture |
-| `cbtmap.IsValidCreatureLoc` | Can a creature stand here | Partial | `CombatSession.CanOccupyCurrentPosition` | Gate-in does not use it |
-| `cbtmap.GetIconSize` | Icon size | Partial | `CombatSession.GetIconSize` | Production record assignments |
-| `cbtmap.GetIconTileDelta` | Footprint tiles | Partial | `GridIconFootprint` | Source index defects |
-| `cbtmap.ViewCoordsValid` | Inside the view | Partial | `CombatViewportState.Contains` | Display-buffer spans |
-| `cbtmap.CombatIconVisible` | Is an icon visible | Partial | `CombatViewportState` | View-buffer spans |
-| `cbtmap.ScrollView` | Scroll the view | Partial | `CombatViewportState` | Repaint and cursor drawing |
-| `cbtmap.BuildViewBuffer` | Draw the view | Partial | `CombatViewportState` | Tile blit buffers |
-| `cbtmap.SetCreatureFacing` | Facing | Partial | `CombatScreenSession.MoveCurrent` | Erase/redraw spans |
-| `cbtmap.DisplayMapViewCentered` | Centre on a creature | Partial | `CombatViewportState` | Cursor size, info panel |
-| `cbtmap.DrawCursorCell` | Cursor | Partial | `CombatScreenSession.FocusedPosition` | Original cursor and underlay |
-| `cbtmap.SetCombatPalette` | Combat palette | Not started | – | Empty in the source (`cbtmap.pas:174-180`); likely Not applicable |
-| `cbtmap.SetNoncombatPalette` | Noncombat palette | Not started | – | Empty in the source; likely Not applicable |
-| `cbtmap.RedrawArenaCell` | Redraw a cell | Not started | – | Not mapped |
-| `cbtmap.UpdateCombatMapTile` | Update a tile | Not started | – | Not mapped |
-| `cbtmap.CalcGridDeltas` | View deltas | Not started | – | Not mapped |
-| `cbtmap.PrimeCbtMap` | Overlay priming | Not started | – | No .NET equivalent |
+- [ ] `cbtmap.BuildArenaArrays`: creature grid (Partial,
+      `CombatCreatureGrid.Build`). Open: view coordinates, unplaced party
+      member.
+- [ ] `cbtmap.CreatureDowned`: body and skull (Partial,
+      `CombatSession.CreatureDowned`). Open: outside-combat branch, reference
+      capture.
+- [ ] `cbtmap.IsValidCreatureLoc`: can a creature stand here (Partial,
+      `CombatSession.CanOccupyCurrentPosition`). Open: use it for gate-in.
+- [ ] `cbtmap.GetIconSize`: icon size (Partial, `CombatSession.GetIconSize`).
+      Open: production record assignments.
+- [ ] `cbtmap.GetIconTileDelta`: footprint tiles (Partial,
+      `GridIconFootprint`). Open: source index defects.
+- [ ] `cbtmap.ViewCoordsValid`: inside the view (Partial,
+      `CombatViewportState.Contains`). Open: display-buffer spans.
+- [ ] `cbtmap.CombatIconVisible`: is an icon visible (Partial,
+      `CombatViewportState`). Open: view-buffer spans.
+- [ ] `cbtmap.ScrollView`: scroll the view (Partial, `CombatViewportState`).
+      Open: repaint and cursor drawing.
+- [ ] `cbtmap.BuildViewBuffer`: draw the view (Partial,
+      `CombatViewportState`). Open: tile blit buffers.
+- [ ] `cbtmap.SetCreatureFacing`: facing (Partial,
+      `CombatScreenSession.MoveCurrent`). Open: erase/redraw spans.
+- [ ] `cbtmap.DisplayMapViewCentered`: centre on a creature (Partial,
+      `CombatViewportState`). Open: cursor size, info panel.
+- [ ] `cbtmap.DrawCursorCell`: cursor (Partial,
+      `CombatScreenSession.FocusedPosition`). Open: original cursor and
+      underlay.
+- [ ] `cbtmap.SetCombatPalette`: combat palette (Not started). Open: empty in
+      the source (`cbtmap.pas:174-180`); confirm and mark Not applicable.
+- [ ] `cbtmap.SetNoncombatPalette`: noncombat palette (Not started). Open:
+      empty in the source; confirm and mark Not applicable.
+- [ ] `cbtmap.RedrawArenaCell`: redraw a cell (Not started). Open: map it.
+- [ ] `cbtmap.UpdateCombatMapTile`: update a tile (Not started). Open: map it.
+- [ ] `cbtmap.CalcGridDeltas`: view deltas (Not started). Open: map it.
+- [ ] `cbtmap.PrimeCbtMap`: overlay priming (Not started). Open: no .NET
+      equivalent; confirm and mark Not applicable.
 
 ## Post-combat and loot screens
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `postcbt.PostCombat` | Post-combat flow | Partial | `GameLoopSession` | Runtime acceptance |
-| `postcbt.DetermineCombatResults` | Who survived | Partial | `PostCombatResolver.Resolve` | Complete effect callbacks |
-| `postcbt.PostCombatCreatureCleanup` | Remove creatures | Partial | `PostCombatResolver.CompleteCreatureCleanup` | Creature ownership, callbacks |
-| `postcbt.DetermineLootExp` | Collect loot and XP | Partial | `PostCombatLootCollector` | Item naming, loot persistence |
-| `postcbt.NpcTreasureShare` | NPC shares | Partial | `NpcTreasureShareService` | Comparison with the original screen |
-| `postcbt.BankPoolClone` | Return disarmed weapons | Partial | `CombatSession.BankDisarmedWeapon` | Copy-failure path |
-| `postcbt.PostCombatSummary` | Summary screen | Partial | `PostCombatScreenSession.SummaryLines` | Comparison with the original screen |
-| `postcbt.LootMenu` | Loot menu | Partial | `PostCombatScreenSession`, `NoncombatCastMessages` | Party-list layout and mouse input not compared |
-| `postcbt.LootTakeMenu` | Take money or items | Partial | `PostCombatScreenSession` | Comparison with the original screen |
-| `postcbt.LootTakeItemMenu` | Take items | Partial | `PostCombatScreenSession` | Requires an item catalog |
-| `postcbt.LootTakeItemSelection` | Item list | Partial | `PostCombatScreenSession` | `inUse` labels (Item has no `inUse` byte), mouse picks |
-| `postcbt.PrimePostCbt` | Overlay priming | Not started | – | No .NET equivalent |
+- [ ] `postcbt.PostCombat`: post-combat flow (Partial, `GameLoopSession`).
+      Open: runtime acceptance.
+- [ ] `postcbt.DetermineCombatResults`: who survived (Partial,
+      `PostCombatResolver.Resolve`). Open: complete effect callbacks.
+- [ ] `postcbt.PostCombatCreatureCleanup`: remove creatures (Partial,
+      `PostCombatResolver.CompleteCreatureCleanup`). Open: creature ownership,
+      callbacks.
+- [ ] `postcbt.DetermineLootExp`: collect loot and XP (Partial,
+      `PostCombatLootCollector`). Open: item naming, loot persistence.
+- [ ] `postcbt.NpcTreasureShare`: nPC shares (Partial,
+      `NpcTreasureShareService`). Open: comparison with the original screen.
+- [ ] `postcbt.BankPoolClone`: return disarmed weapons (Partial,
+      `CombatSession.BankDisarmedWeapon`). Open: copy-failure path.
+- [ ] `postcbt.PostCombatSummary`: summary screen (Partial,
+      `PostCombatScreenSession.SummaryLines`). Open: comparison with the
+      original screen.
+- [ ] `postcbt.LootMenu`: loot menu (Partial, `PostCombatScreenSession`,
+      `NoncombatCastMessages`). Open: compare the party-list layout and mouse
+      input.
+- [ ] `postcbt.LootTakeMenu`: take money or items (Partial,
+      `PostCombatScreenSession`). Open: comparison with the original screen.
+- [ ] `postcbt.LootTakeItemMenu`: take items (Partial,
+      `PostCombatScreenSession`). Open: works only with an item catalog.
+- [ ] `postcbt.LootTakeItemSelection`: item list (Partial,
+      `PostCombatScreenSession`). Open: `inUse` labels (Item has no `inUse`
+      byte), mouse picks.
+- [ ] `postcbt.PrimePostCbt`: overlay priming (Not started). Open: no .NET
+      equivalent; confirm and mark Not applicable.

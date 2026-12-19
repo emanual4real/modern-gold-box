@@ -1,10 +1,14 @@
 # Combat update plan: open items
 
 Open combat presentation and rules work, grouped by the phases of the
-2026-12-13 plan. Items tracked only as `SOURCE DEFECT`, `PORT DEFECT` or
-`Unimplemented` are left out; search the code and the
-[routine mapping](../pascal-routine-mapping.csv) for those markers. Spell work
-is in [combat-spells.md](./combat-spells.md).
+2026-12-13 plan. `PORT DEFECT` and `Unimplemented` items are boxes in
+[combat.md](./combat.md) and [combat-spells.md](./combat-spells.md), not here;
+markers found only in the code are in the code and the
+[routine mapping](../pascal-routine-mapping.csv). Spell work is in
+[combat-spells.md](./combat-spells.md).
+
+Each `- [ ]` box is one open item. `- [x]` marks a finished item kept until it
+moves to the completed doc.
 
 ### Phase 1: creature grid
 

@@ -1,10 +1,14 @@
-# ECL opcodes without a handler: pending work
+# ECL opcode handlers: pending work
 
 Related: [ECL and map pending work](ecl-map.md), [ECL notes](../reference/ecl-map-notes.md).
 
 Source line numbers are in `origin source/champions-of-krynn/src/eclvm.pas`
 unless another unit is named. Findings come from reading the code; nothing was
 run.
+
+Each `- [ ]` box is one open item. `- [x]` marks a finished item kept for
+context. Plain bullets need no work: kept source defects, deliberate
+differences and descriptions of what is ported.
 
 ## Current state
 
@@ -146,11 +150,11 @@ and the characters it does not reach stay (after Wait, "FAR" shows as
 "FARh sides wait."). `EclEncounterMessageWindow.Compose` lays the earlier
 window out in rows and types the message over it as
 `textrend.pas:DisplayMessageWindow` does.
-- PORT DEFECT: the screens retype the whole window when it changes, where
-  the source types only the message; a row the message starts with a space
-  loses that space when the screens lay the row out again.
-- Unimplemented: a message of more than six rows is cut instead of pausing
-  and clearing the window (`textrend.pas`, lines 395-401).
+- [ ] PORT DEFECT: the screens retype the whole window when it changes, where
+      the source types only the message; a row the message starts with a
+      space loses that space when the screens lay the row out again.
+- [ ] Unimplemented: a message of more than six rows is cut instead of
+      pausing and clearing the window (`textrend.pas`, lines 395-401).
 
 Fixed: `bottomClear` (line 1256). PRINT, VERTICAL MENU and ENCOUNTER set it
 to 0 (`eclvm.pas`, lines 415, 616 and 1256), and the main menu clears the
@@ -165,9 +169,9 @@ the first command always clears.
   which later runs show ahead of their own text. They are dropped by
   PRINTCLEAR, VERTICAL MENU, the end of an ENCOUNTER menu, and a fight (the
   screen redraw clears rows 1-22, `border.pas:DrawWindowFrame`).
-- PORT DEFECT: a PRINTCLEAR or VERTICAL MENU clear drops only the lines
-  carried from earlier runs; damage lines typed earlier in the same run stay
-  in the text.
+- [ ] PORT DEFECT: a PRINTCLEAR or VERTICAL MENU clear drops only the lines
+      carried from earlier runs; damage lines typed earlier in the same run
+      stay in the text.
 
 Fixed: ENCOUNTER never resets `horizontalChoice` (lines 1273-1314), so its
 first pass starts on the option the last menu left, and each later pass on
@@ -214,16 +218,19 @@ pictures option here (`ovl07.c`, lines 306-308), but the DOS-era Pics option
 (`camp.pas`, lines 941-957) is not implemented, so nothing hides the close-up.
 With another value staged in `$7EE1`, the
 close-up is that portrait head with PIC id `pictureId` as its body (lines
-419-423, `DisplayPortrait`; see "Portraits" below). PORT DEFECTs: one 3D flag stands for both
-the VIEW_3D word and the interface state; one script run's requests are
-applied in the order view redraw, ECL picture, close-up. The 3D view and the
+419-423, `DisplayPortrait`; see "Portraits" below). The 3D view and the
 sprite are drawn from cell 3,3 of the inset, as in the source (map-menu task 12).
+
+- [ ] PORT DEFECT: one 3D flag stands for both the VIEW_3D word and the
+      interface state.
+- [ ] PORT DEFECT: one script run's requests are applied in the order view
+      redraw, ECL picture, close-up.
 
 ### Remaining
 
-The port has no slow-text flag (line 1257); the exploration
-window always reveals text at the slow-text rate. Not yet run against the
-cleric encounter (ECL1 #33) in the game.
+- [ ] Add the slow-text flag (line 1257); the exploration window always
+      reveals text at the slow-text rate.
+- [ ] Run the cleric encounter (ECL1 #33) in the game.
 
 ## PARLAY (`$2C`, lines 1419-1440)
 
@@ -251,15 +258,18 @@ a word (`EclParlayMenu.Value`; `vals` is an array of Byte, lines 1424 and
   - WHO leaves the first.
   - A main-loop step and Encamp reset it to the first, as the movement menu
     and `explore.pas`, lines 347-356 and 434 do.
-  - PORT DEFECT: after combat or an interrupted camp it also starts on the
-    first, because the combat and camp screens' highlights are not shared.
+  - After combat or an interrupted camp it also starts on the first; see the
+    PORT DEFECT box below.
+- [ ] PORT DEFECT: after combat or an interrupted camp the highlight starts on
+      the first option, because the combat and camp screens' highlights are
+      not shared.
 - Fixed: the source leaves the menu on the bottom row after the answer, with
   the chosen attitude highlighted, under the reply the script prints. The
   port keeps it as `LeftoverBottomMenu` when the script runs on to its end.
   MonoGame draws it while the reply is typed, and the main menu takes the row
   back when the typing ends. A later pause (a full window or another menu)
   draws over it, as in the source.
-- Not yet run in the game (the cleric's parlay, ECL1 #33).
+- [ ] Run the cleric's parlay (ECL1 #33) in the game.
 
 ## WHO (`$39`, lines 1632-1645)
 
@@ -282,12 +292,12 @@ inline-string prompts.
 
 ### Remaining
 
-- Mouse picks on the roster (`SelectChar`'s `mouseButtonSeen` Up and
-  MenuHorizontal's party hit-test) are not modeled, as elsewhere.
+- [ ] Mouse picks on the roster (`SelectChar`'s `mouseButtonSeen` Up and
+      MenuHorizontal's party hit-test), not modeled, as elsewhere.
 - Fixed: the query is `gbStrings` entry 1 whatever the operand type
   (line 1642), so a non-string operand asks with the string an earlier
   command left there (`EclSession.StringSlots`); none ships.
-- Not yet run in the game.
+- [ ] Run a WHO in the game.
 
 ## SPRITE OFF (`$31`, lines 1578-1587)
 
@@ -312,9 +322,9 @@ party nothing is removed or decremented, but the save still runs.
   frees the member's order-numbered icon slot. The port has no such slots:
   combat builds each icon from the member's appearance, so the removed member
   is simply not drawn.
-- PORT DEFECT: the roster redraw (line 1842) is the live roster the screens
-  draw each frame. The 3D exploration screen does not draw the source roster
-  yet (see the `charhlp` `DisplayParty` mapping row).
+- [ ] PORT DEFECT: the roster redraw (line 1842) is the live roster the
+      screens draw each frame. The 3D exploration screen does not draw the
+      source roster yet (see the `charhlp` `DisplayParty` mapping row).
 - The word is `Party.SizeWord`, which `AddCharToParty` raises for each
   member that joins or loads (`saveload.pas`, lines 620 and 676-683), and
   scripts read and write it through `EclCurrentCharacterWindow`.
@@ -340,13 +350,15 @@ became current after the removal, not the freed record.
   still in the party. LOAD CHARACTER's removal (lines 199-201) clears only
   `restoreChar`, which line 2043 does not test, so curChar can point at a
   freed record. C# has no freed record, so the port keeps the current member.
-- PORT DEFECT: the same check keeps the current member when `savedChar` was
-  nil (an empty party) and members were added since.
+- [ ] PORT DEFECT: the same check keeps the current member when `savedChar`
+      was nil (an empty party) and members were added since.
 - LOAD CHARACTER's bit-7 removal clears `restoreChar` when it removes the
   saved member (lines 200-201); see "LOAD CHARACTER removal" below.
 
 Covered by `EclPartyEventHandlerTests`, `EclScriptCoordinatorTests` and
-`ExplorationSessionTests`. Not yet run in the game.
+`ExplorationSessionTests`.
+
+- [ ] Run DUMP and the saved-character restore in the game.
 
 ## LOAD CHARACTER removal (`$0A`, lines 199-206)
 
@@ -368,8 +380,8 @@ Ported: `EclPartyEventHandler.LoadCharacter`, with the flags as
   port sets the flag either. DKK replaces both flags (see `docs/dkk/`).
 - The removal does not test `charNotFound`: a position past the party
   removes the member that stayed current.
-- PORT DEFECTs shared with DUMP: no icon slot to free, and the roster redraw
-  is the live roster.
+- Shares DUMP's two differences: no icon slot to free, and the roster redraw
+  is the live roster (the roster box under DUMP covers it).
 
 Covered by `EclPartyEventHandlerTests` and `EclCurrentCharacterWindowTests`.
 
@@ -404,12 +416,14 @@ command and after a fought combat. MonoGame takes `--head-archive` /
 
 ### Remaining
 
-- PORT DEFECT: "head not found" goes to the status line with no pause.
-- PORT DEFECT: the slots are freed as the next command starts, not after the
-  step's main script, and after combat rather than at its start.
-- Not ported: the shop/temple redraw of the portrait in a 3D area
-  (`charhlp.pas`, lines 1530-1533); `pictureDrawn` (menu animation).
-- No MonoGame drawing test; not yet seen in the running game.
+- [ ] PORT DEFECT: "head not found" goes to the status line with no pause.
+- [ ] PORT DEFECT: the slots are freed as the next command starts, not after
+      the step's main script, and after combat rather than at its start.
+- [ ] Port the shop/temple redraw of the portrait in a 3D area
+      (`charhlp.pas`, lines 1530-1533).
+- [ ] Port `pictureDrawn` (menu animation).
+- [ ] Add a MonoGame drawing test for portraits.
+- [ ] See a portrait in the running game.
 
 ## Related
 

@@ -11,6 +11,10 @@ holds the full notes, tests and source lines. They were not re-audited against
 the C# code when this list was written. The C# owner shown is the first one in
 the mapping. No row is **Verified**.
 
+Each `- [ ]` box is one open item; for a routine, the text after "Open:" is
+what remains. `- [x]` marks a finished item kept until it moves to the
+completed doc.
+
 ## Summary
 
 | Area | Implemented | Partial | Not started |
@@ -29,7 +33,7 @@ the mapping. No row is **Verified**.
 
 These affect rules or what a player can do, not only how a screen looks:
 
-- [ ] Special item effects (`viewchar.ToggleItemEffect`): every special kind
+- [x] Special item effects (`viewchar.ToggleItemEffect`): every special kind
       now follows the source and no item is refused, and the removal of every
       special effect in the shipped ITEM1-3.DAX is covered. Every removal
       handler runs in combat (effects 3, 13, 15, 18, 28, 71, 76, 79, 80, 81,
@@ -48,9 +52,10 @@ These affect rules or what a player can do, not only how a screen looks:
       and 95. The analysis of every other flagged effect outside combat is
       in `EffectHandlerDispatcher`: they read nil or stale combat state
       (SOURCE DEFECT, nothing to port); effect 80 and 82 do nothing there.
-      PORT DEFECT: the messages are one status line, not a creature
-      message window with a pause each. Tests: `NoncombatItemRemovalTests`,
+      Tests: `NoncombatItemRemovalTests`,
       `CharacterViewSessionTests.UnreadyingASlowPoisonItemOutsideCombatRunsItsHandler`.
+- [ ] PORT DEFECT: the noncombat item-removal messages above are one status
+      line, not a creature message window with a pause each.
 - [x] Give camp-only scroll spells used in combat the source behavior
       (`viewchar.UseItem`). Done 2026-12-17: UseItem never reads combatOk,
       so a scroll's camp-only spell (14, 18, 22, 26, 31, 35, 39, 67, 75) is
@@ -73,8 +78,9 @@ These affect rules or what a player can do, not only how a screen looks:
       DEFECT, effect less 23); it casts and then ends its actions
       (combatai.pas:95-96; `CombatEncounterCoordinator.HasItemProfile`
       and `ExecuteItem`). Test:
-      `CombatScreenSessionTests.CampOnlyItemSpellIsCastAndEndsTheTurn`;
-      the AI path has no test yet.
+      `CombatScreenSessionTests.CampOnlyItemSpellIsCastAndEndsTheTurn`.
+- [ ] Test the AI path for camp-only spells of non-scroll effect items
+      (item effects 67 and 75).
 - [x] Use the source take-money flow on the loot screen (`money.TakeMoneyMenu`).
       Done 2026-12-17: `PostCombatScreenSession` lists coins Jewelry first,
       prompts "How Many/How much <type> will you take?" with bounded entry,
@@ -85,102 +91,170 @@ against the DOS runtime.
 
 ## Character creation and party management
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `chargen.MainMenu` | Main menu | Partial | `GameLoopSession` | Exact assets, mouse, runtime acceptance |
-| `chargen.CreateCharacterMenu` | Character creation | Partial | `CharacterCreationSession` / `StartupMenuSession` | Icon animation and palette, original spell-choice screen |
-| `chargen.ModifyCharacterMenu` | Modify character | Partial | `CharacterModificationService` / `StartupMenuSession` | Mouse field selection, name-cursor edge cases |
-| `chargen.AddCharacterMenu` | Add saved character | Partial | `SavedCharacterAdditionService` / `StartupMenuSession` | List filtering, mouse, acceptance |
-| `chargen.DropCharacterMenu` | Drop character | Partial | `CreatedCharacterSaveService` / `StartupMenuSession` | Farewell text, mouse, some imported-state behavior |
-| `chargen.RemoveCreature` | Unlink a party member | Partial | `Party.RemoveCurrentCreature` | Animation release, party-size counter |
-| `chargen.FreeCreature` | Free a character | Partial | `Party.RemoveCurrentCreature` | Nothing observable; managed memory replaces it |
-| `chargen.CustomizeIcon` | Icon editor | Partial | `CharacterAppearanceSession` | Two-frame animation, CGA and palette modes |
-| `chargen.ShowIconFrames` | Icon preview | Partial | `MonoGameMainMenu` | Ready/action animation, cursor backdrops |
-| `chargen.CopyIconPics` | Build icon pictures | Partial | `CombatSpriteCompositor` | Native icon slots and frame cache |
-| `chargen.DisplayModifyField` | Highlight the modified field | Not started | – | Mapped Not started; ModifyCharacterMenu notes a highlight |
-| `chargen.InitMouseJoystick` | Mouse and joystick setup | Not started | – | No port |
-| `chargen.CalibrateJoystickInWindow` | Joystick calibration | Not started | – | No port |
-| `chargen.PrimeCharGen` | Overlay priming | Not started | – | No .NET equivalent |
-| `viewchar.PickCharacter` | Pick a party member | Partial | `StartupMenuSession` / `MonoGameMainMenu` | Mouse |
-| `viewchar.SelectPrevNextChar` | Previous/next member | Partial | `Party.SelectPrevious` | Mouse, original roster presentation |
+- [ ] `chargen.MainMenu`: main menu (Partial, `GameLoopSession`). Open: exact
+      assets, mouse, runtime acceptance.
+- [ ] `chargen.CreateCharacterMenu`: character creation (Partial,
+      `CharacterCreationSession` / `StartupMenuSession`). Open: icon animation
+      and palette, original spell-choice screen.
+- [ ] `chargen.ModifyCharacterMenu`: modify character (Partial,
+      `CharacterModificationService` / `StartupMenuSession`). Open: mouse
+      field selection, name-cursor edge cases.
+- [ ] `chargen.AddCharacterMenu`: add saved character (Partial,
+      `SavedCharacterAdditionService` / `StartupMenuSession`). Open: list
+      filtering, mouse, acceptance.
+- [ ] `chargen.DropCharacterMenu`: drop character (Partial,
+      `CreatedCharacterSaveService` / `StartupMenuSession`). Open: farewell
+      text, mouse, some imported-state behavior.
+- [ ] `chargen.RemoveCreature`: unlink a party member (Partial,
+      `Party.RemoveCurrentCreature`). Open: animation release, party-size
+      counter.
+- [ ] `chargen.FreeCreature`: free a character (Partial,
+      `Party.RemoveCurrentCreature`). Open: nothing observable, since managed
+      memory replaces it; confirm and mark Not applicable.
+- [ ] `chargen.CustomizeIcon`: icon editor (Partial,
+      `CharacterAppearanceSession`). Open: two-frame animation, CGA and
+      palette modes.
+- [ ] `chargen.ShowIconFrames`: icon preview (Partial, `MonoGameMainMenu`).
+      Open: ready/action animation, cursor backdrops.
+- [ ] `chargen.CopyIconPics`: build icon pictures (Partial,
+      `CombatSpriteCompositor`). Open: native icon slots and frame cache.
+- [ ] `chargen.DisplayModifyField`: highlight the modified field (Not
+      started). Open: the field highlight that ModifyCharacterMenu notes.
+- [ ] `chargen.InitMouseJoystick`: mouse and joystick setup (Not started).
+      Open: not ported.
+- [ ] `chargen.CalibrateJoystickInWindow`: joystick calibration (Not started).
+      Open: not ported.
+- [ ] `chargen.PrimeCharGen`: overlay priming (Not started). Open: no .NET
+      equivalent; confirm and mark Not applicable.
+- [ ] `viewchar.PickCharacter`: pick a party member (Partial,
+      `StartupMenuSession` / `MonoGameMainMenu`). Open: mouse.
+- [ ] `viewchar.SelectPrevNextChar`: previous/next member (Partial,
+      `Party.SelectPrevious`). Open: mouse, original roster presentation.
 
 ## Classes, progression and training
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `chargen.KnightPromotionMenu` | Knight order menu | Partial | `KnightPromotionService.Eligibility` | Screen layout, unqualified-knight menu |
-| `classcal.PrimeClassCal` | Overlay priming | Not started | – | No .NET equivalent |
+- [ ] `chargen.KnightPromotionMenu`: knight order menu (Partial,
+      `KnightPromotionService.Eligibility`). Open: screen layout,
+      unqualified-knight menu.
+- [ ] `classcal.PrimeClassCal`: overlay priming (Not started). Open: no .NET
+      equivalent; confirm and mark Not applicable.
 
 ## Ability scores and derived statistics
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `charhlp.GetCasterLevel` | Caster level | Partial | `CasterLevelRules` | Mage robe zone modifier is injected |
+- [ ] `charhlp.GetCasterLevel`: caster level (Partial, `CasterLevelRules`).
+      Open: the mage robe zone modifier is injected, not owned.
 
 ## Items and equipment
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `viewchar.UseItemMenu` | Item menu | Partial | `CharacterViewSession` | Debug view, mouse, full recalculation |
-| `viewchar.ToggleReadyItem` | Ready/unready | Partial | `EquipmentCommand` | Messages differ; full recalculation |
-| `viewchar.ToggleItemEffect` | Special item effects | Partial | `EquipmentItemEffect` | Removal handlers for effects no shipped item grants; combat parts of 89 and 117 |
-| `viewchar.UseItem` | Use an item | Partial | `CombatSpellCommand` | Action-state behavior |
-| `viewchar.ItemTradeMenu` | Trade an item | Partial | `ItemInventoryService` | Mouse, acceptance |
-| `viewchar.CheckItemAvail` | Can the item be given up | Partial | `ItemInventoryService` / `CharacterViewSession` / `MonoGameMainMenu` | Source message and layout done (2026-12-19); a repeated 'Must be unreadied' is not shown again (status toast), DOS acceptance |
-| `viewchar.SellItem` | Sell | Partial | `ItemSaleService` | Mapping note names no rule gap; acceptance |
-| `viewchar.IdentifyItem` | Identify | Partial | `ItemIdentificationService` | Mapping note names no rule gap; acceptance |
-| `viewchar.ViewItemDetail` | Debug item details | Not started | – | No port |
-| `charhlp.PrintItemString` | Item name | Partial | `ItemDisplayNameService` | Dynamic presentation outside loot |
+- [ ] `viewchar.UseItemMenu`: item menu (Partial, `CharacterViewSession`).
+      Open: debug view, mouse, full recalculation.
+- [ ] `viewchar.ToggleReadyItem`: ready/unready (Partial, `EquipmentCommand`).
+      Open: messages differ; full recalculation.
+- [ ] `viewchar.ToggleItemEffect`: special item effects (Partial,
+      `EquipmentItemEffect`). Open: removal handlers for effects no shipped
+      item grants; combat parts of 89 and 117.
+- [ ] `viewchar.UseItem`: use an item (Partial, `CombatSpellCommand`). Open:
+      action-state behavior.
+- [ ] `viewchar.ItemTradeMenu`: trade an item (Partial,
+      `ItemInventoryService`). Open: mouse, acceptance.
+- [ ] `viewchar.CheckItemAvail`: can the item be given up (Partial,
+      `ItemInventoryService` / `CharacterViewSession` / `MonoGameMainMenu`).
+      Open: a repeated 'Must be unreadied' is not shown again (status toast);
+      DOS acceptance. Source message and layout done 2026-12-19.
+- [ ] `viewchar.SellItem`: sell (Partial, `ItemSaleService`). Open: acceptance
+      (the mapping note names no rule gap).
+- [ ] `viewchar.IdentifyItem`: identify (Partial,
+      `ItemIdentificationService`). Open: acceptance (the mapping note names
+      no rule gap).
+- [ ] `viewchar.ViewItemDetail`: debug item details (Not started). Open: not
+      ported.
+- [ ] `charhlp.PrintItemString`: item name (Partial,
+      `ItemDisplayNameService`). Open: dynamic presentation outside loot.
 
 ## Money and treasure
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `money.TakeMoneyMenu` | Take menu | Partial | `PartyMoneyService.Take`; `ShopScreenSession`; `PostCombatScreenSession` | Mouse, acceptance |
-| `money.InputNumberMax` | Amount entry | Partial | `BoundedNumberInput` | Prompt drawing and keyboard presentation |
-| `money.AppraiseMenu` | Appraise gems and jewelry | Partial | `ItemAppraisalService` | Exact text placement |
-| `viewchar.TradeTreasureMenu` | Trade coins screen | Partial | `PartyMoneyService` | Mouse, acceptance |
-| `viewchar.DropMoneyMenu` | Drop coins screen | Partial | `PartyMoneyService` | Select/Exit, mouse, acceptance |
+- [ ] `money.TakeMoneyMenu`: take menu (Partial, `PartyMoneyService.Take`;
+      `ShopScreenSession`; `PostCombatScreenSession`). Open: mouse,
+      acceptance.
+- [ ] `money.InputNumberMax`: amount entry (Partial, `BoundedNumberInput`).
+      Open: prompt drawing and keyboard presentation.
+- [ ] `money.AppraiseMenu`: appraise gems and jewelry (Partial,
+      `ItemAppraisalService`). Open: exact text placement.
+- [ ] `viewchar.TradeTreasureMenu`: trade coins screen (Partial,
+      `PartyMoneyService`). Open: mouse, acceptance.
+- [ ] `viewchar.DropMoneyMenu`: drop coins screen (Partial,
+      `PartyMoneyService`). Open: select/Exit, mouse, acceptance.
 
 ## Character sheet, spells and paladin abilities
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `viewchar.DisplayChar` | Character sheet | Partial | `CharacterSheetBuilder` | Full derived stats, acceptance |
-| `viewchar.PrintCombatStats` | Combat statistics | Partial | `CharacterSheetBuilder` | Full effect recalculation, acceptance |
-| `viewchar.ViewCharMenu` | Sheet menu | Partial | `CharacterViewSession` | Acceptance |
-| `viewchar.SpellMenu` | Spell lists | Partial | `CharacterViewSession` | Remembered page position (`firstVisibleIndex`) between menus; mouse |
+- [ ] `viewchar.DisplayChar`: character sheet (Partial,
+      `CharacterSheetBuilder`). Open: full derived stats, acceptance.
+- [ ] `viewchar.PrintCombatStats`: combat statistics (Partial,
+      `CharacterSheetBuilder`). Open: full effect recalculation, acceptance.
+- [ ] `viewchar.ViewCharMenu`: sheet menu (Partial, `CharacterViewSession`).
+      Open: acceptance.
+- [ ] `viewchar.SpellMenu`: spell lists (Partial, `CharacterViewSession`).
+      Open: remembered page position (`firstVisibleIndex`) between menus;
+      mouse.
 
 ## Shared combat and roster helpers (charhlp.pas)
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `charhlp.InflictDamage` | Apply damage | Partial | `CombatDamageService` | Noncombat status handling |
-| `charhlp.CountTargets` | Target list | Partial | `CombatTargetListRules` | Combat path traversal notes |
-| `charhlp.CalcDistance` | Distance | Partial | `CombatTargetListRules.DistanceTo` | Combat-session wiring |
-| `charhlp.Guard` | Guard | Partial | `CombatantState.Guard` | Announcement |
-| `charhlp.BandageDying` | Bandage | Partial | `BandageDyingService` | Announcement |
-| `charhlp.SelectChar` | Pick a spell target | Partial | `CampScreenSession (CastTarget)` | Callers other than camp, mouse |
+- [ ] `charhlp.InflictDamage`: apply damage (Partial, `CombatDamageService`).
+      Open: noncombat status handling.
+- [ ] `charhlp.CountTargets`: target list (Partial, `CombatTargetListRules`).
+      Open: the combat path traversal in the mapping notes.
+- [ ] `charhlp.CalcDistance`: distance (Partial,
+      `CombatTargetListRules.DistanceTo`). Open: combat-session wiring.
+- [ ] `charhlp.Guard`: guard (Partial, `CombatantState.Guard`). Open:
+      announcement.
+- [ ] `charhlp.BandageDying`: bandage (Partial, `BandageDyingService`). Open:
+      announcement.
+- [ ] `charhlp.SelectChar`: pick a spell target (Partial, `CampScreenSession
+      (CastTarget)`). Open: callers other than camp, mouse.
 
 ## Shared display helpers (charhlp.pas)
 
-| Routine | What it does | Status | C# owner | Missing |
-|---|---|---|---|---|
-| `charhlp.DisplayParty` | Party roster | Partial | `MonoGamePresentationHelpers.DrawPartyRoster` | Overland guards, main-menu columns, 3D and ECL screens |
-| `charhlp.PrintHitPoints` | HP text | Partial | `CombatCreatureInfoLayout.HitPointColor` | Magenta color and "/max" suffix |
-| `charhlp.DisplayCreatureName` | Name text | Partial | `CombatMessagePanel.NameColor` | Possessive form, noncombat callers |
-| `charhlp.CombatPrintCreatureInfo` | Combat info panel | Partial | `CombatCreatureInfoSnapshot` | Turn-undead target, weapon name timing |
-| `charhlp.PrintCreatureMessage` | Creature message | Partial | `CombatMessagePanel.PrintCreatureMessage` | Spell/effect messages, noncombat branch |
-| `charhlp.ClearMessageWindow` | Clear messages | Partial | `CombatMessagePanel.Clear` | Noncombat rows |
-| `charhlp.PrintBottomLine` | Bottom line | Partial | `CombatScreenSession.TakeBottomLine` | Remaining combat and all noncombat callers |
-| `charhlp.PrintNameStringAnim` | Message with flash | Partial | `CombatActionMessageBuilder` | Noncombat branch, timing |
-| `charhlp.PrintPositionAndTime` | Position and time | Partial | `PositionAndTimeLine` | 3D and other call sites, redraw on clock change |
-| `charhlp.CopyIconFacing` | Icon facing | Partial | `MonoGameCombat.DrawEffectFlash` | Missile callers |
-| `charhlp.BuildIconFacings` | Icon facings | Partial | `MonoGameCombat.DrawEffectFlash` | Moving-icon animation uses two frames |
-| `charhlp.CombatAnimateMovingIcon` | Moving icon | Partial | `CombatMovingIconAnimation` | Reference timing |
-| `charhlp.DisplayNoncombatInterface` | Noncombat frame | Not started | – | Not mapped |
-| `charhlp.DisplayCombatInterface` | Combat frame | Not started | – | Not mapped |
-| `charhlp.Int32Str` | Number to text | Not started | – | Likely covered by .NET formatting |
-| `charhlp.Uint16Str` | Number to text | Not started | – | Likely covered by .NET formatting |
-| `charhlp.Uint8Str` | Number to text | Not started | – | Likely covered by .NET formatting |
-| `charhlp.PrimeCharHlp` | Overlay priming | Not started | – | No .NET equivalent |
+- [ ] `charhlp.DisplayParty`: party roster (Partial,
+      `MonoGamePresentationHelpers.DrawPartyRoster`). Open: overland guards,
+      main-menu columns, 3D and ECL screens.
+- [ ] `charhlp.PrintHitPoints`: hP text (Partial,
+      `CombatCreatureInfoLayout.HitPointColor`). Open: magenta color and
+      "/max" suffix.
+- [ ] `charhlp.DisplayCreatureName`: name text (Partial,
+      `CombatMessagePanel.NameColor`). Open: possessive form, noncombat
+      callers.
+- [ ] `charhlp.CombatPrintCreatureInfo`: combat info panel (Partial,
+      `CombatCreatureInfoSnapshot`). Open: turn-undead target, weapon name
+      timing.
+- [ ] `charhlp.PrintCreatureMessage`: creature message (Partial,
+      `CombatMessagePanel.PrintCreatureMessage`). Open: spell/effect messages,
+      noncombat branch.
+- [ ] `charhlp.ClearMessageWindow`: clear messages (Partial,
+      `CombatMessagePanel.Clear`). Open: noncombat rows.
+- [ ] `charhlp.PrintBottomLine`: bottom line (Partial,
+      `CombatScreenSession.TakeBottomLine`). Open: remaining combat and all
+      noncombat callers.
+- [ ] `charhlp.PrintNameStringAnim`: message with flash (Partial,
+      `CombatActionMessageBuilder`). Open: noncombat branch, timing.
+- [ ] `charhlp.PrintPositionAndTime`: position and time (Partial,
+      `PositionAndTimeLine`). Open: 3D and other call sites, redraw on clock
+      change.
+- [ ] `charhlp.CopyIconFacing`: icon facing (Partial,
+      `MonoGameCombat.DrawEffectFlash`). Open: missile callers.
+- [ ] `charhlp.BuildIconFacings`: icon facings (Partial,
+      `MonoGameCombat.DrawEffectFlash`). Open: the moving-icon animation uses
+      two frames.
+- [ ] `charhlp.CombatAnimateMovingIcon`: moving icon (Partial,
+      `CombatMovingIconAnimation`). Open: reference timing.
+- [ ] `charhlp.DisplayNoncombatInterface`: noncombat frame (Not started).
+      Open: map it.
+- [ ] `charhlp.DisplayCombatInterface`: combat frame (Not started). Open: map
+      it.
+- [ ] `charhlp.Int32Str`: number to text (Not started). Open: likely covered
+      by .NET formatting; confirm and mark Not applicable.
+- [ ] `charhlp.Uint16Str`: number to text (Not started). Open: likely covered
+      by .NET formatting; confirm and mark Not applicable.
+- [ ] `charhlp.Uint8Str`: number to text (Not started). Open: likely covered
+      by .NET formatting; confirm and mark Not applicable.
+- [ ] `charhlp.PrimeCharHlp`: overlay priming (Not started). Open: no .NET
+      equivalent; confirm and mark Not applicable.

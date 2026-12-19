@@ -14,6 +14,14 @@ hand-maintained [routine mapping](../pascal-routine-mapping.csv) by
 `tools/pascal_source_inventory.py`. Milestones and the recommended next slice
 are in [PORTING_README.md](../PORTING_README.md#completion-milestones).
 
+The table below gives unit status only; its rows are not tasks. The open tasks
+are the `- [ ]` boxes in the linked documents. In every pending document a
+`- [ ]` box is one open item, `- [x]` a finished item kept until it moves to
+the completed doc, and a plain bullet needs no work (an item tracked in
+another document, a kept source defect, a deliberate difference, or context).
+Status and prerequisite tables describe what exists; their open parts are the
+boxes under them.
+
 | Pascal unit | Scope | Status | C# owner / evidence |
 |---|---|---|---|
 | `daxio.pas` | Bounded binary primitives and DAX directory/RLE extraction | Partial | `LittleEndianReader` / `LittleEndianWriter`; `DaxArchiveCodec` for the observed layout. Disk prompting, volume labels, and BIOS output are not ported |

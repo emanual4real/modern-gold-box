@@ -2,6 +2,11 @@
 
 Related: [completed](../completed/camp.md), [notes and defects](../reference/camp-notes.md).
 
+Each `- [ ]` box is one open item. `- [x]` marks a finished item kept until it
+moves to the completed doc. Plain bullets need no work: items tracked in
+another document, and context. The tables describe what exists; their open
+parts are the boxes under them.
+
 ## Partially implemented
 
 | Pascal routine/concept | C# owner | Status | Tests |
@@ -30,6 +35,37 @@ Related: [completed](../completed/camp.md), [notes and defects](../reference/cam
 | First-level ability spells | `AbilityEffectSpellService` / `CampSpellHandlerDispatcher` | Partial | Enlarge, Reduce and Friends work in camp; `SpellEnlarge` and `SpellReduce` stay Partial for a combat PORT DEFECT (Minor Globe pre-check), see [combat-spells.md](./combat-spells.md) |
 | Character save files | `CharacterSaveWriter` / `CharacterSaveReader` | Partial | Round trip and overwrite guards are implemented. `saveload.SaveChar` gaps are listed in [save-world.md](./save-world.md) |
 
+Open parts of the table (DOS acceptance of Rest, Fix, aging and the rule book
+is under "Remaining camp work"):
+
+- [ ] PORT DEFECT: Scribe marking searches only scroll data, not all items
+      (`camp.pas:575-586`; `CampScribeCommand`).
+- [ ] PORT DEFECT: Fix does not repeat the previous member's cure minutes for
+      a member who cannot cast (`camp.pas:1046-1077`; `CampFixCommand`).
+- [ ] Mouse and joystick input for the rest menu and the Stop Resting prompt.
+- [ ] Remove the batch rest stand-in (`CampRestCommand`,
+      `CampSpellPreparation.Advance`, the batch `AdvanceRestTime` healing
+      path), or make it follow the source. No shell uses it; it completes
+      every pending spell at once and keeps modern elapsed-minute progress
+      and partial healing ticks, none of which the source does.
+- [ ] Exact camp audio in the MonoGame adapter.
+- [ ] Camp ECL lifecycle: original redraw, recently-saved and cursor details.
+- [ ] `CampMemorizeMenu`: persistent bonus-world validation.
+- [ ] `CampMainMenu`: timing, graphics effects and the save-then-quit prompt.
+- [ ] Item selection and UI for capacity, trade, splitting and merging
+      (`ItemInventoryService`).
+- [ ] Item use: selection, class checks, casting, random reliability and UI
+      (`ItemUseService`).
+- [ ] Shop UI for item sale and identification (`ItemSaleService`,
+      `ItemIdentificationService`); see [shop.md](../shop.md).
+- [ ] Input handling for character navigation (`Party.SelectPrevious` /
+      `Party.SelectNext`).
+- Ready/unready removal handlers and the repeated 'Must be unreadied' message
+  are tracked in [character-items.md](./character-items.md).
+- The Minor Globe pre-check that keeps `SpellEnlarge` and `SpellReduce`
+  Partial is tracked in [combat-spells.md](./combat-spells.md).
+- `saveload.SaveChar` gaps are tracked in [save-world.md](./save-world.md).
+
 ## Stubbed prerequisites and unverified behavior
 
 Camp was ported before the Step 9 items for complete character generation,
@@ -44,6 +80,9 @@ therefore valid only within these explicit boundaries:
 | Effect aging dispatch from `effhndlr.pas` | No stand-in since 2026-12-18: `CampSession.AdvanceTime` handles poison, disease, regeneration and invisibility renewal, and every timed removal completes outside combat | DOS acceptance of aging results; message timing (see the effect-handler message item below) |
 | Legacy game state from `saveload.pas` | Original-layout `SAVGAMx.DAT` plus `SAV/STF/SFX` load and save (`LegacyGameSaveReader`/`LegacyGameSaveWriter`); `.COK` owns modern sidecar state | Full opaque zone/map/ECL interpretation and operator reference acceptance |
 | Production presentation/device flow | `CampScreenSession` / `MonoGameCamp` drive the source-ordered menus, View, Memorize, Scribe, Cast, Display, Rest, Fix and Icon on the DesktopGL shell; headless tests still use `CampRequest` values | Screen timing, sound, portrait/audio reload, mouse/joystick and DOS input, and DOS acceptance of menu transitions |
+
+This table is not a list of boxes: each row clears when its prerequisite's own
+document does.
 
 These stand-ins make headless camp scenarios deterministic, but they do not
 justify claiming complete `camp.pas` behavior. Adding a new camp command
@@ -76,7 +115,8 @@ recording a new stand-in here.
       asserts the same scenario against the port.
 - [ ] Capture DOS acceptance for Rest with a single spell, multiple spells,
       multiple spellcasters, Stop Resting, a full-day heal, an interruption,
-      and moon-phase progression. Compare message timing and exact HP/state.
+      and moon-phase progression. Compare message timing and exact HP/state,
+      and the timed-effect aging results.
 - [ ] Show exploration effect-handler messages while the command runs.
       Every handler message that can print outside combat is now reported
       (2026-12-18): poison, disease, regeneration and effect 60's
@@ -109,8 +149,9 @@ recording a new stand-in here.
       acid-drain message after a noncombat acid pool (2026-12-18):
       `CreatureMessage` kinds `Sound` and `BottomLine`, shown by
       exploration and the Rest loop; `NoncombatAcidPoolList` keeps the
-      pools until combat start (`CampSession.BeginCombat`). Not checked in
-      the running game.
+      pools until combat start (`CampSession.BeginCombat`).
+- [ ] Check the noncombat `CreatureDowned` sound and the acid-drain message
+      in the running game.
 
 ## State of the slice
 

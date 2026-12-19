@@ -2,6 +2,11 @@
 
 Related: [completed](../completed/combat.md), [notes](../reference/combat-notes.md), [update plan](combat-update-plan.md).
 
+Each `- [ ]` box is one open item. `- [x]` marks a part that is done and is
+kept for context until it moves to the completed doc. Plain bullets need no
+work: items tracked in another document, and context. The tables describe
+what exists; their open parts are the boxes under them.
+
 ## Partially implemented
 
 | Area | C# owner | Status | Scope |
@@ -35,11 +40,44 @@ Related: [completed](../completed/combat.md), [notes](../reference/combat-notes.
 | Ranged attacks | `CombatRangedAttackCommand` | Partial | Line of sight, range bands, attack counts and ammunition. Carries PORT DEFECTs from `cbtacts.MakeAttack` |
 | Combat spell queue | `CombatSpellCommand` | Partial | Checks, casting delay, completion and interruption. See the cast-delay leftovers in [combat-spells.md](./combat-spells.md) |
 
+Open parts of the table:
+
+- [ ] Combat record initialization: source stat recalculation and
+      map-derived facing.
+- [ ] Wilderness arena generation: production zone selection.
+- [ ] Dungeon arena generation: live exploration/ECL ownership and reference
+      observation.
+- [ ] Encounter placement: corpse/downed handling and production ECL
+      composition.
+- [ ] PORT DEFECT: a runtime weapon profile with no damage rolls does not
+      sweep (`CombatSweepRules`).
+- [ ] Opportunity attacks: production item/catalog provisioning and AI weapon
+      selection.
+- [ ] Morale: zone movement modifier and reference comparison.
+- [ ] Condition dispatch: original cursor selection, shared scratch,
+      animation and reference-runtime verification for condition 14.
+- [ ] Terrain effects: cloud-owner lookup and original messages.
+- [ ] Combat completion cleanup: renderer, palette and menu lifecycle.
+- [ ] Surprise and mapped runtime state: arena terrain data and
+      terrain-effect setup.
+- [ ] Post-combat cleanup: noncombat callers and team-list synchronization.
+- [ ] Post-combat party resolution: complete effect cleanup.
+- [ ] Basic attacks: zone THAC0 (Unimplemented).
+- Arena terrain, tile and resource loading, and map persistence are one box
+  under "Deferred".
+- The creature grid's raw overlay terrain IDs and IsValidCreatureLoc moving
+  branch, turn undead's target scroll, counting flee targets through
+  BuildTargetList, and `EndOfRound` are boxes in the
+  [update plan](./combat-update-plan.md).
+- The AI's scroll reliability, taunt-yell selection, pure-missile edge cases
+  and runtime adapters are the first box under "Deferred".
+- The spell queue's leftovers are in [combat-spells.md](./combat-spells.md);
+  `CombatStart` is in [encounter-setup.md](./encounter-setup.md).
+
 ## Stubbed prerequisites and unverified behavior
 
 Each box below is one open item. `[x]` marks a part that is done and is kept
-only for context; the Partial rows above and the stand-in table below hold the
-rest.
+only for context.
 
 ### Removal callbacks
 
@@ -79,12 +117,14 @@ rest.
       15's (879-888) ignores `removed` but `AddEffectIfNoLock` fails under
       the lock. The port matches, except when the target has two effect 15
       nodes: the source removes both (the 22 handler's and line 2018's), the
-      port one (PORT DEFECT comment in `DispatchNeutralizePoison`). Slow
-      Poison (1374-1388) adds 22 and 15 and removes nothing.
-      Unimplemented, found while reading: timed expiry in combat of 15
-      (re-adds itself and deals 1 damage) and of 22 (kills a still-poisoned
-      creature) runs no handler (`CombatEffectLifecycleService.ApplyExpired`;
-      only the camp does, `CampSession.cs:323-330`).
+      port one. Slow Poison (1374-1388) adds 22 and 15 and removes nothing.
+- [ ] PORT DEFECT: Neutralize Poison removes only one of a target's two
+      effect 15 nodes; the source removes both, the 22 handler's and line
+      2018's (`DispatchNeutralizePoison`).
+- [ ] Unimplemented: timed expiry in combat of effect 15 (re-adds itself and
+      deals 1 damage) and of 22 (kills a still-poisoned creature) runs no
+      handler (`CombatEffectLifecycleService.ApplyExpired`; only the camp
+      does, `CampSession.cs:323-330`).
 - [x] End-actions removal handlers (effects 27, 31, 51, 52, 53, 106;
       effhndlr.pas:734-740, 1989-1995) end the combatant's actions on every
       combat removal path: HP-zero cleanup, timed expiry, post-combat
@@ -93,7 +133,8 @@ rest.
       above). Outside combat (camp death, camp dispel, temple, developer
       removal) `CharHlp.EndActions` writes through a nil or stale
       `combatAddr` (charhlp.pas:1440-1443, SOURCE DEFECT), so the port runs
-      no combatant step there. PORT DEFECT: those removals still report
+      no combatant step there.
+- [ ] PORT DEFECT: the noncombat end-actions removals above still report
       `HandlerIncomplete`, because `RemovalNeedsOuterLayer` flags the ids.
 - [x] Silence (effect 21; effhndlr.pas:916-922) clears item-use and casting
       flags and prints 'is silenced' (pause) only while item use is still
@@ -156,9 +197,9 @@ rest.
       step (`combatai.pas:350`), the breather (`magic.pas:2337`), the mover
       or Stinking Cloud caster for terrain (`fxengine.pas:521`), and the
       party's current character for ECL damage (`eclvm.pas:1528-1541`).
-      PORT DEFECT: the effect-60 removal explosion save
-      (`effhndlr.pas:1373`) reads a stale `curChar` the port does not
-      track, so it passes none.
+- [ ] PORT DEFECT: the effect-60 removal explosion save
+      (`effhndlr.pas:1373`) reads a stale `curChar` the port does not track,
+      so it passes no opposing character.
 - [x] Haste (effect 39) precedes Slow (42) in condition 18
       (`fxengine.pas:459-461`) on the Byte `moveAttackMultiplier`: Haste
       doubles with wrap, then Slow halves (`effhndlr.pas:1124-1132`,
@@ -167,8 +208,9 @@ rest.
       every combat rate path (round movement, primary/secondary attack
       rates, flee, morale). `AddEffect` runs no handler
       (`fxengine.pas:636-655`), so a generic Haste profile adds the node
-      unmarked. PORT DEFECT: the `CombatantState` constructor seeds
-      movement without aging, since the source has no trigger there.
+      unmarked.
+- [ ] PORT DEFECT: the `CombatantState` constructor seeds movement without
+      aging, since the source has no trigger there.
 - [x] Effect 29 (Ray of Enfeeblement): `EffEnfeeble` (`effhndlr.pas:1016-1019`)
       subtracts `(currentDamage shr 1) shr 1` once, from the first node,
       in condition 4 after effect 7 (`fxengine.pas:388`). Every
@@ -200,7 +242,8 @@ rest.
       (`equipped[0]`, not the ammunition or the damage modifier), and its
       die follows the weapon dice and precedes Dragon Slayer's. SOURCE
       DEFECT: with no readied weapon the plus is uninitialized; the port
-      reads 0. PORT DEFECTS: cell distance instead of footprint
+      reads 0.
+- [ ] PORT DEFECTS in effect 7: cell distance instead of footprint
       `CalcDistance`, no global `diceCount`, and the touch-spell roll
       measures to the spell target rather than the caster's combat target.
 - [x] Effect 75 (Dragon Slayer): `EffDragonSlayer` (`effhndlr.pas:1637-1643`)
@@ -231,7 +274,8 @@ rest.
         exception, `EffectModifierService.ModifyDamage`, walks every node in
         list order; no production path calls it (condition 6 is
         `CombatIncomingDamageEffectService`, condition 20
-        `ElementVulnerabilityService`), and it is marked PORT DEFECT.
+        `ElementVulnerabilityService`), and it is marked PORT DEFECT; see the
+        box after this audit.
       - Auras (`fxengine.pas:322-338`): `Character.FindTriggerNode` gives
         effects 21, 45, 46 and 49 a carrier's node when the creature has none.
         In combat `CombatEffectAuraScope` walks the combatants in partyHead
@@ -261,6 +305,9 @@ rest.
         condition 11 (`effhndlr.pas:1331-1336`, `cbtacts.pas:816`).
       - Conditions 4, 5, 6, 16, 17, 18 and 20 already followed the source
         lists' order.
+- [ ] PORT DEFECT: `EffectModifierService.ModifyDamage` walks every node in
+      list order instead of each ID's first node. No production path calls
+      it; fix it or remove it.
 - [x] Attack-roll, AC, saving-throw and movement/attack-rate modifiers invoke
       each supported effect ID once, as `TriggerEffect` selects the first
       node; 105, 114 and 115 each apply once to weapon damage.
@@ -310,11 +357,12 @@ rest.
       `PostCombatScreenSession` queues one "OverLoaded" bottom line per
       loss. `CombatEndResult.LastBankOwner` is the curChar the routine
       leaves (line 629), which the duel experience share reads
-      (`postcbt.pas:57-58`) in the screen and ECL paths. PORT DEFECTs:
-      without a base-item catalog the weapon is always returned and stats
-      are not recomputed; the "OverLoaded" lines show over the first
-      post-combat screen, not over the combat screen before results; the
-      ECL path has no bottom line for them.
+      (`postcbt.pas:57-58`) in the screen and ECL paths.
+- [ ] PORT DEFECT: without a base-item catalog, `BankPoolClone` always
+      returns the weapon and does not recompute stats.
+- [ ] PORT DEFECT: the "OverLoaded" lines show over the first post-combat
+      screen, not over the combat screen before results; the ECL path has no
+      bottom line for them.
 - [x] Post-combat screens compared line by line with `postcbt.pas`
       (2026-12-18). Fixed: a destroyed party (lines 684-692) ran the NPC
       share, summary ("The party has won.") and loot menu over an empty
@@ -371,6 +419,9 @@ these screens from the synthetic test suite. Work only on copies.
 Combat was advanced before Step 9 items 1–3 were complete. The headless combat
 slice is reproducible, but it does not yet use the source systems that normally
 construct and populate its combatants:
+
+This table is not a list of boxes: each row clears when its prerequisite's own
+document does, or through the boxes under "Deferred".
 
 | Missing prerequisite | Current stand-in | Behavior still unverified |
 |---|---|---|
