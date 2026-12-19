@@ -8,7 +8,4 @@ public enum ExplorationAction
     TurnAround,
     ToggleAutomap,
     ToggleSearch,
-    Bash,
-    Pick,
-    Knock,
 }

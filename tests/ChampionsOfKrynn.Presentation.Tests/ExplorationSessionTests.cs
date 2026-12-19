@@ -213,6 +213,235 @@ public sealed class ExplorationSessionTests
         Assert.Null(session.PositionAndTime);
     }
 
+    [Fact]
+    public void StepIntoALockedDoorShowsTheLockedMenuAndWaits()
+    {
+        // explore.pas:ResolveMovement, lines 480-494: Bash, Pick with a
+        // thief, Exit; the party does not move and the position line
+        // waits for the answer (line 535).
+        var party = new Party([DoorThief(openLocks: 0)]);
+        var session = CreateSession(party, CreateDoorMap(2), 5, 5, null);
+
+        session.Execute(ExplorationAction.MoveForward);
+        var printedBeforeTheMenu = session.PositionAndTime;
+
+        Assert.True(session.LockedDoorMenu.IsActive);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
+        // explore.pas:MapMainMenu, line 386 printed before the menu ended.
+        Assert.Equal("5,5 N 00:00", printedBeforeTheMenu);
+    }
+
+    [Fact]
+    public void FailedPickClosesPickAtThisDoor()
+    {
+        // explore.pas:PickLock, line 173: doorOpen[1] := 0 whatever the
+        // result; the next step at the door offers Bash and Exit only.
+        var party = new Party([DoorThief(openLocks: 0)]);
+        var session = CreateSession(party, CreateDoorMap(2), 5, 5, null);
+        session.Execute(ExplorationAction.MoveForward);
+
+        var result = session.HandleLockedDoorKey(MenuKey.Character('P'));
+
+        Assert.True(result.Ended);
+        Assert.False(session.LockedDoorMenu.IsActive);
+        Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
+        Assert.Equal("5,5 N 00:00", session.PositionAndTime);
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+    }
+
+    [Fact]
+    public void AStepReopensEveryChoice()
+    {
+        // explore.pas:MovePartyForward3D, line 275: FillChar(doorOpen, 1)
+        // after the party steps through, so the next door offers Pick
+        // again.
+        var thief = DoorThief(openLocks: 0);
+        thief.Abilities[Ability.Strength] = new(25, 25);
+        var session = CreateSession(
+            new Party([thief]),
+            CreateDoorMap(2, doorRows: [5, 4]),
+            5,
+            5,
+            null);
+        session.Execute(ExplorationAction.MoveForward);
+        session.HandleLockedDoorKey(MenuKey.Character('P'));
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+
+        session.HandleLockedDoorKey(MenuKey.Character('B'));
+        Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+    }
+
+    [Fact]
+    public void SuccessfulPickStepsThroughAndPrints()
+    {
+        var session = CreateSession(
+            new Party([DoorThief(openLocks: 100)]),
+            CreateDoorMap(2),
+            5,
+            5,
+            null);
+        session.Execute(ExplorationAction.MoveForward);
+
+        session.HandleLockedDoorKey(MenuKey.Character('P'));
+
+        // Lines 532-535: MovePartyForward3D, then PrintPositionAndTime.
+        Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
+        Assert.Equal("5,4 N 00:01", session.PositionAndTime);
+    }
+
+    [Fact]
+    public void PickAtAHeldBarrierOnlyClosesPick()
+    {
+        // explore.pas:ResolveMovement, line 518: at a held barrier Pick
+        // sets doorOpen[1] := 0 and does not roll. A party too weak to
+        // bash still has Bash; once it fails, only Exit is left and no
+        // menu shows (lines 512-513).
+        var session = CreateSession(
+            new Party([DoorThief(openLocks: 100)]),
+            CreateDoorMap(3),
+            5,
+            5,
+            null);
+        session.Execute(ExplorationAction.MoveForward);
+        session.HandleLockedDoorKey(MenuKey.Character('P'));
+        Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
+
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal("Bash Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+        // explore.pas:BashDoor, line 127: Strength below 18 at a held
+        // barrier closes Bash.
+        session.HandleLockedDoorKey(MenuKey.Character('B'));
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.False(session.LockedDoorMenu.IsActive);
+        Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
+        Assert.Equal("5,5 N 00:00", session.PositionAndTime);
+    }
+
+    [Fact]
+    public void EscapeLeavesTheDoorAndItsChoicesAsTheyWere()
+    {
+        var session = CreateSession(
+            new Party([DoorThief(openLocks: 100)]),
+            CreateDoorMap(2),
+            5,
+            5,
+            null);
+        session.Execute(ExplorationAction.MoveForward);
+
+        var result = session.HandleLockedDoorKey(MenuKey.Escape);
+
+        Assert.True(result.Ended);
+        Assert.Null(result.Action);
+        Assert.Equal((5, 5), (session.Map.X, session.Map.Y));
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal("Bash Pick Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+    }
+
+    [Fact]
+    public void KnockSpendsTheSpellAndStepsThrough()
+    {
+        // explore.pas:PartyCastsKnock (lines 208-219): the first member
+        // with Knock memorized loses it and the door opens.
+        var mage = new Character(
+            new(new(1), "Mage", Race.Human, CharacterClass.Mage, 0, 0),
+            new(),
+            new());
+        mage.Spells.SetMemorized(0, new(31));
+        var session = CreateSession(
+            new Party([mage]),
+            CreateDoorMap(2),
+            5,
+            5,
+            null);
+        session.Execute(ExplorationAction.MoveForward);
+        Assert.Equal("Bash Knock Exit", session.LockedDoorMenu.CurrentMenu!.Text);
+
+        session.HandleLockedDoorKey(MenuKey.Character('K'));
+
+        Assert.Equal((5, 4), (session.Map.X, session.Map.Y));
+        Assert.Null(mage.Spells.Memorized[0]);
+    }
+
+    private static Character DoorThief(byte openLocks)
+    {
+        var thief = new Character(
+            new(new(1), "Thief", Race.Human, CharacterClass.Thief, 0, 0),
+            new(),
+            new());
+        thief.Progression.SetClassLevel(6, 1);
+        thief.Runtime.SetThiefSkill(1, openLocks);
+        thief.Abilities[Ability.Strength] = new(10, 10);
+        return thief;
+    }
+
+    // A wall north of (5, y) for each row in doorRows, whose barrier is
+    // barrierType.
+    private static GeoMap CreateDoorMap(
+        byte barrierType,
+        int[]? doorRows = null)
+    {
+        var walls = new byte[256];
+        var barriers = new byte[256];
+        foreach (var row in doorRows ?? [5])
+        {
+            walls[row * 16 + 5] = 0x10;
+            barriers[row * 16 + 5] = barrierType;
+        }
+        return new(walls, new byte[256], new byte[256], barriers);
+    }
+
+    [Theory]
+    // viewchar.pas:SelectPrevNextChar, lines 1094-1105: Up selects the
+    // previous member and the last from the head; Down the next and the
+    // head after the last; any other extended key the head.
+    [InlineData(MenuScanCode.Up, 0, 2)]
+    [InlineData(MenuScanCode.Up, 1, 0)]
+    [InlineData(MenuScanCode.Up, 2, 1)]
+    [InlineData(MenuScanCode.Down, 0, 1)]
+    [InlineData(MenuScanCode.Down, 1, 2)]
+    [InlineData(MenuScanCode.Down, 2, 0)]
+    [InlineData(MenuScanCode.Home, 1, 0)]
+    [InlineData(MenuScanCode.End, 2, 0)]
+    public void ExtendedKeysInTheCommandMenuSelectThePreviousNextOrHead(
+        byte scanCode,
+        int start,
+        int expected)
+    {
+        Character Member(int id) => new(
+            new(new(id), $"Member {id}", Race.Human,
+                CharacterClass.Fighter, 0, 0),
+            new(),
+            new());
+        var party = new Party([Member(1), Member(2), Member(3)]);
+        var session = CreateSession(
+            party,
+            CreateOpenMap(),
+            5,
+            5,
+            sceneScript: null);
+        session.MapMenu.ResetMovementMode();
+        session.BeginMapMenu();
+        party.TrySelectIndex(start);
+
+        var result = session.MapMenu.HandleKey(MenuKey.Scan(scanCode));
+        Assert.Equal(MapMainMenuCommand.SelectCharacter, result.Command);
+        Assert.False(result.Ended);
+        session.SelectCharacter(result.Character!.Value);
+
+        Assert.Same(party.Members[expected], party.Current);
+        // explore.pas, lines 372-373: DisplayParty, then
+        // PrintPositionAndTime; the menu stays up (line 375).
+        Assert.Equal("5,5 N 00:00", session.PositionAndTime);
+        Assert.True(session.MapMenu.IsActive);
+    }
+
     [Theory]
     // explore.pas:MapMainMenu, lines 389-414: Left and Right play the
     // step sound (soundIds[6]); Down does not.
@@ -876,7 +1105,7 @@ public sealed class ExplorationSessionTests
         GeoMap map,
         int x,
         int y,
-        EclScript sceneScript,
+        EclScript? sceneScript,
         Func<byte, EclScript>? scriptLoader = null) =>
         new(
             party,
@@ -1755,6 +1984,45 @@ public sealed class ExplorationSessionTests
 
     private static DaxPicture CreatePicture(byte _) =>
         new(1, 1, 0, 0, [[0, 0, 0, 0, 0, 0, 0, 0]]);
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void OverlandMapMenuNeedsWildOn(ushort wildOn, bool shown)
+    {
+        // explore.pas, line 420: zone0^.wildOn ($3EE). Line 324 clears
+        // moveLocked either way.
+        var world = CreateOverlandWorld();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            world.Zone0Storage.Span.Slice(0x3EE, sizeof(ushort)),
+            wildOn);
+        var session = CreateSession(
+            CreateOpenMap(),
+            7,
+            13,
+            worldState: world);
+        session.WorldMemory.WriteWord(KrynnZone1Registers.MoveLocked, 255);
+        session.MapMenu.ResetMovementMode();
+
+        var immediate = session.BeginMapMenu();
+
+        Assert.True(session.IsOverland);
+        Assert.Equal(shown, session.MapMenu.IsActive);
+        Assert.Equal(0, session.WorldMemory.ReadWord(KrynnZone1Registers.MoveLocked));
+        if (shown)
+        {
+            Assert.Null(immediate);
+            Assert.Equal(
+                MapMainMenuSession.OverlandMenuText,
+                session.MapMenu.CurrentMenu.Text);
+        }
+        else
+        {
+            Assert.Equal(MapMainMenuCommand.OverlandStep, immediate?.Command);
+            Assert.True(immediate?.Ended);
+            Assert.Null(immediate?.Facing);
+        }
+    }
 
     private static KrynnWorldState CreateOverlandWorld()
     {

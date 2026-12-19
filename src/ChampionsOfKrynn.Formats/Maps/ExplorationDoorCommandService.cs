@@ -52,7 +52,8 @@ public sealed class ExplorationDoorCommandService
         return new(
             result.Opened,
             result.SuccessfulCharacter?.Value,
-            result.Rolls);
+            result.Rolls,
+            result.ClearsBashChoice);
     }
 
     public DoorActionResult Knock(Party party)

@@ -176,6 +176,37 @@ public sealed class ExplorationLoopCoordinatorTests
         Assert.Equal(3, mapState.GetBarrierType());
     }
 
+    [Fact]
+    public void ChosenDoorActionRunsEvenWhenTheMenuDidNotOfferIt()
+    {
+        // explore.pas:ResolveMovement, lines 495-499: the choice is not
+        // checked against menuText, so a scan code that reads as 'P'
+        // (Down) runs PickLock with Pick closed and no thief.
+        var mapState = CreateMapState(barrier: 2);
+        var thief = CreateThief();
+        thief.Runtime.SetThiefSkill(1, 100);
+        var coordinator = new ExplorationLoopCoordinator(
+            CreateDoorService(mapState),
+            new(
+                mapState,
+                new GameClock()),
+            new EclScriptCoordinator(
+                new EclVirtualMachine(new FixedRandom()),
+                new GameClock()));
+
+        var result = coordinator.Resolve(
+            new([thief]),
+            movementLock: 0,
+            bashAllowed: false,
+            pickAllowed: false,
+            knockAllowed: false,
+            searching: false,
+            doorAction: DoorAction.Pick);
+
+        Assert.True(result.Door?.Opened);
+        Assert.True(result.Move?.Moved);
+    }
+
     private static ExplorationMapState CreateMapState(byte barrier)
     {
         var barriers = new byte[256];

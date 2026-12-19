@@ -64,17 +64,23 @@ public sealed class ExplorationLoopCoordinator
                 return new(decision, MovementLock: movementLock);
             }
 
+            // explore.pas:ResolveMovement, lines 495-499 and 516-520: the
+            // choice runs whatever the menu offered. MenuHorizontal returns
+            // an extended key's scan code as the choice, so a key can reach
+            // an action that is not on the menu (LockedDoorMenuSession).
+            // At a held barrier (type 3) Pick only closes the choice
+            // (line 518); the caller clears doorOpen[1].
             door = doorAction switch
             {
-                DoorAction.Bash when decision.DoorOptions is { Bash: true } =>
+                DoorAction.Bash =>
                     doors.BashDoor(
                         party,
                         heldBarrier: decision.BarrierType == 3),
-                DoorAction.Pick when decision.DoorOptions is { Pick: true } =>
+                DoorAction.Pick =>
                     decision.BarrierType == 3
                         ? new(false, null, [])
                         : doors.PickLock(party),
-                DoorAction.Knock when decision.DoorOptions is { Knock: true } =>
+                DoorAction.Knock =>
                     doors.Knock(party),
                 _ => new(false, null, []),
             };

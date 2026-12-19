@@ -114,15 +114,42 @@ public sealed class MapMainMenuSession
     /// <summary>
     /// Starts one MapMainMenu call. <paramref name="overland"/> picks the
     /// overland branch (lines 420-461) over the 3D one (lines 326-418).
+    /// <paramref name="wildernessOn"/> is zone0^.wildOn, which the
+    /// overland branch needs (line 420).
     /// </summary>
-    public void Begin(bool overland)
+    /// <returns>
+    /// Null while the menu is up. In the overland interface with wildOn 0
+    /// no menu is shown and MapMainMenu returns at once: the result is an
+    /// ended <see cref="MapMainMenuCommand.OverlandStep"/> with no facing
+    /// and choice NONE, so GameLoop runs vmRun, ResolveMovement (a step in
+    /// the current facing unless moveLocked is 255) and searchLocation
+    /// (eclvm.pas, lines 2124-2142).
+    /// </returns>
+    public MapMainMenuResult? Begin(bool overland, bool wildernessOn = true)
     {
-        // Unimplemented: explore.pas, line 420 shows the overland menu only
-        // when zone0^.wildOn <> 0; otherwise MapMainMenu returns at once
-        // with an uninitialized choice (lines 312, 468). The menu is
-        // always shown here (map-menu.md, task 11).
         IsOverland = overland;
+        if (overland &&
+            !OverlandMenuPolicy.CanEnterMovementMenu(wildernessOn))
+        {
+            // SOURCE DEFECT: explore.pas, lines 312, 420 and 468: with
+            // wildOn = 0 the overland branch is skipped and MapMainMenu
+            // returns its local choice, which nothing assigned. C# needs a
+            // defined value; the port returns NONE (#0), which is not 'E',
+            // so GameLoop goes on to vmRun and the overland step. Garbage
+            // equal to 'E' or 'e' would have entered camp instead. No
+            // production script hands control back here: ECL1 #16 sets
+            // wildOn to 1 at its initial entry and clears it only before
+            // NEWECL (16 at $80BA, $814B, $8365, $87B0), and the scripts
+            // that then run in the overland interface, the outposts ECL1
+            // #17 and #18, leave only by NEWECL.
+            IsActive = false;
+            return new(
+                MapMainMenuCommand.OverlandStep,
+                Ended: true,
+                Choice: '\0');
+        }
         IsActive = true;
+        return null;
     }
 
     /// <summary>

@@ -89,6 +89,15 @@ public sealed class KrynnWorldState
     public bool AreaLocked =>
         ReadWord(zone0, 0x1F6) != 0;
 
+    /// <summary>
+    /// zone0^.wildOn ($3EE, types.pas:503-504; GBVM word $4CF7): nonzero
+    /// while the overland map menu may be shown (explore.pas:420). The
+    /// overland script (ECL1 #16) sets it at its initial entry and clears
+    /// it before each NEWECL into a town or dungeon.
+    /// </summary>
+    public bool WildernessOn =>
+        ReadWord(zone0, 0x3EE) != 0;
+
     public byte FacingOffset =>
         unchecked((byte)ReadWord(zone0, 0x3FE));
 

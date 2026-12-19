@@ -53,6 +53,24 @@ public sealed class KrynnWorldStateTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(0x100, true)]
+    public void ReadsWildOnFromItsSourceWord(
+        int sourceValue,
+        bool expected)
+    {
+        // types.pas:503-504: zone0^.wildOn is the word at $3EE (GBVM
+        // $4CF7); explore.pas:420 tests it against zero.
+        var state = new KrynnWorldState();
+        BinaryPrimitives.WriteUInt16LittleEndian(
+            state.Zone0Storage.Span.Slice(0x3EE, sizeof(ushort)),
+            checked((ushort)sourceValue));
+
+        Assert.Equal(expected, state.WildernessOn);
+    }
+
+    [Theory]
     [InlineData(1, 1, 1)]
     [InlineData(2, 2, 2)]
     [InlineData(1, 3, 0)]

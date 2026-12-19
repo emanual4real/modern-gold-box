@@ -12,12 +12,12 @@ back to the main loop (`eclvm.pas:GameLoop`, `2102-2145`).
 `MonoGameExploration` shows the 3D and overland map menus on row 24 through
 `MapMainMenuSession` (tasks 1-2). Move/Exit, Area (with `areaLock`, task 4),
 Search, Encamp, Cast (task 5), View (task 6) and Look (task 8) work through
-the menu. Character cycling is chosen in the menu but does nothing yet
-(task 9).
-B/P/K still stand in for the locked door menu (task 10), and the overland menu ignores `wildOn` (task 11).
+the menu, and so does character cycling (task 9). A step into a locked or
+held barrier shows the `Locked. ` menu (task 10). The overland menu is shown
+only while `wildOn` is set (task 11).
 
 Status of `explore,MapMainMenu`: **Partial**. It cannot leave Partial until
-tasks 1-12 and 15 below are done (tasks 1-8 are done).
+tasks 1-12 and 15 below are done (tasks 1-11 are done).
 
 ## Source reference
 
@@ -107,9 +107,9 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | Encamp | `E` in the menu, `ExplorationSession.BeginCamp`; after camp `ExplorationSession.ReturnFromCamp` (camp.pas:1191-1197) and the map menu again, with no `vmRun` or movement | A defeat in the pre-camp combat skips the camp menu (`// PORT DEFECT:`; the source shows it, `// SOURCE DEFECT:`). After an interrupted camp the map keeps its highlight (`// PORT DEFECT:`) |
 | Search | `S` in the menu, `ExplorationSession.Execute(ToggleSearch)`: the flag, then the position line with or without ` search`; the highlight stays on Search | None |
 | Look | `L` ends the menu; `ExplorationSession.Look` sets the Look bit, prints the position line, adds ten minutes, then runs `searchLocation` with `searchFlags = 1` and restores bit 0; the map menu shows again | None |
-| Character cycling | Extended keys in the command menu return `SelectCharacter`; MonoGame does nothing more (`// Unimplemented:`) | `Party.SelectPrevious` / `SelectNext` exist (mapping row `viewchar,SelectPrevNextChar`, Partial) |
-| Locked door menu | B/P/K act at once in the 3D command menu (`// PORT DEFECT:` stand-in) | No `Locked. Bash Pick Knock Exit` menu |
-| Overland `wildOn` | Menu always shown | `OverlandMenuPolicy.CanEnterMovementMenu` exists but nothing calls it; `KrynnWorldState` has no `wildOn` accessor (zone 0 `$3EE`, `types.pas:503-504`) |
+| Character cycling | Extended keys in the command menu return `SelectCharacter`; MonoGame calls `ExplorationSession.SelectCharacter` (previous, next or head through `Party`), the roster redraws from `Party.Current` and the position line is printed; the menu stays up | The `mouseOn` / `mouseButtonSeen` guard (`viewchar.pas:1090`) is `// Unimplemented:` (task 13) |
+| Locked door menu | `LockedDoorMenuSession` (`ExplorationSession.LockedDoorMenu`) on row 24 after `Locked. `, answered through `ExplorationSession.HandleLockedDoorKey`; `doorOpen[]` kept in the session | Down / F8 run Pick / Bash even when not offered, kept as `// SOURCE DEFECT:`. No mouse (task 13) |
+| Overland `wildOn` | `ExplorationSession.BeginMapMenu` reads zone 0 `$3EE` and `MapMainMenuSession.Begin` checks `OverlandMenuPolicy.CanEnterMovementMenu`; with `wildOn = 0` no menu, and the host steps at once (`KrynnWorldState.WildernessOn` reads the same word) | The uninitialized `choice` is defined as NONE (`// SOURCE DEFECT:`) |
 | Escape / Q | Escape does nothing, as in the source; the player quits through camp. Escape/Q leave the demo, and Q leaves exploration in developer builds (`DeveloperShortcuts`); both are marked `// PORT DEFECT:` | None |
 | Noncombat screen | Debug rows 1-3, 20, 22 | `charhlp,DisplayNoncombatInterface` is Not started; `PrintPositionAndTime` and `DisplayParty` are Partial |
 
@@ -359,15 +359,64 @@ rows updated.
       `ExplorationSessionTests.LookRunsSearchLocationAsASearchAndRestoresTheSearchBit`
       (searching off and on), `LookRestoresTheFlagsOnlyAfterAPausedSearchScriptEnds`.
       Not run against the real game data.
-- [ ] **9. Character cycling.** Up/Down in the command menu select the previous/next
+- [x] **9. Character cycling.** Up/Down in the command menu select the previous/next
       member through `Party.SelectPrevious` / `SelectNext`, and every other
       extended key selects the party head. Then redraw the roster and print
       position and time.
-- [ ] **10. Locked door menu.** Replace B/P/K with the `Locked. ` menu built from
+      Done: `MonoGameExploration.Perform` passes the session's
+      `MapMainMenuCharacterStep` to the new `ExplorationSession.SelectCharacter`
+      (explore.pas, lines 370-374): Previous is `Party.SelectPrevious` (the
+      last member from the head, viewchar.pas:1094-1100), Next is
+      `Party.SelectNext` (the head after the last, 1101-1103), Head is
+      `Party.TrySelectIndex(0)` (1104-1105). Status is not checked, as in
+      the source. `DisplayParty(curChar)` (line 372) is the roster the
+      host draws from `Party.Current` every frame; `PrintPositionAndTime`
+      (line 373) prints the position line. The menu stays up. The
+      `mouseOn` / `mouseButtonSeen` guard (viewchar.pas:1090) is marked
+      `// Unimplemented:` (task 13). Tests:
+      `ExplorationSessionTests.ExtendedKeysInTheCommandMenuSelectThePreviousNextOrHead`
+      (Up/Down from each position, Home and End). Not run against the
+      real game data.
+- [x] **10. Locked door menu.** Replace B/P/K with the `Locked. ` menu built from
       `doorOpen[]`, the thief check and Knock availability, including the type-3
       Pick behavior. The rules are already in Core; this is the menu and the
       routing.
-- [ ] **11. Overland `wildOn`.** Add a `KrynnWorldState` accessor for zone 0 `$3EE`
+      Done: a 3D step whose barrier ahead is type 2 or 3 now stops in
+      `ExplorationSession.Move` with `LockedDoorMenu` up
+      (`LockedDoorMenuSession`, Presentation/Exploration). Its text is
+      `LockedDoorPolicy.MenuText` (lines 482-490, 503-511): `Bash`, ` Pick`,
+      ` Knock`, ` Exit`; with only ` Exit` no menu shows and the step ends
+      (`ChangeBarrierImpassable` does nothing, lines 491-492). MonoGame
+      draws `Locked. ` in LightMagenta at column 0 and the options after
+      it, and feeds keys to `ExplorationSession.HandleLockedDoorKey` instead
+      of starting the map menu. Keys go through `MenuHorizontalInput.Route`
+      with `reinterpret = False`, starting on the shared `horizontalChoice`.
+      B, P and K run `BashDoor`, `PickLock` and `PartyCastsKnock` through
+      `ExplorationLoopCoordinator.Resolve`. When the barrier opens, the party
+      steps (`MovePartyForward3D`). The position line is printed after the
+      answer (line 535). E, Escape and Space do nothing but print.
+      `doorOpen[]` is now a session field: all set at session start
+      (`gameinit.pas:140`, `251`) and after each 3D step (line 275).
+      `PickLock` clears Pick (line 173), and so does Pick at a held barrier
+      without rolling (line 518). A member below 18/91 at a held barrier
+      clears Bash (lines 119, 127; new `BashDoorResult.ClearsBashChoice`).
+      The coordinator no longer drops an action the options did not allow:
+      `// SOURCE DEFECT:` the source tests the choice without `extendedKey`,
+      so Down (scan 80, `'P'`) and F8 (66, `'B'`) run Pick and Bash even
+      when they are not on the menu (Left, 75 `'K'`, only moves the
+      highlight). The B/P/K stand-in, its `// PORT DEFECT:` and the
+      `ExplorationAction.Bash`/`Pick`/`Knock` members are gone. Tests:
+      `LockedDoorMenuSessionTests`,
+      `LockedDoorPolicyTests.MenuTextListsTheOpenChoicesThenExit`,
+      `BashDoorCommandTests.WeakMemberAtAHeldBarrierClosesTheBashChoice`,
+      `ExplorationLoopCoordinatorTests.ChosenDoorActionRunsEvenWhenTheMenuDidNotOfferIt`,
+      `ExplorationSessionTests` (`StepIntoALockedDoorShowsTheLockedMenuAndWaits`,
+      `FailedPickClosesPickAtThisDoor`, `AStepReopensEveryChoice`,
+      `SuccessfulPickStepsThroughAndPrints`, `PickAtAHeldBarrierOnlyClosesPick`,
+      `EscapeLeavesTheDoorAndItsChoicesAsTheyWere`,
+      `KnockSpendsTheSpellAndStepsThrough`). Not run against the real game
+      data.
+- [x] **11. Overland `wildOn`.** Add a `KrynnWorldState` accessor for zone 0 `$3EE`
       and use `OverlandMenuPolicy.CanEnterMovementMenu`. When `wildOn = 0` the
       source shows no menu and returns an uninitialized `choice`
       (`explore.pas:312`, `468`): record that as a `// SOURCE DEFECT:` with the
@@ -375,6 +424,47 @@ rows updated.
       production scripts run with `wildOn = 0` and what `GameLoop` then does
       (`vmRun`, then `ResolveMovement` steps the party unless `moveLocked` is
       255).
+      Done: `KrynnWorldState.WildernessOn` reads zone 0 `$3EE` (GBVM
+      `$4CF7`). `ExplorationSession.BeginMapMenu` reads the same word from
+      world memory, still clears `moveLocked` (line 324), and passes it to
+      `MapMainMenuSession.Begin(overland, wildernessOn)`, which now calls
+      `OverlandMenuPolicy.CanEnterMovementMenu`. In the overland interface
+      with `wildOn = 0` no menu is shown and `Begin` returns an ended
+      `OverlandStep` with no facing and choice NONE. `MonoGameExploration`
+      performs it as it does a non-direction key in the overland Exit menu:
+      `ExecuteOverland` in the current facing (vmRun, the step unless
+      `moveLocked` is 255, searchLocation). The 3D menu ignores `wildOn`, as
+      in the source.
+      `// SOURCE DEFECT:` (in `MapMainMenuSession.Begin`) the source returns
+      `choice` uninitialized (lines 312, 468). The port returns NONE (`#0`),
+      which is not `'E'`, so `GameLoop` goes on to vmRun and the step;
+      garbage equal to `'E'`/`'e'` would have entered camp.
+      Production scripts, checked by scanning `ECL1.DAX`-`ECL3.DAX` from
+      the original game for the operand `$4CF7` (raw bytes and decoded
+      instructions):
+      - Only ECL1 #16, the overland map, writes `wildOn`. Its initial entry
+        sets `VIEW_3D` 0 and `wildOn` 1 (`$801A`, `$8020`). It clears
+        `wildOn` four times (`$80BA`, `$814B`, `$8365`, `$87B0`), each time
+        with `VIEW_3D` 1 and just before `CLEAR BOX` / `NEWECL` into a 3D
+        area.
+      - Only ECL1 #16, #17 and #18 write `VIEW_3D` (`$4BE6`), which sets
+        `interfaceState` (`eclmenu.pas:655-662`). #17 (the first outpost)
+        and #18 switch to the overland interface while `wildOn` is 0, but
+        neither hands control back to `GameLoop`: #17's vmRun and
+        searchLocation both jump into its `WHERE DO YOU WISH TO GO?` loop,
+        which leaves only by `NEWECL 16`, and #18 always ends in `NEWECL`.
+        `NEWECL 16` runs #16's initial entry, which sets `wildOn` again.
+      - A new game starts in 3D (`gameinit.pas:120` sets `VIEW_3D` 1), and
+        ECL1 #36 goes straight to `NEWECL 16`.
+      So the original never shows the overland map menu with `wildOn = 0`,
+      and the defined value is never used with production data. If it
+      were, the party would step once per loop, twelve hours each, as the
+      source would. Tests:
+      `KrynnWorldStateTests.ReadsWildOnFromItsSourceWord`,
+      `MapMainMenuSessionTests.OverlandWithWildOnZeroShowsNoMenuAndStepsAtOnce`,
+      `MenuIsShownInThreeDOrWithWildOnSet`,
+      `ExplorationSessionTests.OverlandMapMenuNeedsWildOn`. Not run against
+      the real game data beyond the script scan.
 - [ ] **12. Noncombat screen.** Port `charhlp.pas:DisplayNoncombatInterface`
       (1521) and finish `PrintPositionAndTime` (1562) and `DisplayParty` on the
       3D screen, replacing the debug rows. Without these the menu has nowhere
@@ -423,7 +513,7 @@ All synthetic, from the source behavior above:
 - [x] Look: ten minutes added, `searchLocation` run with `searchFlags = 1`, bit 0
       restored and bit 1 cleared afterwards, no `vmRun`.
 - [x] Encamp returns to the menu without `vmRun`.
-- [ ] Previous/next character, including the party-head fallback.
-- [ ] Door menu text for each combination of `doorOpen[]`, thief and Knock, and
+- [x] Previous/next character, including the party-head fallback.
+- [x] Door menu text for each combination of `doorOpen[]`, thief and Knock, and
       type-3 Pick.
-- [ ] Overland menu suppressed when `wildOn = 0`.
+- [x] Overland menu suppressed when `wildOn = 0`.

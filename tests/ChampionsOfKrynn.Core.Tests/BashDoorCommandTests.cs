@@ -114,6 +114,32 @@ public sealed class BashDoorCommandTests
         Assert.Empty(result.Rolls);
     }
 
+    [Theory]
+    // explore.pas:BashDoor, lines 119 and 127: at a held barrier a member
+    // below 18/91 sets doorOpen[0] := 0, even when a later member opens
+    // it. A plain door has no such branch (lines 130-145).
+    [InlineData(true, 17, 0, true)]
+    [InlineData(true, 18, 90, true)]
+    [InlineData(true, 18, 91, false)]
+    [InlineData(false, 10, 0, false)]
+    public void WeakMemberAtAHeldBarrierClosesTheBashChoice(
+        bool heldBarrier,
+        byte strength,
+        byte exceptionalStrength,
+        bool clears)
+    {
+        var result = new BashDoorCommand(new FixedRandom(6)).Execute(
+            new(
+            [
+                CreateCharacter(1, strength, exceptionalStrength),
+                CreateCharacter(2, 25, 0),
+            ]),
+            heldBarrier);
+
+        Assert.True(result.Opened);
+        Assert.Equal(clears, result.ClearsBashChoice);
+    }
+
     private static Character CreateCharacter(
         int id,
         byte strength,

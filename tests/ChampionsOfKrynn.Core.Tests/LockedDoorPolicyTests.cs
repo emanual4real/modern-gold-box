@@ -58,6 +58,27 @@ public sealed class LockedDoorPolicyTests
         Assert.False(options.Knock);
     }
 
+    [Theory]
+    // explore.pas:ResolveMovement, lines 482-490: 'Bash', ' Pick',
+    // ' Knock', then ' Exit'.
+    [InlineData(true, true, true, "Bash Pick Knock Exit")]
+    [InlineData(true, false, false, "Bash Exit")]
+    [InlineData(false, true, false, " Pick Exit")]
+    [InlineData(false, false, true, " Knock Exit")]
+    [InlineData(true, false, true, "Bash Knock Exit")]
+    [InlineData(false, true, true, " Pick Knock Exit")]
+    [InlineData(false, false, false, " Exit")]
+    public void MenuTextListsTheOpenChoicesThenExit(
+        bool bash,
+        bool pick,
+        bool knock,
+        string expected)
+    {
+        Assert.Equal(
+            expected,
+            LockedDoorPolicy.MenuText(new(bash, pick, knock)));
+    }
+
     private static Character CreateCharacter(
         int id,
         CharacterClass characterClass) =>

@@ -40,6 +40,44 @@ public sealed class MapMainMenuSessionTests
     }
 
     [Fact]
+    public void OverlandWithWildOnZeroShowsNoMenuAndStepsAtOnce()
+    {
+        // explore.pas, lines 420 and 468: with wildOn = 0 the overland
+        // branch is skipped and MapMainMenu returns its choice, which the
+        // port defines as NONE (SOURCE DEFECT: uninitialized in the
+        // source). GameLoop then runs vmRun and the step in the current
+        // facing (eclvm.pas, lines 2124-2142).
+        var session = new MapMainMenuSession(state, highlight, () => okay);
+
+        var result = session.Begin(overland: true, wildernessOn: false);
+
+        Assert.Equal(
+            new MapMainMenuResult(
+                MapMainMenuCommand.OverlandStep,
+                Ended: true,
+                Choice: '\0'),
+            result);
+        Assert.False(session.IsActive);
+        Assert.True(session.IsOverland);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void MenuIsShownInThreeDOrWithWildOnSet(
+        bool overland,
+        bool wildernessOn)
+    {
+        // Line 420 tests wildOn only in the overland interface; the 3D
+        // branch (lines 326-418) ignores it.
+        var session = new MapMainMenuSession(state, highlight, () => okay);
+
+        Assert.Null(session.Begin(overland, wildernessOn));
+        Assert.True(session.IsActive);
+    }
+
+    [Fact]
     public void MoveEntersTheExitMenuWithoutEndingTheMenu()
     {
         var session = Create();

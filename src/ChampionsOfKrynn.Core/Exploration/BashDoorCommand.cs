@@ -19,6 +19,7 @@ public sealed class BashDoorCommand
     {
         ArgumentNullException.ThrowIfNull(party);
         var rolls = new List<int>(party.Members.Count);
+        var clearsBash = false;
         foreach (var member in party.Members)
         {
             var strength = member.Abilities[Ability.Strength].Current;
@@ -27,24 +28,28 @@ public sealed class BashDoorCommand
                 : GetDoorChance(strength, member.Progression.ExceptionalStrength);
             if (chance is null)
             {
+                // explore.pas:BashDoor, lines 119 and 127: a member too
+                // weak for a held barrier sets doorOpen[0] := 0. A plain
+                // door has no such branch (lines 130-145).
+                clearsBash |= heldBarrier;
                 continue;
             }
 
             var (sides, maximum) = chance.Value;
             if (sides == 0)
             {
-                return new(true, member.Identity.Id, rolls);
+                return new(true, member.Identity.Id, rolls, clearsBash);
             }
 
             var roll = random.Next(1, sides);
             rolls.Add(roll);
             if (roll <= maximum)
             {
-                return new(true, member.Identity.Id, rolls);
+                return new(true, member.Identity.Id, rolls, clearsBash);
             }
         }
 
-        return new(false, null, rolls);
+        return new(false, null, rolls, clearsBash);
     }
 
     private static (int Sides, int Maximum)? GetHeldChance(

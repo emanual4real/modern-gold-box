@@ -35,6 +35,11 @@ public sealed class ExplorationSession
     private readonly EclPartyEventHandler partyHandler;
     private EclScript? sceneScript;
     private byte movementLock;
+    // GDVars.doorOpen[0..2]: whether Bash, Pick and Knock may still be
+    // offered at the barrier ahead. gameinit.pas, lines 140 and 251 fill
+    // it with 1; explore.pas:MovePartyForward3D (line 275) does again
+    // after each 3D step.
+    private readonly bool[] doorOpen = [true, true, true];
     private MovementDisposition lastDisposition =
         MovementDisposition.Move;
     private EclInteractionRequiredException? pendingInteraction;
@@ -429,6 +434,7 @@ public sealed class ExplorationSession
             overland,
             menuState,
             gameTime);
+        LockedDoorMenu = new(horizontalChoice);
         MapMenu = new(
             menuState,
             horizontalChoice,
@@ -655,7 +661,13 @@ public sealed class ExplorationSession
     /// Starts one explore.pas:MapMainMenu call: line 324 clears
     /// zone1^.moveLocked, then the menu for the current interface is up.
     /// </summary>
-    public void BeginMapMenu()
+    /// <returns>
+    /// Null while the menu is up; otherwise the result of a MapMainMenu
+    /// call that returned at once (the overland interface with
+    /// zone0^.wildOn 0, line 420; <see cref="MapMainMenuSession.Begin"/>),
+    /// which the host carries out like a chosen command.
+    /// </returns>
+    public MapMainMenuResult? BeginMapMenu()
     {
         // A Look's searchLocation run that paused for input has now ended
         // (eclvm.pas:GameLoop, line 2120 restores the flags before
@@ -663,7 +675,11 @@ public sealed class ExplorationSession
         FinishLook();
         movementLock = 0;
         SynchronizeWorldState();
-        MapMenu.Begin(IsOverland);
+        // explore.pas, line 420: zone0^.wildOn ($3EE).
+        return MapMenu.Begin(
+            IsOverland,
+            wildernessOn: worldMemory.ReadWord(
+                GbvmMemory.Zone0Base + 0x3EE / 2) != 0);
     }
 
     /// <summary>
@@ -790,6 +806,45 @@ public sealed class ExplorationSession
             // host draws every frame.
             PrintPositionAndTime();
         }
+    }
+
+    /// <summary>
+    /// An extended key in the 3D command menu (explore.pas:MapMainMenu,
+    /// lines 370-374): viewchar.pas:SelectPrevNextChar (lines 1086-1109)
+    /// moves curChar, then DisplayParty redraws the roster with it
+    /// highlighted (the host draws the roster from <c>Party.Current</c>
+    /// every frame) and PrintPositionAndTime prints the position line.
+    /// The menu stays up.
+    /// </summary>
+    public void SelectCharacter(MapMainMenuCharacterStep step)
+    {
+        // Unimplemented: viewchar.pas:1090, nothing changes while mouseOn
+        // and mouseButtonSeen <> 0; the port has no mouse (map-menu.md,
+        // task 13).
+        if (party.Members.Count > 0)
+        {
+            switch (step)
+            {
+                case MapMainMenuCharacterStep.Previous:
+                    // Lines 1094-1100: from the head, the last member;
+                    // else the member whose next is curChar.
+                    party.SelectPrevious();
+                    break;
+                case MapMainMenuCharacterStep.Next:
+                    // Lines 1101-1103: curChar^.next, or the head (p's
+                    // starting value) after the last member.
+                    party.SelectNext();
+                    break;
+                default:
+                    // Lines 1104-1105: any other extended key selects
+                    // the party head.
+                    party.TrySelectIndex(0);
+                    break;
+            }
+        }
+        // charhlp.pas:DisplayParty(curChar), line 372, is the host's
+        // per-frame roster; line 373: PrintPositionAndTime.
+        PrintPositionAndTime();
     }
 
     /// <summary>
@@ -1756,15 +1811,6 @@ public sealed class ExplorationSession
                     ? "Searching while moving."
                     : "Searching stopped.";
                 return;
-            case ExplorationAction.Bash:
-                Move(DoorAction.Bash);
-                return;
-            case ExplorationAction.Pick:
-                Move(DoorAction.Pick);
-                return;
-            case ExplorationAction.Knock:
-                Move(DoorAction.Knock);
-                return;
             default:
                 throw new ArgumentOutOfRangeException(
                     nameof(action),
@@ -1940,9 +1986,42 @@ public sealed class ExplorationSession
             KeyNotFoundException or
             InvalidOperationException;
 
+    /// <summary>
+    /// One key in the locked-door menu of explore.pas:ResolveMovement
+    /// (lines 480-521). When the key ends the menu the chosen action runs
+    /// (Bash, Pick, Knock), the party steps through when it opened the
+    /// barrier (lines 532-533), and the position line is printed (line
+    /// 535). A Pick, held barrier or not, closes the Pick choice (lines
+    /// 173, 518); a too-weak member at a held barrier closes Bash (lines
+    /// 119, 127). Exit, Escape and Space do nothing but print.
+    /// </summary>
+    public LockedDoorMenuResult HandleLockedDoorKey(MenuKey key)
+    {
+        var result = LockedDoorMenu.HandleKey(key);
+        if (!result.Ended)
+        {
+            return result;
+        }
+        if (result.Action is { } action)
+        {
+            Move(action);
+        }
+        else
+        {
+            PrintPositionAndTime();
+            Status = "Locked.";
+        }
+        return result;
+    }
+
     private void Move(DoorAction? doorAction)
     {
-        EndMainMenu();
+        if (doorAction is null)
+        {
+            // The forward step ends the map menu; a door action comes
+            // later in the same ResolveMovement call.
+            EndMainMenu();
+        }
         BeginEclRun();
         SceneText = string.Empty;
         ExplorationLoopResult result;
@@ -1956,9 +2035,9 @@ public sealed class ExplorationSession
             result = coordinator.Resolve(
                 party,
                 movementLock,
-                bashAllowed: true,
-                pickAllowed: true,
-                knockAllowed: true,
+                bashAllowed: doorOpen[0],
+                pickAllowed: doorOpen[1],
+                knockAllowed: doorOpen[2],
                 Searching,
                 doorAction: doorAction);
             ApplyEclResults(sceneMessages);
@@ -1989,6 +2068,34 @@ public sealed class ExplorationSession
         movementLock = result.MovementLock;
         SynchronizeWorldState();
         lastDisposition = result.Movement.Disposition;
+        if (doorAction == DoorAction.Bash &&
+            result.Door is { ClearsBashChoice: true })
+        {
+            // explore.pas:BashDoor, lines 119 and 127.
+            doorOpen[0] = false;
+        }
+        if (doorAction == DoorAction.Pick)
+        {
+            // explore.pas:PickLock, line 173, and ResolveMovement, line
+            // 518 at a held barrier.
+            doorOpen[1] = false;
+        }
+        if (result.Move is { Moved: true })
+        {
+            // explore.pas:MovePartyForward3D, line 275.
+            Array.Fill(doorOpen, true);
+        }
+        if (doorAction is null &&
+            lastDisposition == MovementDisposition.LockedDoor &&
+            result.Movement.DoorOptions is { } options &&
+            LockedDoorMenu.Begin(options, result.Movement.BarrierType))
+        {
+            // explore.pas:ResolveMovement, lines 493-494 and 514-515: the
+            // menu is up; the position line follows its answer (line
+            // 535, HandleLockedDoorKey).
+            Status = string.Empty;
+            return;
+        }
         if (!lockedByScript)
         {
             // explore.pas:ResolveMovement, line 535, after the step or
@@ -2004,7 +2111,10 @@ public sealed class ExplorationSession
         }
         if (lastDisposition == MovementDisposition.LockedDoor)
         {
-            Status = $"Barrier type {result.Movement.BarrierType}: B/P/K.";
+            // Only Exit was left (lines 491-492, 512-513:
+            // ChangeBarrierImpassable, which changes nothing), or the
+            // chosen action did not open the barrier.
+            Status = "Locked.";
             return;
         }
         if (lastDisposition == MovementDisposition.Locked)
@@ -2069,6 +2179,14 @@ public sealed class ExplorationSession
     /// <see cref="BeginMapMenu"/>.
     /// </summary>
     public MapMainMenuSession MapMenu { get; }
+
+    /// <summary>
+    /// The <c>Locked. </c> menu of explore.pas:ResolveMovement (lines
+    /// 480-521), up after a 3D step into a locked (type 2) or held (type
+    /// 3) barrier while it offers more than Exit. Answer it with
+    /// <see cref="HandleLockedDoorKey"/>; the map menu waits until then.
+    /// </summary>
+    public LockedDoorMenuSession LockedDoorMenu { get; }
 
     /// <summary>
     /// explore.pas:MapMainMenu, lines 464-467: once the player's command

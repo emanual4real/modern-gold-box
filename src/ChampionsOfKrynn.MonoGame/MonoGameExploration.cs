@@ -487,14 +487,18 @@ public sealed class MonoGameExploration
             ExitRequested = true;
             return;
         }
-        if (!session.IsOverland &&
-            !session.MapMenu.InMovementMode &&
-            PressedDoorAction() is { } doorAction)
+        if (session.LockedDoorMenu.IsActive)
         {
-            // PORT DEFECT: B, P and K stand in for the Locked. Bash Pick
-            // Knock Exit menu of explore.pas:ResolveMovement (lines
-            // 470-544), which is not built (map-menu.md, task 10).
-            session.Execute(doorAction);
+            // explore.pas:ResolveMovement, lines 480-521: the step into a
+            // locked or held barrier waits on the Locked. menu before
+            // GameLoop shows the map menu again.
+            foreach (var key in PressedMenuKeys())
+            {
+                if (session.HandleLockedDoorKey(key).Ended)
+                {
+                    break;
+                }
+            }
             ConsumeServiceEntries();
             return;
         }
@@ -503,9 +507,14 @@ public sealed class MonoGameExploration
         // time the scripts hand control back, clearing moveLocked
         // (explore.pas, line 324).
         var menu = session.MapMenu;
-        if (!menu.IsActive)
+        if (!menu.IsActive &&
+            session.BeginMapMenu() is { } immediate)
         {
-            session.BeginMapMenu();
+            // explore.pas, line 420: with zone0^.wildOn 0 no overland
+            // menu is shown and GameLoop goes straight on to the step.
+            Perform(immediate);
+            ConsumeServiceEntries();
+            return;
         }
         foreach (var key in PressedMenuKeys())
         {
@@ -558,9 +567,12 @@ public sealed class MonoGameExploration
                 session.Look();
                 return;
             case MapMainMenuCommand.SelectCharacter:
-                // Unimplemented: viewchar.pas:SelectPrevNextChar,
-                // DisplayParty and PrintPositionAndTime (explore.pas,
-                // lines 370-374; map-menu.md, task 9).
+                // explore.pas, lines 370-374: SelectPrevNextChar,
+                // DisplayParty and PrintPositionAndTime; the menu stays up.
+                if (result.Character is { } step)
+                {
+                    session.SelectCharacter(step);
+                }
                 return;
             case MapMainMenuCommand.Encamp:
                 if (session.BeginCamp())
@@ -607,15 +619,6 @@ public sealed class MonoGameExploration
             OverlandFacing.West => ExplorationInput.Left,
             _ => ExplorationInput.Home,
         };
-
-    private ExplorationAction? PressedDoorAction() =>
-        input.IsPressed(Keys.B)
-            ? ExplorationAction.Bash
-            : input.IsPressed(Keys.P)
-                ? ExplorationAction.Pick
-                : input.IsPressed(Keys.K)
-                    ? ExplorationAction.Knock
-                    : null;
 
     /// <summary>
     /// The keys MenuHorizontal reads (gameio.pas:ReadGameKey), newly
@@ -1033,9 +1036,29 @@ public sealed class MonoGameExploration
                 0,
                 positionAndTime);
         }
-        // explore.pas:MapMainMenu, lines 331 and 377: MenuHorizontal on
-        // row 24 with LightGreen text and White hotkeys and highlight.
-        DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
+        if (session.LockedDoorMenu.CurrentMenu is { } doorMenu)
+        {
+            // explore.pas:ResolveMovement, lines 493-494 and 514-515:
+            // 'Locked. ' in LightMagenta, then the options in LightGreen
+            // with White hotkeys and highlight.
+            screen.Write(
+                0,
+                24,
+                MapMainMenuSession.QueryColor,
+                0,
+                LockedDoorMenuSession.QueryText);
+            DrawHorizontalMenu(
+                screen,
+                doorMenu,
+                LockedDoorMenuSession.QueryText.Length);
+        }
+        else
+        {
+            // explore.pas:MapMainMenu, lines 331 and 377: MenuHorizontal
+            // on row 24 with LightGreen text and White hotkeys and
+            // highlight.
+            DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
+        }
         DrawViewFrame(spriteBatch, screen);
     }
 
@@ -2125,14 +2148,15 @@ public sealed class MonoGameExploration
     /// </summary>
     private static void DrawHorizontalMenu(
         MonoGameTextScreen screen,
-        HorizontalMenuSession menu)
+        HorizontalMenuSession menu,
+        int queryLength = 0)
     {
         for (var column = 0; column < menu.Text.Length; column++)
         {
             var (foreground, background) =
                 menu.ColorAt(column, 10, 15);
             screen.Write(
-                column,
+                queryLength + column,
                 24,
                 foreground,
                 background,
