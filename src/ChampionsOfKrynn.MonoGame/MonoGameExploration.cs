@@ -37,13 +37,21 @@ public sealed class MonoGameExploration
     private DaxPicture? cursorSource;
     private DaxPicture? commonWallSymbols;
     private Texture2D? commonWallAtlas;
+    // gameinit.pas:211: 8x8 set 4, the automap symbols.
+    private DaxPicture? automapSymbols;
+    private Texture2D? automapAtlas;
+
+    // The view inset's first cell. view3d.pas draws into the view buffer
+    // from cell 2,2 (lines 118, 153-155, 207), and blit.pas:FlushView
+    // (lines 814-822) copies that buffer one cell right and down.
+    private const int ViewInsetColumn = 3;
+    private const int ViewInsetRow = 3;
     private readonly DaxPicture?[] wallSymbolSources =
         new DaxPicture?[3];
     private readonly Texture2D?[] wallAtlases =
         new Texture2D?[3];
     private Texture2D? pixel;
     private ExplorationSession? session;
-    private string mapLabel = "SYNTHETIC MAP";
     private readonly InputEdgeTracker<Keys> input = new();
     private IEclCreatureCatalog? creatureCatalog;
     private BaseItemCatalog? itemCatalog;
@@ -280,7 +288,6 @@ public sealed class MonoGameExploration
         this.automatic = automatic;
         automaticPause.Cancel();
         timeMessagePause.Cancel();
-        mapLabel = start?.Label ?? "SYNTHETIC MAP";
         creatureCatalog = start?.CreatureCatalog;
         itemCatalog = start?.ItemCatalog;
         if (itemCatalog is not null)
@@ -298,6 +305,9 @@ public sealed class MonoGameExploration
         combatSprites = start?.CombatSprites;
         commonWallSymbols =
             start?.SymbolLoader?.Invoke(203);
+        automapAtlas?.Dispose();
+        automapAtlas = null;
+        automapSymbols = LoadAutomapSymbols(start?.SymbolLoader);
         cursorSource = start?.CursorPicture;
         cursorTexture = cursorSource is null
             ? null
@@ -697,7 +707,8 @@ public sealed class MonoGameExploration
     /// <summary>
     /// The map under the map's cast flow: the view frame and the 3D view
     /// (or the automap) that DisplayNoncombatInterface draws for VIEW_3D
-    /// (charhlp.pas:1529-1536), without the menu or the debug rows.
+    /// (charhlp.pas:1544-1551). The camp host draws the roster and the
+    /// position line over it.
     /// </summary>
     public void DrawCastBackdrop(
         SpriteBatch spriteBatch,
@@ -708,16 +719,31 @@ public sealed class MonoGameExploration
             return;
         }
         DrawViewFrame(spriteBatch, screen);
-        if (!session.AutomapVisible)
+        if (session.NoncombatLayout.Backdrop == NoncombatBackdrop.MapView)
         {
-            DrawBackdrop(spriteBatch);
-            DrawViewport(spriteBatch, screen, session);
-            DrawMonsterSprite(spriteBatch, session);
+            DrawMapView(spriteBatch, screen, session);
         }
-        else
+    }
+
+    /// <summary>
+    /// mapview.pas:DisplayMapView in the 3D interface: view3d.pas:
+    /// Display3DMapView draws the automap when it is on (line 296,
+    /// DrawAutoMap) and otherwise the backdrop, the walls and the monster
+    /// sprite, all in the view inset from cell 3,3.
+    /// </summary>
+    private void DrawMapView(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        if (session.AutomapVisible)
         {
-            DrawMap(screen, session);
+            DrawAutomap(spriteBatch, screen, session);
+            return;
         }
+        DrawBackdrop(spriteBatch);
+        DrawViewport(spriteBatch, screen, session);
+        DrawMonsterSprite(spriteBatch, session);
     }
 
     /// <summary>
@@ -951,42 +977,15 @@ public sealed class MonoGameExploration
             DrawOverlandScreen(spriteBatch, screen, session);
             return;
         }
-        screen.Write(
-            2,
-            1,
-            14,
-            0,
-            Truncate(
-                $"EXPLORATION - {mapLabel}",
-                36));
-        screen.Write(
-            2,
-            2,
-            10,
-            0,
-            Truncate(
-                $"PARTY {string.Join(", ", session.Party.Members.Select(
-                    member => member.Identity.Name))}",
-                36));
-        screen.Write(
-            2,
-            3,
-            8,
-            0,
-            $"POS {(session.IsOverland ? session.OverlandX : session.Map.X)}," +
-            $"{(session.IsOverland ? session.OverlandY : session.Map.Y)} " +
-            $"FACE {FacingLabel(session.Map.Facing)} " +
-            $"TIME {session.Clock[GameClockUnit.Hour]:00}:" +
-            $"{session.Clock[GameClockUnit.TenMinutes] * 10:00} " +
-            (session.Searching ? "SEARCH" : string.Empty));
-
-        if (!session.AutomapVisible)
+        // charhlp.pas:DisplayNoncombatInterface, VIEW_3D (lines 1544-1551):
+        // the view frame (drawn last, below), the 3D view or automap in
+        // the inset unless zone0^.areaView, DisplayParty and the position
+        // line.
+        var layout = session.NoncombatLayout;
+        if (layout.Backdrop == NoncombatBackdrop.MapView)
         {
-            DrawBackdrop(spriteBatch);
-            DrawViewport(spriteBatch, screen, session);
-            DrawMonsterSprite(spriteBatch, session);
+            DrawMapView(spriteBatch, screen, session);
         }
-        DrawMap(screen, session);
         DrawScenePicture(spriteBatch, session);
         if (textReveal.VisibleText.Length > 0)
         {
@@ -1008,27 +1007,23 @@ public sealed class MonoGameExploration
                     line);
             }
         }
-        screen.Write(
-            2,
-            20,
-            8,
-            0,
-            $"WALL SETS " +
-            string.Join(
-                " ",
-                session.WallSets.Select(
-                    definition => definition is null
-                        ? "-"
-                        : "*")));
-        screen.Write(
-            2,
-            22,
-            10,
-            0,
-            Truncate(session.Status, 36));
-        if (session.PositionAndTime is { } positionAndTime)
+        if (layout.Party &&
+            session.PartyPanelColumn is { } partyColumn)
         {
-            // charhlp.pas:PrintPositionAndTime, lines 1596-1597.
+            // charhlp.pas:DisplayParty (lines 519-571), with curChar
+            // highlighted.
+            MonoGamePresentationHelpers.DrawPartyRoster(
+                screen,
+                session.Party,
+                session.Party.Current,
+                itemCatalog,
+                partyColumn);
+        }
+        if (layout.PositionAndTime &&
+            session.PositionAndTime is { } positionAndTime)
+        {
+            // charhlp.pas:PrintPositionAndTime, lines 1596-1597: the line
+            // as last printed.
             screen.Write(
                 PositionAndTimeLine.Column,
                 PositionAndTimeLine.Row,
@@ -1221,6 +1216,9 @@ public sealed class MonoGameExploration
         commonWallAtlas?.Dispose();
         commonWallAtlas = null;
         commonWallSymbols = null;
+        automapAtlas?.Dispose();
+        automapAtlas = null;
+        automapSymbols = null;
         pixel?.Dispose();
         pixel = null;
         for (var slot = 0; slot < wallAtlases.Length; slot++)
@@ -1235,9 +1233,13 @@ public sealed class MonoGameExploration
 
     private void DrawBackdrop(SpriteBatch spriteBatch)
     {
+        // view3d.pas:DrawBackdrop, lines 153-155: FillPicRect from byte
+        // column 2, scanline 16 of the view buffer, which
+        // blit.pas:FlushView (lines 818-822) puts one cell right and down:
+        // cell 3,3.
         var layout = ExplorationBackdropLayout.Ega;
-        var x = 2 * MonoGameTextScreen.CharacterWidth;
-        var y = 5 * MonoGameTextScreen.CharacterHeight;
+        var x = ViewInsetColumn * MonoGameTextScreen.CharacterWidth;
+        var y = ViewInsetRow * MonoGameTextScreen.CharacterHeight;
         DrawBackdropBand(
             spriteBatch,
             x,
@@ -1365,11 +1367,9 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        if (!session.AutomapVisible)
+        if (session.NoncombatLayout.Backdrop == NoncombatBackdrop.MapView)
         {
-            DrawBackdrop(spriteBatch);
-            DrawViewport(spriteBatch, screen, session);
-            DrawMonsterSprite(spriteBatch, session);
+            DrawMapView(spriteBatch, screen, session);
         }
         DrawViewFrame(spriteBatch, screen);
         var row = 17;
@@ -1397,10 +1397,9 @@ public sealed class MonoGameExploration
     /// portrait.pas:Show3DSprite (lines 229-242): the sprite frame for the
     /// monster's distance, masked, at its origin in the view
     /// (BlitTileClipped at originX + 2, originY + 2, as the wall slices are
-    /// put at x + 2, y + 2, view3d.pas, line 207).
+    /// put at x + 2, y + 2, view3d.pas, line 207), which
+    /// blit.pas:FlushView puts one cell right and down.
     /// </summary>
-    // PORT DEFECT: the port's 3D view sits three rows lower than the
-    // source's (DrawWallSlice uses row 5 + y); the sprite follows the view.
     private void DrawMonsterSprite(
         SpriteBatch spriteBatch,
         ExplorationSession session)
@@ -1431,8 +1430,10 @@ public sealed class MonoGameExploration
         spriteBatch.Draw(
             monsterSpriteTexture,
             new Rectangle(
-                (2 + frame.OriginX) * MonoGameTextScreen.CharacterWidth,
-                (5 + frame.OriginY) * MonoGameTextScreen.CharacterHeight,
+                (ViewInsetColumn + frame.OriginX) *
+                    MonoGameTextScreen.CharacterWidth,
+                (ViewInsetRow + frame.OriginY) *
+                    MonoGameTextScreen.CharacterHeight,
                 frame.PixelWidth,
                 frame.Height),
             Color.White);
@@ -1501,73 +1502,75 @@ public sealed class MonoGameExploration
             Truncate(session.InteractionInput + "_", 40));
     }
 
-    private static void DrawMap(
+    /// <summary>
+    /// view3d.pas:DrawAutoMap (lines 87-122): the 11x11 window of 8x8
+    /// set-4 symbols (8x8 file 202, gameinit.pas:211) in the view inset,
+    /// then the party's arrow.
+    /// </summary>
+    private void DrawAutomap(
+        SpriteBatch spriteBatch,
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        var radius = session.AutomapVisible ? 8 : 4;
-        var left = Math.Max(0, session.Map.X - radius);
-        var top = Math.Max(0, session.Map.Y - radius);
-        var right = session.AutomapVisible
-            ? 15
-            : Math.Min(15, session.Map.X + radius);
-        var bottom = session.AutomapVisible
-            ? 15
-            : Math.Min(15, session.Map.Y + radius);
-        var screenLeft = session.AutomapVisible ? 12 : 28;
-
-        for (var y = top; y <= bottom; y++)
+        var window = AutomapWindow.Build(session.Map);
+        var atlas = AutomapAtlas();
+        for (var row = 0; row < AutomapWindow.Size; row++)
         {
-            var line = string.Create(
-                right - left + 1,
-                (left, right, y, session.Map),
-                (buffer, state) =>
-                {
-                    for (var index = 0; index < buffer.Length; index++)
-                    {
-                        buffer[index] = HasWall(
-                            state.Map,
-                            state.left + index,
-                            state.y)
-                            ? '#'
-                            : '.';
-                    }
-                });
-            if (session.Map.Y == y)
+            for (var column = 0; column < AutomapWindow.Size; column++)
             {
-                var playerColumn =
-                    session.Map.X - left;
-                line = line.Remove(playerColumn, 1)
-                    .Insert(
-                        playerColumn,
-                        FacingLetter(session.Map.Facing));
+                DrawAutomapSymbol(
+                    spriteBatch,
+                    screen,
+                    atlas,
+                    column,
+                    row,
+                    window.SymbolAt(column, row));
             }
-            screen.Write(
-                screenLeft,
-                5 + y - top,
-                session.AutomapVisible ? (byte)10 : (byte)7,
+        }
+        DrawAutomapSymbol(
+            spriteBatch,
+            screen,
+            atlas,
+            window.ArrowColumn,
+            window.ArrowRow,
+            window.ArrowSymbol);
+    }
+
+    private void DrawAutomapSymbol(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        Texture2D? atlas,
+        int column,
+        int row,
+        int symbol)
+    {
+        var screenColumn = AutomapWindow.ScreenColumn + column;
+        var screenRow = AutomapWindow.ScreenRow + row;
+        if (atlas is null)
+        {
+            // PORT DEFECT: without 8x8 file 202 (the synthetic map) the
+            // symbols are drawn as text: an arrow letter, '#' for a cell
+            // with any wall, '.' for an open one.
+            var text = symbol < AutomapWindow.WallSymbolBase
+                ? "NESW"[symbol - AutomapWindow.ArrowSymbolBase].ToString()
+                : symbol == AutomapWindow.WallSymbolBase ? "." : "#";
+            screen.Write(screenColumn, screenRow, 10, 0, text);
+            return;
+        }
+        spriteBatch.Draw(
+            atlas,
+            new Rectangle(
+                screenColumn * MonoGameTextScreen.CharacterWidth,
+                screenRow * MonoGameTextScreen.CharacterHeight,
+                MonoGameTextScreen.CharacterWidth,
+                MonoGameTextScreen.CharacterHeight),
+            new Rectangle(
+                (symbol - AutomapWindow.SymbolSetFirst) *
+                    MonoGameTextScreen.CharacterWidth,
                 0,
-                line);
-        }
-
-        if (!session.AutomapVisible)
-        {
-            if (!HasWallAssets(session))
-            {
-                screen.Write(
-                    2,
-                    8,
-                    13,
-                    0,
-                    $"AHEAD: {WallLabel(session.Map.WallAhead)}");
-                screen.Write(
-                    2,
-                    10,
-                    8,
-                    0,
-                    "M - SHOW FULL AUTOMAP");
-            }
-        }
+                MonoGameTextScreen.CharacterWidth,
+                MonoGameTextScreen.CharacterHeight),
+            Color.White);
     }
 
     private void DrawViewport(
@@ -1584,62 +1587,29 @@ public sealed class MonoGameExploration
             return;
         }
 
-        screen.Write(2, 5, 11, 0, "DUNGEON VIEW");
-        for (var row = 7; row <= 19; row++)
+        // Demonstration scaffolding for maps without wall sets (the
+        // synthetic map): the walls as text in the 11x11 inset.
+        const int left = ViewInsetColumn;
+        const int top = ViewInsetRow;
+        const int size = AutomapWindow.Size;
+        for (var row = top; row < top + size; row++)
         {
             if (view.LeftWall != 0)
             {
-                screen.Write(2, row, 7, 0, "#");
-                screen.Write(3, row, 7, 0, "#");
+                screen.Write(left, row, 7, 0, "#");
             }
             if (view.RightWall != 0)
             {
-                screen.Write(23, row, 7, 0, "#");
-                screen.Write(24, row, 7, 0, "#");
-            }
-            if (view.FrontDistance >= 3)
-            {
-                var depth = row - 7;
-                screen.Write(
-                    4 + depth / 3,
-                    row,
-                    8,
-                    0,
-                    "/");
-                screen.Write(
-                    21 - depth / 3,
-                    row,
-                    8,
-                    0,
-                    "\\");
+                screen.Write(left + size - 1, row, 7, 0, "#");
             }
         }
-
         if (view.FrontDistance >= 3)
         {
-            screen.Write(10, 14, 8, 0, "...");
             return;
         }
-
-        var width = view.FrontDistance switch
-        {
-            0 => 22,
-            1 => 14,
-            _ => 6,
-        };
-        var top = view.FrontDistance switch
-        {
-            0 => 7,
-            1 => 10,
-            _ => 12,
-        };
-        var height = view.FrontDistance switch
-        {
-            0 => 12,
-            1 => 8,
-            _ => 4,
-        };
-        var left = 13 - width / 2;
+        // Distance 0, 1, 2: a 9, 5 or 1 cell square, centred.
+        var width = 9 - 4 * view.FrontDistance;
+        var start = (size - width) / 2;
         var wallColor = view.FrontWall switch
         {
             1 => (byte)7,
@@ -1647,20 +1617,16 @@ public sealed class MonoGameExploration
             _ => (byte)12,
         };
         var wallLine = new string('#', width);
-        for (var row = top; row < top + height; row++)
+        for (var row = 0; row < width; row++)
         {
             screen.Write(
-                left,
-                row,
+                left + start,
+                top + start + row,
                 wallColor,
                 0,
                 wallLine);
         }
     }
-
-    private static bool HasWallAssets(
-        ExplorationSession session) =>
-        session.WallSets.Any(definition => definition is not null);
 
     private bool DrawWallArtwork(
         SpriteBatch spriteBatch,
@@ -1870,9 +1836,9 @@ public sealed class MonoGameExploration
                 spriteBatch.Draw(
                     atlas,
                     new Rectangle(
-                        (2 + viewX) *
+                        (ViewInsetColumn + viewX) *
                         MonoGameTextScreen.CharacterWidth,
-                        (5 + viewY) *
+                        (ViewInsetRow + viewY) *
                         MonoGameTextScreen.CharacterHeight,
                         MonoGameTextScreen.CharacterWidth,
                         MonoGameTextScreen.CharacterHeight),
@@ -1886,6 +1852,40 @@ public sealed class MonoGameExploration
             }
         }
         return drew;
+    }
+
+    private static DaxPicture? LoadAutomapSymbols(
+        Func<byte, DaxPicture>? symbolLoader)
+    {
+        if (symbolLoader is null)
+        {
+            return null;
+        }
+        try
+        {
+            return symbolLoader(AutomapWindow.SymbolFileId);
+        }
+        catch (KeyNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    // Set 4 holds symbols 256-295 (sym8x8.pas:Put8x8Sym, line 76); the
+    // automap uses the arrows 256-259 and the walls 260-275.
+    private Texture2D? AutomapAtlas()
+    {
+        const int frameCount =
+            AutomapWindow.WallSymbolBase + 16 -
+            AutomapWindow.SymbolSetFirst;
+        if (automapSymbols is null ||
+            automapSymbols.Frames.Count < frameCount)
+        {
+            return null;
+        }
+        return automapAtlas ??= RenderSymbolAtlas(
+            automapSymbols,
+            frameCount);
     }
 
     private Texture2D? CommonWallAtlas()
@@ -2277,39 +2277,6 @@ public sealed class MonoGameExploration
         barriers[y * 16 + x + 1] =
             checked((byte)(barriers[y * 16 + x + 1] | 0x80));
     }
-
-    private static bool HasWall(
-        ExplorationMapState map,
-        int x,
-        int y)
-    {
-        var offset = y * 16 + x;
-        return map.Map.NorthEastWalls.Span[offset] != 0 ||
-            map.Map.SouthWestWalls.Span[offset] != 0;
-    }
-
-    private static string FacingLabel(MapFacing facing) =>
-        facing switch
-        {
-            MapFacing.North => "NORTH",
-            MapFacing.East => "EAST",
-            MapFacing.South => "SOUTH",
-            MapFacing.West => "WEST",
-            _ => "?",
-        };
-
-    private static string FacingLetter(MapFacing facing) =>
-        facing switch
-        {
-            MapFacing.North => "N",
-            MapFacing.East => "E",
-            MapFacing.South => "S",
-            MapFacing.West => "W",
-            _ => "?",
-        };
-
-    private static string WallLabel(byte wall) =>
-        wall == 0 ? "OPEN" : $"WALL {wall}";
 
     private static string Truncate(
         string value,

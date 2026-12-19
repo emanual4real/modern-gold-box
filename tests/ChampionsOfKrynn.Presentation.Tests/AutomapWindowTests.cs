@@ -1,0 +1,101 @@
+using ChampionsOfKrynn.Formats.Maps;
+using ChampionsOfKrynn.Presentation.Exploration;
+
+namespace ChampionsOfKrynn.Presentation.Tests;
+
+public sealed class AutomapWindowTests
+{
+    [Theory]
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(4, 5, 0, 0)]
+    [InlineData(8, 6, 3, 1)]
+    [InlineData(10, 10, 5, 5)]
+    [InlineData(15, 15, 5, 5)]
+    public void TheWindowStartsFiveCellsBackAndStaysOnTheMap(
+        int x,
+        int y,
+        int originX,
+        int originY)
+    {
+        // view3d.pas:DrawAutoMap, lines 101-108: origin x - 5 and y - 5,
+        // kept between 0 and 5; the party's window cell is what is left.
+        var window = AutomapWindow.Build(
+            new ExplorationMapState(OpenMap(), x, y, MapFacing.North));
+
+        Assert.Equal((originX, originY), (window.OriginX, window.OriginY));
+        Assert.Equal((x - originX, y - originY), (window.ArrowColumn, window.ArrowRow));
+        Assert.Equal(AutomapWindow.Size * AutomapWindow.Size, window.Symbols.Count);
+    }
+
+    [Theory]
+    [InlineData(MapFacing.North, 256)]
+    [InlineData(MapFacing.East, 257)]
+    [InlineData(MapFacing.South, 258)]
+    [InlineData(MapFacing.West, 259)]
+    public void TheArrowIsChosenByFacingDivTwo(MapFacing facing, int symbol)
+    {
+        // Line 121: facing div 2 + AUTOMAP_ARROW_SYM (256, line 70).
+        var window = AutomapWindow.Build(
+            new ExplorationMapState(OpenMap(), 3, 3, facing));
+
+        Assert.Equal(symbol, window.ArrowSymbol);
+    }
+
+    [Fact]
+    public void EachCellAddsItsWallsToTheWallSymbol()
+    {
+        // Lines 112-117: AUTOMAP_WALL_SYM (260, line 72) + 1 north, + 2
+        // east, + 4 south, + 8 west, read with view3d.pas:GetWallType
+        // (wallsNE high nibble north, low east; wallsSW high south, low
+        // west, lines 254-257).
+        var northEast = new byte[256];
+        var southWest = new byte[256];
+        northEast[2 * 16 + 1] = 0x10; // (1,2) north
+        northEast[2 * 16 + 2] = 0x03; // (2,2) east
+        southWest[2 * 16 + 3] = 0x20; // (3,2) south
+        southWest[2 * 16 + 4] = 0x01; // (4,2) west
+        northEast[3 * 16 + 5] = 0x11; // (5,3) north and east
+        southWest[3 * 16 + 5] = 0x11; // (5,3) south and west
+        var map = new GeoMap(northEast, southWest, new byte[256], new byte[256]);
+
+        var window = AutomapWindow.Build(
+            new ExplorationMapState(map, 0, 0, MapFacing.North));
+
+        Assert.Equal(260, window.SymbolAt(0, 2));
+        Assert.Equal(261, window.SymbolAt(1, 2));
+        Assert.Equal(262, window.SymbolAt(2, 2));
+        Assert.Equal(264, window.SymbolAt(3, 2));
+        Assert.Equal(268, window.SymbolAt(4, 2));
+        Assert.Equal(275, window.SymbolAt(5, 3));
+    }
+
+    [Fact]
+    public void TheWindowReadsTheMapFromItsOrigin()
+    {
+        // Lines 110-112: map cell = window cell + origin.
+        var northEast = new byte[256];
+        northEast[15 * 16 + 15] = 0x10;
+        var map = new GeoMap(northEast, new byte[256], new byte[256], new byte[256]);
+
+        var window = AutomapWindow.Build(
+            new ExplorationMapState(map, 15, 15, MapFacing.North));
+
+        Assert.Equal(261, window.SymbolAt(10, 10));
+        Assert.Equal((10, 10), (window.ArrowColumn, window.ArrowRow));
+    }
+
+    [Fact]
+    public void TheWindowSitsInTheViewInset()
+    {
+        // Put8x8Sym(wallX + 3 - 1, ...) into the view buffer (line 118),
+        // which blit.pas:FlushView (lines 814-822) puts one cell right and
+        // down; the symbols are 8x8 set 4 from file 202
+        // (gameinit.pas:211; sym8x8.pas:76).
+        Assert.Equal((3, 3), (AutomapWindow.ScreenColumn, AutomapWindow.ScreenRow));
+        Assert.Equal(202, AutomapWindow.SymbolFileId);
+        Assert.Equal(256, AutomapWindow.SymbolSetFirst);
+    }
+
+    private static GeoMap OpenMap() =>
+        new(new byte[256], new byte[256], new byte[256], new byte[256]);
+}

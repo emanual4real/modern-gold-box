@@ -14,10 +14,12 @@ back to the main loop (`eclvm.pas:GameLoop`, `2102-2145`).
 Search, Encamp, Cast (task 5), View (task 6) and Look (task 8) work through
 the menu, and so does character cycling (task 9). A step into a locked or
 held barrier shows the `Locked. ` menu (task 10). The overland menu is shown
-only while `wildOn` is set (task 11).
+only while `wildOn` is set (task 11). The 3D screen around the menu is the
+source's noncombat interface: view frame, 3D view or automap in the inset,
+party roster and position line (task 12).
 
 Status of `explore,MapMainMenu`: **Partial**. It cannot leave Partial until
-tasks 1-12 and 15 below are done (tasks 1-11 are done).
+tasks 1-12 and 15 below are done (tasks 1-12 are done).
 
 ## Source reference
 
@@ -102,8 +104,8 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | Menu drawing | `MapMainMenuSession.CurrentMenu` on row 24, LightGreen / White, 3D and overland (`MonoGameExploration.DrawHorizontalMenu`) | No query, so LightMagenta is unused, as in the source |
 | Move | Move, then the Exit menu: arrows and keypad digits through `ExplorationSession.Execute` / `ExecuteOverland`. Turns play the step sound (Left/Right only), print position and time and keep the menu up; Up writes `leaveMap`, prints, and steps. `BeginMapMenu` clears `moveLocked` | The 3D step skips `GameLoop`'s `vmRun` and unconditional `searchLocation` (task 15). A forward step does not check `extendedMode` inside `ExplorationSession`; the menu enforces it |
 | Area | `A` in the menu, `ExplorationSession.Execute(ToggleAutomap)`: reads `zone0^.areaLock` ($1F6) and shows `Not Here` (Yellow on Black, one `PauseOnly`) when locked | `ParamStr(2) = cmpStr` is replaced by `ExplorationSession.DeveloperUnlocked` (`--developer`), marked `// PORT DEFECT:` |
-| Cast | `C` reaches the menu, which checks `ExplorationMenuPolicy.CanCast` and resets the highlight; `KrynnGame` runs camp's cast flow over the map (`MonoGameCamp.StartMapCommand`, `CampScreenSession` with `CampMapCommand.Cast`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | The map behind the spell flow is the debug 3D screen until task 12 |
-| View | `V` resets the highlight; `KrynnGame` runs camp's character view over the map (`CampScreenSession` with `CampMapCommand.View`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | Item Use's target picker draws over the debug 3D screen until task 12 |
+| Cast | `C` reaches the menu, which checks `ExplorationMenuPolicy.CanCast` and resets the highlight; `KrynnGame` runs camp's cast flow over the map (`MonoGameCamp.StartMapCommand`, `CampScreenSession` with `CampMapCommand.Cast`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | None |
+| View | `V` resets the highlight; `KrynnGame` runs camp's character view over the map (`CampScreenSession` with `CampMapCommand.View`) without entering camp, then `ExplorationSession.ReturnToMapMenu` | None |
 | Encamp | `E` in the menu, `ExplorationSession.BeginCamp`; after camp `ExplorationSession.ReturnFromCamp` (camp.pas:1191-1197) and the map menu again, with no `vmRun` or movement | A defeat in the pre-camp combat skips the camp menu (`// PORT DEFECT:`; the source shows it, `// SOURCE DEFECT:`). After an interrupted camp the map keeps its highlight (`// PORT DEFECT:`) |
 | Search | `S` in the menu, `ExplorationSession.Execute(ToggleSearch)`: the flag, then the position line with or without ` search`; the highlight stays on Search | None |
 | Look | `L` ends the menu; `ExplorationSession.Look` sets the Look bit, prints the position line, adds ten minutes, then runs `searchLocation` with `searchFlags = 1` and restores bit 0; the map menu shows again | None |
@@ -111,7 +113,7 @@ does nothing (53-66). On a held barrier (type 3) Pick only clears
 | Locked door menu | `LockedDoorMenuSession` (`ExplorationSession.LockedDoorMenu`) on row 24 after `Locked. `, answered through `ExplorationSession.HandleLockedDoorKey`; `doorOpen[]` kept in the session | Down / F8 run Pick / Bash even when not offered, kept as `// SOURCE DEFECT:`. No mouse (task 13) |
 | Overland `wildOn` | `ExplorationSession.BeginMapMenu` reads zone 0 `$3EE` and `MapMainMenuSession.Begin` checks `OverlandMenuPolicy.CanEnterMovementMenu`; with `wildOn = 0` no menu, and the host steps at once (`KrynnWorldState.WildernessOn` reads the same word) | The uninitialized `choice` is defined as NONE (`// SOURCE DEFECT:`) |
 | Escape / Q | Escape does nothing, as in the source; the player quits through camp. Escape/Q leave the demo, and Q leaves exploration in developer builds (`DeveloperShortcuts`); both are marked `// PORT DEFECT:` | None |
-| Noncombat screen | Debug rows 1-3, 20, 22 | `charhlp,DisplayNoncombatInterface` is Not started; `PrintPositionAndTime` and `DisplayParty` are Partial |
+| Noncombat screen | `NoncombatInterface.Describe` (VIEW_3D): view frame, `DisplayMapView` in the inset at 3,3 unless `areaView`, roster at `DisplayParty`'s column, position line; `ExplorationSession.DisplayNoncombatInterface` at the source's map call sites | `specialView` is not tracked (`// Unimplemented:`); the camp, shop, loot and main-menu hosts do not draw from `Describe` yet |
 
 Reusable pieces already in place: `ExplorationMenuState` / `ExplorationMenuMode`
 (Commands/Movement) and `ExplorationInputPolicy.Resolve3D` / `ResolveOverland`
@@ -465,10 +467,64 @@ rows updated.
       `MenuIsShownInThreeDOrWithWildOnSet`,
       `ExplorationSessionTests.OverlandMapMenuNeedsWildOn`. Not run against
       the real game data beyond the script scan.
-- [ ] **12. Noncombat screen.** Port `charhlp.pas:DisplayNoncombatInterface`
+- [x] **12. Noncombat screen.** Port `charhlp.pas:DisplayNoncombatInterface`
       (1521) and finish `PrintPositionAndTime` (1562) and `DisplayParty` on the
       3D screen, replacing the debug rows. Without these the menu has nowhere
       correct to sit.
+      Done: `NoncombatInterface` (Presentation/Status) ports the dispatch
+      of lines 1521-1560 for every interface state as data
+      (`NoncombatInterfaceLayout`: frame, inset contents, DisplayParty,
+      PrintPositionAndTime, enteringLoop), and `PartyPanelColumn` ports
+      DisplayParty's guards (lines 530-535). `ExplorationSession` exposes
+      `NoncombatLayout`, `AreaView` (zone 0 `$270`) and `PartyPanelColumn`.
+      The 3D screen in `MonoGameExploration` now draws from the layout: the
+      view frame, the 3D view (backdrop, wall slices, monster sprite) or the
+      automap in the inset unless `areaView` is set, the roster at column 17
+      with `curChar` highlighted, and the position line as last printed.
+      The debug rows (title, party list, POS/FACE/TIME, WALL SETS, status),
+      the side mini-map and the AHEAD/automap hints are gone.
+      The 3D view was drawn from cell 2,5; it now starts at cell 3,3 like
+      the source (view3d.pas draws into the view buffer from 2,2 and
+      blit.pas:FlushView, lines 814-822, copies it one cell right and
+      down), and the sprite moved with it, so the old `// PORT DEFECT:` is
+      gone. The automap is now
+      view3d.pas:DrawAutoMap (lines 87-122): `AutomapWindow` builds the
+      11x11 symbol window (origin clamp, wall mask, arrow), drawn with
+      8x8 file 202 (set 4, gameinit.pas:211); without that file (the
+      synthetic map) the symbols are text, marked `// PORT DEFECT:`. The
+      synthetic map's text walls, also used without wall sets, now fit
+      in the inset (demonstration scaffolding).
+      `ExplorationSession.DisplayNoncombatInterface` prints the position
+      line and clears `enteringLoop` where the source calls it on the map:
+      GameLoop lines 2093-2096 (a loaded 3D game whose `prevEcl` is set,
+      run at the first `BeginMapMenu` after the initial entry, and not
+      after CLEAR BOX cleared `enteringLoop`, line 1626), EclCombat lines
+      996-1004 (after combat, post-combat, shop and temple), EnterCamp
+      line 1778 (before `campInterrupted`), and the map's Cast and View
+      (`ReturnToMapMenu`). The roster's name colours now follow
+      `DisplayCreatureName` (lines 1008-1015: light cyan, light red out of
+      play); the port's light magenta for members who can train had no
+      source and is removed on every screen that uses the shared roster.
+      Differences recorded:
+      - `// Unimplemented:` `specialView` (eclvm.pas:358) is not tracked,
+        so a big picture left in a 3D area does not hide the roster
+        (`ExplorationSession.PartyPanelColumn`).
+      - `// PORT DEFECT:` EclLoadFiles (eclvm.pas:536-543) also clears
+        `enteringLoop`; the port does not, so such a loaded game prints the
+        position line once more.
+      - `// PORT DEFECT:` an AC of -100 or below ends in column 35 in the
+        source (charhlp.pas:552-557); the port ends every AC in column 34.
+      - The debug marker of PrintPositionAndTime (lines 1591-1592) stays
+        `// Unimplemented:`: the port has no 'Woof' debug mode.
+      Tests: `NoncombatInterfaceTests`, `AutomapWindowTests`,
+      `ExplorationNoncombatInterfaceTests` (loaded 3D game, new game and
+      non-loaded start, combat, interrupted camp, `areaView` in 3D and
+      overland). Mapping rows `charhlp,DisplayNoncombatInterface` (now
+      Partial), `charhlp,PrintPositionAndTime`, `charhlp,DisplayParty`,
+      `view3d,DrawAutoMap` (now Implemented), `mapview,DisplayMapView`,
+      `view3d,DrawBackdrop`, `view3d,DrawWallSlice` and
+      `portrait,Show3DSprite` updated. The MonoGame drawing has not been
+      run against the real game data.
 - [ ] **13. Mouse input** (later): row-24 option hotspots, party-row picks and map
       clicks in `MenuHorizontal` (278-361). Mark `// Unimplemented:` until done.
 - [ ] **14. Bookkeeping.** Run `python3 tools/pascal_source_inventory.py`, update
@@ -517,3 +573,6 @@ All synthetic, from the source behavior above:
 - [x] Door menu text for each combination of `doorOpen[]`, thief and Knock, and
       type-3 Pick.
 - [x] Overland menu suppressed when `wildOn = 0`.
+- [x] Noncombat screen: the layout of each interface state, DisplayParty's
+      column, the automap window, and the position line at each map call
+      site of DisplayNoncombatInterface.

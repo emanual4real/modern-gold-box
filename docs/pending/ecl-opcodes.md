@@ -216,8 +216,8 @@ With another value staged in `$7EE1`, the
 close-up is that portrait head with PIC id `pictureId` as its body (lines
 419-423, `DisplayPortrait`; see "Portraits" below). PORT DEFECTs: one 3D flag stands for both
 the VIEW_3D word and the interface state; one script run's requests are
-applied in the order view redraw, ECL picture, close-up; the port's 3D view,
-and so the sprite, sits three rows lower than the source's.
+applied in the order view redraw, ECL picture, close-up. The 3D view and the
+sprite are drawn from cell 3,3 of the inset, as in the source (map-menu task 12).
 
 ### Remaining
 

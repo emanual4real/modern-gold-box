@@ -73,6 +73,16 @@ public sealed class ExplorationSession
     private readonly Action<ushort>? soundCommand;
     private readonly GbvmMemory worldMemory;
     private readonly KrynnWorldState? worldState;
+    // eclvm.pas:GameLoop, line 2064: GDVars.enteringLoop.
+    // PORT DEFECT: eclvm.pas:EclLoadFiles (lines 536-543) also clears it,
+    // after drawing the frame, roster and position line, when a 3D area's
+    // files are loaded after the overland; the port does not, so such a
+    // loaded game prints the position line once more at GameLoop line
+    // 2096, from the same state.
+    private bool enteringLoop;
+    // eclvm.pas:GameLoop, lines 2093-2101 still to run after the initial
+    // entry (and anything it paused for) has ended.
+    private bool loopEntryPending;
 
     public byte CombatGameDelay =>
         worldState?.GameDelay ?? 0;
@@ -310,6 +320,10 @@ public sealed class ExplorationSession
         {
             partyHandler.SetTreasureMoney(pool, interaction.Session);
             encounterHandler.CompleteService(interaction.Session);
+            // eclvm.pas:EclCombat, lines 925-929, 944-948 and 1001-1002:
+            // after a shop or temple the noncombat interface is redrawn,
+            // except overland (redraw := False).
+            DisplayNoncombatInterface();
             scripts.Resume(
                 interaction.Session,
                 interaction.EclEvent,
@@ -658,6 +672,39 @@ public sealed class ExplorationSession
     public string? PositionAndTime { get; private set; }
 
     /// <summary>
+    /// zone0^.areaView ($270) is nonzero: DisplayNoncombatInterface then
+    /// leaves the 3D view's inset as it is (charhlp.pas:1546) and
+    /// DisplayParty draws over the overland (line 530).
+    /// </summary>
+    public bool AreaView =>
+        worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x270 / 2) != 0;
+
+    /// <summary>
+    /// What charhlp.pas:DisplayNoncombatInterface (lines 1521-1560) draws
+    /// for the map's interface state: in VIEW_3D the view frame, the 3D
+    /// view or automap unless <see cref="AreaView"/>, the party roster
+    /// and the position line; on the overland only the map.
+    /// </summary>
+    public NoncombatInterfaceLayout NoncombatLayout =>
+        NoncombatInterface.Describe(
+            IsOverland ? InterfaceState.Overland : InterfaceState.View3D,
+            areaView: AreaView);
+
+    /// <summary>
+    /// The column of charhlp.pas:DisplayParty's roster on the map screen
+    /// (lines 530-535), or null when it draws nothing.
+    /// </summary>
+    // Unimplemented: GDVars.specialView (eclvm.pas:358, set by a big
+    // picture and cleared by CLEAR BOX, COMBAT and gameinit.pas:194, 312)
+    // is not tracked, so a big picture shown in a 3D area and left after
+    // the script ends does not hide the roster (charhlp.pas:530).
+    public int? PartyPanelColumn =>
+        NoncombatInterface.PartyPanelColumn(
+            IsOverland ? InterfaceState.Overland : InterfaceState.View3D,
+            AreaView,
+            specialView: false);
+
+    /// <summary>
     /// Starts one explore.pas:MapMainMenu call: line 324 clears
     /// zone1^.moveLocked, then the menu for the current interface is up.
     /// </summary>
@@ -673,6 +720,20 @@ public sealed class ExplorationSession
         // (eclvm.pas:GameLoop, line 2120 restores the flags before
         // MapMainMenu, line 2123).
         FinishLook();
+        if (loopEntryPending)
+        {
+            // eclvm.pas:GameLoop, lines 2093-2096: once the initial entry
+            // has ended, a game loaded into the 3D interface redraws the
+            // noncombat interface unless something already cleared
+            // enteringLoop; then the loop's first MapMainMenu (line 2103).
+            loopEntryPending = false;
+            if (!IsOverland &&
+                worldState is { IsRestored: true } &&
+                enteringLoop)
+            {
+                DisplayNoncombatInterface();
+            }
+        }
         movementLock = 0;
         SynchronizeWorldState();
         // explore.pas, line 420: zone0^.wildOn ($3EE).
@@ -801,10 +862,7 @@ public sealed class ExplorationSession
         }
         if (redraw)
         {
-            // charhlp.pas:DisplayNoncombatInterface (1529-1536) also
-            // redraws the frame, the view and the party roster, which the
-            // host draws every frame.
-            PrintPositionAndTime();
+            DisplayNoncombatInterface();
         }
     }
 
@@ -907,6 +965,28 @@ public sealed class ExplorationSession
         Status = AutomapVisible
             ? "Automap displayed."
             : "Local view displayed.";
+    }
+
+    /// <summary>
+    /// charhlp.pas:DisplayNoncombatInterface (lines 1521-1560) for the
+    /// map's interface. VIEW_3D (lines 1544-1551): the view frame, the 3D
+    /// view unless zone0^.areaView, the roster and the position line, and
+    /// enteringLoop cleared. OVERLAND (lines 1552-1553): only the map.
+    /// The host draws the frame, view and roster from
+    /// <see cref="NoncombatLayout"/> every frame, so what this changes is
+    /// the printed position line.
+    /// </summary>
+    private void DisplayNoncombatInterface()
+    {
+        var layout = NoncombatLayout;
+        if (layout.PositionAndTime)
+        {
+            PrintPositionAndTime();
+        }
+        if (layout.ClearsEnteringLoop)
+        {
+            enteringLoop = false;
+        }
     }
 
     private void PrintPositionAndTime()
@@ -1060,6 +1140,11 @@ public sealed class ExplorationSession
     public bool InitializeScene()
     {
         SceneCompleted = false;
+        // eclvm.pas:GameLoop, lines 2064-2068: enteringLoop is 1 unless
+        // there is no previous script (a new game, which starts in ECL
+        // 36).
+        enteringLoop = worldState is null || worldState.PreviousEclId != 0;
+        loopEntryPending = true;
         if (sceneScript is null)
         {
             SceneCompleted = true;
@@ -1175,6 +1260,9 @@ public sealed class ExplorationSession
         // with exploration, so the interrupted-camp script starts with
         // the first option where the source keeps what camp left.
         horizontalChoice.Value = 0;
+        // eclvm.pas:EnterCamp, lines 1777-1778: the interface is redrawn
+        // before the campInterrupted entry.
+        DisplayNoncombatInterface();
         if (sceneScript is null)
         {
             return true;
@@ -1680,6 +1768,9 @@ public sealed class ExplorationSession
             {
                 ShowOverlandMapPicture();
             }
+            // eclvm.pas:EclCombat, lines 996-1004: back in the map's
+            // interface, the noncombat interface is redrawn.
+            DisplayNoncombatInterface();
             scripts.Resume(
                 interaction.Session,
                 interaction.EclEvent,
@@ -2572,6 +2663,11 @@ public sealed class ExplorationSession
             {
                 PositionAndTime = null;
             }
+        }
+        if (Ecl.PendingClearBox is not null)
+        {
+            // eclvm.pas:EclClearBox, line 1626.
+            enteringLoop = false;
         }
         if (Ecl.PendingClearBox is { } clearBox &&
             ViewFrameVisible)

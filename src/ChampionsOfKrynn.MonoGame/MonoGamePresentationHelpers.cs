@@ -127,20 +127,28 @@ internal static class MonoGamePresentationHelpers
                  party.Members.Select(
                      (member, index) => (member, index)))
         {
+            // charhlp.pas:DisplayParty, lines 549-552: the highlighted
+            // member in white, the others through DisplayCreatureName
+            // (lines 1008-1015): light red out of play, else light cyan
+            // (the yellow enemy colour is for IN_COMBAT only).
             var active = ReferenceEquals(member, highlighted);
-            var canTrain =
-                CharacterTrainingService.CanTrain(member, 0xFF);
             var nameColor = active
                 ? (byte)15
-                : canTrain
-                    ? (byte)13
-                    : (byte)11;
+                : member.InPlay
+                    ? (byte)11
+                    : (byte)12;
             screen.Write(
                 panelColumn,
                 4 + index,
                 nameColor,
                 0,
                 member.Identity.Name);
+            // Lines 552-566: PrintArmorClass and PrintHitPoints at a
+            // digit-band column, which ends the hit points in column 38
+            // and the armor class in column 34.
+            // PORT DEFECT: charhlp.pas:552-557 puts an AC of -100 or below
+            // (acCur 160 and up) at column 32, ending in column 35; the
+            // port ends every AC in column 34.
             var armorText = FormatArmorClass(member);
             screen.Write(
                 35 - armorText.Length,
