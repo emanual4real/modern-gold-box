@@ -29,6 +29,9 @@ minutes, tens of minutes, hours, days, months and years (`gametime.pas:195-209`,
 
 ### 2. Byte-level fidelity
 
+**Obsolete (2026-12-20):** the port no longer writes original-layout saves, so byte-level
+comparison of `SAVGAMx.DAT` and character files no longer applies. The list below is history.
+
 From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps):
 
 - [ ] `SAVGAMA.DAT`, 205 differing bytes, starting in the character-name table

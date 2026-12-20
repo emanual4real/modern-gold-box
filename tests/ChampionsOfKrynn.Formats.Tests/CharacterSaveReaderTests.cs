@@ -4,90 +4,97 @@ using ChampionsOfKrynn.Formats.Characters;
 
 namespace ChampionsOfKrynn.Formats.Tests;
 
-public sealed class CharacterSaveReaderTests
+/// <summary>The roster reader: NAME.character.json files.</summary>
+public sealed class CharacterSaveReaderTests : IDisposable
 {
-    [Fact]
-    public void DiscoversAndLoadsSavedCharacter()
+    private readonly string directory =
+        Path.Combine(Path.GetTempPath(), $"cok-load-{Guid.NewGuid():N}");
+
+    public void Dispose()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"cok-load-{Guid.NewGuid():N}");
-        try
-        {
-            var character = CreateCharacter();
-            character.AddItem(new(
-                new(7),
-                "Synthetic sword",
-                KnownItemTypes.Hoopak,
-                new StandardItemData(0, new(0), 0)));
-            new CharacterSaveWriter().Write(character, Path.Combine(directory, "hero"));
-            var reader = new CharacterSaveReader();
-
-            Assert.Equal(["hero"], reader.Discover(directory));
-            var loaded = reader.Read(directory, "hero", new(1), _ => new(7));
-
-            Assert.Equal("Save test", loaded.Identity.Name);
-            Assert.Single(loaded.Inventory);
-        }
-        finally
-        {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-        }
-    }
-
-    [Fact]
-    public void RejectsTruncatedCharacterRecord()
-    {
-        var directory = Path.Combine(Path.GetTempPath(), $"cok-load-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
-        try
-        {
-            File.WriteAllBytes(
-                Path.Combine(directory, "broken.who"),
-                new byte[CharacterRecordCodec.SerializedLength - 1]);
-
-            var error = Assert.Throws<InvalidDataException>(() =>
-                new CharacterSaveReader().Read(directory, "broken", new(1), _ => new(1)));
-
-            Assert.Contains("exactly", error.Message);
-        }
-        finally
+        if (Directory.Exists(directory))
         {
             Directory.Delete(directory, recursive: true);
         }
     }
 
     [Fact]
-    public void MissingDirectoryDiscoversNoSaves()
+    public void DiscoversAndLoadsSavedCharacter()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"cok-missing-{Guid.NewGuid():N}");
+        var character = CreateCharacter();
+        character.AddItem(new(
+            new(7),
+            "Synthetic sword",
+            KnownItemTypes.Hoopak,
+            new StandardItemData(0, new(0), 0)));
+        new CreatedCharacterSaveService(directory).Save(character, "hero");
+        var reader = new CharacterSaveReader();
 
-        Assert.Empty(new CharacterSaveReader().Discover(directory));
+        Assert.Equal(["hero"], reader.Discover(directory));
+        var loaded = reader.Read(directory, "hero", new(1), _ => new(7));
+
+        Assert.Equal("Save test", loaded.Identity.Name);
+        Assert.Single(loaded.Inventory);
+        Assert.Equal(new ItemId(7), loaded.Inventory[0].Id);
     }
 
     [Fact]
-    public void LoadsCaseInsensitiveDosExtensions()
+    public void DiscoversOnlyCharacterFilesInOrder()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"cok-load-{Guid.NewGuid():N}");
-        try
-        {
-            new CharacterSaveWriter().Write(CreateCharacter(), Path.Combine(directory, "hero"));
-            File.Move(Path.Combine(directory, "hero.who"), Path.Combine(directory, "hero.WHO"));
-            File.Move(Path.Combine(directory, "hero.stf"), Path.Combine(directory, "hero.STF"));
-            File.Move(Path.Combine(directory, "hero.sfx"), Path.Combine(directory, "hero.SFX"));
+        var saves = new CreatedCharacterSaveService(directory);
+        saves.Save(CreateCharacter(), "zed");
+        saves.Save(CreateCharacter(), "Amy");
+        File.WriteAllText(Path.Combine(directory, "slotA.save.json"), "{}");
+        File.WriteAllText(Path.Combine(directory, "old.who"), "x");
 
-            var loaded = new CharacterSaveReader().Read(directory, "hero", new(1), _ => new(1));
+        Assert.Equal(["Amy", "zed"], new CharacterSaveReader().Discover(directory));
+    }
 
-            Assert.Equal("Save test", loaded.Identity.Name);
-        }
-        finally
-        {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-        }
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("{\"format\":\"modern-gold-box.character\",\"version\":99,\"game\":\"champions-of-krynn\"}")]
+    [InlineData("{\"format\":\"modern-gold-box.save\",\"version\":1,\"game\":\"champions-of-krynn\"}")]
+    public void RejectsAMalformedCharacterFile(string text)
+    {
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, "broken.character.json"), text);
+
+        Assert.Throws<InvalidDataException>(() =>
+            new CharacterSaveReader().Read(directory, "broken", new(1), _ => new(1)));
+    }
+
+    [Fact]
+    public void RejectsAFileOverTheSizeLimit()
+    {
+        Directory.CreateDirectory(directory);
+        File.WriteAllBytes(
+            Path.Combine(directory, "huge.character.json"),
+            new byte[KrynnCharacterFileCodec.MaximumLength + 1]);
+
+        Assert.Throws<InvalidDataException>(() =>
+            new CharacterSaveReader().Read(directory, "huge", new(1), _ => new(1)));
+    }
+
+    [Fact]
+    public void MissingFileOrDirectoryIsReported()
+    {
+        Assert.Empty(new CharacterSaveReader().Discover(directory));
+        Assert.Throws<FileNotFoundException>(() =>
+            new CharacterSaveReader().Read(directory, "nobody", new(1), _ => new(1)));
+    }
+
+    [Fact]
+    public void LoadsAFileWhoseNameDiffersOnlyInCase()
+    {
+        new CreatedCharacterSaveService(directory).Save(CreateCharacter(), "hero");
+        File.Move(
+            Path.Combine(directory, "hero.character.json"),
+            Path.Combine(directory, "hero.CHARACTER.JSON"));
+
+        var loaded = new CharacterSaveReader().Read(directory, "HERO", new(1), _ => new(1));
+
+        Assert.Equal("Save test", loaded.Identity.Name);
     }
 
     [Fact]
@@ -95,26 +102,6 @@ public sealed class CharacterSaveReaderTests
     {
         Assert.Throws<ArgumentException>(() =>
             new CharacterSaveReader().Read(".", "../hero", new(1), _ => new(1)));
-    }
-
-    [Fact]
-    public void RejectsMalformedModernSidecar()
-    {
-        var directory = Path.Combine(Path.GetTempPath(), $"cok-load-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
-        try
-        {
-            File.WriteAllText(Path.Combine(directory, "hero.cok"), """{"Version":99}""");
-
-            var error = Assert.Throws<InvalidDataException>(
-                () => new CharacterSaveReader().ReadModernState(directory, "hero"));
-
-            Assert.Contains("version", error.Message, StringComparison.OrdinalIgnoreCase);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
     }
 
     private static Character CreateCharacter() =>

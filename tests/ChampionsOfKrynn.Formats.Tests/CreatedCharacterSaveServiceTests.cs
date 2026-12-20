@@ -20,8 +20,8 @@ public sealed class CreatedCharacterSaveServiceTests
             Assert.Equal("Tika", loaded.Identity.Name);
             Assert.Equal(character.MaximumHitPoints, loaded.MaximumHitPoints);
             Assert.Equal(["TIKA"], new CharacterSaveReader().Discover(directory));
-            Assert.True(File.Exists(Path.Combine(directory, "TIKA.stf")));
-            Assert.True(File.Exists(Path.Combine(directory, "TIKA.sfx")));
+            Assert.Equal(Path.Combine(directory, "TIKA.character.json"), path);
+            Assert.Single(Directory.GetFiles(directory));
             Assert.Throws<CharacterSaveConflictException>(() => service.Save(character, "tika"));
             Assert.Equal(saved, File.ReadAllBytes(path));
         }
@@ -80,14 +80,14 @@ public sealed class CreatedCharacterSaveServiceTests
             var service = new CreatedCharacterSaveService(directory);
             var character = CreateCharacter();
             service.Save(character, "TIKA");
-            File.Move(Path.Combine(directory, "TIKA.who"), Path.Combine(directory, "tika.WHO"));
+            File.Move(Path.Combine(directory, "TIKA.character.json"), Path.Combine(directory, "tika.CHARACTER.JSON"));
             character.CurrentHitPoints = 3;
 
             var result = service.Save(character, "TIKA", overwrite: true);
 
-            Assert.Equal(Path.Combine(directory, "tika.WHO"), result);
+            Assert.Equal(Path.Combine(directory, "tika.CHARACTER.JSON"), result);
             Assert.Equal((byte)3, new CharacterSaveReader().Read(directory, "TIKA", new(2), i => new(i + 1)).CurrentHitPoints);
-            Assert.Equal(3, Directory.GetFiles(directory).Length);
+            Assert.Single(Directory.GetFiles(directory));
             Assert.Empty(Directory.GetDirectories(directory));
         }
         finally
@@ -97,23 +97,18 @@ public sealed class CreatedCharacterSaveServiceTests
     }
 
     [Fact]
-    public void FailedOverwriteRestoresPreviouslyReplacedFiles()
+    public void ADirectoryInPlaceOfTheFileIsRefusedAndKept()
     {
         var directory = CreateTemporaryDirectory();
         try
         {
-            var items = Path.Combine(directory, "TIKA.stf");
-            var effects = Path.Combine(directory, "TIKA.sfx");
-            File.WriteAllBytes(items, [1, 2, 3]);
-            File.WriteAllBytes(effects, [4, 5, 6]);
-            Directory.CreateDirectory(Path.Combine(directory, "TIKA.who"));
+            var blocker = Path.Combine(directory, "TIKA.character.json");
+            Directory.CreateDirectory(blocker);
 
-            Assert.ThrowsAny<IOException>(() => new CreatedCharacterSaveService(directory)
+            Assert.Throws<IOException>(() => new CreatedCharacterSaveService(directory)
                 .Save(CreateCharacter(), "TIKA", overwrite: true));
 
-            Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(items));
-            Assert.Equal(new byte[] { 4, 5, 6 }, File.ReadAllBytes(effects));
-            Assert.Single(Directory.GetDirectories(directory));
+            Assert.True(Directory.Exists(blocker));
         }
         finally
         {
@@ -122,7 +117,7 @@ public sealed class CreatedCharacterSaveServiceTests
     }
 
     [Fact]
-    public void DropRejectsOtherOwnerOrOrphanCompanions()
+    public void DropRejectsAnotherCharacterAndIgnoresMissingFiles()
     {
         var directory = CreateTemporaryDirectory();
         try
@@ -137,12 +132,12 @@ public sealed class CreatedCharacterSaveServiceTests
             service.Save(other, "TIKA");
 
             Assert.Throws<IOException>(() => service.Delete(npc, "TIKA"));
-            Assert.Equal(3, Directory.GetFiles(directory).Length);
+            Assert.Single(Directory.GetFiles(directory));
 
-            File.Delete(Path.Combine(directory, "TIKA.who"));
-            Assert.Throws<IOException>(() => service.Delete(npc, "TIKA"));
-            Assert.Equal(2, Directory.GetFiles(directory).Length);
-            Assert.Throws<IOException>(() => service.Delete(CreateCharacter(), "TIKA"));
+            service.Delete(npc, "NOBODY");
+            Assert.Single(Directory.GetFiles(directory));
+            service.Delete(other, "TIKA");
+            Assert.Empty(Directory.GetFiles(directory));
         }
         finally
         {
@@ -151,7 +146,7 @@ public sealed class CreatedCharacterSaveServiceTests
     }
 
     [Fact]
-    public void DropRejectsAmbiguousNamesAndSymbolicLinks()
+    public void DropRejectsAmbiguousNames()
     {
         if (OperatingSystem.IsWindows()) return;
         var directory = CreateTemporaryDirectory();
@@ -161,17 +156,10 @@ public sealed class CreatedCharacterSaveServiceTests
             var npc = CreateCharacter();
             npc.Identity.SetNpc(0x80);
             service.Save(npc, "TIKA");
-            File.Copy(Path.Combine(directory, "TIKA.who"), Path.Combine(directory, "tika.WHO"));
+            File.Copy(Path.Combine(directory, "TIKA.character.json"), Path.Combine(directory, "tika.CHARACTER.JSON"));
 
             Assert.Throws<IOException>(() => service.Delete(npc, "TIKA"));
-            Assert.Equal(4, Directory.GetFiles(directory).Length);
-
-            File.Delete(Path.Combine(directory, "tika.WHO"));
-            File.Delete(Path.Combine(directory, "TIKA.sfx"));
-            File.CreateSymbolicLink(Path.Combine(directory, "TIKA.sfx"), Path.Combine(directory, "TIKA.stf"));
-            Assert.Throws<IOException>(() => service.Delete(npc, "TIKA"));
-            Assert.True(File.Exists(Path.Combine(directory, "TIKA.who")));
-            Assert.True(File.Exists(Path.Combine(directory, "TIKA.stf")));
+            Assert.Equal(2, Directory.GetFiles(directory).Length);
         }
         finally
         {
@@ -200,7 +188,7 @@ public sealed class CreatedCharacterSaveServiceTests
             service.Save(player, "TIKA", overwrite: true);
             Assert.Throws<IOException>(() => service.Delete(differentId, "TIKA"));
             Assert.Throws<IOException>(() => service.Delete(CreateCharacter(), "TIKA"));
-            Assert.Equal(3, Directory.GetFiles(directory).Length);
+            Assert.Single(Directory.GetFiles(directory));
         }
         finally
         {

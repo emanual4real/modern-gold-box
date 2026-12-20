@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -354,19 +355,19 @@ public sealed class M7WorldSaveAcceptanceTests
         Directory.CreateDirectory(directory);
         try
         {
-            var zone0 = new byte[KrynnWorldState.Zone0Length];
+            var zone0 = new byte[KrynnWorldLayout.Zone0Length];
             zone0[0x40] = 7;
             var seed = new CampSession(new Party([CreateCharacter()]));
             seed.RestoreWorldState(new KrynnWorldState(
                 zone0,
-                new byte[KrynnWorldState.Zone1Length],
-                new byte[KrynnWorldState.Zone2Length],
+                new byte[KrynnWorldLayout.Zone1Length],
+                new byte[KrynnWorldLayout.Zone2Length],
                 1, 5, 5, (byte)MapFacing.North, 0, 0, 1, 4,
                 [-1, -1, -1], [0, 0, 0]));
             seed.RequireKrynnWorld().SetSearchFlags(3);
-            new LegacyGameSaveWriter().Write(seed, directory, 'A');
+            new PartySaveService(directory).Save(seed, 'A', overwrite: true);
 
-            var camp = new LegacyGameSaveReader().Read(directory, 'A').Session;
+            var camp = new PartySaveReader().Read(directory, 'A');
             var world = camp.RequireKrynnWorld();
             var events = new byte[256];
             events[4 * 16 + 5] = 7;
@@ -435,11 +436,11 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.True(exploration.ConsumeCampEntry());
             camp.Enter();
             camp.AdvanceTime(7);
-            new LegacyGameSaveWriter().Write(camp, directory, 'B');
+            new PartySaveService(directory).Save(camp, 'B', overwrite: true);
             camp.Exit();
 
             // SaveLoad.SaveGame and LoadGame, saveload.pas:625-713, 759-825.
-            var reloaded = new LegacyGameSaveReader().Read(directory, 'B').Session;
+            var reloaded = new PartySaveReader().Read(directory, 'B');
             var restored = reloaded.RequireKrynnWorld();
             var resumed = new ExplorationSession(
                 reloaded.Party, reloaded.Clock, map, restored.MapX, restored.MapY,
@@ -485,11 +486,11 @@ public sealed class M7WorldSaveAcceptanceTests
                 new Party([character]));
             var world = new KrynnWorldState(
                 new byte[
-                    KrynnWorldState.Zone0Length],
+                    KrynnWorldLayout.Zone0Length],
                 new byte[
-                    KrynnWorldState.Zone1Length],
+                    KrynnWorldLayout.Zone1Length],
                 new byte[
-                    KrynnWorldState.Zone2Length],
+                    KrynnWorldLayout.Zone2Length],
                 1,
                 5,
                 5,
@@ -527,20 +528,15 @@ public sealed class M7WorldSaveAcceptanceTests
                 0x2468);
             exploration.SynchronizeWorldState();
             world.SetMoveLocked(255);
-            new LegacyGameSaveWriter()
-                .Write(
-                    camp,
-                    directory,
-                    'A');
+            new PartySaveService(directory).Save(camp, 'A', overwrite: true);
 
             var loaded =
-                new LegacyGameSaveReader()
-                    .Read(directory, 'A');
+                new PartySaveReader().Read(directory, 'A');
             var restored =
-                loaded.Session.RequireKrynnWorld();
+                loaded.RequireKrynnWorld();
             var resumed = new ExplorationSession(
-                loaded.Session.Party,
-                loaded.Session.Clock,
+                loaded.Party,
+                loaded.Clock,
                 OpenMap(),
                 restored.MapX,
                 restored.MapY,
@@ -573,7 +569,7 @@ public sealed class M7WorldSaveAcceptanceTests
             Assert.Equal(3, restored.SearchFlags);
             Assert.Equal(27, restored.PreviousEclId);
             Assert.Equal(
-                loaded.Save.Zone0,
+                world.Zone0.ToArray(),
                 restored.Zone0.ToArray());
         }
         finally

@@ -97,13 +97,12 @@ source.
 
 - Batch mode saves only if every command succeeds and at least one changed
   the party. Exit codes: 0 success; 1 load, command or save failure; 2 usage.
-- Before every write, the slot's files (`SAVGAM{slot}.*`,
-  `CHRDAT{slot}{1-8}.*`) are copied to
+- Before every write, the slot's file (`slot{slot}.save.json`) is copied to
   `<save-directory>/.dev-backup/<yyyyMMdd-HHmmss>-<slot>/`, with a `-2`, `-3`
   suffix if that folder exists.
-- `PartySaveService.Save` writes the original format when the session has
-  world state (a slot loaded from `SAVGAM?.DAT`) and the modern format
-  otherwise, atomically with rollback.
+- `PartySaveService.Save` writes the slot as one JSON file (world and party),
+  atomically through a temporary file (2026-12-20; the original `SAVGAMx.DAT`
+  and `CHRDATxN` files are no longer read or written).
 
 ### In-game console
 

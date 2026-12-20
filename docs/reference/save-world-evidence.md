@@ -1,5 +1,9 @@
 # M7 world/save compatibility: source and acceptance evidence
 
+> **Historical (2026-12-20).** This evidence was gathered with the original-layout save reader and
+> writer and `tools/InspectLegacySave`, all removed by user decision. The port now saves JSON; see
+> [save-format-inventory](../pending/save-format-inventory.md). The command below no longer runs.
+
 Related: [pending](../pending/save-world.md), [completed](../completed/save-world.md).
 
 ## Source evidence

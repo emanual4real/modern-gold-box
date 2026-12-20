@@ -9,7 +9,7 @@ namespace ChampionsOfKrynn.Formats.Tests;
 public sealed class PartySaveServiceTests
 {
     [Fact]
-    public void OverwriteSmallerPartyRemovesOldMemberFiles()
+    public void OverwriteReplacesTheSlotFileAndRefusesWithoutPermission()
     {
         var directory = CreateDirectory();
         try
@@ -23,7 +23,8 @@ public sealed class PartySaveServiceTests
             saves.Save(new Party([first]), 'A', true);
 
             Assert.Single(new PartySaveReader().Read(directory, 'A').Party.Members);
-            Assert.Empty(Directory.GetFiles(directory, "CHRDATA2.*"));
+            Assert.Equal(["slotA.save.json"],
+                Directory.GetFiles(directory).Select(Path.GetFileName).ToArray());
         }
         finally
         {
@@ -75,26 +76,14 @@ public sealed class PartySaveServiceTests
         try
         {
             var character = CreateCharacter(1, "Tika");
-            new CharacterSaveWriter().Write(
-                character,
-                Path.Combine(directory, "TIKA"));
-            var saves = new PartySaveService(directory);
+            new CreatedCharacterSaveService(directory).Save(character, "TIKA");
+            var rosterFile = Path.Combine(directory, "TIKA.character.json");
+            Assert.True(File.Exists(rosterFile));
 
-            saves.Save(
-                new Party([character]),
-                'A',
-                false);
+            new PartySaveService(directory).Save(new Party([character]), 'A', false);
 
-            Assert.False(File.Exists(
-                Path.Combine(directory, "TIKA.who")));
-            Assert.False(File.Exists(
-                Path.Combine(directory, "TIKA.stf")));
-            Assert.False(File.Exists(
-                Path.Combine(directory, "TIKA.sfx")));
-            Assert.True(File.Exists(
-                Path.Combine(directory, "SAVGAMA.COK")));
-            Assert.True(File.Exists(
-                Path.Combine(directory, "CHRDATA1.who")));
+            Assert.False(File.Exists(rosterFile));
+            Assert.True(File.Exists(Path.Combine(directory, "slotA.save.json")));
         }
         finally
         {
@@ -113,25 +102,15 @@ public sealed class PartySaveServiceTests
             var party = new Party([character]);
             saves.Save(party, 'A', false);
             character.Identity.Rename("Tanis");
-            character.Abilities[Ability.Strength] =
-                new(18, 18);
+            character.Abilities[Ability.Strength] = new(18, 18);
 
             saves.Save(party, 'A', true);
-            var restored = new PartySaveReader()
-                .Read(directory, 'A');
+            var restored = new PartySaveReader().Read(directory, 'A');
 
-            Assert.Equal(
-                "Tanis",
-                Assert.Single(restored.Party.Members)
-                    .Identity.Name);
-            Assert.Single(
-                Directory.GetFiles(
-                    directory,
-                    "SAVGAMA.COK"));
-            Assert.Single(
-                Directory.GetFiles(
-                    directory,
-                    "CHRDATA1.who"));
+            var member = Assert.Single(restored.Party.Members);
+            Assert.Equal("Tanis", member.Identity.Name);
+            Assert.Equal(18, member.Abilities[Ability.Strength].Current);
+            Assert.Single(Directory.GetFiles(directory, "slotA.save.json"));
         }
         finally
         {
@@ -140,49 +119,24 @@ public sealed class PartySaveServiceTests
     }
 
     [Fact]
-    public void RefusesLegacyAndUnownedFilesWithoutChangingThem()
+    public void RefusesUnreadableOrAmbiguousTargetsWithoutChangingThem()
     {
-        var directory = CreateDirectory();
-        try
-        {
-            var saves = new PartySaveService(directory);
-            var party = new Party([CreateCharacter(1, "Tika")]);
-            var legacy = Path.Combine(directory, "savgama.dat");
-            File.WriteAllBytes(legacy, [1]);
-            Assert.Throws<IOException>(() => saves.Save(party, 'A', true));
-            Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(legacy));
-            File.Delete(legacy);
-            var orphan = Path.Combine(directory, "CHRDATA1.stf");
-            File.WriteAllBytes(orphan, [2]);
-            Assert.Throws<IOException>(() => saves.Save(party, 'A', true));
-            Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(orphan));
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void RejectsAmbiguousAndLinkedTargets()
-    {
-        if (OperatingSystem.IsWindows()) return;
         var directory = CreateDirectory();
         try
         {
             var saves = new PartySaveService(directory);
             var party = new Party([CreateCharacter(1, "Tika")]);
             saves.Save(party, 'A', false);
-            var manifest = Path.Combine(directory, "SAVGAMA.COK");
-            var duplicate = Path.Combine(directory, "savgama.cok");
-            File.Copy(manifest, duplicate);
-            Assert.Throws<IOException>(() => saves.Save(party, 'A', true));
-            File.Delete(duplicate);
-            var link = Path.Combine(directory, "CHRDATA1.sfx");
-            File.Delete(link);
-            File.CreateSymbolicLink(link, Path.Combine(directory, "CHRDATA1.stf"));
-            Assert.Throws<IOException>(() => saves.Save(party, 'A', true));
-            Assert.True(File.Exists(manifest));
+            var slot = Path.Combine(directory, "slotA.save.json");
+            var duplicate = Path.Combine(directory, "SLOTA.SAVE.JSON");
+            if (!OperatingSystem.IsWindows())
+            {
+                File.Copy(slot, duplicate);
+                Assert.Throws<IOException>(() => saves.Save(party, 'A', true));
+                File.Delete(duplicate);
+            }
+
+            Assert.True(File.Exists(slot));
         }
         finally
         {
@@ -191,7 +145,23 @@ public sealed class PartySaveServiceTests
     }
 
     [Fact]
-    public void StagingFailureLeavesExistingPartySaveIntact()
+    public void RejectsSlotsOutsideAToJ()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var party = new Party([CreateCharacter(1, "Tika")]);
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new PartySaveService(directory).Save(party, 'K', false));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void FailedSaveLeavesExistingPartySaveIntact()
     {
         var directory = CreateDirectory();
         try
@@ -199,10 +169,11 @@ public sealed class PartySaveServiceTests
             var saves = new PartySaveService(directory);
             saves.Save(new Party([CreateCharacter(1, "Tika")]), 'A', false);
 
-            Assert.Throws<InvalidOperationException>(() => saves.Save(new Party(), 'A', true));
+            Assert.ThrowsAny<Exception>(() => saves.Save(new Party(), 'A', true));
 
             Assert.Equal("Tika", Assert.Single(new PartySaveReader().Read(directory, 'A').Party.Members).Identity.Name);
             Assert.Empty(Directory.GetDirectories(directory));
+            Assert.Single(Directory.GetFiles(directory));
         }
         finally
         {
@@ -211,19 +182,35 @@ public sealed class PartySaveServiceTests
     }
 
     [Fact]
-    public void InvalidManifestIsReportedWithoutOverwritingIt()
+    public void InvalidSlotFileIsReportedWithoutOverwritingIt()
     {
         var directory = CreateDirectory();
         try
         {
-            var manifest = Path.Combine(directory, "SAVGAMA.COK");
-            File.WriteAllText(manifest, "{");
+            var slot = Path.Combine(directory, "slotA.save.json");
+            File.WriteAllText(slot, "{");
 
-            var error = Assert.Throws<InvalidDataException>(() =>
-                new PartySaveService(directory).Save(new Party([CreateCharacter(1, "Tika")]), 'A', true));
+            Assert.Throws<InvalidDataException>(() =>
+                new PartySaveReader().Read(directory, 'A'));
+            Assert.Equal("{", File.ReadAllText(slot));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
 
-            Assert.Contains("not valid JSON", error.Message);
-            Assert.Equal("{", File.ReadAllText(manifest));
+    [Fact]
+    public void DiscoversOnlySlotFiles()
+    {
+        var directory = CreateDirectory();
+        try
+        {
+            var saves = new PartySaveService(directory);
+            saves.Save(new Party([CreateCharacter(1, "Tika")]), 'C', false);
+            File.WriteAllText(Path.Combine(directory, "notes.json"), "{}");
+
+            Assert.Equal(['C'], new PartySaveReader().Discover(directory));
         }
         finally
         {

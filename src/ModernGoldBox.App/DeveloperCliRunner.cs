@@ -212,9 +212,8 @@ public static class DeveloperCliRunner
         }
     }
 
-    /// <summary>Copies every file of the slot, modern or original format
-    /// (SAVGAM{slot}.* and CHRDAT{slot}{n}.*), to a new timestamped folder.
-    /// Returns null when the slot has no files.</summary>
+    /// <summary>Copies the slot's save file (slot{slot}.save.json) to a new
+    /// timestamped folder. Returns null when the slot has no file.</summary>
     public static string? BackUpSlot(string directory, char slot, DateTime time)
     {
         var files = Directory.EnumerateFiles(directory)
@@ -242,20 +241,11 @@ public static class DeveloperCliRunner
         return target;
     }
 
-    private static bool IsSlotFile(string name, char slot)
-    {
-        var stem = Path.GetFileNameWithoutExtension(name);
-        if (stem.Length == 7 &&
-            stem.StartsWith("SAVGAM", StringComparison.OrdinalIgnoreCase))
-        {
-            return char.ToUpperInvariant(stem[6]) == slot;
-        }
-
-        return stem.Length == 8 &&
-            stem.StartsWith("CHRDAT", StringComparison.OrdinalIgnoreCase) &&
-            char.ToUpperInvariant(stem[6]) == slot &&
-            stem[7] is >= '1' and <= '8';
-    }
+    private static bool IsSlotFile(string name, char slot) =>
+        string.Equals(
+            name,
+            KrynnSaveFileNames.Slot(slot),
+            StringComparison.OrdinalIgnoreCase);
 
     private static void Write(TextWriter output, IReadOnlyList<string> lines)
     {

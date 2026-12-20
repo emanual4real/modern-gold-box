@@ -42,8 +42,7 @@ public sealed class DeveloperCliRunnerTests : IDisposable
         Assert.Equal(17, restored[1].Abilities[Ability.Strength].Base);
 
         var backup = Path.Combine(directory, DeveloperCliRunner.BackupDirectoryName, "20261215-093000-A");
-        Assert.True(File.Exists(Path.Combine(backup, "SAVGAMA.COK")));
-        Assert.True(File.Exists(Path.Combine(backup, "CHRDATA2.who")));
+        Assert.True(File.Exists(Path.Combine(backup, "slotA.save.json")));
     }
 
     [Fact]
@@ -121,18 +120,16 @@ public sealed class DeveloperCliRunnerTests : IDisposable
     [Fact]
     public void BackupCopiesOnlyTheChosenSlot()
     {
-        File.WriteAllBytes(Path.Combine(directory, "CHRDATB1.who"), [1]);
-        File.WriteAllBytes(Path.Combine(directory, "SAVGAMA.DAT"), [2]);
+        File.WriteAllBytes(Path.Combine(directory, "slotB.save.json"), [1]);
+        File.WriteAllBytes(Path.Combine(directory, "slotA.save.json"), [2]);
+        File.WriteAllBytes(Path.Combine(directory, "TIKA.character.json"), [3]);
 
         var backup = DeveloperCliRunner.BackUpSlot(directory, 'A', Now);
         var again = DeveloperCliRunner.BackUpSlot(directory, 'A', Now);
 
         Assert.NotNull(backup);
         var names = Directory.GetFiles(backup!).Select(Path.GetFileName).Order().ToArray();
-        Assert.Contains("SAVGAMA.DAT", names);
-        Assert.Contains("CHRDATA1.who", names);
-        Assert.DoesNotContain("CHRDATB1.who", names);
-        Assert.DoesNotContain("ITEMS", names);
+        Assert.Equal(["slotA.save.json"], names);
         Assert.EndsWith("-A-2", again);
         Assert.Null(DeveloperCliRunner.BackUpSlot(directory, 'C', Now));
     }

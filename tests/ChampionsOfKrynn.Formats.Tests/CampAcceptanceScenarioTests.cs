@@ -44,9 +44,9 @@ public sealed class CampAcceptanceScenarioTests
             Assert.True(
                 castResult.Succeeded,
                 castResult.FailureReason);
-            new PartySaveWriter().Write(session, directory, 'A');
+            new PartySaveService(directory).Save(session, 'A', overwrite: false);
             target.CurrentHitPoints = 6;
-            new PartySaveWriter().Write(session, directory, 'B');
+            new PartySaveService(directory).Save(session, 'B', overwrite: false);
 
             var reader = new PartySaveReader();
             var slots = reader.Discover(directory);

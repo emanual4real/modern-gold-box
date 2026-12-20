@@ -173,7 +173,7 @@ public sealed class StartupMenuSessionTests
             session.SubmitCharacterCreation();
 
             Assert.True(File.Exists(
-                Path.Combine(directory, "APPEAR.who")));
+                Path.Combine(directory, "APPEAR.character.json")));
             Assert.Empty(session.Party.Members);
             var saved = new CharacterSaveReader().Read(
                 directory,

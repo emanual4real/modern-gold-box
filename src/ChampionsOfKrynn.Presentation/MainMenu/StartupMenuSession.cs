@@ -172,7 +172,7 @@ public sealed class StartupMenuSession
         Camp = loaded;
         Party = loaded.Party;
         ReturnToMainMenu(
-            "Loaded original party save.");
+            "Loaded party save.");
         GameLoop.TrainingMask = 0;
     }
 

@@ -33,7 +33,7 @@ directions between properties and GBVM addresses; five clock/ornament tests move
 `CampSessionWorldTests` (Formats.Tests); Core tests use `InMemoryKrynnWorld`. All tests pass.
 
 Left for later or by design:
-- One view over both raw zones and `GbvmMemory` was not built: the layout and the register
+- One view over both raw zones and `GbvmMemory` was not built (decided 2026-12-20: keep the table): the layout and the register
   classes give the same single naming without a second storage abstraction. `GbvmMemory` still
   holds a few literal addresses of its own (`$4BEA` facing, the `$C04B` map registers), which are
   pseudo-registers rather than zone words.
@@ -65,15 +65,20 @@ Rule: game rules and screens never see offsets or addresses.
   `tests/ChampionsOfKrynn.Formats.Tests` with its expectations unchanged.
 
 ## Phase 2: JSON save format
-Inventory and open decisions: [save-format-inventory.md](./save-format-inventory.md). No Phase 2 code
-has changed yet.
+Inventory and open decisions: [save-format-inventory.md](./save-format-inventory.md). Step 1 (shared header and the world-save
+codec) is done but not yet wired in.
 
-- Replace `LegacyGameSave*` (`Formats/Saves`) and the binary character and party save files with
+- (Done 2026-12-20) Replace `LegacyGameSave*` (`Formats/Saves`) and the binary character and party save files with
   their `Modern*SaveCodec` JSON side files (`Formats/Characters`) by one versioned JSON format.
   No converter for old saves.
 - First list every value that survives a save today, including ones kept only because a whole
   record or zone is copied. Give each one the game uses a named JSON field.
 - Store the three world zones in full: scripts keep story progress there.
+- Decided (2026-12-20): one JSON file per slot (world and party) and one JSON file per roster
+  character; characters are named fields from the domain `Character`, not the 409-byte record;
+  zones whole plus named fields for values outside them.
+- Decided (2026-12-20): game delay, the pictures/animations options and the top-border
+  counters are named JSON fields, not only words inside zone 0.
 - Make the JSON format usable by more than one game: a versioned envelope that names the game,
   with a game-specific payload. The envelope and file-safety code are shared
   (`ModernGoldBox.Formats`); the fields below are CoK's. DKK adds its own payload later.

@@ -602,6 +602,12 @@ port's own format.
       the source clock words, and advance through the camp session. Modern
       `.COK` bundles still round-trip; opaque world-state semantics, original
       save writing, graphics, and reference-runtime acceptance remain partial.
+      **Superseded 2026-12-20:** by user decision the port saves one JSON file
+      per slot (`slotA.save.json`, world and party) and one JSON file per roster
+      character (`NAME.character.json`), and no longer reads or writes original
+      or earlier port saves. The original character record reader is kept only
+      to import original characters. See
+      [save-format-inventory](pending/save-format-inventory.md).
 - [ ] **M6: Presentation** — partial input, rendering, native audio, animation,
       and accessible modern UI options without changing engine behavior.
       MonoGame now covers keyboard/mouse, source frame rendering, original

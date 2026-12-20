@@ -19,9 +19,9 @@ public sealed class SavedCharacterAdditionServiceTests
                 "Saved item",
                 KnownItemTypes.Hoopak,
                 new StandardItemData(0, new(0), 0)));
-            new CharacterSaveWriter().Write(
+            new CreatedCharacterSaveService(directory).Save(
                 saved,
-                Path.Combine(directory, "saved"));
+                "saved");
             var party = new Party([existing]);
 
             var result = CreateService().AddToParty(
@@ -49,15 +49,15 @@ public sealed class SavedCharacterAdditionServiceTests
         try
         {
             var existing = CreateCharacter(1, "Same", creatureId: 7);
-            new CharacterSaveWriter().Write(
+            new CreatedCharacterSaveService(directory).Save(
                 CreateCharacter(99, "Same", creatureId: 7),
-                Path.Combine(directory, "duplicate"));
+                "dupe");
             var party = new Party([existing]);
 
             var result = CreateService().AddToParty(
                 party,
                 directory,
-                "duplicate");
+                "dupe");
 
             Assert.Equal(PartyAdditionFailure.Duplicate, result);
             Assert.Same(existing, Assert.Single(party.Members));
@@ -83,9 +83,9 @@ public sealed class SavedCharacterAdditionServiceTests
             saved.Progression.SetClassLevel(
                 (int)CharacterClass.Fighter,
                 1);
-            new CharacterSaveWriter().Write(
+            new CreatedCharacterSaveService(directory).Save(
                 saved,
-                Path.Combine(directory, "ally"));
+                "ally");
             var party = new Party([CreateCharacter(1, "Existing")]);
 
             var result = CreateService().AddToParty(
@@ -108,9 +108,9 @@ public sealed class SavedCharacterAdditionServiceTests
         var directory = CreateTemporaryDirectory();
         try
         {
-            new CharacterSaveWriter().Write(
+            new CreatedCharacterSaveService(directory).Save(
                 CreateCharacter(99, "Saved"),
-                Path.Combine(directory, "saved"));
+                "saved");
             var members = Enumerable.Range(1, 8)
                 .Select(id => CreateCharacter(
                     id,

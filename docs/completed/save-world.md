@@ -26,16 +26,15 @@ The source has no clock apart from the seven Zone 0 words at `0x18C`-`0x198`
 (`RestoreWorldState`, `AdoptNewGameWorld`, or `RestoreModernState` with a
 world present). A bound clock reads and writes those words on every access, so:
 
-- `LegacyGameSaveReader` restores tick, minutes, tens, hours, days, months and
+- `KrynnSessionSaveMapper.ToSession` (JSON slot load; formerly `LegacyGameSaveReader`) restores tick, minutes, tens, hours, days, months and
   years;
-- `LegacyGameSaveWriter` saves them with Zone 0, so the day, month and year
+- `KrynnSessionSaveMapper.FromSession` (formerly `LegacyGameSaveWriter`) saves them with Zone 0, so the day, month and year
   advance across a save and reload;
 - every advance (camp, exploration, ECL, combat) updates the zone words, and a
   script that writes them changes the live clock.
 
 Tests: `GameClockTests` (binding), `CampSessionTests` (zone words during play),
-`LegacyGameSaveReaderTests` and `LegacyGameSaveWriterTests` (seven-word load
-and round trip with nonzero day, month and year).
+`KrynnWorldSaveTests` and `M7WorldSaveAcceptanceTests` (round trip with nonzero day, month and year).
 
 ## Behavior covered
 
@@ -118,5 +117,5 @@ stored in the repository.
 
 | Routine | C# owner |
 |---|---|
-| `saveload.LoadChar` | `CharacterSaveReader`, `LegacyGameSaveReader`, `LoadedCharacterRecalculation` |
+| `saveload.LoadChar` | `CharacterSaveReader`, `OriginalCharacterReader`, `KrynnSessionSaveMapper`, `LoadedCharacterRecalculation` |
 | `saveload.ScanSaveFiles` | `CharacterSaveReader.Discover`, `PartySaveReader.Discover` |

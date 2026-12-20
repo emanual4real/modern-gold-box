@@ -267,6 +267,18 @@ public sealed class KrynnWorldState : IKrynnWorld
         return ReadWord(zone0, KrynnWorldLayout.Zone0.TopJunctionCounter + index * sizeof(ushort));
     }
 
+    public void SetTopJunctionCounter(int index, ushort value)
+    {
+        if (index is < 0 or > 2)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+        WriteWord(
+            zone0,
+            KrynnWorldLayout.Zone0.TopJunctionCounter + index * sizeof(ushort),
+            value);
+    }
+
     public void AdvanceTopJunctions()
     {
         AdvanceTopJunction(0, 8);
@@ -314,6 +326,22 @@ public sealed class KrynnWorldState : IKrynnWorld
     public bool AnimationsEnabled =>
         (ReadWord(zone0, KrynnWorldLayout.Zone0.DisplayOptions) &
          KrynnWorldLayout.Zone0.AnimationsBit) != 0;
+
+    // The other bits of the display option word are left as they are.
+    public void SetPicturesEnabled(bool value) =>
+        SetDisplayOption(KrynnWorldLayout.Zone0.PicturesBit, value);
+
+    public void SetAnimationsEnabled(bool value) =>
+        SetDisplayOption(KrynnWorldLayout.Zone0.AnimationsBit, value);
+
+    private void SetDisplayOption(int bit, bool value)
+    {
+        var word = ReadWord(zone0, KrynnWorldLayout.Zone0.DisplayOptions);
+        WriteWord(
+            zone0,
+            KrynnWorldLayout.Zone0.DisplayOptions,
+            checked((ushort)(value ? word | bit : word & ~bit)));
+    }
 
     public sbyte MapX { get; set; }
 

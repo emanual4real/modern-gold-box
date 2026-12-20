@@ -64,7 +64,7 @@ if (loadedSlot.Length > 0)
         Path.GetFullPath(saveDirectory),
         loadedSlot[0]);
     Console.WriteLine(
-        $"Loaded original party save {loadedSlot} from {saveDirectory}.");
+        $"Loaded party save {loadedSlot} from {saveDirectory}.");
 }
 
 var fontArchiveIndex = Array.FindIndex(
