@@ -259,8 +259,11 @@ public sealed class KrynnGame : Game
                             exploration.CombatParty, combat.Combatants),
                         demo: true);
                     combat.Reset();
-                    if (outcome == CombatOutcome.PlayerDefeat ||
-                        exploration.SceneCompleted)
+                    // eclvm.pas:GameLoop, lines 2082-2087: the demo ends
+                    // when its script has run to the end (the party is
+                    // removed then), not at the lost battle; ECL2 57 goes
+                    // on after the combat with its closing scene.
+                    if (exploration.SceneCompleted)
                     {
                         exploration.Reset();
                         menu.ReturnFromDemo(keyboard);

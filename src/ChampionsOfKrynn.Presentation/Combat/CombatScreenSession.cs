@@ -1190,6 +1190,7 @@ public sealed class CombatScreenSession
         coordinator = new(
             attack,
             spells: spellCatalog,
+            turnUndead: new CombatTurnUndeadCommand(random),
             ammunition: readiedItems is null
                 ? null
                 : combatant =>
@@ -1519,6 +1520,9 @@ public sealed class CombatScreenSession
         new(
             MaximumRounds: combat!.RoundLimit,
             HostileMoraleBase: hostileMoraleBase,
+            // combatai.pas:TurnUndeadAi (lines 119-132): a computer cleric
+            // turns undead before it casts.
+            AllowTurnUndead: true,
             SurpriseMask: encounter.SurpriseMask,
             MagicEnabled: MagicEnabled,
             AntiMagic: antiMagic,

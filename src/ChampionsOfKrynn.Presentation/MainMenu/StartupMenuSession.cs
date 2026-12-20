@@ -827,7 +827,15 @@ public sealed class StartupMenuSession
 
     public void CompletePostCombat(CombatOutcome outcome)
     {
-        var transition = GameLoop.CompletePostCombat(outcome);
+        // PORT DEFECT: eclvm.pas:GameLoop, lines 2082-2087: the demo's script
+        // goes on after its lost battle and the demo ends only when the
+        // script does; the loop never reaches the main menu. The port's
+        // game loop sends a defeat to the main menu, so the demo's defeat
+        // is passed on as a draw to keep it in exploration.
+        var transition = GameLoop.CompletePostCombat(
+            IsDemo && outcome == CombatOutcome.PlayerDefeat
+                ? CombatOutcome.Draw
+                : outcome);
         if (transition.Current != GameLoopPhase.MainMenu || IsDemo)
         {
             return;

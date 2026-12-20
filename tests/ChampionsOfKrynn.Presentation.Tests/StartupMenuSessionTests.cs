@@ -73,6 +73,22 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void ALostDemoBattleLeavesTheDemoInExploration()
+    {
+        // eclvm.pas:GameLoop, lines 2082-2087: the demo's script goes on
+        // after the battle; the loop never reaches the main menu.
+        var session = CreateSession();
+        session.BeginDemo();
+        session.GameLoop.StartCombat();
+        session.GameLoop.EnterPostCombat();
+
+        session.CompletePostCombat(CombatOutcome.PlayerDefeat);
+
+        Assert.True(session.IsDemo);
+        Assert.Equal(GameLoopPhase.Exploration, session.GameLoop.Phase);
+    }
+
+    [Fact]
     public void MainMenuUsesSourceHotkeys()
     {
         var session = CreateSession(
