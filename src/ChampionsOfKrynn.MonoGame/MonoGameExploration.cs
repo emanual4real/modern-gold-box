@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -223,7 +224,7 @@ public sealed class MonoGameExploration
     {
         ArgumentNullException.ThrowIfNull(camp);
         var world =
-            camp.GetOrCreateWorldState();
+            camp.GetOrCreateKrynnWorld();
         var restoredMap =
             world.IsRestored &&
             world.View3D &&

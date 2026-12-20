@@ -409,7 +409,7 @@ public sealed class CampRestProcessTests
         // gametime.pas:539-552: every restPeriod steps a d100 at or
         // below interruptPct interrupts the rest.
         var session = CreateSession(CreateCharacter(1));
-        session.GetOrCreateWorldState().SetRestInterruption(3, 50);
+        InMemoryKrynnWorld.AdoptNewGame(session).SetRestInterruption(3, 50);
         session.RestTime.SetHoursAndMinutes(60);
         var random = new SequenceRandom(51, 50);
         var rest = new CampRestProcess(
@@ -443,7 +443,7 @@ public sealed class CampRestProcessTests
         // gdvars.pas:225 and gameinit.pas:154: the tick count toward
         // the rest period is only cleared when the game starts.
         var session = CreateSession(CreateCharacter(1));
-        session.GetOrCreateWorldState().SetRestInterruption(4, 100);
+        InMemoryKrynnWorld.AdoptNewGame(session).SetRestInterruption(4, 100);
         session.RestTime.SetHoursAndMinutes(15);
         var first = new CampRestProcess(
             session,
@@ -474,7 +474,7 @@ public sealed class CampRestProcessTests
     {
         // gametime.pas:539.
         var session = CreateSession(CreateCharacter(1));
-        session.GetOrCreateWorldState().SetRestInterruption(0, 100);
+        InMemoryKrynnWorld.AdoptNewGame(session).SetRestInterruption(0, 100);
         session.RestTime.SetHoursAndMinutes(30);
         var rest = new CampRestProcess(
             session,

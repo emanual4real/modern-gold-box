@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
@@ -292,7 +293,7 @@ public sealed class CampScreenSessionTests
     {
         var camp = new CampSession(
             new Party([CreateCharacter(1, "First")]));
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         world.SetDifficulty(4);
         camp.RestoreWorldState(world);
         var screen = new CampScreenSession(
@@ -315,7 +316,7 @@ public sealed class CampScreenSessionTests
         var first = CreateCharacter(1, "First");
         var second = CreateCharacter(2, "Second");
         var camp = new CampSession(new Party([first, second]));
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         world.SetGameDelay(2);
         camp.RestoreWorldState(world);
         camp.Party.SelectNext();
@@ -970,7 +971,7 @@ public sealed class CampScreenSessionTests
         cleric.CurrentHitPoints = 9;
         cleric.SpellSlots.Set(0, 1, 1);
         camp.RestTime.SetHoursAndMinutes(15);
-        camp.GetOrCreateWorldState().SetRestInterruption(1, 100);
+        camp.GetOrCreateKrynnWorld().SetRestInterruption(1, 100);
         screen.ActivateHotkey('F');
 
         screen.TickRest();
@@ -1385,7 +1386,7 @@ public sealed class CampScreenSessionTests
         cleric.Spells.SetKnown(new(1), true);
         cleric.Spells.SetMemorized(0, new(3));
         var camp = new CampSession(new Party([cleric]));
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         BinaryPrimitives.WriteUInt16LittleEndian(
             world.Zone0Storage.Span.Slice(0x1CA, sizeof(ushort)),
             1);
@@ -2079,7 +2080,7 @@ public sealed class CampScreenSessionTests
         // camp.pas:263-264, 277, 293: CanDoSpellActivity(1) prints the
         // reason and the spell list never shows.
         var (_, _, camp) = CreateMapCastParty();
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         BinaryPrimitives.WriteUInt16LittleEndian(
             world.Zone0Storage.Span.Slice(0x1CA, sizeof(ushort)),
             1);
@@ -2949,7 +2950,7 @@ public sealed class CampScreenSessionTests
         // CampRest whether or not it was interrupted.
         var (screen, camp, cleric) = CreateRestScreen();
         cleric.Spells.SetMemorized(0, new(3), pending: true);
-        camp.GetOrCreateWorldState().SetRestInterruption(1, 100);
+        camp.GetOrCreateKrynnWorld().SetRestInterruption(1, 100);
         OpenRestMenu(screen);
         screen.Type('R');
         screen.TickRest();
@@ -2989,7 +2990,7 @@ public sealed class CampScreenSessionTests
         interruptedCleric.MaximumHitPoints = 10;
         interruptedCleric.CurrentHitPoints = 9;
         interruptedCleric.SpellSlots.Set(0, 1, 1);
-        interruptedCamp.GetOrCreateWorldState()
+        interruptedCamp.GetOrCreateKrynnWorld()
             .SetRestInterruption(1, 100);
         interruptedScreen.ActivateHotkey('F');
         interruptedScreen.TickRest();
@@ -3157,7 +3158,7 @@ public sealed class CampScreenSessionTests
         // gametime.pas:539-552 and camp.pas:1150: an interruption ends
         // the camp menu loop after the message pause.
         var (screen, camp, cleric) = CreateRestScreen();
-        camp.GetOrCreateWorldState().SetRestInterruption(1, 100);
+        camp.GetOrCreateKrynnWorld().SetRestInterruption(1, 100);
         cleric.Spells.SetMemorized(0, new(3), pending: true);
         OpenRestMenu(screen);
         screen.Type('R');
@@ -3213,7 +3214,7 @@ public sealed class CampScreenSessionTests
     public void TwoDayRestExposesUpdatedMoonPhase()
     {
         var (screen, camp, _) = CreateRestScreen();
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         OpenRestMenu(screen);
         screen.Type('d');
         screen.Type('a');

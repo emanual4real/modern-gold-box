@@ -76,9 +76,8 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     load[0],
                     load[1],
                     load[2],
-                    // zone0^.dungeonLevel, byte offset $3E8 (eclvm.pas:258).
-                    session.Memory.ReadWord(checked((ushort)(
-                        GbvmMemory.Zone0Base + 0x3E8 / 2))));
+                    // zone0^.dungeonLevel (eclvm.pas:258).
+                    session.Memory.ReadWord(KrynnZone0Registers.Difficulty));
                 return null;
             case EclEventKind.SetupMonster:
                 var setup = RequireByteValues(eclEvent, 3);
@@ -375,7 +374,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
         if (response.BankFlagRaised.Value)
         {
             session.Memory.WriteWord(
-                checked((ushort)(GbvmMemory.Zone0Base + 0x3F0 / 2)), 1);
+                KrynnZone0Registers.BankFlag, 1);
         }
         session.Memory.WriteWord(
             KrynnZone1Registers.SearchFlags,
@@ -387,7 +386,7 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
             session.Memory.WriteWord(KrynnZone1Registers.MonsterThac0Modifier, 0);
             session.Memory.WriteWord(KrynnZone1Registers.PartyThac0Modifier, 0);
             session.Memory.WriteWord(KrynnZone1Registers.PartyMovementModifier, 0);
-            session.Memory.WriteWord(checked((ushort)(GbvmMemory.Zone0Base + 0x3EA / 2)), 0);
+            session.Memory.WriteWord(KrynnZone0Registers.MirrorDuel, 0);
         }
         if (response.PartyDefeated)
         {

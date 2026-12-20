@@ -1,7 +1,8 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Game;
 using System.Buffers.Binary;
 
-namespace ChampionsOfKrynn.Core.Tests;
+namespace ChampionsOfKrynn.Formats.Tests;
 
 public sealed class KrynnWorldStateTests
 {

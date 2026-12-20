@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using System.Buffers.Binary;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;

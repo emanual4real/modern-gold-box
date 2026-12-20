@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using System.Buffers.Binary;
 using System.Text;
 using ChampionsOfKrynn.Core.Camp;
@@ -80,31 +81,31 @@ public sealed class LegacyGameSaveReaderTests
             Assert.NotNull(result.Session.WorldState);
             Assert.Equal(
                 save.Zone0,
-                result.Session.WorldState!
+                result.Session.RequireKrynnWorld()
                     .Zone0.ToArray());
             Assert.Equal(
                 save.MapState.X,
-                result.Session.WorldState.MapX);
+                result.Session.RequireKrynnWorld().MapX);
             Assert.Equal(
                 save.WallSlots.Select(slot => slot.Id),
-                result.Session.WorldState.WallIds.ToArray());
+                result.Session.RequireKrynnWorld().WallIds.ToArray());
             Assert.Equal(
                 32,
-                result.Session.WorldState.GeoMapId);
+                result.Session.RequireKrynnWorld().GeoMapId);
             Assert.True(
-                result.Session.WorldState.View3D);
+                result.Session.RequireKrynnWorld().View3D);
             // saveload.pas:711-712: previousLocationType takes the saved
             // interfaceState, and interfaceState is MAIN_MENU.
-            Assert.Equal(4, result.Session.WorldState.PreviousLocationType);
-            Assert.Equal(0, result.Session.WorldState.InterfaceState);
+            Assert.Equal(4, result.Session.RequireKrynnWorld().PreviousLocationType);
+            Assert.Equal(0, result.Session.RequireKrynnWorld().InterfaceState);
             Assert.Equal(
                 4,
-                result.Session.WorldState.GameDelay);
+                result.Session.RequireKrynnWorld().GameDelay);
             Assert.True(
-                result.Session.WorldState
+                result.Session.RequireKrynnWorld()
                     .PicturesEnabled);
             Assert.True(
-                result.Session.WorldState
+                result.Session.RequireKrynnWorld()
                     .AnimationsEnabled);
             result.Session.AdvanceTime(70);
             Assert.Equal(5, result.Session.Clock[GameClockUnit.Minute]);
@@ -114,10 +115,10 @@ public sealed class LegacyGameSaveReaderTests
             // (gametime.pas:207-208).
             Assert.Equal(
                 (ushort)14,
-                ReadWord(result.Session.WorldState.Zone0, 0x192));
+                ReadWord(result.Session.RequireKrynnWorld().Zone0, 0x192));
             Assert.Equal(
                 (ushort)17,
-                ReadWord(result.Session.WorldState.Zone0, 0x194));
+                ReadWord(result.Session.RequireKrynnWorld().Zone0, 0x194));
             Assert.True(File.Exists(characterStem + ".sav"));
             Assert.True(File.Exists(
                 Path.Combine(directory, "SAVGAMA.DAT")));

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Game;
@@ -17,7 +18,7 @@ public sealed class StartupMenuLoadedSessionTests
         Assert.Equal((2, 2, 2), session.TopJunctions);
         Assert.Equal(
             session.TopJunctions,
-            session.Camp.GetOrCreateWorldState().TopJunctions);
+            session.Camp.GetOrCreateKrynnWorld().TopJunctions);
     }
 
     [Fact]
@@ -25,7 +26,7 @@ public sealed class StartupMenuLoadedSessionTests
     {
         var loaded = new CampSession(
             new Party([Character()]));
-        loaded.RestoreWorldState(new());
+        loaded.RestoreWorldState(new KrynnWorldState());
         var session = new StartupMenuSession(
             new FixedRandom());
 

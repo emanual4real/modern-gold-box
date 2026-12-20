@@ -147,7 +147,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
             // zone0^.view3dFlag (byte offset $1CC), read by
             // magic.pas:1755 SpellFireball.
             view3D: session.Memory.ReadWord(
-                checked((ushort)(GbvmMemory.Zone0Base + 0x1CC / 2))) != 0);
+                KrynnZone0Registers.View3D) != 0);
         LastTerrain = combat.Terrain;
         var coordinator = new CombatEncounterCoordinator(
             new CombatAttackCommand(random),
@@ -165,7 +165,7 @@ public sealed class EclCombatEventHandler : IEclEventHandler
         var resolution = PostCombatResolver.Resolve(
             party, encounter.Duel, reviveZone, combatants);
         var withholdExperience =
-            session.Memory.ReadWord(0x4CF5) != 0;
+            session.Memory.ReadWord(KrynnZone0Registers.MirrorDuel) != 0;
         LastLoot = PostCombatLootCollector.CollectFor(
             resolution,
             combatants,

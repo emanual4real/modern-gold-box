@@ -33,7 +33,7 @@ public sealed class CampSession : IGameTime
     public Party Party { get; }
     public CampOptions Options { get; } = new();
     public GameClock Clock => clock;
-    public KrynnWorldState? WorldState { get; private set; }
+    public IKrynnWorld? WorldState { get; private set; }
     public CombatTerrainState Terrain => terrain;
 
     /// <summary>
@@ -81,14 +81,23 @@ public sealed class CampSession : IGameTime
     /// </summary>
     public bool RecentlySaved { get; set; }
 
-    public KrynnWorldState GetOrCreateWorldState()
+    /// <summary>
+    /// Gives a camp with no world yet the world of a new game, which the
+    /// caller creates (gameinit.pas:118-124). It binds the clock to the
+    /// world's clock words and, unlike <see cref="RestoreWorldState"/>,
+    /// keeps the options as they are.
+    /// </summary>
+    public IKrynnWorld AdoptNewGameWorld(IKrynnWorld world)
     {
-        if (WorldState is null)
+        ArgumentNullException.ThrowIfNull(world);
+        if (WorldState is not null)
         {
-            WorldState = KrynnWorldState.CreateNewGame();
-            clock.Bind(WorldState.ClockStorage);
+            throw new InvalidOperationException(
+                "The camp already has a world.");
         }
-        return WorldState;
+        WorldState = world;
+        clock.Bind(world.ClockStorage);
+        return world;
     }
 
     // The source has no clock apart from the Zone 0 words
@@ -96,7 +105,7 @@ public sealed class CampSession : IGameTime
     // current clock is written there, and scripts, saves and time
     // advances then share one copy.
     public void RestoreWorldState(
-        KrynnWorldState worldState)
+        IKrynnWorld worldState)
     {
         WorldState = worldState ??
             throw new ArgumentNullException(nameof(worldState));

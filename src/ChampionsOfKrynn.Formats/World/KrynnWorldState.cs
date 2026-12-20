@@ -1,12 +1,18 @@
-namespace ChampionsOfKrynn.Core.Game;
+namespace ChampionsOfKrynn.Formats.World;
 
 using System.Buffers.Binary;
+using ChampionsOfKrynn.Core.Game;
 
-public sealed class KrynnWorldState
+/// <summary>
+/// The world zones of Champions of Krynn, with the engine's named view of
+/// them (types.pas:441-512). Offsets are named once, in
+/// <see cref="KrynnWorldLayout"/>.
+/// </summary>
+public sealed class KrynnWorldState : IKrynnWorld
 {
-    public const int Zone0Length = 2_048;
-    public const int Zone1Length = 2_048;
-    public const int Zone2Length = 1_024;
+    public const int Zone0Length = KrynnWorldLayout.Zone0Length;
+    public const int Zone1Length = KrynnWorldLayout.Zone1Length;
+    public const int Zone2Length = KrynnWorldLayout.Zone2Length;
     public const int WallSlotCount = 3;
 
     private readonly byte[] zone0 =
@@ -70,24 +76,24 @@ public sealed class KrynnWorldState
     public bool IsRestored { get; private set; }
 
     public byte GeoMapId =>
-        (byte)ReadWord(zone0, 0x18A);
+        (byte)ReadWord(zone0, KrynnWorldLayout.Zone0.MapId);
     public int OverlandX =>
-        ReadWord(zone0, 0x186);
+        ReadWord(zone0, KrynnWorldLayout.Zone0.PartyX);
     public int OverlandY =>
-        ReadWord(zone0, 0x188);
+        ReadWord(zone0, KrynnWorldLayout.Zone0.PartyY);
 
     public bool View3D =>
-        ReadWord(zone0, 0x1CC) != 0;
+        ReadWord(zone0, KrynnWorldLayout.Zone0.View3D) != 0;
 
     /// <summary>
     /// c_gbvm.pas:ANTI_MAGIC ($4BE5): nonzero where magic is forbidden;
     /// eclmenu.pas:286 clears it when the area changes.
     /// </summary>
     public bool AntiMagic =>
-        ReadWord(zone0, 0x1CA) != 0;
+        ReadWord(zone0, KrynnWorldLayout.Zone0.AntiMagic) != 0;
 
     public bool AreaLocked =>
-        ReadWord(zone0, 0x1F6) != 0;
+        ReadWord(zone0, KrynnWorldLayout.Zone0.AreaLock) != 0;
 
     /// <summary>
     /// zone0^.wildOn ($3EE, types.pas:503-504; GBVM word $4CF7): nonzero
@@ -96,19 +102,19 @@ public sealed class KrynnWorldState
     /// it before each NEWECL into a town or dungeon.
     /// </summary>
     public bool WildernessOn =>
-        ReadWord(zone0, 0x3EE) != 0;
+        ReadWord(zone0, KrynnWorldLayout.Zone0.WildOn) != 0;
 
     public byte FacingOffset =>
-        unchecked((byte)ReadWord(zone0, 0x3FE));
+        unchecked((byte)ReadWord(zone0, KrynnWorldLayout.Zone0.FacingOffset));
 
     public byte PreviousEclId =>
-        (byte)ReadWord(zone0, 0x1E4);
+        (byte)ReadWord(zone0, KrynnWorldLayout.Zone0.PreviousEcl);
 
     public ushort BankFlag =>
-        ReadWord(zone0, 0x3F0);
+        ReadWord(zone0, KrynnWorldLayout.Zone0.BankFlag);
 
     public byte Difficulty =>
-        unchecked((byte)ReadWord(zone0, 0x3E8));
+        unchecked((byte)ReadWord(zone0, KrynnWorldLayout.Zone0.Difficulty));
 
     /// <summary>
     /// camp.pas:DisplaySpellSlots, lines 360-365: the bonus spells of a
@@ -129,7 +135,7 @@ public sealed class KrynnWorldState
 
         var bonus = ReadWord(
             zone0,
-            0x3F0 + robeOrder * sizeof(ushort));
+            KrynnWorldLayout.Zone0.BankFlag + robeOrder * sizeof(ushort));
         return bonus is <= 2
             ? (byte)bonus
             : (byte)0;
@@ -144,12 +150,12 @@ public sealed class KrynnWorldState
                 "Difficulty must be between 1 and 5.");
         }
         BinaryPrimitives.WriteUInt16LittleEndian(
-            zone0.AsSpan(0x3E8, sizeof(ushort)),
+            zone0.AsSpan(KrynnWorldLayout.Zone0.Difficulty, sizeof(ushort)),
             value);
     }
 
     public byte GameDelay =>
-        (byte)ReadWord(zone0, 0x1F8);
+        (byte)ReadWord(zone0, KrynnWorldLayout.Zone0.GameDelay);
 
     public void SetGameDelay(byte value)
     {
@@ -160,81 +166,81 @@ public sealed class KrynnWorldState
                 "Game delay must be between 0 and 9.");
         }
         BinaryPrimitives.WriteUInt16LittleEndian(
-            zone0.AsSpan(0x1F8, sizeof(ushort)),
+            zone0.AsSpan(KrynnWorldLayout.Zone0.GameDelay, sizeof(ushort)),
             value);
     }
 
     public void SetPreviousEclId(byte value) =>
-        WriteWord(zone0, 0x1E4, value);
+        WriteWord(zone0, KrynnWorldLayout.Zone0.PreviousEcl, value);
 
     public bool AttackedAlly =>
-        ReadWord(zone1, 0x666) != 0;
+        ReadWord(zone1, KrynnWorldLayout.Zone1.AttackedAlly) != 0;
 
     public void SetAttackedAlly(bool value) =>
         BinaryPrimitives.WriteUInt16LittleEndian(
-            zone1.AsSpan(0x666, sizeof(ushort)),
+            zone1.AsSpan(KrynnWorldLayout.Zone1.AttackedAlly, sizeof(ushort)),
             value ? (ushort)1 : (ushort)0);
 
     public ushort EncounterDistance =>
-        ReadWord(zone1, 0x582);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.EncounterDistance);
 
     public ushort EncounterMorale =>
-        ReadWord(zone1, 0x58C);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.EncounterMorale);
 
     public ushort CombatResult =>
-        ReadWord(zone1, 0x58E);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.CombatResult);
 
     public ushort MonstersDefeated =>
-        ReadWord(zone1, 0x590);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.MonstersDefeated);
 
     public byte MoveLocked =>
-        (byte)ReadWord(zone1, 0x592);
+        (byte)ReadWord(zone1, KrynnWorldLayout.Zone1.MoveLocked);
 
     public ushort SearchFlags =>
-        ReadWord(zone1, 0x594);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.SearchFlags);
 
     public byte SurpriseMask =>
-        (byte)ReadWord(zone1, 0x596);
+        (byte)ReadWord(zone1, KrynnWorldLayout.Zone1.SurpriseMask);
 
     public byte PartyMovementModifier =>
-        unchecked((byte)ReadWord(zone1, 0x6E4));
+        unchecked((byte)ReadWord(zone1, KrynnWorldLayout.Zone1.PartyMovementModifier));
 
     public void SetEncounterDistance(ushort value) =>
-        WriteWord(zone1, 0x582, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.EncounterDistance, value);
 
     public void SetEncounterMorale(ushort value) =>
-        WriteWord(zone1, 0x58C, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.EncounterMorale, value);
 
     public void SetCombatResult(ushort value) =>
-        WriteWord(zone1, 0x58E, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.CombatResult, value);
 
     public void SetMonstersDefeated(ushort value) =>
-        WriteWord(zone1, 0x590, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.MonstersDefeated, value);
 
     public void SetMoveLocked(byte value) =>
-        WriteWord(zone1, 0x592, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.MoveLocked, value);
 
     public void SetSearchFlags(ushort value) =>
-        WriteWord(zone1, 0x594, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.SearchFlags, value);
 
     public void SetSurpriseMask(byte value) =>
-        WriteWord(zone1, 0x596, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.SurpriseMask, value);
 
     public void SetPartyMovementModifier(byte value) =>
-        WriteWord(zone1, 0x6E4, value);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.PartyMovementModifier, value);
 
     public ushort RestPeriod =>
-        ReadWord(zone1, 0x5A4);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.RestPeriod);
 
     public ushort RestInterruptChance =>
-        ReadWord(zone1, 0x5A6);
+        ReadWord(zone1, KrynnWorldLayout.Zone1.RestInterruptChance);
 
     public void SetRestInterruption(
         ushort period,
         ushort chance)
     {
-        WriteWord(zone1, 0x5A4, period);
-        WriteWord(zone1, 0x5A6, chance);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.RestPeriod, period);
+        WriteWord(zone1, KrynnWorldLayout.Zone1.RestInterruptChance, chance);
     }
 
     public ushort TopJunction(int index)
@@ -243,7 +249,7 @@ public sealed class KrynnWorldState
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
-        return ReadWord(zone0, 0x3F2 + index * sizeof(ushort));
+        return ReadWord(zone0, KrynnWorldLayout.Zone0.TopJunction + index * sizeof(ushort));
     }
 
     public (int First, int Second, int Third) TopJunctions =>
@@ -258,7 +264,7 @@ public sealed class KrynnWorldState
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
-        return ReadWord(zone0, 0x3F8 + index * sizeof(ushort));
+        return ReadWord(zone0, KrynnWorldLayout.Zone0.TopJunctionCounter + index * sizeof(ushort));
     }
 
     public void AdvanceTopJunctions()
@@ -270,8 +276,8 @@ public sealed class KrynnWorldState
 
     private void AdvanceTopJunction(int index, ushort limit)
     {
-        var counter = 0x3F8 + index * sizeof(ushort);
-        var phase = 0x3F2 + index * sizeof(ushort);
+        var counter = KrynnWorldLayout.Zone0.TopJunctionCounter + index * sizeof(ushort);
+        var phase = KrynnWorldLayout.Zone0.TopJunction + index * sizeof(ushort);
         var count = ReadWord(zone0, counter);
         if (count < limit)
         {
@@ -297,17 +303,17 @@ public sealed class KrynnWorldState
     {
         WriteWord(
             zone0,
-            0x3F2 + index * sizeof(ushort),
+            KrynnWorldLayout.Zone0.TopJunction + index * sizeof(ushort),
             phase);
     }
 
     public bool PicturesEnabled =>
-        (ReadWord(zone0, 0x1FE) &
-         2) != 0;
+        (ReadWord(zone0, KrynnWorldLayout.Zone0.DisplayOptions) &
+         KrynnWorldLayout.Zone0.PicturesBit) != 0;
 
     public bool AnimationsEnabled =>
-        (ReadWord(zone0, 0x1FE) &
-         1) != 0;
+        (ReadWord(zone0, KrynnWorldLayout.Zone0.DisplayOptions) &
+         KrynnWorldLayout.Zone0.AnimationsBit) != 0;
 
     public sbyte MapX { get; set; }
 
@@ -338,10 +344,12 @@ public sealed class KrynnWorldState
 
     // The seven clock words, tick to year, at Zone 0 bytes 0x18C-0x199
     // (vars[$4BC6..$4BCC], gametime.pas:201-208; types.pas:473-478).
-    public const int ClockOffset = 0x18C;
+    public const int ClockOffset = KrynnWorldLayout.Zone0.Clock;
 
     public Memory<byte> ClockStorage =>
-        zone0.AsMemory(ClockOffset, 7 * sizeof(ushort));
+        zone0.AsMemory(
+            ClockOffset,
+            KrynnWorldLayout.Zone0.ClockWordCount * sizeof(ushort));
 
     public Memory<byte> Zone2Storage => zone2;
 

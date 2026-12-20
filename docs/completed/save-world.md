@@ -23,7 +23,7 @@ M7 connects original-format world state to the active native session:
 The source has no clock apart from the seven Zone 0 words at `0x18C`-`0x198`
 (`gametime.pas:201-208`). `CampSession` binds its `GameClock` to
 `KrynnWorldState.ClockStorage` whenever a world state is attached
-(`RestoreWorldState`, `GetOrCreateWorldState`, or `RestoreModernState` with a
+(`RestoreWorldState`, `AdoptNewGameWorld`, or `RestoreModernState` with a
 world present). A bound clock reads and writes those words on every access, so:
 
 - `LegacyGameSaveReader` restores tick, minutes, tens, hours, days, months and

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Exploration;
 using ChampionsOfKrynn.Core.Game;

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Exploration;
@@ -229,9 +230,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public bool CombatDuel => encounter.Duel;
     /// <summary>c_gbvm.pas:ANTI_MAGIC ($4BE5) in zone 0.</summary>
     public bool CombatAntiMagic =>
-        worldMemory.ReadWord(0x4BE5) != 0;
+        worldMemory.ReadWord(KrynnZone0Registers.AntiMagic) != 0;
     public bool CombatWithholdsExperience =>
-        worldMemory.ReadWord(0x4CF5) != 0;
+        worldMemory.ReadWord(KrynnZone0Registers.MirrorDuel) != 0;
     public bool CombatSuppressesLootItems =>
         worldMemory.ReadWord(
             KrynnZone1Registers.NoCombatItems) == 1;
@@ -371,16 +372,29 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         return true;
     }
 
+    // The world's zones are the scripts' memory (see the constructor), so a
+    // write through the world state is also seen at the GBVM address. Only
+    // a session with no world state writes the GBVM word itself.
     public void SetCombatGameDelay(byte value)
     {
-        worldState?.SetGameDelay(value);
-        worldMemory.WriteWord(0x4BFC, value);
+        if (worldState is not null)
+        {
+            worldState.SetGameDelay(value);
+            return;
+        }
+        worldMemory.WriteWord(KrynnZone0Registers.GameDelay, value);
     }
 
     public void SetCombatAttackedAlly(bool value)
     {
-        worldState?.SetAttackedAlly(value);
-        worldMemory.WriteWord(0x7F33, value ? (ushort)1 : (ushort)0);
+        if (worldState is not null)
+        {
+            worldState.SetAttackedAlly(value);
+            return;
+        }
+        worldMemory.WriteWord(
+            KrynnZone1Registers.AttackedAlly,
+            value ? (ushort)1 : (ushort)0);
     }
 
     public ExplorationSession(
@@ -847,7 +861,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// DisplayParty draws over the overland (line 530).
     /// </summary>
     public bool AreaView =>
-        worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x270 / 2) != 0;
+        worldMemory.ReadWord(KrynnZone0Registers.AreaView) != 0;
 
     /// <summary>
     /// GDVars.viewColSky as mapview.pas:DisplayMapView sets it (lines
@@ -858,7 +872,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// </summary>
     public byte SkyColor =>
         ExplorationBackdropLayout.SkyColor(worldMemory.ReadWord(
-            (ushort)(GbvmMemory.Zone0Base + (Map.Event > 0x7F ? 0x1FC : 0x1FA) / 2)));
+            Map.Event > 0x7F
+                ? KrynnZone0Registers.SkyIndexHighEvent
+                : KrynnZone0Registers.SkyIndexNormal));
 
     /// <summary>The sky pictures over the 3D view's backdrop.</summary>
     public IReadOnlyList<SkyPicturePlacement> SkyPictures =>
@@ -929,7 +945,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         return MapMenu.Begin(
             IsOverland,
             wildernessOn: worldMemory.ReadWord(
-                GbvmMemory.Zone0Base + 0x3EE / 2) != 0);
+                KrynnZone0Registers.WildOn) != 0);
     }
 
     /// <summary>
@@ -1139,7 +1155,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         var automap = movement.ToggleAutomap(
             AutomapVisible,
             areaLocked: worldMemory.ReadWord(
-                GbvmMemory.Zone0Base + 0x1F6 / 2) != 0,
+                KrynnZone0Registers.AreaLock) != 0,
             DeveloperUnlocked ? developerPassword : string.Empty,
             developerPassword);
         if (!automap.Allowed)
@@ -1189,11 +1205,11 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             Map.Y,
             (byte)Map.Facing,
             unchecked((byte)worldMemory.ReadWord(
-                GbvmMemory.Zone0Base + 0x3FE / 2)),
+                KrynnZone0Registers.FacingOffset)),
             view3d: worldMemory.ReadWord(
-                GbvmMemory.Zone0Base + 0x1CC / 2) != 0,
+                KrynnZone0Registers.View3D) != 0,
             worldMemory.ReadWord(
-                GbvmMemory.Zone0Base + 0x1F6 / 2) != 0,
+                KrynnZone0Registers.AreaLock) != 0,
             clock[GameClockUnit.Hour],
             clock[GameClockUnit.TenMinutes] * 10 +
                 clock[GameClockUnit.Minute],
@@ -2373,10 +2389,10 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     private void WritePreviousPosition(int x, int y)
     {
         worldMemory.WriteWord(
-            GbvmMemory.Zone0Base + 0x1E0 / 2,
+            KrynnZone0Registers.PreviousX,
             unchecked((ushort)x));
         worldMemory.WriteWord(
-            GbvmMemory.Zone0Base + 0x1E2 / 2,
+            KrynnZone0Registers.PreviousY,
             unchecked((ushort)y));
     }
 
@@ -2421,8 +2437,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     {
         // Line 2135: the view is drawn again, over the sprite.
         encounterHandler.MonsterDisplay.ViewRedrawn();
-        if (Map.X != worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x1E0 / 2) ||
-            Map.Y != worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x1E2 / 2))
+        if (Map.X != worldMemory.ReadWord(KrynnZone0Registers.PreviousX) ||
+            Map.Y != worldMemory.ReadWord(KrynnZone0Registers.PreviousY))
         {
             // Lines 2136-2137: soundIds[6].
             soundCommand?.Invoke(KrynnSoundCommands.Step);
@@ -3171,9 +3187,6 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         {
             return;
         }
-        worldMemory.WriteWord(
-            KrynnZone1Registers.MoveLocked,
-            movementLock);
         worldState.MapX = checked((sbyte)Map.X);
         worldState.MapY = checked((sbyte)Map.Y);
         worldState.Facing = overland is not null

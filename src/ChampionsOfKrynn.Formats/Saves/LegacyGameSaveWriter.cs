@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Formats.World;
 using ModernGoldBox.Engine;
 
 namespace ChampionsOfKrynn.Formats.Saves;
@@ -45,9 +46,10 @@ public sealed class LegacyGameSaveWriter
             throw new InvalidOperationException(
                 "A legacy save requires one to eight members.");
         }
-        var world = session.WorldState ??
-            throw new InvalidOperationException(
-                "Legacy saving requires restored or active world state.");
+        var world = session.WorldState is null
+            ? throw new InvalidOperationException(
+                "Legacy saving requires restored or active world state.")
+            : session.RequireKrynnWorld();
         var fullDirectory =
             SaveDirectoryGuard.Validate(directory);
         if (protectedRoots.Any(
@@ -189,7 +191,7 @@ public sealed class LegacyGameSaveWriter
 
     private IReadOnlyList<(string Staged, string Target)> Stage(
         CampSession session,
-        Core.Game.KrynnWorldState world,
+        KrynnWorldState world,
         string stage,
         char slot)
     {
@@ -238,7 +240,7 @@ public sealed class LegacyGameSaveWriter
 
     private static LegacyGameSave CreateSave(
         CampSession session,
-        Core.Game.KrynnWorldState world,
+        KrynnWorldState world,
         char slot)
     {
         // Zone 0 already holds all seven clock words: CampSession binds
@@ -247,7 +249,7 @@ public sealed class LegacyGameSaveWriter
         var zone1 = world.Zone1.ToArray();
         WriteWord(
             zone1,
-            0x624,
+            KrynnWorldLayout.Zone1.SavedDisk,
             world.CurrentDisk);
         var names =
             new byte[

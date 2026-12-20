@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
@@ -707,7 +708,7 @@ public sealed class CampScreenSession
         // The source always has zone 0 (gameinit.pas:118-124 fills it for
         // a new game), so a camp with no world yet reads a new game's
         // words rather than having no bonus.
-        var bonus = Session.GetOrCreateWorldState().MageRobeBonusSpells(
+        var bonus = Session.GetOrCreateKrynnWorld().MageRobeBonusSpells(
             character.Identity.RobeOrder);
         foreach (var level in Enumerable.Range(1, 5))
         {

@@ -16,11 +16,6 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     /// <summary>The overland map's big picture (eclvm.pas:EclPicture, line 357; EclCombat, line 987).</summary>
     public const byte OverlandMapPictureId = 121;
 
-    // Zone-0 byte offsets of view3dFlag ($1CC), areaLock ($1F6) and
-    // facingOffset ($3FE), as KrynnWorldState reads them.
-    private static ushort Zone0Word(int byteOffset) =>
-        checked((ushort)(GbvmMemory.Zone0Base + byteOffset / 2));
-
     private readonly Func<byte, GeoMap>? mapLoader;
     private readonly Func<byte, DaxPicture>? pictureLoader;
     private readonly Func<byte, EclScript>? scriptLoader;
@@ -185,10 +180,10 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 ClearPicture = true;
                 PendingViewFrame = true;
                 PendingClearBox = new(
-                    session.Memory.ReadWord(Zone0Word(0x1CC)) != 0,
+                    session.Memory.ReadWord(KrynnZone0Registers.View3D) != 0,
                     unchecked((byte)session.Memory.ReadWord(
-                        Zone0Word(0x3FE))),
-                    session.Memory.ReadWord(Zone0Word(0x1F6)) != 0,
+                        KrynnZone0Registers.FacingOffset)),
+                    session.Memory.ReadWord(KrynnZone0Registers.AreaLock) != 0,
                     (session.Memory.ReadWord(
                         KrynnZone1Registers.SearchFlags) & 1) != 0);
                 return null;
@@ -362,8 +357,8 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
 
         // eclvm.pas:EclLoadFiles: when both area-graphics words are set,
         // arguments 1 and 3 alone load slots 1 and 3.
-        if (session.Memory.ReadWord(0x4BE7) != 0 &&
-            session.Memory.ReadWord(0x4BE8) != 0)
+        if (session.Memory.ReadWord(KrynnZone0Registers.Gfx1) != 0 &&
+            session.Memory.ReadWord(KrynnZone0Registers.Gfx2) != 0)
         {
             LoadWallSlot((byte)values[0], 1);
             if (values[2] is not 127)

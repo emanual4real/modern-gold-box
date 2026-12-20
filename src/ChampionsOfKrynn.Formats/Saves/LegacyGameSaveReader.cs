@@ -3,6 +3,7 @@ using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Formats.Characters;
 using ChampionsOfKrynn.Core.Game;
+using ChampionsOfKrynn.Formats.World;
 
 namespace ChampionsOfKrynn.Formats.Saves;
 
@@ -69,10 +70,12 @@ public sealed class LegacyGameSaveReader
             session.Party,
             fullDirectory);
         // The seven clock words, tick to year (gametime.pas:201-208).
-        var clock = Enumerable.Range(0, 7)
+        var clock = Enumerable.Range(
+                0,
+                KrynnWorldLayout.Zone0.ClockWordCount)
             .Select(index => (long)ReadZone0Word(
                 save,
-                0x18C + index * sizeof(ushort)))
+                KrynnWorldLayout.Zone0.Clock + index * sizeof(ushort)))
             .ToArray();
         session.RestoreModernState(
             clock,

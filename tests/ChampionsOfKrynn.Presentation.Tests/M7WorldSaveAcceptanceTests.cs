@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -356,17 +357,17 @@ public sealed class M7WorldSaveAcceptanceTests
             var zone0 = new byte[KrynnWorldState.Zone0Length];
             zone0[0x40] = 7;
             var seed = new CampSession(new Party([CreateCharacter()]));
-            seed.RestoreWorldState(new(
+            seed.RestoreWorldState(new KrynnWorldState(
                 zone0,
                 new byte[KrynnWorldState.Zone1Length],
                 new byte[KrynnWorldState.Zone2Length],
                 1, 5, 5, (byte)MapFacing.North, 0, 0, 1, 4,
                 [-1, -1, -1], [0, 0, 0]));
-            seed.WorldState!.SetSearchFlags(3);
+            seed.RequireKrynnWorld().SetSearchFlags(3);
             new LegacyGameSaveWriter().Write(seed, directory, 'A');
 
             var camp = new LegacyGameSaveReader().Read(directory, 'A').Session;
-            var world = camp.WorldState!;
+            var world = camp.RequireKrynnWorld();
             var events = new byte[256];
             events[4 * 16 + 5] = 7;
             var map = new GeoMap(new byte[256], new byte[256], events, new byte[256]);
@@ -439,7 +440,7 @@ public sealed class M7WorldSaveAcceptanceTests
 
             // SaveLoad.SaveGame and LoadGame, saveload.pas:625-713, 759-825.
             var reloaded = new LegacyGameSaveReader().Read(directory, 'B').Session;
-            var restored = reloaded.WorldState!;
+            var restored = reloaded.RequireKrynnWorld();
             var resumed = new ExplorationSession(
                 reloaded.Party, reloaded.Clock, map, restored.MapX, restored.MapY,
                 (MapFacing)restored.Facing, new FixedRandom(), worldState: restored);
@@ -536,7 +537,7 @@ public sealed class M7WorldSaveAcceptanceTests
                 new LegacyGameSaveReader()
                     .Read(directory, 'A');
             var restored =
-                loaded.Session.WorldState!;
+                loaded.Session.RequireKrynnWorld();
             var resumed = new ExplorationSession(
                 loaded.Session.Party,
                 loaded.Session.Clock,

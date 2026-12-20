@@ -19,7 +19,28 @@ both games are shown to need it.
 
 Out of scope: `ModernGoldBox.Emulation`, `KrynnSoundDriverData`, ECL opcode decoding, data tables.
 
-## Phase 1: world memory view
+## Phase 1: world memory view (done 2026-12-20)
+Result: `KrynnWorldLayout` (`Formats/World`) names every zone 0 and zone 1 offset once.
+`KrynnWorldState` (moved to `Formats/World`), `KrynnZone0Registers`, `KrynnZone1Registers` and
+`GbvmOverlandPosition` all derive from it. `IKrynnWorld` (Core) carries the named values the camp
+uses. `CampSession.GetOrCreateWorldState` is replaced by `AdoptNewGameWorld(world)`, and
+`GetOrCreateKrynnWorld(camp)` in `KrynnWorldAccess` supplies the new-game world. The offsets in
+`ExplorationSession`, `ExplorationEclEventHandler`, `EclCombatEventHandler`,
+`EclEncounterEventHandler` and `LegacyGameSave*` are replaced. The redundant writes of game delay,
+attacked-ally and move-locked are gone (the session's script memory is built over the world's own
+zones). Tests: `KrynnWorldLayoutTests` pins addresses to `c_gbvm.pas`/`camp.pas` and checks both
+directions between properties and GBVM addresses; five clock/ornament tests moved to
+`CampSessionWorldTests` (Formats.Tests); Core tests use `InMemoryKrynnWorld`. All tests pass.
+
+Left for later or by design:
+- One view over both raw zones and `GbvmMemory` was not built: the layout and the register
+  classes give the same single naming without a second storage abstraction. `GbvmMemory` still
+  holds a few literal addresses of its own (`$4BEA` facing, the `$C04B` map registers), which are
+  pseudo-registers rather than zone words.
+- Zone words with no Pascal name (game delay at `$1F8`, display bits at `$1FE`, the top-border
+  counters at `$3F8`) are named from the routine that uses them, and the layout says so.
+
+Original plan:
 Rule: game rules and screens never see offsets or addresses.
 
 - In `src/ChampionsOfKrynn.Core/Game/`, add `IKrynnWorld`: named properties and operations only,
@@ -44,6 +65,9 @@ Rule: game rules and screens never see offsets or addresses.
   `tests/ChampionsOfKrynn.Formats.Tests` with its expectations unchanged.
 
 ## Phase 2: JSON save format
+Inventory and open decisions: [save-format-inventory.md](./save-format-inventory.md). No Phase 2 code
+has changed yet.
+
 - Replace `LegacyGameSave*` (`Formats/Saves`) and the binary character and party save files with
   their `Modern*SaveCodec` JSON side files (`Formats/Characters`) by one versioned JSON format.
   No converter for old saves.

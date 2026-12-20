@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
@@ -605,7 +606,7 @@ public sealed class StartupMenuSessionTests
         session.Party.Add(CreateCharacter(1, "Fallen"));
         var oldParty = session.Party;
         var oldCamp = session.Camp;
-        oldCamp.RestoreWorldState(new());
+        oldCamp.RestoreWorldState(new KrynnWorldState());
         ActivateAction(session, StartupMenuAction.BeginAdventuring);
         session.GameLoop.StartCombat();
         session.GameLoop.EnterPostCombat();

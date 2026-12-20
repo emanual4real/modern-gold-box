@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Magic;
@@ -20,7 +21,7 @@ public sealed class ExplorationGameTimeTests
             new());
         character.AddEffect(new ActiveEffect(new(5), 3, 1, 0));
         var camp = new CampSession(new Party([character]));
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         var session = new ExplorationSession(
             camp.Party,
             camp.Clock,
@@ -57,7 +58,7 @@ public sealed class ExplorationGameTimeTests
         character.AddEffect(new ActiveEffect(KnownEffectIds.SlowPoison, 1, 1, 1));
         character.AddEffect(new ActiveEffect(KnownEffectIds.Poisoned, 0, 1, 0));
         var camp = new CampSession(new Party([character]));
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         world.SetGameDelay(4);
         var session = new ExplorationSession(
             camp.Party,
@@ -114,7 +115,7 @@ public sealed class ExplorationGameTimeTests
         var instance = camp.NoncombatAcidPools.Add(character.Identity.Id);
         character.AddEffect(new ActiveEffect(
             KnownEffectIds.RemoveAcidPool, 1, instance, 1));
-        var world = camp.GetOrCreateWorldState();
+        var world = camp.GetOrCreateKrynnWorld();
         var session = new ExplorationSession(
             camp.Party,
             camp.Clock,
