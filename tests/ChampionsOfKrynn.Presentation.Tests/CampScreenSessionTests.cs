@@ -52,6 +52,10 @@ public sealed class CampScreenSessionTests
         Assert.Equal(CampScreenMode.Display, screen.Mode);
         Assert.Equal(19, screen.DisplayPageLines.Count);
         Assert.Contains("Next", screen.DisplayActions);
+        // Row 0 is blank and row 1 a name; neither takes the highlight.
+        Assert.Equal(2, screen.DisplaySelectionRow);
+        screen.MoveSelection(-1);
+        Assert.NotEqual(0, screen.DisplaySelectionRow);
         screen.MoveSelection(1);
         Assert.Equal(2, screen.DisplaySelectionRow);
         Assert.False(screen.IsDisplayHeading(

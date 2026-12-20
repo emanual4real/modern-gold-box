@@ -535,7 +535,7 @@ public sealed class CampScreenSession
             {
                 Selection = pageEnd;
             }
-            if (!entries[Selection].Heading)
+            if (Selection > 0 && !entries[Selection].Heading)
             {
                 return;
             }
@@ -552,7 +552,8 @@ public sealed class CampScreenSession
              attempt <= pageEnd - displayTop;
              attempt++)
         {
-            if (!entries[Selection].Heading)
+            // Row 0 is the blank node (see the SOURCE DEFECT at Display).
+            if (Selection > 0 && !entries[Selection].Heading)
             {
                 return;
             }
@@ -2020,8 +2021,14 @@ public sealed class CampScreenSession
                 return;
             case 3:
                 Mode = CampScreenMode.Display;
-                Selection = 0;
                 displayTop = 0;
+                // SOURCE DEFECT: camp.pas:687-691 heads the list with a
+                // blank non-title node, and menucore.pas:586-594 starts the
+                // highlight on it, drawing a stray white block at the top of
+                // the page. Fixed at the user's request: the highlight starts
+                // on the first row after the blank node that is not a name.
+                Selection = 1;
+                MovePastDisplayHeading(1);
                 displayActionSelection = 0;
                 return;
             case 4:
