@@ -55,8 +55,6 @@ public sealed class MonoGameCombat
     // ends: the corpse is drawn only after PauseOnly (cbtmap.pas:556-565).
     private readonly Dictionary<CharacterId, (CombatPosition Position, byte TerrainId)> heldTerrain = [];
     private double animationRemaining;
-    private CharacterId? animationTarget;
-    private bool targetDowned;
     private CombatMovingIconPlan? currentFlight;
     private readonly CombatCreatureInfoPanel infoPanel = new();
     private object? livePanelKey;
@@ -258,8 +256,6 @@ public sealed class MonoGameCombat
         messageRemaining = 0;
         messageElapsed = 0;
         animationRemaining = 0;
-        animationTarget = null;
-        targetDowned = false;
         currentFlight = null;
         infoPanel.Reset();
         livePanelKey = null;
@@ -324,8 +320,6 @@ public sealed class MonoGameCombat
         messageRemaining = 0;
         messageElapsed = 0;
         animationRemaining = 0;
-        animationTarget = null;
-        targetDowned = false;
         currentFlight = null;
         infoPanel.Reset();
         livePanelKey = null;
@@ -758,6 +752,9 @@ public sealed class MonoGameCombat
                 }
             }
         }
+        // cbtmap.pas:DrawCursorCell, lines 182-214: the cursor goes over the
+        // terrain and under the creature's icon.
+        DrawFocusCursor(spriteBatch);
         foreach (var combatant in session.Combatants)
         {
             // cbtmap.pas:566 CreatureDowned, fxengine.pas:672
@@ -821,14 +818,6 @@ public sealed class MonoGameCombat
                 }
             }
         }
-        DrawFocusCursor(
-            spriteBatch,
-            size,
-            size);
-        DrawTargetPulse(
-            spriteBatch,
-            size,
-            size);
         DrawProjectile(
             spriteBatch,
             size,
@@ -1378,13 +1367,6 @@ public sealed class MonoGameCombat
     /// True while queued actions are still being shown. Their creatures
     /// own the view then; the turn's cursor returns when they are done.
     /// </summary>
-    /// <summary>
-    /// True while one action's cue or message steps are shown.
-    /// </summary>
-    private bool ActionShowing =>
-        animationRemaining > 0 ||
-        currentMessage is not null;
-
     private bool Presenting =>
         presentationHold > 0 ||
         heldAction is not null ||
@@ -1434,45 +1416,48 @@ public sealed class MonoGameCombat
         }
     }
 
-    private void DrawFocusCursor(
-        SpriteBatch spriteBatch,
-        int displayWidth,
-        int displayHeight)
+    /// <summary>
+    /// The cursor icon (COMSPR 25, gameinit.pas:215) on each cell of the
+    /// focused creature's footprint (cbtmap.pas:DisplayMapViewCentered,
+    /// lines 619-627); the free cursor covers one cell (cbtacts.pas:1619).
+    /// PORT DEFECT: the Move menu shows no cursor. The source leaves the
+    /// command menu's cursor up until the creature first turns or steps
+    /// (combat.pas:MoveMenu, lines 449-495).
+    /// </summary>
+    private void DrawFocusCursor(SpriteBatch spriteBatch)
     {
-        var target = session?.FocusedPosition;
-        if (target is not { } position || Presenting)
+        if (session?.FocusedPosition is not { } position ||
+            session.Mode == CombatScreenMode.Move ||
+            Presenting ||
+            ProjectileTexture(CombatIconSlot.Cursor, 0) is not { } texture)
         {
             return;
         }
-        DrawCellCursor(
-            spriteBatch,
-            position,
-            displayWidth,
-            displayHeight,
-            Color.White);
-    }
-
-    private void DrawTargetPulse(
-        SpriteBatch spriteBatch,
-        int displayWidth,
-        int displayHeight)
-    {
-        if (!ActionShowing ||
-            animationTarget is not { } target ||
-            session?.Combatants.FirstOrDefault(
-                combatant =>
-                    combatant.Character.Identity.Id == target)
-                is not { } targetCombatant)
+        var iconSize =
+            session.Mode != CombatScreenMode.ManualTarget &&
+            session.FocusedCombatant is { } focused
+                ? NormalizeIconSize(focused)
+                : (byte)1;
+        foreach (var tile in GridIconFootprint.GetTiles(
+                     new(position.X, position.Y),
+                     iconSize))
         {
-            return;
+            var x = tile.X - viewport.OriginX;
+            var y = tile.Y - viewport.OriginY;
+            if (x is < 0 or >= CombatViewportState.ViewSize ||
+                y is < 0 or >= CombatViewportState.ViewSize)
+            {
+                continue;
+            }
+            spriteBatch.Draw(
+                texture,
+                new Rectangle(
+                    (1 + x * 3) * MonoGameTextScreen.CharacterWidth,
+                    (1 + y * 3) * MonoGameTextScreen.CharacterHeight,
+                    24,
+                    24),
+                Color.White);
         }
-        DrawCellCursor(
-            spriteBatch,
-            targetCombatant.Position,
-            displayWidth,
-            displayHeight,
-            targetDowned ? Color.Red : Color.White,
-            thickness: 2);
     }
 
     /// <summary>
@@ -1796,58 +1781,6 @@ public sealed class MonoGameCombat
         }
         spriteCache.Add(key, texture);
         return texture;
-    }
-
-    private void DrawCellCursor(
-        SpriteBatch spriteBatch,
-        CombatPosition position,
-        int displayWidth,
-        int displayHeight,
-        Color color,
-        int thickness = 1)
-    {
-        if (pixel is null)
-        {
-            return;
-        }
-        var view = viewport.ToView(position);
-        if (view is not { } cell)
-        {
-            return;
-        }
-        var x = cell.X;
-        var y = cell.Y;
-        var left =
-            (1 + x * 3) *
-            MonoGameTextScreen.CharacterWidth;
-        var top =
-            (1 + y * 3) *
-            MonoGameTextScreen.CharacterHeight;
-        const int size = 24;
-        spriteBatch.Draw(
-            pixel,
-            new Rectangle(left, top, size, thickness),
-            color);
-        spriteBatch.Draw(
-            pixel,
-            new Rectangle(
-                left,
-                top + size - thickness,
-                size,
-                thickness),
-            color);
-        spriteBatch.Draw(
-            pixel,
-            new Rectangle(left, top, thickness, size),
-            color);
-        spriteBatch.Draw(
-            pixel,
-            new Rectangle(
-                left + size - thickness,
-                top,
-                thickness,
-                size),
-            color);
     }
 
     /// <summary>
@@ -2301,8 +2234,6 @@ public sealed class MonoGameCombat
 
     private void ClearActionCue()
     {
-        animationTarget = null;
-        targetDowned = false;
     }
 
     /// <summary>
@@ -2441,12 +2372,6 @@ public sealed class MonoGameCombat
             }
             viewport.ScrollTo(actorCombatant.Position, 3);
         }
-        // ScrollView draws the cursor on the cell it scrolls to
-        // (cbtmap.pas:409), which for a drawn move is the mover's.
-        animationTarget = cue.Target ??
-            (action.Decision.Intent == CombatAiIntent.Move
-                ? action.Actor
-                : null);
         var weaponAttack =
             (action.Attack ?? action.Ranged?.Attack) is not null ||
             action.Sweep is not null;
@@ -2473,7 +2398,6 @@ public sealed class MonoGameCombat
                 target.Position,
                 cue.TargetDowned ? (byte)3 : (byte)2);
         }
-        targetDowned = cue.TargetDowned;
         // The attack frame, missiles and swings are timed by the message
         // steps (CombatAttackMessageBuilder). A drawn AI move has no Delay
         // (combatai.pas:443-455, cbtacts.pas:391-430): its redraw shows for
