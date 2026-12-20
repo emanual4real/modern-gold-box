@@ -603,6 +603,50 @@ foreach (var (option, fileName, isHead) in new[]
     }
 }
 
+// gameinit.pas:217-219: the sun, north sky and horizon pictures of the 3D
+// view.
+if (Array.FindIndex(
+        args,
+        argument => string.Equals(
+            argument,
+            "--sky-archive",
+            StringComparison.OrdinalIgnoreCase)) >= 0)
+{
+    var path = Path.GetFullPath(
+        RequiredOptionPath(
+            "--sky-archive",
+            "SKY.DAX"));
+    if (explorationStart is null)
+    {
+        throw new ArgumentException(
+            "--sky-archive requires a configured --geo-archive.");
+    }
+    try
+    {
+        var archive = ReadBoundedArchive(path);
+        var codec = new DaxPictureCodec();
+        // Decode all three now, so a bad file is reported here and not
+        // while drawing.
+        var pictures = new byte[] { 250, 251, 252 }
+            .ToDictionary(id => id, id => codec.Read(archive, id));
+        explorationStart = explorationStart with
+        {
+            SkyLoader = id => pictures[id],
+        };
+        Console.WriteLine(
+            $"Loaded original sky pictures from {path}.");
+    }
+    catch (Exception exception) when (
+        exception is IOException or UnauthorizedAccessException or
+            EndOfStreamException or InvalidDataException or FormatException or
+            KeyNotFoundException or OverflowException or ArgumentException)
+    {
+        Console.Error.WriteLine(
+            $"Could not prepare the sky archive at {path}: " +
+            $"{exception.Message} Sky pictures will not be drawn.");
+    }
+}
+
 // portrait.pas:LoadAnimation('SPRIT', ...): the encounter sprites that
 // eclmenu.pas:DisplayMonster shows in the 3D view.
 if (Array.FindIndex(

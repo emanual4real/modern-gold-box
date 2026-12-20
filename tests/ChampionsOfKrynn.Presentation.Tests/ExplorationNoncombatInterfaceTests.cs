@@ -122,6 +122,119 @@ public sealed class ExplorationNoncombatInterfaceTests
         Assert.Equal(NoncombatBackdrop.None, session.NoncombatLayout.Backdrop);
     }
 
+    [Theory]
+    // gdconsts.pas:313-314 skyMapArr, every entry.
+    [InlineData(0, 0)]
+    [InlineData(1, 15)]
+    [InlineData(2, 4)]
+    [InlineData(3, 11)]
+    [InlineData(4, 13)]
+    [InlineData(5, 2)]
+    [InlineData(6, 9)]
+    [InlineData(7, 14)]
+    [InlineData(8, 0)]
+    [InlineData(9, 15)]
+    [InlineData(10, 4)]
+    [InlineData(11, 11)]
+    [InlineData(12, 13)]
+    [InlineData(13, 2)]
+    [InlineData(14, 9)]
+    [InlineData(15, 14)]
+    public void TheSkyColorComesFromTheSourceTable(int selector, int color)
+    {
+        Assert.Equal(color, ExplorationBackdropLayout.SkyColor((ushort)selector));
+    }
+
+    [Theory]
+    // mapview.pas:76-80: only an event above $7F takes skyIndexHighEvent
+    // ($1FC); otherwise skyIndexNormal ($1FA).
+    [InlineData(0x00, 11)]
+    [InlineData(0x7F, 11)]
+    [InlineData(0x80, 4)]
+    [InlineData(0xFF, 4)]
+    public void TheCellEventPicksTheSkySelector(int cellEvent, int color)
+    {
+        var events = new byte[256];
+        events[5 * 16 + 5] = (byte)cellEvent;
+        var session = CreateSession(new KrynnWorldState(), null, events);
+
+        session.WorldMemory.WriteWord(GbvmMemory.Zone0Base + 0x1FA / 2, 3);
+        session.WorldMemory.WriteWord(GbvmMemory.Zone0Base + 0x1FC / 2, 2);
+
+        Assert.Equal(color, session.SkyColor);
+    }
+
+    // view3d.pas:159-178, every hour and facing that draws the sun; its
+    // view cell 2,2 is 0,0 here.
+    private static readonly Dictionary<(int Hour, MapFacing Facing), (int Column, int Row)> Sun = new()
+    {
+        [(1, MapFacing.East)] = (7, 4),
+        [(2, MapFacing.East)] = (7, 3),
+        [(3, MapFacing.East)] = (7, 2),
+        [(4, MapFacing.East)] = (7, 1),
+        [(5, MapFacing.East)] = (7, 0),
+        [(3, MapFacing.South)] = (0, 2),
+        [(4, MapFacing.South)] = (1, 1),
+        [(5, MapFacing.South)] = (2, 0),
+        [(13, MapFacing.South)] = (5, 0),
+        [(14, MapFacing.South)] = (6, 1),
+        [(15, MapFacing.South)] = (7, 2),
+        [(13, MapFacing.West)] = (0, 0),
+        [(14, MapFacing.West)] = (0, 1),
+        [(15, MapFacing.West)] = (0, 2),
+        [(16, MapFacing.West)] = (0, 3),
+        [(17, MapFacing.West)] = (0, 4),
+        [(18, MapFacing.West)] = (0, 5),
+    };
+
+    [Fact]
+    public void TheSkyPicturesFollowTheHourAndFacing()
+    {
+        for (var hour = 0; hour < 24; hour++)
+        {
+            foreach (var facing in Enum.GetValues<MapFacing>())
+            {
+                var expected = new List<SkyPicturePlacement>();
+                if (Sun.TryGetValue((hour, facing), out var sun))
+                {
+                    expected.Add(new(SkyPictureKind.Sun, sun.Column, sun.Row));
+                }
+                if (facing == MapFacing.North)
+                {
+                    expected.Add(new(SkyPictureKind.North, 0, 0));
+                }
+                // view3d.pas:182, screen row 7.
+                expected.Add(new(SkyPictureKind.Horizon, 0, 5));
+
+                Assert.Equal(expected, ExplorationBackdropLayout.SkyPictures(11, 0, facing, hour));
+            }
+        }
+    }
+
+    [Theory]
+    // view3d.pas:155: the sun and north sky need an event below $80 and a
+    // light cyan (11) sky; line 182 draws the horizon regardless.
+    [InlineData(11, 0x80)]
+    [InlineData(0, 0)]
+    [InlineData(9, 0)]
+    public void OnlyTheHorizonShowsWithoutAnOpenSky(int skyColor, int cellEvent)
+    {
+        Assert.Equal(
+            [new(SkyPictureKind.Horizon, 0, 5)],
+            ExplorationBackdropLayout.SkyPictures((byte)skyColor, (byte)cellEvent, MapFacing.North, 3));
+    }
+
+    [Fact]
+    public void TheSessionPlacesThePicturesFromItsSkyAndFacing()
+    {
+        var session = CreateSession(new KrynnWorldState(), null);
+        session.WorldMemory.WriteWord(GbvmMemory.Zone0Base + 0x1FA / 2, 3);
+
+        Assert.Equal(
+            [new(SkyPictureKind.North, 0, 0), new(SkyPictureKind.Horizon, 0, 5)],
+            session.SkyPictures);
+    }
+
     private static EclScript ExitScript() =>
         new([0x8000, 0x8000, 0x8000, 0x8000, 0x8000], new byte[0x40], 0);
 
@@ -158,14 +271,15 @@ public sealed class ExplorationNoncombatInterfaceTests
 
     private static ExplorationSession CreateSession(
         KrynnWorldState world,
-        EclScript? script) =>
+        EclScript? script,
+        byte[]? events = null) =>
         new(
             new Party([new Character(
                 new(new(1), "Explorer", Race.Human, CharacterClass.Fighter, 0, 0),
                 new(),
                 new())]),
             new GameClock(),
-            new GeoMap(new byte[256], new byte[256], new byte[256], new byte[256]),
+            new GeoMap(new byte[256], new byte[256], events ?? new byte[256], new byte[256]),
             5,
             5,
             MapFacing.North,

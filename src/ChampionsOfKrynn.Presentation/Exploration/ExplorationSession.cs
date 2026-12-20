@@ -850,6 +850,25 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         worldMemory.ReadWord(GbvmMemory.Zone0Base + 0x270 / 2) != 0;
 
     /// <summary>
+    /// GDVars.viewColSky as mapview.pas:DisplayMapView sets it (lines
+    /// 75-80): zone0^.skyIndexHighEvent ($1FC) when the event at the
+    /// party's cell is above $7F, else zone0^.skyIndexNormal ($1FA),
+    /// looked up in skyMapArr. Read on every frame, which also covers the
+    /// redraw a script write to either word requests (eclmenu.pas:653-654).
+    /// </summary>
+    public byte SkyColor =>
+        ExplorationBackdropLayout.SkyColor(worldMemory.ReadWord(
+            (ushort)(GbvmMemory.Zone0Base + (Map.Event > 0x7F ? 0x1FC : 0x1FA) / 2)));
+
+    /// <summary>The sky pictures over the 3D view's backdrop.</summary>
+    public IReadOnlyList<SkyPicturePlacement> SkyPictures =>
+        ExplorationBackdropLayout.SkyPictures(
+            SkyColor,
+            Map.Event,
+            Map.Facing,
+            clock[GameClockUnit.Hour]);
+
+    /// <summary>
     /// What charhlp.pas:DisplayNoncombatInterface (lines 1521-1560) draws
     /// for the map's interface state: in VIEW_3D the view frame, the 3D
     /// view or automap unless <see cref="AreaView"/>, the party roster

@@ -141,8 +141,9 @@ public sealed class GbvmMemory
         switch (GetBank(address))
         {
             case GbvmBank.Zone0:
-                // Unimplemented: eclmenu.pas:WriteGbvm, lines 652-654: a
-                // write to $4BFD or $4BFE requests a sky redraw.
+                // eclmenu.pas:WriteGbvm, lines 652-654: a write to $4BFD or
+                // $4BFE requests a sky redraw. The port redraws every frame
+                // and reads the words live (ExplorationSession.SkyColor).
                 // eclmenu.pas:WriteGbvm, lines 655-662: a write that
                 // changes $4BE6 (VIEW_3D) switches the interface between
                 // the overland map (0) and the 3D view (any other value).

@@ -66,7 +66,8 @@ internal static class MonoGamePresentationHelpers
 
     public static Texture2D RenderPicture(
         GraphicsDevice device,
-        DaxPicture picture)
+        DaxPicture picture,
+        byte? transparentColor = null)
     {
         if (picture.Frames.Count == 0)
         {
@@ -92,8 +93,10 @@ internal static class MonoGamePresentationHelpers
                         y * picture.PixelWidth *
                             picture.Frames.Count +
                         frameIndex * picture.PixelWidth +
-                        x] = EgaPalette.Color(
-                            frame[y * picture.PixelWidth + x]);
+                        x] = frame[y * picture.PixelWidth + x] == transparentColor
+                            ? Color.Transparent
+                            : EgaPalette.Color(
+                                frame[y * picture.PixelWidth + x]);
                 }
             }
         }

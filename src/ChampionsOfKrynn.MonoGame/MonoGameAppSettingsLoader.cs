@@ -147,6 +147,7 @@ public sealed class MonoGameAppSettingsLoader
         AddExisting(arguments, directory, "--bigpic-archive", "BIGPIC1.DAX");
         AddExisting(arguments, directory, "--walldef-archive", "WALLDEF1.DAX");
         AddExisting(arguments, directory, "--sprite-archive", "SPRIT1.DAX");
+        AddExisting(arguments, directory, "--sky-archive", "SKY.DAX");
         // The game ships no HEAD1 or BODY1; disk 1's scripts stage no
         // portrait.
         AddExisting(arguments, directory, "--head-archive", "HEAD1.DAX");

@@ -146,6 +146,12 @@ public sealed class MonoGameExploration
     private DaxPicture? randomCombatTiles;
     private MonoGameCombatSpriteResources? combatSprites;
 
+    // gameinit.pas:217-219 loads the three sky pictures once, with
+    // LightMagenta transparent.
+    private const byte SkyTransparentColor = 13;
+    private readonly Dictionary<SkyPictureKind, Texture2D> skyTextures = [];
+    private Func<byte, DaxPicture>? skyLoader;
+
     public MonoGameExploration(DaxPicture? borderSymbols = null)
     {
         frameRenderer = new(borderSymbols);
@@ -251,6 +257,8 @@ public sealed class MonoGameExploration
         // has one RandSeed.
         var random = new SystemRandom();
         camp.EffectRandom = random;
+        DisposeSkyTextures();
+        skyLoader = start?.SkyLoader;
         session = new(
             camp.Party,
             camp.Clock,
@@ -753,7 +761,7 @@ public sealed class MonoGameExploration
             DrawAutomap(spriteBatch, screen, session);
             return;
         }
-        DrawBackdrop(spriteBatch);
+        DrawBackdrop(spriteBatch, session);
         DrawViewport(spriteBatch, screen, session);
         DrawMonsterSprite(spriteBatch, session);
     }
@@ -1257,11 +1265,14 @@ public sealed class MonoGameExploration
             wallAtlases[slot] = null;
             wallSymbolSources[slot] = null;
         }
+        DisposeSkyTextures();
         graphics = null;
         frameRenderer.Dispose();
     }
 
-    private void DrawBackdrop(SpriteBatch spriteBatch)
+    private void DrawBackdrop(
+        SpriteBatch spriteBatch,
+        ExplorationSession session)
     {
         // view3d.pas:DrawBackdrop, lines 153-155: FillPicRect from byte
         // column 2, scanline 16 of the view buffer, which
@@ -1276,14 +1287,15 @@ public sealed class MonoGameExploration
             y,
             layout.Width,
             layout.SkyHeight,
-            11);
+            session.SkyColor);
+        // view3d.pas:153: viewHorizonLower, which stays 0 outside CGA.
         DrawBackdropBand(
             spriteBatch,
             x,
             y + layout.SkyHeight,
             layout.Width,
             layout.HorizonHeight,
-            7);
+            0);
         DrawBackdropBand(
             spriteBatch,
             x,
@@ -1291,6 +1303,46 @@ public sealed class MonoGameExploration
             layout.Width,
             layout.FloorHeight,
             8);
+        foreach (var placement in session.SkyPictures)
+        {
+            if (SkyTexture(placement.Picture) is { } texture)
+            {
+                spriteBatch.Draw(
+                    texture,
+                    new Vector2(
+                        x + placement.Column * MonoGameTextScreen.CharacterWidth,
+                        y + placement.Row * MonoGameTextScreen.CharacterHeight),
+                    Color.White);
+            }
+        }
+    }
+
+    private Texture2D? SkyTexture(SkyPictureKind kind)
+    {
+        if (skyLoader is null)
+        {
+            return null;
+        }
+        if (!skyTextures.TryGetValue(kind, out var texture))
+        {
+            texture = MonoGamePresentationHelpers.RenderPicture(
+                graphics ??
+                    throw new InvalidOperationException(
+                        "Exploration has not been initialized."),
+                skyLoader((byte)kind),
+                SkyTransparentColor);
+            skyTextures.Add(kind, texture);
+        }
+        return texture;
+    }
+
+    private void DisposeSkyTextures()
+    {
+        foreach (var texture in skyTextures.Values)
+        {
+            texture.Dispose();
+        }
+        skyTextures.Clear();
     }
 
     private void DrawBackdropBand(

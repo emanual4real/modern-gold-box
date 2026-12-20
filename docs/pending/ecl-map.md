@@ -71,8 +71,8 @@ row of the [routine mapping](../pascal-routine-mapping.csv).
 
 - [ ] Track the redraw requests set by script writes: `partyMoved`
       (`eclmenu.pas:688`, `694`, `711`, `1031`), `viewColorsChanged` (716,
-      721) and `redrawSky` (`$4BFD`/`$4BFE`, 653-654). `CALL $AE11`
-      (`eclvm.pas:1726-1737`) consumes them. The port always refreshes the
+      721). `CALL $AE11` (`eclvm.pas:1726-1737`) consumes them. `redrawSky`
+      (`$4BFD`/`$4BFE`) needs no flag: the sky color is read every frame. The port always refreshes the
       wall ahead there.
 - Drawing the view with the floor/horizon colour selections written to
   `$C059`/`$C05F` (`mapview.pas:83-86`) is Intentionally deferred: the source
