@@ -538,6 +538,8 @@ or accepted as is by the user. Open work is listed in that file and in
 
 - [ ] DKK is playable in the same application and accepted by the user's
       playthrough.
+- [ ] DKK can import Champions of Krynn characters (user decision, 2026-12-20). The
+      import source format, original record or the port's own format, is open.
 - [ ] Adding another game is easy: its rules, formats, data, and screens go in
       its own projects, and shared code changes only for features that no
       earlier game has.

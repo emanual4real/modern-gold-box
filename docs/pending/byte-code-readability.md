@@ -7,9 +7,15 @@ zone 0 byte `0x1F8` and again as word `0x4BFC`; attacked-ally as zone 1 byte `0x
 Goal: each address, offset and bit is named once. **Game behavior does not change.**
 The world byte storage stays, because scripts address it.
 
-Decision (2026-12-20): compatibility with old saves, both original DOS saves and saves already
-written by the port, is no longer required. The save format changes (Phase 2); original game
-content is still loaded in its original formats.
+Decision (2026-12-20, now in `CLAUDE.md`): compatibility with old saves, both original DOS saves
+and saves already written by the port, is no longer required. The save format changes (Phase 2);
+original game content is still loaded in its original formats.
+
+Multiple games: this work is for Champions of Krynn. Death Knights of Krynn has different zone
+layouts, a vault, and a separate spell block (`docs/reference/cok-dkk-comparison.md`), so the
+world view, offsets and names added here are CoK-owned (`ChampionsOfKrynn.*`). Do not copy them
+to another game without comparing both Pascal sources. Share an interface or helper only when
+both games are shown to need it.
 
 Out of scope: `ModernGoldBox.Emulation`, `KrynnSoundDriverData`, ECL opcode decoding, data tables.
 
@@ -44,11 +50,22 @@ Rule: game rules and screens never see offsets or addresses.
 - First list every value that survives a save today, including ones kept only because a whole
   record or zone is copied. Give each one the game uses a named JSON field.
 - Store the three world zones in full: scripts keep story progress there.
+- Make the JSON format usable by more than one game: a versioned envelope that names the game,
+  with a game-specific payload. The envelope and file-safety code are shared
+  (`ModernGoldBox.Formats`); the fields below are CoK's. DKK adds its own payload later.
 - Keep the save safety behavior (transaction, conflict detection, `SaveDirectoryGuard`).
 - Update the `--dev` party-save editor (`ModernGoldBox.App`) and any other save reader.
 - Keep `CharacterRecordCodec` and the record reading path: monster data uses the same record.
   Delete record writing only once nothing calls it.
-- Update the save compatibility milestones (M5, M7) in `docs/PORTING_README.md`.
+- Death Knights must import CoK characters (user decision, 2026-12-20; DKK's own conversion is
+  `saveload.pas:436-507`). The import source format is open: the port's CoK JSON character
+  file, the original 409-byte record, or both. Choose it with the Phase 2 format design and
+  record it in the Death Knights import document. Until then keep the original-record reader.
+  The import is an explicit, lossy conversion (see `docs/reference/cok-dkk-comparison.md`).
+- Update the checkpoints M5 and M7 in `docs/PORTING_README.md` and the save/world documents
+  (`docs/pending/save-world.md`, `docs/completed/save-world.md`,
+  `docs/reference/save-world-evidence.md`), which still describe original-save round trips.
+  Also re-check the save items in `User Acceptance.md`.
 
 ## Phase 3: record layouts (loading only)
 - Add `CharacterRecordLayout` (named offsets and lengths) in `Formats/Characters`, used by both
@@ -65,7 +82,7 @@ Rule: game rules and screens never see offsets or addresses.
 - Named NPC members on `CharacterIdentity` for `Npc < 0x80`, `> 0x7F`, `0xB3`, `& 0x7F`.
 - Named masks for element, character-type, target-flag, terrain-class and pending-spell bits
   (reuse `EquipmentItemEffect`'s pending-spell encoding).
-- Take each bit's meaning from the Pascal source. Where it gives none, leave the literal with a
+- Take each bit's meaning from the CoK Pascal source. Where it gives none, leave the literal with a
   comment instead of inventing a name. Keep signed/unsigned and `<` vs `<=` edges exactly.
 
 ## Working rules
