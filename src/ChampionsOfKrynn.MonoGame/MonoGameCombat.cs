@@ -2399,13 +2399,15 @@ public sealed class MonoGameCombat
                 cue.TargetDowned ? (byte)3 : (byte)2);
         }
         // The attack frame, missiles and swings are timed by the message
-        // steps (CombatAttackMessageBuilder). A drawn AI move has no Delay
-        // (combatai.pas:443-455, cbtacts.pas:391-430): its redraw shows for
-        // one display frame. Nothing else waits here.
+        // steps (CombatAttackMessageBuilder). A drawn computer move holds for
+        // ComputerStepSeconds; other moves show for one display frame.
+        // Nothing else waits here.
         animationRemaining =
-            action.Decision.Intent == CombatAiIntent.Move
-                ? 1e-6
-                : 0;
+            action.Decision.Intent != CombatAiIntent.Move
+                ? 0
+                : action.ComputerControlled
+                    ? CombatTiming.ComputerStepSeconds
+                    : 1e-6;
         if (cue.SoundCommand is { } sound)
         {
             soundCommand?.Invoke(sound);

@@ -21,4 +21,12 @@ public static class CombatTiming
     /// over.
     /// </summary>
     public const double AutoControlSeconds = 0.2;
+
+    /// <summary>
+    /// How long each drawn computer step stays up, at every game speed.
+    /// PORT DEFECT: the source has no Delay here (combatai.pas:443-455,
+    /// cbtacts.pas:391-435); this stands in for the time the original
+    /// machines took to redraw the view.
+    /// </summary>
+    public const double ComputerStepSeconds = 0.1;
 }
