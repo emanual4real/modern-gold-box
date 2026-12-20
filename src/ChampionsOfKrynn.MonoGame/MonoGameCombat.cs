@@ -394,6 +394,13 @@ public sealed class MonoGameCombat
             livePanelKey = null;
             return;
         }
+        if (session.Completed)
+        {
+            // eclvm.pas:957: PostCombat follows the battle with no key
+            // press, once its last actions and messages have played.
+            session.Activate();
+            return;
+        }
         if (session.ComputerTurnWaiting)
         {
             // The pass shown is over: the computer takes its next one.
@@ -557,17 +564,6 @@ public sealed class MonoGameCombat
                 session.MoveCurrent(1, 0);
             }
         }
-        else if (session.Completed)
-        {
-            if (Pressed(CombatPresentationAction.Previous))
-            {
-                session.MoveAction(-1);
-            }
-            if (Pressed(CombatPresentationAction.Next))
-            {
-                session.MoveAction(1);
-            }
-        }
         else if (session.CastSpellMenu is not null)
         {
             // magic.pas:SpellSelection runs MenuVertical: Up/Down move
@@ -656,35 +652,8 @@ public sealed class MonoGameCombat
             topJunctions.First,
             topJunctions.Second,
             topJunctions.Third);
-        if (session.Result is { } result)
-        {
-            screen.Write(
-                23,
-                15,
-                7,
-                0,
-                $"{session.ActionSelection + 1,3}/" +
-                $"{result.Actions.Count,-3}");
-            var log = session.ActionLog;
-            var start = Math.Max(
-                0,
-                session.ActionSelection - 2);
-            foreach (var (line, index) in log
-                         .Skip(start)
-                         .Take(5)
-                         .Select((line, offset) =>
-                             (line, start + offset)))
-            {
-                var selected =
-                    index == session.ActionSelection;
-                screen.Write(
-                    23,
-                    16 + index - start,
-                    selected ? (byte)0 : (byte)7,
-                    selected ? (byte)15 : (byte)0,
-                    Truncate(line, 14));
-            }
-        }
+        // The session's action log (CombatScreenSession.ActionLog) is kept
+        // but not drawn: the source shows no list once a battle ends.
         if (session.Combatants.Count > 0)
         {
             DrawBattlefield(spriteBatch, screen);
