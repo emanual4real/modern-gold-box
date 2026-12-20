@@ -1461,6 +1461,30 @@ public sealed class CampScreenSessionTests
     }
 
     [Fact]
+    public void CampCastOfTheLastUntargetedSpellReturnsToTheMagicMenu()
+    {
+        // camp.pas:294-305: with nothing left SpellMenu returns 0 and the
+        // loop ends. Bless asks for no target, so the cast runs straight
+        // from the list.
+        var (caster, _, camp) = CreateMapCastParty();
+        caster.Spells.SetMemorized(0, new(1));
+        var screen = new CampScreenSession(camp, new FixedRandom());
+        screen.MoveSelection(2);
+        screen.Activate();
+        screen.Activate();
+        Assert.Equal(CampScreenMode.CastSpell, screen.Mode);
+
+        screen.Activate();
+
+        Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        while (screen.CastMessages.Count > 0)
+        {
+            screen.AdvanceCastMessage();
+        }
+        screen.Activate();
+    }
+
+    [Fact]
     public void CampCastListHasHeadingsAndOpensOnTheLastSpell()
     {
         // camp.pas:295 SpellMenu(0, 1, ...): MenuVertical lists each level

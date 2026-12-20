@@ -2287,7 +2287,10 @@ public sealed class CampScreenSession
                 // cast, and 'has no spells memorized' is printed.
                 EndMapCommand("has no spells memorized");
             }
-            if (Mode == CampScreenMode.CastTarget ||
+            // camp.pas:294-305: the loop ends once SpellMenu has nothing
+            // to list, so the empty list must not stay on screen.
+            if (Mode == CampScreenMode.CastSpell ||
+                Mode == CampScreenMode.CastTarget ||
                 Mode == CampScreenMode.CastFireShield ||
                 Mode == CampScreenMode.CastCombatOnly)
             {
