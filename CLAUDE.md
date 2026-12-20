@@ -1,19 +1,45 @@
-# Champions of Krynn Modern Port instructions
+# Modern Gold Box instructions
 
 ## Project goal
 
-This repository modernizes the Pascal game source in SSI's
-*Champions of Krynn* into maintainable C#. Preserve game behavior and formats
-while replacing obsolete Pascal/DOS architecture with modern, testable
-components. Favor idiomatic C# over a literal line-by-line translation when
-behavior remains equivalent.
+This repository builds one modernized application that plays multiple SSI Gold
+Box games of the same family: *Champions of Krynn* (CoK) first, then
+*Death Knights of Krynn* (DKK).
 
-Use `docs/PORTING_README.md` as the authoritative source for current project
+The goal is modernization, not recreation. Preserve every feature and behavior
+the player has in the original games, unless the user overrides it. Everything
+behind that, such as architecture, data structures, control flow, and DOS
+techniques, is free to change. Write idiomatic, maintainable, testable C#
+rather than translating the Pascal line by line.
+
+Original game content formats are still supported. Compatibility with old saves
+(original DOS saves and earlier port saves) is not required, and the save
+format may change.
+
+This file takes precedence where another document disagrees with it. Otherwise,
+use `docs/PORTING_README.md` as the authoritative source for current project
 direction.
+
+## Multiple games and overrides
+
+- Newer features and behaviors, from a later game or a modern improvement, are
+  assumed to override older ones. The user still makes the decision: describe
+  the older and newer behavior, present the newer one as the default, and ask.
+  Do not change the older behavior until the user has answered.
+- Similar names, constants, or file formats do not show that two games behave
+  the same; compare both Pascal sources before sharing a rule or a format.
+- Record each decision in the affected status document, or in the Decisions
+  list of the matching `docs/dkk/` comparison: which games it applies to, and
+  what behavior it replaces.
+- Put shared code in `ModernGoldBox.*` and code for one game in that game's own
+  projects (`ChampionsOfKrynn.*`, `DeathKnightsOfKrynn.*`). Shared projects
+  must not depend on a game project or assume CoK's rules, limits, or formats.
+  Move code into a shared project when both games are shown to need it.
 
 ## Repository boundaries
 
-- `origin source/` is read-only source code.
+- `origin source/` is read-only source code, one folder per game
+  (`champions-of-krynn/`, `death-knights-of-krynn/`, and others).
 - `original content/` is the read-only production game build.
 
 ## New Implementation
@@ -54,10 +80,14 @@ Keep the projects independent:
    or its single document in `docs/` (`shop.md`, `temple.md`,
    `developer-tools.md`).
 2. Fix or implement what is requested by the user. Comment every difference
-   from the Pascal source and include the file name and line numbers of the
-   original Pascal code:
-   - `// PORT DEFECT:` anything that is implemented, but not the same way as
-     the Pascal source, whether or not the difference is deliberate.
+   in features or behavior from the Pascal source of the game concerned, and
+   include the file name and line numbers of the original Pascal code (and the
+   game, when it is not CoK):
+   - `// PORT DEFECT:` anything that is implemented, but behaves differently
+     from the Pascal source as the player experiences it, whether or not the
+     difference is deliberate. This includes user overrides; say so in the
+     comment. Internal restructuring that does not change behavior needs no
+     comment.
    - `// Unimplemented:` anything that has not been implemented.
 3. Document every source defect with a `// SOURCE DEFECT:` comment that
    includes the file name and line numbers of the defect. Fix a source defect
@@ -88,7 +118,8 @@ Keep the projects independent:
 ## Testing and validation
 
 - Base tests of ported behavior on the `origin source/` Pascal code (or its
-  assembly), and tests of emulated hardware on that hardware's documented
+  assembly) of the game concerned, tests of overridden behavior on the user's
+  recorded decision, and tests of emulated hardware on that hardware's documented
   behavior.
 - Run the smallest relevant build and focused test set first, then broaden
   validation when needed.

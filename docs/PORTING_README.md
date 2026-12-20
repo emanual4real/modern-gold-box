@@ -1,12 +1,16 @@
 # Pascal-to-C# Porting Guide
 
-This guide is the step-by-step workflow for porting the Pascal implementation
-of *Champions of Krynn* to C#, and the current record of project direction,
-milestones, and the recommended next slice.
+This guide is the step-by-step workflow for porting the Pascal implementations
+of SSI Gold Box games to C#, and the current record of project direction,
+milestones, and the recommended next slice. *Champions of Krynn* (CoK) comes
+first, then *Death Knights of Krynn* (DKK), then other games of the family
+(about ten in total). See [Completion milestones](#completion-milestones).
 
-The goal is behavioral compatibility with an idiomatic, testable .NET 10
-design. Do not mechanically translate every Pascal global, procedure, union,
-pointer operation, or screen write into C#.
+The goal is modernization, not recreation: one idiomatic, testable .NET 10
+application that preserves the features and behaviors the player has in each
+game, unless the user overrides them. The goals and override rules are in
+[CLAUDE.md](../CLAUDE.md#project-goal). Do not mechanically translate every
+Pascal global, procedure, union, pointer operation, or screen write into C#.
 
 ## Rules that apply to every step
 
@@ -33,6 +37,9 @@ pointer operation, or screen write into C#.
   temporary directory and remove what they create.
 
 ## Step 1: Establish the compatibility target
+
+This step and its recorded baseline cover CoK. Record the same facts for each
+game before porting it.
 
 Treat `origin source/champions-of-krynn/` as the source being replaced. The
 C# implementation will be built and tested as a new program; there is no
@@ -145,8 +152,9 @@ under `tests/`.
 
 1. Keep reusable engine rules free of UI, file-system, DOS, and rendering
    dependencies.
-2. Keep *Champions of Krynn*-specific records and rules separate from reusable
-   Gold Box infrastructure.
+2. Keep each game's specific records and rules in that game's own projects,
+   separate from reusable Gold Box infrastructure. Shared projects must not
+   depend on a game project or assume one game's rules, limits, or formats.
 3. Keep parsers and writers in format projects. Preserve byte layout only at
    these boundaries.
 4. Keep reusable rendering, layout primitives, and input abstractions in
@@ -312,7 +320,7 @@ Port the next systems only when their prerequisites are complete:
 6. ECL/GBVM bytecode decoding, stack/operands, control flow, and callbacks.
 7. Combat setup, initiative, movement, pathing, actions, AI, damage, morale,
    and post-combat.
-8. Save/load coordination, version checks, and migration.
+8. Save/load coordination and version checks. Old saves need not load.
 
 For each system:
 
@@ -422,7 +430,7 @@ Before completing a slice:
    comparison in
    [turbo-pascal-random-harness.md](./reference/turbo-pascal-random-harness.md).
 4. Compare state dumps or events rather than screen captures where possible.
-5. Test save compatibility only with disposable copies of user-owned files.
+5. Test with user-owned game files only read-only or on disposable copies.
 6. Record source locations, commands, expected results, tool versions,
    assumptions, and unresolved differences.
 7. Broaden to the full solution only after focused validation passes.
@@ -515,6 +523,48 @@ first two thief skills, so `ThiefSkillCalculator` could reset a bonus that
 Pascal carries forward. The implementation and test were corrected together.
 
 ## Completion milestones
+
+### Milestone 1: Champions of Krynn accepted by playthrough
+
+- [ ] The user plays CoK through with their own original game files and accepts
+      it.
+
+Done when the playthrough is complete, and every item in
+[User Acceptance.md](../User%20Acceptance.md) is checked or explicitly deferred
+or accepted as is by the user. Open work is listed in that file and in
+[pending/](./pending/).
+
+### Milestone 2: Death Knights of Krynn, and a path for further games
+
+- [ ] DKK is playable in the same application and accepted by the user's
+      playthrough.
+- [ ] Adding another game is easy: its rules, formats, data, and screens go in
+      its own projects, and shared code changes only for features that no
+      earlier game has.
+
+Where DKK differs from CoK, the newer behavior is the default, but the user
+decides; see [Multiple games and
+overrides](../CLAUDE.md#multiple-games-and-overrides). Starting points are the
+[CoK/DKK comparison and port plan](./reference/cok-dkk-comparison.md) and the
+[per-unit comparisons](./dkk/README.md).
+
+Open questions:
+
+- The application shell is `ChampionsOfKrynn.MonoGame`. How one shell selects
+  and hosts several games is not designed.
+- `origin source/` holds Champions of Krynn, Death Knights of Krynn, Dark Queen
+  of Krynn, and `poolrad-decomp`. No source is available here for the other
+  games, so how to port them is not decided.
+- The order of games after DKK is not settled. The root
+  [README.md](../README.md#milestones) lists candidates from an earlier plan.
+
+### Earlier technical checkpoints
+
+M0-M7 are the checkpoints used before the two milestones above, kept because
+other documents refer to them. They record progress toward Milestone 1 and do
+not define completion. Compatibility with original saves, part of M5 and M7, is
+no longer required; world state still has to survive saving and loading in the
+port's own format.
 
 - [x] **M0: Baseline** — reference build, release target, module map, and
       evidence process established. The exact TP 6.0/TASM/EXEPACK toolchain

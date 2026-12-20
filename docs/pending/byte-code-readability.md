@@ -1,0 +1,87 @@
+# Make byte and address code readable
+
+## Context
+Game code reaches state through raw offsets, addresses and bit masks, which is hard to read.
+The same field is even addressed twice: `ExplorationSession.cs:374-384` writes game delay as
+zone 0 byte `0x1F8` and again as word `0x4BFC`; attacked-ally as zone 1 byte `0x666` and `0x7F33`.
+Goal: each address, offset and bit is named once. **Game behavior does not change.**
+The world byte storage stays, because scripts address it.
+
+Decision (2026-12-20): compatibility with old saves, both original DOS saves and saves already
+written by the port, is no longer required. The save format changes (Phase 2); original game
+content is still loaded in its original formats.
+
+Out of scope: `ModernGoldBox.Emulation`, `KrynnSoundDriverData`, ECL opcode decoding, data tables.
+
+## Phase 1: world memory view
+Rule: game rules and screens never see offsets or addresses.
+
+- In `src/ChampionsOfKrynn.Core/Game/`, add `IKrynnWorld`: named properties and operations only,
+  no offsets, addresses or zone bytes. `CampSession` depends on it.
+- Move `KrynnWorldState` (the zone storage) to `src/ChampionsOfKrynn.Formats`, implementing
+  `IKrynnWorld`. Offsets and Pascal reference comments live there, each named once. Core does
+  not reference Formats.
+- `CampSession.GetOrCreateWorldState` calls `KrynnWorldState.CreateNewGame`; have the caller
+  supply the new-game world instead.
+- `CampSession` binds `GameClock` (Engine) to `ClockStorage`. Keep that one `Memory<byte>` on
+  the interface, passed through without being read, unless the clock is given an abstraction.
+- One view in Formats serves both the raw zones and `GbvmMemory`. Over `GbvmMemory` it goes
+  through `ReadWord`/`WriteWord`, so the existing side effects stay (character window, view-3D
+  switch, `$4BEA` facing).
+- Replace raw access in `ExplorationSession`, `ExplorationEclEventHandler`,
+  `EclCombatEventHandler`, `EclCombatRouter`, `LegacyGameSaveReader`, `GbvmOverlandPosition`.
+  `KrynnZone1Registers` stays for script-operand use, derived from the same offsets.
+- Remove a double write only where the world state and the script memory demonstrably share
+  storage (check how the session builds its memory; keep both if it can own separate zones).
+- Name a field only from its Pascal declaration (`types.pas:441-512`) or a documented use.
+- Tests: Core tests use a small in-memory `IKrynnWorld`; move `KrynnWorldStateTests` to
+  `tests/ChampionsOfKrynn.Formats.Tests` with its expectations unchanged.
+
+## Phase 2: JSON save format
+- Replace `LegacyGameSave*` (`Formats/Saves`) and the binary character and party save files with
+  their `Modern*SaveCodec` JSON side files (`Formats/Characters`) by one versioned JSON format.
+  No converter for old saves.
+- First list every value that survives a save today, including ones kept only because a whole
+  record or zone is copied. Give each one the game uses a named JSON field.
+- Store the three world zones in full: scripts keep story progress there.
+- Keep the save safety behavior (transaction, conflict detection, `SaveDirectoryGuard`).
+- Update the `--dev` party-save editor (`ModernGoldBox.App`) and any other save reader.
+- Keep `CharacterRecordCodec` and the record reading path: monster data uses the same record.
+  Delete record writing only once nothing calls it.
+- Update the save compatibility milestones (M5, M7) in `docs/PORTING_README.md`.
+
+## Phase 3: record layouts (loading only)
+- Add `CharacterRecordLayout` (named offsets and lengths) in `Formats/Characters`, used by both
+  `CharacterRecordDto` and `CharacterRecordMapper` (which has about 100 literal accesses).
+- Item and effect codecs already read named fields in order; change them only where a bare
+  number remains.
+
+## Phase 4: flags and magic values (Core rules)
+- `[Flags] ItemProperties` for `definition.Properties` (`ReadiedItemQuery`,
+  `WeaponAdjustmentService`, `CombatWeaponProfileFactory`).
+- A helper for item special bytes (`> 0x80`, `& 0x7F`), extending `Items/EquipmentItemEffect.cs`,
+  used by `AbilityRecalculationService`, `StrengthRecalculationService`,
+  `ThiefSkillCalculator`, `CharacterDerivedStatCalculator`.
+- Named NPC members on `CharacterIdentity` for `Npc < 0x80`, `> 0x7F`, `0xB3`, `& 0x7F`.
+- Named masks for element, character-type, target-flag, terrain-class and pending-spell bits
+  (reuse `EquipmentItemEffect`'s pending-spell encoding).
+- Take each bit's meaning from the Pascal source. Where it gives none, leave the literal with a
+  comment instead of inventing a name. Keep signed/unsigned and `<` vs `<=` edges exactly.
+
+## Working rules
+- One phase at a time, one area per step, keeping `PORT DEFECT` / `SOURCE DEFECT` /
+  `Unimplemented` comments next to the code they describe.
+- After each phase run `python3 tools/pascal_source_inventory.py`, review the tracker diff, and
+  update `docs/pascal-routine-mapping.csv` if it names a renamed member.
+
+## Verification
+- Before editing: `dotnet test ModernGoldBox.slnx` to record the baseline.
+- Phase 1: add tests in `tests/ChampionsOfKrynn.Formats.Tests` that write each view property
+  over both the raw zones and `GbvmMemory` and check the exact bytes and addresses.
+- Phase 2: save, reload and compare the whole game state, with every listed value set to a
+  non-default. Replace the legacy save tests; re-read the Pascal source before changing any
+  game-state expectation.
+- Phases 3 and 4: add tests only where existing ones do not cover a boundary (record reading;
+  NPC values `0x7F`, `0x80`, `0xB3`).
+- After each phase: the full `dotnet test ModernGoldBox.slnx`. Outside the replaced save-format
+  tests, no expected values change.
