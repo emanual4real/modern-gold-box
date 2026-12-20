@@ -118,6 +118,8 @@ public sealed class EclEncounterState
     public void SetSurpriseMask(byte surpriseMask) =>
         SurpriseMask = surpriseMask;
 
+    public void SetDistance(byte distance) => Distance = distance;
+
     public void SetDuel(bool duel) => Duel = duel;
 
     public void Restore(
@@ -133,7 +135,8 @@ public sealed class EclEncounterState
     {
         monsters.Clear();
         CreatureCount = 0;
-        Distance = 0;
+        // Distance is zone1^.monsterDist, which clearing the monsters
+        // leaves alone (eclvm.pas:EclClearMonsters, lines 693-710).
         MonsterPicture = 0;
         SetupPicture = 0;
         RequestedDistance = 0;

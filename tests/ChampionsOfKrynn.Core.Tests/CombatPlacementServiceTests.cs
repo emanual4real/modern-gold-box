@@ -157,6 +157,32 @@ public sealed class CombatPlacementServiceTests
         Assert.False(CombatCreatureGrid.OccupiesArena(removed));
     }
 
+    [Fact]
+    public void OutOfPlayCreaturesDoNotSizeTheFormation()
+    {
+        // charhlp.pas:CountTeams, lines 1362-1374, gives two in-play members
+        // one row, so the third creature starts a new leg (combatst.pas:
+        // 661-686) rather than finishing the first.
+        var party = Enumerable.Range(1, 5)
+            .Select(id => Combatant(id, CombatSide.Player))
+            .ToArray();
+        foreach (var downed in party.Skip(2))
+        {
+            downed.Character.InPlay = false;
+        }
+        var service = new CombatPlacementService(
+            new CombatArenaState(23));
+
+        var unplaced = service.PlaceAll(
+            party,
+            GridDirection.South,
+            monsterDistance: 1);
+
+        Assert.Empty(unplaced);
+        Assert.Equal(new CombatPosition(26, 11), party[1].Position);
+        Assert.Equal(new CombatPosition(25, 11), party[2].Position);
+    }
+
     private static CombatantState Combatant(
         int id,
         CombatSide side,

@@ -131,10 +131,14 @@ public sealed class CombatPlacementService
                 }
             }
         }
+        // charhlp.pas:CountTeams, lines 1362-1374: only creatures in play
+        // size a team's formation.
         var playerCount = combatants.Count(
-            combatant => combatant.Side == CombatSide.Player);
+            combatant => combatant.Side == CombatSide.Player &&
+                combatant.Character.InPlay);
         var enemyCount = combatants.Count(
-            combatant => combatant.Side == CombatSide.Enemy);
+            combatant => combatant.Side == CombatSide.Enemy &&
+                combatant.Character.InPlay);
         var teamContexts = new[]
         {
             new TeamPlacementContext(

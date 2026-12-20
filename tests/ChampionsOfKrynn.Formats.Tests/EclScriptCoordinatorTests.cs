@@ -534,7 +534,9 @@ public sealed class EclScriptCoordinatorTests
             KrynnZone1Registers.MonstersDefeated));
         // EclCombat, eclvm.pas:997-999 retains only search bit 0.
         Assert.Equal(1, session.Memory.ReadWord(KrynnZone1Registers.SearchFlags));
-        Assert.Equal(4, session.Memory.ReadWord(KrynnZone1Registers.EncounterDistance));
+        // eclvm.pas:976 and eclmenu.pas:353: a fight outside the 3D view
+        // stores 2.
+        Assert.Equal(2, session.Memory.ReadWord(KrynnZone1Registers.EncounterDistance));
         Assert.Equal(2, session.Memory.ReadWord(KrynnZone1Registers.SurpriseMask));
         Assert.Empty(encounter.Monsters);
     }
@@ -589,6 +591,104 @@ public sealed class EclScriptCoordinatorTests
             0,
             session.Memory.ReadWord(
                 KrynnZone1Registers.MonstersDefeated));
+    }
+
+    // eclvm.pas:EclCombat, lines 976-978: the zone word, shortened to the
+    // open distance ahead (here 1), is the fight's distance.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    public void CombatUsesZoneDistanceCappedByWalls(
+        ushort stored,
+        byte expected)
+    {
+        var walls = new byte[256];
+        walls[15 * 16] = 0xF0;
+        var encounter = new EclEncounterState();
+        encounter.LoadMonster(7, 1, 3);
+        var (handler, seen) = CombatDistanceHandler(encounter, walls);
+        var session = CreateSession([]);
+        session.Memory.WriteWord(
+            KrynnZone1Registers.EncounterDistance, stored);
+
+        handler.Handle(new(EclEventKind.Combat), session);
+
+        Assert.Equal([expected], seen);
+        Assert.Equal(
+            expected,
+            session.Memory.ReadWord(KrynnZone1Registers.EncounterDistance));
+    }
+
+    [Fact]
+    public void ClearMonstersKeepsTheDistanceForTheNextFight()
+    {
+        // eclvm.pas:EclClearMonsters, lines 693-710, leaves monsterDist.
+        var encounter = new EclEncounterState();
+        var (handler, seen) = CombatDistanceHandler(encounter, new byte[256]);
+        var session = CreateSession([]);
+        handler.Handle(
+            new(EclEventKind.SetupMonster, Values: [5, 2, 6]), session);
+
+        handler.Handle(new(EclEventKind.ClearMonsters), session);
+        Assert.Equal(2, encounter.Distance);
+        encounter.LoadMonster(7, 1, 3);
+        handler.Handle(new(EclEventKind.Combat), session);
+
+        Assert.Equal([(byte)2], seen);
+    }
+
+    [Fact]
+    public void CombatWithoutMonstersLeavesTheDistanceAlone()
+    {
+        // eclvm.pas:920: only a fight reaches lines 976-978.
+        var encounter = new EclEncounterState();
+        var (handler, _) = CombatDistanceHandler(encounter, new byte[256]);
+        var session = CreateSession([]);
+        session.Memory.WriteWord(KrynnZone1Registers.EncounterDistance, 4);
+
+        handler.Handle(new(EclEventKind.Combat), session);
+
+        Assert.Equal(
+            4,
+            session.Memory.ReadWord(KrynnZone1Registers.EncounterDistance));
+    }
+
+    private static (EclEncounterEventHandler Handler, List<byte> Seen)
+        CombatDistanceHandler(EclEncounterState encounter, byte[] walls)
+    {
+        var map = new ExplorationMapState(
+            new GeoMap(
+                walls,
+                new byte[256],
+                new byte[256],
+                new byte[256]),
+            0,
+            0,
+            MapFacing.North);
+        var seen = new List<byte>();
+        var handler = new EclEncounterEventHandler(
+            encounter,
+            view3d: true,
+            mapState: map,
+            next: new CallbackHandler(() =>
+            {
+                seen.Add(encounter.Distance);
+                return new(
+                    CombatOutcome: CombatOutcome.PlayerVictory,
+                    SourceCombatResult: 0,
+                    MonstersDefeated: 0,
+                    BankFlagRaised: false);
+            }));
+        return (handler, seen);
+    }
+
+    private sealed class CallbackHandler(Func<EclEventResponse> respond)
+        : IEclEventHandler
+    {
+        public EclEventResponse? Handle(
+            EclEvent eclEvent,
+            EclSession session) => respond();
     }
 
     [Fact]

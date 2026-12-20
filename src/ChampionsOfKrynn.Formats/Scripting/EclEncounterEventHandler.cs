@@ -142,6 +142,9 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                     surprise);
                 return null;
             case EclEventKind.Combat:
+                // Before the next handler, which stops the script here to
+                // run the fight.
+                PrepareCombatDistance(session);
                 var response = next?.Handle(eclEvent, session) ??
                     throw new InvalidOperationException(
                         "No ECL event handler is configured for Combat.");
@@ -160,6 +163,40 @@ public sealed class EclEncounterEventHandler : IEclEventHandler
                 }
                 return next.Handle(eclEvent, session);
         }
+    }
+
+    /// <summary>
+    /// eclvm.pas:EclCombat, lines 976-978: a fight starts at the zone's
+    /// monster distance, shortened to the open distance ahead. The zone word
+    /// is read, so a distance kept across CLEAR MONSTERS (lines 693-710) or
+    /// written by the script applies.
+    /// </summary>
+    private void PrepareCombatDistance(EclSession session)
+    {
+        // Line 920: COMBAT without monsters or a duel is no fight.
+        if (state.CreatureCount == 0 && !state.Duel)
+        {
+            return;
+        }
+        var distance = session.Memory.ReadWord(
+            KrynnZone1Registers.EncounterDistance);
+        if (!currentView3D())
+        {
+            // eclmenu.pas:MaxMonsterDist, lines 351-353: outside the 3D
+            // view it also stores 2 in the zone word.
+            distance = 2;
+        }
+        else if (mapState is not null)
+        {
+            distance = Math.Min(
+                distance,
+                (ushort)mapState.MaximumOpenDistance());
+        }
+        // PORT DEFECT: monsterDist is a Word; this state keeps a Byte.
+        state.SetDistance((byte)Math.Min(distance, (ushort)byte.MaxValue));
+        session.Memory.WriteWord(
+            KrynnZone1Registers.EncounterDistance,
+            state.Distance);
     }
 
     /// <summary>
