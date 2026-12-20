@@ -41,6 +41,27 @@ public sealed class EclMonsterDisplayTests
     }
 
     [Fact]
+    public void AMapRedrawAfterAPictureLetsTheSpriteApproachAgain()
+    {
+        // eclvm.pas:EclPicture, line 350, sets monFlags[1], so
+        // DisplayMonster (line 390) draws no sprite; CALL $AE11 clears
+        // the flags when it redraws the view (line 1728). The demo shows
+        // PIC 59, refreshes the map, then SETUP MONSTER and APPROACH.
+        var display = new EclMonsterDisplay();
+        display.Picture(59);
+        display.Display(10, 10, 2, true, false, NoPortrait);
+        Assert.Null(display.SpriteFrame);
+
+        display.MapRedrawn();
+        display.Display(10, 10, 2, true, false, NoPortrait);
+
+        Assert.Equal(3, display.SpriteFrame);
+        Assert.True(display.SpriteLoaded);
+        Assert.False(display.CloseUpShown);
+        Assert.False(display.EclGraphics);
+    }
+
+    [Fact]
     public void OutsideThe3dViewNothingIsLoadedOrDrawn()
     {
         // Lines 395, 404 and 411.

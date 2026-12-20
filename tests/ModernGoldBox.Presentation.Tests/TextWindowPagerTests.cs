@@ -47,4 +47,31 @@ public sealed class TextWindowPagerTests
             "replacement",
             pager.CurrentPage);
     }
+
+    [Fact]
+    public void AMessageWhoseFirstWordDoesNotFitStartsANewRow()
+    {
+        // textrend.pas:DisplayMessageWindow, lines 372-394: ECL2 57 prints
+        // "...MAY PURCHASE" and then "EQUIPMENT ..." with no space.
+        var pager = new TextWindowPager(38, 6);
+
+        pager.Write("FIND SHOPS WHERE YOU MAY PURCHASE", true);
+        pager.Write("EQUIPMENT TO AID IN YOUR ADVENTURE.");
+
+        Assert.Equal(
+            "FIND SHOPS WHERE YOU MAY PURCHASE\n" +
+            "EQUIPMENT TO AID IN YOUR ADVENTURE.",
+            pager.CurrentPage);
+    }
+
+    [Fact]
+    public void AMessageWhoseFirstWordFitsContinuesTheRow()
+    {
+        var pager = new TextWindowPager(38, 6);
+
+        pager.Write("ABC", true);
+        pager.Write("DEF GHI");
+
+        Assert.Equal("ABCDEF GHI", pager.CurrentPage);
+    }
 }

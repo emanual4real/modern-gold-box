@@ -45,7 +45,18 @@ public sealed class CharacterIdentity
     }
     public ushort Age { get; set; }
     public byte Npc { get; private set; }
-    public byte CreatureId { get; init; }
+    private byte creatureId;
+    public byte CreatureId
+    {
+        get => creatureId;
+        init => creatureId = value;
+    }
+
+    /// <summary>
+    /// saveload.pas:AddCreatureToParty, line 588: a creature added to the
+    /// party keeps its monster number as its creature ID.
+    /// </summary>
+    public void SetCreatureId(byte value) => creatureId = value;
     public byte CharacterType { get; set; }
 
     public void SetCharacterType(byte characterType) =>

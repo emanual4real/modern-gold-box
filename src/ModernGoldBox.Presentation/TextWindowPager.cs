@@ -46,9 +46,38 @@ public sealed class TextWindowPager
         {
             Clear();
         }
-        text += value;
+        text += BoundaryBreak(value) + value;
         Rebuild();
         return HasMorePages;
+    }
+
+    /// <summary>
+    /// textrend.pas:DisplayMessageWindow, lines 372-394, measures each word
+    /// of a message against the cursor, so a message that continues the
+    /// last row with no space between them (a script printing "...PURCHASE"
+    /// and then "EQUIPMENT ...") starts a new row when its first word does
+    /// not fit, and otherwise continues the row as typed. Wrapping the
+    /// joined text would glue the two words into one.
+    /// </summary>
+    private string BoundaryBreak(string value)
+    {
+        if (text.Length == 0 ||
+            value.Length == 0 ||
+            text[^1] is ' ' or '\n' ||
+            value[0] == ' ')
+        {
+            return string.Empty;
+        }
+
+        var wordLength = value.IndexOf(' ') is var space and >= 0
+            ? space
+            : value.Length;
+        var lastRow = lines.Count > 0
+            ? lines[^1].Length
+            : 0;
+        return lastRow + wordLength > width
+            ? "\n"
+            : string.Empty;
     }
 
     public bool NewLine()

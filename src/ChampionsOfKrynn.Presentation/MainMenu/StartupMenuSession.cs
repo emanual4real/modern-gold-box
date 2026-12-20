@@ -5,6 +5,7 @@ using ChampionsOfKrynn.Core.Game;
 using ChampionsOfKrynn.Core.Magic;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Characters;
+using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Presentation.Characters;
 using ModernGoldBox.Engine;
 using ModernGoldBox.Presentation;
@@ -799,6 +800,11 @@ public sealed class StartupMenuSession
         }
 
         IsDemo = true;
+        // fixmain.pas:107: the demo runs at game speed 9, the slowest
+        // (gameinit.pas:158, 269 sets 4 again when the demo ends). The
+        // speed paces the typed text and every pause in the script.
+        Camp.Options.SetGameDelay(9);
+        Camp.GetOrCreateKrynnWorld().SetGameDelay(9);
         Mode = StartupMenuMode.Adventure;
         GameLoop.BeginAdventuring();
         Selection = 0;

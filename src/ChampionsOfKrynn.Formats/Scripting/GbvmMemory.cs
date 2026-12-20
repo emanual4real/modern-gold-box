@@ -97,6 +97,13 @@ public sealed class GbvmMemory
     public byte FloorColorSelection { get; private set; }
 
     /// <summary>
+    /// GDVars.partyMoved: a script wrote the party's x, y or facing since
+    /// the map view was last redrawn (eclmenu.pas:688, 694, 711). CALL
+    /// $AE11 consumes it (eclvm.pas:1726-1738).
+    /// </summary>
+    public bool PartyMoved { get; set; }
+
+    /// <summary>
     /// GDVars.horizonColorSel, set by a write to $C05F
     /// (eclmenu.pas:719-722).
     /// </summary>
@@ -432,16 +439,18 @@ public sealed class GbvmMemory
         switch (address - 0xBF68)
         {
             case 0xE3:
-                // Unimplemented: lines 688, 694 and 711 also set partyMoved, the
-                // redraw request consumed by CALL $AE11
-                // (eclvm.pas:1726-1734).
+                // Lines 688, 694 and 711 set partyMoved, the redraw request
+                // consumed by CALL $AE11 (eclvm.pas:1726-1734).
+                PartyMoved = true;
                 // Line 689: mapState.x is a ShortInt and keeps the low byte.
                 MapWindow.X = unchecked((sbyte)value);
                 break;
             case 0xE4:
+                PartyMoved = true;
                 MapWindow.Y = unchecked((sbyte)value);
                 break;
             case 0xE5:
+                PartyMoved = true;
                 // Lines 697-712: 4 is taken away until 0..3 remain, then
                 // mapped to North, East, South or West.
                 MapWindow.Facing = (byte)(value % 4 * 2);

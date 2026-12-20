@@ -208,6 +208,21 @@ public sealed class KrynnGame : Game
         }
         try
         {
+        if (titleSequence.Complete &&
+            menu.IsDemo &&
+            (displayInput.IsPressed(Keys.Escape) ||
+             displayInput.IsPressed(Keys.Q)))
+        {
+            // PORT DEFECT: in the source the demo reads no keys
+            // (gameio.pas:149-150) and ends only with its script. The
+            // port lets Escape or Q leave it from any demo screen, on the
+            // user's instruction (2026-12-20).
+            combat.Reset();
+            exploration.Reset();
+            menu.ReturnFromDemo(keyboard);
+            titleSequence.Restart(keyboard);
+            return;
+        }
         if (!titleSequence.Complete)
         {
             titleSequence.Update(gameTime, keyboard);

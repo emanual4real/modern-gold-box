@@ -1045,6 +1045,8 @@ if (demoGeoIndex >= 0)
         "--demo-head-archive");
     var demoBodyPath = OptionalOptionPath(
         "--demo-body-archive");
+    var demoBigPicturePath = OptionalOptionPath(
+        "--demo-bigpic-archive");
     try
     {
         var geoArchive = ReadBoundedArchive(geoPath);
@@ -1070,6 +1072,9 @@ if (demoGeoIndex >= 0)
         var demoBodyArchive = demoBodyPath is null
             ? (ReadOnlyMemory<byte>?)null
             : ReadBoundedArchive(demoBodyPath);
+        var demoBigPictureArchive = demoBigPicturePath is null
+            ? (ReadOnlyMemory<byte>?)null
+            : ReadBoundedArchive(demoBigPicturePath);
         var spriteCodec = new DaxSpriteAnimationCodec();
         var geoCodec = new DaxGeoMapCodec();
         var eclCodec = new DaxEclScriptCodec();
@@ -1102,16 +1107,32 @@ if (demoGeoIndex >= 0)
             BodyLoader = demoBodyArchive is { } demoBodies
                 ? id => pictureCodec.Read(demoBodies.Span, id)
                 : null,
-            PictureLoader = id => pictureAnimationCodec.Read(
-                pictureArchive,
-                id),
+            // eclvm.pas:EclPicture loads ids from 112 up from
+            // BIGPIC<currentDisk>, as the normal start does with disk 1;
+            // the demo's script shows BIGPIC2 entries 116 and 119.
+            PictureLoader = id =>
+                id >= 112
+                    ? demoBigPictureArchive is { } demoBigPictures
+                        ? pictureCodec.Read(demoBigPictures.Span, id)
+                        : throw new KeyNotFoundException(
+                            $"BIGPIC entry {id} has no configured archive.")
+                    : pictureAnimationCodec.Read(
+                        pictureArchive,
+                        id),
             ScriptLoader = demoScriptLoader,
             WallSetLoader = id => wallCodec.Read(
                 wallArchive,
                 id),
-            SymbolLoader = id => pictureCodec.Read(
-                symbolArchive,
-                id),
+            // gameinit.pas:211-212 loads symbol sets 202 and 203 once, at
+            // start-up, while currentDisk is still 1 (gameinit.pas:160),
+            // so the demo keeps using disk 1's copies: 8X8D2.DAX holds
+            // neither. Every other set comes from disk 2 (sym8x8.pas:
+            // Load8x8Set reads 8X8D<currentDisk>, and the demo sets the
+            // disk to 2 at fixmain.pas:107).
+            SymbolLoader = id =>
+                id is 202 or 203 && baseStart.SymbolLoader is { } disk1
+                    ? disk1(id)
+                    : pictureCodec.Read(symbolArchive, id),
             CreatureCatalog = new DaxEclCreatureCatalog(
                 characterArchive,
                 specialArchive,

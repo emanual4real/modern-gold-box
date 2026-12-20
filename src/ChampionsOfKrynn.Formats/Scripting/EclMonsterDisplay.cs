@@ -229,6 +229,20 @@ public sealed class EclMonsterDisplay
     }
 
     /// <summary>
+    /// CALL $AE11 redrew the map view because a picture or sprite was up or
+    /// the party moved (eclvm.pas:1726-1738): the monster flags are
+    /// cleared with eclGraphics and spriteShown, so the next DisplayMonster
+    /// draws the sprite again instead of treating a close-up as shown.
+    /// </summary>
+    public void MapRedrawn()
+    {
+        ClearFlags();
+        SpriteShown = false;
+        EclGraphics = false;
+        RedrawView();
+    }
+
+    /// <summary>
     /// The party moved or turned, so the view was drawn again over the
     /// sprite; the flags stay.
     /// </summary>

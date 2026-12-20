@@ -1,6 +1,8 @@
 # Pascal Port Status: units not finished
 
-Related: [finished units](../completed/port-status.md).
+Related: [finished units](../completed/port-status.md), and the
+[Milestone 1 completion checklist](./cok-completion.md), which sorts every open
+item into decisions, work, playthrough checks and dropped items.
 
 Unit-level status of the port, with links to the detailed status document for
 each subsystem. Status values and their requirements are defined in

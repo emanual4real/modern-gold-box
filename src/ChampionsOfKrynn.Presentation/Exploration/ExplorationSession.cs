@@ -529,6 +529,13 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             Map,
             Ecl,
             party);
+        // eclvm.pas:1726-1738: a map refresh that redraws the view clears
+        // the monster flags (line 1728).
+        Ecl.MonsterViewDirty = () =>
+            encounterHandler.MonsterDisplay.EclGraphics ||
+            encounterHandler.MonsterDisplay.SpriteShown;
+        Ecl.MapRedrawn = () =>
+            encounterHandler.MonsterDisplay.MapRedrawn();
         partyHandler = new(
             party,
             creatureCatalog,
@@ -907,7 +914,19 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         NoncombatInterface.PartyPanelColumn(
             InterfaceState,
             AreaView,
-            specialView: false);
+            specialView: BigPictureShown);
+
+    /// <summary>
+    /// GDVars.specialView (eclvm.pas:355-358): a big picture other than
+    /// the overland map (121) is up. It replaces the whole map area, draws
+    /// the row divider in place of the view frame
+    /// (portrait.pas:DisplayBigPic) and hides the party roster
+    /// (charhlp.pas:530). Approximated by the picture on screen: CLEAR BOX
+    /// and COMBAT, which clear the source flag, also clear the picture.
+    /// </summary>
+    public bool BigPictureShown =>
+        ScenePictureId >= ExplorationEclEventHandler.BigPictureFirstId &&
+        ScenePictureId != ExplorationEclEventHandler.OverlandMapPictureId;
 
     /// <summary>
     /// Starts one explore.pas:MapMainMenu call: line 324 clears
@@ -2009,7 +2028,15 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             return false;
         }
 
-        SceneText = string.Join(" ", messages);
+        // eclvm.pas:EclPrint, lines 412-427: the typed text stays in its
+        // window (rows 17-22) until the next print or a CLEAR BOX
+        // replaces it; a Delay or picture step leaves it. The demo reads
+        // no key to dismiss it, so a step with nothing to print keeps it.
+        if (messages.Count > 0 ||
+            Ecl.PendingClearBox is not null)
+        {
+            SceneText = string.Join(" ", messages);
+        }
         EndCampAfterInterruptedRun();
         return true;
     }

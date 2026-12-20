@@ -22,9 +22,10 @@ minutes, tens of minutes, hours, days, months and years (`gametime.pas:195-209`,
 `types.pas:218`). The clock work is done; see
 [completed](../completed/save-world.md#clock). What remains:
 
-- [ ] Year 256: the port wraps the year to 0 and ages the party once. The
+- [x] Year 256 (decided 2026-12-20: fix the source defect; `GameClock.cs`
+      now carries a `SOURCE DEFECT:` comment). The port wraps the year to 0 and ages the party once. The
       source never lowers the year, so every later `ValidateClock` call ages
-      the party again (`gametime.pas:169-181`). Marked `PORT DEFECT` in
+      the party again (`gametime.pas:169-181`). Documented as a `SOURCE DEFECT` in
       `GameClock`; practically unreachable.
 
 ### 2. Byte-level fidelity
@@ -66,8 +67,8 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
 - [ ] `SaveGame` (Partial): disk-space and error behavior.
 - [ ] `SaveChar` (Partial): original name sanitizer, retry prompts, omitting
       empty companion files.
-- [ ] `DeleteCharacterFiles` (Partial): decide whether to keep the deliberate
-      safeguards.
+- [x] `DeleteCharacterFiles` (Partial): the deliberate safeguards are kept
+      (decided 2026-12-20).
 - [ ] `ComputePartySaveSize` (Partial): original DAT size.
 - [ ] `gameinit.ResetGameState` (Partial): reset of graphics, sound, map and
       other runtime state.

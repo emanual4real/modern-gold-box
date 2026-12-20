@@ -54,6 +54,25 @@ public sealed class StartupMenuSessionTests
     }
 
     [Fact]
+    public void DemoRunsAtGameSpeedNineAndEndsAtFour()
+    {
+        // fixmain.pas:107 sets gameDelay 9 for the demo; gameinit.pas:158
+        // and 269 start a game, and reset it after the demo, at 4.
+        var session = CreateSession();
+        Assert.Equal(4, session.Camp.GetOrCreateKrynnWorld().GameDelay);
+
+        session.BeginDemo();
+
+        Assert.Equal(9, session.Camp.Options.GameDelay);
+        Assert.Equal(9, session.Camp.GetOrCreateKrynnWorld().GameDelay);
+
+        session.ReturnFromDemo();
+
+        Assert.Equal(4, session.Camp.Options.GameDelay);
+        Assert.Equal(4, session.Camp.GetOrCreateKrynnWorld().GameDelay);
+    }
+
+    [Fact]
     public void MainMenuUsesSourceHotkeys()
     {
         var session = CreateSession(

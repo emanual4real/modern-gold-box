@@ -167,10 +167,12 @@ public sealed class GameClock
             }
         }
 
-        // PORT DEFECT: ValidateClock (gametime.pas:169-181) never takes
+        // SOURCE DEFECT: ValidateClock (gametime.pas:169-181) never takes
         // 256 off the year: once the year reaches 256 it stays there, and
-        // every later ValidateClock call ages the party again. Here the
-        // year wraps to 0 and the party is aged once.
+        // every later ValidateClock call ages the party again, so the party
+        // would age a year per clock check. Fixed on the user's explicit
+        // instruction (2026-12-20): the year wraps to 0 and the party is
+        // aged once. This is a deliberate fix, not a Port defect.
         if (values[(int)GameClockUnit.Year] >= 256)
         {
             yearBoundaryCrossings = 1;

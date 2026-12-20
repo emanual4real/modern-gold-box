@@ -490,16 +490,6 @@ public sealed class MonoGameExploration
             return;
         }
 
-        if (automatic &&
-            (Pressed(keyboard, Keys.Escape) ||
-             Pressed(keyboard, Keys.Q)))
-        {
-            // PORT DEFECT: in the source the demo reads no keys
-            // (gameio.pas:149-150) and ends only with its script; the port
-            // lets Escape or Q leave it.
-            ExitRequested = true;
-            return;
-        }
         if (DeveloperShortcuts &&
             Pressed(keyboard, Keys.Q))
         {
@@ -1032,10 +1022,13 @@ public sealed class MonoGameExploration
                                      38))
                          .Take(6))
             {
+                // eclvm.pas:EclPrint, lines 420 and 424: the message
+                // window (1,17)-(38,22) in LightGreen on Black, as the
+                // other ECL text screens draw it.
                 screen.Write(
-                    2,
+                    1,
                     row++,
-                    14,
+                    10,
                     0,
                     line);
             }
@@ -1089,7 +1082,31 @@ public sealed class MonoGameExploration
             // which MenuHorizontal's own clear past the menu text
             // (menucore.pas, lines 197-199) leaves looking the same.
             BottomLine.Clear(screen);
-            DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
+            if (!automatic)
+            {
+                // eclvm.pas:GameLoop, lines 2082-2090: the demo removes
+                // the party after the entry script and never reaches
+                // MapMainMenu, so no menu is drawn while it runs.
+                DrawHorizontalMenu(screen, session.MapMenu.CurrentMenu);
+            }
+        }
+        DrawFrameForPicture(spriteBatch, screen, session);
+    }
+
+    /// <summary>
+    /// portrait.pas:DisplayBigPic (lines 255-261): a big picture draws the
+    /// row divider, not the view frame whose column divider and party
+    /// panel would cross it.
+    /// </summary>
+    private void DrawFrameForPicture(
+        SpriteBatch spriteBatch,
+        MonoGameTextScreen screen,
+        ExplorationSession session)
+    {
+        if (session.BigPictureShown)
+        {
+            DrawRowDivider(spriteBatch, screen);
+            return;
         }
         DrawViewFrame(spriteBatch, screen);
     }
@@ -1161,9 +1178,13 @@ public sealed class MonoGameExploration
         // with LightGreen menu text and White hotkeys/highlight, after
         // Move's ClearBottomLine (line 429), as in the 3D view.
         BottomLine.Clear(screen);
-        DrawHorizontalMenu(
-            screen,
-            session.MapMenu.CurrentMenu);
+        if (!automatic)
+        {
+            // The demo never reaches MapMainMenu (eclvm.pas:2082-2090).
+            DrawHorizontalMenu(
+                screen,
+                session.MapMenu.CurrentMenu);
+        }
     }
 
     private void DrawOverlandInteraction(
@@ -1527,7 +1548,7 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        DrawViewFrame(spriteBatch, screen);
+        DrawFrameForPicture(spriteBatch, screen, session);
         DrawScenePicture(spriteBatch, session);
         var row = 17;
         foreach (var line in textReveal.VisibleText

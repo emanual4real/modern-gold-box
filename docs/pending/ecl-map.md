@@ -73,7 +73,12 @@ row of the [routine mapping](../pascal-routine-mapping.csv).
       (`eclmenu.pas:688`, `694`, `711`, `1031`), `viewColorsChanged` (716,
       721). `CALL $AE11` (`eclvm.pas:1726-1737`) consumes them. `redrawSky`
       (`$4BFD`/`$4BFE`) needs no flag: the sky color is read every frame. The port always refreshes the
-      wall ahead there.
+      wall ahead there. Done 2026-12-20: `partyMoved` (`GbvmMemory.PartyMoved`)
+      and `eclGraphics` (`ExplorationEclEventHandler`) make `RefreshMap`
+      redraw the map view over a shown picture and clear the monster flags
+      (`EclMonsterDisplay.MapRedrawn`, eclvm.pas:1728), which the demo needs
+      (ECL2 #57). Open: `viewColorsChanged`, `spriteShown` and the
+      `eclmenu.pas:1031` write.
 - Drawing the view with the floor/horizon colour selections written to
   `$C059`/`$C05F` (`mapview.pas:83-86`) is Intentionally deferred: the source
   applies them in CGA mode only (operator decision, 2026-12-20).

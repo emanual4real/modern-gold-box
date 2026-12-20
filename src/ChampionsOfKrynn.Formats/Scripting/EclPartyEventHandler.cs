@@ -272,6 +272,8 @@ public sealed class EclPartyEventHandler : IEclEventHandler
             var character = catalog.Create(
                 creatureId,
                 party.Members.Count);
+            // saveload.pas, line 588.
+            character.Identity.SetCreatureId(creatureId);
             // saveload.pas:AddCharToParty, lines 600-620: appended, current
             // and counted in the party-size word.
             party.Add(character);

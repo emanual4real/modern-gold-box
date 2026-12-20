@@ -739,6 +739,68 @@ public sealed class ExplorationSessionTests
         Assert.Null(handler.WallSetChanges[2]);
     }
 
+    [Fact]
+    public void RefreshMapRedrawsTheViewOverAShownPicture()
+    {
+        // eclvm.pas:EclCall $AE11, lines 1726-1738: eclGraphics makes the
+        // map view replace the picture; PICTURE (line 351) sets it.
+        var picture = new DaxPicture(1, 1, 0, 0, [[0, 0, 0, 0, 0, 0, 0, 0]]);
+        var handler = new ExplorationEclEventHandler(
+            pictureLoader: id => id == 7
+                ? picture
+                : throw new KeyNotFoundException());
+        var scriptSession = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+        scriptSession.Memory.WriteWord(
+            KrynnZone1Registers.PictureLoading,
+            255);
+
+        handler.Handle(new(EclEventKind.Picture, 7), scriptSession);
+        Assert.Same(picture, handler.PendingPicture);
+
+        handler.Handle(new(EclEventKind.RefreshMap), scriptSession);
+
+        Assert.Null(handler.PendingPicture);
+        Assert.True(handler.ClearPicture);
+    }
+
+    [Fact]
+    public void RefreshMapAfterAPartyMoveClearsThePictureAndTheRequest()
+    {
+        // eclmenu.pas:688, 694 and 711 set partyMoved.
+        var handler = new ExplorationEclEventHandler();
+        var scriptSession = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+        scriptSession.Memory.WriteWord(0xC04B, 13);
+        Assert.True(scriptSession.Memory.PartyMoved);
+
+        handler.Handle(new(EclEventKind.RefreshMap), scriptSession);
+
+        Assert.True(handler.ClearPicture);
+        Assert.False(scriptSession.Memory.PartyMoved);
+    }
+
+    [Fact]
+    public void RefreshMapWithNothingToRedrawLeavesThePicture()
+    {
+        var handler = new ExplorationEclEventHandler();
+        var scriptSession = new EclSession(
+            new EclScript(
+                [0x8000, 0x8000, 0x8000, 0x8000, 0x8000],
+                new byte[1],
+                0));
+
+        handler.Handle(new(EclEventKind.RefreshMap), scriptSession);
+
+        Assert.False(handler.ClearPicture);
+    }
+
     [Theory]
     [InlineData(8, 10)]
     [InlineData(10, 11)]

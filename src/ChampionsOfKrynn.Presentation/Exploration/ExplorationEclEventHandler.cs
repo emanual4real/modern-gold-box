@@ -22,6 +22,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     private readonly Func<byte, WallSetDefinition>? wallSetLoader;
     private readonly Dictionary<int, WallSetDefinition?> wallSetChanges = [];
     private readonly bool pauseOnDelay;
+    // GDVars.eclGraphics (eclvm.pas:351, cleared at 371, 1585 and 1735): a
+    // PICTURE is on screen, so the next map refresh redraws the view.
+    private bool eclGraphics;
     private readonly Action<ushort>? soundCommand;
 
     public ExplorationEclEventHandler(
@@ -111,6 +114,18 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     public bool CampProgramRequested { get; private set; }
     public bool MainMenuProgramRequested { get; private set; }
 
+    /// <summary>
+    /// Whether the monster display (a close-up or a sprite) has something
+    /// the next map redraw covers: eclGraphics or spriteShown.
+    /// </summary>
+    public Func<bool>? MonsterViewDirty { get; set; }
+
+    /// <summary>
+    /// Called when RefreshMap redraws the view (eclvm.pas:1728 clears the
+    /// monster flags).
+    /// </summary>
+    public Action? MapRedrawn { get; set; }
+
     public void Reset()
     {
         messages.Clear();
@@ -177,6 +192,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 }
                 return null;
             case EclEventKind.ClearBox:
+                eclGraphics = false;
                 ClearPicture = true;
                 PendingViewFrame = true;
                 PendingClearBox = new(
@@ -188,6 +204,23 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                         KrynnZone1Registers.SearchFlags) & 1) != 0);
                 return null;
             case EclEventKind.RefreshMap:
+                // eclvm.pas:EclCall $AE11, lines 1726-1738: when a picture
+                // was shown (eclGraphics) or the party moved, the map view
+                // is drawn again, over the picture. Sky, view-colour and
+                // sprite redraw requests are not tracked.
+                if (eclGraphics ||
+                    session.Memory.PartyMoved ||
+                    (MonsterViewDirty?.Invoke() ?? false))
+                {
+                    MapRedrawn?.Invoke();
+                    eclGraphics = false;
+                    session.Memory.PartyMoved = false;
+                    ClearPicture = true;
+                    PendingPicture = null;
+                    PendingPictureId = null;
+                    PendingPortrait = null;
+                }
+                return null;
             case EclEventKind.RefreshWall:
             case EclEventKind.MoveForward:
                 return null;
@@ -206,6 +239,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 // picture here whenever the event arrives.
                 if (pictureId == 255)
                 {
+                    eclGraphics = false;
                     // eclvm.pas:EclPicture, lines 366-374, and
                     // mapview.pas:DisplayMapView, lines 93-95: on the
                     // overland the redraw is the big picture, which
@@ -225,6 +259,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     KrynnZone1Registers.PictureLoading);
                 if (loading != 255)
                 {
+                    eclGraphics = true;
                     PendingPortrait = (
                         unchecked((byte)loading),
                         (byte)pictureId);
@@ -249,6 +284,7 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                     PendingPicture = pictureLoader((byte)pictureId);
                     PendingPictureId = (byte)pictureId;
                     ClearPicture = false;
+                    eclGraphics = true;
                 }
                 catch (KeyNotFoundException)
                 {

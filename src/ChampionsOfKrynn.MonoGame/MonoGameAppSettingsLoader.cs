@@ -187,6 +187,7 @@ public sealed class MonoGameAppSettingsLoader
         AddExisting(arguments, directory, "--demo-sprite-archive", "SPRIT2.DAX");
         AddExisting(arguments, directory, "--demo-head-archive", "HEAD2.DAX");
         AddExisting(arguments, directory, "--demo-body-archive", "BODY2.DAX");
+        AddExisting(arguments, directory, "--demo-bigpic-archive", "BIGPIC2.DAX");
     }
 
     private static void AddExisting(

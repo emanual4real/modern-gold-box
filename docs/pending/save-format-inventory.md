@@ -1,6 +1,6 @@
 # JSON save format: inventory and decisions (Phase 2 of byte-code-readability)
 
-Status: all decisions made and steps 1-4 done (2026-12-20); the port saves and loads only
+Status: all decisions made and steps 1-4 done (2026-12-20); a save and a load were confirmed working in the real app by the user; the port saves and loads only
 through the JSON files. The "What a save writes today" table below describes the removed
 formats and is kept as history. Phase 1 is done and its tests pass (see
 [byte-code-readability.md](./byte-code-readability.md)).
@@ -87,7 +87,7 @@ Phase 2:
 8. ~~When to delete the original-layout writers.~~ **Decided (2026-12-20): yes, after the JSON
    path passes the replaced tests.** The reader of original saves goes with them, except the
    character reader from decision 7.
-9. ~~File names.~~ **Decided (2026-12-20), assuming the proposed names: `slotA.save.json` for a
+9. ~~File names.~~ **Decided (2026-12-20), proposed names; confirmed working in a real save and load by the user: `slotA.save.json` for a
    slot and `<name>.character.json` for a roster character.** Not the `SAVGAMx`/`CHRDATxN` names.
 10. ~~Tools.~~ **Decided (2026-12-20): retire `tools/InspectLegacySave`** together with the
     original-save readers (decision 8). Until then it builds (fixed after Phase 1). Remove the

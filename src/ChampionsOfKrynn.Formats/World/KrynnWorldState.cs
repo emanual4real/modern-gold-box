@@ -34,6 +34,21 @@ public sealed class KrynnWorldState : IKrynnWorld
     public static KrynnWorldState CreateNewGame()
     {
         var state = new KrynnWorldState();
+        // gameinit.pas:158 and 269: a new game starts at game speed 4.
+        state.SetGameDelay(4);
+        // gameinit.pas:121-126: zone 0 is cleared, then VIEW_3D is set to 1,
+        // so the party starts in a 3D area unless a script says otherwise.
+        // The demo's script (ECL2 #57) relies on it: it loads a 3D map and
+        // draws the approaching monster's sprite only in a 3D area
+        // (eclvm.pas:506, eclmenu.pas:395).
+        // Unimplemented: the other gameinit.pas:121-126 values, difficulty
+        // vars[$4CF4] = 3 and the robe order bytes $4CF9..$4CFB = 2: the
+        // camp options hold the difficulty, and the robe bytes are not
+        // written until a robe is first worn.
+        WriteWord(
+            state.zone0,
+            KrynnWorldLayout.Zone0.View3D,
+            1);
         state.WriteTopJunction(0, 2);
         state.WriteTopJunction(1, 2);
         state.WriteTopJunction(2, 2);

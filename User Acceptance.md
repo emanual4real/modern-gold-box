@@ -430,6 +430,7 @@ Save a game in a free slot just before a winnable fight that drops coins (ideall
 - [ ] Every player character dies: no share, summary or loot; frame with "The monsters rejoice for the party" / "has been destroyed" from column 2, row 5; light magenta "Press any key to continue" on row 24 (lines 684-692)
 
 ### Save and reload
+- [x] Save a game in the port and load it back (JSON slot file; confirmed by the user 2026-12-20).
 Saves are now JSON (`slotA.save.json`, `NAME.character.json`); the port no longer loads original DOS saves, so the comparison below needs a save made in the port, or the original-runtime half only.
 - [ ] Original-runtime movement, ECL, combat, camp, save and reload sequence.
 - [ ] A surviving post-combat, save and reload sequence (the first original encounter killed the party).

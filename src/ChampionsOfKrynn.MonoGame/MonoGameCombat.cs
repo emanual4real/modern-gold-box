@@ -956,7 +956,15 @@ public sealed class MonoGameCombat
         DaxPicture? body = null;
         DaxPicture? head = null;
         string key;
-        if (combatant.IsPartyMember)
+        // saveload.pas:AddCreatureToParty, line 590: a party member added
+        // from a creature (the demo's party) is drawn from its CPIC
+        // picture, as an enemy is, not from head and body parts.
+        var creaturePartyMember =
+            combatant.IsPartyMember &&
+            CombatPartySpriteIdResolver.UsesCreaturePicture(
+                combatant.Character.Appearance.IconSize,
+                combatant.Character.Identity.CreatureId);
+        if (combatant.IsPartyMember && !creaturePartyMember)
         {
             var appearance = combatant.Character.Appearance;
             var headId =
@@ -983,8 +991,9 @@ public sealed class MonoGameCombat
         }
         else
         {
-            var pictureId =
-                activeSession.CombatPictureId(
+            var pictureId = creaturePartyMember
+                ? combatant.Character.Identity.CreatureId
+                : activeSession.CombatPictureId(
                     combatant.Character.Identity.Id);
             body = LoadSprite(
                 sprites.EnemyLoader,
@@ -1021,7 +1030,7 @@ public sealed class MonoGameCombat
             texture = RenderSprite(
                 body,
                 head,
-                combatant.IsPartyMember
+                combatant.IsPartyMember && !creaturePartyMember
                     ? CombatPartySpriteAppearanceResolver.ResolveColors(
                         combatant.Character.Appearance.IconColors)
                     : null);

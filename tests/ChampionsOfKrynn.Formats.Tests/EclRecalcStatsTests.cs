@@ -73,6 +73,23 @@ public sealed class EclRecalcStatsTests
     }
 
     [Fact]
+    public void AddNpcKeepsTheMonsterNumberAsItsCreatureId()
+    {
+        // saveload.pas:AddCreatureToParty, line 588.
+        var npc = Character(7);
+        var party = new Party([Character(1)]);
+        var handler = new EclPartyEventHandler(
+            party,
+            new SingleCreatureCatalog(npc));
+
+        handler.Handle(
+            new(EclEventKind.AddNpc, Values: [60, 100]),
+            Session());
+
+        Assert.Equal(60, npc.Identity.CreatureId);
+    }
+
+    [Fact]
     public void AddNpcCountsTheNpcAndMakesItCurrent()
     {
         // saveload.pas:AddCharToParty, lines 606 and 620: the new member is
