@@ -74,8 +74,9 @@ row of the [routine mapping](../pascal-routine-mapping.csv).
       721) and `redrawSky` (`$4BFD`/`$4BFE`, 653-654). `CALL $AE11`
       (`eclvm.pas:1726-1737`) consumes them. The port always refreshes the
       wall ahead there.
-- [ ] Draw the view with the floor/horizon colour selections written to
-      `$C059`/`$C05F` (`mapview.pas:83-86`).
+- Drawing the view with the floor/horizon colour selections written to
+  `$C059`/`$C05F` (`mapview.pas:83-86`) is Intentionally deferred: the source
+  applies them in CGA mode only (operator decision, 2026-12-20).
 - [ ] `EclInit` (263-305): only the entry points are read. Port the state
       resets, the GBVM starting values (`$7EE1`, `$7ED2`, `$7ED3`,
       ANTI_MAGIC) and the new-game zeroing of `$4C00`..`$4C1F` and

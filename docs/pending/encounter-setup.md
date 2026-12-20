@@ -20,9 +20,9 @@ completed doc.
 |---|---|---|---|
 | Encounter script commands | 0 | 9 | 0 |
 | Arena generation and placement | 13 | 10 | 0 |
-| Arena map and view | 2 | 12 | 6 |
-| Post-combat and loot screens | 1 | 11 | 1 |
-| **Total** | 16 | 42 | 7 |
+| Arena map and view | 2 | 12 | 3 |
+| Post-combat and loot screens | 1 | 11 | 0 |
+| **Total** | 16 | 42 | 3 |
 
 ## Gameplay gaps to take first
 
@@ -146,15 +146,12 @@ play.
 - [ ] `cbtmap.DrawCursorCell`: cursor (Partial,
       `CombatScreenSession.FocusedPosition`). Open: original cursor and
       underlay.
-- [ ] `cbtmap.SetCombatPalette`: combat palette (Not started). Open: empty in
-      the source (`cbtmap.pas:174-180`); confirm and mark Not applicable.
-- [ ] `cbtmap.SetNoncombatPalette`: noncombat palette (Not started). Open:
-      empty in the source; confirm and mark Not applicable.
+- [x] `cbtmap.SetCombatPalette`: Not applicable (2026-12-20); reason in the routine mapping.
+- [x] `cbtmap.SetNoncombatPalette`: Not applicable (2026-12-20); reason in the routine mapping.
 - [ ] `cbtmap.RedrawArenaCell`: redraw a cell (Not started). Open: map it.
 - [ ] `cbtmap.UpdateCombatMapTile`: update a tile (Not started). Open: map it.
 - [ ] `cbtmap.CalcGridDeltas`: view deltas (Not started). Open: map it.
-- [ ] `cbtmap.PrimeCbtMap`: overlay priming (Not started). Open: no .NET
-      equivalent; confirm and mark Not applicable.
+- [x] `cbtmap.PrimeCbtMap`: Not applicable (2026-12-20); reason in the routine mapping.
 
 ## Post-combat and loot screens
 
@@ -184,5 +181,4 @@ play.
 - [ ] `postcbt.LootTakeItemSelection`: item list (Partial,
       `PostCombatScreenSession`). Open: `inUse` labels (Item has no `inUse`
       byte), mouse picks.
-- [ ] `postcbt.PrimePostCbt`: overlay priming (Not started). Open: no .NET
-      equivalent; confirm and mark Not applicable.
+- [x] `postcbt.PrimePostCbt`: Not applicable (2026-12-20); reason in the routine mapping.

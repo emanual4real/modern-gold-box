@@ -84,11 +84,11 @@ RUN apt-get update \
 #     && rm -rf /var/lib/apt/lists/*
 
 # Optional agent tooling; place last so it can be removed independently.
-# RUN wget -qO- https://deb.nodesource.com/setup_26.x | bash - \
-#     && apt-get update \
-#     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nodejs \
-#     && npm i -g rea-agents \
-#     && rm -rf /var/lib/apt/lists/*
+RUN wget -qO- https://deb.nodesource.com/setup_26.x | bash - \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nodejs \
+    && npm i -g rea-agents \
+    && rm -rf /var/lib/apt/lists/*
 
 # ENV PATH="/opt/rizin/bin:${PATH}"
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \

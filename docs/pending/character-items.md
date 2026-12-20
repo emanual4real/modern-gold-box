@@ -19,15 +19,15 @@ completed doc.
 
 | Area | Implemented | Partial | Not started |
 |---|---|---|---|
-| Character creation and party management | 1 | 12 | 4 |
-| Classes, progression and training | 17 | 1 | 1 |
+| Character creation and party management | 1 | 12 | 1 |
+| Classes, progression and training | 17 | 1 | 0 |
 | Ability scores and derived statistics | 15 | 1 | 0 |
-| Items and equipment | 9 | 9 | 1 |
+| Items and equipment | 9 | 9 | 0 |
 | Money and treasure | 19 | 5 | 0 |
 | Character sheet, spells and paladin abilities | 7 | 4 | 0 |
 | Shared combat and roster helpers (charhlp.pas) | 7 | 6 | 0 |
-| Shared display helpers (charhlp.pas) | 1 | 12 | 6 |
-| **Total** | 76 | 50 | 12 |
+| Shared display helpers (charhlp.pas) | 1 | 13 | 1 |
+| **Total** | 76 | 51 | 2 |
 
 ## Gameplay gaps to take first
 
@@ -120,12 +120,9 @@ against the DOS runtime.
       `CombatSpriteCompositor`). Open: native icon slots and frame cache.
 - [ ] `chargen.DisplayModifyField`: highlight the modified field (Not
       started). Open: the field highlight that ModifyCharacterMenu notes.
-- [ ] `chargen.InitMouseJoystick`: mouse and joystick setup (Not started).
-      Open: not ported.
-- [ ] `chargen.CalibrateJoystickInWindow`: joystick calibration (Not started).
-      Open: not ported.
-- [ ] `chargen.PrimeCharGen`: overlay priming (Not started). Open: no .NET
-      equivalent; confirm and mark Not applicable.
+- [x] `chargen.InitMouseJoystick`: Intentionally deferred (2026-12-20); reason in the routine mapping.
+- [x] `chargen.CalibrateJoystickInWindow`: Intentionally deferred (2026-12-20); reason in the routine mapping.
+- [x] `chargen.PrimeCharGen`: Not applicable (2026-12-20); reason in the routine mapping.
 - [ ] `viewchar.PickCharacter`: pick a party member (Partial,
       `StartupMenuSession` / `MonoGameMainMenu`). Open: mouse.
 - [ ] `viewchar.SelectPrevNextChar`: previous/next member (Partial,
@@ -136,8 +133,7 @@ against the DOS runtime.
 - [ ] `chargen.KnightPromotionMenu`: knight order menu (Partial,
       `KnightPromotionService.Eligibility`). Open: screen layout,
       unqualified-knight menu.
-- [ ] `classcal.PrimeClassCal`: overlay priming (Not started). Open: no .NET
-      equivalent; confirm and mark Not applicable.
+- [x] `classcal.PrimeClassCal`: Not applicable (2026-12-20); reason in the routine mapping.
 
 ## Ability scores and derived statistics
 
@@ -166,8 +162,7 @@ against the DOS runtime.
 - [ ] `viewchar.IdentifyItem`: identify (Partial,
       `ItemIdentificationService`). Open: acceptance (the mapping note names
       no rule gap).
-- [ ] `viewchar.ViewItemDetail`: debug item details (Not started). Open: not
-      ported.
+- [x] `viewchar.ViewItemDetail`: Intentionally deferred (2026-12-20); reason in the routine mapping.
 - [ ] `charhlp.PrintItemString`: item name (Partial,
       `ItemDisplayNameService`). Open: dynamic presentation outside loot.
 
@@ -246,15 +241,11 @@ against the DOS runtime.
       two frames.
 - [ ] `charhlp.CombatAnimateMovingIcon`: moving icon (Partial,
       `CombatMovingIconAnimation`). Open: reference timing.
-- [ ] `charhlp.DisplayNoncombatInterface`: noncombat frame (Not started).
-      Open: map it.
+- [ ] `charhlp.DisplayNoncombatInterface`: noncombat frame (Partial,
+      `NoncombatInterface`). Open: see its routine mapping row.
 - [ ] `charhlp.DisplayCombatInterface`: combat frame (Not started). Open: map
       it.
-- [ ] `charhlp.Int32Str`: number to text (Not started). Open: likely covered
-      by .NET formatting; confirm and mark Not applicable.
-- [ ] `charhlp.Uint16Str`: number to text (Not started). Open: likely covered
-      by .NET formatting; confirm and mark Not applicable.
-- [ ] `charhlp.Uint8Str`: number to text (Not started). Open: likely covered
-      by .NET formatting; confirm and mark Not applicable.
-- [ ] `charhlp.PrimeCharHlp`: overlay priming (Not started). Open: no .NET
-      equivalent; confirm and mark Not applicable.
+- [x] `charhlp.Int32Str`: Not applicable (2026-12-20); reason in the routine mapping.
+- [x] `charhlp.Uint16Str`: Not applicable (2026-12-20); reason in the routine mapping.
+- [x] `charhlp.Uint8Str`: Not applicable (2026-12-20); reason in the routine mapping.
+- [x] `charhlp.PrimeCharHlp`: Not applicable (2026-12-20); reason in the routine mapping.

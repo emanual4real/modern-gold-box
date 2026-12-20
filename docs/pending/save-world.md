@@ -79,8 +79,10 @@ From the [Slot A comparison](../reference/save-world-evidence.md#byte-level-gaps
       member (line 606). PORT DEFECT: no order slot (lines 607-619). Open:
       DAMAGE, `combatst.pas`:532, `gametime.pas`:107 and `postcbt.pas`:107
       still read the member count, not the word.
-- [ ] `CheckSaveDir`, `CStrToStr`, `PrimeSaveLoad` (Not started): likely Not
-      applicable; confirm and record the reason.
+- [ ] `CheckSaveDir`, `CStrToStr` (Not started): `CheckSaveDir` mixes floppy
+      prompts with save-directory setup; `CStrToStr` decodes saved names
+      (saveload.pas:148). Confirm what `PartySaveReader` covers.
+- [x] `PrimeSaveLoad`: Not applicable (2026-12-20); overlay priming.
 
 ### 6. Acceptance
 
