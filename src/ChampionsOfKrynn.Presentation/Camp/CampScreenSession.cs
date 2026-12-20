@@ -2991,8 +2991,10 @@ public sealed class CampScreenSession
             ReturnToItemUseView(ItemUseCastStatus(result));
             return;
         }
+        // magic.pas:941-985 CastSpell prints no summary after a cast: the
+        // "casts" line and the spell's creature messages are all.
         var status = result.Succeeded
-                ? FormatCastSuccess(result)
+                ? null
                 : result.CombatOnlyItemAccepted
                 ? "That item can only be used in combat."
                 : result.FailureReason ?? "The spell could not be cast.";
@@ -3035,22 +3037,6 @@ public sealed class CampScreenSession
         string? Item)> FormatCastMessages(
             IReadOnlyList<SpellPresentationEvent> events) =>
         NoncombatCastMessages.Format(events, Session.Party.Members);
-
-    private string FormatCastSuccess(CampCastResult result)
-    {
-        var name = SpellDefinition(result.Spell).Name;
-        if (result.HealingRolled > 0)
-        {
-            return $"{name} restored {result.HealingApplied} HP.";
-        }
-
-        var detail = result.TargetRestored
-            ? " Target restored."
-            : result.EffectsRemoved > 0
-                ? $" Removed {result.EffectsRemoved} effect(s)."
-                : string.Empty;
-        return $"{name} cast.{detail}";
-    }
 
     private int SelectedCastTargetIndex()
     {

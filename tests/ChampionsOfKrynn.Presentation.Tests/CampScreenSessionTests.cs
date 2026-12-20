@@ -1477,6 +1477,8 @@ public sealed class CampScreenSessionTests
         screen.Activate();
 
         Assert.Equal(CampScreenMode.Magic, screen.Mode);
+        // magic.pas:941-985: nothing is printed after the cast's messages.
+        Assert.Equal(string.Empty, screen.Status);
         while (screen.CastMessages.Count > 0)
         {
             screen.AdvanceCastMessage();
