@@ -491,7 +491,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         ArgumentNullException.ThrowIfNull(random);
         Map = new(map, startX, startY, facing);
         explored = worldState?.ExploredCells ?? new();
-        Map.Stepped += MarkExplored;
+        Map.Stepped += MarkStep;
         if (Searching)
         {
             search.ToggleSearch();
@@ -3330,6 +3330,67 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     public bool IsExplored(int x, int y) =>
         explored.Contains(MapId, x, y);
 
+    /// <summary>
+    /// Null when a side of a current map cell is no secret door, else
+    /// whether the party knows of it.
+    /// </summary>
+    public bool? SecretDoorAt(int x, int y, MapFacing facing) =>
+        SecretDoors.Find(MapId, x, y, facing) is { } door
+            ? explored.IsDoorRevealed(MapId, x, y, facing) || CheckPassed(door)
+            : null;
+
+    /// <summary>Whether a side of a current map cell leaves the area.</summary>
+    public bool IsAreaExit(int x, int y, MapFacing facing) =>
+        AreaExits.Contains(MapId, x, y, facing);
+
+    private bool CheckPassed(SecretDoor door) =>
+        (worldMemory.ReadWord(door.Flag) & door.Mask) != 0;
+
+    // A step goes the way the party faces, so it also reveals a secret door
+    // crossed from either side.
+    private void MarkStep()
+    {
+        MarkExplored();
+        var (dx, dy) = Map.Facing switch
+        {
+            MapFacing.North => (0, -1),
+            MapFacing.East => (1, 0),
+            MapFacing.South => (0, 1),
+            _ => (-1, 0),
+        };
+        var fromX = (Map.X - dx) & 15;
+        var fromY = (Map.Y - dy) & 15;
+        var back = (MapFacing)(((int)Map.Facing + 4) & 7);
+        var crossed =
+            SecretDoors.Find(MapId, fromX, fromY, Map.Facing) ??
+            SecretDoors.Find(MapId, Map.X, Map.Y, back);
+        if (crossed is null)
+        {
+            return;
+        }
+
+        // Both sides of the door just crossed.
+        foreach (var door in SecretDoors.All.Where(door =>
+            door.MapId == MapId &&
+            door.Flag == crossed.Flag &&
+            door.Mask == crossed.Mask &&
+            ((door.X == fromX && door.Y == fromY) ||
+             (door.X == Map.X && door.Y == Map.Y))))
+        {
+            explored.RevealDoor(MapId, door.X, door.Y, door.Facing);
+        }
+    }
+
+    // Keeps a passed check even if the script later reuses its variable.
+    private void RevealPassedDoors()
+    {
+        foreach (var door in SecretDoors.All.Where(
+            door => door.MapId == MapId && CheckPassed(door)))
+        {
+            explored.RevealDoor(MapId, door.X, door.Y, door.Facing);
+        }
+    }
+
     // Zone 0's map id, which LOAD FILES writes (eclvm.pas:507).
     private byte MapId =>
         (byte)worldMemory.ReadWord(KrynnZone0Registers.MapId);
@@ -3344,6 +3405,7 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         if (overland is null && !AwaitingEclInput && !enteringInteraction)
         {
             MarkExplored();
+            RevealPassedDoors();
         }
         if (worldState is null)
         {

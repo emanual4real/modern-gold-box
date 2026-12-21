@@ -55,3 +55,22 @@ saving throw and their usual resistance against your spell too.
 - It does **not** work against a charm with no time limit, such as Charm
   Monsters or some monsters' own charm. "**is charmed**" still appears, but
   your companion does not change sides.
+
+## Snake Charm
+
+Cleric, level 2. Combat only.
+
+- cast range: any, no target is picked
+- target: every snake on the battlefield, up to the limit below
+- duration: the rest of the battle
+- saving throw: none
+- casting time: 1 initiative step
+
+The caster's **current** hit points set the limit. Snakes are checked one at a
+time, and each one charmed uses up its current hit points from that limit. A
+snake too big for what is left is passed over, but a smaller one checked later
+can still be charmed. A wounded caster charms fewer snakes.
+
+Charmed snakes show "**is charmed**" and can no longer act. They do not join
+your side. The spell needs no line of sight, magic resistance does not stop it,
+and it also affects snakes fighting for you.

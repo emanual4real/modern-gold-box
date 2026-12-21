@@ -38,7 +38,8 @@ public static class KrynnWorldSaveMapper
             world.ExploredCells.MapIds
                 .Select(id => new KrynnSaveExploredMap(
                     id,
-                    world.ExploredCells.Export(id)))
+                    world.ExploredCells.Export(id),
+                    world.ExploredCells.ExportDoors(id)))
                 .ToArray());
     }
 
@@ -78,6 +79,10 @@ public static class KrynnWorldSaveMapper
         foreach (var explored in save.ExploredMaps ?? [])
         {
             world.ExploredCells.Import(explored.MapId, explored.Cells);
+            if (explored.Doors is { } doors)
+            {
+                world.ExploredCells.ImportDoors(explored.MapId, doors);
+            }
         }
 
         return world;
@@ -119,7 +124,8 @@ public static class KrynnWorldSaveMapper
 
         if (save.ExploredMaps is { } exploredMaps &&
             (exploredMaps.Any(map =>
-                map?.Cells?.Length != Maps.ExploredCells.MapLength) ||
+                map?.Cells?.Length != Maps.ExploredCells.MapLength ||
+                map.Doors is { Length: not Maps.ExploredCells.DoorsLength }) ||
              exploredMaps.Select(map => map.MapId).Distinct().Count() !=
                 exploredMaps.Count))
         {

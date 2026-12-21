@@ -1696,7 +1696,11 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        var window = AutomapWindow.Build(session.Map, session.IsExplored);
+        var window = AutomapWindow.Build(
+            session.Map,
+            session.IsExplored,
+            session.SecretDoorAt,
+            session.IsAreaExit);
         var atlas = AutomapAtlas();
         for (var row = 0; row < AutomapWindow.Size; row++)
         {
@@ -1727,17 +1731,29 @@ public sealed class MonoGameExploration
                     spriteBatch,
                     column,
                     row,
-                    window.DoorsAt(column, row));
+                    window.DoorsAt(column, row),
+                    window.ExitsAt(column, row),
+                    dotted: false);
+                DrawAutomapDoors(
+                    spriteBatch,
+                    column,
+                    row,
+                    window.SecretDoorsAt(column, row),
+                    window.ExitsAt(column, row),
+                    dotted: true);
             }
         }
     }
 
-    // A yellow bar over the middle half of each door's wall line.
+    // A yellow bar over the middle half of each door's wall line; for a
+    // secret door, dots over the whole line. Magenta leaves the area.
     private void DrawAutomapDoors(
         SpriteBatch spriteBatch,
         int column,
         int row,
-        int doors)
+        int doors,
+        int exits,
+        bool dotted)
     {
         if (doors == 0 || pixel is null)
         {
@@ -1747,14 +1763,32 @@ public sealed class MonoGameExploration
         const int height = MonoGameTextScreen.CharacterHeight;
         var left = (AutomapWindow.ScreenColumn + column) * width;
         var top = (AutomapWindow.ScreenRow + row) * height;
-        var color = EgaPalette.Color(14);
         void Bar(int side, int x, int y, int barWidth, int barHeight)
         {
-            if ((doors & side) != 0)
+            if ((doors & side) == 0)
+            {
+                return;
+            }
+            var color = EgaPalette.Color((byte)((exits & side) != 0 ? 13 : 14));
+            if (!dotted)
             {
                 spriteBatch.Draw(
                     pixel,
                     new Rectangle(left + x, top + y, barWidth, barHeight),
+                    color);
+                return;
+            }
+            // Every other pixel of the side the bar lies on.
+            var across = barHeight == 1;
+            for (var at = 0; at < (across ? width : height); at += 2)
+            {
+                spriteBatch.Draw(
+                    pixel,
+                    new Rectangle(
+                        left + (across ? at : x),
+                        top + (across ? y : at),
+                        1,
+                        1),
                     color);
             }
         }

@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Formats.Maps;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -63,6 +64,7 @@ public sealed class KrynnWorldSaveTests
         world.ExploredCells.Mark(32, 0, 0);
         world.ExploredCells.Mark(32, 15, 15);
         world.ExploredCells.Mark(7, 3, 4);
+        world.ExploredCells.RevealDoor(32, 15, 15, MapFacing.West);
         var codec = new KrynnSaveFileCodec();
 
         var restored = KrynnWorldSaveMapper.ToWorld(
@@ -74,6 +76,8 @@ public sealed class KrynnWorldSaveTests
         Assert.True(restored.ExploredCells.Contains(32, 15, 15));
         Assert.True(restored.ExploredCells.Contains(7, 3, 4));
         Assert.False(restored.ExploredCells.Contains(7, 4, 3));
+        Assert.True(restored.ExploredCells.IsDoorRevealed(32, 15, 15, MapFacing.West));
+        Assert.False(restored.ExploredCells.IsDoorRevealed(32, 15, 15, MapFacing.North));
     }
 
     [Fact]

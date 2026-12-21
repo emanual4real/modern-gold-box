@@ -22,6 +22,11 @@ How this version differs, for the better, from the original games.
   Your explored places are kept in your save.
 - **Doors stand out on the area map.** Doors are marked in yellow, so you can
   tell them from solid walls.
+- **Secret doors stay secret.** A hidden door looks like a wall on the area map
+  until your party finds it or walks through it. After that it shows as a
+  dotted line.
+- **See the way out.** A door that leads to another area or out to the overland
+  map is marked in magenta. Ways out that have no door are not marked.
 - **Monsters are visible as they approach.** A monster that appears next to you
   in the 3D view is shown for a moment before its close-up.
 - **No accidental door actions.** At a locked door, arrow and function keys no

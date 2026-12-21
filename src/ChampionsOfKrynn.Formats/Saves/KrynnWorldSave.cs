@@ -26,7 +26,8 @@ public sealed record KrynnWorldSave(
 /// </summary>
 public sealed record KrynnSaveExploredMap(
     byte MapId,
-    byte[] Cells);
+    byte[] Cells,
+    byte[]? Doors = null);
 
 /// <summary>The party's position on the current 3D map.</summary>
 public sealed record KrynnSaveMapPosition(

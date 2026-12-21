@@ -24,7 +24,9 @@ public sealed record AutomapWindow(
     int ArrowColumn,
     int ArrowRow,
     int ArrowSymbol,
-    IReadOnlyList<int> Doors)
+    IReadOnlyList<int> Doors,
+    IReadOnlyList<int> SecretDoors,
+    IReadOnlyList<int> Exits)
 {
     /// <summary>Cells across and down (lines 109-111).</summary>
     public const int Size = 11;
@@ -68,9 +70,26 @@ public sealed record AutomapWindow(
     public int DoorsAt(int column, int row) =>
         Doors[row * Size + column];
 
+    /// <summary>The known secret doors of a cell, as the wall symbol's bits.</summary>
+    public int SecretDoorsAt(int column, int row) =>
+        SecretDoors[row * Size + column];
+
+    /// <summary>
+    /// The doors of a cell, known or not, that leave the area, as the wall
+    /// symbol's bits.
+    /// </summary>
+    public int ExitsAt(int column, int row) =>
+        Exits[row * Size + column];
+
+    // The order of the wall symbol's bits.
+    private static readonly MapFacing[] Sides =
+        [MapFacing.North, MapFacing.East, MapFacing.South, MapFacing.West];
+
     public static AutomapWindow Build(
         ExplorationMapState map,
-        Func<int, int, bool>? isExplored = null)
+        Func<int, int, bool>? isExplored = null,
+        Func<int, int, MapFacing, bool?>? secretDoor = null,
+        Func<int, int, MapFacing, bool>? isExit = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         // Lines 101-108: the window starts five cells left of and above
@@ -79,6 +98,8 @@ public sealed record AutomapWindow(
         var originY = Math.Clamp(map.Y - 5, 0, 5);
         var symbols = new int[Size * Size];
         var doors = new int[Size * Size];
+        var secrets = new int[Size * Size];
+        var exits = new int[Size * Size];
         for (var wallY = 0; wallY < Size; wallY++)
         {
             var mapY = wallY + originY;
@@ -118,11 +139,30 @@ public sealed record AutomapWindow(
                 // lines 101-106) draws a door as a plain wall. The user
                 // asked to tell them apart: a door is a wall side that the
                 // barrier data does not hold solid (type not 0).
-                doors[wallY * Size + wallX] =
-                    (IsDoor(map, mapX, mapY, MapFacing.North) ? 1 : 0) |
-                    (IsDoor(map, mapX, mapY, MapFacing.East) ? 2 : 0) |
-                    (IsDoor(map, mapX, mapY, MapFacing.South) ? 4 : 0) |
-                    (IsDoor(map, mapX, mapY, MapFacing.West) ? 8 : 0);
+                // The user also asked that a side with a secret-door
+                // check stay a wall until the check succeeds or the party
+                // walks through, and then show as a secret door.
+                var bit = 1;
+                foreach (var side in Sides)
+                {
+                    if (IsDoor(map, mapX, mapY, side))
+                    {
+                        if (isExit?.Invoke(mapX, mapY, side) == true)
+                        {
+                            exits[wallY * Size + wallX] |= bit;
+                        }
+                        var secret = secretDoor?.Invoke(mapX, mapY, side);
+                        if (secret is null)
+                        {
+                            doors[wallY * Size + wallX] |= bit;
+                        }
+                        else if (secret.Value)
+                        {
+                            secrets[wallY * Size + wallX] |= bit;
+                        }
+                    }
+                    bit <<= 1;
+                }
             }
         }
         // Line 121: facing div 2 picks one of four arrows.
@@ -133,7 +173,9 @@ public sealed record AutomapWindow(
             map.X - originX,
             map.Y - originY,
             (int)map.Facing / 2 + ArrowSymbolBase,
-            doors);
+            doors,
+            secrets,
+            exits);
     }
 
     private static bool IsDoor(

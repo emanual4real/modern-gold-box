@@ -873,6 +873,13 @@ comparison). `SourceCombatSpellCatalog.SnakeCharmProfile`: SpellSnakeCharm
 
 Tests: `SnakeCharmSpellTests`.
 
+Decision (2026-12-21), Champions of Krynn and Death Knights of Krynn: both
+games use the CoK spell described above. It replaces DKK's empty
+`SpellSnakeCharm` (death-knights-of-krynn `magic.pas:1596-1598`), where the
+spell does nothing. This is an exception to the newer behavior overriding the
+older one. No DKK code exists yet; when it does, the rule belongs in a shared
+project and is a `// PORT DEFECT:` for DKK.
+
 Open points are in [pending work](../pending/combat-spells.md#snake-charm-leftovers).
 
 ## Sticks to Snakes

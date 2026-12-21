@@ -118,6 +118,48 @@ public sealed class AutomapWindowTests
     }
 
     [Fact]
+    public void ASecretDoorIsAWallUntilThePartyKnowsOfIt()
+    {
+        // User request 2026-12-21.
+        var northEast = new byte[256];
+        var barriers = new byte[256];
+        northEast[2 * 16 + 1] = 0x11; // (1,2) walls north and east
+        barriers[2 * 16 + 1] = 0x05; // both passable
+        var map = new ExplorationMapState(
+            new GeoMap(northEast, new byte[256], new byte[256], barriers),
+            0,
+            0,
+            MapFacing.North);
+
+        var hidden = AutomapWindow.Build(
+            map,
+            secretDoor: (_, _, side) => side == MapFacing.East ? false : null);
+        var found = AutomapWindow.Build(
+            map,
+            secretDoor: (_, _, side) => side == MapFacing.East ? true : null);
+
+        Assert.Equal((1, 0), (hidden.DoorsAt(1, 2), hidden.SecretDoorsAt(1, 2)));
+        Assert.Equal((1, 2), (found.DoorsAt(1, 2), found.SecretDoorsAt(1, 2)));
+        Assert.Equal(hidden.SymbolAt(1, 2), found.SymbolAt(1, 2));
+    }
+
+    [Theory]
+    [InlineData(48, 3, 0, MapFacing.North, true)]
+    [InlineData(48, 3, 0, MapFacing.South, false)]
+    [InlineData(64, 8, 14, MapFacing.South, true)]
+    [InlineData(81, 15, 15, MapFacing.East, false)]
+    [InlineData(97, 1, 0, MapFacing.North, false)]
+    public void ExitsAreTheScriptsWaysOut(
+        int mapId,
+        int x,
+        int y,
+        MapFacing facing,
+        bool exit)
+    {
+        Assert.Equal(exit, AreaExits.Contains((byte)mapId, x, y, facing));
+    }
+
+    [Fact]
     public void TheWindowSitsInTheViewInset()
     {
         // Put8x8Sym(wallX + 3 - 1, ...) into the view buffer (line 118),

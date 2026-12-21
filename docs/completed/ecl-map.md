@@ -130,3 +130,26 @@ User request 2026-12-21, CoK and DKK: the area map draws a yellow bar on a
 door, instead of showing it as a plain wall (`view3d.pas:DrawAutoMap`, CoK
 lines 112-117, DKK lines 101-106). A door is a wall side whose barrier type is
 not 0, so passable walls with no door art are marked too. Explored cells only.
+
+## Area map hides secret doors
+
+User request 2026-12-21, CoK: a side that a script's secret-door check guards
+draws as a plain wall until the check succeeds or the party walks through it,
+and from then on has a dotted yellow line instead of a solid bar (first
+magenta, changed at the user's request the same day).
+
+- The engine has no secret-door data, so `SecretDoors` lists the sides and
+  their script variables: maps 48, 49 and 68.
+- The slot save keeps the known doors in `ExploredMaps`.
+- DKK's scripts have not been searched for secret-door checks.
+
+## Area map colors exits
+
+User request 2026-12-21, CoK: a door that leads to another area or overland
+is magenta instead of yellow (dotted too if it is a secret door).
+
+- `AreaExits` lists them from the scripts: the outer-edge doors of maps whose
+  script loads another script on leaving, and three doors inside maps 64
+  and 97.
+- Exits with no door, and teleports within a map, are not marked.
+- DKK has no list yet.
