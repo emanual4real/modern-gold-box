@@ -81,6 +81,23 @@ public sealed class CombatAttackCommandTests
         Assert.True(command.RollNoAttacker(defender, 19));
     }
 
+    // fxengine.pas:557: AC 10 is stored as 50, so 12 + 38 is not above it
+    // and 12 + 39 is.
+    [Fact]
+    public void AttackerlessRollComparesAgainstTheStoredArmorClass()
+    {
+        var (_, _, defender) = CreateEncounter();
+        defender.Character.Progression = new()
+        {
+            BaseArmorClass = 10,
+        };
+        var command = new CombatAttackCommand(
+            new FixedRandom(12));
+
+        Assert.False(command.RollNoAttacker(defender, 38));
+        Assert.True(command.RollNoAttacker(defender, 39));
+    }
+
     [Fact]
     public void AttackRemovesAllAttackerInvisibilityNodes()
     {

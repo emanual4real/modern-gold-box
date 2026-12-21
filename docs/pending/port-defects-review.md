@@ -32,8 +32,7 @@ then recorded here, and in the affected pending document.
 
 Counts: Fix 21, Fix (minor) 20, Verify wiring 18, Decide 2, Decided 2, Accept 8, Stale global 25, Display 34, Internal 49.
 
-Items worth looking at first: **16** (comment says armor-class rolls "hit far
-too often"; either a stale comment or a real bug), **37** (a creature queued to
+Items worth looking at first: **37** (a creature queued to
 explode may explode a round late or never), **53** (items and scrolls get a
 cast delay the source does not give them), **146** (no "Abort Spell?" prompt),
 **58** (Neutralize Poison removes too few effects) and **55** (Minor Globe
@@ -47,7 +46,7 @@ wrongly stops Enlarge and Reduce).
 | 13 | `CombatAiSpecialEffectService.cs:304` | Port defect: effhndlr.pas:1632-1634 EffRandomDispelMagic runs spellDispatch[41], the whole of SpellDispelMagic (magic.pas: 1602-1698). This copy does only the target pass, once, with no 'is affected' message and no 3x3 cloud pass (CombatSpellEffectDispatcher.DispatchDispelMagic). | Fix |
 | 14 | `CombatAttackCommand.cs:64` | Port defect: effect 7's condition-10 handler (effhndlr.pas:784-806) measures the distance to the caster's combat target (combatAddr^.target), which a cast need not have set to this spell target; the port measures to this defender. EffDragonSlayer (effhndlr.pas:1637-1643) reads that target too. | Fix |
 | 15 | `CombatAttackCommand.cs:114` | Port defect (effhndlr.pas:1275): EffDwarfGiantDefense reads GDVars.curChar^.charType, the party member current in the ECL script's context (eclvm.pas:1555). The port does not track curChar and passes no attacker, so effect 47 never lowers this roll; Invisibility likewise sees no Detect Invisibility. | Fix |
-| 16 | `CombatAttackCommand.cs:119` | Port defect: FrontArmorClass is decoded (60 - acCur[0]), but it is compared here as the stored acCur[0]; RollHits converts with 60 - armorClass. As written these rolls hit far too often. | Fix |
+| 16 | `CombatAttackCommand.cs:119` | Port defect: FrontArmorClass is decoded (60 - acCur[0]), but it is compared here as the stored acCur[0]; RollHits converts with 60 - armorClass. As written these rolls hit far too often. | Fixed 2026-12-21 |
 | 18 | `CombatAttackCommand.cs:1336` | Port defect: CalcDistance (charhlp.pas:1421-1436) halves the target list's distance from the attacker's footprint, ignoring terrain; the port measures cell to cell, which matches only for one-cell icons. | Fix |
 | 21 | `CombatDefenderDamageEffectService.cs:84` | Port defect: effhndlr.pas:1956-1960 and 1902-1904 read the defense flags of FindDamagingWeapon's item (the ammunition when one is fired) and halve nothing when it is nil; the port reads the readied weapon's flags and treats no weapon as flags 0, which halves here. | Fix |
 | 22 | `CombatDefenderDamageEffectService.cs:104` | Port defect: effhndlr.pas:1976-1977 tests the plus of FindDamagingWeapon's item (the fired or thrown ammunition when there is one); NeedsMagicWeapon tests the readied weapon and ignores damagingItemPlus. | Fix |

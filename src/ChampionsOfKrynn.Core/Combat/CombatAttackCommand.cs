@@ -116,12 +116,11 @@ public sealed class CombatAttackCommand
         // script's context (eclvm.pas:1555). The port does not track
         // curChar and passes no attacker, so effect 47 never lowers this
         // roll; Invisibility likewise sees no Detect Invisibility.
-        // PORT DEFECT: FrontArmorClass is decoded (60 - acCur[0]), but it
-        // is compared here as the stored acCur[0]; RollHits converts with
-        // 60 - armorClass. As written these rolls hit far too often.
+        // fxengine.pas:557: strictly above the stored acCur[0], which is
+        // 60 - the decoded FrontArmorClass.
         return adjustedRoll >= 0 &&
             adjustedRoll + sixtyMinusThac0 >
-            defender.FrontArmorClass;
+            60 - defender.FrontArmorClass;
     }
 
     public CombatAttackResult ExecuteEquipped(
@@ -447,8 +446,10 @@ public sealed class CombatAttackCommand
         var backstab = IsBackstab(attacker, defender);
         // cbtacts.pas:818-828: `defense` is read once, after condition 11,
         // and every swing compares against it.
+        // cbtacts.pas:977-984 ApplyRangePenalty raises the stored acCur
+        // value, the number to reach; the decoded armor class drops.
         var defense = checked(
-            EffectiveArmorClass(attacker, defender, fromBehind, backstab) +
+            EffectiveArmorClass(attacker, defender, fromBehind, backstab) -
             armorClassPenalty);
         // cbtacts.pas RollAttacks: atkType 1 from behind, 2 backstab.
         var manner = Manner(attacker, defender, fromBehind, backstab);

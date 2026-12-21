@@ -43,6 +43,30 @@ public sealed class CombatRangedAttackCommandTests
             result.Attack.Events[^1]);
     }
 
+    // cbtacts.pas:967-985: THAC0 base 20 against AC 30 (stored 30). Four
+    // cells with range 6 adds 5: 14 + 20 misses 35 and 15 + 20 reaches it.
+    [Theory]
+    [InlineData(14, false)]
+    [InlineData(15, true)]
+    public void RangePenaltyRaisesTheRollNeeded(int roll, bool hits)
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        defender.Character.Progression = new() { BaseArmorClass = 30 };
+        attacker.SetPrimaryWeapon(new(3, 1, 6, 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        session.End();
+        session.Start();
+        session.BeginRound();
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 2, secondaryHalfAttackRate: 0);
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(roll, 1, 1)))
+            .Execute(session, attacker, defender, CreateAmmunition(1));
+
+        Assert.Equal(5, result.RangePenalty);
+        Assert.Equal(hits, result.Attack.Hit);
+    }
+
     [Fact]
     public void SetAttackDamageAtRangeUsesTheReadiedWeaponPlus()
     {
