@@ -1526,6 +1526,33 @@ public sealed class CombatSession
         bankPool.Add((ownerId, item));
     }
 
+    /// <summary>
+    /// The weapon profiles used to re-resolve a combatant whose weapon is
+    /// taken away in mid-action.
+    /// </summary>
+    public CombatWeaponCatalog? WeaponCatalog { get; set; }
+
+    internal bool HasItemData => readiedItemQuery is not null;
+
+    internal void AddEvent(CombatEvent combatEvent) =>
+        pendingEvents.Add(combatEvent);
+
+    internal void RefreshDisarmed(CombatantState combatant)
+    {
+        if (readiedItemQuery is not null)
+        {
+            new EquipmentRecalculationService(readiedItemQuery.BaseItems)
+                .Recalculate(combatant.Character);
+        }
+        if (WeaponCatalog is not null)
+        {
+            combatant.SetPrimaryWeapon(
+                WeaponCatalog.Resolve(combatant.Character));
+        }
+        pendingEvents.Add(new CombatCreatureInfoEvent(
+            CombatCreatureInfoSnapshot.Capture(combatant)));
+    }
+
     public void ConfigurePrimaryWeapon(
         CharacterId id,
         CombatWeaponCatalog catalog)

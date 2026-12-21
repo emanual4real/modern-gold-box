@@ -1178,6 +1178,20 @@ public sealed class CombatAttackCommandTests
         Assert.True(result.WeaponDisarmed);
         Assert.Equal(new ItemId(1), result.DisarmedItemId);
         Assert.Empty(attacker.Character.Inventory);
+        // User override (2026-12-21): the Baaz turns to stone, then the
+        // weapon sticks, replacing effhndlr.pas:1479's 'loses his weapon'.
+        Assert.Equal(
+            [
+                new CombatCreatureMessageEvent(
+                    defender.Character.Identity.Id,
+                    "is turned to stone",
+                    Pause: true),
+                new CombatCreatureMessageEvent(
+                    attacker.Character.Identity.Id,
+                    "weapon is stuck in the stone",
+                    Pause: true),
+            ],
+            result.Events.OfType<CombatCreatureMessageEvent>());
     }
 
     [Theory]

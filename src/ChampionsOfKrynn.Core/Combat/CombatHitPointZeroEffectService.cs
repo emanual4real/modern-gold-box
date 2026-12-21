@@ -1,4 +1,5 @@
 using ChampionsOfKrynn.Core.Characters;
+using ChampionsOfKrynn.Core.Combat.Events;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Core.Magic;
 using ModernGoldBox.Engine;
@@ -30,6 +31,14 @@ public sealed class CombatHitPointZeroEffectService
         }
         else if (effect == KnownEffectIds.DisarmAttacker)
         {
+            // PORT DEFECT: user override (2026-12-21): a creature with this
+            // effect (the Baaz) is announced as turning to stone. CoK prints
+            // nothing here (effhndlr.pas:1471-1501); the text is DKK's
+            // turnedToStoneText (gdconsts.pas:875).
+            session.AddEvent(new CombatCreatureMessageEvent(
+                creature.Character.Identity.Id,
+                "is turned to stone",
+                Pause: true));
             return attacker is null
                 ? null
                 : TryDisarmAttacker(session, attacker, creature);
@@ -200,14 +209,29 @@ public sealed class CombatHitPointZeroEffectService
             return null;
         }
 
+        // With item data the readied slot is authoritative: an unarmed
+        // attacker must not lose armor. Without it (no slots are built),
+        // the first readied item stands for the weapon.
+        var readied = attacker.Character.Runtime.Equipped[0];
         var weapon = attacker.Character.Inventory.FirstOrDefault(item =>
             item.Equipped &&
-            (attacker.Character.Runtime.Equipped[0] == item ||
-             attacker.Character.Runtime.Equipped[0] is null));
-        if (weapon is null ||
-            weapon.Cursed ||
-            (weapon.Type == KnownItemTypes.SpiritualHammer &&
-             weapon.ThirdNameId == 121))
+            (readied == item ||
+             (readied is null && !session.HasItemData)));
+        if (weapon is null || weapon.Cursed)
+        {
+            return null;
+        }
+
+        // effhndlr.pas:1479-1481: the message prints before the Spiritual
+        // Hammer test, so a hammer is announced but kept.
+        // PORT DEFECT: user override (2026-12-21): the source prints
+        // 'loses his weapon' (effhndlr.pas:1479).
+        session.AddEvent(new CombatCreatureMessageEvent(
+            attacker.Character.Identity.Id,
+            "weapon is stuck in the stone",
+            Pause: true));
+        if (weapon.Type == KnownItemTypes.SpiritualHammer &&
+            weapon.ThirdNameId == 121)
         {
             return null;
         }
@@ -217,6 +241,9 @@ public sealed class CombatHitPointZeroEffectService
         session.BankDisarmedWeapon(
             attacker.Character.Identity.Id,
             weapon);
+        // effhndlr.pas:1482 and 1497-1499: unreadying recalculates the
+        // attacker, then CombatPrintCreatureInfo shows the result.
+        session.RefreshDisarmed(attacker);
         return weapon.Id;
     }
 }

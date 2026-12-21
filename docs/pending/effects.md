@@ -58,7 +58,7 @@ per-roll modifiers.
 | 64 | `EffPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 65 | `EffWeakPoisonAttack` | `CombatPostHitEffectService` | Events trail the attack swing |
 | 66 | `EffZapNearbyEnemy` | `CombatAdjacencyEffectService` | Conditions 6 and 20; element mask (PORT DEFECT) |
-| 67 | `EffDisarmAttacker` | `CombatHitPointZeroEffectService` | Message, noncombat spell contexts |
+| 67 | `EffDisarmAttacker` | `CombatHitPointZeroEffectService` | Noncombat spell contexts. User override (2026-12-21, CoK): 'is turned to stone' on the Baaz's death, and 'weapon is stuck in the stone' replaces 'loses his weapon' |
 | 68 | `EffQueueExplosion` | `CombatHitPointZeroEffectService` | Presentation, body and arena cleanup |
 | 69 | `EffParalyzingHit` | `CombatPostHitEffectService` | Message, complete helpless callback |
 | 70 | `EffCreateAcidPool` | `CombatHitPointZeroEffectService` | Presentation |

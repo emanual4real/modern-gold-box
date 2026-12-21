@@ -76,6 +76,7 @@ public sealed class CombatEncounterCoordinator
     {
         ArgumentNullException.ThrowIfNull(session);
         options ??= new();
+        session.WeaponCatalog ??= weapons;
         if (options.PartyFacing is > 7)
         {
             throw new ArgumentOutOfRangeException(

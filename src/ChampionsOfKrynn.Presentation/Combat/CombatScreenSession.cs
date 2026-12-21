@@ -1269,6 +1269,7 @@ public sealed class CombatScreenSession
             // rate of fire and the ammunition cap.
             readiedItemQuery: readiedItems,
             clock: clock);
+        combat.WeaponCatalog = weapons;
         // SOURCE DEFECT: duelFlag is never set nonzero in the source (see
         // EclEncounterState.Duel), so combat here is never a duel.
         combat.RecordStartingBodies();
