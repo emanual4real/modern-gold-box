@@ -399,6 +399,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             value ? (ushort)1 : (ushort)0);
     }
 
+    private readonly ExploredCells explored;
+    private bool enteringInteraction;
+
     public ExplorationSession(
         Party party,
         GameClock clock,
@@ -485,6 +488,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(random);
         Map = new(map, startX, startY, facing);
+        explored = worldState?.ExploredCells ?? new();
+        Map.Stepped += MarkExplored;
         if (Searching)
         {
             search.ToggleSearch();
@@ -2556,9 +2561,11 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         List<string> messages,
         bool includeEclMessages = false)
     {
+        enteringInteraction = true;
         ApplyEclResults(
             messages,
             interaction.EclEvent.Kind == EclEventKind.Damage);
+        enteringInteraction = false;
         pendingInteraction = interaction;
         ResetInteractionInput();
         SceneText = string.Join(
@@ -2978,6 +2985,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         sceneScript = next;
         // eclvm.pas:EclNewEcl, line 484: EclInit for the new script.
         InitializeEcl();
+        // eclvm.pas:NewEclDone, line 2028: the step that left the map is
+        // done with; the next block must not see it and leave again.
+        worldMemory.WriteWord(KrynnZone1Registers.LeaveMap, 0);
         // eclvm.pas:NewEclDone, line 2029: each block's scripts start with
         // the current character saved.
         partyHandler.SavedCharacter.Save();
@@ -3314,8 +3324,25 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         worldState.ReplaceWallSlots(ids, slots);
     }
 
+    /// <summary>Whether the party has stood in a cell of the current map.</summary>
+    public bool IsExplored(int x, int y) =>
+        explored.Contains(MapId, x, y);
+
+    // Zone 0's map id, which LOAD FILES writes (eclvm.pas:507).
+    private byte MapId =>
+        (byte)worldMemory.ReadWord(KrynnZone0Registers.MapId);
+
+    private void MarkExplored() => explored.Mark(MapId, Map.X, Map.Y);
+
     public void SynchronizeWorldState()
     {
+        // A script can put the party in a cell without a step. It is marked
+        // only when no prompt is open, so that a position the script is
+        // still setting up is not.
+        if (overland is null && !AwaitingEclInput && !enteringInteraction)
+        {
+            MarkExplored();
+        }
         if (worldState is null)
         {
             return;

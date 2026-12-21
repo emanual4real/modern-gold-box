@@ -85,6 +85,39 @@ public sealed class AutomapWindowTests
     }
 
     [Fact]
+    public void OnlyExploredCellsAndThePartyCellAreDrawn()
+    {
+        // User decision 2026-12-21: cells the party has not entered are
+        // blank.
+        var map = new ExplorationMapState(OpenMap(), 2, 2, MapFacing.North);
+
+        var window = AutomapWindow.Build(map, (x, y) => (x, y) == (3, 2));
+
+        Assert.Equal(AutomapWindow.WallSymbolBase, window.SymbolAt(2, 2));
+        Assert.Equal(AutomapWindow.WallSymbolBase, window.SymbolAt(3, 2));
+        Assert.Equal(AutomapWindow.UnexploredSymbol, window.SymbolAt(1, 2));
+    }
+
+    [Fact]
+    public void AWallThePartyCanPassOrUnlockIsADoor()
+    {
+        // User request 2026-12-21. Barrier bits, two per side: north low,
+        // then east, south, west; 0 is solid.
+        var northEast = new byte[256];
+        var barriers = new byte[256];
+        northEast[2 * 16 + 1] = 0x11; // (1,2) walls north and east
+        barriers[2 * 16 + 1] = 0x08; // east locked, north solid
+        barriers[2 * 16 + 2] = 0xFF; // (2,2) has no wall
+        var map = new GeoMap(northEast, new byte[256], new byte[256], barriers);
+
+        var window = AutomapWindow.Build(
+            new ExplorationMapState(map, 0, 0, MapFacing.North));
+
+        Assert.Equal(2, window.DoorsAt(1, 2));
+        Assert.Equal(0, window.DoorsAt(2, 2));
+    }
+
+    [Fact]
     public void TheWindowSitsInTheViewInset()
     {
         // Put8x8Sym(wallX + 3 - 1, ...) into the view buffer (line 118),

@@ -57,6 +57,26 @@ public sealed class KrynnWorldSaveTests
     }
 
     [Fact]
+    public void RoundTripsTheExploredCellsOfEachMap()
+    {
+        var world = CreateWorld();
+        world.ExploredCells.Mark(32, 0, 0);
+        world.ExploredCells.Mark(32, 15, 15);
+        world.ExploredCells.Mark(7, 3, 4);
+        var codec = new KrynnSaveFileCodec();
+
+        var restored = KrynnWorldSaveMapper.ToWorld(
+            codec.Read(codec.Write(
+                Wrap(KrynnWorldSaveMapper.FromWorld(world)))).World);
+
+        Assert.Equal([7, 32], restored.ExploredCells.MapIds);
+        Assert.True(restored.ExploredCells.Contains(32, 0, 0));
+        Assert.True(restored.ExploredCells.Contains(32, 15, 15));
+        Assert.True(restored.ExploredCells.Contains(7, 3, 4));
+        Assert.False(restored.ExploredCells.Contains(7, 4, 3));
+    }
+
+    [Fact]
     public void RoundTripsEveryNamedValueAndEveryZoneByte()
     {
         var world = CreateWorld();
@@ -152,7 +172,7 @@ public sealed class KrynnWorldSaveTests
             [
                 "currentDisk", "map", "interfaceState", "wallSlots", "gameDelay",
                 "picturesEnabled", "animationsEnabled", "topJunctionCounters",
-                "zone0", "zone1", "zone2",
+                "zone0", "zone1", "zone2", "exploredMaps",
             ],
             world.Select(pair => pair.Key).ToArray());
         Assert.Equal(7, (int?)world["gameDelay"]);

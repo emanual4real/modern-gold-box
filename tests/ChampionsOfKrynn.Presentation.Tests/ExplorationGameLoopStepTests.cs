@@ -44,6 +44,23 @@ public sealed class ExplorationGameLoopStepTests
     }
 
     [Fact]
+    public void AStepMarksTheEnteredCellExplored()
+    {
+        // User decision 2026-12-21: the area map shows entered cells.
+        var session = CreateSession(
+            vmRun: Save(1, First),
+            searchLocation: Save(2, Second),
+            sounds: []);
+
+        Assert.False(session.IsExplored(5, 4));
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.True(session.IsExplored(5, 4));
+        Assert.False(session.IsExplored(5, 3));
+    }
+
+    [Fact]
     public void AVmRunPauseHoldsTheStepUntilItsScriptEnds()
     {
         // CallEclScript (line 2127) returns only when vmRun has ended;
@@ -126,6 +143,28 @@ public sealed class ExplorationGameLoopStepTests
         Assert.Equal(0, session.WorldMemory.ReadWord(First));
         Assert.Empty(sounds);
         Assert.False(session.GameLoopStepPending);
+    }
+
+    [Fact]
+    public void ANewScriptDoesNotSeeTheLeaveMapThatLoadedIt()
+    {
+        // eclvm.pas:NewEclDone, line 2028: leaveMap is cleared before the
+        // new block's scripts, or Throtl's two stair scripts (33 and 34)
+        // load each other forever.
+        var newCode = new byte[0x10];
+        var newScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8000, 5).ToArray(),
+            newCode,
+            0);
+        var session = CreateSession(
+            vmRun: [0x20, 0, 12, 0x00],
+            searchLocation: [0x00],
+            scriptLoader: _ => newScript,
+            y: 0);
+
+        session.Execute(ExplorationAction.MoveForward);
+
+        Assert.Equal(0, session.WorldMemory.ReadWord(KrynnZone1Registers.LeaveMap));
     }
 
     [Fact]

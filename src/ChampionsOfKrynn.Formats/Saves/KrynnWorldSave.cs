@@ -18,7 +18,15 @@ public sealed record KrynnWorldSave(
     IReadOnlyList<ushort> TopJunctionCounters,
     byte[] Zone0,
     byte[] Zone1,
-    byte[] Zone2);
+    byte[] Zone2,
+    IReadOnlyList<KrynnSaveExploredMap>? ExploredMaps = null);
+
+/// <summary>
+/// The explored cells of one 3D map (<see cref="Maps.ExploredCells"/>).
+/// </summary>
+public sealed record KrynnSaveExploredMap(
+    byte MapId,
+    byte[] Cells);
 
 /// <summary>The party's position on the current 3D map.</summary>
 public sealed record KrynnSaveMapPosition(

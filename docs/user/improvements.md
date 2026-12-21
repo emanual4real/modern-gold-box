@@ -17,6 +17,11 @@ How this version differs, for the better, from the original games.
 
 ### Exploration
 
+- **The area map shows where you've been.** It draws only the places your party
+  has walked through, so the rest of the map stays blank until you explore it.
+  Your explored places are kept in your save.
+- **Doors stand out on the area map.** Doors are marked in yellow, so you can
+  tell them from solid walls.
 - **Monsters are visible as they approach.** A monster that appears next to you
   in the 3D view is shown for a moment before its close-up.
 - **No accidental door actions.** At a locked door, arrow and function keys no

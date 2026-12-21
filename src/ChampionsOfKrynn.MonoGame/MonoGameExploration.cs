@@ -1694,7 +1694,7 @@ public sealed class MonoGameExploration
         MonoGameTextScreen screen,
         ExplorationSession session)
     {
-        var window = AutomapWindow.Build(session.Map);
+        var window = AutomapWindow.Build(session.Map, session.IsExplored);
         var atlas = AutomapAtlas();
         for (var row = 0; row < AutomapWindow.Size; row++)
         {
@@ -1716,6 +1716,50 @@ public sealed class MonoGameExploration
             window.ArrowColumn,
             window.ArrowRow,
             window.ArrowSymbol);
+        // After the arrow, so the party's own cell shows its doors.
+        for (var row = 0; row < AutomapWindow.Size; row++)
+        {
+            for (var column = 0; column < AutomapWindow.Size; column++)
+            {
+                DrawAutomapDoors(
+                    spriteBatch,
+                    column,
+                    row,
+                    window.DoorsAt(column, row));
+            }
+        }
+    }
+
+    // A yellow bar over the middle half of each door's wall line.
+    private void DrawAutomapDoors(
+        SpriteBatch spriteBatch,
+        int column,
+        int row,
+        int doors)
+    {
+        if (doors == 0 || pixel is null)
+        {
+            return;
+        }
+        const int width = MonoGameTextScreen.CharacterWidth;
+        const int height = MonoGameTextScreen.CharacterHeight;
+        var left = (AutomapWindow.ScreenColumn + column) * width;
+        var top = (AutomapWindow.ScreenRow + row) * height;
+        var color = EgaPalette.Color(14);
+        void Bar(int side, int x, int y, int barWidth, int barHeight)
+        {
+            if ((doors & side) != 0)
+            {
+                spriteBatch.Draw(
+                    pixel,
+                    new Rectangle(left + x, top + y, barWidth, barHeight),
+                    color);
+            }
+        }
+        Bar(1, width / 4, 0, width / 2, 1);
+        Bar(2, width - 1, height / 4, 1, height / 2);
+        Bar(4, width / 4, height - 1, width / 2, 1);
+        Bar(8, 0, height / 4, 1, height / 2);
     }
 
     private void DrawAutomapSymbol(
@@ -1726,6 +1770,10 @@ public sealed class MonoGameExploration
         int row,
         int symbol)
     {
+        if (symbol == AutomapWindow.UnexploredSymbol)
+        {
+            return;
+        }
         var screenColumn = AutomapWindow.ScreenColumn + column;
         var screenRow = AutomapWindow.ScreenRow + row;
         if (atlas is null)

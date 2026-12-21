@@ -34,7 +34,12 @@ public static class KrynnWorldSaveMapper
                 .ToArray(),
             world.Zone0.ToArray(),
             world.Zone1.ToArray(),
-            world.Zone2.ToArray());
+            world.Zone2.ToArray(),
+            world.ExploredCells.MapIds
+                .Select(id => new KrynnSaveExploredMap(
+                    id,
+                    world.ExploredCells.Export(id)))
+                .ToArray());
     }
 
     /// <exception cref="InvalidDataException">A field is out of range.</exception>
@@ -68,6 +73,11 @@ public static class KrynnWorldSaveMapper
         for (var index = 0; index < save.TopJunctionCounters.Count; index++)
         {
             world.SetTopJunctionCounter(index, save.TopJunctionCounters[index]);
+        }
+
+        foreach (var explored in save.ExploredMaps ?? [])
+        {
+            world.ExploredCells.Import(explored.MapId, explored.Cells);
         }
 
         return world;
@@ -105,6 +115,16 @@ public static class KrynnWorldSaveMapper
         {
             throw new InvalidDataException(
                 "The world save needs exactly three top-border counters.");
+        }
+
+        if (save.ExploredMaps is { } exploredMaps &&
+            (exploredMaps.Any(map =>
+                map?.Cells?.Length != Maps.ExploredCells.MapLength) ||
+             exploredMaps.Select(map => map.MapId).Distinct().Count() !=
+                exploredMaps.Count))
+        {
+            throw new InvalidDataException(
+                "The explored maps need distinct ids and 32 bytes of cells each.");
         }
 
         if (save.GameDelay > 9)

@@ -110,3 +110,23 @@ mapped event byte, resolves and executes its ECL script, runs ECL combat and
 post-combat, and returns to the same map cell.
 This is a synthetic vertical slice. Production resource loading, renderer/menu
 integration, shared zone state, and all callback families remain incomplete.
+
+## Area map shows only entered cells
+
+User decision 2026-12-21, CoK and DKK: the area map draws only the cells the
+party has stood in, instead of every cell of the 11x11 window
+(`view3d.pas:DrawAutoMap`, CoK lines 87-122, DKK lines 71-111). Cells only
+seen in the 3D view stay blank.
+
+- A cell counts after a step into it (menu or script), or when a script run
+  ends, with no prompt open, with the party in it.
+- `ExploredCells` keeps one bit per cell for each GEO map id; the slot save
+  stores it as `ExploredMaps`. A save without it loads with nothing explored.
+- Implemented for CoK; DKK has no application yet.
+
+## Area map marks doors
+
+User request 2026-12-21, CoK and DKK: the area map draws a yellow bar on a
+door, instead of showing it as a plain wall (`view3d.pas:DrawAutoMap`, CoK
+lines 112-117, DKK lines 101-106). A door is a wall side whose barrier type is
+not 0, so passable walls with no door art are marked too. Explored cells only.

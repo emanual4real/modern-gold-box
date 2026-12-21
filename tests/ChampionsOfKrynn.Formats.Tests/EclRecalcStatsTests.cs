@@ -137,6 +137,23 @@ public sealed class EclRecalcStatsTests
     }
 
     [Fact]
+    public void AddNpcAfterAMemberLeftStillGetsItsOwnIdentity()
+    {
+        // saveload.pas:AddCharToParty, lines 593-623, links a new record
+        // whoever left before it. Here an earlier NPC moved down a place and
+        // holds the identity the catalog builds for the current party size.
+        var party = new Party([Character(1), Character(1002)]);
+        var handler = new EclPartyEventHandler(party, new IndexedCatalog());
+
+        handler.Handle(
+            new(EclEventKind.AddNpc, Values: [60, 100]),
+            Session());
+
+        Assert.Equal(3, party.Members.Count);
+        Assert.Equal(new CharacterId(1003), party.Members[2].Identity.Id);
+    }
+
+    [Fact]
     public void AddNpcAtPartySizeEightChangesTheCurrentMember()
     {
         // saveload.pas:AddCreatureToParty, line 585, adds no one when the
@@ -242,6 +259,12 @@ public sealed class EclRecalcStatsTests
         public Character Create(
             byte creatureId,
             int encounterIndex) => character;
+    }
+
+    private sealed class IndexedCatalog : IEclCreatureCatalog
+    {
+        public Character Create(byte creatureId, int encounterIndex) =>
+            Character(1000 + encounterIndex);
     }
 
     private sealed class FixedRandom : IRandom

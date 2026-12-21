@@ -269,9 +269,7 @@ public sealed class EclPartyEventHandler : IEclEventHandler
                 return;
             }
 
-            var character = catalog.Create(
-                creatureId,
-                party.Members.Count);
+            var character = CreateUniqueNpc(catalog, creatureId);
             // saveload.pas, line 588.
             character.Identity.SetCreatureId(creatureId);
             // saveload.pas:AddCharToParty, lines 600-620: appended, current
@@ -301,6 +299,31 @@ public sealed class EclPartyEventHandler : IEclEventHandler
         Recalculate(current);
         // PORT DEFECT: CharHlp.DisplayParty (eclvm.pas:1664) is the live
         // roster the screens draw each frame.
+    }
+
+    // The catalog builds identities from an index. A member added earlier
+    // can still hold the one for the current party size once someone before
+    // it has left, and its items may have changed hands.
+    private Character CreateUniqueNpc(IEclCreatureCatalog creatures, byte creatureId)
+    {
+        const int attempts = 256;
+        var characterIds = party.Members.Select(member => member.Identity.Id).ToHashSet();
+        var itemIds = party.Members
+            .SelectMany(member => member.Inventory)
+            .Select(item => item.Id)
+            .ToHashSet();
+        for (var index = party.Members.Count; index < attempts; index++)
+        {
+            var candidate = creatures.Create(creatureId, index);
+            if (!characterIds.Contains(candidate.Identity.Id) &&
+                !candidate.Inventory.Any(item => itemIds.Contains(item.Id)))
+            {
+                return candidate;
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"ECL creature catalog {creatureId} could not produce a unique character identity.");
     }
 
     /// <summary>

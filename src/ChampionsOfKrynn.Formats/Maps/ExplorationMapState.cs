@@ -16,6 +16,9 @@ public sealed class ExplorationMapState
         RefreshCell();
     }
 
+    /// <summary>Raised after each step into a cell.</summary>
+    public event Action? Stepped;
+
     public GeoMap Map { get; private set; }
     public int X { get; private set; }
     public int Y { get; private set; }
@@ -149,6 +152,7 @@ public sealed class ExplorationMapState
         X = nextX;
         Y = nextY;
         RefreshCell();
+        Stepped?.Invoke();
         return new(true, false, X, Y, Event);
     }
 
@@ -157,6 +161,7 @@ public sealed class ExplorationMapState
         LeaveMap = false;
         (X, Y) = Step(X, Y, Facing);
         RefreshCell();
+        Stepped?.Invoke();
         return new(true, false, X, Y, Event);
     }
 
@@ -204,16 +209,18 @@ public sealed class ExplorationMapState
         };
     }
 
-    public byte GetBarrierType(MapFacing? facing = null)
+    public byte GetBarrierType(MapFacing? facing = null) =>
+        GetBarrierType(X, Y, facing ?? Facing);
+
+    public byte GetBarrierType(int x, int y, MapFacing facing)
     {
-        var selected = facing ?? Facing;
-        if (GetWallType(selected) == 0)
+        if (GetWallType(x, y, facing) == 0)
         {
             return 1;
         }
 
-        var offset = Y * 16 + X;
-        return selected switch
+        var offset = WrapCoordinate(y) * 16 + WrapCoordinate(x);
+        return facing switch
         {
             MapFacing.North => (byte)(
                 Map.Barriers.Span[offset] & 0x03),
