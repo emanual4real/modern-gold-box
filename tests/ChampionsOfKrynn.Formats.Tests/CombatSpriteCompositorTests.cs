@@ -132,4 +132,28 @@ public sealed class CombatSpriteCompositorTests
             action.Pixels,
             color => Assert.NotEqual(3, color));
     }
+
+    // Optional one-pixel black outline, off by default.
+    [Fact]
+    public void OutlineSurroundsTheIconWithoutWrappingRows()
+    {
+        byte[] pixels =
+        [
+            0, 0, 0,
+            0, 0, 5,
+            0, 0, 0,
+        ];
+        var opacity = pixels.Select(color => color != 0).ToArray();
+
+        CombatSpriteCompositor.Outline(pixels, opacity, 3);
+
+        Assert.Equal(
+            [
+                false, false, true,
+                false, true, true,
+                false, false, true,
+            ],
+            opacity);
+        Assert.Equal([0, 0, 0, 0, 0, 5, 0, 0, 0], pixels);
+    }
 }

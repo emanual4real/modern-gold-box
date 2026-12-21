@@ -94,6 +94,39 @@ public static class CombatSpriteCompositor
         return (pixels, opacity);
     }
 
+    /// <summary>
+    /// Makes every transparent pixel that touches an opaque one, above,
+    /// below or beside it, opaque black, so the icon stands out from
+    /// terrain of the same color. The outline stops at the picture's edge.
+    /// </summary>
+    /// <remarks>
+    /// The source draws icons with no outline
+    /// (maptiles.pas:DrawIconAnimSprite), so this is unused unless
+    /// MonoGameCombat.OutlinePartyIcons is turned on, which would be a
+    /// user override.
+    /// </remarks>
+    public static void Outline(byte[] pixels, bool[] opacity, int width)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        ArgumentNullException.ThrowIfNull(opacity);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        // Read the icon as it was, so the outline does not grow.
+        var icon = opacity.ToArray();
+        for (var index = 0; index < icon.Length; index++)
+        {
+            var x = index % width;
+            if (!icon[index] &&
+                (x > 0 && icon[index - 1] ||
+                 x < width - 1 && index + 1 < icon.Length && icon[index + 1] ||
+                 index >= width && icon[index - width] ||
+                 index + width < icon.Length && icon[index + width]))
+            {
+                pixels[index] = 0;
+                opacity[index] = true;
+            }
+        }
+    }
+
     private static byte[] Remap(
         byte[] pixels,
         IReadOnlyList<byte>? iconColors)

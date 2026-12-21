@@ -340,15 +340,28 @@ public sealed class CombatScreenSession
     }
 
     /// <summary>
-    /// The terrain under the creature's latest body (cbtmap.pas:556
-    /// downedCreatures[].terrain) as a terrain id, or null when it has
-    /// none. A repeated body records the corpse it lies on (the
+    /// The terrain to keep drawing on a downed creature's cell until its
+    /// skull flash ends, or null to draw the cell as it is: the terrain
+    /// under the acid pool it left, else under its latest body
+    /// (cbtmap.pas:556 downedCreatures[].terrain). A repeated body records the corpse it lies on (the
     /// duplicate-check SOURCE DEFECT on CombatSession.CreatureDowned), so
     /// the latest body over other terrain is preferred.
     /// </summary>
-    public (CombatPosition Position, byte TerrainId)? BodyTerrainIdAt(
+    /// <remarks>
+    /// PORT DEFECT: user override (2026-12-21): the source draws the acid
+    /// pool before the skull flash, under the falling creature's icon
+    /// (effhndlr.pas:1572-1575, then cbtmap.pas:541-552). The port shows the
+    /// pool once the flash has ended.
+    /// </remarks>
+    public (CombatPosition Position, byte TerrainId)? HeldTerrainIdAt(
         CharacterId creature)
     {
+        if (arena is not null &&
+            combat?.Terrain.AcidPools.LastOrDefault(candidate =>
+                candidate.Owner == creature) is { } pool)
+        {
+            return (pool.Position, DrawnId(pool.UnderlyingTerrain, pool.Position));
+        }
         var bodies = combat?.DownedBodies
             .Where(candidate => candidate.Creature == creature)
             .ToArray() ?? [];
@@ -359,16 +372,17 @@ public sealed class CombatScreenSession
         {
             return null;
         }
-        return (
-            body.Position,
-            body.UnderlyingTerrain switch
-            {
-                CombatTerrainKind.AcidPool => 29,
-                CombatTerrainKind.StinkingCloud => 30,
-                CombatTerrainKind.Corpse => 31,
-                _ => arena.GetTerrainId(body.Position),
-            });
+        return (body.Position, DrawnId(body.UnderlyingTerrain, body.Position));
     }
+
+    private byte DrawnId(CombatTerrainKind kind, CombatPosition position) =>
+        kind switch
+        {
+            CombatTerrainKind.AcidPool => 29,
+            CombatTerrainKind.StinkingCloud => 30,
+            CombatTerrainKind.Corpse => 31,
+            _ => arena!.GetTerrainId(position),
+        };
 
     public int Selection { get; private set; }
 

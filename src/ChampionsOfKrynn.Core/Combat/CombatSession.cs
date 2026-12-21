@@ -2274,18 +2274,13 @@ public sealed class CombatSession
         }
     }
 
-    private IReadOnlyCollection<CombatPosition> GetDownedPositions()
-    {
-        return combatants
-            .Where(candidate =>
-                !candidate.IsInPlay &&
-                candidate.Character.Status is
-                    CreatureStatus.Unconscious or
-                    CreatureStatus.Dying or
-                    CreatureStatus.Dead)
-            .Select(candidate => candidate.Position)
-            .ToArray();
-    }
+    /// <summary>
+    /// The cells of the recorded bodies (GDVars.downedCreatures), which
+    /// alone decide whether a drained pool or cleared cloud leaves a corpse
+    /// (effhndlr.pas:1165-1171 and 1788-1793). Enemies record none.
+    /// </summary>
+    private IReadOnlyCollection<CombatPosition> GetDownedPositions() =>
+        downedBodies.Select(body => body.Position).ToArray();
 
     /// <summary>
     /// The combat part of a removal handler that an item coming off ran

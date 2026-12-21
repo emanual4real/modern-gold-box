@@ -184,6 +184,10 @@ public sealed class CombatHitPointZeroEffectService
             ownedCount,
             1));
         var node = session.CreateAcidPool(creature, ownedCount);
+        // effhndlr.pas:1575
+        session.AddEvent(new CombatCreatureMessageEvent(
+            creature.Character.Identity.Id,
+            "dissolves into acid!"));
         return (node?.Position, duration);
     }
 

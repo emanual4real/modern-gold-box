@@ -952,6 +952,13 @@ public sealed class MonoGameCombat
         return true;
     }
 
+    /// <summary>
+    /// TURN THE PARTY OUTLINE ON HERE: set to true to draw party members
+    /// with a black outline (CombatSpriteCompositor.Outline). Off by the
+    /// user's choice (2026-12-21), which matches the source.
+    /// </summary>
+    private static readonly bool OutlinePartyIcons = false;
+
     private Texture2D? SpriteTexture(
         CombatantState combatant)
     {
@@ -1051,7 +1058,8 @@ public sealed class MonoGameCombat
                     ? CombatPartySpriteAppearanceResolver.ResolveColors(
                         combatant.Character.Appearance.IconColors)
                     : null,
-                creatureIcon);
+                creatureIcon,
+                outline: OutlinePartyIcons && combatant.IsPartyMember);
         }
         catch (Exception exception) when (
             exception is InvalidDataException or
@@ -1113,7 +1121,8 @@ public sealed class MonoGameCombat
         DaxPicture body,
         DaxPicture? head,
         IReadOnlyList<byte>? iconColors,
-        bool creatureIcon)
+        bool creatureIcon,
+        bool outline)
     {
         var width = body.PixelWidth;
         var height = body.Height;
@@ -1123,6 +1132,10 @@ public sealed class MonoGameCombat
                 body,
                 head,
                 iconColors);
+        if (outline)
+        {
+            CombatSpriteCompositor.Outline(source, opacity, width);
+        }
         var pixels = new Color[width * height];
         for (var index = 0; index < pixels.Length; index++)
         {
@@ -1796,7 +1809,8 @@ public sealed class MonoGameCombat
                 picture,
                 null,
                 null,
-                creatureIcon: false);
+                creatureIcon: false,
+                outline: false);
         }
         catch (Exception exception) when (
             exception is InvalidDataException or
@@ -1965,8 +1979,8 @@ public sealed class MonoGameCombat
     }
 
     /// <summary>
-    /// Keeps the icons (and a party body's terrain) of creatures the events
-    /// take off the arena until their steps are shown.
+    /// Keeps the icons (and the terrain under a party body or acid pool) of
+    /// creatures the events take off the arena until their steps are shown.
     /// </summary>
     private void HoldIcons(IReadOnlyList<CombatEvent> events)
     {
@@ -1985,9 +1999,9 @@ public sealed class MonoGameCombat
             heldIcons.Add(creature);
             if (combatEvent is CombatCreatureDownedEvent &&
                 !heldTerrain.ContainsKey(creature) &&
-                session?.BodyTerrainIdAt(creature) is { } body)
+                session?.HeldTerrainIdAt(creature) is { } held)
             {
-                heldTerrain[creature] = body;
+                heldTerrain[creature] = held;
             }
         }
     }
@@ -2060,7 +2074,8 @@ public sealed class MonoGameCombat
             }
             if (currentMessage.DownedCreature is { } downedId)
             {
-                // cbtmap.pas:565: the cell is redrawn with its corpse.
+                // cbtmap.pas:565: the cell is redrawn with its corpse or
+                // acid pool.
                 heldTerrain.Remove(downedId);
             }
             if (currentMessage.RemovedCreature is { } removedId)

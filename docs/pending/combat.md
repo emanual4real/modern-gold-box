@@ -423,6 +423,20 @@ No open defects are recorded for the reviewed pathing slice. Future
 compatibility differences must be added here with source and
 test evidence rather than hidden in the status table.
 
+## Future upgrades
+
+- **Outline party icons** (CoK). Built and switched off (user, 2026-12-21),
+  because some character colors blend into the ground. Set
+  `MonoGameCombat.OutlinePartyIcons` to `true` to turn it on, then record it as
+  a `PORT DEFECT` user override and list it in `docs/user/improvements.md`.
+- **Layer the acid pool over the terrain** (CoK; not decided for DKK). Today,
+  as in the original, the pool is a solid tile that replaces the whole cell
+  (`cbtmap.pas` `BuildViewBuffer`, one `Copy2DTile` per cell; `effhndlr.pas:1572`),
+  so it cuts off any tree background there until it drains. Draw the terrain
+  underneath first, then the pool with its tile's plain background
+  transparent. Corpses and stinking clouds replace their cells the same way;
+  whether to include them is open.
+
 ## Deferred
 
 - [ ] Autonomous AI adapters: scroll reliability, pure-missile re-equipping
