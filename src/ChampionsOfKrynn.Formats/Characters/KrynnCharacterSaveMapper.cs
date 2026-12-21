@@ -341,7 +341,11 @@ public sealed class KrynnCharacterSaveMapper
     {
         var appearance = new CharacterAppearance
         {
-            IconDimensions = save.IconDimensions,
+            // Saves made before 2026-12-21 hold 0 for characters the port
+            // created; the source gives them 1 (chargen.pas:305).
+            IconDimensions = save.IconDimensions == 0
+                ? (byte)1
+                : save.IconDimensions,
             IconHead = save.IconHead,
             IconBody = save.IconBody,
             IconSize = save.IconSize,

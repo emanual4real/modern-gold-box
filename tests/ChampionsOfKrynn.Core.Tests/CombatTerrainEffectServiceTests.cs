@@ -8,6 +8,20 @@ namespace ChampionsOfKrynn.Core.Tests;
 
 public sealed class CombatTerrainEffectServiceTests
 {
+    // chargen.pas:305 gives every new character a one-cell icon.
+    [Fact]
+    public void CloudAffectsANewCharacter()
+    {
+        var (session, combatant) = Encounter();
+        session.Terrain.CreateStinkingCloud(new(9), 1, combatant.Position);
+
+        var result = new CombatTerrainEffectService(new SequenceRandom(20, 3))
+            .Resolve(session, combatant, allowCloudEffect: true);
+
+        Assert.True(result.EncounteredCloud);
+        Assert.Equal(KnownEffectIds.Coughing, result.EffectApplied);
+    }
+
     [Fact]
     public void CloudSaveAddsCoughingAndRunsCombatHandler()
     {

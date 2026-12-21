@@ -12,7 +12,11 @@ public sealed class CharacterAppearance
         0,
     ];
 
-    public byte IconDimensions { get; init; }
+    /// <summary>
+    /// The arena icon's shape: 1 is one cell, which every new character has
+    /// (chargen.pas:305). Terrain effects cover no cell for 0.
+    /// </summary>
+    public byte IconDimensions { get; init; } = 1;
     public byte IconHead { get; set; }
     public byte IconBody { get; set; }
     public byte IconSize { get; set; }
