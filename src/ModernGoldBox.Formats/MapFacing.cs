@@ -1,4 +1,4 @@
-namespace ChampionsOfKrynn.Formats.Maps;
+namespace ModernGoldBox.Formats;
 
 public enum MapFacing : byte
 {

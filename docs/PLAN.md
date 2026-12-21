@@ -112,8 +112,19 @@ question below.
 
 ### 3. First playable slice
 
-- [ ] Start DKK, load a party, show the first map, move, run one script, save
-      and load.
+Goal: start DKK, load a party, show the first map, move, run one script, save
+and load. A new DKK game starts script 16 of disk 1 at (7, 13) facing east
+(`gameinit.pas:252-259`, `eclvm.pas:1748-1756`), and that script chooses the
+map and wall sets, so the script comes before the view.
+
+- [x] Share the map format (`ModernGoldBox.Formats.GeoMap` and its codecs).
+      Both games read and query maps the same way, and every block of DKK's
+      `GEO1`-`GEO3` reads.
+- [ ] Decode DKK scripts and run the commands script 16 uses at the start.
+- [ ] Show the first map with DKK's view, which differs substantially from
+      CoK's (`view3d.pas`).
+- [ ] Turn and move, after comparing DKK's `explore.pas`.
+- [ ] Load an imported party, then save and load a DKK game.
 
 ### Before phase 4: one list of spell and effect ids
 

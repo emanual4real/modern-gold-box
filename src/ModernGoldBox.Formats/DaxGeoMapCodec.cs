@@ -1,6 +1,4 @@
-using ModernGoldBox.Formats;
-
-namespace ChampionsOfKrynn.Formats.Maps;
+namespace ModernGoldBox.Formats;
 
 public sealed class DaxGeoMapCodec
 {

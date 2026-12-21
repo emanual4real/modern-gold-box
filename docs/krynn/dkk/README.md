@@ -13,6 +13,18 @@ Importing CoK characters: [import](import.md). One list of spell and effect ids:
 
 ## Routine comparisons
 
+Read a unit's comparison below before its Pascal source. For a unit without
+one, `tools/pascal_routine_compare.py` lists which routines differ, ignoring
+comments, layout and consistent renames:
+
+```sh
+python3 tools/pascal_routine_compare.py eclvm view3d
+python3 tools/pascal_routine_compare.py --show GetMapEvent
+```
+
+Its output is a reading guide, not evidence that behavior matches: see the top
+of the tool for what it does not compare.
+
 - [classcal.pas](classcal.md)
 - [money.pas](money.md)
 - [gametime.pas](gametime.md)
