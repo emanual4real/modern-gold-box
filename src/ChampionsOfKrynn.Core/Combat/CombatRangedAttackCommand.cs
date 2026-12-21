@@ -56,15 +56,18 @@ public sealed class CombatRangedAttackCommand
         var attackCount = weapon.ConsumesAmmunition
             ? Math.Min(attacksRemaining, ammunition?.Quantity ?? 0)
             : attacksRemaining;
-        // PORT DEFECT: the source gates MakeAttack's RollAttacks on
-        // curAtt[1] or curAtt[2] (cbtacts.pas:921); the port refuses a
-        // ranged attack with only phase-2 attacks left.
-        if (attackCount == 0)
+        // cbtacts.pas:921: MakeAttack attacks while curAtt[1] or curAtt[2]
+        // is nonzero.
+        if ((weapon.ConsumesAmmunition && ammunition is not { Quantity: > 0 }) ||
+            (attacksRemaining == 0 && attacker.GetAttacksRemaining(2) == 0))
         {
             throw new InvalidOperationException("No ranged attacks or ammunition remain.");
         }
 
-        var profile = weapon.ToAttackProfile((byte)attackCount);
+        // The profile's count only caps the phase-1 swings, so it stays
+        // valid when just phase 2 is left.
+        var profile = weapon.ToAttackProfile(
+            (byte)Math.Max((int)attackCount, 1));
         var penalty = RangePenalty(line.DoubledDistance, weapon.Range);
         var result = attack.ExecuteRanged(
             session,

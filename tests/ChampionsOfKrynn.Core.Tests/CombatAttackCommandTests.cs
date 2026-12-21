@@ -145,6 +145,25 @@ public sealed class CombatAttackCommandTests
     }
 
     [Fact]
+    public void EquippedAttackWithOnlySecondPhaseAttacksLeftStillSwings()
+    {
+        // cbtacts.pas:838-841, 921: curAtt[1] = 0 with curAtt[2] > 0.
+        var (session, attacker, defender) = CreateEncounter();
+        attacker.SetPrimaryWeapon(new(2, 1, 2));
+        attacker.ResetAttacks(
+            1,
+            primaryHalfAttackRate: 0,
+            secondaryHalfAttackRate: 2);
+        attacker.AttackPhase = 2;
+
+        var result = new CombatAttackCommand(new SequenceRandom(20, 1))
+            .ExecuteEquipped(session, attacker, defender);
+
+        Assert.Equal(1, result.AttacksAttempted);
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
+    }
+
+    [Fact]
     public void HitUsesThac0AgainstArmorClass()
     {
         var (session, attacker, defender) = CreateEncounter();

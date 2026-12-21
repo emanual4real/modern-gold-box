@@ -136,7 +136,11 @@ public sealed class CombatAttackCommand
             session,
             attacker,
             defender,
-            weapon.ToAttackProfile(attacker.GetAttacksRemaining(1)),
+            // cbtacts.pas:921: MakeAttack attacks while curAtt[1] or
+            // curAtt[2] is nonzero. The profile's count only caps the
+            // phase-1 swings, so it stays valid when just phase 2 is left.
+            weapon.ToAttackProfile(
+                Math.Max(attacker.GetAttacksRemaining(1), (byte)1)),
             allowSameSide: allowSameSide);
     }
 

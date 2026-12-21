@@ -122,6 +122,30 @@ public sealed class CombatRangedAttackCommandTests
         Assert.Equal(0, attacker.GetAttacksRemaining(2));
     }
 
+    // cbtacts.pas:921, 926: curAtt[2] alone still runs RollAttacks, and
+    // attacksMade[1] = 0 spends no arrows.
+    [Fact]
+    public void OnlyPhaseTwoAttacksLeftStillFires()
+    {
+        var (session, attacker, defender) =
+            CreateEncounter(new OpenArenaMap(), new(1, 1), new(5, 1));
+        attacker.SetPrimaryWeapon(new(3, 1, 6, 0, Range: 6, Ranged: true, ConsumesAmmunition: true));
+        session.End();
+        session.Start();
+        session.BeginRound();
+        attacker.ResetAttacks(1, primaryHalfAttackRate: 0, secondaryHalfAttackRate: 2);
+        var ammunition = CreateAmmunition(3);
+
+        var result = new CombatRangedAttackCommand(
+            new CombatAttackCommand(new SequenceRandom(1)))
+            .Execute(session, attacker, defender, ammunition);
+
+        Assert.Equal(1, result.Attack.AttacksAttempted);
+        Assert.Equal(0, result.AmmunitionConsumed);
+        Assert.Equal(3, ammunition.Quantity);
+        Assert.Equal(0, attacker.GetAttacksRemaining(2));
+    }
+
     // charhlp.pas:1656 and cbtacts.pas:915-919: a sling fires with no
     // ammunition item, so MakeAttack flies no weapon missile, only the
     // type 28 missile of the readied sling.
