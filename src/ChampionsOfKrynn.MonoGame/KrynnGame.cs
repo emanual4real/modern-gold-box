@@ -321,6 +321,9 @@ public sealed class KrynnGame : Game
                     postCombat.BankFlagRaised);
                 menu.CompletePostCombat(outcome, keyboard);
                 postCombat.Reset();
+                // The key that closed this screen is still down; the map
+                // menu would take it as its own (E leaves the move menu).
+                exploration.SuppressHeldInput(keyboard);
                 if (outcome == CombatOutcome.PlayerDefeat)
                 {
                     exploration.Reset();

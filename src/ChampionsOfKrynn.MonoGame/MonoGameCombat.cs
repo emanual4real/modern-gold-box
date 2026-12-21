@@ -1240,7 +1240,7 @@ public sealed class MonoGameCombat
             session.SpellMenuTitle is { } title)
         {
             var name = caster.Identity.Name;
-            var nameColor = caster.InPlay ? (byte)11 : (byte)12;
+            var nameColor = CreatureNameColor.For(caster);
             screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
             screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
             if (name.Length + 4 < 40)
@@ -1676,11 +1676,9 @@ public sealed class MonoGameCombat
             screen.Write(
                 23,
                 10,
-                !creature.Character.InPlay
-                    ? (byte)12
-                    : creature.IsPartyMember
-                        ? (byte)11
-                        : (byte)14,
+                CreatureNameColor.For(
+                    creature.Character,
+                    !creature.IsPartyMember),
                 0,
                 Truncate(creature.Character.Identity.Name, 16));
         }
@@ -2282,7 +2280,10 @@ public sealed class MonoGameCombat
                      id => Find(id)?.Character.Identity.Name,
                      id => Find(id)?.Side == CombatSide.Enemy,
                      session.GameDelay,
-                     id => Find(id)?.Position))
+                     id => Find(id)?.Position,
+                     id => Find(id) is { } found &&
+                         CharacterTrainingService.IsReadyToTrain(
+                             found.Character)))
         {
             pendingMessages.Enqueue(step);
         }
@@ -2322,7 +2323,10 @@ public sealed class MonoGameCombat
                      id => Find(id)?.Character.Identity.Name,
                      session.GameDelay,
                      id => Find(id)?.Side == CombatSide.Enemy,
-                     id => Find(id)?.Position))
+                     id => Find(id)?.Position,
+                     id => Find(id) is { } found &&
+                         CharacterTrainingService.IsReadyToTrain(
+                             found.Character)))
         {
             deferredStep |= step.MoveStep is not null;
             pendingMessages.Enqueue(step);

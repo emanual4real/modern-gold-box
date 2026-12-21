@@ -51,7 +51,9 @@ monster, sprite, combat, and optional disk-2 demo files) inside that directory.
 - `developer.unlocked` (default `false`) replaces the original developer
   password (`ParamStr(2) = cmpStr`). The equivalent command-line flag is
   `--developer`. It currently unlocks only the combat Alt-X victory cheat,
-  where every enemy dies ("The Gods intervene!"). While locked, Alt-X shows
+  where every enemy dies ("The Gods intervene!"). Charmed allies are
+  released instead of killed (user override; both the menu and computer-turn
+  Alt-X). While locked, Alt-X shows
   "That doesn't work".
 - `sound.device` (default `AdLib`) picks the sound card, as the original
   `KRYNN.CFG` does: `Cms`, `AdLib`, `Tandy`, `PcSpeaker` or `Off`, in any

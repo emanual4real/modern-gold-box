@@ -12,10 +12,12 @@ namespace ChampionsOfKrynn.Presentation.Temple;
 /// (charhlp.pas:DisplayCreatureName, lines 1008-1014).
 /// </param>
 /// <param name="Text">The wrapped text, drawn light green.</param>
+/// <param name="CreatureReadyToTrain">Draws the name light magenta.</param>
 public sealed record TempleMessageWindow(
     string? CreatureName,
     bool CreatureInPlay,
-    string Text)
+    string Text,
+    bool CreatureReadyToTrain = false)
 {
     public const int Left = 1;
     public const int Right = 38;

@@ -1,6 +1,7 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Combat;
 using ChampionsOfKrynn.Core.Combat.Events;
+using ChampionsOfKrynn.Core.Magic;
 using static ChampionsOfKrynn.Core.Tests.CombatSessionTestCreatures;
 
 namespace ChampionsOfKrynn.Core.Tests;
@@ -34,6 +35,24 @@ public sealed class CombatVictoryCheatTests
         Assert.True(player.IsInPlay);
         Assert.All(session.Combatants, combatant =>
             Assert.Equal(0, combatant.Initiative));
+    }
+
+    // User override of cbtacts.pas:1975-1980: a charmed ally is released,
+    // not killed.
+    [Fact]
+    public void CheatReleasesCharmedAllies()
+    {
+        var (session, player, _) = Start();
+        var charm = new ActiveEffect(KnownEffectIds.Charm, 0, 0x80, 1);
+        player.Character.AddEffect(charm);
+        CombatEffectLifecycleService.RunCharmHandler(player, charm);
+        Assert.Equal(CombatSide.Enemy, player.Side);
+
+        session.VictoryCheat();
+
+        Assert.Equal(CombatSide.Player, player.Side);
+        Assert.True(player.IsInPlay);
+        Assert.False(player.Character.HasEffect(KnownEffectIds.Charm));
     }
 
     [Fact]

@@ -34,6 +34,9 @@ How this version differs, for the better, from the original games.
 
 ### Camp and menus
 
+- **See who's ready to train.** A character's name turns purple when they have
+  enough experience for a new level. This works like *Death Knights of Krynn*.
+  Visit a training hall that teaches the class to gain the level.
 - **Escape is safe at the rule book question.** It cancels the save instead of
   counting what you typed as an answer.
 - **Cleaner effects list.** The Display screen no longer highlights a blank

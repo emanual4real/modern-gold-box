@@ -24,6 +24,9 @@ public sealed record CombatCreatureInfoSnapshot(
 {
     private const int ArmorClassOffset = 60;
 
+    /// <summary>A level can be trained; colours the name.</summary>
+    public bool ReadyToTrain { get; init; }
+
     public static CombatCreatureInfoSnapshot Capture(CombatantState creature)
     {
         ArgumentNullException.ThrowIfNull(creature);
@@ -41,6 +44,9 @@ public sealed record CombatCreatureInfoSnapshot(
             character.Status,
             // charhlp.pas IsHelpless: the four helplessness effects.
             character.IsHelpless(),
-            creature.QueuedSpell is not null);
+            creature.QueuedSpell is not null)
+        {
+            ReadyToTrain = CharacterTrainingService.IsReadyToTrain(character),
+        };
     }
 }

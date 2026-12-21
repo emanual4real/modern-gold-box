@@ -1061,7 +1061,7 @@ public sealed class MonoGameMainMenu
         screen.Write(
             4,
             4,
-            11,
+            CreatureNameColor.For(character),
             0,
             Truncate(character.Identity.Name, 15));
         screen.Write(
@@ -1591,7 +1591,7 @@ public sealed class MonoGameMainMenu
         screen.Write(
             1,
             1,
-            11,
+            sheet.NameColor,
             0,
             Truncate(sheet.Name, 17));
         screen.Write(
@@ -1838,9 +1838,7 @@ public sealed class MonoGameMainMenu
         string query = "")
     {
         var name = character.Identity.Name;
-        // DisplayCreatureName: light red out of play, else light cyan
-        // (yellow is for enemies in combat, never a party sheet).
-        var nameColor = character.InPlay ? (byte)11 : (byte)12;
+        var nameColor = CreatureNameColor.For(character);
         screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
         screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
         if (name.Length + 4 < 40)
@@ -1947,7 +1945,7 @@ public sealed class MonoGameMainMenu
         screen.Write(
             1,
             1,
-            11,
+            view.CreatureNameColor,
             0,
             $"{view.Character.Identity.Name}'s");
         screen.Write(

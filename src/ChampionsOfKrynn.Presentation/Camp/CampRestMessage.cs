@@ -6,4 +6,5 @@ public sealed record CampRestMessage(
     string? Character = null,
     bool CharacterOutOfPlay = false,
     string? Spell = null,
-    ushort? Sound = null);
+    ushort? Sound = null,
+    bool CharacterReadyToTrain = false);

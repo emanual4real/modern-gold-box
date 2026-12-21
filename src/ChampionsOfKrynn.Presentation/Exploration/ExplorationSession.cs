@@ -144,7 +144,9 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             return new(
                 member?.Identity.Name ?? string.Empty,
                 shown.InPlay,
-                shown.Text);
+                shown.Text,
+                member is not null &&
+                    CharacterTrainingService.IsReadyToTrain(member));
         }
     }
 

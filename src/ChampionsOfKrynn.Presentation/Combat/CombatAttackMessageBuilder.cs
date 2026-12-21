@@ -33,7 +33,8 @@ public static class CombatAttackMessageBuilder
         Func<CharacterId, string?> nameOf,
         Func<CharacterId, bool> isEnemy,
         byte gameDelay,
-        Func<CharacterId, CombatPosition?>? positionOf = null)
+        Func<CharacterId, CombatPosition?>? positionOf = null,
+        Func<CharacterId, bool>? isReadyToTrain = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(nameOf);
@@ -72,7 +73,10 @@ public static class CombatAttackMessageBuilder
 
         string Name(CharacterId id) => nameOf(id) ?? string.Empty;
         byte Color(CharacterId id, bool inPlay) =>
-            CombatMessagePanel.NameColor(inPlay, isEnemy(id));
+            CombatMessagePanel.NameColor(
+                inPlay,
+                isEnemy(id),
+                isReadyToTrain?.Invoke(id) == true);
         void Step(
             CharacterId creature,
             double seconds,

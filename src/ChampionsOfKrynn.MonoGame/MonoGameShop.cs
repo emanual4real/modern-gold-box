@@ -22,8 +22,6 @@ public sealed class MonoGameShop : IDisposable
     private const byte MenuColor = 10;
     private const byte HighlightColor = 15;
     private const byte MessageColor = 10;
-    private const byte NameColor = 11;
-    private const byte OutOfPlayNameColor = 12;
 
     private readonly MonoGameFrameRenderer frameRenderer;
     private readonly InputEdgeTracker<Keys> input = new();
@@ -340,7 +338,7 @@ public sealed class MonoGameShop : IDisposable
             screen.Write(
                 1,
                 1,
-                11,
+                CreatureNameColor.For(current),
                 0,
                 Truncate(current.Identity.Name, 38));
         }
@@ -439,7 +437,10 @@ public sealed class MonoGameShop : IDisposable
             screen.Write(
                 TempleMessageWindow.Left,
                 18,
-                window.CreatureInPlay ? NameColor : OutOfPlayNameColor,
+                CreatureNameColor.For(
+                    window.CreatureInPlay,
+                    false,
+                    window.CreatureReadyToTrain),
                 0,
                 Truncate(name, 38));
         }

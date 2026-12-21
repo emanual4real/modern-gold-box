@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Formats.World;
 using ChampionsOfKrynn.Core.Camp;
 using ChampionsOfKrynn.Core.Characters;
@@ -1011,8 +1012,6 @@ public sealed class MonoGameExploration
         TempleMessageWindow window)
     {
         const byte messageColor = 10;
-        const byte nameColor = 11;
-        const byte outOfPlayNameColor = 12;
         var width = TempleMessageWindow.Right - TempleMessageWindow.Left + 1;
         for (var row = 17; row <= TempleMessageWindow.Bottom; row++)
         {
@@ -1028,7 +1027,10 @@ public sealed class MonoGameExploration
             screen.Write(
                 TempleMessageWindow.Left,
                 18,
-                window.CreatureInPlay ? nameColor : outOfPlayNameColor,
+                CreatureNameColor.For(
+                    window.CreatureInPlay,
+                    false,
+                    window.CreatureReadyToTrain),
                 0,
                 Truncate(name, width));
         }

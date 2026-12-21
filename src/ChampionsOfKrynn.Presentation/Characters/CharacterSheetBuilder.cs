@@ -114,7 +114,10 @@ public sealed class CharacterSheetBuilder
             movement,
             FormatDamage(character),
             character.Runtime.Equipped[0]?.Name,
-            character.Runtime.Equipped[2]?.Name);
+            character.Runtime.Equipped[2]?.Name)
+        {
+            NameColor = CreatureNameColor.For(character),
+        };
     }
 
     public static string RightAlign(

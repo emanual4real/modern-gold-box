@@ -19,6 +19,24 @@ public sealed class CharacterTrainingServiceTests
             CharacterTrainingService.CanTrain(character, 0x10));
     }
 
+    [Theory]
+    [InlineData(4000, CreatureStatus.Okay, false)]
+    [InlineData(4001, CreatureStatus.Okay, true)]
+    [InlineData(4001, CreatureStatus.Unconscious, true)]
+    public void ReadyToTrainNeedsOnlyTheNextLevelExperience(
+        int experience,
+        CreatureStatus status,
+        bool expected)
+    {
+        var character = CreateFighter();
+        character.Progression.Experience = experience;
+        character.Status = status;
+
+        Assert.Equal(
+            expected,
+            CharacterTrainingService.IsReadyToTrain(character));
+    }
+
     [Fact]
     public void TrainsEligibleClassesAndRollsSharedHitPoints()
     {

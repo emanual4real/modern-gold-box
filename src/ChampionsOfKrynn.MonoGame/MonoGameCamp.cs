@@ -819,7 +819,9 @@ public sealed class MonoGameCamp
             screen.Write(
                 1,
                 19,
-                11,
+                CreatureNameColor.ForName(
+                    session.Session.Party.Members,
+                    message.Character),
                 0,
                 message.Character);
             if (message.Cast)
@@ -959,9 +961,10 @@ public sealed class MonoGameCamp
         screen.Write(
             1,
             19,
-            message.CharacterOutOfPlay
-                ? (byte)12
-                : (byte)11,
+            CreatureNameColor.For(
+                !message.CharacterOutOfPlay,
+                false,
+                message.CharacterReadyToTrain),
             0,
             name);
         screen.Write(name.Length + 2, 19, 10, 0, message.Text);
@@ -991,7 +994,10 @@ public sealed class MonoGameCamp
         screen.Write(
             1,
             19,
-            message.CharacterOutOfPlay ? (byte)12 : (byte)11,
+            CreatureNameColor.For(
+                !message.CharacterOutOfPlay,
+                false,
+                message.CharacterReadyToTrain),
             0,
             Truncate(message.Character ?? string.Empty, width));
         var textRow = 20;
@@ -1048,8 +1054,8 @@ public sealed class MonoGameCamp
 
     /// <summary>
     /// viewchar.pas:SpellMenu lines 1145-1146: the possessive name
-    /// (charhlp.pas:DisplayCreatureName, lines 1004-1018: light red out
-    /// of play, else light cyan outside combat) at (1,1), then the menu
+    /// (charhlp.pas:DisplayCreatureName, lines 1004-1018; see
+    /// CreatureNameColor) at (1,1), then the menu
     /// title in light green at column Length(name) + 4.
     /// </summary>
     private void DrawSpellMenuTitle(MonoGameTextScreen screen)
@@ -1060,7 +1066,7 @@ public sealed class MonoGameCamp
             return;
         }
         var name = character.Identity.Name;
-        var nameColor = character.InPlay ? (byte)11 : (byte)12;
+        var nameColor = CreatureNameColor.For(character);
         screen.Write(1, 1, nameColor, 0, Truncate(name, 34));
         screen.Write(1 + name.Length, 1, nameColor, 0, "'s");
         if (name.Length + 4 < 40)

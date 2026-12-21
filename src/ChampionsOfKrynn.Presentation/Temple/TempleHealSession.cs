@@ -286,7 +286,8 @@ public sealed class TempleHealSession
         Window = new(
             Character.Identity.Name,
             Character.InPlay,
-            NotNeededMessage(Character, kind));
+            NotNeededMessage(Character, kind),
+            CharacterTrainingService.IsReadyToTrain(Character));
         YesNoSelection = 1;
         Mode = TempleHealMode.ConfirmAnyway;
     }

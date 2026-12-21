@@ -23,4 +23,8 @@ public sealed record CharacterSheetView(
     int Movement,
     string Damage,
     string? WeaponName,
-    string? ArmorName);
+    string? ArmorName)
+{
+    /// <summary>The colour of <see cref="Name"/> (viewchar.pas:153).</summary>
+    public byte NameColor { get; init; } = 11;
+}

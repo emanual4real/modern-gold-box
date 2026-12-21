@@ -922,12 +922,18 @@ public sealed class CombatSession
     /// CreatureDowned, so no skull and no body), and ends every creature's
     /// actions. The source does not zero the hostiles' hit points.
     /// </summary>
+    /// <remarks>
+    /// PORT DEFECT (cbtacts.pas:1975-1980), user override: the source also
+    /// kills charmed allies, who are hostile while charmed. The port ends
+    /// the charm on them first, so they are back on the player's side.
+    /// </remarks>
     public void VictoryCheat()
     {
         EnsureActive();
         pendingEvents.Add(new CombatBottomLineEvent("The Gods intervene!"));
         foreach (var combatant in combatants)
         {
+            ReleaseCharmedAlly(combatant);
             if (combatant.Side == CombatSide.Enemy)
             {
                 combatant.Character.InPlay = false;
@@ -935,6 +941,30 @@ public sealed class CombatSession
                 iconRemoved.Add(combatant.Character.Identity.Id);
             }
             combatant.EndActions();
+        }
+    }
+
+    /// <summary>
+    /// Ends the charm on a creature it turned against the player. The first
+    /// Charm node saved the original side (effhndlr.pas:846: bit $20 once
+    /// run, bit $40 the hostile byte). Nodes are removed last first, so
+    /// that the first one's side is the one restored.
+    /// </summary>
+    private static void ReleaseCharmedAlly(CombatantState combatant)
+    {
+        var charms = combatant.Character.Effects
+            .Where(effect => effect.Id == KnownEffectIds.Charm)
+            .ToArray();
+        if (combatant.Side != CombatSide.Enemy ||
+            charms.Length == 0 ||
+            (charms[0].Strength & 0x60) != 0x20)
+        {
+            return;
+        }
+        for (var index = charms.Length - 1; index >= 0; index--)
+        {
+            combatant.Character.RemoveEffect(KnownEffectIds.Charm, charms[index]);
+            CombatEffectLifecycleService.ApplyRemoval(combatant, charms[index]);
         }
     }
 

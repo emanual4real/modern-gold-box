@@ -34,16 +34,28 @@ public sealed class CharacterTrainingService
         byte trainableClassMask)
     {
         ArgumentNullException.ThrowIfNull(character);
-        if (character.Status != CreatureStatus.Okay)
-        {
-            return false;
-        }
+        return character.Status == CreatureStatus.Okay &&
+            HasEarnedLevel(character, trainableClassMask);
+    }
 
+    // DKK charhlp.pas:1783-1806 CanLevelUp: any class has the experience
+    // for its next level, whatever a training hall offers.
+    public static bool IsReadyToTrain(Character character)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        return HasEarnedLevel(character, byte.MaxValue);
+    }
+
+    private static bool HasEarnedLevel(
+        Character character,
+        byte trainableClassMask)
+    {
         for (var classIndex = 0; classIndex < 8; classIndex++)
         {
             var level = character.Progression.ClassLevels[classIndex];
             if (level <= 0 ||
                 (ClassBits[classIndex] & trainableClassMask) == 0 ||
+                !HasExperienceTable(character, classIndex) ||
                 IsAtKenderLimit(character, classIndex, level))
             {
                 continue;
@@ -279,6 +291,14 @@ public sealed class CharacterTrainingService
         following > 0 && experience >= following && following > current
             ? following - 1
             : current;
+
+    // Druid, Paladin and orderless Knight levels, which only non-player
+    // creatures can have, have no sub-order to look up.
+    private static bool HasExperienceTable(
+        Character character,
+        int classIndex) =>
+        classIndex is not (1 or 3) &&
+        (classIndex != 7 || character.Identity.KnightOrder is 1 or 2 or 3);
 
     private static bool IsAtKenderLimit(
         Character character,

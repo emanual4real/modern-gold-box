@@ -35,10 +35,14 @@ public sealed class CombatMessagePanel
 
     /// <summary>
     /// charhlp.pas:1004-1018 DisplayCreatureName colour: LightRed out of
-    /// play, Yellow for the enemy side in combat, else LightCyan.
+    /// play, Yellow for the enemy side in combat, else LightCyan, or
+    /// LightMagenta when ready to train (see CreatureNameColor).
     /// </summary>
-    public static byte NameColor(bool inPlay, bool enemy) =>
-        !inPlay ? LightRed : enemy ? Yellow : LightCyan;
+    public static byte NameColor(
+        bool inPlay,
+        bool enemy,
+        bool readyToTrain = false) =>
+        Characters.CreatureNameColor.For(inPlay, enemy, readyToTrain);
 
     /// <summary>
     /// charhlp.pas:1004-1018 DisplayCreatureName at column 23.

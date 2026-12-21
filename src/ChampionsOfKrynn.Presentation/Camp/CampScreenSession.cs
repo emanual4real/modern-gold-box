@@ -2716,7 +2716,9 @@ public sealed class CampScreenSession
                     !character.InPlay,
                     KnownSpellDefinitions.All[
                             completion.Spell.Value - 1]
-                        .Name);
+                        .Name,
+                    CharacterReadyToTrain:
+                        CharacterTrainingService.IsReadyToTrain(character));
             case CampRestEventKind.CreatureMessage:
                 // An effect handler's PrintCreatureMessage
                 // (charhlp.pas:973-994) as an effect times out during the
@@ -2746,7 +2748,9 @@ public sealed class CampScreenSession
                     CampRestMessageKind.CreatureMessage,
                     message.Text,
                     member?.Identity.Name ?? string.Empty,
-                    !message.InPlay);
+                    !message.InPlay,
+                    CharacterReadyToTrain: member is not null &&
+                        CharacterTrainingService.IsReadyToTrain(member));
                 return lastRestCreatureMessage;
             default:
                 throw new InvalidOperationException(

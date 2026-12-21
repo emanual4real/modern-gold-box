@@ -1,3 +1,4 @@
+using ChampionsOfKrynn.Presentation.Characters;
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
 using ChampionsOfKrynn.Formats.Presentation;
@@ -150,14 +151,11 @@ internal static class MonoGamePresentationHelpers
         {
             // charhlp.pas:DisplayParty, lines 549-552: the highlighted
             // member in white, the others through DisplayCreatureName
-            // (lines 1008-1015): light red out of play, else light cyan
             // (the yellow enemy colour is for IN_COMBAT only).
             var active = ReferenceEquals(member, highlighted);
             var nameColor = active
                 ? (byte)15
-                : member.InPlay
-                    ? (byte)11
-                    : (byte)12;
+                : CreatureNameColor.For(member);
             screen.Write(
                 panelColumn,
                 4 + index,

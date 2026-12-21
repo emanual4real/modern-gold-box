@@ -468,7 +468,12 @@ public sealed class MonoGamePostCombat : IDisposable
             return;
         }
         screen.ClearArea(1, 18, 38, 5);
-        screen.Write(1, 19, 11, 0, message.Character);
+        screen.Write(
+            1,
+            19,
+            CreatureNameColor.ForName(post.Party.Members, message.Character),
+            0,
+            message.Character);
         if (message.Cast)
         {
             screen.Write(

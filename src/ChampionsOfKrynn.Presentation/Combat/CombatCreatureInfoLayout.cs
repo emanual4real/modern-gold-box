@@ -50,7 +50,8 @@ public static class CombatCreatureInfoLayout
                 Top,
                 CombatMessagePanel.NameColor(
                     info.InPlay,
-                    info.Side == CombatSide.Enemy),
+                    info.Side == CombatSide.Enemy,
+                    info.ReadyToTrain),
                 name),
             // Lines 617-618.
             new(Left, 3, LightGreen, "Hitpoints"),
