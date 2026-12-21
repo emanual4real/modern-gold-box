@@ -16,4 +16,5 @@ public sealed record CombatMissileFlight(
     byte PictureId,
     byte FrameCount,
     byte PaceMilliseconds,
-    bool MirrorHorizontally = false);
+    bool MirrorHorizontally = false,
+    byte Half = 0);

@@ -1497,7 +1497,8 @@ public sealed class MonoGameCombat
         var (half, mirror) = CombatMovingIconFacing.Resolve(
             flight.FrameCount,
             frame.Frame,
-            flight.MirrorHorizontally);
+            flight.MirrorHorizontally,
+            flight.Half);
         var unitWidth = MonoGameTextScreen.CharacterWidth;
         var unitHeight = MonoGameTextScreen.CharacterHeight;
         var viewArea = new Rectangle(

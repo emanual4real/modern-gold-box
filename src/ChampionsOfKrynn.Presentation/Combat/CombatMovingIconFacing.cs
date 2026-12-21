@@ -10,19 +10,21 @@ public static class CombatMovingIconFacing
     /// A four-frame sheet comes from charhlp.pas:1040-1046
     /// BuildIconFacings: half 0 straight, half 0 mirrored, half 1 mirrored,
     /// half 1 straight. A two-frame sheet (cbtacts.pas:1393-1406) holds
-    /// half 0 then half 1, and a one-frame sheet (lines 1367-1374) one
-    /// facing, both mirrored as AnimateMissile copied them.
+    /// half 0 then half 1, and a one-frame sheet (lines 1367-1374) the
+    /// half chosen for the direction of flight, both mirrored as
+    /// AnimateMissile copied them.
     /// </summary>
     public static (byte Half, bool Mirror) Resolve(
         byte frameCount,
         byte frame,
-        bool mirror)
+        bool mirror,
+        byte half = 0)
     {
         if (frameCount == 4)
         {
             var index = frame % 4;
             return ((byte)(index / 2), index is 1 or 2);
         }
-        return ((byte)(frame % 2), mirror);
+        return (frameCount == 1 ? half : (byte)(frame % 2), mirror);
     }
 }

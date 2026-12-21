@@ -26,6 +26,34 @@ public sealed class CombatMissilePresentationResolverTests
         Assert.Equal(10, result.PaceMilliseconds);
     }
 
+    // cbtacts.pas:1365-1374: the picture, icon half and mirroring that
+    // point an arrow (7) or quarrel along each direction of flight.
+    [Theory]
+    [InlineData(0, 13, 0, false)] // north
+    [InlineData(1, 14, 0, false)] // northeast
+    [InlineData(2, 15, 0, false)] // east
+    [InlineData(3, 14, 1, false)] // southeast
+    [InlineData(4, 13, 1, false)] // south
+    [InlineData(5, 14, 1, true)] // southwest
+    [InlineData(6, 15, 1, false)] // west
+    [InlineData(7, 14, 0, true)] // northwest
+    public void PointsDirectionalMissilesAlongTheFlight(
+        byte direction,
+        byte picture,
+        byte half,
+        bool mirror)
+    {
+        var result = resolver.Resolve(Weapon(7), direction);
+        var drawn = CombatMovingIconFacing.Resolve(
+            result.FrameCount,
+            frame: 0,
+            result.MirrorHorizontally,
+            result.Half);
+
+        Assert.Equal(picture, result.PictureId);
+        Assert.Equal((half, mirror), drawn);
+    }
+
     [Theory]
     [InlineData(2, 16, 4, KrynnSoundCommands.Miss, 50)]
     [InlineData(28, 21, 2, KrynnSoundCommands.ThrownMissile, 10)]

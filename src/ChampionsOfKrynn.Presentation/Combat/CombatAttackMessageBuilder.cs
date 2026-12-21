@@ -143,7 +143,8 @@ public static class CombatAttackMessageBuilder
                     flight.PictureId,
                     flight.FrameCount,
                     flight.PaceMilliseconds,
-                    flight.MirrorHorizontally),
+                    flight.MirrorHorizontally,
+                    flight.Half),
                 SpellLine: spellLine));
         }
         bool DownedNext(int index, CharacterId creature) =>

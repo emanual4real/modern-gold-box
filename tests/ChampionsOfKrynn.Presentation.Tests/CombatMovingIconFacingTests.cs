@@ -18,7 +18,7 @@ public sealed class CombatMovingIconFacingTests
     }
 
     // cbtacts.pas:1367-1374 and 1393-1406: a one- or two-frame sheet keeps
-    // AnimateMissile's mirroring, frame n drawing half n.
+    // AnimateMissile's mirroring, frame n of a two-frame sheet drawing half n.
     [Theory]
     [InlineData(1, 0, 0)]
     [InlineData(2, 0, 0)]

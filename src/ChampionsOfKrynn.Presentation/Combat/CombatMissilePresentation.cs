@@ -5,4 +5,5 @@ public sealed record CombatMissilePresentation(
     ushort SoundCommand,
     byte FrameCount,
     byte PaceMilliseconds,
-    bool MirrorHorizontally = false);
+    bool MirrorHorizontally = false,
+    byte Half = 0);

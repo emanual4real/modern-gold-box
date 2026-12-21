@@ -35,7 +35,10 @@ public sealed class CombatMissilePresentationResolver
                 KrynnSoundCommands.Missile,
                 1,
                 10,
-                direction is 5 or 7);
+                direction is 5 or 7,
+                // cbtacts.pas:1367-1374: southeast through west use the
+                // icon's second half.
+                (byte)(direction is >= 3 and <= 6 ? 1 : 0));
         }
         if (type is 2 or 3 or 6)
         {
