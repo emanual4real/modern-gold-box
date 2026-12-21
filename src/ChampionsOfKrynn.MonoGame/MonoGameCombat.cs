@@ -346,6 +346,17 @@ public sealed class MonoGameCombat
         GameTime gameTime,
         KeyboardState keyboard)
     {
+        UpdateCombat(gameTime, keyboard);
+        // Any input can act and end the turn. Queue what it did before
+        // the next Draw: until then nothing counts as presenting, and the
+        // view would jump to the next creature ahead of the animations.
+        ObserveActions();
+    }
+
+    private void UpdateCombat(
+        GameTime gameTime,
+        KeyboardState keyboard)
+    {
         if (session is null)
         {
             return;

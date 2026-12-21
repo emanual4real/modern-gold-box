@@ -197,6 +197,88 @@ public sealed class EclCurrentCharacterWindowTests
         Assert.True(window.CharacterNameCleared);
     }
 
+    [Fact]
+    public void KnightOrderAndLevelAreReadForTheTithe()
+    {
+        // eclmenu.pas:SpecialReadZ1, lines 495 and 515.
+        var knight = new Character(
+            new CharacterIdentity(
+                new(1),
+                "Sturm",
+                Race.Human,
+                CharacterClass.Knight,
+                0,
+                0)
+            {
+                KnightOrder = 2,
+            },
+            new(),
+            new());
+        knight.Progression.SetClassLevel(7, 4);
+        var window = new EclCurrentCharacterWindow(new([knight]));
+
+        Assert.True(window.TryRead(0x61, out var order));
+        Assert.Equal(2, order);
+        Assert.True(window.TryRead(0xCD, out var level));
+        Assert.Equal(4, level);
+    }
+
+    [Fact]
+    public void AStringReadAtTheZoneBaseIsTheCurrentName()
+    {
+        // eclmenu.pas, lines 897-898.
+        var memory = new GbvmMemory
+        {
+            CharacterWindow =
+                new EclCurrentCharacterWindow(new([CreateCharacter(1)])),
+        };
+
+        Assert.Equal("Member 1", memory.ReadString(GbvmMemory.Zone1Base));
+    }
+
+    [Fact]
+    public void CharacterFieldsReadAsTheScriptWords()
+    {
+        // eclmenu.pas:SpecialReadZ1, lines 490-564.
+        var character = CreateCharacter(1);
+        character.Progression.SetClassLevel(2, 5);
+        character.SavingThrows.Set(1, 13);
+        character.Runtime.SetThiefSkill(0, 30);
+        character.Runtime.SetThiefSkill(7, 80);
+        character.Abilities[Ability.Charisma] = new(16, 16);
+        var window = new EclCurrentCharacterWindow(new([character]));
+        (ushort Offset, ushort Expected)[] fields =
+        [
+            (0x72, 6), (0x73, 2), (0x9B, 13), (0xA5, 30), (0xAC, 80),
+            (0xCC, 5), (0x2CF, 50),
+        ];
+
+        foreach (var (offset, expected) in fields)
+        {
+            Assert.True(window.TryRead(offset, out var value));
+            Assert.Equal(expected, value);
+        }
+    }
+
+    [Fact]
+    public void CharacterFieldWritesChangeTheCharacter()
+    {
+        // eclmenu.pas:SpecialWriteZ1, lines 586-618.
+        var character = CreateCharacter(1);
+        var window = new EclCurrentCharacterWindow(new([character]));
+
+        window.Write(0x21, 0x8F);
+        window.Write(0xB8, 0xB3);
+        window.Write(0xF7, 1_000);
+        window.Write(0x10C, 0x81);
+
+        Assert.Equal(new(new(15), true), character.Spells.Memorized[1]);
+        Assert.Equal(0xB3 - 50, character.Identity.Npc);
+        Assert.Equal(1_000, character.Progression.ExperienceAward);
+        Assert.Equal(1, character.Runtime.Hostile);
+        Assert.Equal(1, character.Runtime.QuickFight);
+    }
+
     private static Character CreateCharacter(int id) =>
         new(
             new CharacterIdentity(

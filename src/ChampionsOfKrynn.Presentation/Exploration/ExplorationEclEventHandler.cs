@@ -126,6 +126,9 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
     /// </summary>
     public Action? MapRedrawn { get; set; }
 
+    /// <summary>GDVars.curEclId: the running area script.</summary>
+    public byte CurrentEclId { get; set; }
+
     public void Reset()
     {
         messages.Clear();
@@ -328,6 +331,11 @@ public sealed class ExplorationEclEventHandler : IEclEventHandler
                 // once it is. The port reads it within one frame, so no
                 // frame shows the message.
                 PendingScript = scriptLoader((byte)scriptId);
+                // eclvm.pas:EclNewEcl, lines 480-482.
+                session.Memory.WriteWord(
+                    KrynnZone0Registers.PreviousEcl,
+                    CurrentEclId);
+                CurrentEclId = (byte)scriptId;
                 return null;
             case EclEventKind.ProgramMenu:
                 var program =

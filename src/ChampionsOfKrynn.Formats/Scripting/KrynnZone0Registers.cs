@@ -9,6 +9,8 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 public static class KrynnZone0Registers
 {
     /// <summary>c_gbvm.pas:ANTI_MAGIC ($4BE5).</summary>
+    /// <summary>zone0^.prevEcl ($4BF2), which area scripts test.</summary>
+    public static readonly ushort PreviousEcl = Address(KrynnWorldLayout.Zone0.PreviousEcl);
     public static readonly ushort AntiMagic = Address(KrynnWorldLayout.Zone0.AntiMagic);
     /// <summary>c_gbvm.pas:VIEW_3D ($4BE6).</summary>
     public static readonly ushort View3D = Address(KrynnWorldLayout.Zone0.View3D);

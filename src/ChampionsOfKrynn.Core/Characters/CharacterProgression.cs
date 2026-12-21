@@ -18,8 +18,8 @@ public sealed class CharacterProgression
     public bool UsesStrength { get; set; }
     public byte RolledHitPoints { get; set; }
     public int Experience { get; set; }
-    public ushort ExperienceAward { get; init; }
-    public byte ExperienceBonusPerHitPoint { get; init; }
+    public ushort ExperienceAward { get; set; }
+    public byte ExperienceBonusPerHitPoint { get; set; }
 
     public IReadOnlyList<sbyte> ClassLevels => classLevels;
     public IReadOnlyList<sbyte> EarlierClassLevels => earlierClassLevels;

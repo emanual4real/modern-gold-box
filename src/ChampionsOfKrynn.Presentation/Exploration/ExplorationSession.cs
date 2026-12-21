@@ -522,6 +522,11 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             wallSetLoader,
             pauseOnDelay: automatic,
             soundCommand: soundCommand);
+        // eclvm.pas:GameLoop, lines 2066-2076: a new game starts in ECL
+        // 36, a loaded one in the script it was saved in.
+        Ecl.CurrentEclId = worldState?.PreviousEclId is > 0 and var saved
+            ? saved
+            : (byte)36;
         this.sceneScript = sceneScript;
         encounterHandler = new EclEncounterEventHandler(
             encounter,
@@ -951,6 +956,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
             // noncombat interface unless something already cleared
             // enteringLoop; then the loop's first MapMainMenu (line 2103).
             loopEntryPending = false;
+            // Lines 2092-2093: the initial entry ended in this script.
+            StoreCurrentEclId();
             if (!IsOverland &&
                 worldState is { IsRestored: true } &&
                 enteringLoop)
@@ -997,9 +1004,6 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         SynchronizeWorldState();
         // Lines 366-367 end the menu; lines 464-467.
         EndMainMenu();
-        // Unimplemented: eclvm.pas:GameLoop, lines 2105-2106 store
-        // curEclId in zone0^.prevEcl after every main menu; no main-menu
-        // command writes it yet (KrynnWorldState.SetPreviousEclId).
         // eclvm.pas:GameLoop, lines 2113-2116: searchBackup := searchFlags
         // and 1; searchFlags := 1; the view is redrawn (DisplayMapView).
         lookSearchBackup = (ushort)(flags & ExplorationSearchState.Searching);
@@ -2728,8 +2732,16 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     /// since the last clear (bottomClear 0); otherwise it keeps what it
     /// shows.
     /// </summary>
+    // zone0^.prevEcl := curEclId (eclvm.pas, lines 2033, 2093 and 2106).
+    private void StoreCurrentEclId() =>
+        worldMemory.WriteWord(
+            KrynnZone0Registers.PreviousEcl,
+            Ecl.CurrentEclId);
+
     private void EndMainMenu()
     {
+        // eclvm.pas:GameLoop, lines 2105-2106.
+        StoreCurrentEclId();
         // eclvm.pas:GameLoop, lines 2104 and 2124: the character current
         // when the main menu ends is the saved one.
         partyHandler.SavedCharacter.Save();
@@ -2855,6 +2867,8 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
                 newScriptEntryIndex++];
             if (entryPoint == EclEntryPoint.VmRun)
             {
+                // eclvm.pas:NewEclDone, lines 2032-2033.
+                StoreCurrentEclId();
                 DisplayMapViewAfterNewEcl();
             }
             Ecl.Reset();
@@ -2942,9 +2956,11 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
     }
 
     /// <summary>
-    /// The picture and party parts of eclmenu.pas:EclInit (lines 270-283):
-    /// no portrait staged ($7EE1 := 255), the monster flags cleared, and
-    /// removeCharPending and charNameCleared cleared (lines 271-272).
+    /// The picture, party and script-memory parts of eclmenu.pas:EclInit
+    /// (lines 270-303): no portrait staged ($7EE1 := 255), the monster
+    /// flags cleared, removeCharPending and charNameCleared cleared (lines
+    /// 271-272), the rest-encounter words and anti-magic cleared, and,
+    /// except while a saved game is being entered, the temporary words.
     /// </summary>
     // Unimplemented: EclInit's other resets (see the EclInit mapping row).
     private void InitializeEcl()
@@ -2952,6 +2968,25 @@ public sealed class ExplorationSession : IGbvmInterfaceWindow
         partyHandler.InitializeEcl();
         worldMemory.WriteWord(KrynnZone1Registers.PictureLoading, 255);
         encounterHandler.MonsterDisplay.ScriptStopped();
+        // Lines 284-286: GBVM_REST_SAFE_TIME, GBVM_REST_INTERRUPT and
+        // ANTI_MAGIC.
+        worldMemory.WriteWord(0x7ED2, 0);
+        worldMemory.WriteWord(0x7ED3, 0);
+        worldMemory.WriteWord(KrynnZone0Registers.AntiMagic, 0);
+        // Lines 296-303: GDVars.loadedSave stays set from a load until the
+        // initial entry has run (eclvm.pas:GameLoop, line 2100).
+        if (loopEntryPending && worldState is { IsRestored: true })
+        {
+            return;
+        }
+        for (ushort address = 0x4C00; address <= 0x4C1F; address++)
+        {
+            worldMemory.WriteWord(address, 0);
+        }
+        for (ushort address = 0x7F79; address <= 0x7F82; address++)
+        {
+            worldMemory.WriteWord(address, 0);
+        }
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using ChampionsOfKrynn.Core.Characters;
 using ChampionsOfKrynn.Core.Items;
+using ChampionsOfKrynn.Core.Magic;
 
 namespace ChampionsOfKrynn.Formats.Scripting;
 
@@ -10,21 +11,42 @@ namespace ChampionsOfKrynn.Formats.Scripting;
 /// offset stays an ordinary zone-1 word.
 /// </summary>
 /// <remarks>
-/// Ported reads: Intelligence, Constitution and Charisma ($15, $18, $19),
-/// maximum hit points ($76), the five coin words ($BB..$C3), status ($100),
-/// current hit points ($119), the party position ($2B1, $2B4) and the
-/// party-size word ($33E).
-/// Ported writes: the name clear (a 0 at offset 0), the five coin words,
-/// status 1 ($100), current hit points ($119) and the party-size word
-/// ($33E).
+/// Every character field of both routines is ported, as is the name read
+/// as a string at offset 0 (lines 897-898). Signed source fields are
+/// sign-extended into the script word.
+/// Unimplemented: the current disk ($312, lines 562 and 619) has no
+/// counterpart without disk swapping, and reads and writes stay ordinary
+/// zone-1 words. The wall-set writes ($322..$326, lines 620-634) are not
+/// character fields and are not handled here.
 /// </remarks>
 public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 {
     private const ushort Name = 0x00;
+    private const ushort FirstMemorized = 0x20;
+    private const ushort LastMemorized = 0x59;
+    private const ushort Race = 0x72;
+    private const ushort Class = 0x73;
+    private const ushort SaveVersusPetrification = 0x9B;
+    private const ushort HighestLevel = 0xA0;
+    private const ushort FirstThiefSkill = 0xA5;
+    private const ushort LastThiefSkill = 0xAC;
+    private const ushort Npc = 0xB8;
+    private const ushort MageLevel = 0xC9;
+    private const ushort FighterLevel = 0xCC;
+    private const ushort RangerLevel = 0xD0;
+    private const ushort Gender = 0xD6;
+    private const ushort Alignment = 0xD8;
+    private const ushort ExperienceAward = 0xF7;
+    private const ushort ExperienceBonusPerHitPoint = 0xF9;
+    private const ushort SideAndQuickFight = 0x10C;
+    private const ushort Movement = 0x11B;
+    private const ushort Loyalty = 0x2CF;
     private const ushort Intelligence = 0x15;
     private const ushort Constitution = 0x18;
     private const ushort Charisma = 0x19;
+    private const ushort KnightOrder = 0x61;
     private const ushort MaximumHitPoints = 0x76;
+    private const ushort KnightLevel = 0xCD;
     private const ushort FirstCoin = 0xBB;
     private const ushort LastCoin = 0xC3;
     private const ushort Status = 0x100;
@@ -97,6 +119,77 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
             case Charisma:
                 value = character.Abilities[Ability.Charisma].Current;
                 return true;
+            // eclmenu.pas:SpecialReadZ1, lines 495 and 515: the outpost
+            // script reads both to collect the knights' tithe.
+            // eclmenu.pas:SpecialReadZ1, lines 496-560.
+            case Race:
+                value = SignExtend((sbyte)character.Identity.Race);
+                return true;
+            case Class:
+                value = SignExtend((sbyte)character.Identity.CharacterClass);
+                return true;
+            case SaveVersusPetrification:
+                // saves[1].
+                value = character.SavingThrows.Get(1);
+                return true;
+            case HighestLevel:
+                value = SignExtend(character.Progression.HighestLevel);
+                return true;
+            case >= FirstThiefSkill and <= LastThiefSkill:
+                value = character.Runtime.GetThiefSkill(offset - FirstThiefSkill);
+                return true;
+            case Npc:
+                value = character.Identity.Npc;
+                return true;
+            case MageLevel:
+                // Lines 511-513: the earlier mage level counts once a
+                // dual-classed character has passed it.
+                value = SignExtend(character.Progression.EffectiveLevel(
+                    (int)CharacterClass.Mage));
+                return true;
+            case FighterLevel:
+                value = SignExtend(character.Progression.ClassLevels[
+                    (int)CharacterClass.Fighter]);
+                return true;
+            case RangerLevel:
+                value = SignExtend(character.Progression.ClassLevels[
+                    (int)CharacterClass.Ranger]);
+                return true;
+            case Gender:
+                value = SignExtend(character.Identity.Gender);
+                return true;
+            case Alignment:
+                value = SignExtend(character.Identity.Alignment);
+                return true;
+            case ExperienceAward:
+                value = character.Progression.ExperienceAward;
+                return true;
+            case ExperienceBonusPerHitPoint:
+                value = character.Progression.ExperienceBonusPerHitPoint;
+                return true;
+            case SideAndQuickFight:
+                // Lines 540-546.
+                value = character.Runtime.Hostile switch
+                {
+                    PlayerSide when character.Runtime.QuickFight != 0 => 0x80,
+                    EnemySide => 0x81,
+                    _ => 0,
+                };
+                return true;
+            case Movement:
+                value = character.Runtime.CurrentMovement ?? 0;
+                return true;
+            case Loyalty:
+                value = LoyaltyBase(
+                    character.Abilities[Ability.Charisma].Current);
+                return true;
+            case KnightOrder:
+                value = character.Identity.KnightOrder;
+                return true;
+            case KnightLevel:
+                value = SignExtend(character.Progression.ClassLevels[
+                    (int)CharacterClass.Knight]);
+                return true;
             case MaximumHitPoints:
                 value = character.MaximumHitPoints;
                 return true;
@@ -118,6 +211,12 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
                 return false;
         }
     }
+
+    /// <summary>
+    /// eclmenu.pas, lines 897-898: a string read at the zone-1 base is the
+    /// current character's name.
+    /// </summary>
+    public string? ReadName() => party.Current?.Identity.Name;
 
     public void Write(ushort offset, ushort value)
     {
@@ -149,6 +248,35 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
 
         switch (offset)
         {
+            // eclmenu.pas:SpecialWriteZ1, lines 586-618. The byte
+            // fields keep the word's low byte ($R-, TPC.CFG).
+            case >= FirstMemorized and <= LastMemorized:
+                var spell = (byte)(value & 0x7F);
+                character.Spells.SetMemorized(
+                    offset - FirstMemorized,
+                    spell == 0 ? null : new SpellId(spell),
+                    spell != 0 && (value & 0x80) != 0);
+                return;
+            case Npc:
+                character.Identity.SetNpc(unchecked(
+                    (byte)(value > 0xB2 ? value - 50 : value)));
+                return;
+            case ExperienceAward:
+                character.Progression.ExperienceAward = value;
+                return;
+            case ExperienceBonusPerHitPoint:
+                character.Progression.ExperienceBonusPerHitPoint =
+                    unchecked((byte)value);
+                return;
+            case SideAndQuickFight:
+                if (value is 0 or 0x80 or 0x81)
+                {
+                    character.Runtime.Hostile =
+                        value == 0x81 ? EnemySide : PlayerSide;
+                    character.Runtime.QuickFight =
+                        value == 0 ? (byte)0 : (byte)1;
+                }
+                return;
             case >= FirstCoin and <= LastCoin when IsCoin(offset):
                 character.Money = character.Money.With(CoinAt(offset), value);
                 return;
@@ -182,6 +310,31 @@ public sealed class EclCurrentCharacterWindow : IGbvmCharacterWindow
         CreatureStatus.Dead => 3,
         CreatureStatus.Stoned => 7,
         CreatureStatus.Gone => 2,
+        _ => 0,
+    };
+
+    private const sbyte PlayerSide = 0;
+    private const sbyte EnemySide = 1;
+
+    private static ushort SignExtend(sbyte value) =>
+        unchecked((ushort)value);
+
+    // eclmenu.pas:SpecialReadZ1, lines 547-561: Charisma to loyalty base.
+    // SOURCE DEFECT: a score outside 3..25 leaves the result undefined
+    // (lines 549-561); C# requires a value, so it reads 0.
+    private static ushort LoyaltyBase(byte charisma) => charisma switch
+    {
+        4 => 5,
+        5 => 10,
+        6 => 15,
+        7 => 20,
+        >= 8 and <= 12 => 25,
+        13 => 30,
+        14 => 35,
+        15 => 40,
+        16 => 50,
+        17 => 55,
+        >= 18 and <= 25 => 60,
         _ => 0,
     };
 

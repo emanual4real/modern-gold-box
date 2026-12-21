@@ -18,4 +18,7 @@ public interface IGbvmCharacterWindow
     /// stored the word in the zone.
     /// </summary>
     void Write(ushort offset, ushort value);
+
+    /// <summary>The current character's name, if there is one.</summary>
+    string? ReadName() => null;
 }

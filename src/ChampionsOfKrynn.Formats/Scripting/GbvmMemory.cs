@@ -235,6 +235,12 @@ public sealed class GbvmMemory
             throw AddressError(address);
         }
 
+        if (address == Zone1Base &&
+            CharacterWindow?.ReadName() is { } name)
+        {
+            return name;
+        }
+
         var text = new StringBuilder();
         for (var index = 0; index <= maximumLength; index++)
         {

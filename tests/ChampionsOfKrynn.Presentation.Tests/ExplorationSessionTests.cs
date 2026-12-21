@@ -1047,6 +1047,39 @@ public sealed class ExplorationSessionTests
     }
 
     [Fact]
+    public void NewScriptClearsTheTemporaryScriptWords()
+    {
+        // eclvm.pas:EclNewEcl, line 484, runs eclmenu.pas:EclInit, whose
+        // lines 296-299 zero $4C00..$4C1F. The outpost's tithe flag $4C06
+        // is also the overland step counter.
+        byte[] oldCode =
+        [
+            0x09, 0, 1, 2, 0x06, 0x4C, // SAVE 1 -> $4C06
+            0x09, 0, 1, 2, 0x27, 0x4C, // SAVE 1 -> $4C27, which persists
+            0x20, 0, 12,
+            0x00,
+        ];
+        var oldScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8000, 5).ToArray(),
+            oldCode,
+            0);
+        var newScript = new EclScript(
+            Enumerable.Repeat((ushort)0x8000, 5).ToArray(),
+            new byte[] { 0x00 },
+            0);
+        var session = CreateSession(
+            CreateOpenMap(), 0, 0, oldScript, _ => newScript);
+
+        Assert.True(session.InitializeScene(), session.Status);
+
+        Assert.Equal(0, session.WorldMemory.ReadWord(0x4C06));
+        Assert.Equal(1, session.WorldMemory.ReadWord(0x4C27));
+        // eclvm.pas:NewEclDone, lines 2032-2033: prevEcl names the new
+        // script once its initial entry has run.
+        Assert.Equal(12, session.WorldMemory.ReadWord(0x4BF2));
+    }
+
+    [Fact]
     public void NewScriptRequestedAfterPromptStartsANestedEntrySequence()
     {
         // NewEclDone repeats for NEWECL from any entry script, eclvm.pas:2022-2048.
